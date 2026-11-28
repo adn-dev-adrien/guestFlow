@@ -124,6 +124,11 @@ when the typed figures do not give the transfer, the operator is warned, not blo
 15. **The « Hébergement » sale line follows the price the statement moved** _(loop r1 prod-data-5, 2026-11-28)_. `correct()` calls
     `syncStayLines` in its transaction, so the stay line stays the final price less the extras. Test:
     `server/src/tests/platform-statement-stay-lines.unit.test.js`.
+16. **« Options (relevé) » needs a host amount** _(loop r2 R2-6, R2-9, 2026-11-28)_. The options are read from the brut, so a statement that moves
+    the option lines (raising, lowering or removing the server's « Options <plateforme> » line) while no brut is typed or stored is refused
+    409 `STATEMENT_WOULD_REPRICE` (« Saisir le montant hôte du relevé… »), nothing written: the price and the received solde would rise
+    against a transfer that never carried the options. With a brut typed or stored nothing changes. The drifted-stay refusal (rule 14) now
+    names both ways out: a different brut, or unlocking the fiche. Test: `server/src/tests/platform-statement-options-no-brut.unit.test.js`.
 
 ## 4. Architecture
 
