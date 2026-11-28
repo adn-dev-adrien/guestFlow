@@ -391,6 +391,11 @@ including the ones added later.
     that calls a name taken from `optionalPlugin(...)` or reads a member of it, with no `&&`, `||`, `?` or `if`, is a violation; a file that
     returns early with `if (!requirePlugins([...])) return;` is judged guarded. The line is now `createHourlyContributor ? createHourlyContributor() : null`.
     Test: `plugin-removal-top-level-optional.unit.test.js`.
+28. **A group holding the feed writes its seed back** (loop r2 RR2-12, 2026-11-28; refines rule 17). In shard 2/2 an earlier
+    Google Vacation Rentals case purges `partnerId` and `properties`, the only things that give the catch-up something to send; the next
+    group holding the feed (`website-booking`'s) then found no catch-up and failed. `toggle-sweep.spec.js` writes the partner id and an
+    enabled property back (`reseedFeed`) before the first move of every group holding `google-vacation-rentals`, and again right after the
+    reinstall that follows a purge. Test: `plugin-removal-matrix.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard

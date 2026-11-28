@@ -243,6 +243,7 @@ Guest app (Vitest, `apps/guest/src/__tests__/`, 19 cases, fixtures in `bathPlanF
   over-count refusal and « ajoutez une heure » (the mode stays « Réparties »).
 - `BathPlanPage.quote.test.jsx` (3) — the server total on the button and the cart, the 0 € order sent with
   `payment: 'none'`, a refused quote said with the button closed.
+- `BathPlanPage.refusals.test.jsx` (2) — rule 22 (loop R4): `SLOT_TAKEN` asks the quote and the card again, drops the ghost pick and closes the button; a price that moved under a 0 € quote (`choosePayment`) asks the quote again and the button follows the new total.
 - `BathPlanPage.terms.test.jsx` (5) — rule 17 (2026-11-27): the terms shown and the button closed until ticked, `acceptedTerms` sent, « Lire »,
   nothing owed → nothing asked, `TERMS_OUTDATED` re-asks, above 0 € the page asks nothing.
 

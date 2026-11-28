@@ -115,6 +115,20 @@ test('a session carried by a DEVIS reserves nothing — a quote holds no slot', 
   assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
 });
 
+// ── The slot judgement does not depend on the day it is asked (specs/tech/server-test-isolation.md rule 25, RR2-2c) ──
+
+// date-literal-ok: the clock is pinned on each day by mock.timers, nothing compares them with the real today
+for (const [label, pinned] of [['a Saturday', '2026-11-14T12:00:00'], ['11 November (a public holiday)', '2026-11-11T12:00:00']]) {
+  test(`a guest session blocks a standalone booking on ${label}, with the clock pinned on that day`, (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(pinned).getTime() });
+    const day = todayIso();
+    const { model, resourceId } = seed({ sessions: [{ date: day, start: '14:00', end: '15:00' }] });
+    assert.equal(model.createBooking({ resourceId, date: day, startTime: '14:00', endTime: '15:00', propertyId: 1 }).status, 409);
+    assert.equal(model.createBooking({ resourceId, date: day, startTime: '15:00', endTime: '16:00' }).status, 409);
+    assert.equal(model.createBooking({ resourceId, date: day, startTime: '16:00', endTime: '17:00' }).ok, true);
+  });
+}
+
 // ── The unified reader ─────────────────────────────────────────────────────────────────────────────
 
 test('listRange: returns bookings and sessions together, each tagged by kind', () => {

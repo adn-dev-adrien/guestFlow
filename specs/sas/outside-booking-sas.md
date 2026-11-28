@@ -856,7 +856,7 @@ Core routes (outside the plugin), authenticated:
 |---|---|---|---|---|
 | GET | `/api/suggested-articles?kind=&id=&customerContext=` | — | `{ suggestions: [{ articleRef, label, unitCents, max }] }` | rule 36; the same call the stay SAS follow-up will make |
 | GET | `/api/settings/suggested-articles` | — | `{ kinds: [{ kind, label, contexts: [{ id, label, articleRefs: [] }] }] }` | admin; rule 37 |
-| PUT | `/api/settings/suggested-articles/:kind/:id` | `{ articleRefs: [] }` | `{ context }` | admin; ≤ 12, 400 `ARTICLE_UNKNOWN`, 404 for a context no provider lists |
+| PUT | `/api/settings/suggested-articles/:kind/:id` | `{ articleRefs: [] }` | `{ context }` | admin; ≤ 12, 400 `ARTICLE_UNKNOWN` (body `{ error: 'L’article n’existe plus dans le catalogue. Retirer pour enregistrer.', code: 'ARTICLE_UNKNOWN', articleRef }`), 404 for a context no provider lists |
 
 ---
 

@@ -82,10 +82,24 @@ for (const id of MINE) {
       const db = writable();
       try { return db.prepare("SELECT COUNT(*) AS n FROM gvr_push_log WHERE reason = 'catch-up'").get().n; } finally { db.close(); }
     };
+    // The earlier case of the shard that purged the feed erased its seed (partner id, enabled property): without them
+    // the catch-up returns early and finds nothing to send, so every group holding the feed writes them back.
+    const reseedFeed = () => {
+      if (!group.includes('google-vacation-rentals')) return;
+      const db = writable();
+      try {
+        const setting = db.prepare("INSERT OR REPLACE INTO plugin_settings (plugin_id, key, value) VALUES ('google-vacation-rentals', ?, ?)");
+        setting.run('partnerId', 'removal_partner');
+        const { propertyId } = db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(SEED.stays.direct.id);
+        setting.run('properties', JSON.stringify({ [propertyId]: { enabled: true } }));
+      } finally { db.close(); }
+    };
     const expectCatchUp = async (before, label) => {
       if (!group.includes('google-vacation-rentals')) return;
       await expect.poll(catchUps, { message: label, timeout: 30_000 }).toBeGreaterThan(before);
     };
+
+    reseedFeed();
 
     // A plugin other plugins require is refused first (REQUIRED_BY); only once its dependants are off does the
     // plugin's own blocker answer (rule 16).
@@ -141,6 +155,7 @@ for (const id of MINE) {
       await restart(request);
       await coreSmoke(`${id} purged`);
       for (const p of group) await call('POST', `/api/plugins/${p}/install`, 200, `reinstall ${p} after the purge`);
+      reseedFeed();
       await ownPagesRender(group, `${id} reinstalled after the purge, without a restart`);
       await restart(request);
       await ownPagesRender(group, `${id} reinstalled after the purge, after a restart`);

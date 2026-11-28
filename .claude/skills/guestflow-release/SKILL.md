@@ -188,6 +188,10 @@ The three files must agree, or `verify` fails the release:
 - `server/package.json`
 - `client/package.json`
 
+Bump each with `npm version X.Y.Z --no-git-tag-version` run in the repository root, `server/` and `client/`: it
+writes the `package.json` version AND the two root `version` fields of that folder's `package-lock.json`
+(top level and `packages[""]`), which would otherwise stay on an old number. It installs nothing.
+
 Bump the WordPress plugin **only if it changed** since the last release:
 
 ```bash
@@ -197,7 +201,7 @@ git diff v<previous>..HEAD --stat -- integrations/wordpress/guestflow-booking
 If it did, bump `Version:` in the header AND `GF_BOOKING_VERSION` AND `Stable tag` in `readme.txt`
 (all three must match), and say which version you chose in the report.
 
-> **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z.
+> **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z, and `node -p "require('./package-lock.json').version"` (root, `server/`, `client/`) prints it too.
 
 ---
 
@@ -205,7 +209,7 @@ If it did, bump `Version:` in the header AND `GF_BOOKING_VERSION` AND `Stable ta
 
 ```bash
 git checkout -b release/vX.Y.Z
-git add package.json server/package.json client/package.json CHANGELOG.md changelog.d
+git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d
 # plus the WordPress plugin files if it was bumped
 git commit -m "release: vX.Y.Z"
 git push -u origin release/vX.Y.Z
@@ -236,7 +240,7 @@ this step is it.
 **What the authorisation covers**, and nothing beyond:
 
 - the `release: vX.Y.Z` PR **this run** opened, on its `release/vX.Y.Z` branch,
-- containing nothing but the three version bumps and the changelog fold,
+- containing nothing but the three version bumps (with their lockfile root versions) and the changelog fold,
 - merged with `--squash`,
 - **only once every check reports `pass`**.
 

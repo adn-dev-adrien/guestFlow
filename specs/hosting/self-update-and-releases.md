@@ -662,6 +662,10 @@ signed-off releases over HTTPS, when the operator asks for it.
     >   `line:<table>:<lineId>` keys of the refunds and notes then name lines that no longer exist), re-prices a second line of the same article at
     >   today's catalogue price, its link lifecycle withdraws an open outside-sale link as an orphan, and its arrival-SAS commit throws. The release
     >   notes say so. Tests: `pricing-sales-migration-rollback` (v4.1.0's own statements), `schema-floor`.
+58. **A lockfile's root version follows `package.json`** (loop r2 RR2-15, 2026-11-28). The root, `server/` and `client/` `package-lock.json` carry
+    the package version twice (top level and `packages[""]`); they had stayed on 4.2.0 while `package.json` moved to 4.9.0. They are set to it, the
+    release skill bumps `package.json` AND the lockfile roots in one step (`npm version X.Y.Z --no-git-tag-version` per folder, nothing installed) and
+    stages the three lockfiles with the three `package.json`, and a test fails when one lags. Test: `release-lockfile-root-versions.unit.test.js`.
 
 ---
 

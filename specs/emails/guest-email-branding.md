@@ -125,6 +125,7 @@ Settings fields stack on xs. In Établissement, the night logo preview sits on a
   unreadable → heading only, email still built; night block present with the fixed palette; night logo stored → second
   `cid:` shown only in the dark block; no night logo → day logo on the white tile in the dark block; colours applied;
   invalid hex and low contrast refused with the ratio; text part byte-identical; night logo upload/delete.
+- Server unit, loop rounds 1-2 (2026-11-28): `tests/guest-email-night-logo-layout.unit.test.js` (2 tests, rules 4bis and 6: the dark logo tile is border-box; the night logo is capped at 56 px on a phone, after the dark block that sets 72 px) and `tests/plugin-mail-letter.unit.test.js` (4 tests, rule 8: the SDK floor 2.39.0; `letter: true` dresses a plugin's mail with logo, colours and night variant and keeps its PDF and text, also with no logo and in English; without `letter` the mail leaves as before).
 - Client (`SettingsSmtpSection.email-colors.test.jsx`, 4 tests; `SettingsCompanySection.logo-dark.test.jsx`, 3 tests): fields render, server refusal shown under the field, night logo upload.
 - Manual: « M'envoyer un test » to an iPhone (Mail, dark mode on and off) and to Gmail web; preview in Réglages.
 

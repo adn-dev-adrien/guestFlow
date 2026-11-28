@@ -1,5 +1,6 @@
 // specs/site/site-outside-resource-booking.md rule 41 — the public voucher endpoints answer in the page's language (`lang=en`): the refusals of « Mon bain » and of the sale, the band and period
 // words, the period hints and the labels of a session's contents. The French answer — the default, and what a connector that does not state a language reads — is unchanged.
+// specs/tech/server-test-isolation.md rule 25 — no premise rests on the real date.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
@@ -104,7 +105,7 @@ test('rule 41 — the priced lines of the offer and the recap of a use quote car
     const refused = (await price(true, { slug: 'bain-jour', period: 'weekend', addOns: [{ articleRef: 'nope:1' }] })).error;
     assert.equal(refused.message, 'Chosen option: “nope:1” is not offered.');
     assert.equal(texts.messageOf({ code: 'ADDON_NOT_OFFERED', message: 'autre' }, 'en'), 'This option is not offered with this voucher.');
-    const tuesday = new Date(Date.now() + 8 * 86400000);
+    const tuesday = new Date(shop.clock.at.getTime() + 8 * 86400000); // the suite's own clock: the horizon is judged against it, never the real today
     tuesday.setUTCDate(tuesday.getUTCDate() + ((2 - tuesday.getUTCDay() + 7) % 7));
     const quote = (await ask(server, 'use/quote', { start: `${tuesday.toISOString().slice(0, 10)}T18:00` }, 'en')).body;
     assert.ok(quote.data, JSON.stringify(quote));

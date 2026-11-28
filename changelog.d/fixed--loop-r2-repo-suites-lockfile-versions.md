@@ -1,0 +1,1 @@
+- The three `package-lock.json` root versions follow `package.json` (they were stuck on 4.2.0); the release skill bumps them with it and a test guards them.
