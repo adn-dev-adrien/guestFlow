@@ -306,6 +306,8 @@ export default function DevisPage() {
       // specs/design-system/ui-review-2026-10-19-operations.md rule 8 — at tablet width the table ran 289 px past
       // its card: cards until lg.
       cardsBelow="lg"
+      // The « Créé le » column widened the table: next to the sidebar it would hide « Montant » in its scroller, so the cards take over.
+      cardsWhenOverflow
       head={head}
       emptyText="Aucun devis trouvé."
       items={devisList}

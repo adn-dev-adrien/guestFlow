@@ -55,9 +55,11 @@ export default function DevisPublicRequestAlert({ attention }) {
             <Typography variant="body2" color="text.secondary">
               Du <strong>{displayDateShort(request.startDate)}</strong> au <strong>{displayDateShort(request.endDate)}</strong>
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Reçue {relativeFromNow(request.createdAt)}
-            </Typography>
+            {request.createdAt && (
+              <Typography variant="caption" color="text.secondary">
+                Reçue {relativeFromNow(request.createdAt)}
+              </Typography>
+            )}
           </ReservationLinkLine>
         ))}
       </Stack>

@@ -87,6 +87,13 @@ test('rule 7 — a row is a link named for the devis, opening it with « Retour 
   expect(screen.getByTestId('where')).toHaveTextContent('/reservations/new?mode=devis&devisId=41&from=%2F');
 });
 
+test('rule 6 — a request with no creation time has no « Reçue » line', async () => {
+  api.getPublicDevisPending.mockResolvedValue({ alerts: [request({ createdAt: '' })] });
+  renderCard();
+  const link = await screen.findByRole('link', { name: /^Ouvrir le devis / });
+  expect(link).not.toHaveTextContent('Reçue');
+});
+
 test('rule 5 — thirty requests are thirty rows, no cap', async () => {
   api.getPublicDevisPending.mockResolvedValue({ alerts: Array.from({ length: 30 }, (_, i) => request({ id: 100 + i, devisNumber: `D-${i}` })) });
   renderCard();

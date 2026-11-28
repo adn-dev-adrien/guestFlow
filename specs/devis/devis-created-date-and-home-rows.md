@@ -62,6 +62,8 @@ The operator sees when each devis was created, and opens a website request strai
    is empty or the fetch fails.
 
 **Edge cases:**
+- Request with no creation time → no « Reçue … » line.
+- Table too wide for its card (≈ 1280 px with the sidebar) → the cards replace the table (`cardsWhenOverflow`, forwarded by `DataPageScaffold`) rather than hiding « Montant » in a scroller.
 - 0 pending → no card (unchanged).
 - 30 pending (spam burst) → 30 rows; the detail line already flags unusual traffic.
 - Client without a name → the server's existing fallback (`#<id>`).
@@ -88,6 +90,7 @@ The operator sees when each devis was created, and opens a website request strai
 |---|---|---|---|
 | `pages/` | `DevisPage.jsx` | T | « Créé le » column + card line (rules 1–2, 4); reads `?origin=` to pre-select the Origine filter (rule 8). |
 | `plugins/website-booking/` | `DevisPublicRequestAlert.jsx` | T | Fetches the pending list, one `ReservationLinkLine` row per request (rules 5–7, 9), « Voir les devis » → `/devis?origin=public`. |
+| `components/` | `DataPageScaffold.jsx` | T | Forwards `cardsWhenOverflow` to `ResponsiveTable` (the Devis table is wider with the new column). |
 | `components/` | `ReservationLinkLine.jsx` | T | Optional `to` / `ariaLabel` props so a line can open a devis, not only a reservation fiche (generic). |
 | `utils/` | `formatters.js` | T | `displayDateTime` (already there) for rule 1; `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
 | `utils/` | `devisPath.js` | C | `devisPath(devis)` shared by `DevisPage` and the alert (was `editPathOf` inside `DevisPage`); exported by the client SDK. |
@@ -136,5 +139,5 @@ None — A1 stay dates + « reçue il y a », A2 date and time, A3 after the num
 Implemented 2026-11-28.
 
 - Server: `devis-created-date-and-home-rows.unit.test.js`, 6 tests (rule 3 across midnight UTC, winter/summer time and both DST changes, rule 4, `list` rows).
-- Client: `DevisPublicRequestAlert.rows.test.jsx` 6 tests (rules 5-9), `DevisPage.created-date.test.jsx` 5 tests (rules 1-2, 4, 8), `formatters.relative-from-now.test.js` 3 tests.
+- Client: `DevisPublicRequestAlert.rows.test.jsx` 7 tests (rules 5-9), `DevisPage.created-date.test.jsx` 5 tests (rules 1-2, 4, 8), `formatters.relative-from-now.test.js` 3 tests.
 - Decision: a pre-selected `?origin=` is honoured only for `public` / `internal`; any other value is ignored.
