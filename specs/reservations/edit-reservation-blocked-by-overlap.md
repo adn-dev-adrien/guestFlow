@@ -61,6 +61,10 @@ the reservation **into** a conflict (changing dates/place/occupancy) still valid
    filling a NULL with the property default is not a move. `babyBeds` joins the occupancy comparison of
    rule 2 whenever a count is stored (a NULL count, from an import, is « not set » and does not trigger
    the guard). Client: `isPlacementUnchanged` in `utils/reservationConflicts.js`.
+   *(Reading of 2026-11-28, loop r1 C11.)* `singleBeds` and `doubleBeds` are now really in the comparison of the update, on their
+   effective value (0 without bed linen; a NULL stored count is « not set »): raising the beds above the logement's with the party
+   unchanged is refused like on a creation, and a stored excess sent back unchanged still saves. A devis conversion
+   (not the paid-link `allowConflict` path) refuses beds above the logement's (`BEDS_OVER_CAPACITY`, 400).
 
 **Edge cases:**
 - Finance-only edit (platform payment, client, notes, payment flags) on an overlapping/over-capacity

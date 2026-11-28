@@ -2926,7 +2926,11 @@ function applyUpdate(req, res, pastUnlocked, {
       && sameNum(prev.propertyId, propertyId)
       && sameNum(prev.adults, adults) && sameNum(prev.children, children)
       && sameNum(prev.teens, teens) && sameNum(prev.babies, babies)
-      && (prev.babyBeds == null || sameNum(prev.babyBeds, effectiveBabyBeds));
+      && (prev.babyBeds == null || sameNum(prev.babyBeds, effectiveBabyBeds))
+      // Rule 2 of edit-reservation-blocked-by-overlap — the bed counts are part of the comparison too, on the same footing as the
+      // cots: a NULL count (an import) is « not set », and a stored excess sent back unchanged is not a move.
+      && (prev.singleBeds == null || sameNum(prev.singleBeds, effectiveSingleBeds))
+      && (prev.doubleBeds == null || sameNum(prev.doubleBeds, effectiveDoubleBeds));
 
     // Same logic as the `create` flow: lift the model-level "no past startDate" guard when the
     // admin unlocked the fiche, so a past startDate can be kept while editing unrelated fields.
@@ -2938,7 +2942,9 @@ function applyUpdate(req, res, pastUnlocked, {
       if (validationError) return res.status(409).json(validationError);
     }
 
-    if (!occupancyUnchanged) {
+    // The guest capacity follows the judgement (a platform stay switched to direct is judged again with the same party); the beds part
+    // of `checkCapacity` runs on every move of the occupancy or the channel, and is never lifted.
+    if (!occupancyUnchanged || judgement.capacityJudged) {
       const capacityError = checkCapacity({
         propertyId, adults, children, teens, babies,
         singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
