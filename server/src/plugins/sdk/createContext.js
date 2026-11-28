@@ -44,7 +44,8 @@ function createContext(id, {
     get(key) {
       const decl = record.settings.find((k) => k.key === key);
       const value = settingsModel().get(id, key, { secret: Boolean(decl && decl.secret) });
-      return value === '' && decl && decl.default !== undefined ? decl.default : value;
+      // A row kept empty on purpose (the account plan's « no code ») is a value; only an absent row falls back to the default.
+      return value === '' && decl && decl.default !== undefined && settingsModel().stored(id, key) === null ? decl.default : value;
     },
     set(key, value) {
       const decl = record.settings.find((k) => k.key === key);
