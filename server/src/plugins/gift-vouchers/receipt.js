@@ -56,7 +56,6 @@ function createReceipt({
         to: address,
         subject: mail.subject,
         text: mail.text,
-        html: mail.html,
         lang: voucher.language === 'en' ? 'en' : 'fr',
         attachments: [{ filename: mail.filename, content: pdf, contentType: 'application/pdf' }],
         key: `gift-voucher:${voucher.id}`,

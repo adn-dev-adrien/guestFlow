@@ -8,10 +8,6 @@ const rules = require('./voucherRules');
 const code = require('./code');
 const { contentLines } = require('./contentsText');
 
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;',
-}[c]));
-
 const TEXTS = Object.freeze({
   fr: {
     subject: (title) => `Votre bon cadeau : ${title}`,
@@ -66,7 +62,7 @@ function recapLines(voucher, title) {
 }
 
 /**
- * → `{ subject, text, html, filename }`. `title` is the campaign's public title, `plainCode` the normalised code, `link` the voucher page when the site has one.
+ * → `{ subject, text, filename }`. `title` is the campaign's public title, `plainCode` the normalised code, `link` the voucher page when the site has one.
  * A voucher given away (« Offert ») has no payment: no recap.
  */
 function renderMail({
@@ -110,37 +106,14 @@ function renderMail({
     t.closing,
   ].join('\n');
 
-  const p = (s) => `<p style="margin:0 0 12px">${s}</p>`;
-  const html = [
-    p(escapeHtml(t.greeting)),
-    p(escapeHtml(t.intro(title))),
-    ...(parties ? [p(`<strong>${escapeHtml(parties)}</strong>`)] : []),
-    ...(voucher.message ? [p(`<em>${escapeHtml(voucher.message)}</em>`)] : []),
-    `<p style="margin:16px 0 4px;color:#5c665f">${escapeHtml(t.codeLabel)}</p>`,
-    `<p style="margin:0 0 8px;font-size:26px;font-weight:700;letter-spacing:2px;font-family:monospace">${escapeHtml(formatted)}</p>`,
-    p(escapeHtml(t.printNote)),
-    `<p style="margin:16px 0 4px"><strong>${escapeHtml(t.includes)}</strong></p>`,
-    `<ul style="margin:0 0 12px;padding-left:20px">${includes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`,
-    p(escapeHtml(t.validUntil(voucher.expiresOn))),
-    ...(link ? [p(`<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`)] : []),
-    ...(paid ? [
-      `<p style="margin:16px 0 4px"><strong>${escapeHtml(t.recap)}</strong></p>`,
-      p(`${escapeHtml(t.date(issued))} · ${escapeHtml(t.number(voucher.number))}`),
-      `<table style="border-collapse:collapse;margin:0 0 12px"><thead><tr>${t.columns.map((c) => `<th style="text-align:left;padding:2px 10px 2px 0;border-bottom:1px solid #c9cfc9">${escapeHtml(c)}</th>`).join('')}</tr></thead><tbody>${priced.map((l) => `<tr><td style="padding:2px 10px 2px 0">${l.qty}</td><td style="padding:2px 10px 2px 0">${escapeHtml(l.label)}</td><td style="padding:2px 10px 2px 0">${escapeHtml(l.unit)}</td><td style="padding:2px 10px 2px 0">${escapeHtml(en ? `${String(Number(l.rate))}%` : rules.formatPercent(l.rate))}</td><td style="padding:2px 0">${escapeHtml(l.total)}</td></tr>`).join('')}</tbody></table>`,
-      `<p style="margin:0 0 4px"><strong>${escapeHtml(t.total(voucher.amountCents))}</strong></p>`,
-      ...vatLines.map((l) => `<p style="margin:0 0 4px">${escapeHtml(t.vat(l.ratePercent, l.vatCents))}</p>`),
-    ] : []),
-    p(escapeHtml(t.closing)),
-  ].join('');
-
   return {
-    subject: t.subject(title).replace(/[\r\n]+/g, ' '), text, html, filename: t.attachment(voucher.number),
+    subject: t.subject(title).replace(/[\r\n]+/g, ' '), text, filename: t.attachment(voucher.number),
   };
 }
 
 /**
  * Rule 41 — the mail an operator sends with the one-hour payment link of a voucher sold by telephone: what it is, how much, the link, how long it lives.
- * → `{ subject, text, html }`.
+ * → `{ subject, text }`.
  */
 function renderPaymentLinkMail({
   url, language, label, termsUrl = '',
@@ -153,9 +126,7 @@ function renderPaymentLinkMail({
   const text = en
     ? `Hello,\n\nHere is the link to pay for your gift voucher (${label}): ${url}\n\nThe link stays valid for one hour. Once the payment is confirmed, the voucher is sent to this address.${terms}\n\nKind regards.`
     : `Bonjour,\n\nVoici le lien pour régler votre bon cadeau (${label}) : ${url}\n\nLe lien reste valable une heure. Une fois le paiement confirmé, le bon vous est envoyé à cette adresse.${terms}\n\nBelle journée.`;
-  const linked = [url, termsUrl].filter(Boolean).reduce((html, link) => html.replace(escapeHtml(link), `<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`), escapeHtml(text));
-  const html = `<p>${linked.split(/\n{2,}/).map((p) => p.replace(/\n/g, '<br>')).join('</p><p>')}</p>`;
-  return { subject, text, html };
+  return { subject, text };
 }
 
 module.exports = { renderMail, renderPaymentLinkMail };

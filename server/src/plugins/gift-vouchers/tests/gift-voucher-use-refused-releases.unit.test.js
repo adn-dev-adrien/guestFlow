@@ -60,3 +60,22 @@ test('a remainder paid with the wrong amount is owed back and the voucher and th
   const again = await confirm(voucher, date);
   assert.equal(again.ok, true, 'the recipient can choose another time with the same voucher');
 });
+
+test('a refused use told again with the right amount books nothing and takes no voucher hold', async () => {
+  const voucher = issue();
+  const confirmed = await confirm(voucher, day(6));
+  assert.equal(confirmed.ok, true, JSON.stringify(confirmed));
+  const [held] = api.uses.heldOf(voucher.id);
+  api.useService.paid({ ref: String(held.id), linkId: 43, amountCents: held.dueCents - 100 });
+  assert.equal(api.uses.find(held.id).state, 'refund_owed');
+  const holds = openSlotHolds();
+  const holdMovements = () => api.movements.list(voucher.id).filter((m) => m.kind === 'hold').length;
+  const before = holdMovements();
+
+  const outcome = api.useService.paid({ ref: String(held.id), linkId: 43, amountCents: held.dueCents });
+  assert.equal(outcome.refundOwed, true);
+  assert.equal(api.uses.find(held.id).state, 'refund_owed');
+  assert.equal(holdMovements(), before, 'no new hold on the voucher');
+  assert.equal(api.vouchers.find(voucher.id).balanceCents, api.vouchers.find(voucher.id).amountCents);
+  assert.equal(openSlotHolds(), holds);
+});

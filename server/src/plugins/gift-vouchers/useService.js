@@ -480,7 +480,7 @@ function createUseService({
       number: voucher.number,
     });
     Promise.resolve().then(() => sendMail({
-      to: use.email, subject: mail.subject, text: mail.text, html: mail.html, key: `gift-voucher-use:${use.id}`,
+      to: use.email, subject: mail.subject, text: mail.text, key: `gift-voucher-use:${use.id}`,
     })).catch(() => {});
   }
 
@@ -630,6 +630,7 @@ function createUseService({
     const use = uses.find(ref);
     if (!use) return owedBack('réservation de bain introuvable');
     if (use.state === 'booked') return { effect: 'bath-already-booked' };
+    if (use.state === 'refund_owed') return owedBack(use.note || 'séance déjà refusée');
     const voucher = vouchers.find(use.voucherId);
     const contents = rules.contentsOf(voucher);
     if (!voucher || voucher.cancelledAt || contents.kind !== 'resource') return unhonoured(use, 'bon cadeau annulé');

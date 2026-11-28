@@ -212,12 +212,12 @@ test('specs/gift-vouchers/gift-vouchers.md rule 25, specs/gift-vouchers/gift-vou
   assert.equal(api.movements.list(v.id).filter((m) => m.kind === 'mail')[0].actor, 'user:7');
 }));
 
-test('rule 25: the mail is in the buyer’s language and HTML-escaped', () => withAdmin(async ({ server, sent }) => {
+test('rule 25: the mail is in the buyer’s language', () => withAdmin(async ({ server, sent }) => {
   const v = await fx.issueManual(server, { email: 'a@b.test', language: 'en', senderName: 'Tom & Jerry' });
   await server.call('POST', url(v.id, '/resend'), {});
   assert.equal(sent[0].subject, 'Your gift voucher: Bon cadeau');
   assert.match(sent[0].text, /Valid until 2028-05-15\./);
-  assert.match(sent[0].html, /from Tom &amp; Jerry/);
+  assert.match(sent[0].text, /from Tom & Jerry/);
 }));
 
 test('rule 23: a failed send is shown on the voucher (« Mail non parti »), writes no mail movement, and a later resend works', async () => {

@@ -351,7 +351,7 @@ function createPublicSessionService({
       dueCents: order.dueCents,
     });
     Promise.resolve().then(() => sendMail({
-      to: order.email, subject: mail.subject, text: mail.text, html: mail.html, key: `session-booking:${order.ref}`,
+      to: order.email, subject: mail.subject, text: mail.text, key: `session-booking:${order.ref}`,
     })).catch(() => {});
   }
 
