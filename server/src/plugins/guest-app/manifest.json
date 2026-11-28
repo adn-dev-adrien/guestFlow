@@ -150,7 +150,7 @@
       "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ],
     "1.8.1": [
-      "Les polices Karla et Marcellus sont livrées avec leur texte de licence (SIL OFL) ; les commentaires citent les bons chemins des spécifications (aucun changement de comportement)."
+      "Les polices Karla et Marcellus sont livrées avec leur texte de licence (SIL OFL) ; les commentaires citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.33.0)."
     ]
   }
 }

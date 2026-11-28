@@ -19,6 +19,9 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.38.0",
   "changelog": {
+    "1.10.2": [
+      "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0)."
+    ],
     "1.10.1": [
       "Le recto des cartes et des bons garde les proportions du visuel : il n’est plus agrandi pour couvrir le fond perdu, qui reprend ses bords en miroir. Plus rien n’est rogné à la coupe.",
       "Le prix du recto de la carte commerçant est un médaillon rond, sapin à 60 %, texte blanc : l’image passe à travers, le prix reste lisible.",
@@ -116,9 +119,6 @@
     "1.0.0": [
       "Première version : le registre des bons (numéro, code protégé, montant, solde calculé depuis ses mouvements, validité figée à l’émission), la création d’un bon vendu hors du site, la prolongation, l’annulation, la correction du solde, le code affiché masqué et révélé sur demande, le renvoi du mail, le PDF d’une page avec QR code, l’offre publique avec ses idées chiffrées, la vérification d’un code avec preuve de travail et limites par visiteur.",
       "Demande le SDK 2.33 de GuestFlow."
-    ],
-    "1.10.2": [
-      "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement)."
     ]
   }
 }

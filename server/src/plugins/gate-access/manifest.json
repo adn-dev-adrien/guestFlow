@@ -63,7 +63,7 @@
       "Accueil : la ligne d’une clé de portail en échec ouvre la fiche du séjour (le retour ramène à l’accueil) (SDK 2.34.0)."
     ],
     "1.4.3": [
-      "Les commentaires du code citent le bon chemin de la spécification de la connexion Sowel (aucun changement de comportement)."
+      "Les commentaires du code citent le bon chemin de la spécification de la connexion Sowel (aucun changement de comportement) (SDK 2.34.0)."
     ]
   }
 }

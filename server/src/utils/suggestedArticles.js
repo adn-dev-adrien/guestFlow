@@ -187,7 +187,7 @@ function save(kind, id, articleRefs) {
   const refs = articleRefs.map((ref) => String(ref));
   if (new Set(refs).size !== refs.length) return refuse(400, 'ARTICLE_DUPLICATE', 'Un article ne figure qu’une fois.');
   const unknown = refs.find((ref) => !sales.catalogueRow(ref));
-  if (unknown) return refuse(400, 'ARTICLE_UNKNOWN', `Article inconnu : ${unknown}.`);
+  if (unknown) return refuse(400, 'ARTICLE_UNKNOWN', `${ARTICLE_GONE} ${REMOVE_TO_SAVE}`, { articleRef: unknown });
   if (provider.customerContext === 'external') {
     for (const articleRef of refs) {
       const found = sales.catalogueRow(articleRef);

@@ -43,7 +43,9 @@ test('rule 37 — a list is written whole, in the operator\'s order, 12 articles
   const saved = suggested.save('resource', bath, [ref(lemonade), ref(beer), ref(syrup)]);
   assert.deepEqual([saved.status, saved.articleRefs], [200, [ref(lemonade), ref(beer), ref(syrup)]]);
   assert.deepEqual(suggested.save('resource', bath, [ref(beer), ref(lemonade)]).articleRefs, [ref(beer), ref(lemonade)], 'replaced, reordered');
-  assert.deepEqual(suggested.save('resource', bath, [ref(9999)]).body.code, 'ARTICLE_UNKNOWN');
+  const gone = suggested.save('resource', bath, [ref(9999)]).body;
+  assert.deepEqual([gone.code, gone.articleRef], ['ARTICLE_UNKNOWN', ref(9999)]);
+  assert.match(gone.error, /n’existe plus dans le catalogue\. Retirer pour enregistrer\./, 'the card says what the row says, never the raw ref');
   assert.equal(suggested.save('resource', bath, [ref(beer), ref(beer)]).body.code, 'ARTICLE_DUPLICATE');
   const many = Array.from({ length: 13 }, (_, i) => ref(option(`Article ${i}`, 1)));
   assert.deepEqual([suggested.save('resource', bath, many).status, suggested.save('resource', bath, many).body.error], [400, '12 articles au plus.']);
