@@ -1,6 +1,6 @@
-// specs/tech/server-test-isolation.md rule 25 — no premise rests on the real date.
 // specs/site/site-outside-resource-booking.md rule 41 — the public voucher endpoints answer in the page's language (`lang=en`): the refusals of « Mon bain » and of the sale, the band and period
 // words, the period hints and the labels of a session's contents. The French answer — the default, and what a connector that does not state a language reads — is unchanged.
+// specs/tech/server-test-isolation.md rule 25 — no premise rests on the real date.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');

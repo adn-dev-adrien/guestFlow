@@ -117,6 +117,7 @@ test('a session carried by a DEVIS reserves nothing — a quote holds no slot', 
 
 // ── The slot judgement does not depend on the day it is asked (specs/tech/server-test-isolation.md rule 25, RR2-2c) ──
 
+// date-literal-ok: the clock is pinned on each day by mock.timers, nothing compares them with the real today
 for (const [label, pinned] of [['a Saturday', '2026-11-14T12:00:00'], ['11 November (a public holiday)', '2026-11-11T12:00:00']]) {
   test(`a guest session blocks a standalone booking on ${label}, with the clock pinned on that day`, (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: new Date(pinned).getTime() });
