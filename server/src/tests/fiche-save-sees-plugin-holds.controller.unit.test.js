@@ -1,4 +1,4 @@
-// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 39 (RR2-4, loop round 2) — through the controller's own
+// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 40 (RR2-4, loop round 2) — through the controller's own
 // `refuseSessionConflict` (the check the fiche create and update both run): a live hold of the hourly-resources plugin answers
 // 409 RESOURCE_SLOT_TAKEN, an expired one does not.
 process.env.DB_PATH = ':memory:';

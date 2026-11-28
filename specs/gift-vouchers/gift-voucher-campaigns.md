@@ -321,7 +321,7 @@ Rules are identities: a rule is never renumbered, new rules are appended
     - A payment confirmed after the hold lapsed, when the slot is no longer free, opens a refund
       line and the voucher stays intact. When the slot is still free, the booking is made.
     - *Since 2026-11-28 (loop round 2 RR2-4):* the held slot also blocks a **fiche save** — a fiche session placed on it is refused
-      (`resources/hourly-resource-quantity-and-sas-scheduling.md` rule 39), so the visitor who paid is not refunded for a slot the operator took meanwhile.
+      (`resources/hourly-resource-quantity-and-sas-scheduling.md` rule 40), so the visitor who paid is not refunded for a slot the operator took meanwhile.
     - The hold blocks the slot in every availability read: planning, guest app, « Mon bain ».
     - *Amended 2026-11-28 (loop M2):* a payment the plugin cannot honour while the use is still held (the amount differs from the remainder, the slot or the composition changed, the voucher was
       cancelled) flags the money « à rembourser » **and** gives the slot and the voucher back in the same transaction (`useService.unhonoured` → `hook.release` + `redemption.releaseUse`), as a

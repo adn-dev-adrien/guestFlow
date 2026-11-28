@@ -1,4 +1,4 @@
-// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 39 (rule 28 « including the fiche save », RR2-4, loop round 2) and
+// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 40 (rule 28 « including the fiche save », RR2-4, loop round 2) and
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 29 — the slot a site visitor or a « Mon bain » recipient holds for 15 minutes while paying
 // is occupied for the fiche save too: no plugin declares it through `resourceHolds`, so the core reads the plugin's own table.
 const test = require('node:test');

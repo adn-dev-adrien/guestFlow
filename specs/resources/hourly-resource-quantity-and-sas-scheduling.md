@@ -407,7 +407,7 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     no upcoming bath line above 1 h exists in prod, so nothing is corrected. Tests:
     `hourly-evening-supplement-following-rates.unit.test.js`.
 
-39. **The fiche save sees the plugin's own holds** _(added 2026-11-28, loop round 2 RR2-4)_. Rule 28's conflict check also counts
+40. **The fiche save sees the plugin's own holds** _(added 2026-11-28, loop round 2 RR2-4)_. Rule 28's conflict check also counts
     the slot a site visitor or a « Mon bain » recipient holds for 15 minutes while paying (`resource_booking_holds`, active:
     not released, not expired). No plugin declares them through `resourceHolds`, so `resourceOtherUsesModel.occupiedOn` reads
     that table itself (guarded: absent without the plugin). A fiche session on a held slot is refused `409 RESOURCE_SLOT_TAKEN`
