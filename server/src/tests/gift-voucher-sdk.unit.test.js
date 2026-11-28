@@ -114,10 +114,14 @@ test('SDK 2.33.0: the payment methods come from the core list, never copied by a
 
 test('SDK 2.33.0: nothing the core gained for the plugin names it — no « voucher » in the SDK, the guards, the mail or the fonts', () => {
   ['plugins/sdk/index.js', 'plugins/sdk/createContext.js', 'middleware/requirePublicApiKey.js', 'middleware/visitorContext.js', 'utils/proofOfWork.js', 'utils/pdfFonts.js',
-    'utils/prepaidSources.js', 'utils/prepaidReceipts.js', 'plugins/website-booking/publicPrepaid.js']
+    'utils/prepaidSources.js', 'utils/prepaidReceipts.js']
     .forEach((file) => assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(SRC, file), 'utf8')), false, file));
   const controller = fs.readFileSync(path.join(SRC, 'controllers/pluginsController.js'), 'utf8');
   assert.equal(/voucher/i.test(controller), false);
+});
+
+test('SDK 2.33.0: website-booking\'s public prepaid module names no « voucher » either', { skip: skipWithout(['website-booking']) }, () => {
+  assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(SRC, 'plugins/website-booking/publicPrepaid.js'), 'utf8')), false);
 });
 
 test('SDK 2.33.0: ctx.data accepts a refuse(db) and the core answers 409 ERASE_REFUSED with its sentence; a plugin without one is never blocked', () => {

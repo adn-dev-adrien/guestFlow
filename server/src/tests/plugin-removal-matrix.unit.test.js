@@ -111,11 +111,11 @@ function testFiles(dir, out = []) {
 // release's path classifier (`pluginsOf([…])`).
 const READS_WHAT_SHIPS = /\.filter\(\((\w+)\) => fs\.existsSync\(path\.join\(ROOT, \1\)\)\)/;
 // `insidePlugin`: the file lives in a plugin's own `tests/`, where a sibling plugin is `../../<id>/` (R36-S1).
-function pluginsNamedBy(source, ids, { insidePlugin = false } = {}) {
+function pluginsNamedBy(source, ids, { insidePlugin = false, wholeFile = source } = {}) {
   const code = source.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
     .replace(/optionalPlugin\(\(\) => require\([^)]*\)\)/g, '')
     .replace(/pluginsOf\(\[[^\]]*\]\)/g, '');
-  const prefix = READS_WHAT_SHIPS.test(code) ? '(?:src/)?' : '(?:(?:server/)?src/)?';
+  const prefix = READS_WHAT_SHIPS.test(wholeFile) ? '(?:src/)?' : '(?:(?:server/)?src/)?';
   return ids.filter((id) => {
     const folder = id.replace(/-/g, '\\-');
     return new RegExp(`['"\`](?:\\.{1,2}/)*${prefix}plugins/${folder}(?:/|['"\`])|__dirname[^\\n]*['"]plugins['"],\\s*['"]${folder}['"]`).test(code)
@@ -140,13 +140,38 @@ test('rules 3, 19: a path from the repository root reads the plugin folder, unle
 const GUARD = /(?:requirePlugins|missingPlugins|skipWithout)\(\[([^\]]*)\]/g;
 const guardedIn = (source) => [...source.matchAll(GUARD)].flatMap((m) => [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1]));
 
+// Audit R1-R2b: a guard covers the test it sits on, not the file. A file is cut at its top-level `test(` /
+// `describe(` / `it(` / `for (` / `….forEach(` lines: what comes before the first one (and any top-level declaration
+// between two) is the preamble: its guards cover every block, and what it names (a helper the tests call) is judged
+// by the guards of the whole file, as before.
+const BLOCK_START = /^(?:test|describe|it)\(|^for \(|^(?:\[.*\]|\w+)\.forEach\(/;
+function scopesOf(source) {
+  const preamble = [];
+  const blocks = [];
+  let current = null;
+  source.split('\n').forEach((line) => {
+    if (BLOCK_START.test(line)) {
+      current = [line];
+      blocks.push(current);
+    } else if (current && (line === '' || /^\s|^[})\]]/.test(line))) {
+      current.push(line);
+    } else {
+      current = null;
+      preamble.push(line);
+    }
+  });
+  const pre = preamble.join('\n');
+  return [{ text: pre, guards: guardedIn(source) }, ...blocks.map((b) => ({ text: b.join('\n'), guards: guardedIn(pre).concat(guardedIn(b.join('\n'))) }))];
+}
+/** → the plugin ids `namedBy(text)` finds in a scope that no guard of that scope (or of the preamble) covers. */
+const unguardedIn = (source, namedBy) => [...new Set(scopesOf(source).flatMap((scope) => namedBy(scope.text).filter((id) => !scope.guards.includes(id))))];
+
 test('rules 3, 4: a test or fixture that reads a plugin folder loads it with optionalPlugin or names it in requirePlugins / skipWithout, unless it lives in that plugin', () => {
   const ids = listPlugins();
   const violations = [];
   const scan = (dir, ownerOf) => testFiles(dir).forEach((file) => {
     const source = fs.readFileSync(file, 'utf8');
-    const guarded = guardedIn(source);
-    pluginsNamedBy(source, ids, { insidePlugin: ownerOf(file) !== null }).filter((id) => id !== ownerOf(file) && !guarded.includes(id)).forEach((id) => {
+    unguardedIn(source, (text) => pluginsNamedBy(text, ids, { insidePlugin: ownerOf(file) !== null, wholeFile: source })).filter((id) => id !== ownerOf(file)).forEach((id) => {
       violations.push(`${path.relative(ROOT, file)} → ${id}`);
     });
   });
@@ -178,6 +203,12 @@ function pluginsNamedByIdentity(source, ids) {
       || new RegExp(`\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}\\s*\\)\\s*[.\\[]`).test(code)
       || new RegExp(`\\bfindPlugin\\(\\s*${q}`).test(code)
       || new RegExp(`\\bapplyPluginSchema\\(\\s*\\w+\\s*,\\s*${q}`).test(code)) named.add(id);
+  });
+  // An id held in a constant and handed to a loader names that folder as much as the literal would (audit R1-R2b).
+  [...code.matchAll(/\b(?:const|let)\s+(\w+)\s*=\s*['"`]([a-z][a-z-]*)['"`]/g)].filter((m) => ids.includes(m[2])).forEach((m) => {
+    const handedToLoader = new RegExp(`\\b(?:readSourceManifest|buildPackage|applyPluginSchema|findPlugin)\\(\\s*${m[1]}\\b`).test(code);
+    const guardedByVariable = new RegExp(`(?:requirePlugins|missingPlugins|skipWithout)\\(\\[?\\s*${m[1]}\\b`).test(code);
+    if (handedToLoader && !guardedByVariable) named.add(m[2]);
   });
   return [...named, ...loopsOver(code, ids).filter((l) => !l.guarded).flatMap((l) => l.ids)].filter((id, i, all) => all.indexOf(id) === i);
 }
@@ -287,4 +318,50 @@ test('rule 20: the snapshot server port is a flag of the cell, port + 2 by defau
   assert.match(source, /const snapshotPort = Number\(flag\('--snapshot-port', String\(port \+ 2\)\)\)/);
   assert.match(source, /SNAPSHOT_PORT: String\(snapshotPort\)/);
   assert.doesNotMatch(source, /SNAPSHOT_PORT: String\(port \+ 2\)/);
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 25 (loop r1 R2b, 2026-11-28) — a guard covers its own test, not the file.
+test('rule 25: a skipWithout on one test does not cover a plugin another test of the file reads', () => {
+  const ids = ['fx-linen', 'fx-sas'];
+  const file = [
+    "const { skipWithout } = require('x');",
+    "test('a', { skip: skipWithout(['fx-linen']) }, () => {",
+    "  require('../plugins/fx-linen/index.js');",
+    '});',
+    '',
+    "test('b', () => {",
+    "  require('../plugins/fx-linen/index.js');",
+    '});',
+  ].join('\n');
+  assert.deepEqual(unguardedIn(file, (text) => pluginsNamedBy(text, ids)), ['fx-linen']);
+  assert.deepEqual(unguardedIn(file.replace("test('b', () => {", "test('b', { skip: skipWithout(['fx-linen']) }, () => {"), (text) => pluginsNamedBy(text, ids)), []);
+  // a guard declared once before the tests covers them all; a helper in the preamble is judged by the whole file
+  assert.deepEqual(unguardedIn(`const NEEDS = { skip: skipWithout(['fx-sas']) };\ntest('c', NEEDS, () => { require('../plugins/fx-sas/x.js'); });`, (text) => pluginsNamedBy(text, ids)), []);
+  assert.deepEqual(unguardedIn(`const load = () => require('../plugins/fx-sas/x.js');\ntest('c', { skip: skipWithout(['fx-sas']) }, () => { load(); });`, (text) => pluginsNamedBy(text, ids)), []);
+});
+
+test('rule 25: an id held in a constant and handed to a loader names that plugin, unless a guard takes the same variable', () => {
+  const ids = ['linen', 'sas'];
+  assert.deepEqual(pluginsNamedByIdentity("const id = 'sas';\nawait buildPackage(id, out);", ids), ['sas']);
+  assert.deepEqual(pluginsNamedByIdentity("const ID = 'linen';\nreadSourceManifest(ID);", ids), ['linen']);
+  assert.deepEqual(pluginsNamedByIdentity("const id = 'sas';\ntest('a', { skip: skipWithout([id]) }, () => buildPackage(id, out));", ids), []);
+  assert.deepEqual(pluginsNamedByIdentity("const id = 'sas';\nassert.equal(row.channel, id);", ids), []);
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 24 (loop r1 R2a, 2026-11-28) — the cells' seed issues vouchers, so their environment holds the pepper.
+test('rule 24: the cell and the sweep both run their steps with a GIFT_VOUCHER_PEPPER', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'plugin-removal.mjs'), 'utf8');
+  const baseEnvs = source.match(/const baseEnv = \{[^}]*\};/g);
+  assert.equal(baseEnvs.length, 2, 'the cell and the sweep');
+  baseEnvs.forEach((line) => assert.match(line, /GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER/));
+  assert.match(source, /const REMOVAL_PEPPER = '[^']{16,}'/);
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 26 (loop r1 R2c, 2026-11-28) — the sweep tries a plugin's blocker once its dependants are off.
+test('rule 26: the toggle sweep expects REQUIRED_BY first and the plugin\'s own blocker only after deactivating its dependants', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'e2e', 'removal', 'toggle-sweep.spec.js'), 'utf8');
+  const required = source.indexOf("toBe('REQUIRED_BY')");
+  const dependants = source.indexOf('group.slice(1).reverse()');
+  const blocker = source.indexOf('blocker.cause()');
+  assert.ok(required > 0 && required < dependants && dependants < blocker, 'REQUIRED_BY, then the dependants, then the blocker');
 });

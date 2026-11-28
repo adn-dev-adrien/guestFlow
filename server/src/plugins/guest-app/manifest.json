@@ -154,6 +154,7 @@
       "Programmer le bain : après un refus (créneau pris, conditions modifiées, prix devenu payant), le prix et la carte sont relus et le créneau pris est retiré, au lieu de laisser un bouton qui renvoie la même demande.",
       "Un bouton du livret vers une catégorie de « Pratique » sans lieu publié n’est plus affiché ; la rangée sans fin des tuiles ne se recale plus tant que le doigt la fait encore défiler ; l’aperçu du Studio montre la rangée sans fin au-delà de six tuiles ; un lieu supprimé ailleurs se lit « Ce lieu n’existe plus. ».",
       "Mode démo : un paiement par carte sans prestataire actif est refusé comme dans une vraie commande ; les choix de la feuille de démo sont des boutons à bascule.",
+      "Les polices Karla et Marcellus sont livrées avec leur texte de licence (SIL OFL) ; les commentaires citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.33.0).",
       "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ]
   }

@@ -13,26 +13,26 @@
 ## 1. Context
 
 The client dialog is rendered by the shared component
-[`ClientFormFields.jsx`](../client/src/components/ClientFormFields.jsx), consumed by three pages:
-[`ClientsPage.jsx:548`](../client/src/pages/ClientsPage.jsx#L548),
-[`ReservationPage.jsx:3038`](../client/src/pages/ReservationPage.jsx#L3038) (inline "create client")
-and [`EmailTemplatesPage.jsx:483`](../client/src/pages/EmailTemplatesPage.jsx#L483) (preview client).
+[`ClientFormFields.jsx`](../../client/src/components/ClientFormFields.jsx), consumed by three pages:
+[`ClientsPage.jsx:548`](../../client/src/pages/ClientsPage.jsx#L548),
+[`ReservationPage.jsx:3038`](../../client/src/pages/ReservationPage.jsx#L3038) (inline "create client")
+and [`EmailTemplatesPage.jsx:483`](../../client/src/pages/EmailTemplatesPage.jsx#L483) (preview client).
 
 Two frictions when capturing a client from an external source (platform back-office, an email
 signature, the property's own web page):
 
 1. **The address must be re-typed field by field** — `N°`, `Rue / voie`, `Code postal`, `Ville` are four
    separate inputs, while the source always gives one line ("12 rue des Lilas 07000 Privas"). The
-   existing **Adresse complète** field ([`ClientFormFields.jsx:73-80`](../client/src/components/ClientFormFields.jsx#L73-L80))
+   existing **Adresse complète** field ([`ClientFormFields.jsx:73-80`](../../client/src/components/ClientFormFields.jsx#L73-L80))
    is `readOnly` — it only mirrors the concatenation, it cannot be used to *enter* an address.
 2. **Dragging a contact link from a web page inserts the raw href.** Dropping an email link into the
    **Email** field writes `mailto:jean.dupont@example.com?subject=Contact`, and a phone link writes
    `tel:+33600000001`. Both then fail (or dirty) the format validation of
-   [`clientValidation.js`](../server/src/utils/clientValidation.js) / [`validation.js`](../client/src/utils/validation.js),
+   [`clientValidation.js`](../../server/src/utils/clientValidation.js) / [`validation.js`](../../client/src/utils/validation.js),
    and have to be cleaned by hand.
 
 Normalization of client fields is already server-side (`sentenceCase` on street/city/notes in
-[`clientsModel.js:43`](../server/src/models/clientsModel.js#L43)), so parsing belongs on the same side.
+[`clientsModel.js:43`](../../server/src/models/clientsModel.js#L43)), so parsing belongs on the same side.
 
 ## 2. Goal
 

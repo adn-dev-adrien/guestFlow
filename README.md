@@ -1103,6 +1103,6 @@ docker run --rm --network host \
 ## License
 
 Proprietary, source available, all rights reserved: the code may be read, not used, copied, modified or
-distributed, for any purpose, commercial or not, without written permission. Versions up to v4.5.0 were
-released under the AGPL v3. The WordPress plugins under `integrations/wordpress/` stay GPLv2 or later.
+distributed, for any purpose, commercial or not, without written permission. This licence applies from v4.6.0;
+versions up to and including v4.5.0 were released under the AGPL v3. The WordPress plugins under `integrations/wordpress/` stay GPLv2 or later.
 See the [LICENSE](LICENSE) file.

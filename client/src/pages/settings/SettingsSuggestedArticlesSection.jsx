@@ -39,7 +39,6 @@ const TEXTS = Object.freeze({
   onSiteCaption: 'À l’arrivée et dans « Ajouter à la séance » de la page du site.',
   arrivalOnly: 'À l’arrivée seulement',
   arrivalOnlyCaption: 'Proposés à l’arrivée uniquement.',
-  removeToSave: 'Retirer pour enregistrer.',
   up: 'Monter',
   down: 'Descendre',
   remove: 'Retirer de la liste',
@@ -86,7 +85,7 @@ function ContextCard({ context, kind, articles, refusal, onChange }) {
                 <Box>
                   <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{article.label}</Typography>
                   {article.reason ? (
-                    <Typography variant="caption" sx={(t) => ({ display: 'block', color: t.palette.warning.text })}>{`${article.reason} ${TEXTS.removeToSave}`}</Typography>
+                    <Typography variant="caption" sx={(t) => ({ display: 'block', color: t.palette.warning.text })}>{article.reason}</Typography>
                   ) : article.unitCents != null && (
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{`${formatCurrency(article.unitCents / 100)} ${article.unitLabel}`}</Typography>
                   )}

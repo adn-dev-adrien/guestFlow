@@ -1,7 +1,7 @@
 /**
- * `/public/v1/gift-vouchers/**` (specs/gift-vouchers.md §4.3), behind the public API key, the visitor context and the
+ * `/public/v1/gift-vouchers/**` (specs/gift-vouchers/gift-vouchers.md §4.3), behind the public API key, the visitor context and the
  * public limiter; the payment start and the status read have the core's own budgets. Thin: parse → controller → JSON.
- * Nothing a visitor reads may be cached by a shared cache — except a campaign's front at its versioned address (specs/gift-voucher-campaigns.md rule 62).
+ * Nothing a visitor reads may be cached by a shared cache — except a campaign's front at its versioned address (specs/gift-vouchers/gift-voucher-campaigns.md rule 62).
  */
 
 const express = require('express');

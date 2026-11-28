@@ -28,6 +28,7 @@
       "Le texte du choix « Semaine » dit que les jours fériés (et leur veille, le soir) sont au tarif week-end.",
       "Imprimer le PDF d’un bon ou ses feuilles d’impression laisse une ligne « Code affiché » dans l’historique du bon, avec son auteur.",
       "Une séance payée mais refusée (montant différent, créneau changé, bon annulé) rend aussitôt le créneau et le bon, au lieu de laisser le bon à zéro.",
+      "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0).",
       "Demande le SDK 2.39 de GuestFlow."
     ],
     "1.10.1": [

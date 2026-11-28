@@ -87,6 +87,15 @@ for (const id of MINE) {
       await expect.poll(catchUps, { message: label, timeout: 30_000 }).toBeGreaterThan(before);
     };
 
+    // A plugin other plugins require is refused first (REQUIRED_BY); only once its dependants are off does the
+    // plugin's own blocker answer (rule 16).
+    if (group.length > 1) {
+      const refused = await request.post(`/api/plugins/${id}/deactivate`);
+      expect(refused.status(), `${id}: refused while ${group[1]} needs it`).toBe(409);
+      expect((await refused.json()).error).toBe('REQUIRED_BY');
+    }
+    // (a) deactivated: the dependants first, then the plugin.
+    for (const p of group.slice(1).reverse()) await call('POST', `/api/plugins/${p}/deactivate`, 200, `deactivate ${p}`);
     const blocker = BLOCKERS[id];
     if (blocker) {
       blocker.cause();
@@ -95,14 +104,7 @@ for (const id of MINE) {
       expect((await refused.json()).code, id).toBe(blocker.code);
       blocker.clear();
     }
-    if (group.length > 1) {
-      const refused = await request.post(`/api/plugins/${id}/deactivate`);
-      expect(refused.status(), `${id}: refused while ${group[1]} needs it`).toBe(409);
-      expect((await refused.json()).error).toBe('REQUIRED_BY');
-    }
-
-    // (a) deactivated: the dependants first, then the plugin.
-    for (const p of [...group].reverse()) await call('POST', `/api/plugins/${p}/deactivate`, 200, `deactivate ${p}`);
+    await call('POST', `/api/plugins/${id}/deactivate`, 200, `deactivate ${id}`);
     await coreSmoke(`${id} deactivated`);
     // Something changes while the group is off: no event reaches it (the bus drops them), and what it holds
     // for the stay must come back as it was, the change included (rule 17).

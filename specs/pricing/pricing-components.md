@@ -2765,7 +2765,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     could be neither renamed back nor removed. A NEW line under an existing label keeps « (2) » (rule 94).
 
 124. **Which articles sell with no stay is the families' own answer** _(owner decision of 2026-11-25; completes rules 47, 53, 88;
-    `specs/gift-vouchers/gift-voucher-campaigns.md` rule 65; mock-up `specs/gift-voucher-outside-sellable.html`)_.
+    `specs/gift-vouchers/gift-voucher-campaigns.md` rule 65, where the mock-up was folded)_.
     - **Each family declares it.** A family carries `readsStay` (true for `perPerson`, `perNight`, `perPersonPerNight`,
       `percentOfStay`, `perParticipantProgressive`; false for `fixed`, `perUnit`), and `familyKit.refusalsOf` answers
       `NEEDS_STAY` from that same flag. `articles.outsideSale(article)` is the one function that says whether an article can be

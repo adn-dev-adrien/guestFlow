@@ -13,7 +13,7 @@
 ## 1. Context
 
 The `guestflow-booking` WordPress plugin lives in this repository
-([integrations/wordpress/guestflow-booking](../integrations/wordpress/guestflow-booking)) and runs
+([integrations/wordpress/guestflow-booking](../../integrations/wordpress/guestflow-booking)) and runs
 inside the `<container>` Docker container on the production host. It is currently deployed by the last
 step of [.github/workflows/deploy.yml](../.github/workflows/deploy.yml), which `tar`-streams the
 plugin directory into the container through `docker exec` — from a job running on the self-hosted

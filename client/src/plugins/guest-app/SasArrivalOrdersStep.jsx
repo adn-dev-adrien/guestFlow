@@ -1,13 +1,13 @@
 /**
- * SasArrivalOrdersStep — « Commandes Mon séjour », the arrival SAS step (specs/guest-app.md rules 71, 87).
+ * SasArrivalOrdersStep — « Commandes Mon séjour », the arrival SAS step (specs/guest-app/guest-app.md rules 71, 87).
  *
  * The orders the stay took in the guest app before its arrival, ready to render by the server (`ordersAtArrival`): one line
  * that folds and unfolds the list (« 2 commandes · 34 € à percevoir »), one group per order (number, delivery time, status chip,
  * one row per article with its unit line and price, its total), « Total à percevoir » and « Déjà payé par carte ». An unpaid
  * order is edited here (stepper per line, « Retirer », « Retirer la commande » through a ConfirmDialog): each gesture is one
  * request, then the SAS data is read again (`onRefresh`) so nothing stale remains. A card-paid order is read-only and never
- * counts in what is collected. The step collects nothing itself: the recap's single payment does. Laid out as the HTML mock
- * of specs/guest-app-j7-resume.html: the price stays beside the label and wraps under it at 390 px, the controls take their own row.
+ * counts in what is collected. The step collects nothing itself: the recap's single payment does. Laid out as the review board folded into
+ * specs/guest-app/guest-app.md (the J-7 summary's delivery rows): the price stays beside the label and wraps under it at 390 px, the controls take their own row.
  *
  * Props: `data` (`pluginData['guest-app']` of the SAS, `{ ordersAtArrival }`), `onRefresh` (reads the SAS data and the recap again).
  */

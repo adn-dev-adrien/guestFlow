@@ -3,10 +3,11 @@ GuestFlow — Proprietary Licence (source available, all rights reserved)
 Copyright (c) 2026 Adrien Jouve. All rights reserved.
 
 1. Scope. This licence applies to every file of this repository, except the
-   files that carry their own licence (see section 6), from the first version
-   published after 2026-11-26 onwards. Versions published before that date were
-   released under the GNU Affero General Public License v3; their copies keep
-   that licence.
+   files that carry their own licence (see section 6), from version 4.6.0
+   onwards (4.6.0 is the first version published under it, on 2026-11-26).
+   Versions up to and including 4.5.0, the last of which was published earlier
+   the same day, were released under the GNU Affero General Public License v3;
+   their copies keep that licence.
 
 2. What is permitted. The source code is published so that it can be read.
    You may view it, and, only to the extent the GitHub Terms of Service require

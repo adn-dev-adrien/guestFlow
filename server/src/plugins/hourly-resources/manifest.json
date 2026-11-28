@@ -256,6 +256,9 @@
       "Le pourcentage de dégressivité par rang d’heure est remplacé par ces prix ; un tableau existant est converti en prix pour les heures suivantes au premier démarrage.",
       "Les tarifs décrits en toutes lettres (catalogue des bons cadeaux, fiche de la ressource) ajoutent « puis X €/h » quand les heures suivantes coûtent autre chose.",
       "Compatible avec GuestFlow 4 (SDK 2.33)."
+    ],
+    "1.13.1": [
+      "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0)."
     ]
   }
 }

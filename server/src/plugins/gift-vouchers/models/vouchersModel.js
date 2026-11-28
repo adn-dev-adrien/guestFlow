@@ -1,5 +1,5 @@
 /**
- * `gift_vouchers` — one row per issued voucher (specs/gift-vouchers.md §5). Holds no balance: the sum of the movements is
+ * `gift_vouchers` — one row per issued voucher (specs/gift-vouchers/gift-vouchers.md §5). Holds no balance: the sum of the movements is
  * the balance (rule 11), read here only to hand a row its figure. Money is written by `movementsModel`, nowhere else.
  */
 
