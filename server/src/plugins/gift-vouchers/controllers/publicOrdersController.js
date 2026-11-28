@@ -68,11 +68,14 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 function buildPublicOrdersController({
   offerService, terms, available, brand, respond, orders, vouchers, proof, pepper, ipOf, payments, siteOrigin,
   decrypt, documents, campaigns, siteVisual = null, cardBack = null, pageUrl = () => '', now = () => new Date(),
+  names = (lang) => require('../../sdk').coreModule('translationResolver').forLang(lang),
 }) {
   const langOf = (req) => {
     const stated = (req.body && req.body.language) || (req.query && req.query.lang) || (req.body && req.body.lang);
     return stated === 'en' ? 'en' : 'fr';
   };
+  // The English catalogue is read only for an English answer (RR2-16): French pays nothing.
+  const localized = (data, req) => texts.localize(data, langOf(req), langOf(req) === 'en' ? { names: names('en') } : {});
   // A refusal of this controller has its sentence in both languages; one of the sale service (an offer closed, a price the engine refuses) carries its own, in French.
   const refuse = (req, res, refusalCode, headers = {}, detail = null, field = null, extra = {}) => {
     Object.entries(headers).forEach(([k, v]) => res.set(k, String(v)));
@@ -133,7 +136,7 @@ function buildPublicOrdersController({
         visual,
         ...(back ? { back: cardBack.campaign(c, stored) } : {}),
       };
-    }).filter((c) => c.kind === 'lodging' || c.termsVersionId !== null).map((c) => texts.localize(c, langOf(req)));
+    }).filter((c) => c.kind === 'lodging' || c.termsVersionId !== null).map((c) => localized(c, req));
     const lodging = currentTerms('lodging');
     return respond.ok(res, {
       available: available(),
@@ -184,9 +187,9 @@ function buildPublicOrdersController({
     if (!isObject(req.body)) throw new Refusal('BODY_INVALID');
     const answered = offerService.price(requestOf(req.body));
     if (!answered.ok) throw new Refusal(answered.code, answered.message);
-    return respond.ok(res, texts.localize({
+    return respond.ok(res, localized({
       lines: answered.lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
-    }, langOf(req)));
+    }, req));
   });
 
   const create = guarded((req, res) => {

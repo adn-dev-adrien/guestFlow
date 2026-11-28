@@ -3,6 +3,8 @@
  * hands the dates in, a suite moves them.
  */
 
+const { longDate } = require('./publicTextsEn');
+
 const DEFAULT_MIN_CENTS = 2000;
 const DEFAULT_MAX_CENTS = 200000;
 const DEFAULT_VALIDITY_MONTHS = 18;
@@ -50,6 +52,8 @@ function formatEuros(cents) {
 }
 
 const formatFrDate = (iso) => String(iso).split('-').reverse().join('/');
+/** « 2027-02-15 » (or an ISO instant) → « 15 February 2027 »: the date of the English mail (the month table is `publicTextsEn`'s). */
+const formatEnDate = (iso) => { const [year, month, day] = String(iso).slice(0, 10).split('-'); return longDate(day, month, year); };
 
 const MONTHS_FR = Object.freeze(['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']);
 /** `2028-05-27` → `27 mai 2028` (the first of the month is `1er`): the date as the back of a card writes it. */
@@ -193,6 +197,7 @@ module.exports = {
   parisDate,
   formatEuros,
   formatFrDate,
+  formatEnDate,
   formatLongFrDate,
   checkAmountCents,
   checkVatRate,

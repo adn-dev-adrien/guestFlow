@@ -1,0 +1,1 @@
+- Gift vouchers: the merchant card back prints a long « Vous avez reçu cette carte ? » link whole (three lines) instead of cutting it with « … ».

@@ -23,7 +23,8 @@
       "Le supplément soirée du sas et des commandes de l’application tient compte des tarifs des heures suivantes et de l’heure offerte : une soirée déjà comprise dans la séance n’est plus facturée une seconde fois, et l’heure offerte placée en soirée la doit une fois.",
       "Un bain commandé à la suite des heures du séjour poursuit leurs rangs : sa première heure n’est plus facturée comme une première heure.",
       "Demande le SDK 2.40.0 de GuestFlow.",
-      "Sur un devis, le choix des séances de bain n’est plus proposé : les séances se placent sur une réservation."
+      "Sur un devis, le choix des séances de bain n’est plus proposé : les séances se placent sur une réservation.",
+      "Sur la page anglaise du bain, le nom du bain, des options et des compléments suit le catalogue de traductions (anglais quand il existe, français sinon) ; le récapitulatif conservé reste en français."
     ],
     "1.13.1": [
       "Les heures de bain vendues sur une fiche et pas encore placées se chiffrent comme si elles étaient placées en journée : première heure au tarif de la première heure, suivantes au tarif des heures suivantes.",

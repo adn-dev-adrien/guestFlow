@@ -581,7 +581,7 @@ function merchantBackSpec({
     printedCode: null,
     small: [
       { text: say(t.validFor, { months: String(validityMonths) }), font: F.regular, lines: 1 },
-      { text: say(t.received, { link: useLink }), font: F.regular, color: MUTED, lines: 2 },
+      { text: say(t.received, { link: useLink }), font: F.regular, color: MUTED, lines: 3 },
     ],
   };
 }

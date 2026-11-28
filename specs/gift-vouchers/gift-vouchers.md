@@ -179,6 +179,8 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
     decrypts it and writes a `reveal` movement.
     - *Amended 2026-11-28 (loop R13):* every other way the operator reads the code is as audited: the PDF of a voucher and its print sheets append one `reveal` movement (amount 0, the actor,
       note « PDF » or « Impression ») once the document is built — one per document, not per card, none when the print is refused. Test: `gift-voucher-pdf-reveal-trace.unit.test.js`.
+    - *Amended 2026-11-28 (loop R2, RR2-8):* the detail panel reads the voucher again after « Télécharger le bon » and after a print (as after « Afficher le code »), so the « Code affiché » row those reads add shows without
+      a reload. Test: `GiftVoucherDetail.pdf-refresh.test.jsx`.
 27. « Annuler » is offered on a voucher with no `redeem` movement. It sets `cancelled`, writes a
     `cancel` movement of minus the balance, and — for a voucher paid by link — flags the amount as a
     refund owed in the core's refund register; GuestFlow sends no money itself.

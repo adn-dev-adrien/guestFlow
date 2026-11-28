@@ -97,7 +97,7 @@ test('rule 45 — the editor shows « Automatique (exception) » and refuses a m
   assert.equal(row.sendModeLocked, true);
   assert.equal(row.sendModeLabel, 'Automatique (exception)');
   assert.equal(row.displayName, 'Dates plus disponibles');
-  assert.ok(listed.body.filter((t) => t.stableKey !== KEY).every((t) => !t.sendModeLocked && t.sendModeLabel == null), 'no other template is locked');
+  assert.ok(listed.body.filter((t) => t.stableKey !== KEY).every((t) => t.sendModeLabel !== 'Automatique (exception)'), 'no other template carries the exception label');
 
   const refused = res();
   ctl.update({ params: { id: row.id }, body: { sendMode: 'auto' } }, refused);

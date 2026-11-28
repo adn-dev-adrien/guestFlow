@@ -104,9 +104,15 @@ function createUseService({
     const hours = mode ? ` · de ${mode.from} à ${mode.to}` : '';
     const given = resource.extraMinutes > 0 ? ` + ${durationText(resource.extraMinutes)} de temps supplémentaire` : '';
     return [
-      { kind: 'session', label: resource.name, detail: `${durationText(resource.includedMinutes)} en ${BAND_WORDS[resource.band]}${rules.periodSuffix(resource)}${given}${hours}`, qty: 1 },
-      ...contents.options.map((o) => ({ kind: 'option', label: o.label, detail: null, qty: o.qty })),
-      ...contents.addOns.map((o) => ({ kind: 'addOn', label: o.label, detail: null, qty: o.qty })),
+      {
+        kind: 'session', articleRef: `resource:${resource.id}`, label: resource.name, detail: `${durationText(resource.includedMinutes)} en ${BAND_WORDS[resource.band]}${rules.periodSuffix(resource)}${given}${hours}`, qty: 1,
+      },
+      ...contents.options.map((o) => ({
+        kind: 'option', articleRef: o.articleRef, label: o.label, detail: null, qty: o.qty,
+      })),
+      ...contents.addOns.map((o) => ({
+        kind: 'addOn', articleRef: o.articleRef, label: o.label, detail: null, qty: o.qty,
+      })),
     ];
   }
 
@@ -304,7 +310,7 @@ function createUseService({
   }
 
   const lineOf = (row) => ({
-    label: row.label, detail: row.detail || null, qty: row.quantity, valueCents: row.totalCents, vatRate: row.vatRate,
+    articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, valueCents: row.totalCents, vatRate: row.vatRate,
   });
 
   /**
@@ -390,7 +396,7 @@ function createUseService({
         start: time,
         end: priced.endTime,
         included: [
-          { ...lineOf(sessionRow), valueCents: priced.session.coveredCents, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
+          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: priced.session.coveredCents, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
           ...heldRows.map(lineOf),
         ],
         supplement: supplementCents > 0 ? { label: SUPPLEMENT_LABELS[priced.session.supplementCause] || SUPPLEMENT_LABELS.slot, cents: supplementCents } : null,
@@ -400,7 +406,9 @@ function createUseService({
         ],
         extras: [
           ...(extraRow ? [{ label: `Temps supplémentaire · ${durationText(extra)}`, detail: extraRow.detail || null, qty: 1, cents: extraRow.totalCents }] : []),
-          ...boughtRows.map((row) => ({ label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents })),
+          ...boughtRows.map((row) => ({
+            articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
+          })),
         ],
         extrasCents: extrasRows.reduce((sum, row) => sum + row.totalCents, 0),
         dueCents,
@@ -682,6 +690,7 @@ function createUseService({
       data: {
         state: { held: 'held', booked: 'booked', lapsed: 'lapsed', refund_owed: 'refundOwed' }[use.state],
         resourceName: (element && element.label) || '',
+        resourceId: use.resourceId,
         date: use.date,
         start: use.startTime,
         end: use.endTime,

@@ -2627,6 +2627,12 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// Idempotent (loop R2, RR2-18): a stored J-7 reminder never calls the bath session « offerte » (guest-email-sequence rule 38).
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const rewritten = require('./utils/migrateJ7BathLine').runJ7BathLineMigration(db);
+  if (rewritten) console.log('[migration:j7-bath-line] the J-7 reminder no longer says « offerte »');
+}
+
 // One-shot (specs/settings/settings-input-guards.md rule 41): the Instagram URL becomes the first social link.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const { migrateSocialLinks } = require('./utils/socialLinksMigration');

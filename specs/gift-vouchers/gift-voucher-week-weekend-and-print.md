@@ -180,6 +180,9 @@ to eight per sheet, two-sided or folded.
       carte ? <`/<base>/utiliser`> ».
     - *Amended 2026-11-28 (loop R11):* the printed offer link (the fallback of a phone that cannot scan) takes up to **two lines** (`BACK_LAYOUT.lines.link`, the site follows through `design.layout`):
       a slug of 60 characters and a link base of 40 make a 97-character link, and a link cut with « … » is no use.
+    - *Amended 2026-11-28 (loop R2, RR2-7):* « Vous avez reçu cette carte ? <link> » takes up to **three lines** (`lines: 3` of `merchantBackSpec`): the sentence fills line 1 and the unbreakable
+      use link, `<domain>/<base>/utiliser`, gets two. The real bounds, with the validity keeping priority 0: about **150 characters** for the offer link (`<domain>/<base>/offrir/<slug>`) and about
+      **145 characters** for the use link, past which the last line ends with « … ». The earlier « 60 + 40 = a 97-character link » is the offer link's arithmetic only. Test: `gift-voucher-merchant-link-whole.unit.test.js` (an 81-character use link prints whole).
 20. **Voucher back** (PDF of the mail, download, website):
     - title = the campaign's public title (e.g. « Une heure de bain nordique en soirée · week-end »),
       subtitle « offert par <giver> à <recipient> »;

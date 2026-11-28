@@ -92,15 +92,32 @@ function messageOf(result, lang) {
 const BAND_SUFFIX = /( · )(journée|soirée)$/;
 const BAND_EN = Object.freeze({ journée: 'day', soirée: 'evening' });
 
-/** A recap's parts name their band: « 10:00 – 11:00 · journée » reads « … · day ». */
-function localize(data, lang) {
+const optionIdOf = (ref) => {
+  const id = typeof ref === 'string' && ref.startsWith('option:') ? Number(ref.slice(7)) : NaN;
+  return Number.isInteger(id) ? id : null;
+};
+
+/**
+ * A recap's parts name their band: « 10:00 – 11:00 · journée » reads « … · day ». `names` (the English catalogue, `translationResolver.forLang('en')`) puts the bath and its add-ons
+ * in the catalogue's English when it has one, the French otherwise (rule 41, loop R2 RR2-16): a resource of the list (`id`, `name`, `termsVersionId`), a status' `resourceName`
+ * (with its `resourceId`) and every `option:<id>` line or add-on. A part's own label is a band word, never a catalogue name.
+ */
+function localize(data, lang, names = null) {
   if (lang !== 'en' || !data || typeof data !== 'object') return data;
   const walk = (node) => {
     if (Array.isArray(node)) return node.map(walk);
     if (node === null || typeof node !== 'object') return node;
-    return Object.fromEntries(Object.entries(node).map(([key, value]) => [
-      key, key === 'label' && typeof value === 'string' ? value.replace(BAND_SUFFIX, (all, dot, band) => `${dot}${BAND_EN[band]}`) : walk(value),
-    ]));
+    const optionId = optionIdOf(node.articleRef);
+    const isResource = Number.isInteger(node.id) && typeof node.name === 'string' && 'termsVersionId' in node;
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => {
+      if (key === 'label' && typeof value === 'string') {
+        if (optionId !== null) return [key, names ? names.optionTitle(optionId, value) : value];
+        return [key, value.replace(BAND_SUFFIX, (all, dot, band) => `${dot}${BAND_EN[band]}`)];
+      }
+      if (names && key === 'name' && isResource) return [key, names.resourceName(node.id, value)];
+      if (names && key === 'resourceName' && typeof value === 'string' && Number.isInteger(node.resourceId)) return [key, names.resourceName(node.resourceId, value)];
+      return [key, walk(value)];
+    }));
   };
   return walk(data);
 }

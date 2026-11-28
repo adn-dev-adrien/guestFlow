@@ -243,7 +243,7 @@ Rules are identities: a rule is never renumbered, new rules are appended
 
 ### 3.D The receipt mail and the PDF
 
-20. When the payment is confirmed, the giver receives one mail. This is the automatic exception of
+20. When the payment is confirmed, the giver receives one mail. *(Amended 2026-11-28, loop R2, RR2-9: the English version says its dates in words — « Valid until 15 February 2027. », « Date: 28 November 2026 » — through `voucherRules.formatEnDate`, never raw ISO. Test: `gift-voucher-mail-english-dates.unit.test.js`.)* This is the automatic exception of
     `specs/emails/no-automatic-email-without-approval.md`, extended. The mail contains:
     - The greeting, the public title of the campaign, « Pour … de la part de … ».
     - **The code**, in large type.

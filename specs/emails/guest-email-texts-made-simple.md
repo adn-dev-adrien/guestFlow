@@ -492,6 +492,9 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
       is worded by that sentence, never by « à 08:00, à sa date » (the 08:00 pass never sends it): the menu reads « Automatique : envoyé quand le solde est payé en ligne », the helper and the
       confirmation « Part sans validation. Envoyé quand le solde est payé en ligne. ». Date-driven templates keep their wording. Tests: `email-template-when-event.unit.test.js`,
       `EmailTemplatesPage.event-auto-wording.test.jsx`.
+    - *Amended 2026-11-28 (loop R2, RR2-6):* a template whose mode is fixed is listed with `sendModeLocked`, `sendModeLabel` and a server-written `sendModeHint`, shown in place of the Select in its editor and
+      without the « Envoi automatique… » row menu entry: the dates-taken notice (rule 45 of payment-link-lifecycle, « Automatique (exception) »), the seven payment emails (« Manuel (demande d’argent) ») and the
+      cancellation notice (« À l’annulation »). Tests: `email-template-fixed-send-mode.unit.test.js`, `EmailTemplatesPage.fixed-mode-hint.test.jsx`.
     *Departure from the mock:* the anchor is not a choice (« l'arrivée ▾ / le départ ▾ »): the scheduler
     has no departure anchor for a template of the operator's own (`utils/emailAutoSendRunner.js`), so
     offering it would save a moment nothing sends at. The anchor reads as words.

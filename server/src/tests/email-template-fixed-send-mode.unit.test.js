@@ -1,0 +1,55 @@
+// specs/emails/guest-email-texts-made-simple.md rule 43 amendment (loop R2, RR2-6) — an email whose send mode the
+// operator cannot change is shown with its fixed mode and a sentence, never offered a switch that does nothing
+// or is always refused: the 7 emails that ask for money and the cancellation notice. Rule 44 of
+// specs/payments/payment-schedule-and-cancellation.md (« shown, not offered »).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { buildController } = require('../controllers/emailTemplatesController');
+const { PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+
+const res = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } });
+
+function setup() {
+  const keys = [...PAYMENT_STABLE_KEYS, 'cancellation_notice', 'arrival_reminder_7d'];
+  const rows = keys.map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 }));
+  const model = {
+    list: () => rows,
+    findById: (id) => rows.find((r) => r.id === Number(id)),
+    update: (id, p) => { const r = rows.find((x) => x.id === Number(id)); for (const k of Object.keys(p)) if (p[k] !== undefined) r[k] = p[k]; return r; },
+  };
+  const ctl = buildController(model, { read: () => ({}), upsert: () => {} }, { isLive: () => true, editorTokens: () => ({ variables: [], conditions: [] }) });
+  return { ctl, rows };
+}
+
+test('rule 43 — the seven payment emails and the cancellation notice are listed with a fixed mode and a hint', () => {
+  const { ctl } = setup();
+  const r = res();
+  ctl.list({ query: {} }, r);
+  for (const key of PAYMENT_STABLE_KEYS) {
+    const row = r.body.find((t) => t.stableKey === key);
+    assert.equal(row.sendModeLocked, true, key);
+    assert.equal(row.sendModeLabel, 'Manuel (demande d’argent)');
+    assert.equal(row.sendModeHint, 'Part sur ma validation, jamais seul.');
+  }
+  const cancel = r.body.find((t) => t.stableKey === 'cancellation_notice');
+  assert.equal(cancel.sendModeLocked, true);
+  assert.equal(cancel.sendModeLabel, 'À l’annulation');
+  assert.match(cancel.sendModeHint, /prévenir le client/);
+  const other = r.body.find((t) => t.stableKey === 'arrival_reminder_7d');
+  assert.equal(other.sendModeLocked, undefined);
+});
+
+test('rule 43 — a cancellation notice mode change is refused with its own message; the same mode saves', () => {
+  const { ctl, rows } = setup();
+  const cancel = rows.find((t) => t.stableKey === 'cancellation_notice');
+  const refused = res();
+  ctl.update({ params: { id: cancel.id }, body: { sendMode: 'auto' } }, refused);
+  assert.equal(refused.statusCode, 409);
+  assert.equal(refused.body.error, 'SEND_MODE_LOCKED');
+  assert.match(refused.body.message, /prévenir le client/);
+  assert.doesNotMatch(refused.body.message, /dates sont prises/);
+  assert.equal(cancel.sendMode, 'manual');
+  const ok = res();
+  ctl.update({ params: { id: cancel.id }, body: { subject: 'Nouveau', sendMode: 'manual' } }, ok);
+  assert.equal(ok.statusCode, 200, JSON.stringify(ok.body));
+});
