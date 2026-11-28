@@ -166,6 +166,11 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
     lastIncrement)` by an `AFTER DELETE` trigger, and `nextNumberForPrefix` takes the max of the remaining rows and of that
     table: a number may have gaps, never a repeat (the e-mails print it, and the bank reconciliation reads a transfer's
     label). An operator number outside that shape retires nothing. Idempotent migration; no existing row changes.
+    **Accepted (loop r2 prod-data-r2-6, 2026-11-28):** the trigger retires only deletions made after it shipped; a stay deleted
+    before that release left no trace of its number (history, links and mails do not carry it), so it cannot be retired
+    after the fact. Matters only for the month still running at the release (on 2026-11-28, a deleted public request of
+    2026-11-12 may have carried `202611002`, which the next November stay would take again): accepted, nothing to do unless
+    a log shows the number.
     Test: `reservation-number-never-reused.unit.test.js`.
 
 ---

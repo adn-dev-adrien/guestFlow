@@ -2792,6 +2792,14 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
       it is unchecked (never unchecked by the server). While the answer is pending the switch keeps its last state for the same article; opening another article, or closing the panel,
       drops the previous answer.
 
+125. **A save of a stored stay always keeps its sold lines** _(owner decision of 2026-11-28, loop r2 R2-7; widens the reading of rules 13, 74
+    and 93 of 2026-11-15, which kept them only on the sale pipelines)_. Every quote of a stored stay (`quoteKind` reservation, a stay id) — statement
+    edit (commission, brut, tax), OTA mail intake, discount, dates, party, any plain save of the fiche — reads the articles of the stay's stored lines
+    even when the lodging no longer offers them (`pricingInputModel`: `soldArticles` joined to the catalogue for every stored stay, no longer only
+    `storedStaySale`), so each sold line stays at its sale price and the arrival complement keeps asking its money. Only a NEW line of an article the
+    lodging no longer offers stays refused (400 `ARTICLE_NOT_OFFERED`, rule 74). The hourly `soldFrozen` lock stays scoped to the sale pipelines.
+    Test: `platform-statement-keeps-sold-lines.unit.test.js`.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Every amount, status, discount share and grouping in this spec is computed

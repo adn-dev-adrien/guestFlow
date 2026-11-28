@@ -1,0 +1,1 @@
+- A save of a stored stay (platform statement, mail intake, discount, dates, party) no longer drops a sold line whose article the lodging stopped offering: the line keeps its sale price and the arrival complement keeps asking its money. A NEW line of such an article is still refused.
