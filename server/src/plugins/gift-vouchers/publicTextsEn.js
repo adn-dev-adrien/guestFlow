@@ -174,6 +174,9 @@ const refIdOf = (ref, prefix) => {
 // The operator's own words: an option, an add-on or a campaign title is never run through `sentence` (rule 41, loop R2 RR2-10), whatever it says.
 const OPERATOR_KINDS = new Set(['option', 'addOn', 'amount']);
 
+// A neutral stand-in for the operator's resource name while `sentence` says the rest of a session label.
+const NAME_STAND_IN = 'Bain nordique';
+
 /**
  * One label of an answer. A catalogue name follows the catalogue when `names` (the English resolver) is given (RR2-16): an option or add-on by its `option:<id>`, the bath by
  * its `resource:<id>` — the name leading a session label (« Bain nordique · journée »), the words after it said by `sentence`. Without a translation the French stays.
@@ -183,11 +186,12 @@ function labelOf(node, written, names) {
   const optionId = refIdOf(node.articleRef, 'option');
   if (optionId !== null || OPERATOR_KINDS.has(node.kind)) return names && optionId !== null ? names.optionTitle(optionId, written) : written;
   const resourceId = refIdOf(node.articleRef, 'resource');
-  const said = sentence(written);
-  if (resourceId === null || !names) return said;
+  if (resourceId === null || !names) return sentence(written);
   const [name] = written.split(' · ');
   const shown = names.resourceName(resourceId, name);
-  return shown !== name && said.startsWith(name) ? `${shown}${said.slice(name.length)}` : said;
+  // The operator's resource name never goes through the sentence table (« X en soirée » must stay as written): a neutral stand-in takes its place.
+  const said = sentence(`${NAME_STAND_IN}${written.slice(name.length)}`);
+  return said.startsWith(NAME_STAND_IN) ? `${shown}${said.slice(NAME_STAND_IN.length)}` : sentence(written);
 }
 
 /** Deep copy of an answer with its labels, details and period hints in English; figures, names and the operator's own texts are untouched. `context.names`: the English catalogue (`translationResolver.forLang('en')`). */

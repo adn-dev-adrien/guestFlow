@@ -36,6 +36,12 @@ const translate = (entryKey, kind, sourceText, text) => {
 
 const names = { optionTitle: (id, fr) => (id === 7 ? 'Towel hire' : fr), resourceName: (id, fr) => (id === 2 ? 'Nordic bath' : fr) };
 
+test('RR2-16 — a resource named like a service sentence keeps its name and still follows the catalogue', () => {
+  const node = { kind: 'session', articleRef: 'resource:9', label: 'Bain en soirée · journée' };
+  assert.equal(texts.localize(node, 'en', { names: { ...names, resourceName: (id) => (id === 9 ? 'Evening bath' : 'x') } }).label, 'Evening bath · day');
+  assert.equal(texts.localize(node, 'en', { names }).label, 'Bain en soirée · day');
+});
+
 test('RR2-10 — an option, an add-on and a campaign title that look like a service sentence stay as the operator wrote them', () => {
   const answer = {
     contents: [

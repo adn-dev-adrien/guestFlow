@@ -96,11 +96,6 @@ function validateForUpdate(payload) {
   return errors;
 }
 
-/**
- * @param {object} model          — emailTemplatesModel
- * @param {object} settingsModel  — reads/writes `guestSequenceStartDate`
- * @param {{ scheduler?: { syncWithTemplates: Function }, today?: () => string }} deps
- */
 const CANCELLATION_STABLE_KEY = 'cancellation_notice';
 
 // The mode of an email whose mode the operator cannot change is shown, never offered (spec
@@ -132,6 +127,11 @@ function fixedSendMode(stableKey) {
   return {};
 }
 
+/**
+ * @param {object} model          — emailTemplatesModel
+ * @param {object} settingsModel  — reads/writes `guestSequenceStartDate`
+ * @param {{ scheduler?: { syncWithTemplates: Function }, today?: () => string }} deps
+ */
 function buildController(model, settingsModel, deps = {}) {
   const today = deps.today || todayIso;
   const isLive = deps.isLive || ((id) => require('../plugins/sdk/registry').isLive(id));
