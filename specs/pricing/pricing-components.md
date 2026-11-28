@@ -304,7 +304,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     (`reservation-option-immutability.md`), selling more of the same article from the shop, the SAS or the
     fiche creates a **new line** with its own price, source, collection moment and status. The fiche and the
     SAS group lines of the same article for display (« Bière locale — 3 : 1 × 6,50 € + 2 × 7,00 € »).
-    `exactMergedTotals` disappears.
+    `exactMergedTotals` disappears. _(Rule 125, 2026-11-28, widens the reading of a sold line of an article the lodging no longer offers: every save of the stored stay keeps it, not only a sale.)_
     > **Delivered by PR C** (slice d, rule 85): `extraSale.sell` (fiche « Ajouter un produit », SAS, shop) and `midStayOrderCommit` append a NEW line — its own
     > price (frozen once written, rule 74), source, moment and status; `merged: true` stays only for a breakfast (its mornings are the stay's slots). The
     > display grouping (title, offered line struck in its group, SAS per block) is the server's `saleDetail.groups`. **Delivered by PR C** (pass 4, C26-C29): the guest-app shop appends a new line through `extraSale.sell` like every other sale (guest-app rule 85).
@@ -1527,7 +1527,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
 74. **Sale documents, frozen lines, payment allocations — the client links them all.** _(Owner, 2026-11-11: « ce
     remboursement doit se baser sur une liste d'articles associés avec des prix adossés à un client ; c'est
     exactement la même chose pour une réservation de logement ; tout est mémorisé au moment de l'achat et on peut
-    rattacher un paiement à plusieurs articles » — pattern used where it is judicious.)_
+    rattacher un paiement à plusieurs articles » — pattern used where it is judicious.)_ _(Widened by rule 125, 2026-11-28: every quote of a stored stay keeps its sold lines, not only the sale pipelines.)_
     - **Sale document** = a reservation or a standalone sale (rule 53), each belonging to one client. The client
       is linked at document level, not per line (a platform stay's payer is the platform; client merges and
       anonymisation touch one column).
@@ -2010,14 +2010,14 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     the money a line moves (`finalPrice`, `depositAmount`, `balanceAmount`, `complementAmount`, the end-of-stay complement its lines total) and the
     stored figure on every other one; the stay lines (« Hébergement », « Taxe de séjour »), the nights, the tax snapshot and the two sale records are
     not written; an engine-derived line the stay does not hold is not written either. The quote announces exactly what the write stores (rule 30).
-    A line already sold is kept whatever the catalogue says today (rules 13, 74, owner OD1 « sold lines kept »): on a sale the engine reads the
+    A line already sold is kept whatever the catalogue says today (rules 13, 74, owner OD1 « sold lines kept »): on a sale (widened by rule 125, 2026-11-28: on every quote of a stored stay) the engine reads the
     articles of the stay's stored lines even when the lodging no longer offers them, and an hourly line keeps the hours it billed (its stored total
     over its unit price) even when free minutes were granted since — a reading that only holds for a billed total: an offered line (stored at 0 €), or
     one the request offers or bills again, is judged by the engine, so an hour offered then billed again is billed again (end-review V-2: it stayed
     at 0 €; its stored `billedUnits` cannot say it, a free hour also stores 1 unit at 0 €); a NEW line of an article the lodging no longer offers is refused
     (400 `ARTICLE_NOT_OFFERED`). Before the arrival, a card order paid at once is netted out of the stored arrival complement in the sale's own
     transaction (the same pinned save, after the card note), so the SAS, the bucket states and a complement link never ask it again (guest-app rules
-    35, 108). The reading of a stay and its plain save are unchanged. A stay whose arrival complement was typed by hand
+    35, 108). Since rule 125 (2026-11-28) the reading of a stay and its plain save keep those lines too (before, they were unchanged and dropped them). A stay whose arrival complement was typed by hand
     (`complementAmountOverride`) keeps that figure, so the money of a gesture in the arrival complement would land in no bucket: before the
     arrival a sale, and on an arrival line an offer, a discount, a move in or out of the arrival or a removal, is refused 409
     `COMPLEMENT_OVERRIDDEN` « Complément d’arrivée saisi à la main : le retirer d’abord. » (end-review V-7; one stay in the prod copy has
@@ -2798,7 +2798,13 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     even when the lodging no longer offers them (`pricingInputModel`: `soldArticles` joined to the catalogue for every stored stay, no longer only
     `storedStaySale`), so each sold line stays at its sale price and the arrival complement keeps asking its money. Only a NEW line of an article the
     lodging no longer offers stays refused (400 `ARTICLE_NOT_OFFERED`, rule 74). The hourly `soldFrozen` lock stays scoped to the sale pipelines.
-    Test: `platform-statement-keeps-sold-lines.unit.test.js`.
+    The sold articles are merged only while the stay stays in the lodging it was sold in: moving it to another lodging re-applies that lodging's catalogue, so a
+    line the new lodging does not sell leaves with its contribs (`reservation-save-keeps-pricing.md` rule 20). Accepted, not refused: through the fiche or the API
+    the quantity of a sold line of such an article may be raised (22282: 1 → 2 gives 160 €); only the sale pipelines refuse an extra unit as a new sale. Owner
+    check pending on whether growth must be refused on the plain save too.
+    Tests: `tariff-refresh-keeps-line-contribs.unit.test.js` (move), `price-gate.unit.test.js` (4 past stays re-captured 2026-11-28; stay 14's quote total 777.70 → 857.70, options 50.50 → 130.50,
+    complement 0 → 50.50, over-collected 29.50 → 0: the production stay stores 807.20 with its 80 € line, so the recomputation now agrees with what was sold), and
+    `platform-statement-keeps-sold-lines.unit.test.js`.
 
 ## 4. Architecture
 

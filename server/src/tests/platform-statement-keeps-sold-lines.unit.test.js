@@ -6,6 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, save } = require('./ledgerFixture');
 const extraSale = require('../utils/extraSale');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const coreServices = require('../plugins/sdk/coreServices');
 
 function stayWithSoldLine() {
   const id = createStay({ platform: 'Booking', customPrice: 300, propertyId: 1 });
@@ -31,13 +33,33 @@ test('a commission edit through the fiche keeps the sold line of an article the 
   assert.equal(after.complementAmount, before.complementAmount);
 });
 
-test('a plain fiche save (discount) keeps the sold line too', async () => {
+test('a real discount through the fiche keeps the sold line too', async () => {
   const { id, optionId } = stayWithSoldLine();
-  const before = rowOf(id);
-  const res = await save(id, { customPrice: 300, discountPercent: 0, options: [postedLine(optionId)] });
+  const res = await save(id, { platform: 'direct', discountPercent: 10, options: [postedLine(optionId)] });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.deepEqual(lines(id).map((l) => l.optionId), [optionId]);
-  assert.equal(rowOf(id).complementAmount, before.complementAmount);
+});
+
+test('a party change with a discount keeps the sold line too', async () => {
+  const { id, optionId } = stayWithSoldLine();
+  const res = await save(id, { adults: 3, discountPercent: 10, options: [postedLine(optionId)] });
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(lines(id).map((l) => l.optionId), [optionId]);
+});
+
+test('a date change keeps the sold line too', async () => {
+  const { id, optionId } = stayWithSoldLine();
+  const row = rowOf(id);
+  const res = await save(id, { startDate: addDaysToIsoDate(row.startDate, 1), endDate: addDaysToIsoDate(row.endDate, 1), options: [postedLine(optionId)] });
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(lines(id).map((l) => l.optionId), [optionId]);
+});
+
+test('an intake replay through the core port (updateReservation) keeps the sold line', () => {
+  const { id, optionId } = stayWithSoldLine();
+  const out = coreServices.reservations.update(id, { adults: 3, children: 0, teens: 0, babies: 0, discountPercent: 10 }, { label: 'Mail test' });
+  assert.equal(out.status, 200, JSON.stringify(out.body));
+  assert.deepEqual(lines(id).map((l) => l.optionId), [optionId]);
 });
 
 test('a NEW line of an article the lodging no longer offers is still refused', () => {
