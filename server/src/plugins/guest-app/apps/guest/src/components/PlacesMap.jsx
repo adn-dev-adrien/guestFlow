@@ -13,7 +13,6 @@ import {
 } from 'react';
 import L from 'leaflet';
 import { __iconData as house } from 'lucide-react/icons/house';
-import 'leaflet/dist/leaflet.css';
 import { LOCATION_COLOR, PLACE_STYLE, styleOf } from '../constants/placeCategories';
 import { clusterPoints, fanOut } from '../utils/clusterPoints';
 import { glyphSvg } from '../utils/glyphSvg';

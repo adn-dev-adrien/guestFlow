@@ -27,7 +27,7 @@ function Failed({ title, back, compact, onRetry }) {
 
 // A module fetch that failed, as each engine words it. Any other error is a bug of the screen, not a missing network.
 const isChunkError = (error) => Boolean(error) && (error.name === 'ChunkLoadError'
-  || /dynamically imported module|importing a module script|loading chunk|failed to fetch|load failed/i.test(String(error.message)));
+  || /dynamically imported module|importing a module script|loading chunk|failed to fetch|load failed|unable to preload/i.test(String(error.message)));
 
 export default class ChunkBoundary extends Component {
   state = { error: null, attempt: 0 };
