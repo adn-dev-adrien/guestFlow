@@ -1,0 +1,256 @@
+# Domain privatization
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/domain-privatization` |
+| **Created** | 2026-11-28 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Mock-up** | [`docs/specs/2026-11-28-domain-privatization.html`](../../docs/specs/2026-11-28-domain-privatization.html) |
+
+---
+
+## 1. Context
+
+A reservation (and a devis, which is a `reservations` row with `kind='devis'`) covers exactly one property:
+`reservations.propertyId` is `NOT NULL`, and every guard — `reservationsModel.validateAvailability`,
+`utils/blockedDates.computeBlockedDates`, `icalModel.exportProperty`, `calendarModel`, the hourly-resource
+occupancy — reasons one property at a time. There is no group, parent or bundle booking.
+
+Some customers want the **whole domain** for an event (wedding, family gathering, seminar): every lodging and
+every resource (bain nordique) is closed to anybody else for those dates. Today the operator would have to
+create one fiche per lodging, sum the prices by hand, close the bath by hand and keep the site and the
+platforms in step manually. The price of such a deal is built from the normal tariffs (seasons, degressivity,
+extra guests), plus beds the domain does not normally rent (an extra room opened for the event), and the tourist
+tax is owed only for the official lodgings.
+
+## 2. Goal
+
+The operator quotes and books a privatization of the whole domain as **one fiche**: one client, one devis and
+PDF, one payment schedule, one guest app. Every lodging and every resource is blocked for everybody else for the
+event's dates; the resources stay bookable from the event's guest app.
+
+## 3. Functional rules
+
+### Scope and plugin
+
+1. The feature lives in a new plugin `domain-privatization` (opt-in, not seeded on existing databases). While it
+   is off, nothing of this spec shows, and existing privatizations are left untouched: they keep their blocks
+   (rule 9) only while the plugin is live — the removal matrix (`plugin-removal-resilience`) records this.
+2. A privatization is a fiche (devis or reservation) flagged by the plugin. It always **includes every property
+   of the establishment** — the price covers them all (rule 13) and all are blocked (rule 9). There is no
+   selection of the properties *included*; there is a selection of the properties *occupied* (rule 4).
+3. The fiche's `propertyId` is the first occupied property by name (needed by the core's `NOT NULL` column and
+   by the screens that show one property); the plugin's own table is the truth of the composition.
+
+### Composition
+
+4. Each property of the privatization is **Occupé** (guests sleep there: arrivals, departures, cleaning and
+   planning rows) or **Bloqué seulement** (closed to others, nobody sleeps there, no cleaning row). At least one
+   property is occupied. Default for a new privatization: every property occupied.
+5. The party is entered once for the event in three bands: **Adultes**, **Enfants (2–17 ans)**, **Bébés
+   (< 2 ans)** — stored in the core's `adults`, `children` and `babies` (`teens` stays 0 on a privatization).
+   It is then **placed**, band by band: the server proposes a placement filling the occupied properties in name
+   order — adults and children up to each property's `maxGuests` (one bed each), babies up to its `maxBabies`
+   (baby beds) — after the people the operator already put on extra beds. The operator can change the numbers
+   placed in each property. A property never receives more adults + children than `maxGuests` nor more babies
+   than `maxBabies` (the steppers stop there).
+6. **Extra beds** (« Couchages d'appoint ») are free lines added on the fiche, for rooms the domain does not
+   normally rent: a label (« Chambre du haut »), the property it belongs to, a number of beds (≥ 1), the adults
+   and children placed there (adults + children ≤ beds, refused on the line otherwise), a price per person per
+   night (≥ 0, editable, may be 0). Babies are never placed on an extra bed. Extra beds owe no tourist tax; they
+   show on their property's planning row (rule 22).
+7. Every person of the party must sleep somewhere, **band by band**: placed adults = adults, placed children =
+   children, placed babies = babies. Any gap refuses the save with its reason, per band: « 2 adultes sans
+   couchage », « 1 enfant sans couchage », « 1 bébé sans lit bébé », or the opposite « 1 couchage adulte de
+   trop » / « 1 lit bébé de trop ».
+8. Dates and times: one arrival and one departure for the whole event (default times = earliest default
+   check-in / latest default check-out among the properties, editable).
+
+### Blocking
+
+9. From the moment a privatization is a **reservation** (`kind='reservation'`, devis accepted), and for its nights
+   plus each property's cleaning window, every property is unavailable to anything else: fiche creation and
+   update (`DATES_UNAVAILABLE` naming the privatization), devis conversion, the website (availability, quote,
+   booking request), the Google Vacation Rentals feed, and the iCal export of every property (so the platforms
+   close the dates at their next poll).
+10. A privatization **devis** blocks nothing, like any devis. Its conversion (« Accepté ») is refused when any
+    property is taken over the event (409 listing each taken property and the fiche holding it) or when any
+    outside resource booking exists during the event (409 listing them) — the operator moves them first.
+11. During a privatization reservation, every resource (rule 9's window, opening hours unchanged) is **closed to
+    everybody but the event**: the website's sessions, gift-voucher redemption, outside bookings from the back
+    office and the guest app of any other stay show those slots as taken. The event's own guest app books them
+    like any stay (« tarif logés », paid through the app or offered from the fiche); the back office still
+    schedules sessions on the privatization fiche.
+12. Platform reservations imported by iCal that overlap a privatization are not refused (they come from outside):
+    they get the existing `bookingConflictAt` flag and the dashboard's conflict alert, like any double booking.
+
+### Price
+
+13. The accommodation price is the **sum, per property, of the normal engine price** of the event's dates for
+    that property — seasons, degressivity, night rules, the property's extra-guest surcharge — computed for
+    its `maxGuests` (the domain is rented full), whatever the number placed there. Occupied and blocked-only
+    properties are priced the same way: the domain is rented whole.
+14. Extra beds add `people × nights × price per person per night` each.
+15. The property's minimum/maximum nights and changeover days are **not refused** on a privatization: they are
+    shown as an information line per property (« Granja : 3 nuits minimum »); the save goes through.
+16. The fiche shows one line per property (name, nights, amount, « Occupé » / « Bloqué seulement »), one per
+    extra bed, the accommodation subtotal, options and resources as on any fiche, the tourist tax, the total.
+    The operator may set a negotiated accommodation price, like any fiche's manual price; the per-property
+    detail stays visible, struck through, under the negotiated amount.
+17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`).
+
+### Tourist tax
+
+18. The tourist tax is computed **per occupied property, on the people placed there**, with that property's own
+    tax mode and rate (the engine's `computeTouristTaxBreakdown`, ages and exemptions unchanged — minors owe
+    none), on the property's share of the accommodation price when the mode is a percentage. Extra beds and
+    blocked-only properties owe none.
+19. The tourist-tax report and declaration attribute each property's share to that property — never the whole
+    amount to the fiche's `propertyId`.
+
+### Money and documents
+
+20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
+    plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
+21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
+    domaine »; the e-mails use the normal templates with the stay name « le domaine ».
+
+### Planning and lists
+
+22. The planning shows, for each occupied property, the arrival, departure and cleaning rows of the event; each
+    blocked-only property shows one row « Bloqué — privatisation <client> ». The calendar draws the event on
+    every property's line.
+23. Devis and reservation lists show the fiche once, with « Domaine entier » as its property.
+24. **Sleeping counter.** While a privatization fiche is edited, a counter stays visible in a thin strip stuck
+    under the `PageActionBar` (at `var(--gf-page-bar-bottom)`), at every width: one chip per band, « Adultes 15/15 », « Enfants 3/4 », « Bébés 1/1 » (placed / party), success when equal,
+    error otherwise, with the gap as its tooltip. Tapping it scrolls to the placement card. The numbers come from
+    the server's live quote (`placement` in the `POST /api/privatizations/quote` answer), never computed by the
+    client. The bottom of the screen stays the fiche's existing `StickyTotalBar` (« Total du séjour », below lg),
+    whose sheet shows the privatization's detail of rule 16.
+
+**Edge cases:**
+- A property added to the establishment after the privatization was booked → not part of it, not blocked
+  (shown as information on the fiche: « Ajouté après la réservation : non inclus »).
+- A property deleted while a privatization references it → refused like any property holding a reservation.
+- Party edited after the placement → the server re-proposes a placement only for the difference; unplaced or
+  over-placed people block the save (rule 7).
+- Cancellation → every block lifts at once (properties, iCal, resources); refunds as any fiche.
+- Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow.
+- Zero properties occupied → refused: « Au moins un logement occupé ».
+
+---
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `plugins/domain-privatization/` | `manifest.json`, `index.js` | C | Plugin declaration; registers settings, migrations, routes, the stay and resource holds, quote post-processor, reservation block |
+| `plugins/domain-privatization/` | `migrations.js` | C | Tables `privatizations`, `privatization_properties`, `privatization_extra_beds` |
+| `plugins/domain-privatization/` | `privatizationModel.js` | C | Reads/writes composition, placement and extra beds |
+| `plugins/domain-privatization/` | `privatizationController.js` | C | Create/update/validate a privatization fiche (rules 4–8, 10), conversion checks |
+| `plugins/domain-privatization/` | `placement.js` | C | Pure: proposes and validates a placement (rules 5, 7) |
+| `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
+| `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
+| `plugins/sdk/createContext.js` | — | T | New extension point `ctx.stayHolds(fn)` — per-property held ranges; `resourceHolds` gains an exempt reservation id (SDK minor bump) |
+| `models/reservationsModel.js` | — | T | `validateAvailability` and occupied dates consult stay holds |
+| `utils/blockedDates.js`, `utils/datesTaken.js` | — | T | Website/GVR blocked dates include stay holds |
+| `models/icalModel.js` | — | T | `exportProperty` exports stay holds as busy events |
+| `models/calendarModel.js`, planning controller | — | T | Draws held properties (rule 22) |
+| `plugins/hourly-resources/occupancyModel.js` | — | T | A hold with an exempt reservation does not block that reservation's guest app and fiche |
+| `models/touristTaxReportModel.js` | — | T | Reads a per-property tax split when a plugin provides one (rule 19) |
+| `utils/devisPdf.js` | — | T | Per-property table block when the fiche carries a privatization block |
+| `constants/plugins.js` | — | T | Catalogue order entry |
+| `database.js` | — | — | (none — plugin migrations) |
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `plugins/domain-privatization/index.js` | — | C | Contributions: `reservation.cards`, Devis page action, `settings.integrations` |
+| `plugins/domain-privatization/PrivatizationCard.jsx` | — | C | The composition card on the fiche: properties, placement, extra beds, price detail |
+| `plugins/domain-privatization/ExtraBedRow.jsx` | — | C | One extra-bed line with inline refusals |
+| `plugins/domain-privatization/PrivatizationSleepingCounter.jsx` | — | C | Per-band counter in the strip under the page bar (rule 24) |
+| `plugins/domain-privatization/PrivatizationSettings.jsx` | — | C | Deposit/balance defaults |
+| `pages/DevisPage.jsx` | — | T | Slot for « Nouvelle privatisation » |
+| `pages/ReservationPage.jsx` | — | T | Property field reads « Domaine entier » when the privatization block is present; new `reservation.stickyStrip` slot under the page bar |
+
+**Component reuse declaration:**
+
+| Category | Components | Notes |
+|---|---|---|
+| **Consumed** | `PageActionBar`, `Panel`, `QuantityField`, `ArithmeticTextField`, `StatusBadge`, `AttentionCard`, `ResponsiveTable`, `ClientPickerField`, `DateField` | No new look |
+| **Created (generic)** | — | — |
+| **Specific** | `PrivatizationCard`, `ExtraBedRow`, `PrivatizationSleepingCounter` | Tied to this plugin's composition model |
+
+### 4.3 API contract
+
+| Method | Endpoint | Request body | Response | Notes |
+|---|---|---|---|---|
+| POST | `/api/privatizations` | `{ kind, clientId, startDate, endDate, party, properties:[{propertyId, occupied, placed}], extraBeds:[…] }` | fiche id | Creates the core fiche + composition |
+| PUT | `/api/privatizations/:reservationId` | same | `{ quote }` | Refusals 400 with field codes (`OVER_CAPACITY`, `UNPLACED`, `OVER_PLACED`, `NONE_OCCUPIED`) |
+| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, touristTax[], total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter |
+| POST | `/api/privatizations/placement` | `{ party, properties }` | `{ placed[] }` | Server-proposed placement |
+| — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ properties[], resourceBookings[] }` | Rule 10 |
+
+## 5. Data model
+
+Plugin-owned tables (plugin migrations, nothing in `database.js`):
+- `privatizations(reservationId PK → reservations.id ON DELETE CASCADE, depositPercent, negotiatedPrice NULL, createdAt)`
+- `privatization_properties(reservationId, propertyId, occupied 0/1, adults, children, teens, babies, price, touristTax, PRIMARY KEY(reservationId, propertyId))`
+- `privatization_extra_beds(id, reservationId, propertyId, label, beds, adults, children, pricePerPersonNight)`
+
+**Data impact:** none on existing rows. No existing reservation changes.
+
+## 6. UI / UX
+
+See the interactive mock-up. Summary:
+- Devis page: « Nouvelle privatisation » opens the normal fiche in devis mode with the property field set to
+  « Domaine entier » and the `PrivatizationCard` in place of the single-property guest/bed block.
+- `PrivatizationCard`: one row per property (name, capacity in beds and baby beds, `Occupé` / `Bloqué seulement`
+  switch, Adultes / Enfants / Bébés steppers), then « Couchages d'appoint » (add line), then the placement status (« Tout le monde est couché » or
+  the refusal), then the price detail (rule 16).
+- **xs:** property rows stack as cards, the switch and the stepper on their own line, full-width « Ajouter un
+  couchage » button; price detail as label/amount lines. **md+:** rows as a table inside the card.
+- `PageActionBar` unchanged: Save (refused with the reason while rule 7 fails), Cancel, PDF.
+- Sleeping counter (rule 24): `PrivatizationSleepingCounter`, three `StatusBadge` chips in a strip stuck under the
+  page bar, contributed through a new `reservation.stickyStrip` client slot; the save refusal reason sits under
+  the chips. Bottom: the existing `StickyTotalBar`, unchanged, its sheet carrying the per-property detail.
+
+## 7. Test plan
+
+### Server unit tests
+- [ ] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
+- [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
+- [ ] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal, resource exemption)
+- [ ] `domain-privatization-tourist-tax-report.unit.test.js` — rule 19
+
+### Manual UI verification
+- [ ] Create a privatization devis on phone (≤600) and desktop; placement refusals; PDF
+- [ ] Accept it; check website availability, iCal export of a blocked-only property, bath slots from the site and from the event's guest app
+- [ ] Cancel; every block lifts
+
+## 8. Out of scope
+
+- Linen counts per property for a privatization (later; the linen plugin keeps reading the fiche as today).
+- A privatization of only part of the domain (that is a group booking, a different feature).
+- Publishing privatizations on the website (requests come by phone/e-mail).
+- Pushing closures to the platforms other than through iCal.
+
+## 9. Open questions
+
+None open.
+
+- Resolved 2026-11-28 (A1): each property is priced at its `maxGuests` (rule 13).
+- Resolved 2026-11-28 (A2): minimum nights and changeover are information only (rule 15).
+- Resolved 2026-11-28 (A3): an extra bed belongs to a property (rule 6).
+- Resolved 2026-11-28 (A4): one planning row per blocked-only property (rule 22).
+- Resolved 2026-11-28: party in three bands (adults, children 2–17, babies < 2) and a sleeping counter (rules 5, 7, 24).
+- Resolved 2026-11-28: the counter sits in a strip under the page bar; the bottom stays the existing « Total du séjour » bar, reused (rule 24).
+- Resolved 2026-11-28: all properties are always included and blocked; selection = occupied or blocked only.
+- Resolved 2026-11-28: extra beds are free lines per devis, not a catalogue.
+- Resolved 2026-11-28: one fiche for the event.
+- Resolved 2026-11-28: resources booked from the event's guest app like a normal stay.
