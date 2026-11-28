@@ -430,6 +430,12 @@ installment is no longer the one that always adjusts.
     (`installmentOverrideGuard.clearOverrideBesideRest`, called by `restampComplementFromEngine`).
 68. **« Sans acompte » on the fiche is a take-back too** (loop r1 C10, second pass, 2026-11-28; completes rule 64). The fiche save with
     `depositDisabled` over an acompte collected beside a plan (`depositPaid = 1`) answers `409 INSTALLMENTS_IN_PLACE`, like the untick.
+69. **The rule-62 guard judges the quote the save stores** (loop r2 R2-3, R2-4, 2026-11-28; reads rules 62, 67, 54 and 58). The fiche save runs the
+    guard **after** the pin (`pinStoredPricing` / `pinSaleDelta`): a save that moves no pricing input keeps the stored plan bucket
+    (`installmentsTarget` + the acompte collected), so a setting the raw quote re-reads (a tourist-tax rate) can no longer answer
+    `409 COMPLEMENT_OVERRIDDEN` on a note or a tick; a real rise (an option added) still does, and clearing the override in the same save
+    passes. The plan card's `arrivalRest` is 0 once the closed plan's rest is collected (`restCollected`): the footer « Reste à régler à
+    l'arrivée » is gone with it.
 
 *Choices of 2026-11-26* (summary page [2026-11-26-installment-last-amount-to-arrival-complement.html](../../docs/specs/2026-11-26-installment-last-amount-to-arrival-complement.html)):
 the line is « Reste de l'échéancier »; a rise on a closed plan goes to the arrival complement; an amount above the
@@ -494,6 +500,7 @@ acompte the plan splits what is left and the acompte stays apart.
 | `database.js` | `database.js`, `schema.sql` | T | Table, `payment_links` CHECK + column, queue/log occurrence key, stay aggregates (§5) |
 | `utils/` | `installmentPaidSplit.js` (C), `installmentPayment.js`, `installmentsMigration.js`; `models/installmentsModel.js` | C/T | Rule 47: the split computed and stored at payment (`setPaidSplit` / `paidSplitOf`), read by the export and the cancellation |
 | `models/` | `financeModel.js` (`overdueOf`, `lateInstallmentsOf`); `installmentsModel.listLate` (+ `count`) | T | Rule 48: late installments in « En retard » |
+| `utils/` | `installmentOverrideGuard.js` (C), `storedReservationQuote.js` (T), `controllers/reservationsController.js` (T) | C/T | Rules 62, 67, 69: the hand-set-complement guard (typed installment, fiche save after the pin, `clearOverrideBesideRest`); the pin keeps the stored plan bucket |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -592,6 +599,7 @@ CREATE TABLE IF NOT EXISTS reservation_installments (
   same rebuild-and-copy pattern; `email_log` only needs the added column.
 - `reservations`: `installmentsPaidAmount`, `installmentsUnpaidAmount`, `installmentsTarget` (euros,
   default 0) — rule 23.
+- `reservations.installmentsClosed` (INTEGER NOT NULL DEFAULT 0, rules 53, 65): the plan is closed (no unpaid installment adjusts; the last one pinned once all are paid), kept with the aggregates by every `refreshAggregates`, backfilled once by `installmentsMigration.js`.
 - Amounts are stored in cents, like `payment_links.amountCents`.
 
 **Data impact:** no existing reservation has a plan; every existing row keeps its meaning (`''`
@@ -675,6 +683,13 @@ Baseline 6 264 → **6 373** (+109 net, all green; 5 cron tests of money templat
 - [x] `tests/utc-timestamp-paris-day-labels.unit.test.js` (1 of 4, 2026-10-30) — rule 49: a request stamped 23:30 UTC reads « Demandée le » on its Paris day
 - [x] `tests/plan-tax-declaration.unit.test.js` (27, 2026-11-05) — rule 51: fully paid, partly paid and unpaid plans on the page at the stay month, `balancePaid` still 0
 - [x] `tests/installment-paid-holds-nights.unit.test.js` (4, 2026-11-01) — rule 50: an installment ticked or paid by link withdraws the devis link on the stay's nights at once; a replay withdraws nothing more; nothing paid holds nothing
+
+- [x] `tests/direct-installments-closed-survives-payment.unit.test.js` (5) — rules 53, 58, 63, 65: a closed plan stays closed once paid; the rest keeps its name
+- [x] `tests/direct-installments-last-amount-override.unit.test.js` (7) — rules 62, 67: the hand-set complement guard on a typed installment, a new override, a price rise
+- [x] `tests/direct-installments-split-buckets.unit.test.js` (4) — rules 61, 66: the plan's split over the buckets
+- [x] `tests/direct-installments-takeback-guard.unit.test.js` (5) — rules 64, 68: the caisse-interne ticks and the take-back of the acompte refused beside a plan
+- [x] `tests/direct-installments-open-plan-rise.unit.test.js` (2) — rule 63: a rise on an open plan is the plain complement
+- [x] `tests/direct-installments-override-guard-pinned.unit.test.js` (3, loop r2) — rule 69: a no-money save passes the guard after the pin, a real rise is refused, `arrivalRest` 0 once the rest is collected
 
 ### Client tests
 Baseline 2 153 → **2 176** (+23, all green).

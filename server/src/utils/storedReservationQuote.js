@@ -112,6 +112,11 @@ function pricingUnchangedFromStored(db, stored, quote, overrides = {}) {
 function pinStoredPricing(quote, stored) {
   const pinned = { ...quote };
   for (const column of PRICING_COLUMNS) pinned[column] = stored[column];
+  // A stay with a plan stores its plan bucket as the plan's target beside the acompte collected: that is what a save that moved no pricing input
+  // keeps, whatever the engine of today restates (the plan sync and the rule-62 guard read it — direct-installments rule 62, loop r2 R2-3).
+  if (Number(stored.installmentsTarget || 0) > 0 && quote.preArrivalAmount != null) {
+    pinned.preArrivalAmount = (toCents(stored.installmentsTarget) + require('./installmentPlan').collectedDepositCents(stored)) / 100;
+  }
   return pinned;
 }
 
