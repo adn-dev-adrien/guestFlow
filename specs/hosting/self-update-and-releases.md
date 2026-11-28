@@ -788,7 +788,7 @@ something genuinely needs them. Each step carries a check.
 3. **Changelog**: `node scripts/build-changelog.mjs --release X.Y.Z`, then rewrite the folded section
    into operator-facing English prose, and **write the `### Summary` digest in French** (rule 20c).
    `--check-digest X.Y.Z` must pass. An empty section means there is nothing to release.
-4. Bump the three `package.json` files (and, with them, their lockfiles' root version: rule 58); bump the WordPress plugin only if it changed since the
+4. Bump the three `package.json` files; bump the WordPress plugin only if it changed since the
    previous tag.
 5. Branch `release/vX.Y.Z`, commit with the explicit file list, push, `gh pr create`, **wait for the
    PR's own CI to go green**, then hand the URL over for information.
