@@ -3812,10 +3812,10 @@ function restoreSuperseded(req, res) {
   // Calendar-property-parity rule 32: a copy the operator set aside comes back even though its keeper still sits on its nights — the pair is
   // then a date conflict again (both flagged), so a wrong pick is undone from the fiche. Any other stay on those nights still refuses.
   const backToItsKeeper = row.supersededReason === OPERATOR_REASON && soleOverlapIs(db, row, row.supersededByReservationId);
-  const taken = backToItsKeeper ? false : model.validateAvailability(
+  const taken = model.validateAvailability(
     row.propertyId, row.startDate, row.endDate, row.checkInTime, row.checkOutTime, id,
     { blocksPreviousNight: row.blocksPreviousNight, blocksNextNight: row.blocksNextNight },
-    { allowPastDates: true },
+    { allowPastDates: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null },
   );
   if (taken) return res.status(409).json({ error: 'Ces dates sont déjà prises.' });
   // Rule 31 — set aside it held no stock, so coming back takes some.

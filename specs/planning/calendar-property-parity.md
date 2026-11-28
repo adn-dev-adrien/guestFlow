@@ -306,7 +306,8 @@ name is always readable or truncated cleanly with the full name on hover.
     `AMBIGUOUS_KEEPER`, not a reservation → 409 `NOT_A_RESERVATION`), with a history entry, its open links withdrawn and the keeper's
     conflict flag cleared when nothing overlaps it any more. The money recorded on the copy stops being counted (a duplicate is outside
     the books and the finance pages); « Rétablir » (rule 22) undoes it: for a copy the operator set aside, the restore is allowed while its keeper is the only stay on its nights (both are then flagged « Conflit de dates » again, so a wrong pick is swapped by setting the other one aside); any third stay on the nights still refuses (409). Test:
-    `server/src/tests/platform-duplicate-set-aside.unit.test.js`, `client/src/pages/__tests__/ReservationPage.set-aside-duplicate.test.jsx`.
+    The restore still runs the full availability judgment (closures, changeover and cleaning times with the stays before and after, early check-in / late check-out blocks) and forgives only the keeper (`validateAvailability` option `alsoExcludeId`).
+    `server/src/tests/platform-duplicate-set-aside.unit.test.js`, `server/src/tests/platform-duplicate-restore-availability.unit.test.js`, `client/src/pages/__tests__/ReservationPage.set-aside-duplicate.test.jsx`.
 
 **Edge cases:**
 - Stay with a disabled iCal source → shown in both calendars (rule 2).

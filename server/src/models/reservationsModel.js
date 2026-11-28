@@ -2117,6 +2117,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // checks even when the admin has flipped the past-reservation unlock in Paramètres.
     // See specs/reservations/admin-unlock-past-reservations.md §3.5 + §3.6.
     validateAvailability(propertyId, startDate, endDate, checkInTime, checkOutTime, excludeId, nightBlocks = {}, options = {}) {
+      // `options.alsoExcludeId`: a stay set aside as a duplicate comes back beside its keeper (calendar-property-parity rule 32); every other stay is still judged.
+      const excluded = [excludeId, options.alsoExcludeId].filter(Boolean);
       const property = database.prepare('SELECT cleaningHours FROM properties WHERE id = ?').get(propertyId);
       const cleaning = property ? (property.cleaningHours ?? 3) : 3;
 
@@ -2147,7 +2149,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
                     THEN date(endDate,   '+1 day') ELSE endDate   END) > ?
       `;
       const overlapParams = [propertyId, EARLY_CHECKIN_BLOCK_HOUR * 60, newEffEnd, LATE_CHECKOUT_BLOCK_HOUR, newEffStart];
-      if (excludeId) { overlapSql += ' AND id != ?'; overlapParams.push(excludeId); }
+      if (excluded.length) { overlapSql += ` AND id NOT IN (${excluded.map(() => '?').join(',')})`; overlapParams.push(...excluded); }
       const strictOverlaps = database.prepare(overlapSql).all(...overlapParams);
       if (strictOverlaps.length > 0) {
         return { error: 'Ce logement est déjà réservé pour ces dates.' };
@@ -2155,7 +2157,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
 
       let prevSql = "SELECT checkOutTime FROM reservations WHERE kind = 'reservation' AND propertyId = ? AND endDate = ?";
       const prevParams = [propertyId, startDate];
-      if (excludeId) { prevSql += ' AND id != ?'; prevParams.push(excludeId); }
+      if (excluded.length) { prevSql += ` AND id NOT IN (${excluded.map(() => '?').join(',')})`; prevParams.push(...excluded); }
       const prevRes = database.prepare(prevSql).get(...prevParams);
       if (prevRes) {
         const prevCheckOut = timeToHour(prevRes.checkOutTime || '10:00');
@@ -2171,7 +2173,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
 
       let nextSql = "SELECT checkInTime FROM reservations WHERE kind = 'reservation' AND propertyId = ? AND startDate = ?";
       const nextParams = [propertyId, endDate];
-      if (excludeId) { nextSql += ' AND id != ?'; nextParams.push(excludeId); }
+      if (excluded.length) { nextSql += ` AND id NOT IN (${excluded.map(() => '?').join(',')})`; nextParams.push(...excluded); }
       const nextRes = database.prepare(nextSql).get(...nextParams);
       if (nextRes) {
         const newCheckOut = timeToHour(checkOutTime || '10:00');
