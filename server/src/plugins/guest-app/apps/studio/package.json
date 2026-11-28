@@ -4,7 +4,7 @@
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
-  "description": "« Studio du livret » — the booklet studio of the guest-app plugin (specs/guest-app.md rules 47-50, §4.2).",
+  "description": "« Studio du livret » — the booklet studio of the guest-app plugin (specs/guest-app/guest-app.md rules 47-50, §4.2).",
   "scripts": {
     "start": "vite",
     "build": "vite build",
