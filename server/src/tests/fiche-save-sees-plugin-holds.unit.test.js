@@ -1,5 +1,5 @@
 // specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 28 « including the fiche save » (RR2-4, loop round 2) and
-// specs/gift-voucher-campaigns.md rule 29 — the slot a site visitor or a « Mon bain » recipient holds for 15 minutes while paying
+// specs/gift-vouchers/gift-voucher-campaigns.md rule 29 — the slot a site visitor or a « Mon bain » recipient holds for 15 minutes while paying
 // is occupied for the fiche save too: no plugin declares it through `resourceHolds`, so the core reads the plugin's own table.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,5 +62,6 @@ test('a stored session overlapping a later hold stays exempt', () => {
 test('without the plugin table nothing is read', () => {
   const db = new Database(':memory:');
   db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT)');
+  // date-literal-ok: a fixed day of a fixed-clock fixture, compared with nothing
   assert.deepEqual(buildModel(db, { holds: () => [], now: () => NOW }).occupiedOn({ resourceId: BATH, date: '2026-12-10' }), []);
 });
