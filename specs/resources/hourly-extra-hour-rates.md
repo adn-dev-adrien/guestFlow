@@ -81,7 +81,7 @@ prices the resource charges exactly that.
    the fiche, placed later in the arrival SAS) is priced as the same hours placed in the day band:
    the first paid hour at the first-hour day rate, the following ones at the following-hours day rate,
    the rank starting after the free minutes (rule 3). Before, every hour was billed at the first-hour
-   rate. A sold line keeps its lock and replays the stored figure; a stored stay is not re-priced. A
+   rate. Hours that cannot fit the day band (more than its length) keep the former figure, the engine's plain quantity, as a dateless day session would be refused out of band. A sold line keeps its lock and replays the stored figure; a stored stay is not re-priced. A
    following rate left empty gives the former figure to the cent.
 
 **Edge cases:**

@@ -54,3 +54,10 @@ test('rule 8 — a sold line keeps the lock: the contributor still answers the q
 test('rule 8 — a resource with no planning card is left to the engine', NEEDS_PLUGIN, () => {
   assert.equal(contributor.priceLine({ resource: resource({ showsPlanningCard: 0 }), selected: { quantity: 3 }, sold: false }), null);
 });
+
+test('rule 8 — hours that cannot fit the day band (13 h on a 08:00–20:00 day band) keep the engine\'s plain quantity: no figure of the contributor', NEEDS_PLUGIN, () => {
+  const out = unplaced(13);
+  assert.equal(out.totalPrice, undefined);
+  assert.equal(out.quantity, 13);
+  assert.equal(unplaced(12).totalPrice, 30 + 11 * 20);
+});

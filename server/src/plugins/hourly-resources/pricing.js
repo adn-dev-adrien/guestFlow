@@ -4,7 +4,7 @@
  * A resource that shows on the planning is sold by the hour and placed on real slots:
  *   - unsold, with sessions placed: priced from the time-banded grid (day and evening rates, minus the
  *     free minutes, applied once);
- *   - unsold without a valid session: the hours priced as the same hours placed in the day band (first-hour rate, then the following-hours rate, ranks after the free minutes);
+ *   - unsold without a valid session: the hours priced as the same hours placed in the day band (first-hour rate, then the following-hours rate, ranks after the free minutes), unless they cannot fit the day band, which keeps the engine's plain-quantity figure;
  *   - sold: a plain quantity of hours billed by the engine through the locked snapshot, so placing the hours never re-prices it
  *     (specs/resources/hourly-resource-quantity-and-sas-scheduling.md rules 30–31).
  * A `per_hour` resource that does not show on the planning is left to the engine (`null`).
@@ -12,6 +12,7 @@
 
 const { priceSessions, toMinutes, normalizeConfig } = require('./hourlyPricing');
 const { rateGridOf } = require('./bookingPricing');
+const { sessionModesOf } = require('./sessionQuote');
 
 const schedulable = (resource) => Number(resource.showsPlanningCard || 0) === 1;
 const sdk = require('../sdk');
@@ -69,6 +70,9 @@ function createHourlyContributor() {
         : round2(sessions.reduce((sum, s) => sum + Math.max(0, toMinutes(s && s.end) - toMinutes(s && s.start)), 0) / 60);
       const extra = { scheduledHours: 0, detail: detailOf(0, quantity) };
       if (sold || !(quantity > 0)) return { quantity, extra };
+      // Hours that cannot fit the day band (the dateless day session would be refused out of band) keep the engine's plain-quantity figure.
+      const dayBand = sessionModesOf(resource, { period: 'week' }).find((mode) => mode.band === 'day');
+      if (!dayBand || quantity * 60 > dayBand.lengthMinutes) return { quantity, extra };
       // specs/resources/hourly-extra-hour-rates.md rule 8 — hours not yet placed are priced as the same hours placed in the day band: the first hour at the
       // first-hour rate, the following ones at the following-hours rate, the rank starting after the free minutes.
       const { dayRate, dayNextRate } = normalizeConfig(rateGridOf(resource, { external: false }));

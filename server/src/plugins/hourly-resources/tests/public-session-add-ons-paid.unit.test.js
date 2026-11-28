@@ -72,7 +72,7 @@ test('rule 41 — a stored choice of a malformed shape is still refused at payme
   assert.equal(fx.db.prepare('SELECT state FROM resource_session_orders WHERE ref = ?').get(order.ref).state, 'refund_owed');
 });
 
-test('rule 41 — the limit: an option the catalogue no longer sells outside a stay is refused by the engine itself, so the payment is owed back', async () => {
+test('rule 41 — an option switched to « not sellable outside a stay » between the confirmation and the payment is still booked', async () => {
   fx.db.prepare('UPDATE options SET archivedAt = NULL, sellableExternally = 1 WHERE id = ?').run(board);
   suggested.save('resource', bath, [`option:${board}`]);
   const held = await service.confirm({
@@ -81,6 +81,18 @@ test('rule 41 — the limit: an option the catalogue no longer sells outside a s
   assert.equal(held.ok, true, JSON.stringify(held));
   const order = fx.db.prepare("SELECT * FROM resource_session_orders WHERE state = 'held' ORDER BY id DESC").get();
   fx.db.prepare('UPDATE options SET sellableExternally = 0 WHERE id = ?').run(board);
-  service.paid({ ref: order.ref, linkId: 1, amountCents: order.dueCents });
-  assert.equal(fx.db.prepare('SELECT state FROM resource_session_orders WHERE ref = ?').get(order.ref).state, 'refund_owed');
+  const out = service.paid({ ref: order.ref, linkId: 1, amountCents: order.dueCents });
+  const after = fx.db.prepare('SELECT state, note FROM resource_session_orders WHERE ref = ?').get(order.ref);
+  assert.equal(after.state, 'booked', JSON.stringify([out, after]));
+  fx.db.prepare('UPDATE options SET sellableExternally = 1 WHERE id = ?').run(board);
+});
+
+test('rule 41 — control: a NEW confirmation of an option no longer sold outside a stay is still refused', async () => {
+  suggested.save('resource', bath, [`option:${board}`]);
+  fx.db.prepare('UPDATE options SET sellableExternally = 0 WHERE id = ?').run(board);
+  const refused = await service.confirm({
+    resourceId: bath, start: `${fx.DAY}T17:00`, minutes: 60, addOns: [{ articleRef: `option:${board}`, qty: 1 }], ...contact, email: 'new@example.test',
+  });
+  assert.equal(refused.ok, false);
+  fx.db.prepare('UPDATE options SET sellableExternally = 1 WHERE id = ?').run(board);
 });

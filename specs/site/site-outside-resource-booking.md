@@ -264,8 +264,10 @@ lets a voucher fill the form (§3.G).
 41. **Payment books what was confirmed** (2026-11-28, loop r1 M1). At the bank's word, the add-ons stored on the order are judged on shape
     and quantity only, not against the suggested list as it stands (removed, reordered, archived: booked); the offered hour of a voucher
     use and the session itself are judged by what is booked and by the past, not by the heating (`atPayment` / `judgeHeat: false`),
-    which the passing minutes have moved. Still refused, money owed back: a slot another booking took, a changed price, and a line
-    the engine itself no longer sells outside a stay.
+    which the passing minutes have moved. A line switched to « not sellable outside a stay » after the confirmation is booked too: the
+    payment's lines carry `confirmed: true`, which the standalone sale honours for that check only (a new confirmation is still refused).
+    The gift-voucher use follows the same rule for the add-ons of its campaign (judged on shape at payment). Still refused, money owed
+    back: a slot another booking took and a changed price.
 
 
 ## 4. Architecture

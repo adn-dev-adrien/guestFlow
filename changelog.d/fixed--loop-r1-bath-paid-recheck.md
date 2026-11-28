@@ -1,1 +1,1 @@
-- A paid website session books the add-ons it was confirmed with whatever the suggested list became, and a paid voucher bath no longer owes a refund because the heating delay elapsed between confirmation and payment.
+- A paid website session or « Mon bain » use books the add-ons it was confirmed with whatever the suggested or campaign list became (or if an option stopped being sold outside a stay), and a paid bath no longer owes a refund because the heating delay elapsed between confirmation and payment.

@@ -179,9 +179,10 @@ function createContext(id, {
     // SDK 2.33.0 (rules 25, 29, 53 of the campaigns spec) — what another plugin may ask of the plugin that owns the outside bookings of an hourly resource,
     // handed out as `ctx.core.resourceBookingOffer()`; one per instance:
     //   freeSlots({ resourceId, from, to, minutes, band? })  → `{ horizonUntil, days: [{ date, slots: [{ start, end }] }] }`, bounded by the resource's horizon;
-    //   quote({ resourceId, date, start, coveredBand, coveredMinutes, extraMinutes }) → the engine's priced breakdown of a session partly covered in advance;
+    //   quote({ resourceId, date, start, coveredBand, coveredMinutes, extraMinutes, coveredPeriod?, judgeHeat? }) → the engine's priced breakdown of a session partly covered in advance;
+    //     `coveredPeriod: null` is a session with no reference period (no supplement, judged by its own placed price); `judgeHeat: false` (a payment's reading) does not judge the hour by the heating delay;
     //   hold({ resourceId, date, start, end, ref, minutes? }) / release(ref)  a slot held for a few minutes, blocking every availability read;
-    //   bookOutside({ ... }) → `{ ok: true, bookingId, saleId, announce? }` | `{ ok: false, code, message }`, in one transaction; called inside the caller's own transaction it sends nothing
+    //   bookOutside({ ..., atPayment? }) (`atPayment: true` judges the hour by what is booked and by the past, never by the heating delay; a line `{ articleRef, quantity, confirmed: true }` stays sellable outside a stay) → `{ ok: true, bookingId, saleId, announce? }` | `{ ok: false, code, message }`, in one transaction; called inside the caller's own transaction it sends nothing
     //   (the operator's notice would leave before the commit) and returns `announce()` for the caller to run once its outermost transaction has committed (SDK 2.35.0);
     //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0).
     resourceBookingOffer(provider) {

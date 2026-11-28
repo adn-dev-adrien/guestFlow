@@ -97,3 +97,18 @@ test('rule 39 — every listed start of a day quotes the figure the list printed
     }
   }
 });
+
+test('rule 39 — control: a voucher-style quote (covered period « week ») is unchanged — the weekend slot still owes its supplement, the website reference (null) owes none', () => {
+  const ask = (coveredPeriod) => fx.offer.quote({
+    resourceId: shortDay, date: SATURDAY, start: '17:00', coveredBand: 'day', coveredMinutes: 60, coveredPeriod, extraMinutes: 0, now: fx.NOW,
+  });
+  const voucher = ask('week');
+  const site = ask(null);
+  assert.equal(voucher.ok, true, voucher.message);
+  assert.equal(site.ok, true, site.message);
+  assert.equal(voucher.session.totalCents, 6000);
+  assert.ok(voucher.session.supplementCents > 0, 'the week-covered voucher session pays the weekend difference');
+  assert.equal(voucher.session.coveredCents + voucher.session.supplementCents, voucher.session.totalCents);
+  assert.equal(site.session.supplementCents, 0);
+  assert.equal(site.session.totalCents, voucher.session.totalCents);
+});

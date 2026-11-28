@@ -195,7 +195,7 @@ function createPublicSessionService({
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) return refuse('SLOT_TAKEN', 'Ce créneau n’est plus libre.', 409);
     }
     const fulfilments = [{ role: 'session', ...priced.session.line }];
-    const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty }));
+    const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...(checkSlot ? {} : { confirmed: true }) }));
     const answer = engine.quote({ lines, fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: `site:${role}` })) });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : 'Prix indisponible.', 409);
     if (answer.refusals.length) return refuse('PRICE_UNAVAILABLE', answer.refusals[0].message, 409);
