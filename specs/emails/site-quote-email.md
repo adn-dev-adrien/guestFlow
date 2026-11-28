@@ -7,7 +7,7 @@
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary for review** | [site-quote-email-resume.html](site-quote-email-resume.html) |
+| **Summary for review** | [docs/specs/2026-11-28-site-quote-email.html](../../docs/specs/2026-11-28-site-quote-email.html) |
 
 ---
 

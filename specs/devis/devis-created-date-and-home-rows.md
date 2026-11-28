@@ -7,7 +7,7 @@
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary for review** | [devis-created-date-and-home-rows-resume.html](devis-created-date-and-home-rows-resume.html) |
+| **Summary for review** | [docs/specs/2026-11-28-devis-created-date-and-home-rows.html](../../docs/specs/2026-11-28-devis-created-date-and-home-rows.html) |
 | **Amends** | [site-booking-notifications.md](../site/site-booking-notifications.md) rule 5 (the home card) |
 
 ---
