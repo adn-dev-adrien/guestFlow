@@ -191,19 +191,23 @@ function createOutsideOffer({
   }
 
   function quote({
-    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, now: at,
+    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
     if (!ISO_DATE.test(String(date)) || !CLOCK.test(String(start))) return refuse('SLOT_INVALID', 'Créneau invalide.');
     const covered = Number(coveredMinutes);
     const extra = Number(extraMinutes) || 0;
-    const period = coveredPeriod === 'weekend' ? 'weekend' : 'week';
+    // `coveredPeriod: null` is a session with no reference (the website's): it covers what it costs, owes no supplement, and is judged only by its own placed price.
+    const period = coveredPeriod === null ? null : (coveredPeriod === 'weekend' ? 'weekend' : 'week');
     const placed = priceSession(resource, { band: coveredBand, start, minutes: covered, date }, memo);
     if (placed.code) return placed;
-    const reference = priceSession(resource, { band: coveredBand, minutes: covered, period }, memo);
-    if (reference.code) return reference;
-    const referenceCents = reference.line.totalCents;
+    let referenceCents = placed.line.totalCents;
+    if (period !== null) {
+      const reference = priceSession(resource, { band: coveredBand, minutes: covered, period }, memo);
+      if (reference.code) return reference;
+      referenceCents = reference.line.totalCents;
+    }
     const coveredCents = Math.min(referenceCents, placed.line.totalCents);
     const supplementCents = placed.line.totalCents - coveredCents;
     const slot = placedOf(resource, date, placed.line);
@@ -235,8 +239,9 @@ function createOutsideOffer({
       const taken = occupancy.listForStay({
         resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef,
       });
+      // `judgeHeat: false` is the confirmation of a payment: the hour offered at confirm is judged by what is booked and by the past, not by the heating, which « now » has moved past since.
       return validateBlock({
-        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock),
+        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
       }).ok;
     };
     if (coveredBand === 'evening' && period === 'weekend' && startBand === 'day' && startPeriod === 'week') {
@@ -273,11 +278,13 @@ function createOutsideOffer({
   }
 
   // The commit's own check of a block, the slot walk the reads use: a hold of `holdRef` is the buyer's own and does not count.
-  function blockRefusal(resource, { date, start, end }, { holdRef = null, at }) {
+  function blockRefusal(resource, { date, start, end }, { holdRef = null, at, judgeHeat = true }) {
     const taken = occupancy.listForStay({
       resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
     });
-    const verdict = validateBlock({ resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at) });
+    const verdict = validateBlock({
+      resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+    });
     return verdict.ok ? null : refuse(verdict.reason === 'taken' || verdict.reason === 'staff' ? 'SLOT_TAKEN' : 'SLOT_UNAVAILABLE', REASONS[verdict.reason] || SLOT_TAKEN);
   }
 
@@ -353,7 +360,7 @@ function createOutsideOffer({
 
   function bookOutside({
     resourceId, date, start, end, customer = {}, people = null, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
-    acceptedTotalCents, now: at,
+    acceptedTotalCents, atPayment = false, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -364,7 +371,7 @@ function createOutsideOffer({
     const stop = (refusal) => { outcome = refusal; throw Object.assign(new Error(refusal.code), { refusal }); };
     try {
       db.transaction(() => {
-        const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock });
+        const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock, judgeHeat: !atPayment });
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
         const created = bookings().createBooking({
