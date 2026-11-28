@@ -1,0 +1,1 @@
+- Bath: an hour added to a bath line already sold is billed at the following-hours rate, like the same duration on a new stay, and an hour removed gives back what it would cost new instead of the line's average; reservation fiche, arrival SAS, planning card and sales all follow (loop r2, R2-1).

@@ -1,0 +1,1 @@
+- Guest app: a bath ordered right after the hours the stay already holds continues their ranks, so its first extra hour is billed at the following-hours rate instead of restarting at the first-hour rate (loop r2, R2-10).

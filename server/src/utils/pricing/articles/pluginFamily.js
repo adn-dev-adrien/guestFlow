@@ -7,6 +7,7 @@
  *   - a family that throws, or answers nothing, is logged and treated as no contribution;
  *   - an answer without a finite, non-negative quantity is logged and treated as no contribution;
  *   - the amounts are kept only when `unitPrice`, `billedUnits` and `totalPrice` are all finite, else the answer is a plain quantity;
+ *   - `dayRates` (`{ first, next }`, finite and non-negative) is the day-band rates a SOLD line follows when its hours change (hourly-extra-hour-rates rule 8); anything else is dropped;
  *   - `extra` is closed: only `sessions`, `scheduledHours` and `detail` pass.
  *
  * Internal to `articles/`.
@@ -37,8 +38,11 @@ function contributionOf(family, config, request, stay, logger = console) {
     return null;
   }
   const priced = finite(answer.unitPrice) && finite(answer.billedUnits) && finite(answer.totalPrice);
+  const rates = answer.dayRates;
+  const dayRates = rates && finite(rates.first) && finite(rates.next) ? { first: rates.first, next: rates.next } : null;
   return {
     quantity: answer.quantity,
+    ...(dayRates ? { dayRates } : {}),
     ...(priced ? { unitPrice: answer.unitPrice, billedUnits: answer.billedUnits, totalPrice: answer.totalPrice } : {}),
     extra: closedExtra(answer.extra),
   };

@@ -1,5 +1,5 @@
 /**
- * The resource scheduler this plugin declares to the core (specs/guest-app.md rules 28-31, SDK 2.26.0): the
+ * The resource scheduler this plugin declares to the core (specs/guest-app/guest-app.md rules 28-31, SDK 2.26.0): the
  * slots of an hourly resource over a stay, and the authoritative check of the sessions a guest asks for. Built
  * on the plugin's own functions, so a guest sees exactly what the SAS picker and Calendrier › Ressources see:
  *   - occupancy = `occupancyModel.listForStay` — every guest session, every outside booking, every held slot,
@@ -19,7 +19,7 @@ const {
   buildDays, validateBlock, toAbsMinutes, minutesToTime, MINUTES_PER_DAY,
 } = require('./availability');
 const {
-  normalizeConfig, slotPrice, toMinutes, eveningSupplement,
+  normalizeConfig, slotPrice, toMinutes, eveningSupplement, eveningCreditOf, priceSessions,
 } = require('./hourlyPricing');
 
 const resourcesModel = sdk.coreModule('resourcesModel');
@@ -36,7 +36,7 @@ const dateOfAbsolute = (minutes) => new Date(Math.floor(minutes / MINUTES_PER_DA
  * `notBefore` = max(now, check-in), `notAfter` = check-out, in absolute minutes of the Paris wall clock. `heatFrom`
  * (hourly-resource-quantity-and-sas-scheduling.md rule 36) is the moment the heating can begin, when the caller counts it
  * from somewhere other than `notBefore`: the guest app passes the present moment. The resource's booking horizon ends
- * the window early (specs/gift-voucher-campaigns.md rule 51): a slot past it reads `closed`.
+ * the window early (specs/gift-vouchers/gift-voucher-campaigns.md rule 51): a slot past it reads `closed`.
  */
 function boundsOf(stay, now, heatFrom = null, resource = null) {
   const paris = toParisIso(now) || '';
@@ -147,22 +147,34 @@ function createScheduler(database) {
   }
 
   /**
-   * The evening supplement of an order's sessions (guest-app rules 81-83): the evening difference of those sessions over the day rate minus what
-   * the order's line already bills above the day rate, never below 0. `lineGain` = `{ amount, hours }`: what the line adds to the stay and the
-   * billed hours it gains (the free minutes and the hours the stay holds are valued at the day rate, so an offered evening hour owes the difference).
+   * The evening supplement of an order's sessions (guest-app rules 81-83): the evening of the hours that no line of the order already bills.
+   * The sessions beyond the hours the stay holds are the order's own line, priced from its sessions by the engine, ranks and evening included, so the
+   * supplement never bills that evening again; what is left is the evening of the hours the stay holds (sold at the day rate) and of the offered
+   * minutes (hourly-extra-hour-rates rule 37). `split` = `{ placed, rest, rankAfterMinutes, freeLeftMinutes, freeUsedMinutes }` is the order's own cut of its
+   * sessions (loop r2 R2-2); without it every session is read as the order's line and `lineGain` = `{ amount, hours }` is the credit: what the line bills above
+   * the same hours in the day band.
    */
   function orderSupplement({
-    resourceId, propertyId, sessions = [], lineGain = {},
+    resourceId, propertyId, sessions = [], lineGain = {}, split = null,
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return 0;
-    const difference = eveningSupplement((Array.isArray(sessions) ? sessions : []).map(asSession), {
+    const grid = {
       ...rateGridOf(resource, { external: false }),
       eveningStart: resource.hourlyEveningStart || null,
       slotMinutes: Number(resource.slotDuration || 60),
-    });
-    const credit = Math.max(0, roundMoney((Number(lineGain.amount) || 0) - Number(resource.price || 0) * (Number(lineGain.hours) || 0)));
-    return Math.max(0, roundMoney(difference - credit));
+      openTime: resource.openTime,
+      closeTime: resource.closeTime,
+      minMinutes: resource.minimumUsageMinutes,
+    };
+    const asked = (Array.isArray(sessions) ? sessions : []).map(asSession);
+    if (split) {
+      const rest = priceSessions((split.rest || []).map(asSession), grid, Number(split.freeLeftMinutes) || 0, { firstRankAfterMinutes: Number(split.rankAfterMinutes) || 0 });
+      const held = eveningSupplement((split.placed || []).map(asSession), grid, Number(split.freeUsedMinutes) || 0);
+      return Math.max(0, roundMoney(held + rest.freeSupplement));
+    }
+    const credit = eveningCreditOf({ amount: Number(lineGain.amount) || 0, sessions: asked, hours: Number(lineGain.hours) || 0 }, grid, 0);
+    return Math.max(0, roundMoney(eveningSupplement(asked, grid) - credit));
   }
 
   return { slotsForStay, validateSessions, orderSupplement };

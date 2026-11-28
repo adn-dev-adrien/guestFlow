@@ -384,6 +384,13 @@ including the ones added later.
 26. **The sweep tries a plugin's blocker once its dependants are off** (loop r1 R2c, 2026-11-28; refines rule 16). The controller refuses
     `REQUIRED_BY` before it looks at the plugin's own blocker (`RECEPTION_USERS`…), so `e2e/removal/toggle-sweep.spec.js` expects
     `REQUIRED_BY` first, deactivates the dependants, then expects the blocker. Test: `plugin-removal-matrix.unit.test.js`.
+27. **A binding of `optionalPlugin` is not used at the top level of a test file without a guard** (loop r2 RR2-11, 2026-11-28). With the plugin
+    removed the binding is `undefined`, so `const contributor = createHourlyContributor();` at the top of
+    `hourly-extra-hour-rates.quantity-path.unit.test.js` threw while the file loaded and turned the whole `hourly-resources` removal cell red.
+    A static guard reads every server test file and fixture: a top-level statement (not a function, a test block, an arrow-function constant)
+    that calls a name taken from `optionalPlugin(...)` or reads a member of it, with no `&&`, `||`, `?` or `if`, is a violation; a file that
+    returns early with `if (!requirePlugins([...])) return;` is judged guarded. The line is now `createHourlyContributor ? createHourlyContributor() : null`.
+    Test: `plugin-removal-top-level-optional.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard

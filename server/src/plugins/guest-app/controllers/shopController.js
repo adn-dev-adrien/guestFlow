@@ -329,6 +329,20 @@ function buildShopController({
   }
 
   /**
+   * Guest-app rules 82, 114 (loop r2 R2-10) — the offered minutes of the resource the stay's lines took and that no stored session of theirs holds: the
+   * stored sessions take the offered minutes first, so only the rest sits in the hours the stay holds unplaced, in front of an order's first block.
+   */
+  function freeUsedMinutes(sold, resourceId, extras) {
+    const item = (sold || []).find((s) => s.kind === 'resource' && Number(s.row.id) === Number(resourceId));
+    const free = item && item.freeMinutes;
+    const used = free ? Math.max(0, Number(free.granted || 0) - Number(free.left || 0)) : 0;
+    const line = ((extras && extras.resourceLines) || []).find((l) => Number(l.resourceId) === Number(resourceId));
+    const stored = (line && Array.isArray(line.sessions) ? line.sessions : [])
+      .reduce((sum, x) => sum + Math.max(0, minutesOf(x.end) - minutesOf(x.start)), 0);
+    return Math.max(0, used - stored);
+  }
+
+  /**
    * Rule 84 — what one slot costs this stay, now, picked alone: the hours of the stay first, then the free minutes, then the
    * lodging's price; the evening supplement is named where it applies. Several picks are priced by the quote.
    */
@@ -535,7 +549,7 @@ function buildShopController({
   }
 
   return {
-    read, slots, blocks, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft,
+    read, slots, blocks, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
   };
 }
 

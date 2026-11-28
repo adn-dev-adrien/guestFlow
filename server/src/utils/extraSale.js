@@ -95,7 +95,9 @@ function parseRequests(requests) {
     const quantity = Number(request && request.quantity);
     if (!match || !(quantity > 0)) return { error: refuse(400, 'INVALID_REQUEST', 'Article ou quantité invalide.') };
     const id = Number(match[2]);
-    if (match[1] === 'resource') lines.push({ kind: 'resource', id, quantity, sessions: request.sessions, ...(request.placeOnHeld ? { placeOnHeld: true } : {}) });
+    if (match[1] === 'resource') lines.push({
+      kind: 'resource', id, quantity, sessions: request.sessions, ...(request.placeOnHeld ? { placeOnHeld: true } : {}), ...(Number(request.rankAfterMinutes) > 0 ? { rankAfterMinutes: Number(request.rankAfterMinutes) } : {}),
+    });
     else if (Array.isArray(request.mornings) && request.mornings.length) lines.push({ kind: 'breakfast', id, mornings: request.mornings, time: request.time, persons: Number(request.persons) || 1 });
     else lines.push({ kind: 'option', id, quantity, ...(request.noFreeUnits ? { noFreeUnits: true } : {}) });
   }

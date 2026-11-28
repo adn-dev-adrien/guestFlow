@@ -384,6 +384,32 @@ function priceHourly(family, article, request, stay, allowance) {
   const frozenBilled = sold && locked.soldFrozen && !storedOffered && !offerChanges && Number(locked.unitPrice) > 0
     && roundMoney(quantity) <= roundMoney(Number(locked.quantity || 0))
     ? roundMoney(Number(locked.totalPrice || 0) / Number(locked.unitPrice)) : null;
+  // A sold line whose hours change follows the day-band ranks the unsold line follows (hourly-extra-hour-rates rule 8): what it was sold for, plus what the
+  // target hours cost fresh minus what the sold hours cost fresh — never every added hour at the first-hour rate, nor a reduction at the average. The hours
+  // are net of the lodging's free minutes (the stored billed units count the free hour as one unit at 0 €). An offered line, or one the request offers or
+  // bills again, keeps the engine's merge.
+  if (contributed && contributed.dayRates && sold && frozenBilled == null && !storedOffered && !offerChanges) {
+    const paidOf = (hoursAsked) => applyPerHourFreeMinutes(roundMoney(hoursAsked), config.freeMinutes);
+    const targetPaid = paidOf(quantity);
+    const soldPaid = paidOf(Number(locked.quantity || 0));
+    if (targetPaid !== soldPaid) {
+      const { first, next } = contributed.dayRates;
+      const dayBand = (paid) => first * Math.min(1, paid) + next * Math.max(0, paid - 1);
+      const totalPrice = Math.max(0, roundMoney(roundMoney(Number(locked.totalPrice || 0)) + dayBand(targetPaid) - dayBand(soldPaid)));
+      const offeredFigures = applyOfferedToLine(totalPrice, request.offered);
+      return {
+        ref: article.ref,
+        family: article.family,
+        article,
+        figures: { quantity, unitPrice: targetPaid > 0 ? roundMoney(totalPrice / targetPaid) : totalPrice, billedUnits: targetPaid },
+        offeredFigures,
+        components: [],
+        allowanceUsed: 0,
+        taggedAmounts: taggedOf(config, article.ref, offeredFigures.totalPrice),
+        extra: contributed.extra,
+      };
+    }
+  }
   const result = priceMerged(null, article, {
     ...request, quantity, targetBilledUnits: frozenBilled != null ? frozenBilled : applyPerHourFreeMinutes(roundMoney(quantity), config.freeMinutes),
   }, stay, allowance);

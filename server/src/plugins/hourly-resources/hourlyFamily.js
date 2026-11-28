@@ -50,7 +50,7 @@ function createHourlyFamily(contributor) {
     const unitPrice = Number(config.price || 0);
     if (answer.totalPrice === undefined) {
       return {
-        quantity: answer.quantity, unitPrice, billedUnits: answer.quantity, components: [], allowanceUsed: 0, amounts: [], extra: answer.extra || {},
+        quantity: answer.quantity, unitPrice, billedUnits: answer.quantity, components: [], allowanceUsed: 0, amounts: [], extra: answer.extra || {}, dayRates: answer.dayRates,
       };
     }
     return {

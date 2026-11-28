@@ -109,7 +109,9 @@ function withResource(body, line, nextLineId) {
       return { ...body, resources };
     }
   }
-  return { ...body, resources: [...body.resources, appendedLine(nextLineId, { resourceId: Number(line.id), quantity: added, offered: false, inComplement: 0, sessions })] };
+  return { ...body, resources: [...body.resources, appendedLine(nextLineId, {
+    resourceId: Number(line.id), quantity: added, offered: false, inComplement: 0, sessions, ...(Number(line.rankAfterMinutes) > 0 ? { rankAfterMinutes: Number(line.rankAfterMinutes) } : {}),
+  })] };
 }
 
 /** The most persons a per-person line of the stay can serve: `pricing.resolveServedPersons`'s own ceiling. */

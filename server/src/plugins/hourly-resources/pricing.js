@@ -26,6 +26,15 @@ function detailOf(placed, sold) {
   return `${hours(placed)} / ${hours(sold)} planifiées`;
 }
 
+// specs/resources/hourly-extra-hour-rates.md rule 8 — what a sold line follows when its hours change: the day-band rates of today's guest grid, when
+// the hours fit the day band. The engine prices the change as `D(target) − D(sold)` (first hour at the first-hour rate, the rest at the following rate).
+function soldDayRates(resource, hoursAsked) {
+  const dayBand = sessionModesOf(resource, { period: 'week' }).find((mode) => mode.band === 'day');
+  if (!dayBand || Number(hoursAsked) * 60 > dayBand.lengthMinutes) return undefined;
+  const { dayRate, dayNextRate } = normalizeConfig(rateGridOf(resource, { external: false }));
+  return { first: dayRate, next: dayNextRate };
+}
+
 function createHourlyContributor() {
   return {
     id: 'hourly-resources',
@@ -42,7 +51,7 @@ function createHourlyContributor() {
           openTime: resource.openTime,
           closeTime: resource.closeTime,
           minMinutes: resource.minimumUsageMinutes,
-        }, resource.freeMinutes)
+        }, resource.freeMinutes, { firstRankAfterMinutes: Math.max(0, Number(selected && selected.rankAfterMinutes) || 0) })
         : null;
 
       if (priced && priced.validSessions.length > 0) {
@@ -50,7 +59,7 @@ function createHourlyContributor() {
         const quantity = sold ? round2(Math.max(declared, placed)) : placed;
         const extra = { sessions: priced.validSessions, scheduledHours: placed, detail: detailOf(placed, quantity) };
         // Sold: the engine bills the sold hours through the lock; the sessions only say when.
-        if (sold) return { quantity, extra };
+        if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
         // The evening supplement of the offered minutes is not the line's (rule 37): a saved line replays its free minutes at 0, so that supplement is billed on
         // its own — by the arrival SAS's evening component, or by the charge of an app order (rule 38).
         const totalPrice = Math.max(0, round2(priced.totalPrice - priced.freeSupplement));
@@ -69,7 +78,8 @@ function createHourlyContributor() {
         ? declared
         : round2(sessions.reduce((sum, s) => sum + Math.max(0, toMinutes(s && s.end) - toMinutes(s && s.start)), 0) / 60);
       const extra = { scheduledHours: 0, detail: detailOf(0, quantity) };
-      if (sold || !(quantity > 0)) return { quantity, extra };
+      if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
+      if (!(quantity > 0)) return { quantity, extra };
       // Hours that cannot fit the day band (the dateless day session would be refused out of band) keep the engine's plain-quantity figure.
       const dayBand = sessionModesOf(resource, { period: 'week' }).find((mode) => mode.band === 'day');
       if (!dayBand || quantity * 60 > dayBand.lengthMinutes) return { quantity, extra };
