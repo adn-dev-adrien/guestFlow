@@ -308,6 +308,12 @@ name is always readable or truncated cleanly with the full name on hover.
     the books and the finance pages); « Rétablir » (rule 22) undoes it: for a copy the operator set aside, the restore is allowed while its keeper is the only stay on its nights (both are then flagged « Conflit de dates » again, so a wrong pick is swapped by setting the other one aside); any third stay on the nights still refuses (409). Test:
     The restore still runs the full availability judgment (closures, changeover and cleaning times with the stays before and after, early check-in / late check-out blocks) and forgives only the keeper (`validateAvailability` option `alsoExcludeId`).
     `server/src/tests/platform-duplicate-set-aside.unit.test.js`, `server/src/tests/platform-duplicate-restore-availability.unit.test.js`, `client/src/pages/__tests__/ReservationPage.set-aside-duplicate.test.jsx`.
+33. **A set-aside never frees a night the keeper does not hold** _(loop r2 R2-5, R2-8, 2026-11-28; extends rule 32)_. Where the copy has a night
+    outside its keeper's nights that is today or later, the set-aside is refused 409 `COPY_LONGER_THAN_KEEPER` (nothing written): that night
+    would go back on sale on every export while a real stay may hold it, as the boot pass (rule 23) already refuses for a longer copy. Nights
+    already past are only history, so a copy longer on past nights only is set aside. A set-aside announces `reservation.cancelled` and a
+    restore `reservation.updated` to the plugins (Google Calendar, the guest app's superseded-stay orders), once each, none on a refusal. Test:
+    `server/src/tests/platform-duplicate-set-aside-longer.unit.test.js`.
 
 **Edge cases:**
 - Stay with a disabled iCal source → shown in both calendars (rule 2).

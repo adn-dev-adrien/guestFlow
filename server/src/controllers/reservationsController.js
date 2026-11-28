@@ -3830,14 +3830,16 @@ function restoreSuperseded(req, res) {
       { field: 'actor', label: 'Auteur', fromText: null, toText: (req.user && (req.user.email || req.user.name)) || 'administrateur' },
     ]);
   })();
-  return res.json(model.getByIdWithDetails(id));
+  res.json(model.getByIdWithDetails(id));
+  emitPluginEvent('reservation.updated', { reservationId: id });
 }
 
 // POST /api/reservations/:id/set-aside — « Écarter comme doublon » (loop r1 prod-data-2): the stay becomes the copy of the one other stay on its nights.
 function setAsideAsDuplicate(req, res) {
   const outcome = setAsideOne(db, Number(req.params.id), { actor: (req.user && (req.user.email || req.user.name)) || 'administrateur' });
   if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });
-  return res.json(model.getByIdWithDetails(Number(req.params.id)));
+  res.json(model.getByIdWithDetails(Number(req.params.id)));
+  emitPluginEvent('reservation.cancelled', { reservationId: Number(req.params.id) });
 }
 
 module.exports = {

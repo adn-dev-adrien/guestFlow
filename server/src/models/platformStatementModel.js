@@ -105,6 +105,11 @@ function createPlatformStatementModel(database) {
     if (adjustment.refusal) return fail(400, adjustment.refusal.message, { code: 'PLATFORM_OPTIONS_UNSETTLED', field: adjustment.refusal.field });
     const optionLinesMove = adjustment.applied && linesOf(lineInput) !== linesBefore;
     const lineOverrides = { selectedOptions: lineInput.selectedOptions, customOptions: lineInput.customOptions, offeredOptionIds: lineInput.offeredOptionIds };
+    // Rule 16 — « Options (relevé) » is read from the host amount: with none typed or stored the option lines would move the price by
+    // themselves, against a transfer that never carried them.
+    if (optionLinesMove && (merged.platformGrossAmount === '' || merged.platformGrossAmount == null)) {
+      return fail(409, 'Saisir le montant hôte du relevé : les options se lisent dans le montant hôte.', { code: 'STATEMENT_WOULD_REPRICE', moved: [] });
+    }
     let after = quoteStoredReservation(database, merged, optionLinesMove ? lineOverrides : {});
     // The lines are the sale's own, not a sale made during the stay: on a stay that holds an arrival baseline they join it, so none of them
     // reads as a mid-stay extra (it would move the end-of-stay complement).
@@ -120,7 +125,7 @@ function createPlatformStatementModel(database) {
       return fail(409, 'Le séjour ne peut pas être rejoué : déverrouiller la fiche pour corriger le relevé.', { code: 'STATEMENT_WOULD_REPRICE', moved: [] });
     }
     if (correction.drifted(stored, parsed.statement, before)) {
-      return fail(409, 'Le tarif du séjour a changé depuis la vente : saisir le montant hôte du relevé.', { code: 'STATEMENT_WOULD_REPRICE', moved: [] });
+      return fail(409, 'Le tarif du séjour a changé depuis la vente : saisir un montant hôte différent, ou déverrouiller la fiche pour corriger le séjour.', { code: 'STATEMENT_WOULD_REPRICE', moved: [] });
     }
     const clamped = correction.clampedCommission(parsed.statement, after);
     if (clamped) return fail(400, `${clamped} dépasse le montant de son échéance.`, { code: 'INVALID_STATEMENT' });
