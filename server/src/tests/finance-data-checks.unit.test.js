@@ -231,7 +231,7 @@ test('rule 7: an undeclared row of 0 € leaves nothing to declare: its month is
   const item = check(data, 'tourist-tax-undeclared').items.find((i) => i.month === month);
   assert.equal(Boolean(item), others.length > 0);
   if (item) assert.equal(item.stays, new Set(others.map((r) => r.reservationId)).size);
-  assert.equal(listed(at(t, later, () => dataChecks.getDataChecks({ fiscalYear: fyOf(zero) }).data), 'tourist-tax-missing', zero), false, 'paid, its 0 € is frozen: not rule 6’s either (rule 19)');
+  assert.equal(listed(at(t, later, () => dataChecks.getDataChecks({ fiscalYear: fyOf(zero) }).data), 'tourist-tax-missing', zero), true, 'a direct stay never changes mode: its frozen 0 € is still ours to remit (rule 19, prod-data-7)');
 });
 
 test('rule 7: a month whose rows are all ticked, or not declarable yet, is not listed', (t) => {
@@ -250,7 +250,7 @@ test('rule 7: a month whose rows are all ticked, or not declarable yet, is not l
   assert.equal(page(lastNight(unpaid).slice(0, 7)).some((r) => r.reservationId === unpaid), false, 'an unpaid stay is not on the page');
 });
 
-test('rule 7: before the first ticked stay, months are not judged', (t) => {
+test('rule 7: a month before the first ticked stay is judged too (prod-data-7)', (t) => {
   const firstTicked = db.prepare("SELECT MIN(DATE(endDate, '-1 day')) AS d FROM reservations WHERE touristTaxDeclaredAt IS NOT NULL").get().d;
   const early = createStay({ propertyId: 4, startDate: inDays(5), endDate: inDays(7) });
   paid(t, early);
@@ -261,7 +261,7 @@ test('rule 7: before the first ticked stay, months are not judged', (t) => {
   const onPage = at(t, later, () => finance.getTouristTaxExtraction({ month }).data.reservations.some((r) => r.reservationId === early && r.declarable));
   assert.equal(onPage, true, 'the stay is declarable on the page');
   assert.ok(month < firstTicked.slice(0, 7));
-  assert.equal(check(data, 'tourist-tax-undeclared').items.some((i) => i.month === month), false);
+  assert.equal(check(data, 'tourist-tax-undeclared').items.some((i) => i.month === month), true);
 });
 
 test('rule 4: a check lists ITEM_LIMIT items at most and tells the rest', (t) => {

@@ -1,0 +1,1 @@
+- « À vérifier » no longer hides a direct stay whose 0 € tourist tax was frozen at payment, and lists every unticked past month of the exercise once the operator has ticked anything (not only the months after the first tick); raising the beds of a stay whose stored bed counts are empty is refused like any other.

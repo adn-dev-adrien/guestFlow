@@ -65,6 +65,9 @@ the reservation **into** a conflict (changing dates/place/occupancy) still valid
    effective value (0 without bed linen; a NULL stored count is « not set »): raising the beds above the logement's with the party
    unchanged is refused like on a creation, and a stored excess sent back unchanged still saves. A devis conversion
    (not the paid-link `allowConflict` path) refuses beds above the logement's (`BEDS_OVER_CAPACITY`, 400).
+   *(Second pass, loop r1 C11.)* A NULL stored bed count does not hide a raise: whenever an effective bed count differs from the
+   stored one (NULL read as 0), the beds part of the capacity check runs on its own (guests never re-judged), so a NULL row filled
+   within capacity saves and one raised above the logement's is refused.
 
 **Edge cases:**
 - Finance-only edit (platform payment, client, notes, payment flags) on an overlapping/over-capacity

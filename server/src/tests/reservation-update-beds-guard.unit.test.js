@@ -73,6 +73,21 @@ test('rule 2 — a NULL stored bed count (an import) is « not set »: saving th
   assert.equal(saved.statusCode < 300, true, JSON.stringify(saved.body));
 });
 
+test('rule 2 — beds raised on a stay whose stored bed counts are NULL are refused; the same row saved within capacity still saves', async () => {
+  const id = await created();
+  db.prepare('UPDATE reservations SET singleBeds = NULL, doubleBeds = NULL WHERE id = ?').run(id);
+  const refused = await update(id, 'direct', { singleBeds: 5, doubleBeds: 4 });
+  assert.equal(refused.statusCode, 400, JSON.stringify(refused.body));
+  assert.match(refused.body.error, /lits simples/);
+  const doublesOnly = await update(id, 'direct', { singleBeds: 1, doubleBeds: 4 });
+  assert.equal(doublesOnly.statusCode, 400, JSON.stringify(doublesOnly.body));
+  assert.match(doublesOnly.body.error, /lits doubles/);
+  const row = db.prepare('SELECT singleBeds, doubleBeds FROM reservations WHERE id = ?').get(id);
+  assert.deepEqual(row, { singleBeds: null, doubleBeds: null }, 'nothing was stored');
+  const within = await update(id, 'direct', { singleBeds: 1, doubleBeds: 1 });
+  assert.equal(within.statusCode < 300, true, JSON.stringify(within.body));
+});
+
 test('rule 2 — a devis whose beds exceed the property is not converted; within the limits it still is', () => {
   const make = (singleBeds) => {
     const info = db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, children, teens, babies,

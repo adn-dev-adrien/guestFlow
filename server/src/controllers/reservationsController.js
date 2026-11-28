@@ -2951,6 +2951,14 @@ function applyUpdate(req, res, pastUnlocked, {
         forceCapacity: forceCapacity || !judgement.capacityJudged,
       });
       if (capacityError) return res.status(400).json({ error: capacityError });
+    } else if (!sameNum(prev.singleBeds, effectiveSingleBeds) || !sameNum(prev.doubleBeds, effectiveDoubleBeds)) {
+      // A NULL stored count (an import) is « not set » for the comparison above, so a raise from NULL must still meet the beds
+      // guard: NULL reads as 0 here, only the beds part runs, and a stored excess sent back unchanged is not a move.
+      const bedsError = checkCapacity({
+        propertyId, adults, children, teens, babies,
+        singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds, forceCapacity: true,
+      });
+      if (bedsError) return res.status(400).json({ error: bedsError });
     }
 
     // specs/tech/reservations-backend-mvc.md rule 17 — the cots are held on a range, so moving it is judged too.
