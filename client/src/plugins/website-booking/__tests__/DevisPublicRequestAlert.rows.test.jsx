@@ -20,9 +20,9 @@ const ATTENTION = { key: 'site-requests', severity: 'todo', count: 2, title: 'De
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
 
-// date-literal-ok: stay dates the card only displays, compared with nothing
 const request = (over = {}) => ({
   id: 41, devisNumber: 'D-2026-041', clientName: 'Jean Dupont', propertyName: 'La Granja',
+  // date-literal-ok: stay dates the card only displays, compared with nothing
   startDate: '2026-03-12', endDate: '2026-03-15', createdAt: hoursAgo(2), ...over,
 });
 
