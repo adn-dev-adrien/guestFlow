@@ -32,6 +32,7 @@ const { isPerPersonCardOption, portionCap, portionWording } = sdk.coreModule('me
 const { ok, fail, failT, langOf, langStated } = sdk.coreModule('publicHttp');
 const { labels } = sdk.coreModule('publicLabels');
 const requestStore = require('../requestStore');
+const quoteMail = require('../quoteMail');
 const publicPrepaid = require('../publicPrepaid');
 const prepaidSources = sdk.coreModule('prepaidSources');
 
@@ -62,7 +63,8 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
                   OR r.operatorSeenAt IS NOT NULL
                   OR EXISTS (SELECT 1 FROM reservation_history h WHERE h.reservationId = r.id
                               AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
-                  OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id)
+                  OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id
+                              AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
                 THEN 1 ELSE 0 END AS operatorTouched,
            CASE WHEN EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id) THEN 1 ELSE 0 END AS hasLinks
       FROM reservations r
@@ -375,6 +377,8 @@ function create(req, res) {
   // the service swallows its own errors, so a failed/disabled/unconfigured email never affects the
   // visitor's 201 response.
   Promise.resolve(notificationService.notifyNewSiteDevis(devis.id)).catch(() => {});
+  // specs/emails/site-quote-email.md rules 2-3 — the visitor's quote leaves 15 minutes from now, whatever happens meanwhile.
+  quoteMail.arm(devis.id);
 
   return ok(res, {
     requestId: devis.id,
@@ -520,6 +524,8 @@ function updateSameStay(req, res, {
   if (visitor.pluginVersion) settings.recordPluginVersion(visitor.pluginVersion);
   Promise.resolve(notificationService.notifyNewSiteDevis(sameStay.id, messageDropped ? { updated: true, messageDropped: true } : { updated: true }))
     .catch(() => {});
+  // Rules 3-4 — a change of the request itself starts the window again; a message appended to a touched quote changes no devis.
+  if (!messageOnly) quoteMail.arm(sameStay.id);
   // Rule 30 — past the cap of rule 22 a touched quote gained nothing: neither « mise à jour » nor
   // « message ajouté » would be true. `messageAdded: false` still marks the answer message-only, so the
   // drawer never pays it (rule 27).

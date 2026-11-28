@@ -21,4 +21,5 @@ export const EMAIL_DISPLAY_NAMES = Object.freeze({
   cancellation_notice: 'Avis d’annulation',
   dates_unavailable_notice: 'Dates plus disponibles',
   balance_received: 'Solde reçu',
+  site_quote: 'Devis du site',
 });

@@ -1,0 +1,117 @@
+/**
+ * The link the site's « Payer » gives for a public devis (specs/site/public-online-deposit.md rule 5,
+ * specs/site/public-online-payment.md §3), as pieces both callers share: the `/pay` route of the public
+ * API and the quote e-mail (specs/emails/site-quote-email.md rules 14-14b). One decision, never two:
+ * acompte or single payment, what the prepaid money held for the quote already covers, the link
+ * reused or minted.
+ *
+ *   returnUrlFor(path)               the site's own URL for a same-origin path, or ''
+ *   payRefusal(row)                  [code, messageKey, ...args] when the stay can no longer be paid, else null
+ *   planFor(row)                     { mode, linkType, prepaidReduction, covered }
+ *   retireOtherPublicLink(id, type)  retires an open link of the other public type (the mode flipped)
+ *   ensureLink({ row, plan, provider, redirectUrl }) → the stay's link (reused while it has 24 h left)
+ */
+
+const db = require('../database');
+const devisModel = require('../models/devisModel');
+const paymentLinksModel = require('../models/paymentLinksModel');
+const settingsModel = require('../models/settingsModel');
+const prepaidSources = require('./prepaidSources');
+const { retireOpenLink } = require('./paymentLinkDeactivation');
+const { ensurePaymentLink } = require('./paymentRequestService');
+const { fullPaymentCents, fullPaymentComponents } = require('./devisQuote');
+const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('./publicPaymentMode');
+const { calculateReservationQuote, calculateBaseStayPrice } = require('./pricing');
+const { checkChangeover } = require('./changeover');
+const { computeBlockedDates, rangeHasBlockedNight, stayTimesRefused } = require('./blockedDates');
+
+// Build the site success URL from the configured site origin + a caller-supplied path. Allowlisted to
+// the origin to prevent open redirects; returns '' (no redirect) when unset/invalid.
+function returnUrlFor(returnPath) {
+  const origin = settingsModel.publicSiteOrigin();
+  if (!origin) return '';
+  if (returnPath !== undefined && returnPath !== null && typeof returnPath !== 'string') return '';
+  const path = (returnPath || '/').trim();
+  // Only a same-origin path: must start with a single '/'. Reject protocol-relative ('//host') and full
+  // URLs ('https://…') — both are open-redirect vectors.
+  if (!path.startsWith('/') || path.startsWith('//')) return '';
+  return `${origin}${path}`;
+}
+
+/**
+ * The stay rule the saved devis breaks today, as `[code, messageKey, ...args]` for `failT`, or null.
+ * Same order and wording as the booking request (website-booking publicProjections.stayRuleBreach):
+ * the rules may have changed since the request, and nothing is paid yet (fixed at the 2026-10-27
+ * audit). An exception the operator grants is sent as a payment link from the fiche, never through
+ * the public route.
+ */
+function stayRuleRefusal(row) {
+  const rules = db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(row.propertyId);
+  const base = calculateBaseStayPrice(rules, row.startDate, row.endDate);
+  if (base.minNightsBreached) return ['MIN_NIGHTS', 'minNights', Number(base.requiredMinNights || 0)];
+  if (base.maxNightsBreached) return ['MAX_NIGHTS', 'maxNights', Number(base.requiredMaxNights || 0)];
+  const changeover = checkChangeover(rules, row.startDate, row.endDate);
+  if (changeover.breached) {
+    return ['CHANGEOVER', 'changeover',
+      changeover.arrivalBreached ? changeover.requiredArrivalWeekday : null,
+      changeover.departureBreached ? changeover.requiredDepartureWeekday : null];
+  }
+  return null;
+}
+
+// Re-check availability — nothing is paid yet, so a link can still be refused cleanly.
+function payRefusal(row) {
+  const blocked = computeBlockedDates(row.propertyId, row.startDate, row.endDate);
+  if (rangeHasBlockedNight(row.startDate, row.endDate, blocked)) return ['DATES_UNAVAILABLE', 'datesUnavailable'];
+  // Rule 17 — the devis's own times against the stays booked since (public-api.md rule 24).
+  if (stayTimesRefused(row)) return ['STAY_TIMES_UNAVAILABLE', 'stayTimesUnavailable'];
+  return stayRuleRefusal(row);
+}
+
+const fullCents = (id, row) => fullPaymentCents({ database: db, devisModel, calc: calculateReservationQuote }, id, row);
+
+// Server-decided mode (specs/site/public-online-deposit.md): 'deposit' charges the stored acompte now (solde
+// by a later emailed link); 'full' charges the whole stay. The client never chooses.
+// SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 38) — prepaid money held for this quote pays the earliest amounts first:
+// the link is for what the mode still asks; `covered` says that is nothing.
+function planFor(row) {
+  const depositCents = depositPaymentCents(db, row.id, row);
+  const mode = resolvePublicPaymentMode(db, row.propertyId, depositCents);
+  let prepaidReduction = 0;
+  let covered = false;
+  if (prepaidSources.heldCentsFor(row.id) > 0) {
+    const askedCents = mode === 'deposit' ? depositCents : fullCents(row.id, row);
+    prepaidReduction = prepaidSources.reductionCents(row.id, askedCents);
+    covered = askedCents - prepaidReduction <= 0;
+  }
+  return { mode, linkType: mode === 'deposit' ? 'deposit' : 'full', prepaidReduction, covered };
+}
+
+// If the property's mode flipped between the quote and this pay, retire an open link of the OTHER
+// public type so the guest can't pay the stale one and we don't leave a dangling open link.
+async function retireOtherPublicLink(id, linkType, provider) {
+  const stale = paymentLinksModel.findOpenForReservation(id, linkType === 'deposit' ? 'full' : 'deposit');
+  if (stale && stale.url) await retireOpenLink(stale, { paymentLinksModel, provider });
+}
+
+function ensureLink({ row, plan, provider, redirectUrl }) {
+  const id = Number(row.id);
+  const { mode, linkType, prepaidReduction } = plan;
+  return ensurePaymentLink({
+    database: db,
+    paymentLinksModel,
+    // Amount re-derived from the SAVED devis (never the client). Deposit = stored acompte column;
+    // full = tax-inclusive stay total (unless the tax is collected on arrival).
+    resolveAmountCents: (_id, _type, r) => (mode === 'deposit' ? depositPaymentCents(db, id, r) : fullCents(id, r)) - prepaidReduction,
+    // VAT basket so the Qonto/Mollie page shows the real TVA while charging exactly the resolved total
+    // (specs/payments/payment-links-vat.md). Deposit is accommodation-only (single taxable line).
+    resolveItems: (_id, _type, r) => prepaidSources.reduceComponents(mode === 'deposit'
+      ? depositPaymentComponents(db, id, r)
+      : fullPaymentComponents({ database: db, devisModel, calc: calculateReservationQuote }, id, r), prepaidReduction),
+    provider,
+    redirectUrl: redirectUrl || undefined,
+    origin: 'public-payment',
+  }, id, linkType);
+}
+
+module.exports = { returnUrlFor, payRefusal, planFor, retireOtherPublicLink, ensureLink };

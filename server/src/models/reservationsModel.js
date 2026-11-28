@@ -2806,9 +2806,14 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
                -- over a solde nobody ever claimed (rule 12bis).
                -- A reminder sent by hand asks too: it is the request of an instance without online
                -- payment (specs/plugins/plugins-phase-3a-online-payment.md rule 25).
-               EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
+               -- The quote e-mail of a website request carries the same link (specs/emails/site-quote-email.md rule 14d): once it
+               -- left with an acompte or full link minted for the stay, that request has been made.
+               (EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
                         WHERE l.reservationId = r.id AND t.stableKey IN ('deposit_request', 'deposit_reminder')
-                          AND l.status = 'sent') AS depositRequestSent,
+                          AND l.status = 'sent')
+                OR (EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
+                             WHERE l.reservationId = r.id AND t.stableKey = 'site_quote' AND l.status = 'sent')
+                    AND EXISTS (SELECT 1 FROM payment_links pl WHERE pl.reservationId = r.id AND pl.type IN ('deposit', 'full')))) AS depositRequestSent,
                EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
                         WHERE l.reservationId = r.id AND t.stableKey IN ('balance_request', 'balance_reminder')
                           AND l.status = 'sent') AS balanceRequestSent

@@ -16,37 +16,19 @@ const db = require('../../database');
 const devisModel = require('../../models/devisModel');
 const paymentLinksModel = require('../../models/paymentLinksModel');
 const paymentProviders = require('../../utils/paymentProviders');
-const { retireOpenLink } = require('../../utils/paymentLinkDeactivation');
-const { ensurePaymentLink } = require('../../utils/paymentRequestService');
 const { processPaidLink, retryPendingCancellations } = require('../../utils/paymentPollRunner');
-const prepaidSources = require('../../utils/prepaidSources');
 const prepaidReceipts = require('../../utils/prepaidReceipts');
 const { paidDayOf } = require('../../utils/stayPaymentRecorder');
 const { closedDatesRefusal } = require('../../utils/closedStayDates');
 const { datesTakenRefusal } = require('../../utils/datesTaken');
 const { buildPaymentEffectDeps } = require('../../utils/paymentEffectDeps');
-const { fullPaymentCents, fullPaymentComponents } = require('../../utils/devisQuote');
-const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('../../utils/publicPaymentMode');
+const { resolvePublicPaymentMode, depositPaymentCents } = require('../../utils/publicPaymentMode');
+const {
+  returnUrlFor, payRefusal, planFor, retireOtherPublicLink, ensureLink,
+} = require('../../utils/publicDevisPaymentLink');
 const { tokensMatch } = require('../../utils/publicDevisToken');
-const { calculateReservationQuote, calculateBaseStayPrice } = require('../../utils/pricing');
-const { checkChangeover } = require('../../utils/changeover');
-const settingsModel = require('../../models/settingsModel');
-const { computeBlockedDates, rangeHasBlockedNight, stayTimesRefused } = require('../../utils/blockedDates');
 const { ok, fail, failT } = require('./publicHttp');
 const { roundMoneyFixed } = require('../../utils/pricing/money');
-
-// Build the site success URL from the configured site origin + a caller-supplied path. Allowlisted to
-// the origin to prevent open redirects; returns '' (no redirect) when unset/invalid.
-function buildReturnUrl(returnPath) {
-  const origin = settingsModel.publicSiteOrigin();
-  if (!origin) return '';
-  if (returnPath !== undefined && returnPath !== null && typeof returnPath !== 'string') return '';
-  const path = (returnPath || '/').trim();
-  // Only a same-origin path: must start with a single '/'. Reject protocol-relative ('//host') and full
-  // URLs ('https://…') — both are open-redirect vectors.
-  if (!path.startsWith('/') || path.startsWith('//')) return '';
-  return `${origin}${path}`;
-}
 
 // Load a devis eligible for the public payment flow, gated on the per-devis capability token, or an
 // error tag. A bad id or a wrong/missing token is indistinguishable from "not found" so the sequential
@@ -58,27 +40,6 @@ function loadPublicDevis(id, token) {
   if (!tokensMatch(row.publicToken, token)) return { error: 'not_found' };
   if (row.convertedReservationId) return { error: 'already_converted', row };
   return { row };
-}
-
-/**
- * The stay rule the saved devis breaks today, as `[code, messageKey, ...args]` for `failT`, or null.
- * Same order and wording as the booking request (website-booking publicProjections.stayRuleBreach):
- * the rules may have changed since the request, and nothing is paid yet (fixed at the 2026-10-27
- * audit). An exception the operator grants is sent as a payment link from the fiche, never through
- * this route.
- */
-function stayRuleRefusal(row) {
-  const rules = db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(row.propertyId);
-  const base = calculateBaseStayPrice(rules, row.startDate, row.endDate);
-  if (base.minNightsBreached) return ['MIN_NIGHTS', 'minNights', Number(base.requiredMinNights || 0)];
-  if (base.maxNightsBreached) return ['MAX_NIGHTS', 'maxNights', Number(base.requiredMaxNights || 0)];
-  const changeover = checkChangeover(rules, row.startDate, row.endDate);
-  if (changeover.breached) {
-    return ['CHANGEOVER', 'changeover',
-      changeover.arrivalBreached ? changeover.requiredArrivalWeekday : null,
-      changeover.departureBreached ? changeover.requiredDepartureWeekday : null];
-  }
-  return null;
 }
 
 // Without a provider plugin the routes answer the envelope they answered while online payment was off
@@ -115,72 +76,35 @@ async function pay(req, res) {
   if (error === 'not_found') return failT(res, req, 404, 'DEVIS_NOT_FOUND', 'devisNotFound');
   if (error === 'already_converted') return failT(res, req, 409, 'ALREADY_CONFIRMED', 'alreadyConfirmed');
 
-  // Re-check availability — nothing is paid yet, so we can still refuse cleanly.
-  const blocked = computeBlockedDates(row.propertyId, row.startDate, row.endDate);
-  if (rangeHasBlockedNight(row.startDate, row.endDate, blocked)) {
-    return failT(res, req, 409, 'DATES_UNAVAILABLE', 'datesUnavailable');
-  }
-  // Rule 17 — the devis's own times against the stays booked since (public-api.md rule 24).
-  if (stayTimesRefused(row)) return failT(res, req, 409, 'STAY_TIMES_UNAVAILABLE', 'stayTimesUnavailable');
-  const ruleRefusal = stayRuleRefusal(row);
-  if (ruleRefusal) {
-    const [code, key, ...args] = ruleRefusal;
+  const refusal = payRefusal(row);
+  if (refusal) {
+    const [code, key, ...args] = refusal;
     return failT(res, req, 409, code, key, undefined, ...args);
   }
 
-  // Server-decided mode (specs/site/public-online-deposit.md): 'deposit' charges the stored acompte now (solde
-  // by a later emailed link); 'full' charges the whole stay. The client never chooses.
-  const mode = resolvePublicPaymentMode(db, row.propertyId, depositPaymentCents(db, id, row));
-  const linkType = mode === 'deposit' ? 'deposit' : 'full';
-  // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 38) — prepaid money held for this quote pays the earliest amounts first: the link is
-  // minted for what the mode still asks, and when that is nothing the quote is confirmed at once, with no link.
-  const fullNow = () => fullPaymentCents({ database: db, devisModel, calc: calculateReservationQuote }, id, row);
-  let prepaidReduction = 0;
-  if (prepaidSources.heldCentsFor(id) > 0) {
-    const askedCents = mode === 'deposit' ? depositPaymentCents(db, id, row) : fullNow();
-    prepaidReduction = prepaidSources.reductionCents(id, askedCents);
-    if (askedCents - prepaidReduction <= 0) {
-      // The guards a link mint applies (closed nights, nights a stay holds): nothing is minted here, so they are judged here.
-      const refusal = closedDatesRefusal(db, id) || datesTakenRefusal(db, id);
-      if (refusal) return visitorRefusal(res, req, refusal) || res.status(refusal.httpStatus || 409).json({ error: refusal.error, message: refusal.message });
-      const confirmed = await prepaidReceipts.confirmWithoutLink({
-        database: db, devisModel, devisId: id, mode, paidDate: paidDayOf(new Date().toISOString()),
-      });
-      if (!confirmed.ok) return failT(res, req, 409, 'BOOKING_REQUEST_FAILED', 'quoteRefused', [{ field: 'devis', issue: String(confirmed.error || '') }]);
-      return ok(res, { paymentUrl: null, amountCents: 0, currency: 'EUR', status: 'paid', paymentMode: mode, confirmed: true });
-    }
+  const plan = planFor(row);
+  const { mode, linkType, prepaidReduction } = plan;
+  // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 38) — when the prepaid money held for this quote covers what the mode
+  // asks, the quote is confirmed at once, with no link.
+  if (plan.covered) {
+    // The guards a link mint applies (closed nights, nights a stay holds): nothing is minted here, so they are judged here.
+    const refused = closedDatesRefusal(db, id) || datesTakenRefusal(db, id);
+    if (refused) return visitorRefusal(res, req, refused) || res.status(refused.httpStatus || 409).json({ error: refused.error, message: refused.message });
+    const confirmed = await prepaidReceipts.confirmWithoutLink({
+      database: db, devisModel, devisId: id, mode, paidDate: paidDayOf(new Date().toISOString()),
+    });
+    if (!confirmed.ok) return failT(res, req, 409, 'BOOKING_REQUEST_FAILED', 'quoteRefused', [{ field: 'devis', issue: String(confirmed.error || '') }]);
+    return ok(res, { paymentUrl: null, amountCents: 0, currency: 'EUR', status: 'paid', paymentMode: mode, confirmed: true });
   }
 
-  // If the property's mode flipped between the quote and this pay, retire an open link of the OTHER
-  // public type so the guest can't pay the stale one and we don't leave a dangling open link.
-  const stale = paymentLinksModel.findOpenForReservation(id, linkType === 'deposit' ? 'full' : 'deposit');
-  if (stale && stale.url) {
-    try {
-      await retireOpenLink(stale, { paymentLinksModel, provider });
-    } catch (refusal) {
-      return visitorRefusal(res, req, refusal) || res.status(refusal.httpStatus || 409).json({ error: refusal.error, message: refusal.message });
-    }
-  }
-
-  const redirectUrl = buildReturnUrl(req.body && req.body.returnPath);
   try {
-    const link = await ensurePaymentLink({
-      database: db,
-      paymentLinksModel,
-      // Amount re-derived from the SAVED devis (never the client). Deposit = stored acompte column;
-      // full = tax-inclusive stay total (unless the tax is collected on arrival).
-      resolveAmountCents: (_id, _type, r) => (mode === 'deposit'
-        ? depositPaymentCents(db, id, r)
-        : fullPaymentCents({ database: db, devisModel, calc: calculateReservationQuote }, id, r)) - prepaidReduction,
-      // VAT basket so the Qonto/Mollie page shows the real TVA while charging exactly the resolved total
-      // (specs/payments/payment-links-vat.md). Deposit is accommodation-only (single taxable line).
-      resolveItems: (_id, _type, r) => prepaidSources.reduceComponents(mode === 'deposit'
-        ? depositPaymentComponents(db, id, r)
-        : fullPaymentComponents({ database: db, devisModel, calc: calculateReservationQuote }, id, r), prepaidReduction),
-      provider,
-      redirectUrl: redirectUrl || undefined,
-      origin: 'public-payment',
-    }, id, linkType);
+    await retireOtherPublicLink(id, linkType, provider);
+  } catch (stale) {
+    return visitorRefusal(res, req, stale) || res.status(stale.httpStatus || 409).json({ error: stale.error, message: stale.message });
+  }
+
+  try {
+    const link = await ensureLink({ row, plan, provider, redirectUrl: returnUrlFor(req.body && req.body.returnPath) });
     return ok(res, { paymentUrl: link.url, amountCents: link.amountCents, currency: 'EUR', status: link.status, paymentMode: mode });
   } catch (err) {
     // The provider's own wording is passed through untranslated — it is a diagnostic string, not a
@@ -335,4 +259,4 @@ async function status(req, res) {
   return ok(res, { status: 'pending' });
 }
 
-module.exports = { pay, status, requireProvider, __test: { buildReturnUrl } };
+module.exports = { pay, status, requireProvider, __test: { buildReturnUrl: returnUrlFor } };

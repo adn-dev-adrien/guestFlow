@@ -25,8 +25,8 @@ const { notDepartureCharge } = require('./departureChargeLines');
 // request of ONE installment (specs/payments/direct-installments.md rules 19-21). `onAccepted(logRow)` runs in the transaction
 // that writes the `sent` history row, once SMTP accepted the message (specs/payments/payment-link-lifecycle.md rule 64); a
 // failure after that acceptance answers `accepted: true` (the guest may have it) and writes no `failed` row; without
-// `onAccepted`, such a failure is logged `failed` as any other.
-async function sendReservationTemplateEmail({ database, templatesModel, logModel, settingsModel, emailServiceFactory, reservationId, stableKey, extraContext, installment = null, occurrenceKey = '', onAccepted = null }) {
+// `onAccepted`, such a failure is logged `failed` as any other. `attachments` are files sent with the message ([{ filename, content, contentType }]).
+async function sendReservationTemplateEmail({ database, templatesModel, logModel, settingsModel, emailServiceFactory, reservationId, stableKey, extraContext, installment = null, occurrenceKey = '', onAccepted = null, attachments = [] }) {
   const template = templatesModel.findByStableKey(stableKey);
   if (!template || !template.enabled) return { sent: false, reason: 'no-template' };
 
@@ -96,7 +96,7 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   let accepted = false;
   try {
     const svc = emailServiceFactory(settingsModel.decryptedSmtpSettings());
-    await svc.send(await guestEmailMessage({ to, subject, text: body, settings, lang }));
+    await svc.send(await guestEmailMessage({ to, subject, text: body, settings, lang, attachments }));
     accepted = true;
     const record = () => {
       const logged = logModel.insert({

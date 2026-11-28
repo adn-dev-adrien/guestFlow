@@ -29,6 +29,7 @@ const FIXED = Object.freeze({
   installment_request: 'à chaque échéance, à la demande',
   dates_unavailable_notice: 'quand les dates sont prises',
   balance_received: 'quand le solde est payé en ligne',
+  site_quote: '15 minutes après une demande du site',
 });
 
 // The words of each anchor, after « avant » / « après », and for the day itself.

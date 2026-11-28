@@ -26,8 +26,13 @@ function resolvePublicPaymentMode(database, propertyId, depositCents) {
   if (Math.round(Number(depositCents || 0)) <= 0) return 'full';
   try {
     const p = database.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
-    return p && Number(p.depositEnabled) === 1 ? 'deposit' : 'full';
+    return modeOf(p && p.depositEnabled, depositCents);
   } catch { return 'full'; }
+}
+
+// The decision itself, for a caller that already holds the property row (the e-mail context): one rule, never a copy.
+function modeOf(depositEnabled, depositCents) {
+  return Math.round(Number(depositCents || 0)) > 0 && Number(depositEnabled) === 1 ? 'deposit' : 'full';
 }
 
 // VAT basket components for a public DEPOSIT payment: accommodation-only → a single taxable line at the
@@ -43,4 +48,4 @@ function depositPaymentComponents(database, devisId, fallbackRow) {
 // Part of the SDK contract (2.x): the rate of the regime in force today.
 const globalVatRate = (database) => vatRegimeModel.rateForRow(database, null);
 
-module.exports = { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents, globalVatRate };
+module.exports = { resolvePublicPaymentMode, modeOf, depositPaymentCents, depositPaymentComponents, globalVatRate };

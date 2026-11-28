@@ -57,7 +57,7 @@ test('rule 36 — no instant, an unreadable one or Qonto’s zero time gives an 
 test('rule 36 — the token is in the catalogue, among the payment variables, and empty by default', () => {
   const entry = VARIABLES.find((v) => v.name === 'paymentLinkValidUntil');
   assert.ok(entry, 'declared in templateTokens');
-  assert.deepEqual(entry.in, ['payment']);
+  assert.deepEqual(entry.in, ['payment', 'quote']);
   const context = buildContext({ reservation: { id: 1, startDate: '2027-07-10', endDate: '2027-07-14' }, settings: {}, lang: 'fr' });
   assert.equal(context.vars.paymentLinkValidUntil, '');
 });

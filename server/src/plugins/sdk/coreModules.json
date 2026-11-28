@@ -1148,5 +1148,10 @@
   ],
   "addOnPricing": [
     "createAddOnPricing"
+  ],
+  "siteQuoteMail": [
+    "defaultDeps",
+    "dispatch",
+    "pruneQueue"
   ]
 }

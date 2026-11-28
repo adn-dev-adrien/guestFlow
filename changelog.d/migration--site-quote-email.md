@@ -1,0 +1,1 @@
+- **Site quote e-mail**: the website-booking plugin creates the table `site_quote_mails` (one row per devis waiting for its mail). Existing devis get no mail (no back-fill). On a brand-new database the one-time « per-template sending » migration still sets the new template to `manual`, as it does for « Solde reçu ».

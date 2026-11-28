@@ -68,6 +68,12 @@ function maxCountFor(context) {
   return Math.max(0, Math.min(MAX_COUNT, span + 1));
 }
 
+// specs/emails/site-quote-email.md rule 14e — could a plan of `count` installments be created for this stay? Only the
+// room rule 3 asks: the other conditions (a direct stay, nothing collected) hold for a quote by construction.
+function canOfferInstallments({ startDate, balanceDaysBefore }, { count = 3, today }) {
+  return maxCountFor({ today, startDate, balanceDaysBefore }) >= count;
+}
+
 // Rule 10 — evenly spaced, rounded to the day.
 function defaultDates(context, count) {
   const first = context.today;
@@ -355,7 +361,7 @@ function requestContext(installment, rows) {
 
 module.exports = {
   MIN_COUNT, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
-  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, defaultDates, floatingOf, isClosed, collectedDepositCents, restOfPlan,
+  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, canOfferInstallments, defaultDates, floatingOf, isClosed, collectedDepositCents, restOfPlan,
   rebalance, validateDate, validateAmount, statusOf, statusLabel, buildPlanPayload, requestContext,
   euros: eurosText, frDate,
 };

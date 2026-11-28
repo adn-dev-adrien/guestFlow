@@ -20,6 +20,8 @@
 
 > **Reviewed 2026-11-26 (spec reorganization).** Added rule 11 (the current policy and its two named exceptions, which were only in other specs); rules 1-4, 7-9 and §4-§6 stay as history of the removed master switch.
 
+> **Amended 2026-11-28 (`site-quote-email`).** A fourth named exception in rule 11: the quote e-mail of a website request (`site_quote`), the only automatic e-mail that carries a payment link.
+
 ---
 
 ## 1. Context
@@ -87,15 +89,19 @@ in one click.
    nothing was attempted. The queue is the record of what is waiting.
 
 11. **Current policy (added 2026-11-26, restates what survives rule 17b).** A guest e-mail leaves by itself
-   only from an enabled template whose own `sendMode` is `auto` (every default template ships `manual`, except `balance_received`, the third exception below;
+   only from an enabled template whose own `sendMode` is `auto` (every default template ships `manual`, except `balance_received` and `site_quote`, the third and fourth exceptions below;
    `utils/autoSendPolicy` fails closed), and never from the payment-request templates
    (`PAYMENT_STABLE_KEYS`: a request for money is never sent by a cron). Everything else is proposed in
-   « Emails à envoyer » or sent on the operator's click. Exactly three named exceptions exist, all granted
+   « Emails à envoyer » or sent on the operator's click. Exactly four named exceptions exist, all granted
    by Adrien: the gift-voucher receipt (`specs/gift-vouchers/gift-vouchers.md` rule 23, 2026-11-15),
    `dates_unavailable_notice` (`specs/payments/payment-link-lifecycle.md` rule 44, 2026-10-30, the single entry of
    `AUTO_SEND_EXCEPTIONS`) and `balance_received` (`specs/payments/online-payment-notices.md` rule 7, 2026-11-26:
    a receipt asks the guest for nothing). Unlike the second, the third is a real mode: it ships `auto`, the
    operator can switch it to `manual` on the Emails page, and it is event-triggered (never listed by a cron).
+   The fourth is `site_quote` (`specs/emails/site-quote-email.md` rules 9 and 14f, 2026-11-28): the devis of a website request, sent
+   as a PDF 15 minutes after the visitor's request. It is a real mode too (`auto` by default, `manual` queues it in
+   « Emails à envoyer »), and the only automatic e-mail that carries a payment link: the visitor asked for this stay and was
+   offered the same link on the site a quarter of an hour earlier. In `manual` mode the link is minted only by the operator's send.
    A new exception needs Adrien's explicit grant and its own spec rule.
    > **Sans test** — policy statement; pinned by the tests citing rules 1 and 4 and by the test that scans `AUTO_SEND_EXCEPTIONS`.
 

@@ -13,6 +13,7 @@ const { buildEnforcementController } = require('./enforcementController');
 const { buildPendingController } = require('./pendingController');
 const { buildSiteConnectionController, KEY_NAME } = require('./siteConnectionController');
 const requestStore = require('./requestStore');
+const quoteMail = require('./quoteMail');
 const challenge = require('./challenge');
 const { runRequestPurge } = require('./requestPurge');
 const { proofEnforced, CHALLENGE_PLUGIN_VERSION } = require('./controllers/publicChallengeController');
@@ -36,6 +37,8 @@ function register(ctx) {
     { name: 'public_request_tables_v2', up: (db) => requestStore.migrateV2(db) },
     // Rule 29 (2026-10-27 spec review) — issued challenges no longer count: their table goes.
     { name: 'public_request_tables_v3', up: requestStore.migrateV3 },
+    // specs/emails/site-quote-email.md §5 — the devis awaiting their quote e-mail.
+    { name: 'site_quote_mails_v1', up: (db) => db.exec(quoteMail.TABLE_SQL) },
   ]);
 
   // Rule 24 — the key exists only once the plugin is installed. Never logged: the operator copies it
@@ -104,13 +107,25 @@ function register(ctx) {
     },
   });
 
+  // specs/emails/site-quote-email.md rules 2-4, 19 — the quote e-mail leaves 15 minutes after the last request, retried by
+  // the same tick; the grouped notification has the same cadence.
+  ctx.jobs.every({
+    name: 'site-quote-mail',
+    intervalMs: 60 * 1000,
+    bootDelayMs: 50 * 1000,
+    run: async () => {
+      const done = await quoteMail.flushDue();
+      if (done.sent || done.queued) ctx.log.info(`${done.sent} devis envoyé(s), ${done.queued} proposé(s) dans « Emails à envoyer »`);
+    },
+  });
+
   ctx.route('get', '/api/terms/online-booking', enforcement.get);
   ctx.route('put', '/api/terms/enforcement', enforcement.update);
 
   // Rule 27 — the two settings only. Every devis, acceptance and token stays: they are the stays'
   // records. The API key stays too (rule 24).
   ctx.data({
-    tables: requestStore.TABLES,
+    tables: [...requestStore.TABLES, quoteMail.TABLE],
     describe: () => {
       const { requireTermsAcceptance, lastSeenPluginVersion } = settings.termsSettings();
       const lines = [];

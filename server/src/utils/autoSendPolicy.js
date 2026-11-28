@@ -17,9 +17,11 @@
  * Fails closed on purpose. A missing template, a partially-migrated row, a read that throws — all
  * resolve to `false`. The safe default is « ask me », never « mail the guest ».
  *
- * Three named exceptions, all granted by Adrien (specs/emails/no-automatic-email-without-approval.md rule 11): the gift-voucher
- * receipt, `dates_unavailable_notice` (below) and `balance_received` (specs/payments/online-payment-notices.md rule 7) — the
- * last is a real `auto` mode, event-triggered, sent by `buildGatedStayMailSender`, never by the daily pass.
+ * Four named exceptions, all granted by Adrien (specs/emails/no-automatic-email-without-approval.md rule 11): the gift-voucher
+ * receipt, `dates_unavailable_notice` (below), `balance_received` (specs/payments/online-payment-notices.md rule 7) and
+ * `site_quote` (specs/emails/site-quote-email.md rules 9, 14f: the devis PDF and payment link of a website request) — the
+ * last two are real `auto` modes, event-triggered, never sent by the daily pass; `site_quote` leaves from the website-booking
+ * plugin's tick through `utils/siteQuoteMail`.
  *
  * The exception of 2026-10-30 (specs/payments/payment-link-lifecycle.md rule 44): the guest whose
  * payment request lost its dates to another stay is told at once, without validation. It is not a mode:

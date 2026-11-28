@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/site-quote-email` |
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |
@@ -158,6 +158,7 @@ question or extra request.
 16. The mail is the branded guest mail (logo, Solio colours) with its plain-text part, like every
     template since [guest-email-branding.md](guest-email-branding.md).
 17. Replies go to the establishment: `Reply-To` = the SMTP sender address, as for every guest mail.
+    > **Sans test** — unchanged behaviour of `emailService.send`, pinned by its own suite; this mail goes through it.
 
 ### Delivery, trace, failures
 
@@ -170,6 +171,7 @@ question or extra request.
 20. No mail without SMTP configured: the entry waits (rule 19's attempts), then is dropped.
 21. The guest's e-mail preferences (marketing opt-out of the season mails) do not apply: this is a
     transactional answer to their own request.
+    > **Sans test** — a negative: the send path (`sendReservationTemplateEmail`) reads no e-mail preference, as for every transactional guest mail.
 
 ### On the site
 
@@ -207,21 +209,22 @@ question or extra request.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Table `site_quote_mails(reservationId PK, dueAt, attempts, lastError, sentAt)`; idempotent migration; `ON DELETE CASCADE` on the devis. |
-| `plugins/website-booking/` | `quoteMail.js` | C | `arm(devisId)` (rules 2–4: upsert `dueAt = now + window`), `flushDue()` (rules 5, 8, 19–20: eligibility at send time, policy, send or queue, attempts). Pure decisions exported for tests. |
-| `plugins/website-booking/controllers/` | `publicBookingRequestController.js` | T | Calls `quoteMail.arm` after the devis is created and after an in-place update (best effort, after the transaction). Receipt unchanged (rule 22). |
-| `plugins/website-booking/` | `index.js` | T | Registers `flushDue` on the plugin's tick (same cadence as the digest tick). |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Template `site_quote` FR + EN, `sendMode: 'auto'`, joins `EVENT_TRIGGERED_STABLE_KEYS`. |
-| `utils/` | `autoSendPolicy.js` | — | Reused as is (`stableKeyAutoSends`). |
-| `utils/` | `reservationEmailSender.js` | T | `sendReservationTemplateEmail` accepts `attachments` and passes them to `emailService.send` + the outbox. |
-| `utils/` | `emailContextBuilder.js` | T | Adds `quoteNumber`, `partyLabel` (« 2 adultes, 1 enfant »), `isSinglePayment` (rules 13.5, 14), `hasPaymentLink` (14c) and `canOfferInstallments` (14e) for a devis row; `validUntil`, `paymentLink`, `paymentLinkValidUntil`, `depositAmount` already exist. |
-| `utils/` | `devisPdf.js` | — | Reused as is (`generateDevisPdf`), via the same loader as `GET /api/devis/:id/pdf`. |
-| `controllers/` | `emailsController.js` | T | Queue preview and manual send of `site_quote` attach the PDF (rule 8 `manual`). |
-| `models/` | `emailManualQueueModel` (existing queue) | T | Drops `site_quote` rows of a converted / deleted / expired devis (edge case). |
-| `utils/` | `paymentRequestService.js` | T | Reused for the link (`ensurePaymentLink` / the public pay resolver); exposes the resolver to the plugin if not already in the SDK. Records the request as sent (rule 14d). |
-| `utils/` | `installments` eligibility (existing helper of direct-installments) | T | A pure `canOfferInstallments(stay, count = 3, today)` built on rule 3 of that spec, used by the context builder (rule 14e). |
-| `utils/` | `autoSendPolicy.js` / its spec | T | The named exception of rule 14f. |
-| `utils/` | `notificationService.js` | — | Unchanged. |
+| `plugins/website-booking/` | `quoteMail.js` | C | The clock: table `site_quote_mails` (created by the plugin migration `site_quote_mails_v1`, `ON DELETE CASCADE` on the devis), `arm(devisId)` (rules 2-4: upsert `dueAt = now + 15 min`, `sentAt` back to NULL), `flushDue()` (one pass per tick: due entries → the core's `dispatch`; a failure moves `dueAt` 20 minutes on, the third drops the entry — rules 19-20). |
+| `plugins/website-booking/` | `index.js` | T | Migration, the `site-quote-mail` job (every minute, first pass 50 s after boot) and the table in `ctx.data`. |
+| `plugins/website-booking/controllers/` | `publicBookingRequestController.js` | T | Calls `quoteMail.arm` after a devis is created and after a request changed it in place (never for a message appended to a touched devis); `email_log` rows of `site_quote` no longer count as « touched » when a later request looks for the open quote of the same stay. Receipt unchanged (rule 22). |
+| `plugins/sdk/` | `index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js` | T | SDK 2.39.0: the core module `siteQuoteMail` (`defaultDeps`, `dispatch`, `pruneQueue`). The plugin asks `^2.39.0`, version 1.10.0. |
+| `utils/` | `siteQuoteMail.js` | C | Core, so the operator's manual send does not depend on the plugin: `ineligibleReason` (rule 5), `pdfOf` (rule 11), `resolveLink` / `canMint` (rules 14-14c), `contextExtras` (the link and the flags of the template), `deliver` (auto send), `dispatch` (send, queue or drop; rules 5, 8, 20) and `pruneQueue`. |
+| `utils/` | `publicDevisPaymentLink.js` | C | The pieces of the site's « Payer » that the quote mail shares with `POST /public/v1/booking-requests/:id/pay` — `payRefusal`, `planFor` (acompte or single payment, prepaid money), `retireOtherPublicLink`, `ensureLink`, `returnUrlFor`. The `pay` handler of `controllers/public/publicPaymentController.js` now calls them: one rule, not two. |
+| `utils/` | `publicPaymentMode.js` | T | `modeOf(depositEnabled, depositCents)`: the decision, for a caller that holds the property row (the e-mail context). |
+| `utils/` | `installmentPlan.js` | T | `canOfferInstallments(stay, { count = 3, today })`, rule 3 of direct-installments (rule 14e). |
+| `utils/` | `emailContextBuilder.js` | T | `quoteNumber`, `partyLabel`, and the flags `isSinglePayment`, `canOfferInstallments` for a devis row (`hasPaymentLink` already existed; `hasDepositLink`, `hasFullLink`, `isQuoteUpdate` and the link itself come with the send). |
+| `utils/` | `defaultEmailTemplatesRegistry.js`, `templateTokens.js`, `templateWhen.js`, `emailTimeline.js` | T | Template `site_quote` FR + EN (`sendMode: 'auto'`, `EVENT_TRIGGERED_STABLE_KEYS`, `PLUGIN_OF_TEMPLATE` = website-booking), the section « Devis du site » of « Textes des emails » with its names, its « Quand » and its place in the timeline. |
+| `utils/` | `reservationEmailSender.js`, `guestEmailHtml.js` | T | `sendReservationTemplateEmail` and `guestEmailMessage` carry `attachments` (after the logos). |
+| `utils/` | `autoSendPolicy.js` | T | Doc comment only: the fourth named exception. Behaviour unchanged (`site_quote` is a real `auto` mode, like `balance_received`). |
+| `controllers/` | `emailsController.js` | T | Preview of `site_quote` (placeholder instead of a link, attachment named, nothing minted) and manual send (resolves the link at the click, attaches the PDF, refuses a devis that is converted or expired). |
+| `models/` | `emailManualQueueModel.js` | T | Lists the queued `site_quote` of an open devis (the queue only listed reservations). |
+| `models/` | `reservationsModel.js`, `devisModel.js` | T | A sent `site_quote` whose stay has a link counts as the acompte request sent (rule 14d); `site_quote` log rows are not an operator action for the « sent » flag, the update-after-send flag and the purge of untouched requests. |
+| `database.js` | — | — | Untouched: the table belongs to the plugin (its own migration). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -252,7 +255,7 @@ carrying one more template. Specs amended in the same PR: `no-automatic-email-wi
 | | `dueAt` | TEXT (ISO UTC) | — | End of the window (rules 2–4). |
 | | `attempts` | INTEGER | 0 | Rule 19. |
 | | `lastError` | TEXT | NULL | Last failure, server-side only. |
-| | `sentAt` | TEXT | NULL | Set when sent; a later update re-arms (`dueAt` new, `sentAt` NULL). |
+| | `sentAt` | TEXT | NULL | Set when the window's work is done — sent, or handed to the « Emails à envoyer » queue; a later update re-arms (`dueAt` new, `attempts` 0, `sentAt` NULL). |
 
 New template row seeded by the existing registry seed (`stableKey = 'site_quote'`). Existing devis
 created before the release get no mail (no back-fill).
@@ -268,7 +271,7 @@ created before the release get no mail (no back-fill).
 
 ## 7. Test plan
 
-Server unit tests in `server/src/tests/site-quote-email.unit.test.js`:
+Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.unit.test.js` (the plugin's own folder: the suite runs only while the plugin ships):
 - arm at creation sets `dueAt = createdAt + 15 min`; an in-place update moves it; an update after
   sending re-arms (rules 2–4);
 - no send when converted / deleted / expired / no e-mail (rule 5);
@@ -312,7 +315,22 @@ None. Resolved 2026-11-28 by Adrien:
 
 ## 10. Implementation progress
 
-Not started.
+Implemented on `feature/site-quote-email`.
+
+- Server: the clock and the plugin wiring (`quoteMail.js`), the core module `siteQuoteMail` and the payment-link pieces shared with `/pay`
+  (`publicDevisPaymentLink.js`), the template, the context, the manual path (preview, send, queue), the attachment, SDK 2.39.0.
+- Client: only the name mirror `constants/emailNames.js`; the template, its section and its mode selector appear in the existing pages.
+  The queue and the history do not show a « PDF joint » badge (the preview API answers `attachments: ['Devis-….pdf']`, nothing draws it yet).
+- Tests: 19 in `site-quote-email.unit.test.js`; five existing assertions were updated (the plugin's job and migration counts, the `paymentLinkValidUntil` scope, the rollback-floor list of `auto` templates) and the context builder declares the three flags the send turns on.
+- Deviations from the first draft of the spec: the new tests live in the plugin's folder (not `server/src/tests/`);
+  `canOfferInstallments(stay, { count, today })` takes an options object; the three sentences of rule 14 are three sequential blocks
+  (`hasDepositLink`, `hasFullLink`, `hasPaymentLink` else) because the template renderer has no nested conditions; `sentAt` also
+  marks a quote handed to the queue.
+- Known consequence: a visitor who comes back to the site after the mail left, without the token of their first drawer, finds the
+  quote carrying a payment link and gets « message added » instead of an in-place change (rule 27 of public-request-abuse-and-grouping);
+  one who still holds the token changes the quote and receives « Votre devis mis à jour » (rule 4).
+- On a brand-new database the one-time settings migration sets every `auto` template to `manual` after the seed, `site_quote` included,
+  exactly as for `balance_received`; an existing installation gets the template in `auto`.
 
 ## 11. Sources
 
