@@ -88,3 +88,35 @@ test('rule 41 — the sentences that carry a figure, a date or a name keep them 
   const recap = texts.localize({ supplement: { label: 'Supplément soirée', cents: 2000 }, gifts: [{ label: 'Heure offerte', detail: '1 h' }], extras: [{ label: 'Temps supplémentaire · 1 h 30' }] }, 'en');
   assert.deepEqual([recap.supplement.label, recap.gifts[0].label, recap.extras[0].label], ['Evening supplement', 'Complimentary hour', 'Extra time · 1 h 30']);
 });
+
+test('rule 41 — the priced lines of the offer and the recap of a use quote carry no French band word in English', async () => {
+  const server = await fx.serve(api);
+  try {
+    const price = async (lang, body) => (await server.call('POST', `/public/v1/gift-vouchers/offer/price${lang ? '?lang=en' : ''}`, body, { 'x-test-ip': `10.0.8.${visitors += 1}` })).body;
+    const en = (await price(true, { slug: 'bain-jour', period: 'weekend' })).data.lines[0];
+    assert.match(en.label, / · day · weekend$/);
+    assert.doesNotMatch(en.detail, /Jour|Soir/);
+    assert.match(en.detail, /^Day · 1 h × /);
+    const fr = (await price(false, { slug: 'bain-jour', period: 'weekend' })).data.lines[0];
+    assert.match(fr.label, / · journée · week-end$/);
+    assert.match(fr.detail, /^Jour · /);
+    const refused = (await price(true, { slug: 'bain-jour', period: 'weekend', addOns: [{ articleRef: 'nope:1' }] })).error;
+    assert.equal(refused.message, 'Chosen option: “nope:1” is not offered.');
+    assert.equal(texts.messageOf({ code: 'ADDON_NOT_OFFERED', message: 'autre' }, 'en'), 'This option is not offered with this voucher.');
+    const tuesday = new Date(Date.now() + 8 * 86400000);
+    tuesday.setUTCDate(tuesday.getUTCDate() + ((2 - tuesday.getUTCDay() + 7) % 7));
+    const quote = (await ask(server, 'use/quote', { start: `${tuesday.toISOString().slice(0, 10)}T18:00` }, 'en')).body;
+    assert.ok(quote.data, JSON.stringify(quote));
+    assert.match(quote.data.included[0].detail, /^Day · 18:00–19:00 · 1 h × .* ; Evening · 19:00–20:00/);
+  } finally {
+    await server.close();
+  }
+});
+
+test('rule 41 — the band words of a session detail and the drink gift are said in English; the French text is untouched', () => {
+  const recap = texts.localize({ included: [{ label: 'Bain · 2 h', detail: 'Jour · 18:00–19:00 · 1 h × 50,00 € ; Soir · 19:00–20:00 · 1 h × 63,00 €' }], gifts: [{ label: 'Boisson offerte', detail: null }] }, 'en');
+  assert.equal(recap.included[0].detail, 'Day · 18:00–19:00 · 1 h × 50,00 € ; Evening · 19:00–20:00 · 1 h × 63,00 €');
+  assert.equal(recap.gifts[0].label, 'Complimentary drink');
+  assert.equal(texts.localize({ label: 'Bain nordique · soirée' }, 'en').label, 'Bain nordique · evening');
+  assert.equal(texts.localize({ a: 'Jour · 1 h' }, 'fr').a, 'Jour · 1 h');
+});

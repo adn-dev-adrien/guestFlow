@@ -98,12 +98,13 @@ const BY_CODE = Object.freeze({
   SALE_REFUSED: 'The booking could not be completed.',
   COMPOSITION_INVALID: 'This composition is not valid.',
   VALIDITY_INVALID: 'The validity is not valid.',
+  ADDON_NOT_OFFERED: 'This option is not offered with this voucher.',
 });
 
 const PATTERNS = Object.freeze([
   [/^Période trop longue : (\d+) jours au plus\.$/, (m) => `Period too long: ${m[1]} days at most.`],
   [/^Réservable jusqu’au (.+)\.$/, (m, result) => (result.horizonUntil ? `Bookable until ${longDate(...result.horizonUntil.split('-').reverse())}.` : null)],
-  [/^Option choisie : « (.+) » n’est pas proposée\.$/, (m) => `Chosen option: “${m[1]}” is not offered.`],
+  [/^Option choisie : « (.+) » n’est pas proposée(?: avec ce bon)?\.$/, (m) => `Chosen option: “${m[1]}” is not offered.`],
   [/^Option choisie : la quantité de « (.+) » va de 1 à (\d+)\.$/, (m) => `Chosen option: the quantity of “${m[1]}” goes from 1 to ${m[2]}.`],
   [/^Option choisie : « (.+) » figure deux fois\.$/, (m) => `Chosen option: “${m[1]}” appears twice.`],
   [/^Nombre de personnes : de 1 à (\d+)\.$/, (m) => `Number of people: from 1 to ${m[1]}.`],
@@ -134,6 +135,7 @@ const LABELS = Object.freeze({
   'Supplément soirée week-end': 'Weekend evening supplement',
   'Supplément créneau': 'Slot supplement',
   'Heure offerte': 'Complimentary hour',
+  'Boisson offerte': 'Complimentary drink',
   'journée': 'day',
   'soirée': 'evening',
   'semaine': 'week',
@@ -142,8 +144,18 @@ const LABELS = Object.freeze({
 
 const DETAIL = /^(.+?) en (journée|soirée)(?: · (semaine|week-end))?(?: \+ (.+) de temps supplémentaire)?(?: · de (\d{2}:\d{2}) à (\d{2}:\d{2}))?$/;
 
+const BAND_NAMES = Object.freeze({ Jour: 'Day', Soir: 'Evening' });
+const SESSION_LABEL = /^(.+) · (journée|soirée)(?: · (semaine|week-end))?$/;
+const BAND_SEGMENT = /^(Jour|Soir)(?= · |$)/;
+
+/** « Jour · 18:00–19:00 · 1 h × 50,00 € ; Soir · … »: the band word of each segment, the figures untouched. */
+const bandDetail = (text) => text.split(' ; ').map((part) => part.replace(BAND_SEGMENT, (word) => BAND_NAMES[word])).join(' ; ');
+
 function sentence(text) {
   if (LABELS[text]) return LABELS[text];
+  const session = SESSION_LABEL.exec(text);
+  if (session) return `${session[1]} · ${LABELS[session[2]]}${session[3] ? ` · ${PERIOD[session[3]]}` : ''}`;
+  if (BAND_SEGMENT.test(text)) return bandDetail(text);
   const extra = /^Temps supplémentaire · (.+)$/.exec(text);
   if (extra) return `Extra time · ${extra[1]}`;
   const detail = DETAIL.exec(text);

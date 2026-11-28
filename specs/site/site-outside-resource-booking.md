@@ -261,14 +261,15 @@ lets a voucher fill the form (§3.G).
     (the offer is cached 60 s by the proxy) was re-sent forever and the visitor could only reload. `TERMS_NOT_ACCEPTED` and `TERMS_UNPUBLISHED`
     name the field only. Connector 1.27.1, hourly-resources 1.13.1, gift-vouchers 1.10.2.
 40. **Touch targets of the session tunnel.** « Retirer » on an accepted voucher and the duration and people steppers are 44 px at every width
-    (`min-height: 44px` on `.gf-sb-msg .gf-btn`; `.gf-block .gf-sb .gf-step-btn` back to 44 px on small screens, where the shared booking rule
-    gave 40).
-    > **Sans test** — styling only: no browser layout runs in the suite; the targets were measured in Chromium at 360 / 390 / 900 / 1280 px.
+    (`min-height: 44px` on `.gf-sb-msg .gf-btn`; `.gf-block .gf-sb .gf-step-btn, .gf-block .gf-gv .gf-step-btn` back to 44 px on small screens, where the shared booking rule
+    gave 40 — the gift-voucher purchase block draws the same `voucher-parts.js` steppers, so it is covered too).
+    > **Sans test** — styling only: no browser layout runs in the suite; the stylesheet was loaded in Chromium on a `.gf-sb` and a `.gf-gv` stepper and both measure 44 x 44 at 360 / 390 / 900 / 1280 px.
 41. **The public answers follow `lang`.** The connector states the page's language on every call (`lang`, site-english-version rule 56), and
     `/public/v1/sessions/*` and `/public/v1/gift-vouchers/**` say their **answer** in it. Owner decision, Adrien, 2026-11-28: the refusals of the
     sessions and of « Mon bain » and of the sale, the band words of a recap (« journée / soirée » → « day / evening »), the period labels and
-    period hints of an offer, the labels of a session's contents and the supplement labels (« Supplément soirée », « Heure offerte », « Temps
-    supplémentaire ») are English when `lang=en`. The services keep writing French — the recap stored with an order, the mails and the back-office
+    period hints of an offer, the labels of a session's contents and the supplement labels (« Supplément soirée », « Heure offerte », « Boisson offerte », « Temps
+    supplémentaire ») are English when `lang=en`, as are the priced lines of `/offer/price` (« <name> · journée · week-end » → « <name> · day · weekend », the
+    « Jour / Soir · HH:MM–HH:MM · 1 h × … » detail segments of a price or of a `/use/quote` recap → « Day / Evening · … ») and the `ADDON_NOT_OFFERED` refusal. The services keep writing French — the recap stored with an order, the mails and the back-office
     stay French — and the controllers localise the answer (`hourly-resources/publicTextsEn.js`, `gift-vouchers/publicTextsEn.js`): an exact
     French sentence → its English, a pattern for the sentences that carry a figure, a date or a name, then a generic sentence per code, and a
     sentence the table does not know is left as written, never invented. An absent or unknown `lang` is French. The week hints name public
