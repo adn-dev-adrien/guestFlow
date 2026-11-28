@@ -186,7 +186,8 @@ function labelOf(node, written, names) {
   const optionId = refIdOf(node.articleRef, 'option');
   if (optionId !== null || OPERATOR_KINDS.has(node.kind)) return names && optionId !== null ? names.optionTitle(optionId, written) : written;
   const resourceId = refIdOf(node.articleRef, 'resource');
-  if (resourceId === null || !names) return sentence(written);
+  // Only a session line starts with the resource's name: an extra-time line (« Temps supplémentaire · 1 h ») is a service sentence.
+  if (resourceId === null || !names || node.kind === 'extra') return sentence(written);
   const [name] = written.split(' · ');
   const shown = names.resourceName(resourceId, name);
   // The operator's resource name never goes through the sentence table (« X en soirée » must stay as written): a neutral stand-in takes its place.

@@ -42,6 +42,13 @@ test('RR2-16 — a resource named like a service sentence keeps its name and sti
   assert.equal(texts.localize(node, 'en', { names }).label, 'Bain en soirée · day');
 });
 
+test('RR2-16 — an extra-time line names the service, not the bath: « Extra time · 1 h » with or without the catalogue', () => {
+  const node = { kind: 'extra', articleRef: 'resource:2', label: 'Temps supplémentaire · 1 h' };
+  assert.equal(texts.localize(node, 'en', { names }).label, 'Extra time · 1 h');
+  assert.equal(texts.localize(node, 'en', {}).label, 'Extra time · 1 h');
+  assert.equal(texts.localize(node, 'fr', { names }).label, 'Temps supplémentaire · 1 h');
+});
+
 test('RR2-10 — an option, an add-on and a campaign title that look like a service sentence stay as the operator wrote them', () => {
   const answer = {
     contents: [

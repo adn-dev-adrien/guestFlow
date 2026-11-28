@@ -134,7 +134,7 @@ export default function BathPlanPage() {
   const addAndTake = () => {
     if (!refused || extra >= maxExtra) return;
     setError(null);
-    setExtra((n) => n + 1);
+    setExtra(extra + 1);
     setPicked((cur) => [...cur, refused]);
     setRefused(null);
   };
