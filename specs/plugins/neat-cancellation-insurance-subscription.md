@@ -112,7 +112,7 @@ through.
    non-cancelled) reservation that (a) carries the flagged insurance option line — **including an
    « offert » line**: a free premium still insures the guest — and (b) has its stay money engaged:
    `depositPaid = 1`, or, for a schedule without an acompte, its single/balance payment recorded
-   (`balancePaid = 1`).
+   (`balancePaid = 1`). A 0 € acompte with the solde paid counts as engaged (neat 1.3.7, `editable-deposit-amount` rule 12).
 8. **Detection is a state scan, not a write hook.** A scheduled pass (every 5 min) scans for
    reservations matching rule 7 with no `neat_subscriptions` row and enqueues them. This makes the
    trigger robust to every way a deposit becomes paid (fiche edit, arrival SAS, Qonto poll) and
@@ -394,6 +394,7 @@ insurance is never sold nor subscribed once the stay began, mirroring
 - [x] `tests/neat-controller.unit.test.js` (12) — secret masking + 3-way, environment/margin
       validation, mapping `422` shape, selection resolved server-side from Neat, retry/void
       endpoints (409/404/502 paths), fiche `neat` block derivation incl. `line_removed_active`.
+- [x] `tests/neat-no-acompte-engaged.unit.test.js` (2) — rule 7: no acompte to collect and the solde paid is eligible and a pending job is not disqualified; an acompte still to collect, or a solde unpaid, is not engaged.
 - [x] `tests/neat-guest-pricing.unit.test.js` (13) — rule 13: euro-ceil rounding (exact-euro
       premium, 0 % margin, absent margin), cache fresh/live/stale/fallback ladder, sync cache-only
       resolver, engine override stay-wide + sold-line full freeze, reprice wrappers, catalog label.

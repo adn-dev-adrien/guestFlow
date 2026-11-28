@@ -167,6 +167,9 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
     table: a number may have gaps, never a repeat (the e-mails print it, and the bank reconciliation reads a transfer's
     label). An operator number outside that shape retires nothing. Idempotent migration; no existing row changes.
     Test: `reservation-number-never-reused.unit.test.js`.
+    *Accepted limit (loop r2 prod-data-r2-6, Adrien 2026-11-28):* the table starts empty — a stay deleted before the trigger shipped
+    did not retire its number, so the current month's last number may be handed out again once (its number is in no table or log, so it
+    cannot be recovered). Nothing is backfilled.
 
 ---
 

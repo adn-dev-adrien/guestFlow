@@ -1,3 +1,4 @@
+// specs/tech/server-test-isolation.md rule 25 — no premise rests on the real date.
 // specs/accounting/finance-data-checks.md rules 7 and 19 (prod-data-7): a direct stay's frozen 0 € tax is never hidden
 // as a platform's mode change, and the « non déclarée » window is not anchored on the first tick.
 process.env.DB_PATH = ':memory:';
@@ -30,8 +31,12 @@ test('rule 19: a direct stay paid with a frozen 0 € tax is listed as missing',
 });
 
 test('rule 7: an unticked month before the first tick is listed', (t) => {
-  const early = createStay({ startDate: inDays(420), endDate: inDays(422) });
-  const late = createStay({ startDate: inDays(440), endDate: inDays(442) });
+  // Anchored on a month, not on today + N: the premise (two different months) must hold whatever day the suite runs.
+  const firstOfMonth = `${inDays(420).slice(0, 7)}-01`;
+  const earlyStart = addDaysToIsoDate(firstOfMonth, 5);
+  const lateStart = addDaysToIsoDate(earlyStart, 40);
+  const early = createStay({ startDate: earlyStart, endDate: addDaysToIsoDate(earlyStart, 2) });
+  const late = createStay({ startDate: lateStart, endDate: addDaysToIsoDate(lateStart, 2) });
   for (const id of [early, late]) at(t, addDaysToIsoDate(rowOf(id).endDate, 1), () => mark(id, { balancePaid: true, balancePaidDate: lastNight(id) }));
   at(t, addDaysToIsoDate(rowOf(late).endDate, 1), () => assert.equal(finance.setTouristTaxDeclared({ reservationId: late, declared: true }).ok, true));
   const month = lastNight(early).slice(0, 7);

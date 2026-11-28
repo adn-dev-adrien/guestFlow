@@ -598,6 +598,12 @@ being on the preload's lists fails the run once the suite executes the read (rul
    root (none did on 2026-11-23). Deleting the 491 files whose coverage another file already holds was measured and
    refused: it saves 184 s and loses rule checks (`options-negative-price` is the only test that a negative price is
    refused, although every line it runs is run elsewhere).
+25. **A test's premise never rests on the real date** (loop r2 RR2-2, 2026-11-28). A suite on a fixture clock asks for dates derived from
+    that clock (`shop.clock.at`), never `Date.now()` (the English-answers voucher test turned red for ever after 2027-02-02); two stays meant to
+    fall in different months are anchored on a month (`first of the month of today + 420`, then +5 and +45 days), not on `today + N` (the
+    hidden-tax test was red on about 30 days of every quarter); a conflict judgement is also run under `mock.timers` on a Saturday and on
+    11 November, so a day-of-week or public-holiday rule cannot hide in it. Tests: `gift-voucher-english-answers.unit.test.js`,
+    `finance-data-checks.hidden-tax.unit.test.js`, `resource-occupancy-conflicts.unit.test.js` (rule 25 cases).
 
 **Edge cases:**
 - A targeted `node --test <file>` used to open and migrate `server/guestflow.db` for 389 test files (audit R2,

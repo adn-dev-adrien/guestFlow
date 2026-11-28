@@ -151,6 +151,7 @@ On the resource form, under « Planification par séances + tarif horaire » :
   added time at the following-hours rate; the audience's rate grid; the words (« puis X €/h »); validation refusals; the stored columns; the migration of a percent table.
 - Existing degressivity suites are rewritten to the new rule (rules 43–45 of `specs/gift-vouchers/gift-voucher-campaigns.md` superseded): `hourly-degressive-pricing.unit.test.js` and
   `HourlyResourceFields.degressive.test.jsx` are deleted, the gift-voucher and outside-visit suites price with following-hours rates.
+- Server, loop rounds 1-2 (2026-11-28): `hourly-extra-hour-rates.quantity-path.unit.test.js` (7 tests, the quantity path prices like the placed path), `hourly-resources/tests/public-session-booking.single-period-band.unit.test.js` (6), `public-session-slots-memo.unit.test.js` (1), `public-session-add-ons-paid.unit.test.js` (4), `public-session-paid-heat.unit.test.js` (1), and in gift-vouchers `gift-voucher-paid-add-ons.unit.test.js` (2) and `gift-voucher-rule17-paid-heat.unit.test.js` (2).
 - Client `HourlyResourceFields.extra-hour-rates.test.jsx` (7 tests): the grid, placeholder, refusal shown, the form's own check, the payload.
 - Manual: resource form at 390 / 900 / 1280 px; a quote in the guest app and on the outside page.
 

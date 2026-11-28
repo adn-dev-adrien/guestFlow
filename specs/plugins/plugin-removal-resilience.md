@@ -384,6 +384,11 @@ including the ones added later.
 26. **The sweep tries a plugin's blocker once its dependants are off** (loop r1 R2c, 2026-11-28; refines rule 16). The controller refuses
     `REQUIRED_BY` before it looks at the plugin's own blocker (`RECEPTION_USERS`…), so `e2e/removal/toggle-sweep.spec.js` expects
     `REQUIRED_BY` first, deactivates the dependants, then expects the blocker. Test: `plugin-removal-matrix.unit.test.js`.
+27. **A group holding the feed writes its seed back** (loop r2 RR2-12, 2026-11-28; refines rule 17). In shard 2/2 an earlier
+    Google Vacation Rentals case purges `partnerId` and `properties`, the only things that give the catch-up something to send; the next
+    group holding the feed (`website-booking`'s) then found no catch-up and failed. `toggle-sweep.spec.js` writes the partner id and an
+    enabled property back (`reseedFeed`) before the first move of every group holding `google-vacation-rentals`, and again right after the
+    reinstall that follows a purge. Test: `plugin-removal-matrix.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard

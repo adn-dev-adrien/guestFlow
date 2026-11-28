@@ -305,7 +305,8 @@ lets a voucher fill the form (§3.G).
     which the passing minutes have moved. A line switched to « not sellable outside a stay » after the confirmation is booked too: the
     payment's lines carry `confirmed: true`, which the standalone sale honours for that check only (a new confirmation is still refused).
     The gift-voucher use follows the same rule for the add-ons of its campaign (judged on shape at payment). Still refused, money owed
-    back: a slot another booking took and a changed price.
+    back: a slot another booking took and a changed price. Tests: `hourly-resources/tests/public-session-add-ons-paid.unit.test.js` (4),
+    `gift-vouchers/tests/gift-voucher-paid-add-ons.unit.test.js` (2) and `tests/suggested-articles-row-reasons.unit.test.js` (4, rule 36 reasons of the rows).
 
 
 ## 4. Architecture
@@ -451,6 +452,7 @@ on the session block in that order; reorder; a per-person article greyed; phone 
 **§3.H as built, 2026-11-26** — server: `suggested-articles-site-list.unit.test.js` (8), `add-on-pricing.unit.test.js` (4), `hourly-resources/tests/public-session-add-ons.unit.test.js` (4); `suggested-articles.unit.test.js` kept
 (its resource lists now hold sellable articles, its settings payload carries `shownOn`, `unitCents` and `reason`). Client: `ArticleChecklistPicker.test.jsx` (4), `SettingsSuggestedArticlesSection.site-list.test.jsx` (4),
 `wordpress-session-booking.add-ons.test.js` (2); `SettingsSuggestedArticlesSection.test.jsx` kept in step with the new rows and picker.
+**§3.H, loop rounds 1-2 (2026-11-28)** — server: `hourly-resources/tests/public-session-add-ons-paid.unit.test.js` (4: the add-ons of a paid order judged on shape only) and `tests/suggested-articles-row-reasons.unit.test.js` (4: an archived article says it is not offered with no suffix, an article the engine refuses carries its reason and the suffix, a deleted one is « Article supprimé »). `ARTICLE_UNKNOWN` answers `{ error: 'L’article n’existe plus dans le catalogue. Retirer pour enregistrer.', code, articleRef }`, like `ARTICLE_NEEDS_STAY`.
 
 **§3.I (rule 38)** — client: `wordpress-session-booking.focus-guard.test.js` (6 tests): a focus with no gesture in the first 3 s is undone; a focus after a `pointerdown` on the field / a `keydown` stays; a focus after a touch elsewhere is undone; a focus after 3 s stays; the empty-code `focus()` after « Appliquer » stays. Manual: Safari on iPhone and Mac, open `/bain-nordique/` → no cursor in the field; tap it → keyboard; Tab to it → focused.
 

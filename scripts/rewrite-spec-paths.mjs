@@ -2,7 +2,7 @@
 /**
  * Rewrites every spec path that no longer points to a file — specs/README.md "Folders".
  *
- * A spec is identified by its name, unique across `specs/` (specs/spec-rule-coverage.md rule 20), so
+ * A spec is identified by its name, unique across `specs/` (specs/tech/spec-rule-coverage.md rule 20), so
  * a stale path can always be resolved from its last segment: `specs/reservation-refunds.md` becomes
  * `specs/payments/reservation-refunds.md`, and a relative link `](reservation-refunds.md)` inside a
  * moved spec becomes `](../payments/reservation-refunds.md)`. Run it after merging master into a

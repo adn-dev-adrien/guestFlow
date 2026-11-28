@@ -113,8 +113,8 @@ to eight per sheet, two-sided or folded.
     and « Sur mesure », each with the server's price. A single period is shown as a fact. The
     offer switcher shows the « à partir de » price (lowest period).
     - *Amended 2026-11-28 (loop R12):* the week hints name the exception of rule 6 — « Semaine : du lundi au vendredi en journée, hors jours fériés. … » and « Semaine : du lundi au jeudi en
-      soirée, hors jours fériés et veilles de jours fériés. … » — because a public holiday (and, in the evening, its eve) is priced as the week-end. The English page shows these hints in French
-      until the page's language reaches them (loop R30).
+      soirée, hors jours fériés et veilles de jours fériés. … » — because a public holiday (and, in the evening, its eve) is priced as the week-end. The English page shows these hints in English (loop R30:
+      `publicTextsEn.PERIOD_HINTS`, selected by `lang=en`).
 12. **Frozen on the voucher**: `contents.resource.period`. The title on the voucher and in the mail
     adds « · semaine » / « · week-end ». The two campaigns on sale get both periods at migration.
 
@@ -308,6 +308,8 @@ to eight per sheet, two-sided or folded.
     added hour (rule 17) is booked when the bank answers, even if « now » has since moved into the heating delay; the slot taken meanwhile,
     or a changed price, still owes the money back. The add-ons the recipient chose are judged on shape only at payment, whatever the operator did to the
     campaign's list since (`listed: false`). See `site-outside-resource-booking.md` rule 45.
+    *Accepted branch (loop r1 C8, kept by Adrien):* if the operator sets the voucher's own band to 0 after the sale, the use is judged
+    by its own price (`site-outside-resource-booking.md` rule 43) and the band no longer prices the hour — restore the grid to redeem it.
 
 **Edge cases:**
 - Sunday 2026-04-05 20:00 (eve of Easter Monday) → weekend evening (it already is, being Sunday);
