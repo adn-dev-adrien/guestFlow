@@ -1,6 +1,6 @@
 /*
  * The guest app's look (specs/guest-app/guest-app.md §6) — ported from the validated review boards v5
- * (specs/guest-app-planches.html, `.app` world). The register colours come from `theme.js` as custom properties
+ * (specs/guest-app/guest-app.md, `.app` world). The register colours come from `theme.js` as custom properties
  * on the `.app` root (`cssVars`); only the text drawn over photos (the same day and night) is written here.
  */
 @font-face{font-family:'Marcellus';src:url('/fonts/marcellus-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -709,7 +709,7 @@ summary::-webkit-details-marker{display:none}
 .demogroup{display:grid;gap:8px}
 .demogroup .eb{margin-top:4px}
 .demoopt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:600 15px var(--body);text-align:left}
-.demoopt[aria-checked="true"]{border-color:var(--sapin);background:var(--chip)}
+.demoopt[aria-pressed="true"]{border-color:var(--sapin);background:var(--chip)}
 .demoopt svg{width:18px;height:18px;color:var(--ocre-ink)}
 .demoopt:disabled{opacity:.6}
 .demoline{margin:0;padding:8px 12px;border-radius:4px;background:var(--chip);color:var(--ink-soft);font-size:13.5px}

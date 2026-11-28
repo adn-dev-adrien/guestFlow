@@ -1,6 +1,7 @@
 {
   "name": "guestflow-client",
   "version": "4.9.0",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
   "scripts": {

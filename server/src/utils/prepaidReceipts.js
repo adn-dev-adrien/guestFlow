@@ -242,6 +242,10 @@ function undoOnStay({ database, stayId, source, ref }) {
   const all = model.listFor(stayId);
   const stay = stayRow(database, stayId);
   if (!stay) return { ok: false, status: 404, error: 'Séjour introuvable.' };
+  // Loop r1 C10 — an acompte settled beside an installment plan is never taken back while the plan stands (direct-installments rule 60).
+  if (Number(stay.installmentsTarget || 0) > 0 && mine.some((r) => r.bucket === 'deposit')) {
+    return { ok: false, status: 409, error: 'Échéancier en place : supprimer l’échéancier d’abord.' };
+  }
   const { comptaCollected } = require('./reservationSettlement');
   const { takeBackRefusal } = require('./pricing/refunds/judge');
   const { clearContribsOnUnflip } = require('./forceItemContribsCapture');

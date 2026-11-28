@@ -119,7 +119,7 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
         if (err) errors[input] = err;
         else vatRates[input] = Number(String(body[input]).replace(',', '.'));
       }
-      // Absent `plan` ⇒ untouched; an empty value goes back to the default.
+      // Absent `plan` ⇒ untouched; an empty value goes back to the default, except a VAT code, where empty means « no code » (rule 16).
       const plan = {};
       if (body.plan && typeof body.plan === 'object') {
         const planErrors = {};
@@ -133,7 +133,7 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
           const value = String(raw == null ? '' : raw).trim();
           const err = validatePlanValue(key, value);
           if (err) planErrors[key] = err;
-          else plan[key] = value || String(PLAN_DEFAULTS[key]);
+          else plan[key] = value || (VAT_CODE_KEYS.has(key) ? '' : String(PLAN_DEFAULTS[key]));
         }
         if (Object.keys(planErrors).length) errors.plan = planErrors;
       }

@@ -51,6 +51,7 @@ function createPlacesModel(db) {
     return row ? fromRow(row) : null;
   };
   const countPublished = () => db.prepare('SELECT COUNT(*) AS n FROM guest_app_places WHERE published = 1').get().n;
+  const countPublishedIn = (category) => db.prepare('SELECT COUNT(*) AS n FROM guest_app_places WHERE published = 1 AND category = ?').get(category).n;
 
   function insert(place, { verifiedOn, now }) {
     const stamp = now.toISOString();
@@ -74,7 +75,7 @@ function createPlacesModel(db) {
   const remove = (id) => db.prepare('DELETE FROM guest_app_places WHERE id = ?').run(Number(id)).changes > 0;
 
   return {
-    all, countPublished, get, insert, published, remove, setPublished, update,
+    all, countPublished, countPublishedIn, get, insert, published, remove, setPublished, update,
   };
 }
 

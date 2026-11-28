@@ -285,16 +285,17 @@ function createUseService({
 
   // ── the recap ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  function addOnsOf(voucher, contents, asked) {
+  // `listed: false` is the payment's reading of what was confirmed: the add-ons the recipient chose stay what they were even when the operator has since edited the campaign list; only their shape is judged.
+  function addOnsOf(voucher, contents, asked, { listed = true } = {}) {
     if (asked === undefined || asked === null) return { value: [] };
     if (!Array.isArray(asked)) return { problem: refuse('ADDONS_INVALID', 'Options choisies : une liste est attendue.') };
-    const offered = new Set(offeredAddOnRefs(voucher, contents));
+    const offered = new Set(listed ? offeredAddOnRefs(voucher, contents) : (Array.isArray(asked) ? asked.map((entry) => entry && entry.articleRef) : []));
     const value = [];
     for (const entry of asked) {
       const articleRef = entry && entry.articleRef;
       const qty = Number(asInt(entry && entry.qty === undefined ? 1 : entry && entry.qty));
       const label = (catalogue.element(articleRef) || {}).label || articleRef;
-      if (!offered.has(articleRef)) return { problem: refuse('ADDON_NOT_OFFERED', `Option choisie : « ${label} » n’est pas proposée.`) };
+      if (typeof articleRef !== 'string' || !articleRef || !offered.has(articleRef)) return { problem: refuse('ADDON_NOT_OFFERED', `Option choisie : « ${label} » n’est pas proposée.`) };
       if (!Number.isInteger(qty) || qty < 1 || qty > campaignRules.MAX_QTY) return { problem: refuse('ADDON_QTY_INVALID', `Option choisie : la quantité de « ${label} » va de 1 à ${campaignRules.MAX_QTY}.`) };
       if (value.some((v) => v.articleRef === articleRef)) return { problem: refuse('ADDON_DUPLICATE', `Option choisie : « ${label} » figure deux fois.`) };
       value.push({ articleRef, label, qty });
@@ -319,12 +320,12 @@ function createUseService({
     const time = clockOf(asked);
     const extra = request.extraMinutes === undefined || request.extraMinutes === null ? 0 : asInt(request.extraMinutes);
     if (!Number.isInteger(extra) || extra < 0) return refuse('EXTRA_TIME_INVALID', 'Temps supplémentaire : un nombre entier de minutes est attendu.');
-    const added = addOnsOf(voucher, contents, request.addOns);
+    const added = addOnsOf(voucher, contents, request.addOns, { listed: checkSlot });
     if (added.problem) return added.problem;
     if (!hook()) return refuse('BOOKING_UNAVAILABLE', 'Les réservations en ligne ne sont pas disponibles pour le moment.', 409);
     const { resource } = contents;
     const priced = hook().quote({
-      resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, now: now(),
+      resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, now: now(),
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
@@ -343,8 +344,9 @@ function createUseService({
       ...(offeredHour ? [{ role: 'offered', ...offeredHour.line }] : []),
       ...(priced.extra ? [{ role: 'extra', ...priced.extra.line }] : []),
     ];
-    const held = [...contents.options, ...contents.addOns].map((o) => ({ articleRef: o.articleRef, quantity: o.qty }));
-    const bought = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty }));
+    const confirmed = checkSlot ? {} : { confirmed: true };
+    const held = [...contents.options, ...contents.addOns].map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
+    const bought = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
     const answer = engine.quote({
       lines: [...held, ...bought, ...(drink ? [{ articleRef: drink.articleRef, quantity: 1, offered: true }] : [])],
       fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: `use:${role}` })),
@@ -446,6 +448,7 @@ function createUseService({
       channel,
       terms: use.termsVersionId ? { versionId: use.termsVersionId, ip: use.ip, userAgent: use.userAgent } : null,
       acceptedTotalCents: composed.totalCents,
+      atPayment: linkId !== null,
       actor: 'public',
       now: now(),
     };
@@ -480,7 +483,7 @@ function createUseService({
       number: voucher.number,
     });
     Promise.resolve().then(() => sendMail({
-      to: use.email, subject: mail.subject, text: mail.text, html: mail.html, key: `gift-voucher-use:${use.id}`,
+      to: use.email, subject: mail.subject, text: mail.text, key: `gift-voucher-use:${use.id}`,
     })).catch(() => {});
   }
 
@@ -562,7 +565,12 @@ function createUseService({
     const unpublished = terms.current('resource') === null;
     if (unpublished) return refuse('TERMS_UNPUBLISHED', 'Les conditions du bain ne sont pas encore publiées : la réservation n’est pas ouverte.', 409);
     const owed = terms.requireAccepted({ activity: 'resource', versionId: request.termsVersionId, subjectType: 'outsideBooking' });
-    if (owed) return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400);
+    if (owed) {
+      const current = terms.current('resource');
+      return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400, {
+        field: 'terms', ...(owed === 'TERMS_OUTDATED' ? { currentVersionId: current.id, currentVersion: current.version } : {}),
+      });
+    }
     uses.heldOf(voucher.id).forEach((previous) => lapse(previous, 'replaced'));
     const composed = compose(voucher, contents, request);
     if (!composed.ok) return composed;
@@ -602,7 +610,12 @@ function createUseService({
     return outcome;
   };
   const unhonoured = (use, reason) => {
-    uses.setState(use.id, 'refund_owed', reason);
+    // The money is owed back on its payment; the voucher and the slot the use still held are given back with it, as `lapse` does (a lapsed use holds nothing: `releaseUse` finds no hold).
+    transaction(() => {
+      uses.setState(use.id, 'refund_owed', reason);
+      if (use.state === 'held') hook() && hook().release(use.holdRef);
+      redemption.releaseUse(use.id, reason);
+    });
     const element = catalogue.element(`resource:${use.resourceId}`);
     notify(refundNotice({
       resourceName: (element && element.label) || 'Séance', date: use.date, start: use.startTime, end: use.endTime, name: use.name, amountCents: use.dueCents, reason,
@@ -625,6 +638,7 @@ function createUseService({
     const use = uses.find(ref);
     if (!use) return owedBack('réservation de bain introuvable');
     if (use.state === 'booked') return { effect: 'bath-already-booked' };
+    if (use.state === 'refund_owed') return owedBack(use.note || 'séance déjà refusée');
     const voucher = vouchers.find(use.voucherId);
     const contents = rules.contentsOf(voucher);
     if (!voucher || voucher.cancelledAt || contents.kind !== 'resource') return unhonoured(use, 'bon cadeau annulé');

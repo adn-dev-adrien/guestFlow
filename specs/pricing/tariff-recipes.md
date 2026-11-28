@@ -387,6 +387,8 @@ all-inclusive pricing as the first such recipe.
 39. **The curve extends past the last configured tier.** Beyond the last night explicitly configured on
     a season, the last configured tier repeats. This replaces the fallback to the legacy weekly formula,
     which produced prices unrelated to the configured curve for stays over 14 nights.
+    *(Reading of 2026-11-28, loop r1 C16.)* The curve covers every night a stay may have — **366**, the D7 cap
+    (`MAX_STAY_NIGHTS`) — so night 366 carries the last tier like night 365, never the full base rate.
 40. **Babies are not occupants for pricing.** The extra-guest count is
     `max(0, adults + teens + children − 2)`; babies in a travel cot are excluded, as today. Children and
     teens are billed as adults.

@@ -1,0 +1,1 @@
+- The website's bath sessions are judged by their own price: a band sold in one period only, or a day band shorter than the session, no longer refuses the slot; the slot list shares one quote memo.

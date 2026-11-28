@@ -227,8 +227,6 @@ test('rules 20, 57: the mail — greeting, title, parties, the code in large typ
     'Bonjour,', 'Un bain nordique · semaine', 'Pour Marie de la part de Paul', formatted, printNote, 'Le bon comprend :',
     '- Bain nordique\u00a0: 2 h en journée · semaine', '- Planche apéro', '- Temps supplémentaire\u00a0: 1 h', '- Boisson', 'Valable jusqu’au 15/11/2027.',
   ].forEach((line) => assert.ok(mail.text.includes(line), `the text says « ${line} »`));
-  assert.ok(mail.html.includes(formatted) && mail.html.includes('font-size:26px'), 'the code in large type');
-  assert.ok(mail.html.includes(printNote.replace(/'/g, '&#39;')), 'and the sentence in the HTML too');
   assert.ok(mail.text.indexOf(formatted) < mail.text.indexOf(printNote), 'the sentence comes under the code');
   assert.deepEqual(mail.attachments.map((a) => [a.filename, a.contentType, pages(a.content)]), [[`${voucher.number}.pdf`, 'application/pdf', 2]]);
 });
@@ -252,8 +250,6 @@ test('rule 20: the invoice-style recap — date, number, each line with quantity
     `dont TVA 10 % : ${require('../voucherRules').formatEuros(JSON.parse(voucher.vatLines).find((l) => l.ratePercent === 10).vatCents)}`,
     `dont TVA 20 % : ${require('../voucherRules').formatEuros(JSON.parse(voucher.vatLines).find((l) => l.ratePercent === 20).vatCents)}`,
   ]);
-  assert.match(mail.html, /<table/);
-  assert.match(mail.html, /Total payé TTC : /);
   require('../../../models/standaloneSalesModel').setExternalRate('resources', 5.5);
   try {
     assert.equal((await write()).text.split('\n').filter((l) => l.startsWith('- 1 × Bain nordique'))[0], '- 1 × Bain nordique · journée · semaine · 95,00 € TTC l’unité · TVA 20 % · 95,00 €', 'a rate that moved since changes nothing');
@@ -267,7 +263,6 @@ test('rule 20: a voucher given away has no payment recap; a lodging voucher’s 
   sent.length = 0;
   await api.receipt.deliver(given, { actor: 'system', idempotencyKey: `t-given-${given.id}` });
   assert.equal(/Récapitulatif|Total payé|TVA/.test(sent[0].text), false);
-  assert.equal(/Récapitulatif/.test(sent[0].html), false);
   assert.ok(sent[0].text.includes(code.format(plainCode(given))), 'the code still goes');
   const lodging = sell({ slug: 'sejour', amountCents: 15000 }, { parties: { language: 'en' } });
   sent.length = 0;

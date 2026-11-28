@@ -1,0 +1,1 @@
+- The price preview no longer builds a manual-price review from a reference placement whose dates are reversed, impossible, outside the date window or over 366 nights.

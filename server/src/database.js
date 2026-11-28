@@ -893,6 +893,21 @@ db.exec(`
       VALUES (substr(OLD.devisNumber, 1, 8), CAST(substr(OLD.devisNumber, 9) AS INTEGER))
       ON CONFLICT(prefix) DO UPDATE SET lastIncrement = MAX(lastIncrement, excluded.lastIncrement);
   END;
+  -- specs/reservations/reservation-number-and-search.md rule 18 (loop r1, C15): a deleted stay retires its generated number
+  -- (AAAAMM + digits), so nextNumberForPrefix never hands it to the next stay — the e-mails print it and the reconciliation reads it.
+  CREATE TABLE IF NOT EXISTS reservation_number_retired (
+    prefix        TEXT PRIMARY KEY,
+    lastIncrement INTEGER NOT NULL
+  );
+  CREATE TRIGGER IF NOT EXISTS reservation_number_retire_on_delete
+  AFTER DELETE ON reservations
+  WHEN OLD.reservationNumber GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9]*'
+    AND substr(OLD.reservationNumber, 7) NOT GLOB '*[^0-9]*'
+  BEGIN
+    INSERT INTO reservation_number_retired (prefix, lastIncrement)
+      VALUES (substr(OLD.reservationNumber, 1, 6), CAST(substr(OLD.reservationNumber, 7) AS INTEGER))
+      ON CONFLICT(prefix) DO UPDATE SET lastIncrement = MAX(lastIncrement, excluded.lastIncrement);
+  END;
   -- Operator notifications grouped by window (utils/notificationDigest.js,
   -- specs/site/public-request-abuse-and-grouping.md rule 9): the first event of a window is mailed at once,
   -- the next ones wait here for the summary. In the database so a restart neither loses nor repeats it.
@@ -3053,6 +3068,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
       return count;
     })();
     console.log(`[migration:${migrationName}] ${updated} cancellation notice field(s) now open without a reason`);
+  }
+}
+
+// ---------- « SOLDE REÇU » NAMES WHAT THE PLAN COLLECTED (specs/payments/online-payment-notices.md rule 9) ----------
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'balance_received_amount_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runBalanceReceivedAmountMigration } = require('./utils/migrateBalanceReceivedAmount');
+    const updated = db.transaction(() => {
+      const count = runBalanceReceivedAmountMigration(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:${migrationName}] ${updated} balance receipt field(s) now name the amount received`);
   }
 }
 

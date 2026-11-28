@@ -3,7 +3,7 @@
  * specs/emails/guest-email-texts-made-simple.md rule 43 — UI/UX review 2026-10-18, decision 11). Pure.
  *
  *   templateWhenLabel(t)  « 2 jours avant l’arrivée », « À la réservation »… — the « Quand » of a list
- *   templateWhen(t)       { editable, anchor, anchorLabel, days, direction, label, sentence }
+ *   templateWhen(t)       { editable, event, anchor, anchorLabel, days, direction, label, sentence }
  *   describeWhen(input)   the operator's « Envoyé [n] jours [avant|après|le jour même de] <ancre> »
  *                         → { ok, offsetDays, sentence } | { ok: false, field, message }
  *
@@ -14,6 +14,7 @@
  */
 
 const { SEQUENCE_STABLE_KEYS } = require('./guestEmailSequence');
+const { EVENT_TRIGGERED_STABLE_KEYS } = require('./defaultEmailTemplatesRegistry');
 
 const FIXED = Object.freeze({
   reservation_confirmation: 'à la réservation',
@@ -76,6 +77,8 @@ function templateWhen(template) {
   const text = fixed || phrase(n, anchor);
   return {
     editable: !fixed && !SEQUENCE_STABLE_KEYS.includes(t.stableKey),
+    // Leaves on an action, not on the 08:00 pass: the editor words « Automatique » with `sentence`.
+    event: EVENT_TRIGGERED_STABLE_KEYS.includes(t.stableKey),
     anchor,
     anchorLabel: (ANCHORS[anchor] || { after: FIXED_ANCHOR_AFTER[anchor] || ANCHORS.start.after }).after,
     days: Math.abs(n),

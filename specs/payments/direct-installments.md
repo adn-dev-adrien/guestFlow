@@ -377,6 +377,7 @@ installment is no longer the one that always adjusts.
 59. **Accounting.** The rest is stay money collected with the complement: the complement allocation books it
     pro rata of the stay buckets like today's auto-gap (`complementAllocation`). The tourist tax stays on the
     installments (rule 39, shares over the plan's scheduled total) unless it already rides the complement.
+    *Reading of 2026-11-28:* « pro rata of the stay buckets » is now what the code does (rule 61); the rest no longer books flat on the accommodation.
 60. **A plan on a stay whose acompte is already collected** (2026-11-26, **Approved**, Adrien: « il faut aussi qu'on
     puisse activer le paiement en plusieurs fois même sur une résa qui a déjà un paiement de saisie »). Rule 2 is
     read again: the plan can be created or resized while **no installment** is collected; a collected acompte
@@ -385,6 +386,50 @@ installment is no longer the one that always adjusts.
     (`preArrivalAmount − acompte collected`) and replaces the solde only. Rules 53–59 apply to that amount.
     Still refused: a collected solde or full payment (nothing left to split), an acompte link paid but not yet
     settled at the provider (rule 35's 409). Removing the plan gives the solde back, the acompte untouched.
+61. **The plan books what it covers** (loop r1 C5, 2026-11-28; refines rules 47, 59, 60). The accounting split of an installment
+    (`paidSplit`, frozen at its payment, rule 47) spreads its revenue pro rata of **what the plan covers per bucket**: the bucket's
+    pre-arrival amount (accommodation; options and resources not forced to the complement, not offered) **less what the collected
+    acompte already booked on it** (its contribs when they describe it, else the stored-money split the export credited it on). The
+    rounding cents of the whole plan are settled over its rows (cumulative share, each row takes the difference), so a plan booked
+    to the end holds its buckets to the cent. The closed plan's **rest** (rule 58), when the complement carrying it is collected, books
+    on the **same base** (pro rata, never all on the accommodation as rule 59 first read), and the options part names the lines it
+    books on (`complementPaidSplit.lines`), so a later per-line refund has a credit to reverse. Stored `paidSplit` rows are never
+    rewritten. `utils/installmentPaidSplit.planBaseCents` is the single base; `utils/complementPaidSplit.planRestSplit` reads it.
+62. **A hand-set arrival complement never carries a closed plan's rest** (loop r1 C6, 2026-11-28). `complementAmountOverride` wins over
+    the engine's auto-gap, so the rest of a closed plan (rule 54) would vanish while the card announced it. While the override is set,
+    a typed installment that would **close the plan with a shortfall** answers `409 COMPLEMENT_OVERRIDDEN` (« Complément d'arrivée
+    fixé à la main : le reste de l'échéancier ne peut pas s'y ajouter. »), nothing written; and the fiche save refuses a **new**
+    override (a changed value) on a plan already closed with a rest. An override sent back unchanged, or cleared, is always accepted
+    (R24-DB-3). Count change and release re-open the plan, so they need no refusal. `utils/installmentOverrideGuard.js`.
+63. **« Reste de l'échéancier » names only a closed plan's rest** (loop r1 C14, 2026-11-28; reads rule 8 and rule 58). A price rise on an
+    **open** plan whose installments are all paid goes to the arrival complement as the plain « Complément d'arrivée »
+    (`remainder`); the `installmentRest` line (fiche, SAS, J-2 mail) exists only when the plan is closed. The money is unchanged.
+64. **Beside a plan, the caisse-interne ticks and the take-back of the acompte are refused too** (loop r1 C10, 2026-11-28; reads
+    rules 35, 60). `PATCH /payment` with a plan in place answers `409 INSTALLMENTS_IN_PLACE` for `depositPaidCash` / `balancePaidCash`
+    ticked (a flag already set and sent back is not a new tick), and for an acompte collected beside the plan **taken back**
+    (`depositPaid` / `depositPaidCash` false while collected): « Échéancier en place : supprimer l'échéancier d'abord. ». The
+    voucher undo of an acompte (`prepaidReceipts.undoOnStay`) refuses the same way. Without a plan nothing changes.
+65. **A closed plan stays closed once fully paid** (loop r1 C14, second pass, 2026-11-28; refines rules 53, 58, 63). « Closed » (rule 53)
+    means that **no installment adjusts** (every unpaid one is pinned) and, once **every installment is paid**, that the last one is
+    pinned (a plan whose last installment was never pinned is open: a rise on it is the plain complement, rule 63). The closed state
+    is kept with the aggregates in `reservations.installmentsClosed` (written by every `refreshAggregates`, backfilled once by the
+    installments migration), read by `installmentPlan.restOfPlan` — so the engine (`installmentSummary.closed`), the stored reader
+    (fiche, SAS, J-2 mail: `buildArrivalComplementDetail`, `withInstallmentRest`), the plan card and the accounting split name the rest
+    the same way, before and after the last installment is paid. `installmentPlan.planShortfall` is the arithmetic without the name.
+66. **What the plan does not cover books on what its installments have not booked** (loop r1 C5, second pass, 2026-11-28; refines rule
+    61). The shortfall carried by the arrival complement — a closed plan's rest or the rise of an open fully-paid plan — is split over
+    the buckets by `plan base − what the plan's installments book` per bucket (their frozen `paidSplit`, the live split for those still
+    to collect; pro rata of the base when nothing is left to name). A dinner added after the installments were paid is therefore booked
+    on the dinner (70600010), not pro rata of the base; the named lines let a later refund reverse its credit (no 706 account goes
+    negative).
+67. **A price rise under a hand-set complement** (loop r1 C6, second pass, 2026-11-28; completes rule 62). The fiche save (and the sale
+    gestures that go through it) answers `409 COMPLEMENT_OVERRIDDEN` when the override that stands (stored, or sent) would sit beside a
+    closed plan's rest the save creates or grows — a new value with a rise in the same save included; clearing the override in the
+    same save passes. Money received cannot be refused: when an installment is collected at another amount and leaves a closed plan
+    with a rest beside an override, the override is cleared (the rest wins) and the complement follows the engine
+    (`installmentOverrideGuard.clearOverrideBesideRest`, called by `restampComplementFromEngine`).
+68. **« Sans acompte » on the fiche is a take-back too** (loop r1 C10, second pass, 2026-11-28; completes rule 64). The fiche save with
+    `depositDisabled` over an acompte collected beside a plan (`depositPaid = 1`) answers `409 INSTALLMENTS_IN_PLACE`, like the untick.
 
 *Choices of 2026-11-26* (summary page [2026-11-26-installment-last-amount-to-arrival-complement.html](../../docs/specs/2026-11-26-installment-last-amount-to-arrival-complement.html)):
 the line is « Reste de l'échéancier »; a rise on a closed plan goes to the arrival complement; an amount above the

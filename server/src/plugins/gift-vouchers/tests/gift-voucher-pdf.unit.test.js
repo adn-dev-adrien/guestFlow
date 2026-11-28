@@ -85,3 +85,12 @@ test('rule 22: the PDF of a voucher sold by hand is drawn from the stored vouche
     await server.close();
   }
 });
+
+test('rule 13 (loop R11): a link too long for a line breaks after a « - » or « / », not inside a word', () => {
+  const doc = new PDFDocument({ size: 'A4' });
+  doc.font('Helvetica').fontSize(12);
+  const link = 'solio-ogliastru.example/bain-nordique/offrir/une-heure-de-bain-nordique-en-soiree-week-end';
+  const lines = fitLines(doc, link, 200, 4);
+  assert.equal(lines.join(''), link);
+  lines.slice(0, -1).forEach((line) => assert.match(line, /[-/]$/, line));
+});

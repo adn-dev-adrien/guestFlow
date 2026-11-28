@@ -61,7 +61,7 @@ lights — and nothing leaves the screen: no fiche, no payment, no planning, no 
    - `ended` — left yesterday after 3 nights.
    No reservation row, no client row, no stay link is created. The window and the mode come from the real
    `stayWindow` / `currentStay` helpers applied to those dates, so the demo shows what a real stay would show at
-   that moment (pre-arrival = shop read-only, no gate; ended = visitor mode + « Votre séjour est terminé »).
+   that moment (pre-arrival = shop and orders open, collected at the arrival, no gate — guest-app.md rule 65; ended = visitor mode + « Votre séjour est terminé »).
 6. **Demo session.** `guest_sessions` row with `origin = 'demo'`, `reservationId` NULL, `propertyId` the lodging
    shown, `demoMoment` the moment, `stayLinkId` NULL and `demoLinkId` the demo link. The middleware recognises it
    and attaches `req.guest = { …, stay: demoStay(…), demo: true }`. A demo session never reads a reservation.
@@ -104,6 +104,12 @@ lights — and nothing leaves the screen: no fiche, no payment, no planning, no 
 17. **Order confirmation.** The usual confirmation screen, with one line under the title: « Démo : rien n'a été
     commandé ni payé. » The order chip reads « Démo ».
 18. **Language.** The demo bar and sheet follow the app's FR / EN switch like every other string.
+19. **Same refusals, card included** _(added 2026-11-28, loop R24)_. A demo `payment: 'card'` on a non-free order is refused `409
+    CARD_UNAVAILABLE` exactly when a real one is (no active card provider), before anything is simulated; the app never sends it
+    (the shop answers `canPayCard: false` and hides the choice). Terms owed are judged like a real order and no acceptance is
+    written (rule 10; `terms_acceptances` is in the test census of « nothing written »).
+20. **The sheet's choices are toggle buttons** _(added 2026-11-28, loop R26)_: each lodging and moment is a plain button with
+    `aria-pressed` inside a labelled `group`, one tab stop each (the sheet is not an ARIA radiogroup, which would owe arrow keys).
 
 **Edge cases:**
 - A lodging disabled while shown → the next request falls back to the first enabled lodging; none left → rule 4.
@@ -112,7 +118,7 @@ lights — and nothing leaves the screen: no fiche, no payment, no planning, no 
 - Two phones on the same demo link → two sessions, each with its own lodging, moment and simulated orders.
 - A bath slot taken for real while it sits in a demo cart → the demo order is refused like a real one would be.
 - `preArrival` / `ended` moment → the shop, orders and gate behave as the real rules say for that moment (no gate,
-  shop read-only before arrival, visitor mode after).
+  shop and orders open before arrival and collected at the arrival, visitor mode after).
 
 ---
 

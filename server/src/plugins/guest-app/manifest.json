@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -147,6 +147,14 @@
       "« Itinéraire » ouvre directement la navigation, sans choix d’application ni mémoire : le lien Google Maps (Android et ailleurs), ou sur iPhone et iPad l’application Google Maps, puis Plans, puis la page Google Maps. Même comportement dans « Pratique » et dans le livret ; Waze n’est plus proposé.",
       "Dans « Pratique », une borne de recharge seule (sans essence ni gazole) a sa propre icône.",
       "Programmer le bain à 0 € : les conditions générales dues s’affichent et se cochent sur la page, comme dans le panier ; sans cette case la programmation était refusée sans que l’on puisse lire ni accepter les conditions.",
+      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
+    ],
+    "1.8.1": [
+      "Hors connexion, ouvrir « Pratique » ne vide plus l’application : la page et sa carte sont chargées à l’avance, et si l’une manque, « Connexion nécessaire » et « Réessayer » s’affichent. La carte ne se recadre plus à chaque relecture des lieux.",
+      "Programmer le bain : après un refus (créneau pris, conditions modifiées, prix devenu payant), le prix et la carte sont relus et le créneau pris est retiré, au lieu de laisser un bouton qui renvoie la même demande.",
+      "Un bouton du livret vers une catégorie de « Pratique » sans lieu publié n’est plus affiché ; la rangée sans fin des tuiles ne se recale plus tant que le doigt la fait encore défiler ; l’aperçu du Studio montre la rangée sans fin au-delà de six tuiles ; un lieu supprimé ailleurs se lit « Ce lieu n’existe plus. ».",
+      "Mode démo : un paiement par carte sans prestataire actif est refusé comme dans une vraie commande ; les choix de la feuille de démo sont des boutons à bascule.",
+      "Les polices Karla et Marcellus sont livrées avec leur texte de licence (SIL OFL) ; les commentaires citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.33.0).",
       "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ]
   }

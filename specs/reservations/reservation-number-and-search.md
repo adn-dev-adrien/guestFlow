@@ -161,6 +161,12 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
     11, which neither role can follow to a fiche anyway), so the top-bar box and the phone's search
     icon are rendered for an administrator only.
     Tests: `ReservationSearchBox.failure.test.jsx`, `App.role-confinement.test.jsx`.
+18. **A deleted stay's number is retired (loop r1 C15, 2026-11-28).** Like a devis number, a generated reservation number
+    (`AAAAMM` + digits) of a deleted row — whatever deleted it — is recorded in `reservation_number_retired(prefix,
+    lastIncrement)` by an `AFTER DELETE` trigger, and `nextNumberForPrefix` takes the max of the remaining rows and of that
+    table: a number may have gaps, never a repeat (the e-mails print it, and the bank reconciliation reads a transfer's
+    label). An operator number outside that shape retires nothing. Idempotent migration; no existing row changes.
+    Test: `reservation-number-never-reused.unit.test.js`.
 
 ---
 

@@ -17,6 +17,8 @@ const PLUGIN_INACTIVE = 'PLUGIN_INACTIVE';
 
 function toError(status, body) {
   if (body && body.error === PLUGIN_INACTIVE) return Object.assign(new Error('Module inactif.'), { status, code: PLUGIN_INACTIVE });
+  // The place routes answer a bare code when the place was deleted elsewhere (specs/guest-app/guest-app-local-amenities.md rule 16).
+  if (body && body.error === 'PLACE_NOT_FOUND') return Object.assign(new Error('Ce lieu n’existe plus.'), { status, code: 'PLACE_NOT_FOUND' });
   const message = (body && (typeof body.error === 'string' ? body.error : body.message)) || 'Le serveur ne répond pas correctement.';
   // specs/guest-app/guest-app-local-amenities.md rule 16 — a refused place carries one message per field.
   if (body && body.error === 'INVALID_PLACE') return Object.assign(new Error('Corrigez les champs signalés.'), { status, code: 'INVALID_PLACE', fields: body.fields || {} });

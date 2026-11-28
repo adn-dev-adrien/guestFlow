@@ -1,0 +1,1 @@
+- The departure SAS no longer keeps a caution return date that precedes the receipt: today is stamped instead.

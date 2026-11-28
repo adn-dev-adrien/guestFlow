@@ -1436,6 +1436,16 @@ function createModel(database) {
         null, getNightBlocksFromTimes(devisRow.checkInTime, devisRow.checkOutTime), { allowPastDates: true },
       );
       if (unavailable) return { error: unavailable.error, status: 409, code: 'DATES_UNAVAILABLE' };
+      // Rule 2 of edit-reservation-blocked-by-overlap — the beds the property does not have are refused on a conversion as on a creation.
+      for (const [column, label] of [['singleBeds', 'simples'], ['doubleBeds', 'doubles']]) {
+        const wanted = devisRow[column];
+        if (wanted != null && wanted !== '' && Number(wanted) > Number(property[column] || 0)) {
+          return {
+            error: `Le nombre de lits ${label} (${wanted}) dépasse la capacité du logement (${property[column] || 0}).`,
+            status: 400, code: 'BEDS_OVER_CAPACITY',
+          };
+        }
+      }
       // Rule 10 — a devis holds no stock: this is the only place left to judge it.
       const noStock = reservations.heldStockRefusal(devisRow);
       if (noStock) return { error: noStock, status: 409, code: 'STOCK_UNAVAILABLE' };

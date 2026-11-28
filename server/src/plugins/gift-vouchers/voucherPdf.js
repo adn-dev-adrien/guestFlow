@@ -40,7 +40,7 @@ const BACK_LAYOUT = Object.freeze({
     step: 8.5, discNumber: 8, codeLabel: 6.5, code: 15, codeSpacing: 0.8, small: 7.5, smallGap: 2, footer: 8, legal: 7
   }),
   lines: Object.freeze({
-    logoName: 2, title: 2, subtitle: 2, step: 1, link: 1, includes: 3, message: 2,
+    logoName: 2, title: 2, subtitle: 2, step: 1, link: 2, includes: 3, message: 2,
   }),
 });
 
@@ -116,7 +116,7 @@ const CODE_BOX_HEIGHT = mm(BACK_LAYOUT.codeBoxMm);
 
 /**
  * `text` cut into at most `maxLines` lines no wider than `width` in the current font: words stay whole while they fit, a
- * word wider than a line is cut where it overflows, and what does not fit ends with an ellipsis.
+ * word wider than a line is cut after its last « - » or « / » that fits (else where it overflows), and what does not fit ends with an ellipsis.
  */
 function fitLines(doc, text, width, maxLines) {
   const widthOf = (s) => doc.widthOfString(s);
@@ -131,6 +131,9 @@ function fitLines(doc, text, width, maxLines) {
       if (widthOf(candidate) <= width) { line = candidate; rest = ''; } else if (line) { push(line); } else {
         let cut = rest.length;
         while (cut > 1 && widthOf(rest.slice(0, cut)) > width) cut -= 1;
+        // Easier to copy by hand: a long link breaks after its last « - » or « / » when that keeps most of the line.
+        const soft = Math.max(rest.lastIndexOf('-', cut - 1), rest.lastIndexOf('/', cut - 1)) + 1;
+        if (cut < rest.length && soft > cut / 2) cut = soft;
         push(rest.slice(0, cut));
         rest = rest.slice(cut);
       }

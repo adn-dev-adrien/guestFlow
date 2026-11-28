@@ -77,6 +77,12 @@ prices the resource charges exactly that.
      a following-hours rate equal to its first-hour rate discounted by the percent of rank 2,
      rounded to the cent; the later rows are dropped, and the migration log says so. Production
      has no table (checked 2026-11-24), so only development copies are concerned.
+8. **Hours sold and not yet placed (2026-11-28, loop r1 C1).** The quantity path of a guest fiche (hours sold on
+   the fiche, placed later in the arrival SAS) is priced as the same hours placed in the day band:
+   the first paid hour at the first-hour day rate, the following ones at the following-hours day rate,
+   the rank starting after the free minutes (rule 3). Before, every hour was billed at the first-hour
+   rate. Hours that cannot fit the day band (more than its length) keep the former figure, the engine's plain quantity, as a dateless day session would be refused out of band. A sold line keeps its lock and replays the stored figure; a stored stay is not re-priced. A
+   following rate left empty gives the former figure to the cent.
 
 **Edge cases:**
 - A session shorter than or equal to one hour → only first-hour rates.

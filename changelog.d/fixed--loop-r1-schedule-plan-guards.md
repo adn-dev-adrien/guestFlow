@@ -1,0 +1,1 @@
+- **Plan guards cover the caisse interne, the acompte take-back and « Sans acompte »** (rules 64, 68, C10). Beside a plan, ticking the caisse-interne acompte/solde, taking a collected acompte back (untick, voucher undo) and saving the fiche with « Sans acompte » over a collected acompte answer 409 `INSTALLMENTS_IN_PLACE`. +5 server tests.

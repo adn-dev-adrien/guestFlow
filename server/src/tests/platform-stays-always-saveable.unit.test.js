@@ -259,3 +259,33 @@ test(`${SPEC} rule 11 — a stay switched from a platform to direct falls under 
   assert.equal(refused.body.code, 'MIN_NIGHTS');
   db.prepare('DELETE FROM reservations WHERE id = ?').run(id);
 });
+
+test(`${SPEC} rule 11 (loop r1, 2026-11-28) — a platform stay over capacity switched to direct with the same party is refused, as its quote says`, async () => {
+  const created = await call(controller.create, { body: body('Booking', ...quiet, { adults: 4 }) });
+  assert.equal(created.statusCode < 300, true, JSON.stringify(created.body));
+  const id = created.body.id;
+  const toDirect = body('direct', ...quiet, { adults: 4, reservationId: id });
+  const quote = await call(controller.calculatePrice, { body: quoteBody(toDirect, { reservationId: id }) });
+  assert.equal(quote.body.capacityJudged, true);
+  const refused = await call(controller.update, { params: { id: String(id) }, body: toDirect });
+  assert.equal(refused.statusCode, 400, JSON.stringify(refused.body));
+  assert.match(refused.body.error, /capacité/);
+  const forced = await call(controller.update, { params: { id: String(id) }, body: { ...toDirect, forceCapacity: true } });
+  assert.equal(forced.statusCode < 300, true, 'the operator can still force it');
+  db.prepare('DELETE FROM reservations WHERE id = ?').run(id);
+});
+
+test(`${SPEC} rule 11 (loop r1, 2026-11-28) — a save that omits the channel reads it as direct: a Booking stay under the minimum is judged`, async () => {
+  const created = await call(controller.create, { body: body('Booking', ...JULY_SHORT) });
+  const id = created.body.id;
+  const omitted = { ...body('direct', ...JULY_SHORT, { reservationId: id }) };
+  delete omitted.platform;
+  const quote = await call(controller.calculatePrice, { body: quoteBody(omitted, { reservationId: id }) });
+  assert.equal(quote.body.minNightsBreached, true, 'the preview reads the missing channel as direct');
+  const refused = await call(controller.update, { params: { id: String(id) }, body: omitted });
+  assert.equal(refused.statusCode, 409);
+  assert.equal(refused.body.code, 'MIN_NIGHTS');
+  assert.deepEqual(stayMovement({ platform: 'Booking' }, {}).channelMoved, true);
+  assert.deepEqual(stayMovement({ platform: null }, { platform: '' }).channelMoved, false);
+  db.prepare('DELETE FROM reservations WHERE id = ?').run(id);
+});

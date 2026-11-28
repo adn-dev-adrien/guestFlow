@@ -1,5 +1,5 @@
 /**
- * Gate keys — guestFlow's storage for the Sowel connector (specs/gate-access-sowel-connector.md §5).
+ * Gate keys — guestFlow's storage for the Sowel connector (specs/guest-app/gate-access-sowel-connector.md §5).
  *
  * Two tables and nothing that decides about the gate:
  *   - `gate_key_results`: the LATEST outcome the house reported for each reservation (rules 9-12);
@@ -41,7 +41,7 @@ function createGateKeysModel(db) {
     /**
      * Replaces the reservation's result with the one just received (rule 9). The listed window and
      * property are kept from the previous row when the new one carries none — that is what lets a
-     * deleted reservation still be revoked (rule 6), with its stay (specs/sowel-stays-in-keys.md). `alertedError` is left to the caller: it is the alert
+     * deleted reservation still be revoked (rule 6), with its stay (specs/guest-app/gate-access-sowel-connector.md rule 4b). `alertedError` is left to the caller: it is the alert
      * bookkeeping, not part of the outcome.
      */
     upsertResult(result) {
@@ -181,7 +181,7 @@ function createGateKeysModel(db) {
 }
 
 /**
- * `gate_key_results.propertyId` (specs/sowel-stays-in-keys.md): added to databases that predate it,
+ * `gate_key_results.propertyId` (specs/guest-app/gate-access-sowel-connector.md rule 4b): added to databases that predate it,
  * then filled from the reservation for every row whose reservation still exists. A row whose
  * reservation was deleted before this column existed stays NULL — its revoke goes out without a
  * `stay` block. Idempotent; the plugin's `stay_property_v1` migration runs it.

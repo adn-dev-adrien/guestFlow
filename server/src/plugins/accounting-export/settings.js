@@ -84,8 +84,27 @@ const validatorOf = (key) => {
 // What `ctx.settings.declare` receives: the generic GET/PUT /api/plugins/accounting-export/settings.
 const DECLARED = KEYS.map((key) => ({ key, default: String(DEFAULTS[key]), validate: validatorOf(key) }));
 
+// Rule 16 — a VAT code stored empty means « no code »: the generic PUT deletes a row it is given empty, so the plugin writes the empty row
+// itself once the value is stored. Only the VAT codes: an account or a rate cannot be empty.
+function declaredSettings(database) {
+  return DECLARED.map((decl) => {
+    if (!VAT_CODE_KEYS.has(decl.key)) return decl;
+    return {
+      ...decl,
+      afterSave(value) {
+        if (String(value || '').trim() !== '') return;
+        database.prepare(`
+          INSERT INTO plugin_settings (plugin_id, key, value, updated_at) VALUES (?, ?, '', datetime('now'))
+          ON CONFLICT(plugin_id, key) DO UPDATE SET value = '', updated_at = excluded.updated_at
+        `).run(PLUGIN_ID, decl.key);
+      },
+    };
+  });
+}
+
 function parseValue(key, raw) {
-  if (raw == null || String(raw).trim() === '') return DEFAULTS[key];
+  if (raw == null) return DEFAULTS[key];
+  if (String(raw).trim() === '') return VAT_CODE_KEYS.has(key) ? '' : DEFAULTS[key];
   if (!RATE_KEYS.has(key)) return String(raw).trim();
   const n = Number(String(raw).replace(',', '.'));
   return Number.isFinite(n) ? n : DEFAULTS[key];
@@ -210,7 +229,7 @@ function storeLastCsvExport(database, month, now = new Date()) {
 }
 
 module.exports = {
-  PLUGIN_ID, DEFAULTS, MOLLIE_DEFAULTS, KEYS, DECLARED, createAccountSettings, validateAccount, validateJournalCode, validateVatCode, VAT_CODE_KEYS,
+  PLUGIN_ID, DEFAULTS, MOLLIE_DEFAULTS, KEYS, DECLARED, declaredSettings, createAccountSettings, validateAccount, validateJournalCode, validateVatCode, VAT_CODE_KEYS,
   TTC_SPLIT_KEY, TTC_SPLIT_FALLBACK, firstOfNextMonth, readTtcSplitFrom, storeTtcSplitFrom,
   STAY_CLOSING_KEY, STAY_CLOSING_FALLBACK, readStayClosingFrom, storeStayClosingFrom,
   LAST_CSV_EXPORT_KEY, readLastCsvExport, storeLastCsvExport,

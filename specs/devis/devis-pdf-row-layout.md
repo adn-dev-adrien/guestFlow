@@ -13,7 +13,7 @@
 ## 1. Context
 
 The devis PDF prints its pricing table row by row in
-[devisPdf.js](../server/src/utils/devisPdf.js). Until now `drawRow` picked one of **two fixed row
+[devisPdf.js](../../server/src/utils/devisPdf.js). Until now `drawRow` picked one of **two fixed row
 heights** — 20 px, or 28 px when the row struck an original price or carried a badge — and placed
 every piece of text at a hard-coded offset inside it. Nothing was ever measured.
 
@@ -79,7 +79,7 @@ Presentation-only change, entirely inside the PDF renderer. No endpoint, no payl
 | `controllers/` | — | — | (none) |
 | `models/` | — | — | (none) |
 | `middleware/` | — | — | (none) |
-| `utils/` | [devisPdf.js](../server/src/utils/devisPdf.js) | T | New module-level pure `resolveRowGeometry()` (row height + badge/label/amount offsets, exported under `__test`); `drawRow` measures its text with `heightOfString` and places it from those offsets; the struck "was" amount + its strike line move to a small `drawStruckAmount()` helper used by both money columns. |
+| `utils/` | [devisPdf.js](../../server/src/utils/devisPdf.js) | T | New module-level pure `resolveRowGeometry()` (row height + badge/label/amount offsets, exported under `__test`); `drawRow` measures its text with `heightOfString` and places it from those offsets; the struck "was" amount + its strike line move to a small `drawStruckAmount()` helper used by both money columns. |
 | `scheduledTasks.js` | — | — | (none) |
 | `database.js` | — | — | (none) |
 

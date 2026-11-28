@@ -1,0 +1,1 @@
+- A platform statement typed after the payout that moves the option lines now re-captures the received solde's frozen split, so the options leave the rent account in the journal.

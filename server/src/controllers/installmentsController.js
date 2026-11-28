@@ -23,6 +23,7 @@ const { recordInstallmentPayment } = require('../utils/installmentPayment');
 const { validateCollectionDate } = require('../utils/arrivalPaymentDate');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
+const overrideGuard = require('../utils/installmentOverrideGuard');
 
 const MANUAL_METHODS = ['transfer', 'cash', 'cheque', 'card', 'other'];
 const BUCKET_LINK_TYPES = ['deposit', 'balance', 'full'];
@@ -290,6 +291,13 @@ function buildController({
         installments: current, index, amountEuros: item.amount, targetCents: basis, stayCents,
       });
       if (checked.error) return fail(400, 'INVALID_AMOUNT', checked.error, { field: 'amount', installmentId: current[index].id });
+      // Rule 62 — a hand-set arrival complement cannot carry the rest this typing would leave.
+      const planAfter = current.reduce((sum, r, k) => sum + (k === index ? checked.cents : r.amountCents), 0);
+      const overridden = overrideGuard.typedAmountRefusal(row, {
+        closes: checked.closes,
+        shortfallCents: Math.round(Number(row.installmentsTarget || 0) * 100) - planAfter,
+      });
+      if (overridden) return fail(overridden.status, overridden.error, overridden.message, { installmentId: current[index].id });
       const shares = plan.spreadCents(checked.rest, checked.others.length, { minLast: plan.MIN_SHARE_CENTS });
       database.transaction(() => {
         installmentsModel.updateRow(current[index].id, { amountCents: checked.cents, amountEdited: 1 });

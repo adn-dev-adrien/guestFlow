@@ -442,6 +442,9 @@ function buildContext({ reservation, client, property, options = [], resources =
       validUntil:      formatDateLong(r.validUntil, L), // devis validity date — used by the deposit reminder
 
       balanceAmount:   money(Number(r.balanceAmount || 0)),
+      // specs/payments/online-payment-notices.md rule 9 — what the « Solde reçu » receipt names: a stay with a plan has a balance of 0
+      // (rule 5 of the plan), so it names what the plan collected; any other stay, its balance.
+      balanceReceivedAmount: money(Number(r.installmentsTarget || 0) > 0 ? Number(r.installmentsPaidAmount || 0) : Number(r.balanceAmount || 0)),
       balanceDueDate:  formatDateLong(r.balanceDueDate, L),
       // specs/payments/payment-schedule-and-cancellation.md §3.7 rule 43 — the date an unpaid solde costs the
       // stay, and what would then be kept. Both derived server-side so no email ever does date math.

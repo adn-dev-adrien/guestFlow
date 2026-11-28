@@ -1,0 +1,1 @@
+- guest app demo mode: a card order with no active provider is refused `CARD_UNAVAILABLE` like a real one; the demo census of « nothing written » counts `terms_acceptances`; the demo sheet's choices are `aria-pressed` buttons, not radios without arrow keys. The demo spec no longer calls the pre-arrival shop read-only.

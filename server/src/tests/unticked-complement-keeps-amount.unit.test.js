@@ -13,7 +13,7 @@ const money = (id) => {
   return { complementAmount, endOfStayComplementAmount, complementAllocation };
 };
 
-test('un-tick then re-tick: every amount stays, with no history line', () => {
+test('un-tick then re-tick: every amount stays, the only history lines are the two marks (reservation-payment-ledger rule 76)', () => {
   const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [forced(50)] });
   pay(stay.id, S, C);
   const before = money(stay.id);
@@ -23,7 +23,7 @@ test('un-tick then re-tick: every amount stays, with no history line', () => {
   assert.deepEqual(money(stay.id), before);
   pay(stay.id, C);
   assert.deepEqual(money(stay.id), before);
-  assert.equal(entries(), history);
+  assert.equal(entries(), history + 2);
 });
 
 test('a growth claimed at the end of stay stays there: the re-tick moves nothing and claims nothing twice', async () => {

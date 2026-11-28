@@ -29,6 +29,12 @@ function buildModel(database) {
     return row && row.value != null ? String(row.value) : '';
   }
 
+  // null when no row exists: a row holding '' is a value the plugin chose to keep empty (« no code »), not an absent one.
+  function stored(pluginId, key) {
+    const row = getStmt.get(pluginId, key);
+    return row && row.value != null ? String(row.value) : null;
+  }
+
   function get(pluginId, key, { secret = false } = {}) {
     const value = raw(pluginId, key);
     if (!secret || !value) return value;
@@ -52,7 +58,10 @@ function buildModel(database) {
     declared.forEach(({ key, secret, internal, default: def }) => {
       if (internal) return;
       if (secret) out[`${key}Set`] = Boolean(raw(pluginId, key));
-      else out[key] = raw(pluginId, key) || (def === undefined ? '' : def);
+      else {
+        const value = stored(pluginId, key);
+        out[key] = value == null ? (def === undefined ? '' : def) : value;
+      }
     });
     return out;
   }
@@ -61,6 +70,7 @@ function buildModel(database) {
     get,
     set,
     raw,
+    stored,
     deleteAll: (pluginId) => deleteAllStmt.run(pluginId).changes,
     httpView,
   };

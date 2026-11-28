@@ -82,6 +82,9 @@ function createPublicSessionService({
     });
   }
 
+  // A dateless quote at the opening hour judges the length against the week's day band; a band sold in one period only, or a short day band, is judged by each placed slot's own quote instead.
+  const SESSION_JUDGED_BY_ITS_SLOT = new Set(['SESSION_AFTER_CLOSE', 'SESSION_BAND_NOT_SOLD', 'SESSION_OUT_OF_BAND']);
+
   /** The resource a request names, or the refusal; and the duration judged by the session rules (step, minimum, close). */
   function sessionOf(resourceId, minutes) {
     const resource = resourceOf(resourceId);
@@ -95,7 +98,7 @@ function createPublicSessionService({
       }],
     });
     const refusal = checked.refusals && checked.refusals[0];
-    if (refusal && refusal.code !== 'SESSION_AFTER_CLOSE') return refuse(refusal.code, refusal.message);
+    if (refusal && !SESSION_JUDGED_BY_ITS_SLOT.has(refusal.code)) return refuse(refusal.code, refusal.message);
     return { ok: true, resource, minutes: length };
   }
 
@@ -116,11 +119,12 @@ function createPublicSessionService({
     if (from > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
     // Quotes are kept per day and start, and only the ones that succeeded: a start whose quote failed is left out of that day alone.
     const priced = new Map();
+    const memo = new Map();
     const priceOf = (start, date) => {
       const key = `${date}T${start}`;
       if (!priced.has(key)) {
         const answer = offer.quote({
-          resourceId: resource.id, date, start, coveredBand: bandAt(resource, start), coveredMinutes: found.minutes, extraMinutes: 0,
+          resourceId: resource.id, date, start, coveredBand: bandAt(resource, start), coveredMinutes: found.minutes, coveredPeriod: null, extraMinutes: 0, memo,
         });
         if (!answer.ok) return null;
         priced.set(key, { dueCents: answer.session.totalCents, evening: crossesEvening(answer.session.line) });
@@ -140,7 +144,8 @@ function createPublicSessionService({
 
   // ── the recap ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  function addOnsOf(resource, asked) {
+  // `listed: false` is the payment's reading of what was confirmed: the options the visitor chose stay what they were even when the operator has since changed the offered list; only their shape is judged.
+  function addOnsOf(resource, asked, { listed = true } = {}) {
     if (asked === undefined || asked === null) return { value: [] };
     if (!Array.isArray(asked)) return { problem: refuse('ADDONS_INVALID', 'Options choisies : une liste est attendue.') };
     const offered = new Map(suggest(resource.id).map((entry) => [entry.articleRef, entry]));
@@ -148,7 +153,7 @@ function createPublicSessionService({
     for (const entry of asked) {
       const articleRef = entry && entry.articleRef;
       const qty = Number(asInt(entry && entry.qty === undefined ? 1 : entry && entry.qty));
-      const known = offered.get(articleRef);
+      const known = offered.get(articleRef) || (listed ? null : { label: (entry && entry.label) || articleRef, max: MAX_ADDON_QTY });
       if (!known) return { problem: refuse('ADDON_NOT_OFFERED', 'Une option choisie n’est pas proposée.') };
       if (!Number.isInteger(qty) || qty < 1 || qty > Math.min(known.max || MAX_ADDON_QTY, MAX_ADDON_QTY)) return { problem: refuse('ADDON_QTY_INVALID', `Option choisie : la quantité de « ${known.label} » est invalide.`) };
       if (value.some((v) => v.articleRef === articleRef)) return { problem: refuse('ADDON_DUPLICATE', `Option choisie : « ${known.label} » figure deux fois.`) };
@@ -176,10 +181,10 @@ function createPublicSessionService({
     const found = sessionOf(request.resourceId, request.minutes);
     if (!found.ok) return found;
     const { resource, minutes } = found;
-    const added = addOnsOf(resource, request.addOns);
+    const added = addOnsOf(resource, request.addOns, { listed: checkSlot });
     if (added.problem) return added.problem;
     const priced = offer.quote({
-      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, extraMinutes: 0,
+      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0,
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
@@ -190,7 +195,7 @@ function createPublicSessionService({
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) return refuse('SLOT_TAKEN', 'Ce créneau n’est plus libre.', 409);
     }
     const fulfilments = [{ role: 'session', ...priced.session.line }];
-    const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty }));
+    const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...(checkSlot ? {} : { confirmed: true }) }));
     const answer = engine.quote({ lines, fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: `site:${role}` })) });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : 'Prix indisponible.', 409);
     if (answer.refusals.length) return refuse('PRICE_UNAVAILABLE', answer.refusals[0].message, 409);
@@ -256,7 +261,12 @@ function createPublicSessionService({
     if (!PHONE.test(phone)) return refuse('PHONE_INVALID', 'Numéro de téléphone invalide.', 400, { field: 'phone' });
     if (terms.current('resource') === null) return refuse('TERMS_UNPUBLISHED', 'Les conditions ne sont pas encore publiées : la réservation n’est pas ouverte.', 409, { field: 'terms' });
     const owed = terms.requireAccepted({ activity: 'resource', versionId: request.termsVersionId, subjectType: 'outsideBooking' });
-    if (owed) return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400, { field: 'terms' });
+    if (owed) {
+      const current = terms.current('resource');
+      return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400, {
+        field: 'terms', ...(owed === 'TERMS_OUTDATED' ? { currentVersionId: current.id, currentVersion: current.version } : {}),
+      });
+    }
     return {
       ok: true, firstName, lastName, email, phone, people,
     };
@@ -351,7 +361,7 @@ function createPublicSessionService({
       dueCents: order.dueCents,
     });
     Promise.resolve().then(() => sendMail({
-      to: order.email, subject: mail.subject, text: mail.text, html: mail.html, key: `session-booking:${order.ref}`,
+      to: order.email, subject: mail.subject, text: mail.text, key: `session-booking:${order.ref}`,
     })).catch(() => {});
   }
 
@@ -387,6 +397,7 @@ function createPublicSessionService({
           terms: order.termsVersionId ? { versionId: order.termsVersionId, ip: order.ip, userAgent: order.userAgent } : null,
           acceptedTotalCents: composed.totalCents,
           actor: 'public',
+          atPayment: true,
           now: now(),
         });
         if (!booked.ok) throw Object.assign(new Error(booked.code), { refusal: booked });

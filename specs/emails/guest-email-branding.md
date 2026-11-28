@@ -7,7 +7,7 @@
 | **Created** | 2026-11-27 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary for review** | `specs/emails/guest-email-branding-resume.html` (interactive) |
+| **Summary for review** | `docs/specs/2026-11-27-guest-email-branding-resume.html` (interactive) |
 
 ---
 
@@ -56,6 +56,8 @@ A guest opening any GuestFlow email sees a letter from the house: its logo, its 
    the night one only inside the dark media query (`display:none` + `max-height:0;overflow:hidden;mso-hide:all` by
    default). No night logo stored → the night variant shows the day logo on a white rounded tile (8 px radius,
    10 px padding), so a logo drawn on white never sits as a white box on the dark card.
+   - *Amended 2026-11-28 (loop R15):* the tile is `box-sizing:border-box` in the dark block, so its padding stays inside the column; and on a phone (≤ 600 px) the night logo is capped at 56 px like
+     the day one — a `max-width:600px and prefers-color-scheme: dark` rule placed after the dark block, which would otherwise win with its 72 px. Tests: `guest-email-night-logo-layout.unit.test.js`.
 5. **The house's colours, from Settings.** Three colours drive the HTML: page (`emailColorPage`), accent
    (`emailColorAccent`, the rule under the heading) and links (`emailColorLink`). Defaults are Maison's (paper
    `#F8F5EF`, honey `#C99038`, fir `#2F5D46`): an installation that sets nothing gets today's palette, light only.
@@ -68,6 +70,9 @@ A guest opening any GuestFlow email sees a letter from the house: its logo, its 
 8. **Every guest email, one look.** The sequence, the confirmation, the automatic pass, the manual send, payment
    links, « M'envoyer un test » and the preview: all go through `guestEmailMessage`. The preview shows the logo
    from a `data:` URI (a sandboxed frame cannot resolve `cid:`); the sent email uses `cid:`.
+   - *Amended 2026-11-28 (loop R32, Adrien):* the guest e-mails of plugins are guest e-mails: the gift-voucher receipt and payment-link mails, the « Mon bain » booking mail and the site session
+     confirmation go through the same `guestEmailMessage`, by the SDK's `ctx.mail.send({ letter: true, lang })` (`specs/plugins/plugins-phase-1-sdk.md` rule 60). The HTML is derived from the
+     plain text they already carry (their own bare HTML is no longer sent); the voucher's PDF stays attached beside the logo.
 9. **After the release, J-7 and J-2 switch to « Auto »** (Adrien, 2026-11-27), set by Claude through the API once
    the version is installed and a test email has been checked. Never before: they must not leave in the old
    format. `specs/emails/no-automatic-email-without-approval.md` is respected — the operator chose it.

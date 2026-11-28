@@ -49,7 +49,7 @@ final class GF_Api_Client
      * X-Forwarded-For entry that is not itself a trusted proxy (the left part of that header is
      * written by the client and cannot be believed).
      *
-     * `$private_trusted` (specs/wordpress-plugin.md rule 14): a proxy on the local network or the
+     * `$private_trusted` (specs/site/wordpress-plugin.md rule 14): a proxy on the local network or the
      * machine itself (private or loopback address) is trusted without being listed, as a reverse
      * proxy in front of WordPress almost always is. Only a proxy with a public address needs the list.
      */
@@ -103,7 +103,7 @@ final class GF_Api_Client
 
         $url = $base . '/public/v1' . $path;
         // Every upstream call says which language the page is being read in, so GuestFlow can send
-        // back labels, option titles and refusals the visitor can read (specs/site-english-version.md
+        // back labels, option titles and refusals the visitor can read (specs/site/site-english-version.md
         // rule 22). It is additive: GuestFlow answers exactly as before when it is absent.
         $query = array_merge(['lang' => GF_Language::current()], (array) ($opts['query'] ?? []));
         $url = add_query_arg(array_map('rawurlencode', $query), $url);
@@ -114,7 +114,7 @@ final class GF_Api_Client
             // Default true (secure). Operators can turn this off for a trusted local/LAN GuestFlow
             // using a self-signed certificate (see GF_Settings::get_ssl_verify).
             'sslverify' => $settings->get_ssl_verify(),
-            // The visitor behind this server-to-server call (specs/terms-acceptance-record.md §3.6):
+            // The visitor behind this server-to-server call (specs/reservations/terms-acceptance-record.md §3.6):
             // GuestFlow records it with a CGV acceptance and counts its rate limits per visitor.
             'headers'   => [
                 'Authorization'          => 'Bearer ' . $key,

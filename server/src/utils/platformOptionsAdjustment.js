@@ -31,7 +31,14 @@ function billedOf(quote) {
     .reduce((sum, line) => sum + Number(line.totalPrice || 0), 0));
 }
 
-const isCustomOfKey = (line) => String(line.customKey || '') === CUSTOM_KEY;
+/**
+ * The line the server wrote itself: the request that created it carries `customKey`, but the stored row keeps no key, so every
+ * later reader sees it by its label (« Options Airbnb »).
+ */
+const customOfKeyFor = (platformLabel) => {
+  const label = `Options ${platformLabel}`.trim();
+  return (line) => String(line.customKey || '') === CUSTOM_KEY || String(line.description || '').trim() === label;
+};
 
 /** The posted catalogue entry a quoted line comes from: its own `lineId`, else the first one of its article. */
 function postedEntryOf(lines, quoted) {
@@ -80,10 +87,12 @@ function adjustOptionLines({
     message: `Le relevé compte ${formatEuros(target)} d’options, la fiche ${formatEuros(billed)} : retirer une option.`,
   });
 
+  const isCustomOfKey = customOfKeyFor(platformLabel);
   const withCustomLine = (base, delta) => {
     const next = clone(base);
     const label = `Options ${platformLabel}`.trim();
-    const index = next.customOptions.findIndex(isCustomOfKey);
+    let index = next.customOptions.findIndex((line) => isCustomOfKey(line) && !line.offered);
+    if (index < 0) index = next.customOptions.findIndex(isCustomOfKey);
     if (index < 0) {
       next.customOptions.push({
         customKey: CUSTOM_KEY, description: label, amount: round2(delta), offered: false, inComplement: 0,

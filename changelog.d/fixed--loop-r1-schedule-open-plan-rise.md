@@ -1,0 +1,1 @@
+- **« Reste de l'échéancier » only on a closed plan, before and after its last payment** (rules 63, 65, C14). A price rise on a fully paid open plan reads as the plain « Complément d'arrivée » in the engine, the fiche, the SAS and the J-2 mail alike; a closed plan (every installment pinned) keeps its rest's name once fully paid. Amounts unchanged. +9 server tests.

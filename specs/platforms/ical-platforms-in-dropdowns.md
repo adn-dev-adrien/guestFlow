@@ -15,12 +15,12 @@
 When the operator adds an iCal source on a property with a custom platform (the "autre" option, e.g.
 `Vrbo`), the platform name **is** persisted into the `platforms` table — `propertyIcalModel.createSource`
 / `updateSource` call `platformsModel.upsertByName(platformLabel)`
-([propertyIcalModel.js:128](../server/src/models/propertyIcalModel.js#L128)).
+([propertyIcalModel.js:128](../../server/src/models/propertyIcalModel.js#L128)).
 
 But the platform **dropdowns never read that table**. Both the reservation-form platform `<Select>`
 ([ReservationPage.js](../client/src/pages/ReservationPage.js)) and the iCal-source platform `<Select>`
 ([PropertyDetail.js](../client/src/pages/PropertyDetail.js)) are populated from the **hard-coded**
-`PLATFORMS` constant ([platforms.js:7](../client/src/constants/platforms.js#L7)) — only the 8 built-in
+`PLATFORMS` constant ([platforms.js:7](../../client/src/constants/platforms.js#L7)) — only the 8 built-in
 platforms. So a platform added through an iCal import never appears anywhere it could be selected, and
 the operator has to retype it via "autre" every time.
 

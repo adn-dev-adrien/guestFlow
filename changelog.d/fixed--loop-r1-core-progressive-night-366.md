@@ -1,0 +1,1 @@
+- A progressive season now prices night 366 (the longest stay allowed) at the carried last tier instead of the full base rate.

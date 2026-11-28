@@ -80,6 +80,9 @@ say. A rule it breaks is shown on the fiche as information, so the platform's se
 
     > **Sans test** — unchanged behaviour: iCal imports never went through the fiche's guards, and this change touches neither (covered by the iCal suites).
 11. A stay switched from a platform to `direct` falls under rule 7 again at its next save, even when its dates and party stay the same: a change of channel counts as a move for rule 8 (`stayMovement().channelMoved`).
+    *(Reading of 2026-11-28, loop r1 C11.)* The server judges the capacity on the same gate as the preview: `judgement.capacityJudged`, so a
+    platform stay over capacity switched to `direct` with the same party is refused (400), as its quote announces. A missing or empty
+    `platform` reads as `direct` in `stayMovement` (what the write stores), so a request that omits it moves the channel of a platform stay.
 
 **Edge cases:**
 - Platform stay whose dates the operator moves into a period with a higher minimum → saved, note shown.

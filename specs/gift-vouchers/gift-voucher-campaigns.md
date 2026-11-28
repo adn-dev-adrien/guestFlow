@@ -321,6 +321,10 @@ Rules are identities: a rule is never renumbered, new rules are appended
     - A payment confirmed after the hold lapsed, when the slot is no longer free, opens a refund
       line and the voucher stays intact. When the slot is still free, the booking is made.
     - The hold blocks the slot in every availability read: planning, guest app, « Mon bain ».
+    - *Amended 2026-11-28 (loop M2):* a payment the plugin cannot honour while the use is still held (the amount differs from the remainder, the slot or the composition changed, the voucher was
+      cancelled) flags the money « à rembourser » **and** gives the slot and the voucher back in the same transaction (`useService.unhonoured` → `hook.release` + `redemption.releaseUse`), as a
+      lapse does; the guest's money is refunded on its payment, and the recipient can choose another time with the same voucher. A use already lapsed holds nothing, so nothing more is released.
+      Test: `gift-voucher-use-refused-releases.unit.test.js`.
 30. The voucher's lines become lines of the booking's standalone sale, paid by the voucher's
     prepaid tender (`specs/payments/mixed-method-payments.md` §3.15). The remainder becomes a card line, so
     accounting sees the voucher money once, never twice.

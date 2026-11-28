@@ -6,8 +6,11 @@
  *   « 61,00 € · sans TVA · compte 62260600 »                                              (sans TVA)
  * The regime and the account are the platform row's; the VAT rate and the default account are the accounting export's settings — the sentence
  * exists only while that plugin is live (without it nothing is booked), and is `null` without a commission.
+ * It tells what the journal books (`resolveCommissionConfig`): under a « Sans TVA » sales regime the commission is a plain cost whatever the
+ * platform row says, and with the plugin's « lignes d'autoliquidation » switched off an EU commission carries no self-assessed amount.
  */
 const { roundMoneyStrict: round2 } = require('./pricing/money');
+const { commissionRegimeOf } = require('./commissionRegime');
 const { netFirst, ttcFromNet } = require('./pricing/vat');
 const { formatEuros } = require('./reservationLedger');
 
@@ -19,21 +22,36 @@ function settingsOf(db) {
     db.prepare('SELECT key, value FROM plugin_settings WHERE plugin_id = ?').all(PLUGIN_ID).forEach((r) => stored.set(r.key, r.value));
   } catch (_) { /* no store: the defaults */ }
   const rate = Number(String(stored.get('vatRateCommission') ?? '20').replace(',', '.'));
-  return { rate: Number.isFinite(rate) ? rate : 20, defaultAccount: String(stored.get('defaultCommissionAccountNumber') || '622600') };
+  return {
+    rate: Number.isFinite(rate) ? rate : 20,
+    defaultAccount: String(stored.get('defaultCommissionAccountNumber') || '622600'),
+    reverseChargeLines: String(stored.get('reverseChargeLines') ?? '1') !== '0',
+  };
 }
 
-function commissionBookingSentence({ db, platformRow, commission, live = null }) {
+// The stay's own sales regime, as the journal reads it; without the stay (or the VAT periods) the commission is deductible as before.
+function salesRegimeOf(db, stay) {
+  if (!stay) return null;
+  try {
+    return require('../models/vatRegimeModel').forRow(db, stay).regime;
+  } catch (_) {
+    return null;
+  }
+}
+
+function commissionBookingSentence({ db, platformRow, commission, live = null, stay = null }) {
   const total = round2(Number(commission) || 0);
   if (!(total > 0) || !platformRow) return null;
   const isLive = live == null ? require('../plugins/sdk/registry').isLive(PLUGIN_ID) : live;
   if (!isLive) return null;
-  const { rate, defaultAccount } = settingsOf(db);
+  const { rate, defaultAccount, reverseChargeLines } = settingsOf(db);
   const account = platformRow.commissionAccountNumber || defaultAccount;
-  const regime = platformRow.commissionVatRegime;
+  const regime = salesRegimeOf(db, stay) === 'not_subject' ? 'no_vat' : commissionRegimeOf(platformRow);
   if (regime === 'fr_vat') {
     const ht = round2(netFirst(total, rate).net);
     return `${formatEuros(total)} TTC = ${formatEuros(ht)} HT + ${formatEuros(round2(total - ht))} de TVA déductible · compte ${account}`;
   }
+  if (regime === 'eu_reverse_charge' && !reverseChargeLines) return `${formatEuros(total)} · UE, sans TVA autoliquidée · compte ${account}`;
   if (regime === 'eu_reverse_charge') {
     return `${formatEuros(total)} · UE, TVA autoliquidée ${formatEuros(round2(ttcFromNet(total, rate) - total))} · compte ${account}`;
   }
