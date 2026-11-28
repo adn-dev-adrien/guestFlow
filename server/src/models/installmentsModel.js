@@ -35,6 +35,12 @@ function buildModel(database) {
 
   const findById = (id) => database.prepare(`SELECT ${COLS} FROM reservation_installments WHERE id = ?`).get(Number(id));
 
+  // A database that predates the column (a bare test schema) has no closed flag to keep.
+  function keepClosedFlag(reservationId, closed) {
+    if (!database.prepare('PRAGMA table_info(reservations)').all().some((column) => column.name === 'installmentsClosed')) return;
+    database.prepare('UPDATE reservations SET installmentsClosed = ? WHERE id = ?').run(closed ? 1 : 0, Number(reservationId));
+  }
+
   function refreshAggregates(reservationId, targetCents) {
     const totals = database.prepare(`
       SELECT COALESCE(SUM(CASE WHEN paid = 1 THEN amountCents END), 0) AS paid,
@@ -44,6 +50,7 @@ function buildModel(database) {
     if (totals.n === 0) {
       database.prepare('UPDATE reservations SET installmentsPaidAmount = 0, installmentsUnpaidAmount = 0, installmentsTarget = 0, installmentsLastPaidDate = NULL WHERE id = ?')
         .run(Number(reservationId));
+      keepClosedFlag(reservationId, false);
       syncSettlements(reservationId);
       return;
     }
@@ -54,8 +61,10 @@ function buildModel(database) {
     const last = totals.unpaidCount === 0
       ? database.prepare('SELECT MAX(paidDate) AS d FROM reservation_installments WHERE reservationId = ?').get(Number(reservationId)).d
       : null;
+    // Rule 53 — kept with the aggregates so every reader of the stored row names the plan's rest the same way (loop r1 C14).
     database.prepare('UPDATE reservations SET installmentsPaidAmount = ?, installmentsUnpaidAmount = ?, installmentsTarget = ?, installmentsLastPaidDate = ? WHERE id = ?')
       .run(totals.paid / 100, owed / 100, target / 100, last, Number(reservationId));
+    keepClosedFlag(reservationId, require('../utils/installmentPlan').isClosed(listFor(reservationId)));
     syncSettlements(reservationId);
   }
 

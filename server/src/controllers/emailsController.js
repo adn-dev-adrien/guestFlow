@@ -60,6 +60,7 @@ const { warmEmailLogos } = require('../utils/emailLogo');
 const { displayNameOf } = require('../utils/emailTimeline');
 const { validityOf, lapsesAtArrival } = require('../utils/paymentLinkLifecycle');
 const { formatMomentLong } = require('../utils/dateFr');
+const { balanceReceivedRefusal } = require('../utils/paymentsReceived');
 
 // specs/payments/payment-link-lifecycle.md rules 26, 35 — the templates whose link is resolved when they are sent
 // (an open link reused while it has 24 h left, else a fresh one): the requests and the acompte reminder.
@@ -75,6 +76,7 @@ const PLACEHOLDER_LEFT = { error: 'PAYMENT_LINK_PLACEHOLDER', message: "Lien de 
 // Rule 35 — the acompte reminder of a stay whose nights another stay took is refused, and the guest told instead.
 const REMINDER_ON_TAKEN_DATES = Object.freeze({ httpStatus: 409, error: 'DATES_UNAVAILABLE', message: 'Dates déjà prises par une autre réservation : relance non envoyée.' });
 const DEPOSIT_REMINDER = 'deposit_reminder';
+const BALANCE_RECEIVED = 'balance_received';
 
 // specs/payments/direct-installments.md rules 19-21 — the request of one installment: it carries the plan in its
 // variables and its own link, and is sent once per installment (the occurrence key).
@@ -259,6 +261,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       context.flags.hasPaymentLinkValidUntil = Boolean(validUntil);
     }
 
+    // Loop r1 R16 — the receipt of a balance that is not paid says so in the preview, like a refused link.
+    const receiptRefusal = template.stableKey === BALANCE_RECEIVED ? balanceReceivedRefusal(database, Number(reservationId)) : null;
     // Template side for the language (EN if filled, else FR fallback). Operator overrides still win.
     const side = pickTemplateSide(template, useLang);
     const useTemplate = {
@@ -287,7 +291,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       lang: useLang,
       // specs/emails/email-language-fr-en.md rule 9 — shown, never sent.
       englishMissing: englishMissing(template, useLang),
-      refusal: refusal ? { error: refusal.error, message: refusal.message } : null,
+      refusal: (refusal || receiptRefusal) ? { error: (refusal || receiptRefusal).error, message: (refusal || receiptRefusal).message } : null,
       occurrenceKey: installmentRef ? installmentRef.occurrenceKey : '',
       installmentId: installmentRef ? installmentRef.id : null,
     };
@@ -356,6 +360,10 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
         if (refusal.message === REMINDER_ON_TAKEN_DATES.message) skipReminderOnTakenDates(wanted, reservationId);
         return res.status(refusal.httpStatus).json({ error: refusal.error, message: refusal.message });
       }
+    }
+    if (wanted && wanted.stableKey === BALANCE_RECEIVED) {
+      const receiptRefusal = balanceReceivedRefusal(database, Number(reservationId));
+      if (receiptRefusal) return res.status(receiptRefusal.httpStatus).json({ error: receiptRefusal.error, message: receiptRefusal.message });
     }
     // A send that cannot leave is refused before a payment link is minted for it (review of #897).
     if ((isInstallment || linkType) && wantedGraph) {

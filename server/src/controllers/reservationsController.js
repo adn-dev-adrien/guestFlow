@@ -1928,6 +1928,9 @@ function createStay(req, res) {
     const typedAlerts = alertsForQuote(quote, req.body, rawReservationOptions, null);
     if (typedAlerts.length > 0) return res.status(409).json(typedCountsErrorPayload(typedAlerts));
   }
+  // Loop r1 prod-data-3 — a stay created with an acompte typed on a property that has none meets the refusal the save gives (nothing stored yet).
+  const createOffRefusal = Number(req.body.depositAmountOverride) > 0 ? acompteOffRefusal(engineInput.propertyId) : null;
+  if (createOffRefusal) return res.status(400).json({ error: createOffRefusal, code: 'LEDGER_AMOUNT_REFUSED' });
 
   // specs/linen/bed-config-in-linen-card.md §3 rules 7 and 12 — single/double bed counts are only meaningful
   // when the saved reservation carries at least one `countsAsBedLinen = 1` option, so they are zeroed
@@ -2035,6 +2038,13 @@ function create(req, res) {
 
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 
+// Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5).
+function acompteOffRefusal(propertyId) {
+  const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
+  return property && property.depositEnabled != null && Number(property.depositEnabled) !== 1
+    ? 'Le logement n’a pas d’acompte : aucun acompte ne peut être saisi.' : null;
+}
+
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.
 function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const blank = (v) => v === '' || v === null || v === undefined;
@@ -2042,6 +2052,13 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const storedOverride = blank(stored.depositAmountOverride) ? null : round2(stored.depositAmountOverride);
   const nextOverride = blank(body.depositAmountOverride) ? null : round2(body.depositAmountOverride);
   const depositPaid = Number(stored.depositPaid || 0) === 1;
+  // Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5): refuse it
+  // instead of storing an amount nobody can see or explain. A stored value sent back unchanged is not re-judged.
+  // A 0 € acompte ticked as collected (older code) holds nothing the typed amount could change: it is judged like an open acompte.
+  if (nextOverride != null && nextOverride > 0 && nextOverride !== storedOverride && (!depositPaid || !(round2(stored.depositAmount) > 0))) {
+    const off = acompteOffRefusal(engineInput && engineInput.propertyId);
+    if (off) return off;
+  }
   if (nextOverride != null && nextOverride !== storedOverride && !depositPaid && nextOverride > H + 0.004) {
     return `L'acompte ne dépasse pas l'hébergement (${formatEurosFr(H)}) : la taxe de séjour reste sur le solde.`;
   }
@@ -2709,6 +2726,12 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/reservations/reservation-save-keeps-pricing.md rule 20 — priced without the snapshot, the lines still keep what they collected.
   if (existingReservation && !canReuseLockedPricing) quote = withStoredLineContribs(quote, model.getPricingSnapshot(id));
 
+  // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest.
+  if (existingReservation) {
+    const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
+    const overrideRefusal = require('../utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
+    if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
+  }
   // specs/reservations/reservation-save-keeps-pricing.md rule 1 — a save that moved no pricing input keeps the stay as
   // it was priced: money, lines, nights, snapshots and history stay put.
   // Reading of 2026-11-05 (audit R24-DB-3): a new complement adjustment is a pricing input even when the engine lands on the
@@ -2809,6 +2832,10 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/payments/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R23 L6) — a paid complement adjusted down lowers what stays collected too.
   // Reading of 2026-11-05 (audit R24-DB-2): « Sans acompte » on a paid acompte takes its mark back.
   const depositTakenBack = depositDisabledFlag && Number(storedPaymentForQuote.depositPaid || 0) === 1 ? { depositPaid: 0 } : {};
+  // specs/payments/direct-installments.md rule 64 — « Sans acompte » takes the collected acompte back like an untick: refused beside a plan (rule 60).
+  if (depositTakenBack.depositPaid === 0 && Number(storedPaymentForQuote.installmentsTarget || 0) > 0) {
+    return res.status(409).json({ error: PLAN_ACOMPTE_TAKEN_BACK, code: 'INSTALLMENTS_IN_PLACE' });
+  }
   const adjustRefusal = untickRefusal(storedPaymentForQuote, { ...adjustedComplementChanges(req.body), ...depositTakenBack }, refundsModel.listByReservation(id));
   if (adjustRefusal) return res.status(adjustRefusal.status).json(adjustRefusal.body);
   // specs/payments/mixed-method-payments.md rule 43 — a split acompte matched at the bank is not taken back by « Sans acompte ».
@@ -3149,6 +3176,8 @@ function endOfStayMarkRefusal(row, body, today) {
   return endOfStayCollectRefusal(row, { today });
 }
 
+const PLAN_ACOMPTE_TAKEN_BACK = 'Échéancier en place : supprimer l’échéancier d’abord.';
+
 /**
  * specs/payments/reservation-payment-ledger.md — the guards of a payment mark:
  *   - rule 9: every recorded date is a real day, not in the future (« not before the booking » is not
@@ -3192,6 +3221,18 @@ function paymentMarkRefusal(row, body, today) {
   const hasPlan = Number(row.installmentsTarget || 0) > 0;
   if (hasPlan && (body.depositPaid === true || body.balancePaid === true)) {
     return { status: 409, body: { error: 'Un échéancier remplace l’acompte et le solde : marquer les échéances.', code: 'INSTALLMENTS_IN_PLACE' } };
+  }
+  // Loop r1 C10 — the caisse-interne ticks of the acompte and the solde are the same gesture, and an acompte collected beside the plan
+  // (rule 60) is never taken back while the plan stands: the plan's target was cut from it.
+  if (hasPlan) {
+    const cashTicked = ['depositPaidCash', 'balancePaidCash'].some((field) => body[field] === true && Number(row[field] || 0) !== 1);
+    const acompteTakenBack = ['depositPaid', 'depositPaidCash'].some((field) => body[field] === false && Number(row[field] || 0) === 1);
+    if (cashTicked) {
+      return { status: 409, body: { error: 'Un échéancier remplace l’acompte et le solde : marquer les échéances.', code: 'INSTALLMENTS_IN_PLACE' } };
+    }
+    if (acompteTakenBack) {
+      return { status: 409, body: { error: PLAN_ACOMPTE_TAKEN_BACK, code: 'INSTALLMENTS_IN_PLACE' } };
+    }
   }
   for (const [flagField, dateField] of PAID_DATE_FIELDS) {
     if (body[dateField] === undefined || body[dateField] === null || body[dateField] === '') continue;
@@ -3788,5 +3829,5 @@ module.exports = {
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges };
+module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;

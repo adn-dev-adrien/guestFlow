@@ -67,6 +67,20 @@ the automatic calculation.
    reservation endpoints now answers `{ error: <French>, code }` (`financeErrorBody` in
    `utils/financeValidation.js`): « Un montant ne peut pas être négatif. », « Montant invalide : saisir
    un nombre. », « Pourcentage invalide : entre 0 et 100. ».
+10. **An acompte typed above 0 is refused when the property's acompte is off** (loop r1 prod-data-3, 2026-11-28). With the property's
+    switch OFF the engine ignores the override (rule 5 of `property-deposit-switch`), so a typed amount was stored and silently ignored
+    (stay 22303: 250 € received recorded as a « 0 € acompte »). The save answers `400 LEDGER_AMOUNT_REFUSED`, « Le logement n'a pas
+    d'acompte : aucun acompte ne peut être saisi. ». 0, a cleared field, an acompte already collected and a value sent back unchanged
+    are not re-judged.
+11. **A paid full link never ticks a 0 € acompte** (same finding): `recordStayPayment(bucket: 'full')` flips the acompte only when it
+    is above 0; the solde alone carries a single payment.
+12. **The refusal also covers creation and a 0 € mark; the readers follow** (loop r1 prod-data-3, second pass, 2026-11-28). A stay
+    **created** (POST) with an acompte typed above 0 on a property without acompte answers the same `400 LEDGER_AMOUNT_REFUSED`; a typed
+    amount on a stay whose acompte is ticked collected at **0 €** (older code) is judged like an open acompte instead of being stored
+    and ignored. A stay with no acompte to collect (0 €, or switched off) and its solde paid counts as **engaged** for the Neat
+    eligibility scan (plugin neat 1.3.7), so a paid full link — which no longer ticks the acompte — keeps its insurance subscription.
+    The 0 € marks already stored (#22303, #22331, #22336) are corrected by a dry-run data script, not by a reader: the chip « Acompte de
+    0,00 € marqué perçu » stays the warning that says the mark is wrong.
 
 **Edge cases:**
 - Override set, then platform changed to a non-direct platform **without** acompte → engine ignores the

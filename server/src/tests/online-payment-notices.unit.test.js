@@ -249,7 +249,7 @@ test('rule 6 — « Solde reçu » is a default template in French and English, 
   assert.ok(t);
   assert.equal(t.name, 'Solde reçu');
   assert.ok(t.subject && t.body && t.subjectEn && t.bodyEn, 'both languages');
-  for (const token of ['propertyWithArticle', 'balanceAmount', 'arrivalDateLabel', 'checkInLabel']) {
+  for (const token of ['propertyWithArticle', 'balanceReceivedAmount', 'arrivalDateLabel', 'checkInLabel']) {
     assert.ok(t.body.includes(`{{${token}}}`) && t.bodyEn.includes(`{{${token}}}`), token);
   }
   assert.ok(EVENT_TRIGGERED_STABLE_KEYS.includes('balance_received'));

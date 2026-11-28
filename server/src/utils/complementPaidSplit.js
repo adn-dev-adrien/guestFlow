@@ -18,6 +18,8 @@ const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
+const { planShortfall } = require('./installmentPlan');
+const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
 
 // The rounding the export absorbs on the last credit of a contrib-driven entry.
 const RESIDUE_TOLERANCE_CENTS = 2;
@@ -107,6 +109,71 @@ function storedSplit(row, perLine, lines, revenueCents) {
   };
 }
 
+
+// What the plan's installments book, per bucket, in cents: the split frozen when each was collected, the live one for the
+// installments still to collect (they book pro rata of the plan base when they are).
+function bookedByPlanCents(db, reservationId) {
+  const booked = { accommodation: 0, options: 0, resources: 0 };
+  for (const row of db.prepare('SELECT id, paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(reservationId))) {
+    const split = (Number(row.paid) === 1 && parsePaidSplit(row.paidSplit)) || computeInstallmentPaidSplit(db, row.id);
+    if (!split) continue;
+    booked.accommodation += Number(split.accommodationCents || 0);
+    booked.options += Number(split.optionsCents || 0);
+    booked.resources += Number(split.resourcesCents || 0);
+  }
+  return booked;
+}
+
+// specs/payments/direct-installments.md rules 61, 63 — what the plan's installments do not cover (the closed plan's rest, or the rise of
+// an open plan whose installments are all paid) is booked on the buckets the installments have NOT booked yet: the plan base of each
+// bucket less what its installments book. A dinner added after the plan was paid is booked on the dinner, not pro rata of the base
+// (the installments are frozen at what they collected); with nothing left to name, pro rata of the base.
+function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
+  const none = { cents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0, lines: [] };
+  if (!(Number(row.installmentsTarget) > 0)) return none;
+  const forcedCents = cents(perLine.destinations.complementOptions) + cents(perLine.destinations.complementResources) + cents(row.extraGuestComplementSurcharge);
+  const room = Math.max(0, amountCents - taxCents - forcedCents);
+  const restCents = cents(planShortfall(row, room / 100));
+  if (restCents <= 0) return none;
+  const planBase = planBaseCents(db, row);
+  const booked = bookedByPlanCents(db, row.id);
+  const gap = {
+    accommodation: Math.max(0, planBase.accommodation - booked.accommodation),
+    options: Math.max(0, planBase.options - booked.options),
+    resources: Math.max(0, planBase.resources - booked.resources),
+  };
+  const gapTotal = gap.accommodation + gap.options + gap.resources;
+  const base = gapTotal > 0 ? gap : planBase;
+  const baseTotal = base.accommodation + base.options + base.resources;
+  if (baseTotal <= 0) return none;
+  const optionsCents = Math.round((restCents * base.options) / baseTotal);
+  const resourcesCents = Math.round((restCents * base.resources) / baseTotal);
+  const shareOut = (bucket, bucketCents) => {
+    const named = lines.filter((line) => line.bucket === bucket && Number(line.inComplement || 0) !== 1
+      && Number(line.offered || 0) !== 1 && nz(line.totalPrice) > 0 && extraLineKey(line));
+    const weight = named.reduce((sum, line) => sum + cents(line.totalPrice), 0);
+    const shares = named.map((line) => ({ key: extraLineKey(line), label: String(line.label || ''), bucket, cents: Math.round((bucketCents * cents(line.totalPrice)) / weight) }));
+    if (shares.length) shares[0].cents += bucketCents - shares.reduce((sum, line) => sum + line.cents, 0);
+    return shares.filter((line) => line.cents > 0);
+  };
+  const optionLines = shareOut('options', optionsCents);
+  const resourceLines = shareOut('resources', resourcesCents);
+  // A bucket with no line to name stays on the accommodation: the split always names what it books on the options and resources.
+  const named = (list) => list.reduce((sum, line) => sum + line.cents, 0);
+  const options = named(optionLines);
+  const resources = named(resourceLines);
+  return { cents: restCents, accommodationCents: restCents - options - resources, optionsCents: options, resourcesCents: resources, lines: [...optionLines, ...resourceLines] };
+}
+
+function mergeLines(first, second) {
+  const byKey = new Map();
+  for (const line of [...first, ...second]) {
+    const held = byKey.get(line.key);
+    if (held) held.cents += line.cents; else byKey.set(line.key, { ...line });
+  }
+  return [...byKey.values()];
+}
+
 function computeComplementPaidSplit(db, reservationId) {
   const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
   if (!row) return null;
@@ -115,28 +182,26 @@ function computeComplementPaidSplit(db, reservationId) {
   const perLine = buildPerLineData(db, row);
   const lines = allLines(db, perLine);
   const taxCents = complementTaxCents(db, row, lines, amountCents);
-  const revenueCents = amountCents - taxCents;
-  const fromContribs = contribSplit(row, perLine, lines, revenueCents);
+  const planRest = planRestSplit(db, row, lines, amountCents, taxCents, perLine);
+  const revenueCents = amountCents - taxCents - planRest.cents;
+  const fromContribs = planRest.cents > 0 ? null : contribSplit(row, perLine, lines, revenueCents);
+  let own;
   if (fromContribs) {
     const inBucket = (bucket) => fromContribs.collected.filter((line) => line.bucket === bucket).reduce((sum, line) => sum + line.cents, 0);
     const optionsCents = inBucket('options');
     const resourcesCents = inBucket('resources');
-    return {
-      taxCents,
-      // The rounding cents the export would put on its last credit: on the accommodation, the largest.
-      accommodationCents: revenueCents - optionsCents - resourcesCents,
-      optionsCents,
-      resourcesCents,
-      lines: fromContribs.collected,
-    };
+    // The rounding cents the export would put on its last credit: on the accommodation, the largest.
+    own = { accommodationCents: revenueCents - optionsCents - resourcesCents, optionsCents, resourcesCents, lines: fromContribs.collected };
+  } else {
+    const stored = storedSplit(row, perLine, lines, revenueCents);
+    own = { accommodationCents: stored.accommodationCents, optionsCents: stored.optionsCents, resourcesCents: stored.resourcesCents, lines: stored.collected };
   }
-  const stored = storedSplit(row, perLine, lines, revenueCents);
   return {
     taxCents,
-    accommodationCents: stored.accommodationCents,
-    optionsCents: stored.optionsCents,
-    resourcesCents: stored.resourcesCents,
-    lines: stored.collected,
+    accommodationCents: own.accommodationCents + planRest.accommodationCents,
+    optionsCents: own.optionsCents + planRest.optionsCents,
+    resourcesCents: own.resourcesCents + planRest.resourcesCents,
+    lines: mergeLines(own.lines, planRest.lines),
   };
 }
 

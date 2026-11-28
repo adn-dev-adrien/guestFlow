@@ -1,0 +1,1 @@
+- **Platform stays collected above their price: reading and report** (reservation-refunds rule 38 reading, prod-data-4). The engine never asks a platform stay's line twice (replay test); a complement collected above what the stay then asks stays on the books and is listed by a read-only report for the operator. +2 server tests.
