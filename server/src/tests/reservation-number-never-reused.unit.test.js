@@ -15,7 +15,7 @@ f.seed();
 const NOW = new Date(2031, 2, 10);
 // date-literal-ok: the stay's dates are never compared with today
 function addStay(number) {
-  const info = db.prepare("INSERT INTO reservations (kind, reservationNumber, startDate, endDate, propertyId, clientId) VALUES ('reservation', ?, '2031-06-01', '2031-06-03', 1, 1)").run(number);
+  const info = db.prepare("INSERT INTO reservations (kind, reservationNumber, startDate, endDate, propertyId, clientId) VALUES ('reservation', ?, '2031-06-01', '2031-06-03', 1, 1)").run(number); // date-literal-ok: never compared with today
   return info.lastInsertRowid;
 }
 

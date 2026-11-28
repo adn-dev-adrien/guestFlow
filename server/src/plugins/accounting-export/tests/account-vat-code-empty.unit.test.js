@@ -20,7 +20,7 @@ function fresh() {
 
 // date-literal-ok: the journal rows are built from a fixed sale, nothing compares its date with today
 const sale = {
-  reservationId: 11, kind: 'balance', paidDate: '2025-10-17', client: { firstName: 'Claire', lastName: 'Notin' },
+  reservationId: 11, kind: 'balance', paidDate: '2025-10-17', // date-literal-ok: never compared with today client: { firstName: 'Claire', lastName: 'Notin' },
   platform: 'direct', clientGrossAmount: null, finalPrice: 100, encaissementTtc: 100, taxTtc: 0, fraction: 1,
   buckets: [
     { name: 'accommodation', ht: 90.91, vat: 9.09, ratePercent: 10 },
