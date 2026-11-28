@@ -63,6 +63,9 @@ to the address configured in the SMTP settings.
 5. A new **dashboard alert** lists pending **site-origin** devis: rows with `requestOrigin='public'`,
    `kind='devis'`, `devisStatus='draft'`, and `convertedReservationId IS NULL`. It disappears once
    the devis is handled (status changed / converted / deleted). Clicking it navigates to the devis.
+   Since 2026-11-28 ([devis-created-date-and-home-rows.md](../devis/devis-created-date-and-home-rows.md)
+   rules 5–9): one row per request (client · lodging, stay dates, « Reçue il y a … »), a click opens
+   that devis; « Voir les devis » opens the list filtered on website requests.
 6. When a **new site devis** is created, send an **email** summarising the request (client, property,
    dates, guests, options, resources, total, reference) **plus a clickable link to the devis**.
    Since 2026-10-27 ([public-request-abuse-and-grouping.md](public-request-abuse-and-grouping.md)
