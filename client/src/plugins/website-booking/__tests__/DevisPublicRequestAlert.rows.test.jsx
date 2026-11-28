@@ -1,0 +1,116 @@
+/**
+ * DevisPublicRequestAlert — one clickable row per website request on the home
+ * (specs/devis/devis-created-date-and-home-rows.md rules 5-9).
+ */
+import React from 'react';
+import { vi } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
+
+vi.mock('../../../api', () => ({
+  __esModule: true,
+  default: { getPublicDevisPending: vi.fn() },
+}));
+
+import api from '../../../api';
+import DevisPublicRequestAlert from '../DevisPublicRequestAlert';
+
+const ATTENTION = { key: 'site-requests', severity: 'todo', count: 2, title: 'Demandes de devis depuis le site', detail: '2 devis en attente' };
+
+const hoursAgo = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+
+const request = (over = {}) => ({
+  id: 41, devisNumber: 'D-2026-041', clientName: 'Jean Dupont', propertyName: 'La Granja',
+  startDate: '2026-03-12', endDate: '2026-03-15', createdAt: hoursAgo(2), ...over,
+});
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname}{search}</p>;
+}
+
+const renderCard = () => render(
+  <MemoryRouter initialEntries={['/']}>
+    <Routes>
+      <Route path="*" element={<><DevisPublicRequestAlert attention={ATTENTION} /><Where /></>} />
+    </Routes>
+  </MemoryRouter>,
+);
+
+beforeEach(() => {
+  api.getPublicDevisPending.mockReset();
+});
+
+test('rule 9 — nothing while the answer is pending, when the list is empty, and when the fetch fails', async () => {
+  api.getPublicDevisPending.mockReturnValue(new Promise(() => {}));
+  const pending = renderCard();
+  expect(screen.queryByText('Demandes de devis depuis le site')).not.toBeInTheDocument();
+  pending.unmount();
+
+  api.getPublicDevisPending.mockResolvedValue({ alerts: [] });
+  const empty = renderCard();
+  await act(() => api.getPublicDevisPending.mock.results.at(-1).value);
+  expect(screen.queryByText('Demandes de devis depuis le site')).not.toBeInTheDocument();
+  empty.unmount();
+
+  api.getPublicDevisPending.mockRejectedValue(new Error('boom'));
+  renderCard();
+  await act(() => api.getPublicDevisPending.mock.results.at(-1).value.catch(() => {}));
+  expect(screen.queryByText('Demandes de devis depuis le site')).not.toBeInTheDocument();
+});
+
+test('rules 5-6 — one row per request, in the server order, with name · lodging, the stay dates and « Reçue il y a … »', async () => {
+  api.getPublicDevisPending.mockResolvedValue({
+    alerts: [request(), request({ id: 42, devisNumber: 'D-2026-042', clientName: 'Marie Durand', propertyName: '', createdAt: hoursAgo(26) })],
+  });
+  renderCard();
+  expect(await screen.findByText('Demandes de devis depuis le site')).toBeInTheDocument();
+  expect(screen.getByText('2 devis en attente')).toBeInTheDocument();
+  const rows = screen.getAllByRole('link').filter((a) => /^Ouvrir le devis /.test(a.getAttribute('aria-label')));
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toHaveTextContent('Jean Dupont · La Granja');
+  expect(rows[0]).toHaveTextContent(/Du .* au /);
+  expect(rows[0]).toHaveTextContent('Reçue il y a 2 h');
+  expect(rows[1]).toHaveTextContent('Marie Durand');
+  expect(rows[1]).not.toHaveTextContent('·');
+  expect(rows[1]).toHaveTextContent('Reçue il y a 1 j');
+});
+
+test('rule 7 — a row is a link named for the devis, opening it with « Retour » to the home', async () => {
+  api.getPublicDevisPending.mockResolvedValue({ alerts: [request()] });
+  renderCard();
+  const link = await screen.findByRole('link', { name: 'Ouvrir le devis D-2026-041 de Jean Dupont' });
+  expect(link).toHaveAttribute('href', '/reservations/new?mode=devis&devisId=41&from=%2F');
+  await userEvent.click(link);
+  expect(screen.getByTestId('where')).toHaveTextContent('/reservations/new?mode=devis&devisId=41&from=%2F');
+});
+
+test('rule 5 — thirty requests are thirty rows, no cap', async () => {
+  api.getPublicDevisPending.mockResolvedValue({ alerts: Array.from({ length: 30 }, (_, i) => request({ id: 100 + i, devisNumber: `D-${i}` })) });
+  renderCard();
+  await screen.findByText('Demandes de devis depuis le site');
+  expect(screen.getAllByRole('link', { name: /^Ouvrir le devis / })).toHaveLength(30);
+});
+
+test('rule 8 — « Voir les devis » opens the list filtered on website requests', async () => {
+  api.getPublicDevisPending.mockResolvedValue({ alerts: [request()] });
+  renderCard();
+  await userEvent.click(await screen.findByRole('button', { name: 'Voir les devis' }));
+  expect(screen.getByTestId('where')).toHaveTextContent('/devis?origin=public');
+});
+
+test('rule 9 — refetches every 5 minutes: a request handled elsewhere leaves the card', async () => {
+  vi.useFakeTimers();
+  try {
+    api.getPublicDevisPending.mockResolvedValueOnce({ alerts: [request()] }).mockResolvedValueOnce({ alerts: [] });
+    renderCard();
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Jean Dupont · La Granja')).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000); });
+    expect(api.getPublicDevisPending).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Demandes de devis depuis le site')).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});

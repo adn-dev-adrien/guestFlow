@@ -89,6 +89,22 @@ export function displayDateTime(iso) {
   return d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+/** A stored UTC timestamp as a coarse « il y a 2 h » (minutes, hours, days). Empty when there is none or it is unreadable. */
+export function relativeFromNow(iso) {
+  if (!iso) return '';
+  const utc = iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`;
+  const d = new Date(utc);
+  if (Number.isNaN(d.getTime())) return '';
+  const deltaSec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
+  if (deltaSec < 60) return 'il y a quelques instants';
+  const min = Math.round(deltaSec / 60);
+  if (min < 60) return `il y a ${min} min`;
+  const hours = Math.round(min / 60);
+  if (hours < 24) return `il y a ${hours} h`;
+  const days = Math.round(hours / 24);
+  return `il y a ${days} j`;
+}
+
 /** « 3 textes », « 1 texte »: the count and the word, an « s » from two (specs/tech/inte-performance.md rule 9). */
 export function plural(n, word) {
   return `${n} ${word}${n > 1 ? 's' : ''}`;

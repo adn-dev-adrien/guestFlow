@@ -15,25 +15,9 @@ import {
 import api from '../api';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
-import { displayDateShort } from '../utils/formatters';
+import { displayDateShort, relativeFromNow } from '../utils/formatters';
 
 const REFRESH_MS = 5 * 60 * 1000;
-
-// Coarse relative-time formatting (presentation only). Mirrors the sibling iCal alert cards.
-function relativeFromNow(iso) {
-  if (!iso) return '';
-  const utc = iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`;
-  const d = new Date(utc);
-  if (Number.isNaN(d.getTime())) return '';
-  const deltaSec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
-  if (deltaSec < 60) return 'il y a quelques instants';
-  const min = Math.round(deltaSec / 60);
-  if (min < 60) return `il y a ${min} min`;
-  const hours = Math.round(min / 60);
-  if (hours < 24) return `il y a ${hours} h`;
-  const days = Math.round(hours / 24);
-  return `il y a ${days} j`;
-}
 
 export default function NewReservationsAlert({ attention }) {
   const [alerts, setAlerts] = useState([]);

@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.35.0",
+  "sdk": "^2.39.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -166,6 +166,11 @@
     ],
     "1.9.1": [
       "Demande GuestFlow avec le SDK 2.35.0 : la preuve anti-robots d’une demande de réservation est vérifiée par le contrôle commun à tous les formulaires du site, et une même preuve ne sert qu’une fois, quel que soit le formulaire."
+    ],
+    "1.10.0": [
+      "La carte « Demandes de devis depuis le site » de l’accueil liste chaque demande : client, logement, dates du séjour et « Reçue il y a … » ; un clic ouvre le devis.",
+      "« Voir les devis » ouvre la liste déjà filtrée sur les demandes du site.",
+      "Demande le SDK 2.39 de GuestFlow."
     ]
   }
 }

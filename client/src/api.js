@@ -877,6 +877,8 @@ const api = {
   // Dashboard "new iCal reservations today" — read-only notification of bookings imported via
   // iCal during the current day (specs/planning/dashboard-ical-new-reservations.md).
   getNewReservations: () => request('/dashboard/new-reservations'),
+  // The website requests still waiting to be handled, newest first (specs/site/site-booking-notifications.md rule 5).
+  getPublicDevisPending: () => request('/dashboard/public-devis-pending'),
   // The online payments recorded in the last 24 h (specs/payments/online-payment-notices.md rule 5).
   getPaymentsReceived: () => request('/dashboard/payments-received'),
   // Stays numbered by the boot repair, listed until checked (specs/reservations/reservation-number-and-search.md rule 15).

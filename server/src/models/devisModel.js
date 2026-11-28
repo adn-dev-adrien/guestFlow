@@ -19,6 +19,7 @@ const { lineInputRefusal } = require('../utils/lineInputBounds');
 const { partyOf, nightsOf, typedCountAlerts, typedCountsErrorPayload } = require('../utils/typedCounts');
 const { capitalizeFirst } = require('../utils/textFormatters');
 const { roundMoney } = require('../utils/devisHelpers');
+const { parisLocalIso } = require('../utils/parisDateTime');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromisesOnePayment, devisPromiseHeld, devisPromiseDueDate,
 } = require('../utils/paymentSchedule');
@@ -755,7 +756,7 @@ function createModel(database) {
     // the list.
     const today = todayIso();
     const listed = database.prepare(sql).all(...params).map((row) => ({
-      ...devisListRow(row, today), vatRegimeKind: vatRegimeModel.forRow(database, row).regime,
+      ...devisListRow(row, today), createdAtParis: parisLocalIso(row.createdAt), vatRegimeKind: vatRegimeModel.forRow(database, row).regime,
       datesTaken: require('../utils/datesTaken').datesTakenMarker(database, row),
     }));
     // Rule 12 (a): the « TTC » wording stays while one quote of the list is under VAT — decided here, not in the page.

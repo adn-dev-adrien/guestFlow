@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Box, Typography, Stack, FormControl, InputLabel, Select, MenuItem,
   Tooltip, TableRow, TableCell,
@@ -20,7 +20,8 @@ import api from '../api';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { usePlugin } from '../hooks/usePlugins';
 import { WEBSITE_BOOKING } from '../constants/plugins';
-import { displayDate, formatCurrency } from '../utils/formatters';
+import { displayDate, displayDateTime, formatCurrency } from '../utils/formatters';
+import { devisPath } from '../utils/devisPath';
 import { visuallyHidden } from '../utils/visuallyHidden';
 import { touchHitArea } from '../utils/touchHitArea';
 
@@ -54,18 +55,16 @@ export default function DevisPage() {
   const [statusFilter, setStatusFilter] = useState('');
   // Origin filter (specs/site/public-api.md follow-up): '' = all, 'public' = website booking requests,
   // 'internal' = operator-created devis.
-  const [originFilter, setOriginFilter] = useState('');
+  // `?origin=public` is how the home's « Voir les devis » lands here (specs/devis/devis-created-date-and-home-rows.md rule 8).
+  const [searchParams] = useSearchParams();
+  const [originFilter, setOriginFilter] = useState(() => (['public', 'internal'].includes(searchParams.get('origin')) ? searchParams.get('origin') : ''));
   const websiteOn = usePlugin(WEBSITE_BOOKING);
 
   const handleCreateDevis = () => {
     navigate('/reservations/new?mode=devis');
   };
 
-  const editPathOf = (devis) => (devis.status === 'converted' && devis.convertedReservationId
-    ? `/reservations/${devis.convertedReservationId}`
-    : `/reservations/new?mode=devis&devisId=${devis.id}`);
-
-  const handleEditDevis = (devis) => navigate(editPathOf(devis));
+  const handleEditDevis = (devis) => navigate(devisPath(devis));
 
   const beginLoad = useLatestRequest();
 
@@ -153,7 +152,7 @@ export default function DevisPage() {
           it, Entrée opens the quote (the rest of the row stays clickable with the mouse). */}
       <Typography
         component={Link}
-        to={editPathOf(d)}
+        to={devisPath(d)}
         onClick={(e) => e.stopPropagation()}
         aria-label={`Ouvrir le devis ${d.devisNumber}`}
         variant="body2"
@@ -238,6 +237,7 @@ export default function DevisPage() {
   const head = (
     <TableRow>
       <TableCell sx={{ fontWeight: 700 }}>N° Devis</TableCell>
+      <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Créé le</TableCell>
       <TableCell sx={{ fontWeight: 700 }}>Statut</TableCell>
       <TableCell sx={{ fontWeight: 700 }}>Client</TableCell>
       <TableCell sx={{ fontWeight: 700 }}>Séjour</TableCell>
@@ -251,6 +251,9 @@ export default function DevisPage() {
   const renderRow = (d) => (
     <TableRow key={d.id} hover sx={{ cursor: 'pointer' }} onClick={() => handleEditDevis(d)}>
       <TableCell>{devisNumberCell(d)}</TableCell>
+      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+        <Typography variant="body2" sx={AMOUNT}>{d.createdAtParis ? displayDateTime(d.createdAtParis) : '—'}</Typography>
+      </TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>{statusCell(d)}</TableCell>
       <TableCell>
         <Typography variant="body2" noWrap sx={{ maxWidth: { md: 180, lg: 220 } }} title={`${d.firstName || ''} ${d.lastName || ''}`.trim()}>{d.firstName} {d.lastName}</Typography>
@@ -272,6 +275,9 @@ export default function DevisPage() {
         <Box onClick={() => handleEditDevis(d)} sx={{ cursor: 'pointer', minWidth: 0 }}>{devisNumberCell(d)}</Box>
         {statusCell(d)}
       </Stack>
+      <Typography variant="caption" color="text.secondary" sx={AMOUNT}>
+        Créé le {d.createdAtParis ? displayDateTime(d.createdAtParis) : '—'}
+      </Typography>
       <Box onClick={() => handleEditDevis(d)} sx={{ cursor: 'pointer', minWidth: 0 }}>
         <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{d.firstName} {d.lastName}</Typography>
         {/* specs/design-system/ui-review-2026-10-19-operations.md rule 8 — one caption, a real separator. */}
