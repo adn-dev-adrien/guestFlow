@@ -101,6 +101,37 @@ function validateForUpdate(payload) {
  * @param {object} settingsModel  — reads/writes `guestSequenceStartDate`
  * @param {{ scheduler?: { syncWithTemplates: Function }, today?: () => string }} deps
  */
+const CANCELLATION_STABLE_KEY = 'cancellation_notice';
+
+// The mode of an email whose mode the operator cannot change is shown, never offered (spec
+// specs/emails/guest-email-texts-made-simple.md rule 43 amendment, loop R2-RR2-6): the D5 exception, the seven
+// emails that ask for money (always manual) and the cancellation notice (leaves when the cancellation is confirmed
+// with « prévenir le client »; its `sendMode` is not read).
+function fixedSendMode(stableKey) {
+  if (sendModeLocked(stableKey)) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: 'Automatique (exception)',
+      sendModeHint: 'Part seul, une fois, quand les dates sont prises par une autre réservation.',
+    };
+  }
+  if (PAYMENT_STABLE_KEYS.includes(stableKey)) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: 'Manuel (demande d’argent)',
+      sendModeHint: 'Part sur ma validation, jamais seul.',
+    };
+  }
+  if (stableKey === CANCELLATION_STABLE_KEY) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: 'À l’annulation',
+      sendModeHint: 'Part quand l’annulation est confirmée avec « prévenir le client ».',
+    };
+  }
+  return {};
+}
+
 function buildController(model, settingsModel, deps = {}) {
   const today = deps.today || todayIso;
   const isLive = deps.isLive || ((id) => require('../plugins/sdk/registry').isLive(id));
@@ -130,7 +161,7 @@ function buildController(model, settingsModel, deps = {}) {
     shipped: Boolean(row.stableKey),
     hasEnglish: hasEnglishVersion(row),
     // specs/payments/payment-link-lifecycle.md rule 45 — the one exception to the validation rule: its mode is shown, never edited.
-    ...(sendModeLocked(row.stableKey) ? { sendModeLocked: true, sendModeLabel: 'Automatique (exception)' } : {}),
+    ...fixedSendMode(row.stableKey),
   });
 
   const withoutBodies = ({ body, bodyEn, ...rest }) => rest; // eslint-disable-line no-unused-vars
@@ -252,6 +283,10 @@ function buildController(model, settingsModel, deps = {}) {
     }
     if (sendModeLocked(existing.stableKey) && req.body.sendMode !== undefined && String(req.body.sendMode).toLowerCase() !== 'manual') {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part seul quand les dates sont prises.' });
+    }
+    if (existing.stableKey === CANCELLATION_STABLE_KEY && req.body.sendMode !== undefined
+      && String(req.body.sendMode).toLowerCase() !== String(existing.sendMode || 'manual').toLowerCase()) {
+      return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part quand l’annulation est confirmée avec « prévenir le client ».' });
     }
     const tooLong = lengthRefusal(req.body);
     if (tooLong) return res.status(422).json(tooLong);

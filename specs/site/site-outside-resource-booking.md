@@ -280,6 +280,11 @@ lets a voucher fill the form (§3.G).
     sentence the table does not know is left as written, never invented. An absent or unknown `lang` is French. The week hints name public
     holidays (rule 6 of the week-weekend spec). The operator's own texts (campaign titles, option and resource names) are not translated.
     This replaces « French messages » in §4.4.
+    - *Amended 2026-11-28 (Adrien, loop R2, RR2-10 and RR2-16):* (a) an option, an add-on or a campaign title (`kind` option / addOn / amount, or an `articleRef`) is **never** run through the sentence table: « Plateau en soirée »
+      stays as written even though it looks like « … en soirée »; only the service-written session lines (session detail, supplements, band words) are said in English. (b) The **names** of the bath, of the
+      options and of the add-ons follow the translation catalogue (`translationResolver.forLang('en')`, `resource:<id>` / `option:<id>`) on the English session page and in « Mon bain »: the English of the catalogue when it
+      exists, the French otherwise; campaign titles stay as written, `unitLabel` is untouched (the connector compares it), and the stored recap, the mails and the back-office stay French. The services tag their
+      lines with `articleRef` (and the status with `resourceId`) so the controllers can resolve them. Tests: `gift-voucher-english-names.unit.test.js`, `public-session-english-names.unit.test.js`.
 42. **Accepted: the contact fields are trimmed and bounded, not cleaned like the lodging form** (Adrien, 2026-11-28 reading of the audit). The
     session and « Mon bain » confirmations judge first name, last name, e-mail and phone like the lodging tunnel's required checks, but only
     `trim()` and bound them (80 characters; `PHONE` accepts `\s`); they do not strip control or format characters (Cf) as the website-booking

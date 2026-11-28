@@ -220,6 +220,7 @@ export default function EmailTemplatesPage() {
         sendMode: row.sendMode || 'manual',
         sendModeLocked: Boolean(row.sendModeLocked),
         sendModeLabel: row.sendModeLabel || '',
+        sendModeHint: row.sendModeHint || '',
         enabled: row.enabled !== 0,
         stableKey: row.stableKey,
         textsSection: row.textsSection,
@@ -363,8 +364,8 @@ export default function EmailTemplatesPage() {
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{row.displayName}</Typography>
             {!row.shipped && <Chip label="personnalisé" size="small" variant="outlined" />}
-            {row.sendMode === 'auto' && <StatusBadge status="success" label="Auto" />}
-            {/* specs/payments/payment-link-lifecycle.md rule 45 — the one email that leaves without validation, by name. */}
+            {row.sendMode === 'auto' && !row.sendModeLocked && <StatusBadge status="success" label="Auto" />}
+            {/* A fixed mode is named (payment-link-lifecycle rule 45; texts-made-simple rule 43 amendment, loop R2). */}
             {row.sendModeLocked && <StatusBadge status="info" label={row.sendModeLabel} />}
             {/* specs/emails/email-language-fr-en.md rule 9 — never sent to an English-speaking guest. */}
             {row.hasEnglish === false && <StatusBadge status="warning" label="EN manquant" />}
@@ -546,7 +547,7 @@ export default function EmailTemplatesPage() {
             <Box>
               <Typography variant="subtitle2">Mode d’envoi</Typography>
               <Typography>{form.sendModeLabel}</Typography>
-              <FormHelperText>Part seul, une fois, quand les dates sont prises par une autre réservation.</FormHelperText>
+              <FormHelperText>{form.sendModeHint}</FormHelperText>
             </Box>
           ) : (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

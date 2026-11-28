@@ -126,6 +126,7 @@ function createOfferService({
     if (document.lines.length !== descriptors.length) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.');
     const priced = document.lines.map((line, index) => ({
       kind: descriptors[index].kind,
+      articleRef: lines[index].articleRef,
       label: descriptors[index].label || (descriptors[index].kind === 'session' ? `${line.label} · ${BAND_WORDS[contents.resource.band]}${rules.periodSuffix(contents.resource)}` : line.label),
       detail: line.detail,
       qty: line.quantity,
@@ -324,8 +325,12 @@ function createOfferService({
     const mode = element && element.modes.find((m) => m.band === resource.band);
     const hours = mode ? ` · de ${mode.from} à ${mode.to}` : '';
     return [
-      { kind: 'session', label: resource.name, detail: `${durationText(resource.includedMinutes)} en ${BAND_WORDS[resource.band]}${rules.periodSuffix(resource)}${hours}`, qty: 1 },
-      ...contents.options.map((o) => ({ kind: 'option', label: o.label, detail: null, qty: o.qty })),
+      {
+        kind: 'session', articleRef: `resource:${resource.id}`, label: resource.name, detail: `${durationText(resource.includedMinutes)} en ${BAND_WORDS[resource.band]}${rules.periodSuffix(resource)}${hours}`, qty: 1,
+      },
+      ...contents.options.map((o) => ({
+        kind: 'option', articleRef: o.articleRef, label: o.label, detail: null, qty: o.qty,
+      })),
     ];
   }
 

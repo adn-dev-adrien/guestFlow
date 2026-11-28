@@ -357,6 +357,10 @@ acompte is kept as an indemnity, and the books say so correctly.
     `sendMode: 'auto'`; `autoSendPolicy` and the template editor enforce it at run time
     ([direct-installments.md](direct-installments.md) rule 43). A future template that chases money joins that list. `cancellation_notice`
     stays outside the queue and the cron: it is emitted by the cancellation the operator confirmed.
+    - *Amended 2026-11-28 (loop R2, RR2-6) — shown, not offered:* the editor lists the seven payment emails with the fixed mode « Manuel (demande d’argent) » (`sendModeLocked`, hint « Part sur ma validation, jamais seul. »)
+      and no « Envoi automatique… » entry or select; `cancellation_notice` reads « À l’annulation » (« Part quand l’annulation est confirmée avec « prévenir le client ». »), its `sendMode` being
+      read by nothing, and a change of it is refused with 409 `SEND_MODE_LOCKED` and its own message. Neither joins `AUTO_SEND_EXCEPTIONS` (no-automatic-email rule 11 is unchanged). Tests:
+      `email-template-fixed-send-mode.unit.test.js`, `EmailTemplatesPage.fixed-mode-hint.test.jsx`.
 45. **Migration — the already-seeded rows must be flipped.** Templates are seeded once, so changing
     the registry does not touch a production database: `deposit_reminder` and `balance_reminder`
     already carry `sendMode = 'auto'` there and would keep auto-sending after deploy. A one-shot

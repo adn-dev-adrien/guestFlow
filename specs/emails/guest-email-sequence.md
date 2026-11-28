@@ -237,6 +237,8 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     as the shop (an order can be taken now), so the sentence never promises what the link does not give. The send mode, the subject
     and the eligibility (§3.2; not sent to a stay booked within the week) do not move; a template stays manual unless the operator
     chose otherwise. Plugin inactive → the paragraph renders nothing.
+    - *Amended 2026-11-28 (loop R2, RR2-18):* the bath is never « offerte » / « complimentary » in the J-7 (the shipped default and the script already say « votre séance de bain nordique, »). A startup migration
+      (`utils/migrateJ7BathLine.js`, idempotent, those two exact phrases only, in `arrival_reminder_7d` alone) brings a stored template that still carries the old phrase to the same wording. Test: `j7-bath-line-migration.unit.test.js`.
 39. **Solio's J-7 presents the stay app instead of three paragraphs** (2026-11-27, Adrien). The stored `arrival_reminder_7d`
     (FR `body`, EN `bodyEn`; subject, send mode and eligibility untouched) loses « Pour alléger les courses » (`localProductsParagraph`),
     « Vous fêtez un événement… » and « Pour commencer à rêver votre séjour… » with its map link. In their place, under `hasStayApp`, one

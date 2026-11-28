@@ -166,20 +166,50 @@ function sentence(text) {
   return text;
 }
 
-/** Deep copy of an answer with its labels, details and period hints in English; figures, names and the operator's own texts are untouched. */
+const refIdOf = (ref, prefix) => {
+  const found = typeof ref === 'string' && ref.startsWith(`${prefix}:`) ? Number(ref.slice(prefix.length + 1)) : NaN;
+  return Number.isInteger(found) ? found : null;
+};
+
+// The operator's own words: an option, an add-on or a campaign title is never run through `sentence` (rule 41, loop R2 RR2-10), whatever it says.
+const OPERATOR_KINDS = new Set(['option', 'addOn', 'amount']);
+
+/**
+ * One label of an answer. A catalogue name follows the catalogue when `names` (the English resolver) is given (RR2-16): an option or add-on by its `option:<id>`, the bath by
+ * its `resource:<id>` — the name leading a session label (« Bain nordique · journée »), the words after it said by `sentence`. Without a translation the French stays.
+ */
+function labelOf(node, written, names) {
+  if (node.kind === 'amount') return written;
+  const optionId = refIdOf(node.articleRef, 'option');
+  if (optionId !== null || OPERATOR_KINDS.has(node.kind)) return names && optionId !== null ? names.optionTitle(optionId, written) : written;
+  const resourceId = refIdOf(node.articleRef, 'resource');
+  const said = sentence(written);
+  if (resourceId === null || !names) return said;
+  const [name] = written.split(' · ');
+  const shown = names.resourceName(resourceId, name);
+  return shown !== name && said.startsWith(name) ? `${shown}${said.slice(name.length)}` : said;
+}
+
+/** Deep copy of an answer with its labels, details and period hints in English; figures, names and the operator's own texts are untouched. `context.names`: the English catalogue (`translationResolver.forLang('en')`). */
 function localize(node, lang, context = {}) {
   if (lang !== 'en' || node === null || typeof node !== 'object') return node;
   if (Array.isArray(node)) return node.map((item) => localize(item, lang, context));
   const here = node.band && node.band.key ? { ...context, bandKey: node.band.key } : context;
+  const operatorNode = OPERATOR_KINDS.has(node.kind);
   const copy = {};
   for (const [key, value] of Object.entries(node)) {
     if (key === 'hint' && typeof value === 'string' && node.period && here.bandKey && PERIOD_HINTS[node.period] && PERIOD_HINTS[node.period][here.bandKey]) copy[key] = PERIOD_HINTS[node.period][here.bandKey];
-    else if (['label', 'detail', 'supplementLabel'].includes(key) && typeof value === 'string') copy[key] = sentence(value);
-    else copy[key] = localize(value, lang, here);
+    else if (key === 'label' && typeof value === 'string') copy[key] = labelOf(node, value, here.names);
+    else if (key === 'detail' && typeof value === 'string' && operatorNode) copy[key] = value;
+    else if (['detail', 'supplementLabel'].includes(key) && typeof value === 'string') copy[key] = sentence(value);
+    else if (key === 'resourceName' && typeof value === 'string' && here.names && Number.isInteger(node.resourceId)) copy[key] = here.names.resourceName(node.resourceId, value);
+    else if (key === 'resource' && here.names && value && typeof value === 'object' && Number.isInteger(value.id) && typeof value.name === 'string') {
+      copy[key] = { ...localize(value, lang, here), name: here.names.resourceName(value.id, value.name) };
+    } else copy[key] = localize(value, lang, here);
   }
   return copy;
 }
 
 module.exports = {
-  languageOf, messageOf, localize, PERIOD_HINTS,
+  languageOf, messageOf, localize, PERIOD_HINTS, longDate,
 };

@@ -223,7 +223,7 @@ function createPublicSessionService({
         end: priced.endTime,
         parts: priced.session.line.components.map(partOf),
         extras: boughtRows.map((row) => ({
-          label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
+          articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
         })),
         dueCents,
         vat: answer.document.vatByRate.map((row) => ({ rate: row.rate, cents: row.vatCents })),
@@ -431,6 +431,7 @@ function createPublicSessionService({
       ok: true,
       data: {
         state: { held: 'held', booked: 'booked', lapsed: 'lapsed', refund_owed: 'refundOwed' }[order.state],
+        resourceId: order.resourceId,
         resourceName: resource ? resource.name : '',
         date: order.date,
         start: order.startTime,

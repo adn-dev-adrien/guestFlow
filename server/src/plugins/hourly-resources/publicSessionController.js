@@ -12,7 +12,7 @@ const UNPROCESSABLE = 422;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function buildPublicSessionController({
-  service, proof, respond, siteOrigin,
+  service, proof, respond, siteOrigin, names = (lang) => require('../sdk').coreModule('translationResolver').forLang(lang),
 }) {
   const bodyOf = (req) => (isObject(req.body) ? req.body : {});
 
@@ -21,7 +21,7 @@ function buildPublicSessionController({
   const answer = (req, res, result, { refused = null } = {}) => {
     const lang = texts.languageOf(req);
     res.set('Cache-Control', 'no-store');
-    if (result.ok) return respond.ok(res, texts.localize(result.data, lang));
+    if (result.ok) return respond.ok(res, texts.localize(result.data, lang, lang === 'en' ? names('en') : null));
     const details = [
       ...(result.field ? [{ field: result.field, ...(result.currentVersionId ? { currentVersionId: result.currentVersionId, currentVersion: result.currentVersion } : {}) }] : []),
       ...(result.horizonUntil ? [{ horizonUntil: result.horizonUntil }] : []),
