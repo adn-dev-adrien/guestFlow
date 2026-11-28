@@ -1,0 +1,1 @@
+- **« Reste de l'échéancier » only on a closed plan** (rule 63, C14). A price rise on a fully paid open plan reads as the plain « Complément d'arrivée »; amounts unchanged. +2 server tests.

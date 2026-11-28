@@ -3056,6 +3056,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// ---------- « SOLDE REÇU » NAMES WHAT THE PLAN COLLECTED (specs/payments/online-payment-notices.md rule 9) ----------
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'balance_received_amount_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runBalanceReceivedAmountMigration } = require('./utils/migrateBalanceReceivedAmount');
+    const updated = db.transaction(() => {
+      const count = runBalanceReceivedAmountMigration(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:${migrationName}] ${updated} balance receipt field(s) now name the amount received`);
+  }
+}
+
 // ---------- DB HYGIENE — Bloc 0 ----------
 // See specs/tech/db-hygiene-quick-wins.md and utils/dbHygiene.js for the contract.
 require('./utils/dbHygiene').applyHygiene(db);

@@ -2037,6 +2037,14 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const storedOverride = blank(stored.depositAmountOverride) ? null : round2(stored.depositAmountOverride);
   const nextOverride = blank(body.depositAmountOverride) ? null : round2(body.depositAmountOverride);
   const depositPaid = Number(stored.depositPaid || 0) === 1;
+  // Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5): refuse it
+  // instead of storing an amount nobody can see or explain. A stored value sent back unchanged is not re-judged.
+  if (nextOverride != null && nextOverride > 0 && nextOverride !== storedOverride && !depositPaid) {
+    const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(engineInput && engineInput.propertyId));
+    if (property && property.depositEnabled != null && Number(property.depositEnabled) !== 1) {
+      return 'Le logement n’a pas d’acompte : aucun acompte ne peut être saisi.';
+    }
+  }
   if (nextOverride != null && nextOverride !== storedOverride && !depositPaid && nextOverride > H + 0.004) {
     return `L'acompte ne dépasse pas l'hébergement (${formatEurosFr(H)}) : la taxe de séjour reste sur le solde.`;
   }
@@ -2704,6 +2712,11 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/reservations/reservation-save-keeps-pricing.md rule 20 — priced without the snapshot, the lines still keep what they collected.
   if (existingReservation && !canReuseLockedPricing) quote = withStoredLineContribs(quote, model.getPricingSnapshot(id));
 
+  // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest.
+  if (existingReservation) {
+    const overrideRefusal = require('../utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride);
+    if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
+  }
   // specs/reservations/reservation-save-keeps-pricing.md rule 1 — a save that moved no pricing input keeps the stay as
   // it was priced: money, lines, nights, snapshots and history stay put.
   // Reading of 2026-11-05 (audit R24-DB-3): a new complement adjustment is a pricing input even when the engine lands on the
@@ -3187,6 +3200,18 @@ function paymentMarkRefusal(row, body, today) {
   const hasPlan = Number(row.installmentsTarget || 0) > 0;
   if (hasPlan && (body.depositPaid === true || body.balancePaid === true)) {
     return { status: 409, body: { error: 'Un échéancier remplace l’acompte et le solde : marquer les échéances.', code: 'INSTALLMENTS_IN_PLACE' } };
+  }
+  // Loop r1 C10 — the caisse-interne ticks of the acompte and the solde are the same gesture, and an acompte collected beside the plan
+  // (rule 60) is never taken back while the plan stands: the plan's target was cut from it.
+  if (hasPlan) {
+    const cashTicked = ['depositPaidCash', 'balancePaidCash'].some((field) => body[field] === true && Number(row[field] || 0) !== 1);
+    const acompteTakenBack = ['depositPaid', 'depositPaidCash'].some((field) => body[field] === false && Number(row[field] || 0) === 1);
+    if (cashTicked) {
+      return { status: 409, body: { error: 'Un échéancier remplace l’acompte et le solde : marquer les échéances.', code: 'INSTALLMENTS_IN_PLACE' } };
+    }
+    if (acompteTakenBack) {
+      return { status: 409, body: { error: 'Échéancier en place : supprimer l’échéancier d’abord.', code: 'INSTALLMENTS_IN_PLACE' } };
+    }
   }
   for (const [flagField, dateField] of PAID_DATE_FIELDS) {
     if (body[dateField] === undefined || body[dateField] === null || body[dateField] === '') continue;
@@ -3744,5 +3769,5 @@ module.exports = {
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges };
+module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;

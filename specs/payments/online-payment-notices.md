@@ -83,6 +83,17 @@ for the balance; a devis converted by hand confirms the stay like one converted 
    gated sender as the automatic conversion (`reservation_confirmation`, its own mode decides). Converting
    twice, or converting a devis already confirmed by a payment, sends nothing more.
 
+9. **The receipt names what the balance stood for** (loop r1 C4, 2026-11-28). A stay with an installment plan has a balance of 0
+   (plan rule 5), so `{{balanceAmount}}` made the receipt of the last échéance say « le solde de votre séjour : 0 € ». The context
+   carries `balanceReceivedAmount` = what the plan collected (`installmentsPaidAmount`) when the stay has a plan, else the balance;
+   the shipped FR/EN `balance_received` bodies use it. `balanceAmount` is unchanged. The migration `balance_received_amount_v1`
+   rewrites a stored body only when it is still exactly the previous shipped default. No balance request or reminder is ever queued
+   for a plan stay (their queue needs `balanceAmount > 0`).
+10. **A manual « Solde reçu » is refused while the balance is open** (loop r1 R16, 2026-11-28). Preview (`refusal`) and send (409
+    `BALANCE_NOT_PAID`, « Le solde n'est pas réglé. ») refuse unless the solde is collected (books or caisse interne) or the stay has
+    a plan with no unpaid installment — the fact `closesTheBalance` uses. The automatic path (the payment's own event) is unchanged.
+    `paymentsReceived.balanceReceivedRefusal`.
+
 ## 4. Architecture
 
 ### Server

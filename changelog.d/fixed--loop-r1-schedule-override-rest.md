@@ -1,0 +1,1 @@
+- **A hand-set arrival complement can no longer swallow a closed plan's rest** (rule 62, C6). Typing the last installment under a fixed complement, or fixing a complement on a closed plan with a rest, answers 409 `COMPLEMENT_OVERRIDDEN` instead of leaving a rest the card announces and nobody asks. +4 server tests.

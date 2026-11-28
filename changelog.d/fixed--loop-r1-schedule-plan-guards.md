@@ -1,0 +1,1 @@
+- **Plan guards cover the caisse interne and the acompte take-back** (rule 64, C10). Beside a plan, ticking the caisse-interne acompte/solde and taking a collected acompte back (untick, voucher undo) answer 409 `INSTALLMENTS_IN_PLACE`. +4 server tests.

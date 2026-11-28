@@ -1,0 +1,1 @@
+- **No more silent 0 € acompte** (editable-deposit-amount rules 10-11, prod-data-3). An acompte typed above 0 on a property with no acompte is refused with the reason, and a paid full link no longer ticks a 0 € acompte. +3 server tests.

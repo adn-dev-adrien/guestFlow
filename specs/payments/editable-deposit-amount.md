@@ -67,6 +67,13 @@ the automatic calculation.
    reservation endpoints now answers `{ error: <French>, code }` (`financeErrorBody` in
    `utils/financeValidation.js`): « Un montant ne peut pas être négatif. », « Montant invalide : saisir
    un nombre. », « Pourcentage invalide : entre 0 et 100. ».
+10. **An acompte typed above 0 is refused when the property's acompte is off** (loop r1 prod-data-3, 2026-11-28). With the property's
+    switch OFF the engine ignores the override (rule 5 of `property-deposit-switch`), so a typed amount was stored and silently ignored
+    (stay 22303: 250 € received recorded as a « 0 € acompte »). The save answers `400 LEDGER_AMOUNT_REFUSED`, « Le logement n'a pas
+    d'acompte : aucun acompte ne peut être saisi. ». 0, a cleared field, an acompte already collected and a value sent back unchanged
+    are not re-judged.
+11. **A paid full link never ticks a 0 € acompte** (same finding): `recordStayPayment(bucket: 'full')` flips the acompte only when it
+    is above 0; the solde alone carries a single payment.
 
 **Edge cases:**
 - Override set, then platform changed to a non-direct platform **without** acompte → engine ignores the
