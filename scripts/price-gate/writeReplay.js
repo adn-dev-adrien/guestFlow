@@ -22,6 +22,7 @@ const path = require('node:path');
 
 const serverSrc = path.join(__dirname, '..', '..', 'server', 'src');
 const DROPPED = new Set(['createdAt', 'updatedAt']);
+const MARK_FIELDS = ['depositPaid', 'balancePaid', 'complementPaid', 'endOfStayComplementPaid', 'cautionReceived', 'cautionReturned'];
 
 /** JSON-safe copy with the volatile keys dropped and every number written as the code returned it. */
 function canonical(value) {
@@ -80,7 +81,9 @@ async function playWrites() {
       return {
         row: Object.fromEntries(MONEY_COLUMNS.filter((c) => c in row).map((c) => [c, row[c]])),
         refunds: refundRows(id),
-        history: db.prepare('SELECT eventType FROM reservation_history WHERE reservationId = ? ORDER BY id').all(id).map((h) => h.eventType),
+        // The payment-mark trace (reservation-payment-ledger rule 76) is a line the baseline code never wrote: it moves no figure, so it is left out of the comparison.
+        history: db.prepare('SELECT eventType, changedFields FROM reservation_history WHERE reservationId = ? ORDER BY id').all(id)
+          .filter((h) => !MARK_FIELDS.some((field) => h.changedFields.includes(`"field":"${field}"`))).map((h) => h.eventType),
         register: {
           refundableLines: reg.refundableLines, refundTotals: reg.refundTotals, collectedTtc: reg.collectedTtc, refunds: reg.refunds,
         },

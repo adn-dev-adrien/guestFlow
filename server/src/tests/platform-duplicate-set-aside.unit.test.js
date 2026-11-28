@@ -18,7 +18,7 @@ function overlappingPair() {
   const copy = createStay({ platform: 'direct', customPrice: 300, propertyId: 1, ...{ startDate: inDays(30), endDate: inDays(33) } });
   const k = rowOf(keeper);
   db.prepare('UPDATE reservations SET startDate = ?, endDate = ? WHERE id = ?').run(k.startDate, k.endDate, copy);
-  db.prepare("UPDATE reservations SET bookingConflictAt = '2026-11-12T20:06:43.990Z' WHERE id IN (?, ?)").run(keeper, copy);
+  db.prepare("UPDATE reservations SET bookingConflictAt = '2026-11-12T20:06:43.990Z' WHERE id IN (?, ?)").run(keeper, copy); // date-literal-ok: a stored stamp, never compared with today
   return { keeper, copy };
 }
 

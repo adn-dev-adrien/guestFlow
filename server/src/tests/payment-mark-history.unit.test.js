@@ -27,5 +27,5 @@ test('the solde mark, then its undo, are in the history', () => {
 });
 
 test('a mark that changes nothing writes nothing', () => {
-  assert.deepEqual(paymentMarkEntries({ balancePaid: 1, balancePaidDate: '2026-11-01' }, { balancePaid: 1, balancePaidDate: '2026-11-02' }), []);
+  assert.deepEqual(paymentMarkEntries({ balancePaid: 1, balancePaidDate: '2026-11-01' }, { balancePaid: 1, balancePaidDate: '2026-11-02' }), []); // date-literal-ok: pure comparison, never compared with today
 });
