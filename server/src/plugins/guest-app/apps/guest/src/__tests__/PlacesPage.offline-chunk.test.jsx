@@ -4,7 +4,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { placesMapChunk, placesPageChunk } from '../chunks';
+import { placesPageChunk } from '../chunks';
+import { placesMapChunk } from '../pages/placesMapChunk';
 import { renderApp, stubApi } from './guestFixtures';
 import { placesRoutes } from './placesFixtures';
 
@@ -17,9 +18,15 @@ vi.mock('../chunks', async () => {
     chunk[`${key}Loads`] += 1;
     return chunk[`${key}Fails`] ? Promise.reject(new Error('Failed to fetch dynamically imported module')) : load();
   };
+  return { placesPageChunk: lazyChunk(fetchOf('page', () => import('../pages/PlacesPage'))) };
+});
+vi.mock('../pages/placesMapChunk', async () => {
+  const { lazyChunk } = await import('../utils/lazyChunk');
   return {
-    placesPageChunk: lazyChunk(fetchOf('page', () => import('../pages/PlacesPage'))),
-    placesMapChunk: lazyChunk(fetchOf('map', () => Promise.resolve({ default: () => <div data-testid="map" /> }))),
+    placesMapChunk: lazyChunk(() => {
+      chunk.mapLoads += 1;
+      return chunk.mapFails ? Promise.reject(new Error('Failed to fetch dynamically imported module')) : Promise.resolve({ default: () => <div data-testid="map" /> });
+    }),
   };
 });
 
@@ -53,6 +60,20 @@ describe('« Pratique » — a chunk that cannot load', () => {
     chunk.mapFails = false;
     await user.click(retry);
     expect(await screen.findByTestId('map')).toBeInTheDocument();
+  });
+
+  it('a retry that fails again reloads the page (a failed module fetch can stick for the life of the document)', async () => {
+    chunk.pageFails = true;
+    const user = userEvent.setup();
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    stubApi(placesRoutes());
+    renderApp('/pratique');
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    expect(reload).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it('both chunks are fetched at idle from the home, before « Pratique » is opened', async () => {

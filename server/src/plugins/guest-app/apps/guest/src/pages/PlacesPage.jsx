@@ -18,13 +18,16 @@ import PlaceSheet from '../components/PlaceSheet';
 import Segmented from '../components/Segmented';
 import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
-import { placesMapChunk } from '../chunks';
+import { placesMapChunk } from './placesMapChunk';
 import { styleOf } from '../constants/placeCategories';
 import { useLoad } from '../hooks/useLoad';
 import { useOnline } from '../hooks/useOnline';
 import { useSession } from '../hooks/useSession';
 import { api } from '../services/api';
 import { useT } from '../i18n';
+
+/** Warms the map's chunk (rule 9): the app calls it once the page's own chunk is in hand. */
+export const preloadMap = () => placesMapChunk.preload();
 
 function CategoryDot({ category, glyph, size = 18 }) {
   const { color, Glyph: Mark } = styleOf(category, glyph);

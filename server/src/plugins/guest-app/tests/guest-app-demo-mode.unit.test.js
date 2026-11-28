@@ -349,7 +349,9 @@ test('rule 10 (R23): published terms are judged like a real order — refused wi
   db.prepare("DELETE FROM terms_versions WHERE activity = 'resource'").run();
   db.prepare('DELETE FROM resource_bookings').run();
   const ctx = await openDemo();
-  registry.ensure('hourly-resources').termsActivities.push({ key: 'resource', label: 'Bain nordique et activités', seed: null });
+  const activities = registry.ensure('hourly-resources').termsActivities;
+  const added = { key: 'resource', label: 'Bain nordique et activités', seed: null };
+  activities.push(added);
   try {
     const version = termsModel.publishVersion({
       activity: 'resource', markdownFr: '# v1', markdownEn: '# v1', htmlFr: '<h2>v1</h2>', htmlEn: '<h2>v1</h2>', variables: {}, contentHash: 'hash-demo-r23', publishedAt: new Date().toISOString(),
@@ -370,6 +372,7 @@ test('rule 10 (R23): published terms are judged like a real order — refused wi
     assert.equal(placed.body.data.demo, true);
     assert.deepEqual(counts(), before, 'terms_acceptances included: a demo never writes an acceptance');
   } finally {
+    activities.splice(activities.indexOf(added), 1);
     await ctx.close();
     db.prepare("DELETE FROM terms_versions WHERE activity = 'resource'").run();
   }

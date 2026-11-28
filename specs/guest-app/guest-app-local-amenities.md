@@ -85,7 +85,7 @@ Satillieu, Saint-Romain-d'Ay and Saint-Alban-d'Ay, filters them by kind, and ope
    « Pas de connexion : la carte ne peut pas se charger » above it; tiles are never cached by the app.
    _(Amended 2026-11-28, loop R3)_ The page's chunk and the map's chunk are fetched at idle once `/me` lists the `places`
    module; a chunk that still cannot load shows the app's frame with « Connexion nécessaire » and « Réessayer » (the map's
-   slot alone, under the list, when only the map is missing), never a blank app; a retry fetches the chunk afresh.
+   slot alone, under the list, when only the map is missing), never a blank app; a retry fetches the chunk afresh; a second miss reloads the page (some engines, WebKit included, remember a failed module fetch for the life of the document). Only a chunk-load failure is shown this way: any other render error goes up to the app's error handling.
 
 ### 3.B The places
 
@@ -206,7 +206,7 @@ The `places` tile makes a stay home show seven tiles by default (nine with `home
 | controllers | `placesController.js` | C | Guest payload (rules 4-7, 12-13) and Studio CRUD |
 | routes | `public.js` | T | `GET /public/v1/guest/places` (session or visitor, module guard) |
 | routes | `admin.js` | T | `GET/POST /api/guest-app/places`, `PUT/DELETE /api/guest-app/places/:id` |
-| guest | `chunks.js`, `utils/lazyChunk.js`, `components/ChunkBoundary.jsx`, `components/HomeTiles.jsx` | C | The page's and the map's lazy chunks (askable again, fetched at idle), the boundary that keeps the frame when one is missing (rule 9), the tiles block shared with the Studio preview (rule 26) |
+| guest | `chunks.js`, `pages/placesMapChunk.js`, `utils/lazyChunk.js`, `components/ChunkBoundary.jsx`, `components/HomeTiles.jsx` | C | The page's lazy chunk (`chunks.js`) and the map's (`pages/placesMapChunk.js`, imported by the page alone: in a module the entry imports, Leaflet would count as first load), askable again and fetched at idle (the app warms the map through the page's `preloadMap()`), the boundary that keeps the frame when one is missing (rule 9), the tiles block shared with the Studio preview (rule 26) |
 | plugin | `bookletBlocks.js`, `booklet.js` | T | Button target `places` validated and resolved, hidden when the module is off |
 | plugin | `settings.js` | T | Setting `estatePosition` (`lat, lng`, default `45.16369, 4.63184`), judged by `places.js` |
 | controllers | `studioSettingsController.js` | T | `estatePosition` read and written with the Studio's other settings |
@@ -225,7 +225,6 @@ The `places` tile makes a stay home show seven tiles by default (nine with `home
 | guest | `components/DirectionsLink.jsx`, `utils/openDirections.js` | C | The one « Itinéraire » (sheet and booklet `place` block): Google Maps link, or on Apple devices the chain Google Maps app → Plans → web (rule 7) |
 | guest | `constants/placeCategories.js` | C | The one palette of category colours and their Lucide glyphs (component for the page, drawing data for the markers); `styleOf(category, glyph)` swaps in the charging icon |
 | guest | `utils/clusterPoints.js`, `utils/glyphSvg.js` | C | Pure: pixel-distance grouping and fan-out of rule 3; a Lucide glyph as an SVG string for Leaflet's HTML markers |
-| guest | `hooks/useActions.js` | T | Target `places` → `/pratique?c=<category>` |
 | guest | `App.jsx`, `pages/HomePage.jsx`, `components/Icon.jsx`, `hooks/useActions.js`, `services/api.js`, `i18n/`, `styles.css` | T | Route `/pratique` (module guard), tile icon and action, `api.places()`, the `places` button target, FR / EN strings, the page's styles |
 | guest | `public/sw.js` | T | Cache `/public/v1/guest/places` with the booklet reads |
 | guest | `package.json` | T | `leaflet` (no `react-leaflet`: one component, imperative API, smaller). `App.jsx` loads `PlacesPage` with `React.lazy`, and the page loads `PlacesMap` the same way: neither counts in the guest app's 200 kB first-load budget (`scripts/check-bundle-budget.mjs`, which counts the entry's direct dynamic imports — a lazy map imported from a page bundled in the entry was counted, 2026-11-26 CI) |

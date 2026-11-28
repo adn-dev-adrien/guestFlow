@@ -26,7 +26,7 @@ import EntryPage from './pages/EntryPage';
 import { FailedScreen, UnavailableScreen, UnknownCodeScreen } from './pages/GateScreens';
 
 import ChunkBoundary from './components/ChunkBoundary';
-import { placesMapChunk, placesPageChunk } from './chunks';
+import { placesPageChunk } from './chunks';
 
 /** Rule 11bis — a screen of a module the lodging does not show is not reachable: home instead. */
 function Guard({ module, children }) {
@@ -95,7 +95,7 @@ function Root() {
   const placesShown = Boolean(session.me) && has('places');
   useEffect(() => {
     if (!placesShown) return undefined;
-    const warm = () => { placesPageChunk.preload(); placesMapChunk.preload(); };
+    const warm = () => { placesPageChunk.preload().then((page) => page && page.preloadMap && page.preloadMap()); };
     if (typeof window.requestIdleCallback === 'function') {
       const handle = window.requestIdleCallback(warm);
       return () => window.cancelIdleCallback(handle);
