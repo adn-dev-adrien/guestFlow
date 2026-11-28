@@ -25,6 +25,9 @@ export { default as ReservationLinkLine } from '../../components/ReservationLink
 // The banner every intake plugin shows on the fiche (specs/platforms/airbnb-mail-intake.md §4.1).
 export { default as IntakeBanner } from '../../components/IntakeBanner';
 export { displayDate } from '../../utils/formatters';
+// website-booking — the home's one row per website request (specs/devis/devis-created-date-and-home-rows.md rules 5-7) — SDK 2.39.0.
+export { displayDateShort, relativeFromNow } from '../../utils/formatters';
+export { devisPath } from '../../utils/devisPath';
 // sas — what the guided arrival/departure dialog and its « Facturables » tab render with
 // (specs/plugins/plugins-phase-2-hosts.md rule 8). The steps of other plugins reach it through the slots.
 export { default as Slot, Contribution } from './Slot';

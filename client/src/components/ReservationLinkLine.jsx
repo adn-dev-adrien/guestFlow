@@ -5,7 +5,9 @@
  *
  * Props:
  *   reservationId  number|string   the fiche to open (`/reservations/:id`, coming back to `from`)
+ *   to?            string          another in-app page to open instead (a devis: utils/devisPath); `reservationId` is then not needed
  *   clientName?    string          names the link for assistive technology: « Ouvrir la fiche de {clientName} »
+ *   ariaLabel?     string          the whole accessible name, when « la fiche de … » does not fit (« Ouvrir le devis D-1 de … »)
  *   children       ReactNode       the line itself (client · logement · platform, dates…); wraps on two lines
  *                                  rather than truncating, the chevron stays at the end of the first line
  *   from?          string          where « Retour » lands (default the home, `/`)
@@ -19,16 +21,16 @@ import { Box } from '@mui/material';
 import { Link as RouterLink, useInRouterContext } from 'react-router';
 import { withFrom } from '../utils/navigation';
 
-export default function ReservationLinkLine({ reservationId, clientName, children, from = '/', disabled = false, sx }) {
+export default function ReservationLinkLine({ reservationId, to, clientName, ariaLabel, children, from = '/', disabled = false, sx }) {
   const inRouter = useInRouterContext();
   const body = <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', py: '12px' }}>{children}</Box>;
   if (disabled) return <Box sx={{ minHeight: 44, display: 'flex', ...sx }}>{body}</Box>;
 
-  const path = withFrom(`/reservations/${reservationId}`, from);
+  const path = withFrom(to || `/reservations/${reservationId}`, from);
   return (
     <Box
       {...(inRouter ? { component: RouterLink, to: path } : { component: 'a', href: path })}
-      aria-label={clientName ? `Ouvrir la fiche de ${clientName}` : 'Ouvrir la fiche'}
+      aria-label={ariaLabel || (clientName ? `Ouvrir la fiche de ${clientName}` : 'Ouvrir la fiche')}
       sx={{
         display: 'flex', alignItems: 'flex-start', gap: 1, minHeight: 44, borderRadius: 1, px: 1, mx: -1,
         color: 'inherit', textDecoration: 'none',

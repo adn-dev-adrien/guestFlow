@@ -1,12 +1,12 @@
 /**
- * Public booking-request controller (specs/public-api.md). The only public write. Creates a
+ * Public booking-request controller (specs/site/public-api.md). The only public write. Creates a
  * PENDING record — a draft devis flagged requestOrigin='public' — never a confirmed reservation.
  *
  * Flow: validate → honeypot → option applicability → property/capacity → server-side availability +
  * min-nights re-check (via the pricing engine) → resolve-or-create client by email → create the
  * draft devis (reuses devisModel, which reruns the engine for the persisted pricing) → mark origin.
  *
- * CGV (specs/terms-acceptance-record.md §3.4): the request must carry the CURRENT published version the
+ * CGV (specs/reservations/terms-acceptance-record.md §3.4): the request must carry the CURRENT published version the
  * guest ticked; the acceptance is written in the same transaction as the client and the devis, with the
  * server clock and the visitor the proxy relayed (req.visitor, ../visitorContext.js).
  */
@@ -32,10 +32,11 @@ const { isPerPersonCardOption, portionCap, portionWording } = sdk.coreModule('me
 const { ok, fail, failT, langOf, langStated } = sdk.coreModule('publicHttp');
 const { labels } = sdk.coreModule('publicLabels');
 const requestStore = require('../requestStore');
+const quoteMail = require('../quoteMail');
 const publicPrepaid = require('../publicPrepaid');
 const prepaidSources = sdk.coreModule('prepaidSources');
 
-// specs/public-request-abuse-and-grouping.md rule 7 — new quotes per e-mail address per 24 h.
+// specs/site/public-request-abuse-and-grouping.md rule 7 — new quotes per e-mail address per 24 h.
 const NEW_DEVIS_PER_EMAIL_PER_DAY = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -52,7 +53,7 @@ const MAX_APPENDED_MESSAGES = 10;
  * Rule 12 — the website quote of the same stay: same normalised e-mail, same property, same dates,
  * neither converted nor paid. Only a request from the site is ever found: a quote the operator typed is
  * theirs. `operatorTouched` (rule 21) is 1 once the operator did anything with it — a status other
- * than draft, an opening, an edit, a guest e-mail; `hasLinks` once a payment link of any status exists.
+ * than draft, an opening, an edit, a guest e-mail; `hasLinks` once a payment link of any status exists — except an unpaid one the quote e-mail minted (site-quote-email.md rule 14d).
  * Either makes the quote message-only, except a guest link for the holder of the token (rule 27).
  */
 function findOpenSameStay(email, { propertyId, startDate, endDate }) {
@@ -62,9 +63,11 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
                   OR r.operatorSeenAt IS NOT NULL
                   OR EXISTS (SELECT 1 FROM reservation_history h WHERE h.reservationId = r.id
                               AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
-                  OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id)
+                  OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id
+                              AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
                 THEN 1 ELSE 0 END AS operatorTouched,
-           CASE WHEN EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id) THEN 1 ELSE 0 END AS hasLinks
+           CASE WHEN EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
+                              AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid')) THEN 1 ELSE 0 END AS hasLinks
       FROM reservations r
       JOIN clients c ON c.id = r.clientId
      WHERE r.kind = 'devis' AND r.requestOrigin = 'public'
@@ -110,7 +113,7 @@ function updateNote(message, identityNote, todayIso, { messageOnly = false } = {
 }
 
 /**
- * Per-person card options asked for beyond `persons × servings` (specs/site-meal-portions.md rule 3).
+ * Per-person card options asked for beyond `persons × servings` (specs/site/site-meal-portions.md rule 3).
  * Returns the refusal, written in the visitor's language, + the usual `details` shape, or null when
  * everything fits.
  */
@@ -144,7 +147,7 @@ const sameDigits = (a, b) => String(a || '').replace(/\D/g, '') === String(b || 
 
 /**
  * The note filed on the devis when the e-mail matched an existing client but the visitor typed
- * another identity (specs/public-api.md rule 13). Empty when everything typed matches the record.
+ * another identity (specs/site/public-api.md rule 13). Empty when everything typed matches the record.
  * `statedLang` is null when the request stated no language: silence is not a different language.
  */
 function submittedIdentityNote(client, guest, statedLang) {
@@ -165,7 +168,7 @@ function create(req, res) {
   // Without a JSON content type the parser leaves no body at all (Express 5).
   const body = req.body ?? {};
   // Honeypot: a filled `_hp` means a bot. Respond like a success WITHOUT persisting anything, so a
-  // spammer can't tell a block from a pass (specs/public-api.md §3 edge cases).
+  // spammer can't tell a block from a pass (specs/site/public-api.md §3 edge cases).
   if (honeypotFilled(body._hp)) {
     return ok(res, { status: 'pending' }, 201);
   }
@@ -178,7 +181,7 @@ function create(req, res) {
 
   const g = validateGuest(body.guest);
   // Each refused field carries its own sentence, so the site can print it under that field
-  // (specs/wordpress-plugin.md rule 28). `details` only gains keys: older plugins read `message`.
+  // (specs/site/wordpress-plugin.md rule 28). `details` only gains keys: older plugins read `message`.
   if (!g.ok) {
     return failT(res, req, 422, 'VALIDATION_FAILED', 'clientInvalid', withFieldMessages(g.errors, labels(langOf(req)).fieldErrors));
   }
@@ -192,7 +195,7 @@ function create(req, res) {
   const resErrors = checkResourceApplicability(v.value.propertyId, v.value.resources);
   if (resErrors) return failT(res, req, 422, 'VALIDATION_FAILED', 'resourceUnavailable', resErrors);
 
-  // SDK 2.33.0 (specs/gift-vouchers.md rule 36) — an amount already paid elsewhere, named by an opaque field this plugin never reads.
+  // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 36) — an amount already paid elsewhere, named by an opaque field this plugin never reads.
   const prepaidInput = publicPrepaid.read(body);
   if (prepaidInput && prepaidInput.error) {
     return failT(res, req, 400, 'PREPAID_UNAVAILABLE', 'prepaidUnavailable', [{ field: 'prepaid', issue: 'unavailable' }]);
@@ -202,7 +205,7 @@ function create(req, res) {
   if (!property) return failT(res, req, 404, 'PROPERTY_NOT_FOUND', 'propertyNotFound');
 
   // Same rule as the back-office (utils/capacity.js), but with NO force override on the public path
-  // and no « unconfigured = uncapped » tolerance (specs/site-extra-guest-line.md rule 6).
+  // and no « unconfigured = uncapped » tolerance (specs/site/site-extra-guest-line.md rule 6).
   if (checkGuestCapacity({ ...property, maxGuests: publicGuestCap(property) }, v.value)) {
     return failT(res, req, 409, 'OVER_CAPACITY', 'overCapacity');
   }
@@ -224,15 +227,15 @@ function create(req, res) {
     return failT(res, req, 422, 'VALIDATION_FAILED', 'quoteRefused', [{ field: 'quote', issue: engineQuote.error }]);
   }
   // Minimum stay, maximum stay, changeover days — every rule the back-office enforces, none of them
-  // forceable from the site (specs/tariff-recipes/spec.md §3.4 rule 23).
-  // A night no season prices is not for sale (specs/booking-drawer-friction.md rule 10), whatever the
+  // forceable from the site (specs/pricing/tariff-recipes.md §3.4 rule 23).
+  // A night no season prices is not for sale (specs/site/booking-drawer-friction.md rule 10), whatever the
   // engine's fallback rate would make of it (`unpricedNights`, fixed at the 2026-10-27 audit).
   if (hasUnpricedNights(engineQuote)) return failT(res, req, 409, 'DATES_UNAVAILABLE', 'datesUnavailable');
   const breach = stayRuleBreach(engineQuote);
   if (breach) return failT(res, req, 409, breach.code, breach.key, undefined, ...breach.args);
 
   // Portions over what the stay can serve are REFUSED here, where the live quote only clamps
-  // (specs/site-meal-portions.md rule 3): this request becomes the devis the guest pays, so it is
+  // (specs/site/site-meal-portions.md rule 3): this request becomes the devis the guest pays, so it is
   // never quietly altered.
   const portionError = checkPortionCaps(v.value, engineQuote, langOf(req));
   if (portionError) {
@@ -269,12 +272,12 @@ function create(req, res) {
     return failT(res, req, 429, 'TOO_MANY_REQUESTS', 'requestsPendingForEmail');
   }
 
-  // The language the guest was actually reading when they asked (specs/site-english-version.md
+  // The language the guest was actually reading when they asked (specs/site/site-english-version.md
   // rules 11-13). Two columns need it, not one: a guest email resolves from the CLIENT and the
   // quote PDF from the DEVIS, so setting one alone ships an English email with a French PDF.
   const lang = langOf(req);
   const langWasStated = langStated(req);
-  // Where the visitor came from (specs/site-traffic-analytics.md rules 15-17). Never a reason to
+  // Where the visitor came from (specs/site/site-traffic-analytics.md rules 15-17). Never a reason to
   // refuse: an invalid record is already reduced to `null` by its validator.
   const attribution = validateAttribution(body.attribution);
   const origin = classifyAttribution(attribution);
@@ -311,14 +314,14 @@ function create(req, res) {
       babies: v.value.babies,
       // Baby beds are couchage, not a resource line — persisting them on the devis `babyBeds` field
       // makes them visible in the operator's Couchage section (the "Lit bébé" resource is filtered
-      // out of the supplements list). specs/site-booking-notifications.md §3 rule 16.
+      // out of the supplements list). specs/site/site-booking-notifications.md §3 rule 16.
       babyBeds: v.value.babyBeds,
       selectedOptions: v.value.options.map((o) => ({ optionId: o.optionId, quantity: o.quantity })),
       selectedResources: (v.value.resources || []).map((r) => ({ resourceId: r.resourceId, quantity: r.quantity })),
       platform: 'direct',
       // Public/site devis: planning-card options are billed by quantity + left unscheduled for the
-      // operator to arrange (specs/public-planning-options.md); a per-person one counts portions,
-      // already checked against the stay's cap above (specs/site-meal-portions.md).
+      // operator to arrange (specs/site/public-planning-options.md); a per-person one counts portions,
+      // already checked against the stay's cap above (specs/site/site-meal-portions.md).
       planningCardAsQuantity: true,
       notes: [message, identityNote].filter(Boolean).join('\n\n'),
       // The quote PDF reads this column and no other (utils/devisPdf.js), and it becomes the
@@ -330,7 +333,7 @@ function create(req, res) {
 
     const devis = result.data;
     // Mark the row as a public-origin request so the admin can filter/badge it, and mint the per-devis
-    // capability token that authorises the public /pay + /status routes (specs/public-online-payment.md
+    // capability token that authorises the public /pay + /status routes (specs/site/public-online-payment.md
     // §7).
     const publicToken = generateToken();
     db.prepare("UPDATE reservations SET requestOrigin = 'public', publicToken = ? WHERE id = ?").run(publicToken, devis.id);
@@ -371,10 +374,12 @@ function create(req, res) {
   const { devis, publicToken, prepaid } = persisted;
   if (visitor.pluginVersion) settings.recordPluginVersion(visitor.pluginVersion);
 
-  // Best-effort admin notification (specs/site-booking-notifications.md §3 rule 6). Fire-and-forget:
+  // Best-effort admin notification (specs/site/site-booking-notifications.md §3 rule 6). Fire-and-forget:
   // the service swallows its own errors, so a failed/disabled/unconfigured email never affects the
   // visitor's 201 response.
   Promise.resolve(notificationService.notifyNewSiteDevis(devis.id)).catch(() => {});
+  // specs/emails/site-quote-email.md rules 2-3 — the visitor's quote leaves 15 minutes from now, whatever happens meanwhile.
+  quoteMail.arm(devis.id);
 
   return ok(res, {
     requestId: devis.id,
@@ -520,6 +525,8 @@ function updateSameStay(req, res, {
   if (visitor.pluginVersion) settings.recordPluginVersion(visitor.pluginVersion);
   Promise.resolve(notificationService.notifyNewSiteDevis(sameStay.id, messageDropped ? { updated: true, messageDropped: true } : { updated: true }))
     .catch(() => {});
+  // Rules 3-4 — a change of the request itself starts the window again; a message appended to a touched quote changes no devis.
+  if (!messageOnly) quoteMail.arm(sameStay.id);
   // Rule 30 — past the cap of rule 22 a touched quote gained nothing: neither « mise à jour » nor
   // « message ajouté » would be true. `messageAdded: false` still marks the answer message-only, so the
   // drawer never pays it (rule 27).

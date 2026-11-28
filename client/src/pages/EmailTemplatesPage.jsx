@@ -123,7 +123,10 @@ export default function EmailTemplatesPage() {
     occurrenceKey: row.occurrenceKey || '',
   });
 
-  const handleOpenReservation = (row) => navigate(`/reservations/${row.reservationId}`);
+  // A queued quote of a website request is a devis: its fiche is the devis one.
+  const handleOpenReservation = (row) => navigate(row.kind === 'devis'
+    ? `/reservations/new?mode=devis&devisId=${row.reservationId}`
+    : `/reservations/${row.reservationId}`);
 
   // Clicking the "Adresse manquante" chip opens the client's fiche focused on the email field, so the
   // operator can add the missing address without leaving the page. Saving refreshes the queue.

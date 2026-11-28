@@ -23,6 +23,9 @@ const { buildStayContent } = require('./stayContentContext');
 const { resolveEmailIdentity } = require('./emailIdentity');
 const { isPlaceholderClient } = require('./placeholderClient');
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('./pricing/money');
+const { modeOf: publicPaymentModeOf } = require('./publicPaymentMode');
+const { canOfferInstallments: installmentsPossible } = require('./installmentPlan');
+const reservationHelpers = require('./reservationHelpers');
 
 function safeStr(v) {
   return v == null ? '' : String(v);
@@ -109,7 +112,20 @@ function hourlyResourcesLive() {
   try { return require('../plugins/sdk/registry').isLive('hourly-resources'); } catch { return false; }
 }
 
-function buildContext({ reservation, client, property, options = [], resources = [], customOptions = [], settings = {}, bedLinenProvidedByDefault = false, lang = 'fr', arrivalComplementDetail = null, stayFacts = null, sequence = null, termsVersion = null, pluginContext = null, installment = null, cancellationKept = 0 }) {
+// « 2 adultes, 1 enfant » — the party of a quote, zero kinds left out (specs/emails/site-quote-email.md rule 13.3).
+const PARTY_KINDS = Object.freeze({
+  fr: [['adults', 'adulte', 'adultes'], ['teens', 'adolescent', 'adolescents'], ['children', 'enfant', 'enfants'], ['babies', 'bébé', 'bébés']],
+  en: [['adults', 'adult', 'adults'], ['teens', 'teenager', 'teenagers'], ['children', 'child', 'children'], ['babies', 'baby', 'babies']],
+});
+function formatParty(reservation, lang) {
+  return PARTY_KINDS[lang === 'en' ? 'en' : 'fr']
+    .map(([key, one, many]) => [Number(reservation[key] || 0), one, many])
+    .filter(([n]) => n > 0)
+    .map(([n, one, many]) => `${n} ${n > 1 ? many : one}`)
+    .join(', ');
+}
+
+function buildContext({ reservation, client, property, options = [], resources = [], customOptions = [], settings = {}, bedLinenProvidedByDefault = false, lang = 'fr', arrivalComplementDetail = null, stayFacts = null, sequence = null, termsVersion = null, pluginContext = null, installment = null, cancellationKept = 0, today = null }) {
   // The guest email sequence reads the RAW option lines (it applies the visibility filter itself).
   // specs/platforms/airbnb-no-checkout-chores.md rule 6 — a free « Frais de ménage » line is a cleaning
   // the guest paid for, exactly as the SAS reads it (isCleaningSoldForReservation).
@@ -406,6 +422,15 @@ function buildContext({ reservation, client, property, options = [], resources =
     babyBedNotice = `Vous voyagez avec ${babiesPart} : nous ne disposons plus de lit bébé disponible pour vos dates. Merci de prévoir d'en apporter un.`;
   }
 
+  // specs/emails/site-quote-email.md rules 14, 14e — what the quote's payment looks like: the site's own decision
+  // (one acompte or the single payment), and whether a three-instalment plan would have room. Only a devis asks.
+  const isQuote = r.kind === 'devis';
+  const isSinglePayment = isQuote && publicPaymentModeOf(p.depositEnabled, Math.round(Number(r.depositAmount || 0) * 100)) === 'full';
+  const canOfferInstallments = isQuote && !isSinglePayment && installmentsPossible(
+    { startDate: r.startDate, balanceDaysBefore: Number.isFinite(Number(p.balanceDaysBefore)) ? Number(p.balanceDaysBefore) : 30 },
+    { today: today || reservationHelpers.getTodayIsoDate() },
+  );
+
   return {
     vars: {
       // specs/emails/guest-email-sequence.md §3.5 — composed per-property paragraphs of the sequence. Spread
@@ -440,6 +465,8 @@ function buildContext({ reservation, client, property, options = [], resources =
       depositAmount:   money(Number(r.depositAmount || 0)),
       depositDueDate:  formatDateLong(r.depositDueDate, L),
       validUntil:      formatDateLong(r.validUntil, L), // devis validity date — used by the deposit reminder
+      quoteNumber:     safeStr(r.devisNumber),
+      partyLabel:      formatParty(r, L),
 
       balanceAmount:   money(Number(r.balanceAmount || 0)),
       // specs/payments/online-payment-notices.md rule 9 — what the « Solde reçu » receipt names: a stay with a plan has a balance of 0
@@ -523,6 +550,13 @@ function buildContext({ reservation, client, property, options = [], resources =
       hasBabyBedNotice,
       hasPaymentLink: false, // overridden per-send via extraContext when a payment link is attached
       hasPaymentLinkValidUntil: false, // with it, when the link's end is known (specs/payments/payment-link-lifecycle.md rule 59)
+      isSinglePayment,
+      canOfferInstallments,
+      // The quote e-mail's own flags (specs/emails/site-quote-email.md rules 4, 14): the send turns them on with the link.
+      hasDepositLink: false,
+      hasFullLink: false,
+      asksToReply: false,
+      isQuoteUpdate: false,
       ...((pluginContext && pluginContext.flags) || {}),
     },
   };

@@ -18,6 +18,7 @@ const { unknownToken, structureError, STRUCTURE_MESSAGES } = require('./emailTem
  * named by what it is for, with its « Quand » (rule 44, UI/UX review 2026-10-18 decision 12).
  */
 const SECTIONS = Object.freeze([
+  { id: 'quote', title: 'Devis du site', when: 'Envoyé 15 minutes après une demande faite sur le site', stableKeys: ['site_quote'] },
   { id: 'confirmation', title: 'Confirmation', when: 'Envoyé à la réservation', stableKeys: ['reservation_confirmation'] },
   { id: 'payment', title: 'Demandes de paiement', when: 'Envoyées à la demande et aux échéances', stableKeys: ['deposit_request', 'deposit_reminder', 'full_request', 'balance_request', 'balance_reminder', 'installment_request'] },
   { id: 'j7', title: 'Préparation du séjour', when: 'Envoyé 7 jours avant l’arrivée', stableKeys: ['arrival_reminder_7d'] },
@@ -35,7 +36,7 @@ function sectionOfStableKey(stableKey) {
   return found ? found.id : null;
 }
 
-const STAY = ['confirmation', 'payment', 'j7', 'j2', 'j1', 'cancellation'];
+const STAY = ['quote', 'confirmation', 'payment', 'j7', 'j2', 'j1', 'cancellation'];
 
 /* eslint-disable max-len */
 const VARIABLES = Object.freeze([
@@ -82,11 +83,13 @@ const VARIABLES = Object.freeze([
   { name: 'balanceAmount', label: 'Solde', in: STAY },
   { name: 'balanceReceivedAmount', label: 'Montant du solde reçu', in: STAY },
   { name: 'balanceDueDate', label: 'Échéance du solde', in: STAY },
-  { name: 'validUntil', label: 'Validité du devis', in: ['payment'] },
+  { name: 'validUntil', label: 'Validité du devis', in: ['payment', 'quote'] },
+  { name: 'quoteNumber', label: 'Référence du devis', in: ['quote'] },
+  { name: 'partyLabel', label: 'Voyageurs (détail)', in: ['quote'] },
   { name: 'cancelOnDate', label: 'Date d’annulation si impayé', in: ['payment', 'cancellation'] },
   { name: 'retainedDepositAmount', label: 'Somme conservée', in: ['payment', 'cancellation'] },
-  { name: 'paymentLink', label: 'Lien de paiement', in: ['payment'] },
-  { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment'] },
+  { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote'] },
+  { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote'] },
   { name: 'paymentAmount', label: 'Montant demandé', in: ['payment'] },
   { name: 'installmentNumber', label: 'N° de l’échéance', in: ['payment'] },
   { name: 'installmentCount', label: 'Nombre d’échéances', in: ['payment'] },
@@ -135,8 +138,14 @@ const FLAGS = Object.freeze([
   { name: 'hasCgvUrl', label: 'Si CGV publiées', in: ['confirmation', 'payment'] },
   { name: 'hasCompanyPhone', label: 'Si téléphone de l’entreprise', in: null },
   { name: 'hasRetainedDeposit', label: 'Si somme conservée', in: ['payment', 'cancellation'] },
-  { name: 'hasPaymentLink', label: 'Si lien de paiement', in: ['payment'] },
-  { name: 'hasPaymentLinkValidUntil', label: 'Si fin de validité du lien', in: ['payment'] },
+  { name: 'hasPaymentLink', label: 'Si lien de paiement', in: ['payment', 'quote'] },
+  { name: 'hasPaymentLinkValidUntil', label: 'Si fin de validité du lien', in: ['payment', 'quote'] },
+  { name: 'hasDepositLink', label: 'Si le lien règle l’acompte', in: ['quote'] },
+  { name: 'hasFullLink', label: 'Si le lien règle tout le séjour', in: ['quote'] },
+  { name: 'asksToReply', label: 'Si le lien est à demander par retour de mail', in: ['quote'] },
+  { name: 'isSinglePayment', label: 'Si paiement unique (pas d’acompte)', in: ['quote'] },
+  { name: 'canOfferInstallments', label: 'Si paiement en trois fois possible', in: ['quote'] },
+  { name: 'isQuoteUpdate', label: 'Si devis mis à jour', in: ['quote'] },
   { name: 'hasBedLinenOption', label: 'Si linge de lit', in: STAY },
   { name: 'bedLinenProvidedByDefault', label: 'Si linge fourni par défaut', in: STAY },
   { name: 'bedLinenBringYourOwn', label: 'Si linge à apporter', in: STAY },

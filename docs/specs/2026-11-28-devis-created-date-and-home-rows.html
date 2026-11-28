@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devis : date de création et lignes sur l'accueil — résumé</title>
+<style>
+:root{--ink:#27251F;--muted:#5F5B50;--paper:#F8F5EF;--line:rgba(60,54,36,.12);--fir:#2F5D46;--firdark:#214131;--info:#31556E;--infosoft:#E3ECF2;--err:#A8433A;--errsoft:#F6E6E3;--warn:#6F5212;--warnsoft:#F4EAD6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header.top{max-width:1240px;margin:0 auto;padding:28px 20px 8px}
+h1{font:600 1.35rem/1.25 "Source Serif 4","Iowan Old Style",Georgia,serif;margin:0 0 6px}
+h2{font:600 1.05rem/1.3 "Source Serif 4","Iowan Old Style",Georgia,serif;margin:0 0 10px}
+.lead{color:var(--muted);margin:0;max-width:75ch}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 20px 48px;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;margin-bottom:16px;box-shadow:0 1px 2px rgba(39,37,31,.04)}
+.facts{margin:0;padding-left:18px}.facts li{margin:0 0 6px}
+.q{margin:0 0 16px}.q p{margin:0 0 6px;font-weight:600}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--fir);background:rgba(47,93,70,.06)}
+.opt input{margin-top:3px;accent-color:var(--fir)}
+.opt small{display:block;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;margin:0 8px 8px 0}
+.seg button{font:inherit;border:0;background:none;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.btn{font:inherit;font-weight:500;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--fir);color:#fff;cursor:pointer}
+.btn.text{background:none;color:var(--fir);padding:8px 10px}
+.btn.out{background:#fff;color:var(--ink);border:1px solid var(--line)}
+textarea#summary{width:100%;min-height:100px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:500;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-selected=true]{border-color:var(--fir);color:var(--fir);font-weight:600;background:rgba(47,93,70,.06)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:0 0 10px}
+.app{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 auto;transition:max-width .25s ease;max-width:100%}
+.app.phone{max-width:390px;padding:12px}
+@media (prefers-reduced-motion:reduce){.app{transition:none}}
+.acard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.ahead{display:flex;align-items:center;gap:10px;margin:0 0 2px}
+.glyph{width:32px;height:32px;border-radius:10px;background:var(--infosoft);color:var(--info);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.atitle{font-weight:600}
+.count{display:inline-flex;min-width:24px;height:22px;padding:0 8px;border-radius:999px;background:var(--infosoft);color:var(--info);font-size:.8rem;font-weight:600;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.adetail{color:var(--muted);font-size:.875rem;margin:0 0 8px 42px}
+.phone .adetail{margin-left:0}
+.rows{list-style:none;margin:0;padding:0}
+.rows li+li{border-top:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:10px;padding:10px 8px;min-height:44px;cursor:pointer}
+.row:hover{background:rgba(47,93,70,.05)}
+.row:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.row .main{flex:1;min-width:0}
+.row .l1{font-weight:700;font-size:.875rem;overflow-wrap:anywhere}
+.row .l2,.row .l3{color:var(--muted);font-size:.875rem}
+.row .l3{font-size:.75rem}
+.row .chev{color:var(--muted);flex:none}
+.num{font-variant-numeric:tabular-nums}
+.actions{display:flex;justify-content:flex-end;margin-top:6px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:.875rem}
+th{font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.r{cursor:pointer}tr.r:hover td{background:rgba(47,93,70,.04)}
+td.amt,th.amt{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,Menlo,monospace;font-weight:600}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--infosoft);color:var(--info);margin:2px 0}
+.badge.n{background:#ECEAE4;color:var(--muted)}
+.badge.new{background:var(--warnsoft);color:var(--warn)}
+.cap{color:var(--muted);font-size:.75rem;display:block}
+.cards{display:grid;gap:10px}
+.mcard{background:#fff;border-radius:14px;padding:12px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.devispage{background:#fff;border-radius:14px;padding:16px;border:1px solid var(--line)}
+.devispage .t{font:600 1.2rem/1.3 "Source Serif 4",Georgia,serif}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0}
+.form .full{grid-column:1/-1}
+.field label{display:block;font-weight:600;font-size:.8rem;margin:0 0 3px}
+.field input,.field select{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:#fff}
+.field.bad input{border-color:var(--err)}
+.field .err{display:none;color:var(--err);font-size:.8rem;margin-top:4px}
+.field.bad .err{display:block}
+.new-hl{background:var(--warnsoft);border-radius:3px;padding:0 2px}
+code{font-size:.85em}
+</style></head>
+<body>
+<header class="top">
+  <h1>Devis : date de création dans la liste, une ligne par demande sur l'accueil</h1>
+  <p class="lead">Réponds aux questions à gauche, l'aperçu change à droite. Ajoute des demandes, traite-les, passe en vue téléphone. Le bouton « Copier » donne le résumé à coller dans le dialogue.</p>
+</header>
+<div class="wrap">
+<div>
+  <section class="panel">
+    <h2>Le constat</h2>
+    <ul class="facts">
+      <li>La liste des devis n'affiche pas quand le devis a été créé, alors qu'elle est déjà triée du plus récent au plus ancien.</li>
+      <li>Sur l'accueil, la carte « Demandes de devis depuis le site » n'affiche qu'un nombre (« 3 devis en attente ») et un bouton « Voir les devis » qui ouvre la liste entière. Il faut ensuite retrouver la bonne demande.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Ce qu'on propose</h2>
+    <ul class="facts">
+      <li>Une colonne <b>« Créé le »</b> dans la liste des devis. Sur téléphone, la même date figure dans la carte du devis.</li>
+      <li>Sur l'accueil, <b>une ligne par demande</b> : nom du client, logement, date. Un clic sur la ligne <b>ouvre ce devis</b>. Même présentation que la carte « Nouvelles réservations ».</li>
+      <li>La date de création est calculée par le serveur à l'heure de Paris. Une demande faite à 0 h 30 n'est donc pas datée de la veille.</li>
+      <li>Une demande traitée (envoyée, acceptée, convertie, supprimée) disparaît de l'accueil, comme aujourd'hui.</li>
+    </ul>
+    <h2 style="margin-top:14px">Ce qu'on ne fait pas</h2>
+    <ul class="facts"><li>Pas de tri ni de filtre nouveaux dans la liste. Pas de changement pour les devis saisis dans l'appli sur l'accueil : seules les demandes du site y figurent.</li></ul>
+    <h2 style="margin-top:14px">Le risque</h2>
+    <ul class="facts"><li>Un afflux de demandes (spam) allonge la carte d'autant de lignes. Les plafonds anti-abus du site s'appliquent déjà, et la carte signale déjà un « trafic inhabituel ».</li></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Les arbitrages</h2>
+    <div class="q"><p>A1 — Sur l'accueil, la date de chaque ligne :</p>
+      <label class="opt"><input type="radio" name="a1" value="both" checked><span>Dates du séjour + « reçue il y a 2 h » (recommandé)<small>Comme « Nouvelles réservations » : on voit le séjour demandé et l'ancienneté de la demande.</small></span></label>
+      <label class="opt"><input type="radio" name="a1" value="created"><span>Date de la demande seulement<small>« Reçue le 28/11/2026 ». Le séjour n'apparaît qu'en ouvrant le devis.</small></span></label>
+      <label class="opt"><input type="radio" name="a1" value="stay"><span>Dates du séjour seulement<small>Sans l'ancienneté de la demande.</small></span></label>
+    </div>
+    <div class="q"><p>A2 — « Créé le » dans la liste :</p>
+      <label class="opt"><input type="radio" name="a2" value="date"><span>La date (recommandé)<small>28/11/2026. Colonne étroite, lisible sur une ligne.</small></span></label>
+      <label class="opt"><input type="radio" name="a2" value="time" checked><span>La date et l'heure<small>28/11/2026 10:04. Utile quand plusieurs demandes arrivent le même jour.</small></span></label>
+    </div>
+    <div class="q"><p>A3 — Place de la colonne :</p>
+      <label class="opt"><input type="radio" name="a3" value="after" checked><span>Juste après le n° de devis (recommandé)<small>On lit le n°, puis la date : l'ordre de tri de la liste.</small></span></label>
+      <label class="opt"><input type="radio" name="a3" value="before"><span>Avant le montant<small>La date se trouve près des dates du séjour.</small></span></label>
+    </div>
+    <div class="q"><p>A4 — Le bouton « Voir les devis » de la carte :</p>
+      <label class="opt"><input type="radio" name="a4" value="keep" checked><span>On le garde (recommandé)<small>Les lignes ouvrent chaque devis ; le bouton ouvre la liste, filtrée sur les demandes du site.</small></span></label>
+      <label class="opt"><input type="radio" name="a4" value="drop"><span>On le retire<small>Les lignes suffisent.</small></span></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Mes choix</h2>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <button class="btn" id="copy" type="button">Copier</button> <span id="copied" aria-live="polite" style="color:var(--muted);font-size:.85rem"></span>
+  </section>
+</div>
+
+<div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="home">Accueil</button>
+    <button role="tab" aria-selected="false" data-tab="list">Liste des devis</button>
+  </div>
+  <div class="bar">
+    <span class="seg" data-k="vp"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span>
+    <span class="seg" data-k="long"><button aria-pressed="true" data-v="0">Noms courts</button><button aria-pressed="false" data-v="1">Nom très long</button></span>
+  </div>
+
+  <div class="app" id="app">
+    <div id="tab-home">
+      <div id="home"></div>
+      <div class="panel" style="margin-top:14px;margin-bottom:0">
+        <h2>Simuler une nouvelle demande du site</h2>
+        <div class="form">
+          <div class="field full" id="f-name"><label for="name">Client</label><input id="name" type="text" value="Léa Moreau"><div class="err">Le nom est obligatoire.</div></div>
+          <div class="field full"><label for="prop">Logement</label><select id="prop"><option>La Granja</option><option>L'Estiva</option></select></div>
+          <div class="field" id="f-start"><label for="start">Arrivée</label><input id="start" type="date" value="2027-04-10"><div class="err">Date d'arrivée obligatoire.</div></div>
+          <div class="field" id="f-end"><label for="end">Départ</label><input id="end" type="date" value="2027-04-13"><div class="err">Le départ doit suivre l'arrivée.</div></div>
+          <div class="full"><button class="btn out" id="add" type="button">Envoyer la demande</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-list" hidden><div id="list"></div></div>
+    <div id="tab-devis" hidden></div>
+  </div>
+</div>
+</div>
+
+<script>
+const S={vp:'desk',long:'0',tab:'home'};
+const now=new Date('2026-11-28T15:00:00+01:00');
+let seq=145;
+let items=[
+ {n:'D-2026-0144',first:'Camille',last:'Martin',prop:'La Granja',start:'2027-03-12',end:'2027-03-15',created:'2026-11-28T13:02:00+01:00',status:'draft',site:true,amt:486},
+ {n:'D-2026-0143',first:'Thomas',last:'Leroy',prop:"L'Estiva",start:'2027-07-04',end:'2027-07-11',created:'2026-11-27T21:40:00+01:00',status:'draft',site:true,amt:1240},
+ {n:'D-2026-0142',first:'Sophie',last:'Bernard',prop:'La Granja',start:'2026-12-23',end:'2026-12-27',created:'2026-11-26T09:15:00+01:00',status:'draft',site:true,amt:812},
+ {n:'D-2026-0141',first:'Paul',last:'Garnier',prop:"L'Estiva",start:'2027-05-01',end:'2027-05-03',created:'2026-11-24T00:30:00+01:00',status:'sent',site:false,amt:390},
+];
+const A=()=>({a1:v('a1'),a2:v('a2'),a3:v('a3'),a4:v('a4')});
+function v(n){return document.querySelector('input[name='+n+']:checked').value}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=x=>String(x).padStart(2,'0');
+const dShort=iso=>{const [y,m,d]=iso.split('-');return d+'/'+m};
+const dFull=iso=>{const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y};
+function paris(iso){const d=new Date(iso);const f=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d);const g=t=>f.find(p=>p.type===t).value;return {date:g('day')+'/'+g('month')+'/'+g('year'),time:g('hour')+':'+g('minute')}}
+function rel(iso){const min=Math.max(0,Math.round((now-new Date(iso))/60000));if(min<1)return'il y a quelques instants';if(min<60)return'il y a '+min+' min';const h=Math.round(min/60);if(h<24)return'il y a '+h+' h';return'il y a '+Math.round(h/24)+' j'}
+const nameOf=it=>S.long==='1'&&it.n==='D-2026-0144'?'Marie-Christine de La Rochefoucauld-Montbazon':it.first+' '+it.last;
+const eur=x=>x.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const pending=()=>items.filter(i=>i.site&&i.status==='draft');
+
+function renderHome(){
+  const a=A(),p=pending(),el=document.getElementById('home');
+  if(!p.length){el.innerHTML='<p style="color:var(--muted);margin:0">Aucune demande en attente : la carte n\'apparaît pas sur l\'accueil.</p>';return}
+  el.innerHTML=`<div class="acard" role="region" aria-label="Demandes de devis depuis le site">
+   <div class="ahead"><span class="glyph" aria-hidden="true">i</span><span class="atitle">Demandes de devis depuis le site</span><span class="count">${p.length}</span></div>
+   <div class="adetail">${p.length} devis en attente</div>
+   <ul class="rows">${p.map(it=>{
+     const c=paris(it.created);
+     const l2=a.a1==='created'?`Reçue le <span class="num">${c.date}</span>`:`Du <b class="num">${dShort(it.start)}</b> au <b class="num">${dShort(it.end)}</b>`;
+     const l3=a.a1==='both'?`<div class="l3">Reçue ${rel(it.created)}</div>`:'';
+     return `<li><button class="row" data-open="${it.n}" aria-label="Ouvrir le devis ${it.n} de ${esc(nameOf(it))}"><span class="main"><div class="l1">${esc(nameOf(it))} · ${esc(it.prop)}</div><div class="l2">${l2}</div>${l3}</span><span class="chev" aria-hidden="true">›</span></button></li>`}).join('')}</ul>
+   ${a.a4==='keep'?'<div class="actions"><button class="btn text" data-golist="1">Voir les devis</button></div>':''}
+  </div>`;
+}
+
+function createdCell(it){const c=paris(it.created),a=A();return `<span class="num">${c.date}${a.a2==='time'?' '+c.time:''}</span>`}
+function renderList(){
+  const a=A(),el=document.getElementById('list');
+  const st={draft:'Brouillon',sent:'Envoyé',accepted:'Accepté'};
+  if(S.vp==='phone'){
+    el.innerHTML='<div class="cards">'+items.map(it=>`<div class="mcard" data-open="${it.n}" style="cursor:pointer">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><span class="mono">${it.n}</span> ${it.site?'<span class="badge">Site internet</span>':''}</div><span class="badge n">${st[it.status]}</span></div>
+      <div style="font-weight:600;overflow-wrap:anywhere;margin-top:6px">${esc(nameOf(it))}</div>
+      <span class="cap">${esc(it.prop)} · <span class="num">${dFull(it.start)} → ${dFull(it.end)}</span></span>
+      <span class="cap"><span class="new-hl">Créé le ${createdCell(it)}</span></span>
+      <div style="font-weight:700;margin-top:6px" class="num">${eur(it.amt)}</div></div>`).join('')+'</div>';
+    return;
+  }
+  const createdTh='<th><span class="new-hl">Créé le</span></th>';
+  el.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>N° Devis</th>${a.a3==='after'?createdTh:''}<th>Statut</th><th>Client</th><th>Séjour</th>${a.a3==='before'?createdTh:''}<th class="amt">Montant TTC</th></tr></thead><tbody>
+   ${items.map(it=>`<tr class="r" data-open="${it.n}">
+     <td><span class="mono">${it.n}</span><br>${it.site?'<span class="badge">Site internet</span>':''}</td>
+     ${a.a3==='after'?`<td>${createdCell(it)}</td>`:''}
+     <td><span class="badge n">${st[it.status]}</span></td>
+     <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(nameOf(it))}">${esc(nameOf(it))}</td>
+     <td>${esc(it.prop)}<span class="cap num">${dFull(it.start)} → ${dFull(it.end)}</span></td>
+     ${a.a3==='before'?`<td>${createdCell(it)}</td>`:''}
+     <td class="amt"><b>${eur(it.amt)}</b></td></tr>`).join('')}
+   </tbody></table></div>`;
+}
+
+function openDevis(n){
+  const it=items.find(i=>i.n===n);
+  const el=document.getElementById('tab-devis');
+  el.innerHTML=`<div class="devispage"><div style="color:var(--muted);font-size:.85rem;margin-bottom:4px">‹ retour</div><div class="t">Devis ${it.n}</div>
+   <p style="margin:6px 0 12px">${esc(nameOf(it))} · ${esc(it.prop)} · <span class="num">${dFull(it.start)} → ${dFull(it.end)}</span></p>
+   <p style="color:var(--muted);margin:0 0 12px">C'est la fiche du devis, ouverte directement depuis ${S.tab==='home'?'l\'accueil':'la liste'}.</p>
+   <button class="btn" data-handle="${it.n}">Marquer comme envoyé</button> <button class="btn out" data-back="1">Revenir</button></div>`;
+  show('devis');
+}
+function show(t){['home','list','devis'].forEach(k=>document.getElementById('tab-'+k).hidden=(k!==t))}
+
+function renderSummary(){
+  const a=A(),L={a1:{both:'dates du séjour + « reçue il y a… »',created:'date de la demande seulement',stay:'dates du séjour seulement'},a2:{date:'la date',time:'la date et l\'heure'},a3:{after:'après le n° de devis',before:'avant le montant'},a4:{keep:'gardé',drop:'retiré'}};
+  document.getElementById('summary').value='Devis : date de création + lignes sur l\'accueil — mes choix :\n- A1 date sur l\'accueil : '+L.a1[a.a1]+'\n- A2 « Créé le » : '+L.a2[a.a2]+'\n- A3 colonne : '+L.a3[a.a3]+'\n- A4 bouton « Voir les devis » : '+L.a4[a.a4];
+}
+function all(){document.getElementById('app').className='app'+(S.vp==='phone'?' phone':'');renderHome();renderList();renderSummary()}
+
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){openDevis(o.dataset.open);return}
+  const h=e.target.closest('[data-handle]');if(h){items.find(i=>i.n===h.dataset.handle).status='sent';all();show(S.tab);return}
+  if(e.target.closest('[data-back]')){show(S.tab);return}
+  if(e.target.closest('[data-golist]')){S.tab='list';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='list'));show('list');return}
+});
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));S[g.dataset.k]=b.dataset.v;all()}));
+document.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',all));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));S.tab=b.dataset.tab;show(S.tab)}));
+function check(){
+  const name=document.getElementById('name').value.trim(),s=document.getElementById('start').value,en=document.getElementById('end').value;
+  document.getElementById('f-name').classList.toggle('bad',!name);
+  document.getElementById('f-start').classList.toggle('bad',!s);
+  document.getElementById('f-end').classList.toggle('bad',!!s&&(!en||en<=s));
+  return name&&s&&en&&en>s;
+}
+['name','start','end'].forEach(id=>document.getElementById(id).addEventListener('input',check));
+document.getElementById('add').addEventListener('click',()=>{
+  if(!check())return;
+  const [first,...rest]=document.getElementById('name').value.trim().split(' ');
+  items.unshift({n:'D-2026-0'+(seq++),first,last:rest.join(' '),prop:document.getElementById('prop').value,start:document.getElementById('start').value,end:document.getElementById('end').value,created:new Date(now.getTime()-60000).toISOString(),status:'draft',site:true,amt:540});
+  all();
+});
+document.getElementById('copy').addEventListener('click',()=>{const t=document.getElementById('summary');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>{document.getElementById('copied').textContent='Copié.'})});
+all();
+</script>
+</body></html>

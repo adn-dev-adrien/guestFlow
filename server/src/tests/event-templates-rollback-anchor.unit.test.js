@@ -17,6 +17,8 @@ const DECLARED_SAFE_FOR_FLOOR = Object.freeze({
   // Seeded `auto` on the anchor `balanceReceived`: the floor's queue lists manual templates on its four anchors only,
   // and its automatic pass skips an anchor it has no query for (`skipped-unsupported-anchor`), so nothing leaves.
   balance_received: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  // Seeded `auto` on the anchor `siteQuote`, which neither reads: the quote only leaves from the website-booking plugin's tick.
+  site_quote: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
 });
 
 // The default templates new to the floor that its queue could still offer, each with the reason.

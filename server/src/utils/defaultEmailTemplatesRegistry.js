@@ -483,6 +483,75 @@ const VISIT_PAYMENT_REQUEST_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+// Site quote — sent by the website-booking plugin 15 minutes after a visitor's request, with the devis PDF attached
+// (specs/emails/site-quote-email.md rules 13-14f). The order of the paragraphs is the spec's. The link and the flags of its
+// sentence (`hasDepositLink`, `hasFullLink`, `asksToReply`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
+// sentences of « how to confirm » are three sequential blocks.
+const SITE_QUOTE_SUBJECT = '{{#if isQuoteUpdate}}Votre devis mis à jour{{else}}Votre devis de séjour {{propertyWithArticle}}{{/if}}';
+const SITE_QUOTE_SUBJECT_EN = '{{#if isQuoteUpdate}}Your updated quote{{else}}Your quote for your stay at {{propertyWithArticle}}{{/if}}';
+
+const SITE_QUOTE_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Merci pour votre demande de séjour {{propertyWithArticle}}. Vous trouverez votre devis (référence {{quoteNumber}}) en pièce jointe.',
+  '',
+  'Récapitulatif :',
+  '- Logement : {{propertyName}}',
+  '- Arrivée  : le {{startDate}} à partir de {{checkInTime}}',
+  '- Départ   : le {{endDate}} avant {{checkOutTime}}',
+  '- Voyageurs : {{partyLabel}}',
+  '{{#if hasReservedOptions}}- Option(s) : {{reservedOptionsList}}',
+  '{{/if}}{{#if hasResources}}- Équipements : {{resourcesList}}',
+  '{{/if}}- Montant total du séjour : {{finalPrice}}',
+  '',
+  'Ce devis est valable jusqu\'au {{validUntil}}.',
+  '',
+  'Vos dates ne sont pas encore bloquées : elles le seront {{#if isSinglePayment}}au règlement du séjour{{else}}au règlement de l\'acompte{{/if}}.',
+  '',
+  '{{#if hasDepositLink}}Pour confirmer, réglez l\'acompte en ligne : {{paymentLink}}{{/if}}'
+    + '{{#if hasFullLink}}Pour confirmer, réglez votre séjour en ligne : {{paymentLink}}{{/if}}'
+    + '{{#if asksToReply}}Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement.{{/if}}'
+    + '{{#if hasPaymentLinkValidUntil}}\nCe lien est valable jusqu\'au {{paymentLinkValidUntil}}. Passé ce délai, répondez simplement à ce mail : nous vous en envoyons un nouveau.{{/if}}',
+  '{{#if canOfferInstallments}}',
+  'Vous préférez régler en trois fois ? Contactez-nous, nous mettons en place un échéancier.',
+  '{{/if}}',
+  'Une question, une demande particulière (heure d\'arrivée, lit bébé, repas…) ? Répondez simplement à ce mail{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'À très bientôt,',
+  '{{senderName}}',
+].join('\n');
+
+const SITE_QUOTE_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Thank you for your request for a stay at {{propertyWithArticle}}. Your quote (reference {{quoteNumber}}) is attached.',
+  '',
+  'Summary:',
+  '- Property : {{propertyName}}',
+  '- Arrival  : {{startDate}} from {{checkInTime}}',
+  '- Departure: {{endDate}} before {{checkOutTime}}',
+  '- Guests: {{partyLabel}}',
+  '{{#if hasReservedOptions}}- Option(s): {{reservedOptionsList}}',
+  '{{/if}}{{#if hasResources}}- Equipment: {{resourcesList}}',
+  '{{/if}}- Total stay amount: {{finalPrice}}',
+  '',
+  'This quote is valid until {{validUntil}}.',
+  '',
+  'Your dates are not held yet: they will be once {{#if isSinglePayment}}the stay is paid{{else}}the deposit is paid{{/if}}.',
+  '',
+  '{{#if hasDepositLink}}To confirm, pay the deposit online: {{paymentLink}}{{/if}}'
+    + '{{#if hasFullLink}}To confirm, pay for your stay online: {{paymentLink}}{{/if}}'
+    + '{{#if asksToReply}}To confirm, simply reply to this email: we will send you the payment link.{{/if}}'
+    + '{{#if hasPaymentLinkValidUntil}}\nThis link is valid until {{paymentLinkValidUntil}}. After that, simply reply to this email: we will send you a new one.{{/if}}',
+  '{{#if canOfferInstallments}}',
+  'Would you rather pay in three instalments? Get in touch and we will set up a payment schedule.',
+  '{{/if}}',
+  'A question, a special request (arrival time, baby bed, meals…)? Simply reply to this email{{#if hasCompanyPhone}} or call us at {{companyPhone}}{{/if}}.',
+  '',
+  'See you soon,',
+  '{{senderName}}',
+].join('\n');
+
 const DEFAULT_TEMPLATES = Object.freeze([
   // Guest email sequence (specs/emails/guest-email-sequence.md §3.1). Scheduled by
   // utils/guestEmailSequenceRunner and sent through the ledger. They ship « manual »: each one
@@ -676,6 +745,18 @@ const DEFAULT_TEMPLATES = Object.freeze([
     sendMode:  'auto',            // the third named exception of no-automatic-email-without-approval.md rule 11: a receipt asks for nothing
     enabled:   true,
   }),
+  Object.freeze({
+    stableKey: 'site_quote',
+    name:      'Devis envoyé suite à une demande du site',
+    subject:   SITE_QUOTE_SUBJECT,
+    body:      SITE_QUOTE_BODY,
+    subjectEn: SITE_QUOTE_SUBJECT_EN,
+    bodyEn:    SITE_QUOTE_BODY_EN,
+    anchor:    'siteQuote', // never 'start': a rollback's date-driven queue would offer this row for every arriving stay
+    dayOffset: 0,           // sentinel — sent 15 minutes after a website request (EVENT_TRIGGERED_STABLE_KEYS)
+    sendMode:  'auto',      // the receipt of a request the visitor just made: a named exception of no-automatic-email-without-approval.md rule 11
+    enabled:   true,
+  }),
   // ───────────────────────────────────────────────────────────────────────────────
   // Add new default templates below. One object per template; follow the contract
   // documented at the top of this file. Re-uses any of the variables / flags listed in
@@ -687,7 +768,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -698,6 +779,7 @@ const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder'
 
 // The templates only a plugin can send: without it, the editor does not list them.
 const PLUGIN_OF_TEMPLATE = Object.freeze({
+  site_quote: 'website-booking',
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
 });
 

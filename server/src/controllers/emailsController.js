@@ -78,6 +78,17 @@ const REMINDER_ON_TAKEN_DATES = Object.freeze({ httpStatus: 409, error: 'DATES_U
 const DEPOSIT_REMINDER = 'deposit_reminder';
 const BALANCE_RECEIVED = 'balance_received';
 
+// specs/emails/site-quote-email.md rules 8, 11, 14f — the quote of a website request: sent by hand, it carries the devis PDF
+// and a link resolved now (never minted by a preview or when it is queued). No link is no reason to hold it back (rule 14c).
+const SITE_QUOTE_KEY = 'site_quote';
+const NO_LINK_EDITED_TEXT = { error: 'PAYMENT_LINK_UNAVAILABLE', message: 'Le lien de paiement n\'a pas pu être créé et le texte a été modifié : le retirer du texte, ou rouvrir l\'e-mail pour reprendre le texte de base.' };
+const SITE_QUOTE_CLOSED = {
+  converted: 'Ce devis est devenu une réservation : le mail n\'est pas envoyé.',
+  expired: 'Ce devis est périmé : le mail n\'est pas envoyé.',
+  missing: 'Ce devis n\'existe plus.',
+  'not-public': 'Ce devis ne vient pas du site.',
+};
+
 // specs/payments/direct-installments.md rules 19-21 — the request of one installment: it carries the plan in its
 // variables and its own link, and is sent once per installment (the occurrence key).
 const INSTALLMENT_STABLE_KEY = 'installment_request';
@@ -202,6 +213,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     Promise.resolve(notice.notifyDatesTaken(Number(reservationId))).catch((err) => console.warn('[dates-taken] notice after a refused reminder:', (err && err.message) || err));
   }
 
+  // Rule 14f — a body edited in the dialog that no longer holds the link (or its placeholder) asks for none.
+  function quoteTextCarriesLink(overrides, stayLinks) {
+    if (!overrides || overrides.body == null) return true;
+    const body = String(overrides.body);
+    return body.includes(LINK_AT_SEND) || body.includes('{{paymentLink}}') || stayLinks.some((l) => l.url && body.includes(l.url));
+  }
+
   const hasPlaceholder = (text) => String(text || '').includes(LINK_AT_SEND) || String(text || '').includes(VALID_UNTIL_AT_SEND);
 
   function buildPreview(reservationId, templateId, overrides = {}, lang, extra = {}) {
@@ -261,6 +279,18 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       context.flags.hasPaymentLinkValidUntil = Boolean(validUntil);
     }
 
+    if (template.stableKey === SITE_QUOTE_KEY) {
+      const siteQuote = require('../utils/siteQuoteMail');
+      const stored = extra.paymentLink || null;
+      // Rule 14f — nothing is minted by a preview: the link only the send will create is shown as a placeholder.
+      const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId));
+      const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, type } : null;
+      const placeholder = !stored && !extra.atSend && type ? { url: LINK_AT_SEND, validUntil: VALID_UNTIL_AT_SEND, type } : null;
+      const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder });
+      Object.assign(context.vars, added.vars);
+      Object.assign(context.flags, added.flags);
+    }
+
     // Loop r1 R16 — the receipt of a balance that is not paid says so in the preview, like a refused link.
     const receiptRefusal = template.stableKey === BALANCE_RECEIVED ? balanceReceivedRefusal(database, Number(reservationId)) : null;
     // Template side for the language (EN if filled, else FR fallback). Operator overrides still win.
@@ -294,7 +324,14 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       refusal: (refusal || receiptRefusal) ? { error: (refusal || receiptRefusal).error, message: (refusal || receiptRefusal).message } : null,
       occurrenceKey: installmentRef ? installmentRef.occurrenceKey : '',
       installmentId: installmentRef ? installmentRef.id : null,
+      // Rule 8 — the PDF the send attaches, named; its bytes are built at the send.
+      attachmentNames: template.stableKey === SITE_QUOTE_KEY ? [siteQuoteFileName(graph.reservation)] : [],
     };
+  }
+
+  function siteQuoteFileName(reservation) {
+    const english = String(reservation.pdfLanguage || 'fr').toLowerCase() === 'en';
+    return `${english ? 'Quote' : 'Devis'}-${reservation.devisNumber}.pdf`;
   }
 
   // Basic shape check — the authoritative guard before we store an operator-typed address
@@ -333,6 +370,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       lang: result.lang,
       englishMissing: result.englishMissing,
       refusal: result.refusal,
+      attachments: result.attachmentNames,
     });
   }
 
@@ -353,6 +391,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     const overrideTo = String((overrides && overrides.to) || '').trim();
     const isInstallment = Boolean(wanted && wanted.stableKey === INSTALLMENT_STABLE_KEY && installmentRequests);
     const linkType = wanted ? SEND_TIME_LINKS[wanted.stableKey] : null;
+    const isSiteQuote = Boolean(wanted && wanted.stableKey === SITE_QUOTE_KEY);
+    const siteQuote = isSiteQuote ? require('../utils/siteQuoteMail') : null;
+    if (isSiteQuote) {
+      const row = siteQuote.loadRow(reservationId);
+      const closed = SITE_QUOTE_CLOSED[siteQuote.ineligibleReason({ row, client: siteQuote.loadClient(row), todayIso: localTodayIso() })];
+      if (closed) return res.status(409).json({ error: 'SITE_QUOTE_CLOSED', message: closed });
+    }
 
     if (isInstallment || linkType) {
       const refusal = linkRefusal(reservationId, wanted.stableKey);
@@ -366,7 +411,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       if (receiptRefusal) return res.status(receiptRefusal.httpStatus).json({ error: receiptRefusal.error, message: receiptRefusal.message });
     }
     // A send that cannot leave is refused before a payment link is minted for it (review of #897).
-    if ((isInstallment || linkType) && wantedGraph) {
+    if ((isInstallment || linkType || isSiteQuote) && wantedGraph) {
       const early = String(wantedGraph.client?.email || '').trim() || overrideTo;
       if (!early) return res.status(404).json({ error: 'CLIENT_NO_EMAIL' });
       if (!isValidEmail(early)) return res.status(400).json({ error: 'INVALID_EMAIL' });
@@ -383,7 +428,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // An installment request goes out with its own link, minted (or reused) at its exact amount; a request
     // or the acompte reminder with the stay's link, resolved now (specs/payments/payment-link-lifecycle.md rules 26, 35).
     // The links of the stay are read before: the send may retire the one the preview showed.
-    const stayLinks = (isInstallment || linkType) && paymentLinksModel && typeof paymentLinksModel.listForStay === 'function'
+    const stayLinks = (isInstallment || linkType || isSiteQuote) && paymentLinksModel && typeof paymentLinksModel.listForStay === 'function'
       ? paymentLinksModel.listForStay(Number(reservationId))
       : [];
     const willMint = isInstallment || Boolean(linkType && paymentRequests && paymentRequests.available());
@@ -400,6 +445,10 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
         paymentLink = { url: link.url, expiresAt: link.expiresAt };
       } else if (linkType && paymentProviders.declared()) {
         paymentLink = reusableLink(paymentLinksModel && paymentLinksModel.findOpenForStay(Number(reservationId), linkType));
+      } else if (isSiteQuote) {
+        // Rule 14f — minted now, at the operator's click, never when the row was queued, and only when the text that
+        // leaves carries the link: one the operator took out is neither minted nor recorded as a request sent.
+        if (quoteTextCarriesLink(overrides, stayLinks)) paymentLink = await siteQuote.resolveLink(Number(reservationId));
       }
     } catch (err) {
       return res.status(err.httpStatus || 502).json({ error: err.error || 'PAYMENT_LINK_FAILED', message: err.message || 'Lien de paiement impossible.' });
@@ -407,12 +456,21 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // Rule 26 — a request prints its link outside any condition: without one it does not leave.
     if (!paymentLink && wanted && LINK_REQUIRED.has(wanted.stableKey)) return res.status(409).json({ ...paymentProviders.NO_PROVIDER });
     const useLang = wantedGraph ? guestLangOf(wantedGraph, lang) : 'fr';
+    let quoteOverrides = overrides;
+    // Rule 14c — no link could be minted but the dialog's text still holds the placeholder: the unedited preview is written
+    // again with the fallback sentence; a text the operator edited is refused, never sent with a hole.
+    if (isSiteQuote && !paymentLink && overrides && (hasPlaceholder(overrides.subject) || hasPlaceholder(overrides.body))) {
+      const shown = buildPreview(Number(reservationId), Number(templateId), {}, lang, { occurrenceKey });
+      const unedited = (overrides.subject == null || overrides.subject === shown.subject) && (overrides.body == null || overrides.body === shown.body);
+      if (!unedited) return res.status(409).json(NO_LINK_EDITED_TEXT);
+      quoteOverrides = {};
+    }
     const sentOverrides = paymentLink && overrides ? {
       ...overrides,
       subject: relink(overrides.subject, paymentLink, stayLinks, useLang),
       body: relink(overrides.body, paymentLink, stayLinks, useLang),
-    } : (overrides || {});
-    const result = buildPreview(Number(reservationId), Number(templateId), sentOverrides, lang, { occurrenceKey, paymentLink });
+    } : (quoteOverrides || {});
+    const result = buildPreview(Number(reservationId), Number(templateId), sentOverrides, lang, { occurrenceKey, paymentLink, atSend: true });
     if (result.error) return res.status(result.status).json({ error: result.error, message: result.message });
     // Hard guard: a placeholder of the preview never reaches a guest.
     if (hasPlaceholder(result.subject) || hasPlaceholder(result.body)) return res.status(409).json(PLACEHOLDER_LEFT);
@@ -458,7 +516,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
     try {
       const svc = buildEmailService();
-      await svc.send(await guestEmailMessage({ to: recipient, ...result.mail }));
+      const attachments = isSiteQuote ? [await siteQuote.pdfOf(Number(reservationId))].filter(Boolean) : [];
+      await svc.send(await guestEmailMessage({ to: recipient, ...result.mail, attachments }));
       // The send succeeded with an operator-typed address → save it on the client so the
       // next email finds it on file.
       if (!clientHadEmail) persistClientEmailIfEmpty(result.clientId, recipient);

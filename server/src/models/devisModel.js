@@ -19,6 +19,7 @@ const { lineInputRefusal } = require('../utils/lineInputBounds');
 const { partyOf, nightsOf, typedCountAlerts, typedCountsErrorPayload } = require('../utils/typedCounts');
 const { capitalizeFirst } = require('../utils/textFormatters');
 const { roundMoney } = require('../utils/devisHelpers');
+const { parisLocalIso } = require('../utils/parisDateTime');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromisesOnePayment, devisPromiseHeld, devisPromiseDueDate,
 } = require('../utils/paymentSchedule');
@@ -91,6 +92,10 @@ const DEVIS_HISTORY_FIELD_LABELS = {
   depositAmount: 'Acompte', depositDueDate: 'Date acompte', balanceAmount: 'Solde',
   balanceDueDate: 'Date solde', status: 'Statut', notes: 'Notes',
 };
+
+// The quote e-mail sent on its own after a website request is no operator action (specs/emails/site-quote-email.md rule 4): it
+// neither makes the devis « sent » nor stops the visitor from changing it.
+const SITE_QUOTE_EXCLUDED = "AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote')";
 
 function createModel(database) {
   // Whether the `reservations` table carries the bilingual-PDF language column at model build
@@ -755,7 +760,7 @@ function createModel(database) {
     // the list.
     const today = todayIso();
     const listed = database.prepare(sql).all(...params).map((row) => ({
-      ...devisListRow(row, today), vatRegimeKind: vatRegimeModel.forRow(database, row).regime,
+      ...devisListRow(row, today), createdAtParis: parisLocalIso(row.createdAt), vatRegimeKind: vatRegimeModel.forRow(database, row).regime,
       datesTaken: require('../utils/datesTaken').datesTakenMarker(database, row),
     }));
     // Rule 12 (a): the « TTC » wording stays while one quote of the list is under VAT — decided here, not in the page.
@@ -1193,7 +1198,7 @@ function createModel(database) {
     const status = existing.devisStatus || 'draft';
     const emailed = (() => {
       try {
-        return Boolean(database.prepare("SELECT 1 FROM email_log WHERE reservationId = ? AND status = 'sent' LIMIT 1").get(numId));
+        return Boolean(database.prepare(`SELECT 1 FROM email_log l WHERE l.reservationId = ? AND l.status = 'sent' ${SITE_QUOTE_EXCLUDED} LIMIT 1`).get(numId));
       } catch { return false; }
     })();
     const wasSent = status === 'sent' || status === 'accepted' || emailed;
@@ -1228,7 +1233,7 @@ function createModel(database) {
     const status = existing.devisStatus || 'draft';
     const emailed = (() => {
       try {
-        return Boolean(database.prepare("SELECT 1 FROM email_log WHERE reservationId = ? AND status = 'sent' LIMIT 1").get(numId));
+        return Boolean(database.prepare(`SELECT 1 FROM email_log l WHERE l.reservationId = ? AND l.status = 'sent' ${SITE_QUOTE_EXCLUDED} LIMIT 1`).get(numId));
       } catch { return false; }
     })();
     const wasSent = status === 'sent' || status === 'accepted' || emailed;
@@ -1273,8 +1278,9 @@ function createModel(database) {
            AND r.operatorSeenAt IS NULL
            AND NOT EXISTS (SELECT 1 FROM reservation_history h WHERE h.reservationId = r.id
                             AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
-           AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id)
-           AND NOT EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id)
+           AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
+           AND NOT EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
+                            AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid'))
       `).get(numId);
       if (!row) return { deleted: false };
       const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('reservations') AND name NOT LIKE 'sqlite_%'").all()

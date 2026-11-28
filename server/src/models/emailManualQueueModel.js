@@ -40,6 +40,7 @@ function buildModel(database) {
       t.name AS templateName,
       t.dayOffset AS dayOffset,
       r.id   AS reservationId,
+      COALESCE(r.kind, 'reservation') AS kind,
       r.startDate AS startDate,
       date(r.startDate, t.dayOffset || ' days') AS sendDate,
       c.id AS clientId,
@@ -58,6 +59,9 @@ function buildModel(database) {
     LEFT JOIN clients    c ON c.id = r.clientId
     LEFT JOIN properties p ON p.id = r.propertyId
     WHERE COALESCE(r.kind, 'reservation') = 'reservation'
+       -- The quote of a website request waits on its devis while it is still open (specs/emails/site-quote-email.md rules 5, 8).
+       OR (r.kind = 'devis' AND t.stableKey = 'site_quote' AND r.convertedReservationId IS NULL
+           AND r.validUntil IS NOT NULL AND date(r.validUntil) >= date('now', 'localtime'))
     ORDER BY q.createdAt ASC
   `);
 

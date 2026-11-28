@@ -390,6 +390,13 @@
           "taxPaidWithPayout"
         ]
       }
+    },
+    {
+      "version": "2.39.0",
+      "modules": [
+        "siteQuoteMail"
+      ],
+      "names": {}
     }
   ]
 }

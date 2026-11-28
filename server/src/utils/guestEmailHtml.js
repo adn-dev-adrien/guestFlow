@@ -231,9 +231,10 @@ function renderForSettings({ text, subject, settings, lang, logo }) {
 /**
  * The message a guest email sends: the rendered text untouched, plus its HTML alternative with the company
  * logos as inline attachments (`cid:`). The logos are read here, so the call is async.
- * @param {{ to?: string, subject: string, text: string, settings?: object, lang?: string }} input
+ * `attachments` are the message's own files (a PDF), sent after the logos.
+ * @param {{ to?: string, subject: string, text: string, settings?: object, lang?: string, attachments?: object[] }} input
  */
-async function guestEmailMessage({ to, subject, text, settings = {}, lang = 'fr' }) {
+async function guestEmailMessage({ to, subject, text, settings = {}, lang = 'fr', attachments: files = [] }) {
   const day = await emailLogoPng(settings && settings.companyLogoPath);
   const night = day ? await emailLogoPng(settings && settings.companyLogoDarkPath) : null;
   const logo = day ? {
@@ -242,7 +243,7 @@ async function guestEmailMessage({ to, subject, text, settings = {}, lang = 'fr'
   } : null;
   const attachments = [day && [CID_DAY, day], night && [CID_NIGHT, night]].filter(Boolean).map(([cid, { bytes }]) => ({
     filename: `${cid.split('@')[0]}.png`, content: bytes, contentType: 'image/png', cid, contentDisposition: 'inline',
-  }));
+  })).concat(files);
   return {
     ...(to !== undefined ? { to } : {}),
     subject,

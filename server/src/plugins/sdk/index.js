@@ -174,6 +174,8 @@ const CORE_MODULES = Object.freeze({
   synthesisExporter: '../../utils/accounting/exporters/synthesis', // the synthesis exporter: VAT return, checks, collections (rule 63)
   // the price table of an add-on sold outside a stay, one function for every plugin that offers one (site-outside-resource-booking rule 37, SDK 2.36.0)
   addOnPricing: '../../utils/addOnPricing',
+  // the quote e-mail of a website request: the link, the PDF, the send or the queue (site-quote-email rules 8-14f, SDK 2.39.0)
+  siteQuoteMail: '../../utils/siteQuoteMail',
 });
 
 function coreModule(name) {

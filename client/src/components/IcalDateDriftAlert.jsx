@@ -24,25 +24,7 @@ import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 import ConflictList from './ConflictList';
 import { useAppDialogs } from './DialogProvider';
-import { displayDateShort } from '../utils/formatters';
-
-// Relative-time formatting is purely presentational (no business rules), so it lives client-side
-// per CLAUDE.md §6 / §7. Coarse buckets only — minute / heure / jour — to match French copy.
-function relativeFromNow(iso) {
-  if (!iso) return '';
-  // SQLite returns "YYYY-MM-DD HH:MM:SS" in UTC. Re-anchor as UTC.
-  const utc = iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`;
-  const d = new Date(utc);
-  if (Number.isNaN(d.getTime())) return '';
-  const deltaSec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
-  if (deltaSec < 60) return 'il y a quelques instants';
-  const min = Math.round(deltaSec / 60);
-  if (min < 60) return `il y a ${min} min`;
-  const hours = Math.round(min / 60);
-  if (hours < 24) return `il y a ${hours} h`;
-  const days = Math.round(hours / 24);
-  return `il y a ${days} j`;
-}
+import { displayDateShort, relativeFromNow } from '../utils/formatters';
 
 export default function IcalDateDriftAlert({ attention }) {
   const { confirm } = useAppDialogs();
