@@ -917,6 +917,10 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
     « Caution restituée · Après réception » right above « Rien à percevoir »: a cancelled stay has no arrival, so that
     caution will never be taken, and the row read as money still due. Test:
     `tests/cancelled-stay-caution-never-received.unit.test.js`.
+75. **The departure SAS never keeps a return date before the receipt** (loop r1 prod-data-8, 2026-11-28). Ticking « Caution rendue »
+    in the departure SAS stamps today when the stored return date is missing **or precedes the receipt date** (a fiche save of an
+    earlier day had left a date without the tick, and the SAS kept it with `COALESCE`: returned 21/05, received 03/08 on a real
+    stay). A date on or after the receipt is kept, as before. Test: `tests/caution-return-date-before-receipt-sas.unit.test.js`.
 
 ## 4. Architecture
 
