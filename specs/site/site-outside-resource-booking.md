@@ -252,6 +252,23 @@ lets a voucher fill the form (§3.G).
     the focus. No visible
     change otherwise; nothing on desktop browsers that do not steal the focus.
 
+39. **A session is judged by what it costs, never against a week reference** (2026-11-28, loop r1 C8). The site's slot list, quote and
+    confirmation quote a session with `coveredPeriod: null`: it covers its own placed price, owes no supplement, and is refused only
+    when the slice it is placed on is itself in an unsold band. The dateless check of a length (`sessionOf`) ignores
+    `SESSION_BAND_NOT_SOLD` and `SESSION_OUT_OF_BAND` as it ignores `SESSION_AFTER_CLOSE`: a band sold in one period only (a weekend-only
+    day or evening) and a day band shorter than the session stay bookable, each listed start quotes the figure the planning booking
+    prices. « Mon bain » vouchers are unchanged (they always pass their own period). Accepted, voucher branch: when the operator sets the
+    voucher's own band and period to 0 after the sale, its slots are refused until the grid is restored.
+40. **The slot list asks the engine once per distinct figure** (2026-11-28, loop r1 R8): `slots()` shares one memo across its quotes, as
+    « Mon bain » does; 62 days of 30-minute starts cost a few hundred engine quotes, each start equal to the quote of that start alone.
+41. **Payment books what was confirmed** (2026-11-28, loop r1 M1). At the bank's word, the add-ons stored on the order are judged on shape
+    and quantity only, not against the suggested list as it stands (removed, reordered, archived: booked); the offered hour of a voucher
+    use and the session itself are judged by what is booked and by the past, not by the heating (`atPayment` / `judgeHeat: false`),
+    which the passing minutes have moved. A line switched to « not sellable outside a stay » after the confirmation is booked too: the
+    payment's lines carry `confirmed: true`, which the standalone sale honours for that check only (a new confirmation is still refused).
+    The gift-voucher use follows the same rule for the add-ons of its campaign (judged on shape at payment). Still refused, money owed
+    back: a slot another booking took and a changed price.
+
 
 ## 4. Architecture
 

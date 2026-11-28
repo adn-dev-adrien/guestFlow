@@ -15,10 +15,10 @@
  *   documentOf(saleId, { paidElsewhere })                → the saleDetail payload of the document, or null
  *   paymentsOf(saleId)                                   → `[{ id, paidAt, receivedCents, tenders, source }]`, oldest first
  *
- * A request is `{ saleId?, lines: [{ articleRef: 'option:<id>' | 'resource:<id>', quantity, offered? }], customer?: { firstName, lastName, name, email,
+ * A request is `{ saleId?, lines: [{ articleRef: 'option:<id>' | 'resource:<id>', quantity, offered?, confirmed? }], customer?: { firstName, lastName, name, email,
  * registerAsClient }, payment?: { tenders, shortfall, paidAt }, acceptedTotalCents?, version?, originRef?, fulfilments?, paidElsewhere? }`. Lines are priced by the `externalSale` pipeline
  * (the same families, the external VAT, SETTLEMENT's remaining amount); a line already stored is never re-priced (rule 74) and a new line of the same article is
- * a line of its own (rule 13). `sell` re-quotes inside its transaction: a price that moved since the quote answers 409 `PRICE_CHANGED`, a document changed
+ * a line of its own (rule 13); `confirmed: true` (a payment booking what the buyer was sold at confirmation) keeps a line sellable that « sellable outside a stay » no longer allows. `sell` re-quotes inside its transaction: a price that moved since the quote answers 409 `PRICE_CHANGED`, a document changed
  * underneath (its `version`) the same. Every figure comes from the server; money in cents; errors `{ error, code }` in French.
  *
  * A `quote` also takes a dateless session — `{ articleRef: 'resource:<id>', session: { band: 'day' | 'evening', minutes, rankOffsetMinutes? } }` — priced by the family that owns the hourly
@@ -133,7 +133,8 @@ function requestsOf(lines) {
     if (!found) { refusals.push({ articleRef, code: 'ARTICLE_UNKNOWN', message: 'Article inconnu.' }); continue; }
     const article = articles.makeArticle(found.row, { kind: found.kind });
     const quantity = Number(raw.quantity);
-    if (!article.config.sellableExternally) { refusals.push({ articleRef, code: 'NOT_SELLABLE', message: 'Article non vendable hors séjour.' }); continue; }
+    // `confirmed: true` is a payment booking what the buyer was sold at confirmation: the line stays sellable even if the operator has since switched « sellable outside a stay » off.
+    if (!article.config.sellableExternally && raw.confirmed !== true) { refusals.push({ articleRef, code: 'NOT_SELLABLE', message: 'Article non vendable hors séjour.' }); continue; }
     const outside = articles.outsideSale(article);
     if (outside.code !== null) {
       refusals.push({ articleRef, code: outside.code === 'INSURANCE' ? 'NEEDS_STAY' : outside.code, message: outside.reason });

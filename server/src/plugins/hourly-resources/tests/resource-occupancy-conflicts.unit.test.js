@@ -24,7 +24,8 @@ const DDL = `
     slotDuration INTEGER DEFAULT 60, isComplex INTEGER DEFAULT 0, openTime TEXT DEFAULT '08:00',
     closeTime TEXT DEFAULT '22:00', openDays TEXT DEFAULT '[0,1,2,3,4,5,6]',
     showsPlanningCard INTEGER DEFAULT 1, hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0,
-    hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0
+    hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0,
+    hourlyExternalWeekendDayRate REAL DEFAULT 0, hourlyExternalWeekendEveningRate REAL DEFAULT 0
   );
   CREATE TABLE property_resource_prices (
     propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
@@ -55,8 +56,9 @@ function seed({ resource = {}, sessions = [], kind = 'reservation' } = {}) {
     slotDuration: 60, ...resource,
   };
   const info = db.prepare(`
-    INSERT INTO resources (name, quantity, price, turnoverMinutes, minimumUsageMinutes, slotDuration, hourlyExternalDayRate, hourlyExternalEveningRate)
-    VALUES (@name, @quantity, @price, @turnoverMinutes, @minimumUsageMinutes, @slotDuration, 30, 30)
+    INSERT INTO resources (name, quantity, price, turnoverMinutes, minimumUsageMinutes, slotDuration, hourlyExternalDayRate, hourlyExternalEveningRate,
+      hourlyExternalWeekendDayRate, hourlyExternalWeekendEveningRate)
+    VALUES (@name, @quantity, @price, @turnoverMinutes, @minimumUsageMinutes, @slotDuration, 30, 30, 30, 30)
   `).run(r);
   const resourceId = Number(info.lastInsertRowid);
 

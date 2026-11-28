@@ -31,11 +31,11 @@ test('rule 47 — hourly: the sessions placed are priced on the grid, the free m
   }]);
 });
 
-test('rule 47 — hourly: a sold line, or hours with no session, are a plain quantity the head bills at the lodging\'s rate', () => {
+test('rule 47 — hourly: a sold line is a plain quantity the head bills at the lodging\'s rate; hours with no session are priced as the same hours placed in the day band (hourly-extra-hour-rates rule 8)', () => {
   const sold = family.price(config, request({ sold: true }));
   assert.deepEqual([sold.quantity, sold.unitPrice, sold.billedUnits, sold.amounts], [2, 30, 2, []]);
   const unplaced = family.price(config, request({ selected: { quantity: 2 } }));
-  assert.deepEqual([unplaced.billedUnits, unplaced.extra.detail], [2, 'À planifier']);
+  assert.deepEqual([unplaced.quantity, unplaced.billedUnits, unplaced.totalPrice, unplaced.extra.detail], [2, 1, 30, 'À planifier']);
 });
 
 test('rule 47 — hourly: a resource the contributor leaves to the engine is no contribution (the head prices it as without the plugin)', () => {
