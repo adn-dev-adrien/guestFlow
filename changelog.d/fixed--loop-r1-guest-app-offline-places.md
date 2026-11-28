@@ -1,0 +1,1 @@
+- guest app: opening « Pratique » offline no longer blanks the app. The page and map chunks are fetched at idle once the module is listed, and a chunk that is still missing shows « Connexion nécessaire » with « Réessayer » (a retry fetches it afresh). The map no longer refits on every refetch of identical places.

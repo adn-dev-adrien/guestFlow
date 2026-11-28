@@ -522,3 +522,23 @@ withPlaces(`${SPEC} rule 18: the booklet's « places » button target is validat
   await studio.update(made.id, { published: false });
   assert.deepEqual(await buttons(), []);
 });
+
+withPlaces(`${SPEC} rule 24 (R20): a button aimed at a category with no published place is not drawn, the unfiltered one stays`, async ({ ctx, studio, codes }) => {
+  const STUDIO = `${ADMIN}/studio`;
+  const page = await ctx.call('POST', `${STUDIO}/lodgings/1/pages`, { slug: 'le-domaine', title: { fr: 'Le domaine' } });
+  const button = (target) => ctx.call('POST', `${STUDIO}/pages/${page.body.id}/blocks`, { type: 'button', data: { label: { fr: 'Voir' }, target } });
+  assert.equal((await button({ kind: 'places', category: 'dechets' })).status, 200);
+  assert.equal((await button({ kind: 'places' })).status, 200);
+  await ctx.call('POST', `${STUDIO}/lodgings/1/publish`);
+  const buttons = async () => {
+    const res = await ctx.call('GET', `${PUBLIC}/booklet/pages/le-domaine?lodgingCode=${codes[1]}`, undefined, { cookie: null });
+    return res.body.data.blocks.filter((b) => b.type === 'button').map((b) => b.target);
+  };
+  const bakery1 = await studio.add(bakery());
+  assert.deepEqual(await buttons(), [{ kind: 'places' }], 'the module is on but « dechets » holds nothing: only the unfiltered button');
+  const bin = await studio.add(wasteBin());
+  assert.deepEqual(await buttons(), [{ kind: 'places', category: 'dechets' }, { kind: 'places' }]);
+  await studio.update(bin.id, { published: false });
+  assert.deepEqual(await buttons(), [{ kind: 'places' }]);
+  assert.ok(bakery1.id);
+});

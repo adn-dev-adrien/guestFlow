@@ -188,6 +188,24 @@ describe('TileCarousel — the endless row', () => {
     }
   });
 
+  it('rule 20 (R19): where `scrollend` exists, a scroll event still re-arms the wait, so a finger lifted mid-fling never settles under the momentum', () => {
+    vi.useFakeTimers();
+    renderRow(7);
+    const row = rowEl();
+    expect('onscrollend' in window).toBe(true);
+    fireEvent.touchStart(row);
+    row.scrollLeft = 30;
+    fireEvent.scroll(row);
+    fireEvent.touchEnd(row);
+    act(() => { vi.advanceTimersByTime(60); });
+    row.scrollLeft = 35;
+    fireEvent.scroll(row);
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(row.scrollLeft).toBe(35);
+    act(() => { vi.advanceTimersByTime(30); });
+    expect(row.scrollLeft).toBe(35 + 2 * P);
+  });
+
   it('rule 21: `scrollend` during a touch is ignored', () => {
     vi.useFakeTimers();
     renderRow(7);

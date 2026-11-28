@@ -100,10 +100,11 @@ export default function TileCarousel({ items, renderItem }) {
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, SETTLE_MS);
     };
+    // `scroll` re-arms the wait in every browser, so a finger lifted mid-fling (touchend) never settles under the momentum;
+    // where it exists, `scrollend` settles at once.
+    row.addEventListener('scroll', arm);
     const supportsScrollEnd = 'onscrollend' in window;
-    const scrollEvent = supportsScrollEnd ? 'scrollend' : 'scroll';
-    const onScroll = supportsScrollEnd ? settle : arm;
-    row.addEventListener(scrollEvent, onScroll);
+    if (supportsScrollEnd) row.addEventListener('scrollend', settle);
 
     const onTouchStart = () => { touching = true; window.clearTimeout(timer); };
     const onTouchEnd = () => { touching = false; arm(); };
@@ -130,7 +131,8 @@ export default function TileCarousel({ items, renderItem }) {
     }
     return () => {
       window.clearTimeout(timer);
-      row.removeEventListener(scrollEvent, onScroll);
+      row.removeEventListener('scroll', arm);
+      if (supportsScrollEnd) row.removeEventListener('scrollend', settle);
       row.removeEventListener('touchstart', onTouchStart);
       row.removeEventListener('touchend', onTouchEnd);
       row.removeEventListener('touchcancel', onTouchEnd);

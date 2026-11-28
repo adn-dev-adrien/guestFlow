@@ -205,6 +205,7 @@ function buildGuestApi({
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: controller.shownKeys,
+    publishedPlacesIn: (category) => placesModel().countPublishedIn(category),
   });
   return {
     publicRouter: buildPublicRouter({

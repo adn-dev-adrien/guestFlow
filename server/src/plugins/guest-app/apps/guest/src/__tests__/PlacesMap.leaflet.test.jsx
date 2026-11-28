@@ -111,6 +111,25 @@ describe('PlacesMap — the map (rules 2, 3)', () => {
   });
 });
 
+describe('PlacesMap — the view only moves when the set of places does (rule 25, R18)', () => {
+  const mapOf = (places) => <LangContext.Provider value="fr"><PlacesMap places={places} estate={ESTATE} selectedId={null} onSelect={vi.fn()} onLocateError={vi.fn()} /></LangContext.Provider>;
+
+  it('the same places read again (a refetch builds new objects): the pins are redrawn, the view stays where the guest left it', () => {
+    const { rerender } = render(mapOf([BAKERY, BAKERY_2]));
+    expect(fake.map.fitBounds).toHaveBeenCalledTimes(1);
+    rerender(mapOf([{ ...BAKERY }, { ...BAKERY_2, open: { state: 'open', label: 'Ouvert' } }]));
+    expect(fake.map.fitBounds).toHaveBeenCalledTimes(1);
+    expect(inLayer()).toHaveLength(2);
+  });
+
+  it('another set of places (a filter): the view fits the new set', () => {
+    const { rerender } = render(mapOf([BAKERY, BAKERY_2]));
+    rerender(mapOf([BAKERY]));
+    expect(fake.map.fitBounds).toHaveBeenCalledTimes(2);
+    expect(inLayer()).toHaveLength(1);
+  });
+});
+
 describe('PlacesMap — « Me localiser » (rule 8)', () => {
   it('shows the device\'s position on the map and sends it nowhere', () => {
     const fetchStub = vi.fn();

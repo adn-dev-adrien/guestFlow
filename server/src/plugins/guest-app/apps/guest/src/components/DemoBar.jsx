@@ -19,7 +19,7 @@ export const MOMENTS = Object.freeze(['preArrival', 'stay', 'ended']);
 
 function Choice({ checked, onSelect, disabled, children }) {
   return (
-    <button type="button" role="radio" aria-checked={checked} className="demoopt" onClick={onSelect} disabled={disabled}>
+    <button type="button" aria-pressed={checked} className="demoopt" onClick={onSelect} disabled={disabled}>
       <span>{children}</span>
       {checked ? <Icon name="check" /> : null}
     </button>
@@ -64,7 +64,7 @@ export default function DemoBar({ demo, lodging }) {
       <BottomSheet open={open} onClose={() => setOpen(false)} label={t('demo.title')}>
         <h3>{t('demo.title')}</h3>
         {error ? <ErrorAlert error={error} /> : null}
-        <div role="radiogroup" aria-labelledby="demo-lodging" className="demogroup">
+        <div role="group" aria-labelledby="demo-lodging" className="demogroup">
           <h4 id="demo-lodging" className="eb">{t('demo.lodging')}</h4>
           {demo.lodgings.map((l) => (
             <Choice key={l.propertyId} checked={Boolean(current && current.propertyId === l.propertyId)} disabled={busy} onSelect={() => choose(l.propertyId, demo.moment)}>
@@ -72,7 +72,7 @@ export default function DemoBar({ demo, lodging }) {
             </Choice>
           ))}
         </div>
-        <div role="radiogroup" aria-labelledby="demo-moment" className="demogroup">
+        <div role="group" aria-labelledby="demo-moment" className="demogroup">
           <h4 id="demo-moment" className="eb">{t('demo.momentTitle')}</h4>
           {MOMENTS.map((moment) => (
             <Choice key={moment} checked={demo.moment === moment} disabled={busy || !current} onSelect={() => choose(current.propertyId, moment)}>
