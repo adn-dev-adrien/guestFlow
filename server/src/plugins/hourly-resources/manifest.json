@@ -16,7 +16,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.38.0",
+  "sdk": "^2.39.0",
   "changelog": {
     "1.13.1": [
       "Les heures de bain vendues sur une fiche et pas encore placées se chiffrent comme si elles étaient placées en journée : première heure au tarif de la première heure, suivantes au tarif des heures suivantes.",
@@ -24,7 +24,8 @@
       "Une séance payée est enregistrée avec les options confirmées, même si la liste proposée a changé entre-temps, et sans être refusée à cause du délai de chauffe écoulé.",
       "Quand les conditions de la séance changent pendant qu’un visiteur remplit le formulaire, le refus indique la version en cours : le site la propose décochée au lieu de renvoyer l’ancienne indéfiniment.",
       "Les réponses publiques des séances (refus, tranches « journée / soirée » du récapitulatif) sont dites en anglais quand la page du site est en anglais.",
-      "Demande le SDK 2.38 de GuestFlow."
+      "Le mail de confirmation d’une séance réservée depuis le site porte la lettre de la maison : logo, couleurs des Réglages et variante nocturne.",
+      "Demande le SDK 2.39 de GuestFlow."
     ],
     "1.13.0": [
       "Tous les tarifs du bain se règlent dans la section « Prix » : deux grilles, « Clients logés » et « Prix pour les extérieurs » avec une colonne « Semaine » et une colonne « Week-end ». Plus aucun tarif ne se replie sur un autre : chaque montant est obligatoire.",

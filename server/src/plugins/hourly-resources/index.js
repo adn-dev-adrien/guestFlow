@@ -176,7 +176,7 @@ function register(ctx) {
     engine: { quote: (request) => sdk.coreModule('standaloneSale').quote(request) },
     suggest: (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
     notify,
-    sendMail: (mail) => ctx.mail.send(mail),
+    sendMail: (mail) => ctx.mail.send({ letter: true, ...mail }),
     address: () => sdk.core.settings.companyAddress(),
     companyName: () => String(settingsModel().read().companyName || '').trim() || 'GuestFlow',
     basketSource: SESSION_SOURCE,

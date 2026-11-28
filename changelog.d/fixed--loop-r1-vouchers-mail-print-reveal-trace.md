@@ -1,0 +1,1 @@
+- **Printing a voucher is audited.** The PDF of a voucher and its print sheets add a « Code affiché » movement with the author, as « Afficher le code » does (gift-vouchers 1.10.2).

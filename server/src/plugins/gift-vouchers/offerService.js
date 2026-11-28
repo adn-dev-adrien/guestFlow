@@ -332,8 +332,8 @@ function createOfferService({
   // Rule 11 — what a period means for a voucher of this band, in the words the page shows under the period control (and as a fact when only one period is sold).
   const PERIOD_HINTS = Object.freeze({
     week: Object.freeze({
-      day: 'Semaine : du lundi au vendredi en journée. Utilisable le week-end avec un supplément.',
-      evening: 'Semaine : du lundi au jeudi en soirée. Utilisable le week-end avec un supplément.',
+      day: 'Semaine : du lundi au vendredi en journée, hors jours fériés. Utilisable le week-end avec un supplément.',
+      evening: 'Semaine : du lundi au jeudi en soirée, hors jours fériés et veilles de jours fériés. Utilisable le week-end avec un supplément.',
     }),
     weekend: Object.freeze({
       day: 'Week-end : samedi, dimanche et jours fériés, en journée. Utilisable tous les jours.',

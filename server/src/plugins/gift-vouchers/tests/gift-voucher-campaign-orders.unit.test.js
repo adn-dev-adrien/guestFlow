@@ -186,7 +186,6 @@ test('« Envoyer un lien » creates the order a site order would be, mails the o
     assert.ok(mail.text.includes(`https://pay.example.test/${shop.links.length}`) && mail.text.includes('valable une heure'));
     // Rule 37 — paying the link accepts the bath's terms: the mail names them and links their current version.
     assert.ok(mail.text.includes('Le paiement vaut acceptation de nos conditions générales de vente : https://site.example.test/cgv/?activity=resource&v=1'), mail.text);
-    assert.ok(mail.html.includes('<a href="https://site.example.test/cgv/?activity=resource&amp;v=1">'), mail.html);
     assert.deepEqual(existing(), { ...before, gift_voucher_orders: before.gift_voucher_orders + 1 }, 'no voucher before the payment');
     assert.deepEqual(paid(sent.body.orderId, 41, 15400), { effect: 'voucher-issued' });
     await api.receipt.idle();

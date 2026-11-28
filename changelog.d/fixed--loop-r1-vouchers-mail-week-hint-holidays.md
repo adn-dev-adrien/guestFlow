@@ -1,0 +1,1 @@
+- **Voucher period hint:** the « Semaine » choice now says public holidays (and their eve, in the evening) are priced as the week-end (gift-vouchers 1.10.2).
