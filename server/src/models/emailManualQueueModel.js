@@ -40,6 +40,7 @@ function buildModel(database) {
       t.name AS templateName,
       t.dayOffset AS dayOffset,
       r.id   AS reservationId,
+      COALESCE(r.kind, 'reservation') AS kind,
       r.startDate AS startDate,
       date(r.startDate, t.dayOffset || ' days') AS sendDate,
       c.id AS clientId,

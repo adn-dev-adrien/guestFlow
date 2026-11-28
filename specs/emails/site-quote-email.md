@@ -70,7 +70,9 @@ question or extra request.
    - was converted into a reservation (paid online, or accepted by the operator);
    - was deleted;
    - has expired (`validUntil` before today, Paris time);
-   - has no client e-mail (cannot happen from the site; guarded anyway).
+   - has no client e-mail (cannot happen from the site; guarded anyway);
+   - was already handled by the operator (`devisStatus` `sent` or `accepted`);
+   - can no longer be booked: the site's pay checks refuse it (dates taken, stay times, stay rules) — nothing is sent and no link is minted.
    The pending entry is dropped and nothing is logged as sent.
 6. The devis status is **not** changed by the mail: a site devis stays `draft`, so the dashboard
    alert « Demandes du site » keeps listing it until the operator handles it
@@ -89,7 +91,8 @@ question or extra request.
    gift-voucher receipt ([no-automatic-email-without-approval.md](no-automatic-email-without-approval.md),
    named exception) — it asks for no money and states nothing the visitor did not type themselves.
    The rule « never ship a template in `auto` » is amended for this template only, and the
-   exception is added to that spec's list. _(Arbitrage A2 — the alternative is `manual`.)_
+   exception is added to that spec's list. `auto` on an existing installation; a fresh installation starts `manual`, as `balance_received`
+   (the one-time settings-rationalization migration runs after the seed). _(Arbitrage A2 — the alternative is `manual`.)_
 10. The template is **event-triggered**: it joins `EVENT_TRIGGERED_STABLE_KEYS`, so the date-driven
     queue and the 08:00 pass never propose it on their own.
 
@@ -134,12 +137,15 @@ question or extra request.
 14c. **No link, no lie**: when no link can be minted (payment provider not configured or not
     answering, amount 0), the mail still leaves, with the fallback sentence « Pour confirmer,
     répondez simplement à ce mail : nous vous envoyons le lien de paiement. » Failing to mint never
-    blocks the quote.
+    blocks the quote. A quote that prepaid money (a voucher) already covers promises no link and asks for no reply: the site confirms it itself.
 14d. **The link counts as a request sent**: the send is recorded where the « Envoyer la demande
     d'acompte » / « … de paiement » actions record theirs, so the fiche shows the request as sent and
     the queue does not propose the same request again while the link is open. The link follows the
     normal lifecycle (withdrawn if the dates are taken, lapsed after 36 h, paid → devis converted and
-    confirmation, per the existing rules).
+    confirmation, per the existing rules). "Sent" is read over the whole stay: the reservation and the devis it came from (the log and the
+    links stay on the devis at conversion). A link this mail minted is stored with `origin = 'site-quote-mail'` and, while unpaid, is
+    no sign that the visitor acted: it does not make the request « touched », so a later request for the same stay still updates the
+    quote in place and the 30-day purge of untouched requests still takes it. A link the visitor opened on the site (reused) stays theirs.
 14e. **Three instalments, on request**: when — and only when — a three-instalment plan would be
     possible for this stay, the mail adds « Vous préférez régler en trois fois ? Contactez-nous,
     nous mettons en place un échéancier. » « Possible » is decided by the server with the rules of
@@ -152,7 +158,9 @@ question or extra request.
     without the operator's click. It is recorded as a named exception in
     [no-automatic-email-without-approval.md](no-automatic-email-without-approval.md): the visitor
     asked for this stay and was offered the same link on the site a quarter of an hour earlier. In
-    `manual` mode (rule 8) the link is minted only when the operator sends, never at queue time.
+    `manual` mode (rule 8) the link is minted only when the operator sends, never at queue time, and only if the text that leaves carries
+    it: a link taken out of the text is neither minted nor recorded. When no link can be minted at the click, the unedited preview is
+    written again with the fallback sentence of rule 14c; a text the operator edited is refused with a clear message.
 15. Wording follows the guest-mail tone: warm, short, no sales push, no option offered; every URL
     written in full with `https://`.
 16. The mail is the branded guest mail (logo, Solio colours) with its plain-text part, like every
@@ -180,6 +188,7 @@ question or extra request.
     the public API.
 
 **Edge cases:**
+- A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
 - Visitor pays 4 minutes after the request → devis converted → no quote mail (rule 5); the
   confirmation is the mail they receive.
 - Visitor pays 40 minutes after the request → they received the quote at +15 min, then the
@@ -321,14 +330,13 @@ Implemented on `feature/site-quote-email`.
   (`publicDevisPaymentLink.js`), the template, the context, the manual path (preview, send, queue), the attachment, SDK 2.39.0.
 - Client: only the name mirror `constants/emailNames.js`; the template, its section and its mode selector appear in the existing pages.
   The queue and the history do not show a « PDF joint » badge (the preview API answers `attachments: ['Devis-….pdf']`, nothing draws it yet).
-- Tests: 19 in `site-quote-email.unit.test.js`; five existing assertions were updated (the plugin's job and migration counts, the `paymentLinkValidUntil` scope, the rollback-floor list of `auto` templates) and the context builder declares the three flags the send turns on.
+- Review fixes: links of the mail carry `origin` (new column `payment_links.origin`, idempotent); rule 14d reads the stay over its devis; no mail for dates that cannot be booked or a devis already sent/accepted; English check before the mint; no confirm sentence for a covered quote (`asksToReply`); manual send mints only if the text carries the link and re-renders the unedited preview with the fallback.
+- Tests: 27 in `site-quote-email.unit.test.js` and 1 client test (`EmailTemplatesPage.site-quote-row.test.jsx`); five existing assertions were updated (the plugin's job and migration counts, the `paymentLinkValidUntil` scope, the rollback-floor list of `auto` templates) and the context builder declares the three flags the send turns on.
 - Deviations from the first draft of the spec: the new tests live in the plugin's folder (not `server/src/tests/`);
   `canOfferInstallments(stay, { count, today })` takes an options object; the three sentences of rule 14 are three sequential blocks
   (`hasDepositLink`, `hasFullLink`, `hasPaymentLink` else) because the template renderer has no nested conditions; `sentAt` also
   marks a quote handed to the queue.
-- Known consequence: a visitor who comes back to the site after the mail left, without the token of their first drawer, finds the
-  quote carrying a payment link and gets « message added » instead of an in-place change (rule 27 of public-request-abuse-and-grouping);
-  one who still holds the token changes the quote and receives « Votre devis mis à jour » (rule 4).
+- Queue rows of a devis open the devis fiche (the row model now carries `kind`). The row's date column still reads the stay's arrival date: the row model has no due date for a devis.
 - On a brand-new database the one-time settings migration sets every `auto` template to `manual` after the seed, `site_quote` included,
   exactly as for `balance_received`; an existing installation gets the template in `auto`.
 

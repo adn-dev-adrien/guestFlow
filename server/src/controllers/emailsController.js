@@ -79,6 +79,7 @@ const DEPOSIT_REMINDER = 'deposit_reminder';
 // specs/emails/site-quote-email.md rules 8, 11, 14f — the quote of a website request: sent by hand, it carries the devis PDF
 // and a link resolved now (never minted by a preview or when it is queued). No link is no reason to hold it back (rule 14c).
 const SITE_QUOTE_KEY = 'site_quote';
+const NO_LINK_EDITED_TEXT = { error: 'PAYMENT_LINK_UNAVAILABLE', message: 'Le lien de paiement n\'a pas pu être créé et le texte a été modifié : le retirer du texte, ou rouvrir l\'e-mail pour reprendre le texte de base.' };
 const SITE_QUOTE_CLOSED = {
   converted: 'Ce devis est devenu une réservation : le mail n\'est pas envoyé.',
   expired: 'Ce devis est périmé : le mail n\'est pas envoyé.',
@@ -208,6 +209,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     }
     const notice = datesTakenNotice || require('../utils/datesTakenNotice');
     Promise.resolve(notice.notifyDatesTaken(Number(reservationId))).catch((err) => console.warn('[dates-taken] notice after a refused reminder:', (err && err.message) || err));
+  }
+
+  // Rule 14f — a body edited in the dialog that no longer holds the link (or its placeholder) asks for none.
+  function quoteTextCarriesLink(overrides, stayLinks) {
+    if (!overrides || overrides.body == null) return true;
+    const body = String(overrides.body);
+    return body.includes(LINK_AT_SEND) || body.includes('{{paymentLink}}') || stayLinks.some((l) => l.url && body.includes(l.url));
   }
 
   const hasPlaceholder = (text) => String(text || '').includes(LINK_AT_SEND) || String(text || '').includes(VALID_UNTIL_AT_SEND);
@@ -430,8 +438,9 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       } else if (linkType && paymentProviders.declared()) {
         paymentLink = reusableLink(paymentLinksModel && paymentLinksModel.findOpenForStay(Number(reservationId), linkType));
       } else if (isSiteQuote) {
-        // Rule 14f — minted now, at the operator's click, never when the row was queued.
-        paymentLink = await siteQuote.resolveLink(Number(reservationId));
+        // Rule 14f — minted now, at the operator's click, never when the row was queued, and only when the text that
+        // leaves carries the link: one the operator took out is neither minted nor recorded as a request sent.
+        if (quoteTextCarriesLink(overrides, stayLinks)) paymentLink = await siteQuote.resolveLink(Number(reservationId));
       }
     } catch (err) {
       return res.status(err.httpStatus || 502).json({ error: err.error || 'PAYMENT_LINK_FAILED', message: err.message || 'Lien de paiement impossible.' });
@@ -439,11 +448,20 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // Rule 26 — a request prints its link outside any condition: without one it does not leave.
     if (!paymentLink && wanted && LINK_REQUIRED.has(wanted.stableKey)) return res.status(409).json({ ...paymentProviders.NO_PROVIDER });
     const useLang = wantedGraph ? guestLangOf(wantedGraph, lang) : 'fr';
+    let quoteOverrides = overrides;
+    // Rule 14c — no link could be minted but the dialog's text still holds the placeholder: the unedited preview is written
+    // again with the fallback sentence; a text the operator edited is refused, never sent with a hole.
+    if (isSiteQuote && !paymentLink && overrides && (hasPlaceholder(overrides.subject) || hasPlaceholder(overrides.body))) {
+      const shown = buildPreview(Number(reservationId), Number(templateId), {}, lang, { occurrenceKey });
+      const unedited = (overrides.subject == null || overrides.subject === shown.subject) && (overrides.body == null || overrides.body === shown.body);
+      if (!unedited) return res.status(409).json(NO_LINK_EDITED_TEXT);
+      quoteOverrides = {};
+    }
     const sentOverrides = paymentLink && overrides ? {
       ...overrides,
       subject: relink(overrides.subject, paymentLink, stayLinks, useLang),
       body: relink(overrides.body, paymentLink, stayLinks, useLang),
-    } : (overrides || {});
+    } : (quoteOverrides || {});
     const result = buildPreview(Number(reservationId), Number(templateId), sentOverrides, lang, { occurrenceKey, paymentLink, atSend: true });
     if (result.error) return res.status(result.status).json({ error: result.error, message: result.message });
     // Hard guard: a placeholder of the preview never reaches a guest.

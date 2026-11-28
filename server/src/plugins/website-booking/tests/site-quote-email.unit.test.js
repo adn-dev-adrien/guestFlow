@@ -426,3 +426,174 @@ test('rules 15, 16: every address is written in full, and the mail is the brande
   const urls = mail.text.match(/\bhttps?:\/\/\S+/g) || [];
   assert.ok(urls.length > 0 && urls.every((u) => u.startsWith('https://')));
 });
+
+test('rule 14d (review): a link the mail minted does not make the request « touched » — still purged, and a later request updates in place', async () => {
+  resetPending();
+  setMode('auto');
+  const stay = nextStay();
+  const first = request('untouched@example.fr', { stay });
+  const id = first.body.data.requestId;
+  db.prepare('UPDATE reservations SET validUntil = ? WHERE id = ?').run(day(20), id);
+  const { deps, sent } = senderDeps();
+  const provider = fakeProvider();
+  await withProvider(provider, () => flush(deps, afterWindow()));
+  assert.equal(provider.calls.length, 1);
+  assert.equal(db.prepare('SELECT origin FROM payment_links WHERE reservationId = ?').get(id).origin, 'site-quote-mail');
+
+  const again = request('untouched@example.fr', { stay, body: { adults: 4 } });
+  assert.equal(again.body.data.updated, true, 'no token, yet the quote is changed in place');
+  assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 4);
+  await withProvider(provider, () => flush(deps, afterWindow() + 20 * MINUTE));
+  assert.equal(sent.filter((m) => m.to === 'untouched@example.fr').pop().subject, 'Votre devis mis à jour');
+
+  const devisModel = require('../../../models/devisModel');
+  assert.equal(devisModel.purgePublicRequest(id).deleted, true, 'the purge of untouched requests still takes it');
+
+  const opened = siteDevis('opened');
+  await withProvider(provider, () => siteQuote.resolveLink(opened));
+  db.prepare("UPDATE payment_links SET origin = NULL WHERE reservationId = ?").run(opened);
+  assert.equal(devisModel.purgePublicRequest(opened).deleted, false, 'a link the visitor opened on the site is a sign of life');
+});
+
+test('rule 14d (review): the request counts as sent once the devis became a reservation', async () => {
+  resetPending();
+  setMode('auto');
+  const id = siteDevis('converted-14d', { deposit: 90 });
+  const { deps } = senderDeps();
+  await withProvider(fakeProvider(), () => flush(deps, afterWindow()));
+  const devisModel = require('../../../models/devisModel');
+  const converted = devisModel.convertToReservation(id);
+  assert.ok(converted.ok || converted.data, JSON.stringify(converted));
+  const reservationId = devisRow(id).convertedReservationId;
+  assert.ok(reservationId);
+  db.prepare('UPDATE reservations SET depositAmount = 90, depositPaid = 0, balanceAmount = 200, balancePaid = 0 WHERE id = ?').run(reservationId);
+  const found = require('../../../models/reservationsModel').listPaymentDeadlineCandidates(todayIso()).find((r) => r.id === reservationId);
+  assert.ok(found, 'the stay is a candidate');
+  assert.equal(Number(found.depositRequestSent), 1);
+});
+
+test('rule 14c (review): manual send, link refused at the click — the unedited preview is written again with the fallback, an edited text is refused', async () => {
+  resetPending();
+  setMode('manual');
+  const id = siteDevis('nolinkclick');
+  const templateId = emailTemplatesModel.findByStableKey('site_quote').id;
+  const failing = { ...fakeProvider(), async createLink() { throw new Error('down'); } };
+  const sentMails = [];
+  const { deps } = senderDeps();
+  const controller = buildController({
+    database: db, templatesModel: emailTemplatesModel, logModel: emailLogModel, settingsModel: deps.settingsModel,
+    emailServiceFactory: () => ({ async send(m) { sentMails.push(m); } }),
+    manualQueueModel: emailManualQueueModel, paymentLinksModel,
+  });
+  const preview = res();
+  await withProvider(failing, async () => controller.preview({ query: { reservationId: String(id), templateId: String(templateId) } }, preview));
+  assert.match(preview.body.body, /créé à l'envoi/, 'the preview shows the placeholder');
+  assert.deepEqual(preview.body.attachments, [`Devis-${devisRow(id).devisNumber}.pdf`]);
+
+  const edited = res();
+  await withProvider(failing, () => controller.send({ body: { reservationId: id, templateId, overrides: { subject: preview.body.subject, body: `${preview.body.body}\nMerci !` } }, query: {} }, edited));
+  assert.equal(edited.statusCode, 409);
+  assert.equal(edited.body.error, 'PAYMENT_LINK_UNAVAILABLE');
+  assert.equal(sentMails.length, 0);
+
+  const plain = res();
+  await withProvider(failing, () => controller.send({ body: { reservationId: id, templateId, overrides: { subject: preview.body.subject, body: preview.body.body } }, query: {} }, plain));
+  assert.equal(plain.body.ok, true, JSON.stringify(plain.body));
+  assert.match(sentMails[0].text, /Pour confirmer, répondez simplement à ce mail/);
+  assert.doesNotMatch(sentMails[0].text, /créé à l'envoi/);
+});
+
+test('rule 14f (review): a link the operator took out of the text is neither minted nor recorded', async () => {
+  resetPending();
+  setMode('manual');
+  const id = siteDevis('linkremoved');
+  const templateId = emailTemplatesModel.findByStableKey('site_quote').id;
+  const provider = fakeProvider();
+  const sentMails = [];
+  const { deps } = senderDeps();
+  const controller = buildController({
+    database: db, templatesModel: emailTemplatesModel, logModel: emailLogModel, settingsModel: deps.settingsModel,
+    emailServiceFactory: () => ({ async send(m) { sentMails.push(m); } }),
+    manualQueueModel: emailManualQueueModel, paymentLinksModel,
+  });
+  const out = res();
+  await withProvider(provider, () => controller.send({ body: { reservationId: id, templateId, overrides: { subject: 'Votre devis', body: 'Bonjour, voici votre devis. À bientôt.' } }, query: {} }, out));
+  assert.equal(out.body.ok, true, JSON.stringify(out.body));
+  assert.equal(provider.calls.length, 0, 'nothing minted');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM payment_links WHERE reservationId = ?').get(id).n, 0);
+});
+
+test('rule 9 (review): a template without its English text drops the mail before any link is minted', async () => {
+  resetPending();
+  setMode('auto');
+  siteDevis('noenglish2', { lang: 'en' });
+  db.prepare("UPDATE email_templates SET bodyEn = '' WHERE stableKey = 'site_quote'").run();
+  const provider = fakeProvider();
+  const { deps, sent } = senderDeps();
+  await withProvider(provider, () => flush(deps, afterWindow()));
+  assert.equal(provider.calls.length, 0);
+  assert.equal(sent.length, 0);
+  db.prepare("UPDATE email_templates SET bodyEn = ? WHERE stableKey = 'site_quote'").run(DEFAULT_TEMPLATES.find((t) => t.stableKey === 'site_quote').bodyEn);
+});
+
+test('rule 5 (review): dates that can no longer be booked → no mail, no link; a queued row is pruned', async () => {
+  resetPending();
+  setMode('auto');
+  const stay = nextStay();
+  const id = request('taken@example.fr', { stay }).body.data.requestId;
+  db.prepare('UPDATE reservations SET validUntil = ? WHERE id = ?').run(day(20), id);
+  db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Autre', 'Client', 'autre-taken@example.fr')").run();
+  const other = db.prepare("SELECT id FROM clients WHERE email = 'autre-taken@example.fr'").get().id;
+  const book = () => db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, platform) VALUES ('reservation', ?, ?, ?, ?, 2, 300, 'direct')")
+    .run(pid, other, stay.startDate, stay.endDate).lastInsertRowid;
+  const booked = Number(book());
+  const provider = fakeProvider();
+  const { deps, sent } = senderDeps();
+  await withProvider(provider, () => flush(deps, afterWindow()));
+  assert.equal(sent.some((m) => m.to === 'taken@example.fr'), false);
+  assert.equal(provider.calls.length, 0);
+  assert.equal(entry(id), null);
+
+  db.prepare('DELETE FROM reservations WHERE id = ?').run(booked);
+  setMode('manual');
+  quoteMail.arm(id, { now: Date.now() - 20 * MINUTE });
+  await withProvider(provider, () => flush(deps, afterWindow()));
+  const templateId = emailTemplatesModel.findByStableKey('site_quote').id;
+  assert.equal(emailManualQueueModel.has(templateId, id), true, 'queued while the dates are free');
+  book();
+  await withProvider(provider, () => flush(deps, afterWindow()));
+  assert.equal(emailManualQueueModel.has(templateId, id), false, 'pruned once they are taken');
+});
+
+test('rule 14c (review): a quote the prepaid money covers promises no link and asks for no reply', async () => {
+  resetPending();
+  setMode('auto');
+  siteDevis('covered');
+  const prepaid = require('../../../utils/prepaidSources');
+  const held = prepaid.heldCentsFor;
+  const reduction = prepaid.reductionCents;
+  prepaid.heldCentsFor = () => 1_000_000;
+  prepaid.reductionCents = (_id, asked) => asked;
+  const provider = fakeProvider();
+  const { deps, sent } = senderDeps();
+  try { await withProvider(provider, () => flush(deps, afterWindow())); } finally { prepaid.heldCentsFor = held; prepaid.reductionCents = reduction; }
+  const text = sent.find((m) => m.to === 'covered@example.fr').text;
+  assert.equal(provider.calls.length, 0);
+  assert.doesNotMatch(text, /Pour confirmer/);
+  assert.doesNotMatch(text, /https:\/\//);
+  assert.match(text, /Une question, une demande particulière/);
+});
+
+test('rule 5 (review): a devis the operator already sent or accepted gets no mail', async () => {
+  resetPending();
+  setMode('auto');
+  const sentStatus = siteDevis('opsent');
+  const accepted = siteDevis('opaccepted');
+  db.prepare("UPDATE reservations SET devisStatus = 'sent' WHERE id = ?").run(sentStatus);
+  db.prepare("UPDATE reservations SET devisStatus = 'accepted' WHERE id = ?").run(accepted);
+  const { deps, sent } = senderDeps();
+  await withProvider(fakeProvider(), () => flush(deps, afterWindow()));
+  assert.equal(sent.length, 0);
+  assert.equal(entry(sentStatus), null);
+  assert.equal(entry(accepted), null);
+});

@@ -552,6 +552,7 @@ function buildContext({ reservation, client, property, options = [], resources =
       // The quote e-mail's own flags (specs/emails/site-quote-email.md rules 4, 14): the send turns them on with the link.
       hasDepositLink: false,
       hasFullLink: false,
+      asksToReply: false,
       isQuoteUpdate: false,
       ...((pluginContext && pluginContext.flags) || {}),
     },

@@ -485,7 +485,7 @@ const VISIT_PAYMENT_REQUEST_BODY_EN = [
 
 // Site quote — sent by the website-booking plugin 15 minutes after a visitor's request, with the devis PDF attached
 // (specs/emails/site-quote-email.md rules 13-14f). The order of the paragraphs is the spec's. The link and the flags of its
-// sentence (`hasDepositLink`, `hasFullLink`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
+// sentence (`hasDepositLink`, `hasFullLink`, `asksToReply`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
 // sentences of « how to confirm » are three sequential blocks.
 const SITE_QUOTE_SUBJECT = '{{#if isQuoteUpdate}}Votre devis mis à jour{{else}}Votre devis de séjour {{propertyWithArticle}}{{/if}}';
 const SITE_QUOTE_SUBJECT_EN = '{{#if isQuoteUpdate}}Your updated quote{{else}}Your quote for your stay at {{propertyWithArticle}}{{/if}}';
@@ -510,7 +510,7 @@ const SITE_QUOTE_BODY = [
   '',
   '{{#if hasDepositLink}}Pour confirmer, réglez l\'acompte en ligne : {{paymentLink}}{{/if}}'
     + '{{#if hasFullLink}}Pour confirmer, réglez votre séjour en ligne : {{paymentLink}}{{/if}}'
-    + '{{#if hasPaymentLink}}{{else}}Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement.{{/if}}'
+    + '{{#if asksToReply}}Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement.{{/if}}'
     + '{{#if hasPaymentLinkValidUntil}}\nCe lien est valable jusqu\'au {{paymentLinkValidUntil}}. Passé ce délai, répondez simplement à ce mail : nous vous en envoyons un nouveau.{{/if}}',
   '{{#if canOfferInstallments}}',
   'Vous préférez régler en trois fois ? Contactez-nous, nous mettons en place un échéancier.',
@@ -541,7 +541,7 @@ const SITE_QUOTE_BODY_EN = [
   '',
   '{{#if hasDepositLink}}To confirm, pay the deposit online: {{paymentLink}}{{/if}}'
     + '{{#if hasFullLink}}To confirm, pay for your stay online: {{paymentLink}}{{/if}}'
-    + '{{#if hasPaymentLink}}{{else}}To confirm, simply reply to this email: we will send you the payment link.{{/if}}'
+    + '{{#if asksToReply}}To confirm, simply reply to this email: we will send you the payment link.{{/if}}'
     + '{{#if hasPaymentLinkValidUntil}}\nThis link is valid until {{paymentLinkValidUntil}}. After that, simply reply to this email: we will send you a new one.{{/if}}',
   '{{#if canOfferInstallments}}',
   'Would you rather pay in three instalments? Get in touch and we will set up a payment schedule.',

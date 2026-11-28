@@ -1,5 +1,5 @@
 /**
- * Réservation depuis le site (WordPress) — module per specs/plugins-phase-2-hosts.md §3.F.
+ * Réservation depuis le site (WordPress) — module per specs/plugins/plugins-phase-2-hosts.md §3.F.
  *
  * Owns the public API the site calls (`/public/v1`, except `/public/v1/gate`), its key, the
  * « Demandes du site » alert and the CGV enforcement switch. The CGV themselves, the acceptances, the
@@ -31,7 +31,7 @@ function register(ctx) {
   settings.bindStore(ctx.settings);
   ctx.migrations([
     { name: 'settings_from_app_settings_v1', up: settings.copyFromAppSettings },
-    // specs/public-request-abuse-and-grouping.md §5 — spent challenges, the request log, the stays.
+    // specs/site/public-request-abuse-and-grouping.md §5 — spent challenges, the request log, the stays.
     { name: 'public_request_tables_v1', up: (db) => db.exec(requestStore.TABLES_SQL) },
     // Review of PR #805 — issued challenges and the appended-message count.
     { name: 'public_request_tables_v2', up: (db) => requestStore.migrateV2(db) },
@@ -47,11 +47,11 @@ function register(ctx) {
   const ensureApiKey = () => {
     sdk.secrets.getOrCreate(KEY_NAME, 32, { rotatable: true });
     ctx.log.info(`${KEY_NAME} ready — shown in Paramètres › Intégrations › Site internet.`);
-    // Roostview's own key (specs/roostview-api-key.md): read-only on the catalogue, availability and
+    // Roostview's own key (specs/plugins/roostview-api-key.md): read-only on the catalogue, availability and
     // quotes, distinct from the site's so either can be revoked alone. Never logged.
     sdk.secrets.getOrCreate('ROOSTVIEW_API_KEY', 32);
     ctx.log.info('ROOSTVIEW_API_KEY ready in server/.env.local — paste it into Roostview › Réglages › GuestFlow.');
-    // The key the proof-of-work challenges are signed with (specs/public-request-abuse-and-grouping.md
+    // The key the proof-of-work challenges are signed with (specs/site/public-request-abuse-and-grouping.md
     // rule 1). Never leaves the server.
     sdk.secrets.getOrCreate(challenge.SECRET_NAME, 32);
   };
@@ -72,7 +72,7 @@ function register(ctx) {
   ctx.route('get', '/api/settings/website-connection', connection.get);
   ctx.route('post', '/api/settings/website-connection/regenerate', connection.regenerate);
   // Both hand out or rotate the key WordPress holds: a support session is refused them
-  // (specs/hosting-h2-account-security.md rule 23).
+  // (specs/hosting/hosting-h2-account-security.md rule 23).
   ctx.secretRoutes([{ method: '*', re: /^\/settings\/website-connection(\/regenerate)?$/ }]);
 
   // The controllers bind core models when they load; the routers are built on the first request,

@@ -25,6 +25,8 @@ function ineligibleReason({ row, client, todayIso }) {
   if (!row || row.kind !== 'devis') return 'missing';
   if (row.requestOrigin !== 'public') return 'not-public';
   if (row.convertedReservationId || row.devisStatus === 'converted') return 'converted';
+  // Rule 5 — the operator already handled it (sent or accepted it by hand): the visitor is no longer waiting for this mail.
+  if (row.devisStatus === 'sent' || row.devisStatus === 'accepted') return 'handled';
   if (isDevisExpired(row.validUntil, todayIso)) return 'expired';
   if (!client || !String(client.email || '').trim()) return 'no-email';
   return null;
@@ -88,6 +90,8 @@ async function resolveLink(devisId) {
   try {
     await pay.retireOtherPublicLink(row.id, plan.linkType, provider);
     const link = await pay.ensureLink({ row, plan, provider, redirectUrl: pay.returnUrlFor('/') });
+    // Rule 14d — a link this mail created is no sign that the visitor acted; one the visitor opened on the site (reused) stays theirs.
+    if (!link.reused) database().prepare("UPDATE payment_links SET origin = 'site-quote-mail' WHERE id = ?").run(link.id);
     return { url: link.url, expiresAt: link.expiresAt, amountCents: link.amountCents, type: plan.linkType };
   } catch (err) {
     console.warn(`[site-quote] no payment link for devis ${row.id}:`, (err && (err.message || err.error)) || err);
@@ -107,6 +111,13 @@ function alreadySent(devisId, { templatesModel, logModel } = {}) {
  * What the template needs beyond the reservation's own context. `link` is the one resolved for a send; `placeholder`
  * ({ url, validUntil, type }) stands for a link only the send will create (a preview, rule 14f).
  */
+// Rule 14c — prepaid money (a voucher) that already covers what the site asks: the site confirms that quote itself, so the mail
+// promises no link and asks for no reply.
+function coveredByPrepaid(devisId) {
+  const row = loadRow(devisId);
+  return Boolean(row && row.kind === 'devis' && require('./publicDevisPaymentLink').planFor(row).covered);
+}
+
 function contextExtras({ devisId, lang, link = null, placeholder = null, isUpdate = null }) {
   const shown = link || placeholder;
   const type = shown ? shown.type : null;
@@ -121,6 +132,7 @@ function contextExtras({ devisId, lang, link = null, placeholder = null, isUpdat
       hasPaymentLinkValidUntil: Boolean(shown && until),
       hasDepositLink: type === 'deposit',
       hasFullLink: type === 'full',
+      asksToReply: !shown && !coveredByPrepaid(devisId),
       isQuoteUpdate: isUpdate === null ? alreadySent(devisId) : Boolean(isUpdate),
     },
   };
@@ -142,6 +154,17 @@ function defaultDeps() {
  */
 async function deliver(devisId, deps = defaultDeps()) {
   const { sendReservationTemplateEmail } = require('./reservationEmailSender');
+  const template = deps.templatesModel.findByStableKey(STABLE_KEY);
+  const { englishMissing, ENGLISH_VERSION_MISSING } = require('./emailTemplateLanguage');
+  if (template && englishMissing(template, langOf(devisId))) {
+    // Before any link is minted for a mail that cannot leave (email-language-fr-en.md rule 9).
+    const client = loadClient(loadRow(devisId));
+    deps.logModel.insert({
+      templateId: template.id, reservationId: Number(devisId), status: 'failed', errorMessage: ENGLISH_VERSION_MISSING,
+      renderedSubject: template.subject || '', renderedBody: '', recipientEmail: String((client && client.email) || ''), occurrenceKey: '',
+    });
+    return { sent: false, reason: ENGLISH_VERSION_MISSING };
+  }
   const pdf = await pdfOf(devisId);
   if (!pdf) return { sent: false, reason: 'no-reservation' };
   const link = await resolveLink(devisId);
@@ -168,7 +191,9 @@ async function dispatch(devisId, deps = defaultDeps()) {
   const queueModel = deps.queueModel || require('../models/emailManualQueueModel');
   const template = deps.templatesModel.findByStableKey(STABLE_KEY);
   const row = loadRow(devisId);
-  const closed = ineligibleReason({ row, client: loadClient(row), todayIso: require('./reservationHelpers').getTodayIsoDate() });
+  let closed = ineligibleReason({ row, client: loadClient(row), todayIso: require('./reservationHelpers').getTodayIsoDate() });
+  // Rule 5 — dates that can no longer be booked: no mail, and no link to mint for them.
+  if (!closed && require('./publicDevisPaymentLink').payRefusal(row)) closed = 'dates-unavailable';
   if (closed || !template || !template.enabled) {
     if (template) queueModel.remove(template.id, Number(devisId));
     return { outcome: 'dropped', reason: closed || 'disabled' };
@@ -188,11 +213,18 @@ function pruneQueue(deps = {}) {
   const templatesModel = deps.templatesModel || require('../models/emailTemplatesModel');
   const template = templatesModel.findByStableKey(STABLE_KEY);
   if (!template) return 0;
-  return database().prepare(`
+  const db = database();
+  const gone = db.prepare(`
     DELETE FROM email_manual_queue WHERE templateId = ? AND reservationId IN (
       SELECT id FROM reservations WHERE kind = 'devis'
-         AND (convertedReservationId IS NOT NULL OR validUntil IS NULL OR date(validUntil) < date(?)))
+         AND (convertedReservationId IS NOT NULL OR validUntil IS NULL OR date(validUntil) < date(?)
+              OR COALESCE(devisStatus, 'draft') IN ('sent', 'accepted')))
   `).run(template.id, require('./reservationHelpers').getTodayIsoDate()).changes;
+  // Rule 5 — a queued quote whose dates can no longer be booked leaves the queue too.
+  const { payRefusal } = require('./publicDevisPaymentLink');
+  const remove = db.prepare('DELETE FROM email_manual_queue WHERE templateId = ? AND reservationId = ?');
+  const queued = db.prepare("SELECT r.* FROM email_manual_queue q JOIN reservations r ON r.id = q.reservationId WHERE q.templateId = ? AND r.kind = 'devis'").all(template.id);
+  return gone + queued.filter((row) => payRefusal(row) && remove.run(template.id, row.id).changes).length;
 }
 
 module.exports = {

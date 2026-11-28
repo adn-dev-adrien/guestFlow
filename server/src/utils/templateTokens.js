@@ -141,6 +141,7 @@ const FLAGS = Object.freeze([
   { name: 'hasPaymentLinkValidUntil', label: 'Si fin de validité du lien', in: ['payment', 'quote'] },
   { name: 'hasDepositLink', label: 'Si le lien règle l’acompte', in: ['quote'] },
   { name: 'hasFullLink', label: 'Si le lien règle tout le séjour', in: ['quote'] },
+  { name: 'asksToReply', label: 'Si le lien est à demander par retour de mail', in: ['quote'] },
   { name: 'isSinglePayment', label: 'Si paiement unique (pas d’acompte)', in: ['quote'] },
   { name: 'canOfferInstallments', label: 'Si paiement en trois fois possible', in: ['quote'] },
   { name: 'isQuoteUpdate', label: 'Si devis mis à jour', in: ['quote'] },

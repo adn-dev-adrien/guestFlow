@@ -1774,6 +1774,8 @@ db.exec(`
 {
   const plCols = db.prepare('PRAGMA table_info(payment_links)').all().map((c) => c.name);
   if (!plCols.includes('lastPolledAt')) db.exec('ALTER TABLE payment_links ADD COLUMN lastPolledAt TEXT');
+  // specs/emails/site-quote-email.md rule 14d — who minted the link: 'site-quote-mail' for the one the quote e-mail created (NULL otherwise).
+  if (!plCols.includes('origin')) db.exec('ALTER TABLE payment_links ADD COLUMN origin TEXT');
 }
 
 // Provider-neutral payment links (specs/plugins/plugins-phase-3a-online-payment.md rules 6, 8, 20).

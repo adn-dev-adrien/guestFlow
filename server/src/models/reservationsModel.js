@@ -2807,13 +2807,17 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
                -- A reminder sent by hand asks too: it is the request of an instance without online
                -- payment (specs/plugins/plugins-phase-3a-online-payment.md rule 25).
                -- The quote e-mail of a website request carries the same link (specs/emails/site-quote-email.md rule 14d): once it
-               -- left with an acompte or full link minted for the stay, that request has been made.
+               -- left with an acompte or full link minted for the stay, that request has been made. Conversion creates a new
+               -- row and leaves the devis' log and links on the devis, so the stay is the reservation and its devis.
                (EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
                         WHERE l.reservationId = r.id AND t.stableKey IN ('deposit_request', 'deposit_reminder')
                           AND l.status = 'sent')
                 OR (EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
-                             WHERE l.reservationId = r.id AND t.stableKey = 'site_quote' AND l.status = 'sent')
-                    AND EXISTS (SELECT 1 FROM payment_links pl WHERE pl.reservationId = r.id AND pl.type IN ('deposit', 'full')))) AS depositRequestSent,
+                             WHERE (l.reservationId = r.id OR l.reservationId IN (SELECT d.id FROM reservations d WHERE d.convertedReservationId = r.id))
+                               AND t.stableKey = 'site_quote' AND l.status = 'sent')
+                    AND EXISTS (SELECT 1 FROM payment_links pl
+                                 WHERE (pl.reservationId = r.id OR pl.reservationId IN (SELECT d.id FROM reservations d WHERE d.convertedReservationId = r.id))
+                                   AND pl.type IN ('deposit', 'full')))) AS depositRequestSent,
                EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
                         WHERE l.reservationId = r.id AND t.stableKey IN ('balance_request', 'balance_reminder')
                           AND l.status = 'sent') AS balanceRequestSent
