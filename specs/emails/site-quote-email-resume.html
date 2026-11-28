@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devis du site envoyé par mail — résumé</title>
+<style>
+:root{--ink:#27251F;--muted:#5F5B50;--paper:#F8F5EF;--line:rgba(60,54,36,.14);--fir:#2F5D46;--err:#A8433A;--errsoft:#F6E6E3;--accent:#B87B2A;--link:#2E3B2A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header.top{max-width:1240px;margin:0 auto;padding:28px 20px 8px}
+h1{font:600 1.5rem/1.25 "Iowan Old Style","Source Serif 4",Georgia,serif;margin:0 0 6px}
+h2{font:600 1.05rem/1.3 "Iowan Old Style","Source Serif 4",Georgia,serif;margin:0 0 10px}
+.lead{color:var(--muted);margin:0;max-width:75ch}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 20px 48px;display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;margin-bottom:16px}
+.facts{margin:0;padding-left:18px}.facts li{margin:0 0 6px}
+.q{margin:0 0 16px}.q p{margin:0 0 6px;font-weight:600}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--fir);background:rgba(47,93,70,.06)}
+.opt input{margin-top:3px;accent-color:var(--fir)}
+.opt small{display:block;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;margin:0 8px 8px 0}
+.seg button{font:inherit;border:0;background:none;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--fir);color:#fff;cursor:pointer}
+textarea#summary{width:100%;min-height:110px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-selected=true]{border-color:var(--fir);color:var(--fir);background:rgba(47,93,70,.06)}
+.stage{border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#fff}
+.stage .bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px 2px;font-size:.85rem;color:var(--muted)}
+.viewport{margin:0 auto;max-width:100%;transition:max-width .25s ease}.viewport.phone{max-width:390px}
+@media (prefers-reduced-motion:reduce){.viewport{transition:none}}
+.mail{background:#F5F0E6;padding:28px 16px 36px}
+.phone .mail{padding:12px 6px 24px}
+.env{max-width:600px;margin:0 auto 10px;font-size:.82rem;color:var(--muted)}
+.env b{color:var(--ink)}
+.card{max-width:600px;margin:0 auto;background:#fff;border:1px solid #DCD4C2;border-radius:4px;padding:32px;color:#22271F;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.phone .card{padding:20px}
+.head{text-align:center;margin:0 0 22px}
+.head .name{font:400 21px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.08em;text-transform:uppercase}
+.head .rule{width:56px;height:2px;margin:14px auto 0;background:var(--accent)}
+.card p{margin:0 0 16px}.card ul{margin:0 0 16px;padding-left:20px}.card li{margin:0 0 4px}
+.card a{color:var(--link);text-decoration:underline;overflow-wrap:anywhere}
+.pj{display:flex;align-items:center;gap:10px;max-width:600px;margin:10px auto 0;background:#fff;border:1px solid #DCD4C2;border-radius:8px;padding:10px 12px;font-size:.88rem}
+.pj .ico{width:34px;height:42px;border-radius:3px;background:#A8433A;color:#fff;font:700 10px/42px sans-serif;text-align:center;flex:none}
+.new{background:#FFF4D9;border-radius:3px;box-shadow:0 0 0 2px #FFF4D9}
+.tl{padding:18px}
+.tl .ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 14px}
+.field label{display:block;font-weight:600;font-size:.85rem;margin:0 0 4px}
+.field input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;min-height:44px;width:100%}
+.field.bad input{border-color:var(--err)}
+.field .err{display:none;color:var(--err);background:var(--errsoft);border-radius:8px;padding:6px 8px;margin-top:6px;font-size:.85rem}
+.field.bad .err{display:block}
+.events{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:8px}
+.events li{position:relative;padding:0 0 14px 18px}
+.events li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--muted)}
+.events li.mailv::before{border-color:var(--fir);background:var(--fir)}
+.events li.skip::before{border-color:var(--err)}
+.events li.q::before{border-color:var(--accent);background:var(--accent)}
+.events .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;margin-right:6px}
+.events small{display:block;color:var(--muted)}
+.inbox{margin-top:8px;padding:12px;border:1px dashed var(--line);border-radius:10px;font-size:.9rem}
+.site{padding:24px;background:#EFE9DD}
+.drawer{max-width:420px;margin:0 auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.ok{background:#E8F0EA;color:#24483A;border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.paybtn{display:block;width:100%;text-align:center;background:#2E3B2A;color:#fff;border-radius:10px;padding:12px;font-weight:600}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(47,93,70,.1);color:var(--fir)}
+.tag.warn{background:#F4EAD6;color:#6F5212}
+code{font-size:.85em}
+</style></head>
+<body>
+<header class="top">
+  <h1>Devis du site : le voyageur le reçoit par mail, en PDF</h1>
+  <p class="lead">Spec : <code>specs/emails/site-quote-email.md</code>. Réponds aux quatre questions à gauche, l'aperçu change à droite. Le bouton « Copier » en bas donne le résumé à coller dans le dialogue.</p>
+</header>
+<div class="wrap">
+<div>
+  <section class="panel">
+    <h2>Le constat</h2>
+    <ul class="facts">
+      <li>Une demande faite sur le site crée un devis « brouillon ». Le voyageur ne voit qu'une phrase à l'écran (« Nous vous recontactons rapidement ») et <b>ne reçoit rien</b> par mail. Toi, tu reçois la notification.</li>
+      <li>S'il quitte la page sans payer, il ne garde de son devis que la référence vue une fois.</li>
+      <li>Tout existe déjà : le PDF du devis, les mails voyageurs à la charte Solio, les pièces jointes, le mode Auto/Manuel par modèle.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Ce que font les hébergeurs</h2>
+    <ul class="facts">
+      <li>Une réponse écrite <b>tout de suite</b>, le devis en PDF joint, à partager avec ceux qui voyagent avec lui.</li>
+      <li>Un récapitulatif lisible sans ouvrir la pièce jointe : logement, dates, personnes, total.</li>
+      <li>La <b>date de validité</b>, et la phrase claire : les dates ne sont bloquées qu'au versement de l'acompte (usage Gîtes de France).</li>
+      <li><b>Une seule étape</b> pour confirmer.</li>
+      <li>Une fin ouverte : questions et demandes particulières bienvenues, en répondant au mail ou par téléphone. Chaleureux, court, sans pression.</li>
+      <li>Une relance quelques jours plus tard (J+2 à J+5). <span class="tag warn">pas dans cette spec</span></li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Ce qu'on propose</h2>
+    <ul class="facts">
+      <li>Un nouveau modèle <b>« Devis envoyé suite à une demande du site »</b>, en français et en anglais, modifiable dans « Textes des emails ».</li>
+      <li>Le PDF joint est <b>exactement</b> celui du bouton « Télécharger le PDF » de l'appli.</li>
+      <li>Le devis reste « brouillon » : l'alerte « Demandes du site » de l'accueil ne disparaît pas.</li>
+      <li>Rien n'est envoyé si le devis a été payé, supprimé ou s'il a expiré entre-temps.</li>
+    </ul>
+    <h2 style="margin-top:14px">Ce qu'on ne fait pas</h2>
+    <ul class="facts">
+      <li>La relance avant expiration du devis : ce sera une autre spec.</li>
+      <li>« Envoyer le devis par mail » pour un devis saisi dans l'appli.</li>
+      <li>Une page publique pour reprendre sa demande depuis le mail.</li>
+    </ul>
+    <h2 style="margin-top:14px">Le risque</h2>
+    <ul class="facts">
+      <li>Un mail automatique de plus vers les voyageurs. Il ne réclame pas d'argent et ne dit que ce que le voyageur a lui-même saisi, comme le reçu du bon cadeau. Il passe en Manuel d'un clic.</li>
+      <li>Une demande fantaisiste avec une vraie adresse : le mail part chez quelqu'un. Les plafonds anti-abus du site s'appliquent déjà, et tu peux supprimer la demande dans les 15 minutes.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="questions">
+    <h2>Les arbitrages</h2>
+    <div class="q"><p>A1 — Quand le mail part-il ?</p>
+      <label class="opt"><input type="radio" name="a1" value="window" checked><span>15 minutes après la demande (recommandé)<small>Même fenêtre que ta notification groupée. Un voyageur qui paie tout de suite reçoit la confirmation, pas un devis déjà dépassé. S'il modifie sa demande, il reçoit un seul mail, à jour.</small></span></label>
+      <label class="opt"><input type="radio" name="a1" value="now"><span>Tout de suite<small>Réponse instantanée, mais deux mails coup sur coup s'il paie dans la foulée, et un mail par modification.</small></span></label>
+    </div>
+    <div class="q"><p>A2 — Le modèle est livré en…</p>
+      <label class="opt"><input type="radio" name="a2" value="auto" checked><span>Automatique (recommandé)<small>C'est le reçu de sa propre demande, comme le bon cadeau. Exception ajoutée à la règle « aucun mail sans validation ».</small></span></label>
+      <label class="opt"><input type="radio" name="a2" value="manual"><span>Manuel<small>Il arrive dans « Emails à envoyer » ; tu l'envoies d'un clic. Le voyageur attend que tu sois disponible.</small></span></label>
+    </div>
+    <div class="q"><p>A3 — Pour confirmer, le mail…</p>
+      <label class="opt"><input type="radio" name="a3" value="reply"><span>Invite à répondre, sans lien de paiement (recommandé)<small>Tu envoies ensuite la « Demande d'acompte » d'un clic, comme aujourd'hui. Aucune demande d'argent ne part sans toi, et pas de lien Qonto créé pour chaque demande abandonnée.</small></span></label>
+      <label class="opt"><input type="radio" name="a3" value="link" checked><span>Contient le lien de paiement — <b>ton choix du 28/11</b><small>Lien d'acompte, ou du séjour entier quand l'acompte est désactivé. Valable 36 h comme tous les liens. Phrase « trois fois, contactez-nous » seulement si un échéancier est possible.</small></span></label>
+    </div>
+    <div class="q"><p>A4 — Sur le site, après la demande…</p>
+      <label class="opt"><input type="radio" name="a4" value="say"><span>On annonce le mail (recommandé)<small>« Votre devis vous arrive par e-mail dans quelques minutes. » Le voyageur sait quoi attendre. Demande une nouvelle version du connecteur WordPress.</small></span></label>
+      <label class="opt"><input type="radio" name="a4" value="keep" checked><span>On ne touche pas au site — <b>ton choix du 28/11</b><small>La phrase actuelle reste. Seul GuestFlow change.</small></span></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Mes choix</h2>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <button class="btn" id="copy" type="button">Copier</button> <span id="copied" class="hint" aria-live="polite" style="color:var(--muted);font-size:.85rem"></span>
+  </section>
+</div>
+
+<div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="mail">Le mail</button>
+    <button role="tab" aria-selected="false" data-tab="flow">Le déroulé</button>
+    <button role="tab" aria-selected="false" data-tab="site">Le site</button>
+  </div>
+
+  <div class="stage" id="tab-mail">
+    <div class="bar">
+      <span class="seg" data-k="lang"><button aria-pressed="true" data-v="fr">Français</button><button aria-pressed="false" data-v="en">English</button></span>
+      <span class="seg" data-k="mode"><button aria-pressed="true" data-v="deposit">Acompte</button><button aria-pressed="false" data-v="full">Acompte désactivé</button></span>
+      <span class="seg" data-k="opts"><button aria-pressed="true" data-v="1">Avec options</button><button aria-pressed="false" data-v="0">Sans</button></span>
+      <span class="seg" data-k="phone"><button aria-pressed="true" data-v="1">Téléphone renseigné</button><button aria-pressed="false" data-v="0">Sans téléphone</button></span>
+      <span class="seg" data-k="inst"><button aria-pressed="true" data-v="1">3 fois possible</button><button aria-pressed="false" data-v="0">Arrivée trop proche</button></span>
+      <span class="seg" data-k="vp"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span>
+    </div>
+    <div class="viewport" id="vp"><div class="mail" id="mail"></div></div>
+  </div>
+
+  <div class="stage" id="tab-flow" hidden>
+    <div class="tl">
+      <p style="margin:0 0 12px;color:var(--muted)">Simule une demande faite le samedi à 10:00. Change ce que fait le voyageur : la liste montre ce qui part, et quand.</p>
+      <div class="ctl">
+        <div class="field" id="f-email" style="flex:1 1 240px"><label for="email">Adresse du voyageur</label><input id="email" type="text" value="camille.martin@exemple.fr" autocomplete="off"><div class="err">Adresse refusée : le site bloque déjà la demande, donc ni devis ni mail.</div></div>
+        <div class="field" id="f-pay" style="flex:0 1 200px"><label for="pay">Payé après (minutes)</label><input id="pay" type="text" inputmode="numeric" placeholder="jamais" value=""><div class="err">Un nombre de minutes entre 0 et 1440, ou vide pour « jamais ».</div></div>
+        <div class="field" id="f-upd" style="flex:0 1 200px"><label for="upd">Modifié après (minutes)</label><input id="upd" type="text" inputmode="numeric" placeholder="jamais" value=""><div class="err">Un nombre de minutes entre 1 et 1440, ou vide.</div></div>
+      </div>
+      <div class="ctl">
+        <span class="seg" data-k="del"><button aria-pressed="true" data-v="0">Demande gardée</button><button aria-pressed="false" data-v="1">Supprimée par toi à 10:05</button></span>
+      </div>
+      <ul class="events" id="events"></ul>
+      <div class="inbox" id="inbox"></div>
+    </div>
+  </div>
+
+  <div class="stage" id="tab-site" hidden>
+    <div class="site"><div class="drawer" id="drawer"></div></div>
+  </div>
+</div>
+</div>
+
+<script>
+const S={lang:'fr',mode:'deposit',opts:'1',phone:'1',inst:'1',vp:'desk',del:'0'};
+const A=()=>({a1:val('a1'),a2:val('a2'),a3:val('a3'),a4:val('a4')});
+function val(n){return document.querySelector('input[name='+n+']:checked').value}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const T={
+ fr:{subj:'Votre devis pour La Granja, du 12 au 15 mars',from:'Domaine Solio',hello:'Bonjour Camille,',
+  thanks:'Merci pour votre demande. Vous trouverez votre devis en pièce jointe (référence D-2026-0142).',
+  recap:'Votre séjour :',lodg:'Logement : La Granja',arr:'Arrivée : jeudi 12 mars 2027 à partir de 16 h',dep:'Départ : dimanche 15 mars 2027 avant 11 h',party:'Voyageurs : 2 adultes, 1 enfant',
+  opt:'Options : petit-déjeuner, linge de lit',total:'Montant total : 486,00 €',
+  valid:'Ce devis est valable jusqu’au 28 décembre 2026.',
+  hold:{deposit:'Vos dates ne sont pas encore bloquées : elles le seront au règlement de l’acompte (146,00 €).',full:'Vos dates ne sont pas encore bloquées : elles le seront au règlement du séjour.'},
+  confirmReply:{deposit:'Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement de l’acompte.',full:'Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement.'},
+  confirmLink:{deposit:'Pour confirmer, réglez l’acompte en ligne : ',full:'Pour confirmer, réglez votre séjour en ligne : '},
+  linkValid:'Ce lien est valable jusqu\u2019au dimanche 29 novembre à 22 h 15. Passé ce délai, répondez simplement à ce mail : nous vous en envoyons un nouveau.',
+  inst:'Vous préférez régler en trois fois ? Contactez-nous, nous mettons en place un échéancier.',
+  contact1:'Une question, une demande particulière (heure d’arrivée, lit bébé, repas…) ? Répondez simplement à ce mail',contact2:' ou appelez-nous au 06 12 34 56 78',
+  bye:'À très bientôt,',sign:'Adrien — Domaine Solio',pj:'Devis-D-2026-0142.pdf'},
+ en:{subj:'Your quote for La Granja, 12 to 15 March',from:'Domaine Solio',hello:'Hello Camille,',
+  thanks:'Thank you for your request. Your quote is attached (reference D-2026-0142).',
+  recap:'Your stay:',lodg:'Lodging: La Granja',arr:'Arrival: Thursday 12 March 2027 from 4 pm',dep:'Departure: Sunday 15 March 2027 before 11 am',party:'Guests: 2 adults, 1 child',
+  opt:'Options: breakfast, bed linen',total:'Total: €486.00',
+  valid:'This quote is valid until 28 December 2026.',
+  hold:{deposit:'Your dates are not held yet: they will be once the deposit (€146.00) is paid.',full:'Your dates are not held yet: they will be once the stay is paid.'},
+  confirmReply:{deposit:'To confirm, simply reply to this e-mail and we will send you the deposit payment link.',full:'To confirm, simply reply to this e-mail and we will send you the payment link.'},
+  confirmLink:{deposit:'To confirm, pay the deposit online: ',full:'To confirm, pay for your stay online: '},
+  linkValid:'This link is valid until Sunday 29 November, 10:15 pm. After that, simply reply to this e-mail and we will send you a new one.',
+  inst:'Would you rather pay in three instalments? Get in touch and we will set up a payment plan.',
+  contact1:'A question, a special request (arrival time, baby cot, meals…)? Simply reply to this e-mail',contact2:' or call us on +33 6 12 34 56 78',
+  bye:'See you soon,',sign:'Adrien — Domaine Solio',pj:'Quote-D-2026-0142.pdf'}
+};
+
+function renderMail(){
+  const t=T[S.lang],a=A();
+  const confirm=a.a3==='link'
+    ? `${t.confirmLink[S.mode]}<a href="#" onclick="return false">https://pay.qonto.com/…/solio-d-2026-0142</a></p><p>${t.linkValid}`
+    : t.confirmReply[S.mode];
+  document.getElementById('mail').innerHTML=`
+   <div class="env"><b>${esc(t.from)}</b> &lt;contact@domainesolio.com&gt; → camille.martin@exemple.fr<br><b>${esc(t.subj)}</b></div>
+   <div class="card">
+    <div class="head"><div class="name">Domaine Solio</div><div class="rule"></div></div>
+    <p>${t.hello}</p><p>${t.thanks}</p>
+    <p style="margin-bottom:6px">${t.recap}</p>
+    <ul><li>${t.lodg}</li><li>${t.arr}</li><li>${t.dep}</li><li>${t.party}</li>${S.opts==='1'?`<li>${t.opt}</li>`:''}<li><b>${t.total}</b></li></ul>
+    <p>${t.valid} ${t.hold[S.mode]}</p>
+    <p>${confirm}</p>
+    ${a.a3==='link'&&S.inst==='1'?`<p>${t.inst}</p>`:''}
+    <p>${t.contact1}${S.phone==='1'?t.contact2:''}.</p>
+    <p style="margin:0">${t.bye}<br>${t.sign}</p>
+   </div>
+   <div class="pj"><span class="ico">PDF</span><span><b>${t.pj}</b><br><span style="color:var(--muted)">${S.lang==='fr'?'le même PDF que « Télécharger le PDF » dans l’appli':'the same PDF as « Télécharger le PDF » in the app'}</span></span></div>`;
+  document.getElementById('vp').className='viewport'+(S.vp==='phone'?' phone':'');
+}
+
+function hm(min){const m=600+min;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function num(id,lo){const f=document.getElementById('f-'+id),v=document.getElementById(id).value.trim();
+  if(v===''){f.classList.remove('bad');return {ok:true,v:null}}
+  const ok=/^\d+$/.test(v)&&+v>=lo&&+v<=1440;f.classList.toggle('bad',!ok);return {ok,v:ok?+v:null}}
+function renderFlow(){
+  const a=A(),ev=[],inbox=[];
+  const email=document.getElementById('email').value.trim();
+  const emOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  document.getElementById('f-email').classList.toggle('bad',!emOk);
+  const p=num('pay',0),u=num('upd',1);
+  if(!emOk||!p.ok||!u.ok){document.getElementById('events').innerHTML='<li class="skip"><span class="t">—</span>Rien ne se passe tant que la saisie est refusée.</li>';document.getElementById('inbox').textContent='';return}
+  const pay=p.v,upd=u.v,del=S.del==='1'?5:null,W=a.a1==='window'?15:0;
+  const add=(m,cls,txt,sub)=>ev.push({m,cls,txt,sub});
+  add(0,'','Demande envoyée depuis le site','Devis brouillon créé ; ta notification part.');
+  const sends=[]; // planned quote mails
+  const arm=(m,label)=>sends.push({m:m+W,label});
+  arm(0,'Votre devis');
+  if(upd!=null){add(upd,'','Le voyageur modifie sa demande','');
+    if(a.a1==='window'){ if(upd<15){sends.pop();} arm(upd,'Votre devis mis à jour');}
+    else arm(upd,'Votre devis mis à jour');}
+  if(del!=null)add(del,'','Tu supprimes la demande','');
+  if(pay!=null&&(del==null||pay<del))add(pay,'mailv','Le voyageur paie en ligne','Le devis devient une réservation ; la « Confirmation de réservation » part.');
+  for(const s of sends){
+    const gone=(del!=null&&del<=s.m)?'supprimé':(pay!=null&&(del==null||pay<del)&&pay<=s.m)?'payé':null;
+    if(gone){add(s.m,'skip','« '+s.label+' » : rien n’est envoyé','Le devis a été '+gone+' entre-temps.');continue}
+    if(a.a2==='manual'){add(s.m,'q','« '+s.label+' » arrive dans « Emails à envoyer »','Il partira quand tu cliqueras.');continue}
+    add(s.m,'mailv','« '+s.label+' » part, PDF joint',a.a3==='link'?'Avec le lien de paiement, valable 36 h.':'Sans lien de paiement : le voyageur répond pour confirmer.');
+    inbox.push(hm(s.m)+' — '+s.label);
+  }
+  if(pay!=null&&(del==null||pay<del))inbox.push(hm(pay)+' — Confirmation de réservation');
+  ev.sort((x,y)=>x.m-y.m);
+  document.getElementById('events').innerHTML=ev.map(e=>`<li class="${e.cls}"><span class="t">${hm(e.m)}</span>${esc(e.txt)}${e.sub?`<small>${esc(e.sub)}</small>`:''}</li>`).join('');
+  inbox.sort();
+  document.getElementById('inbox').innerHTML='<b>Boîte mail du voyageur :</b> '+(inbox.length?inbox.map(esc).join(' · '):'aucun mail');
+}
+
+function renderSite(){
+  const a=A();
+  const line=a.a4==='say'
+    ? 'Demande envoyée ! Référence : D-2026-0142. <span class="new">Votre devis vous arrive par e-mail dans quelques minutes.</span>'
+    : 'Demande envoyée ! Référence : D-2026-0142. Nous vous recontactons rapidement.';
+  document.getElementById('drawer').innerHTML=`<div style="font-weight:600;margin:0 0 10px">La Granja · 12 → 15 mars · 3 voyageurs</div>
+   <div class="ok" role="status">${line}</div>
+   <div style="display:flex;justify-content:space-between;margin:0 0 4px"><span>Total</span><b>486,00 €</b></div>
+   <div style="display:flex;justify-content:space-between;margin:0 0 14px"><span>Acompte à payer maintenant</span><b>146,00 €</b></div>
+   <span class="paybtn">Payer l’acompte</span>`;
+}
+
+function renderSummary(){
+  const a=A(),L={a1:{window:'15 minutes après la demande',now:'tout de suite'},a2:{auto:'Automatique',manual:'Manuel'},a3:{reply:'sans lien de paiement, le voyageur répond',link:'avec le lien de paiement de l’acompte'},a4:{say:'le site annonce le mail',keep:'site inchangé'}};
+  document.getElementById('summary').value='Devis du site envoyé par mail (specs/emails/site-quote-email.md) — mes choix :\n'+
+   '- A1 envoi : '+L.a1[a.a1]+'\n- A2 mode du modèle : '+L.a2[a.a2]+'\n- A3 confirmation : '+L.a3[a.a3]+'\n- A4 site : '+L.a4[a.a4];
+}
+function all(){renderMail();renderFlow();renderSite();renderSummary()}
+
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));S[g.dataset.k]=b.dataset.v;all()}));
+document.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',all));
+['email','pay','upd'].forEach(id=>document.getElementById(id).addEventListener('input',renderFlow));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['mail','flow','site'].forEach(k=>document.getElementById('tab-'+k).hidden=(k!==b.dataset.tab));}));
+document.getElementById('copy').addEventListener('click',()=>{const t=document.getElementById('summary');t.select();
+  (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>{document.getElementById('copied').textContent='Copié.'})});
+all();
+</script>
+</body></html>
