@@ -89,13 +89,17 @@ function movedFigures(before, after, { optionLinesMayMove = false } = {}) {
 }
 
 /**
- * Rule 7bis — without a brut the replay prices the stay from today's tariff: when it no longer finds the pre-arrival
- * amount the stay carries (a catalogue edited, nights moved since), writing its buckets would re-price a sold stay.
+ * Rule 7bis — the replay prices the stay from today's engine: when it no longer finds the pre-arrival amount the stay carries (a catalogue
+ * edited, nights moved since, a brut that still holds the tourist tax), writing its buckets would re-price a sold stay. Only a brut typed
+ * DIFFERENT from the stored one lifts it: the replay then prices from the host amount the operator reads on the statement. A brut
+ * typed back unchanged (the panel prefilled) does not (loop r1 prod-data-1).
  */
-function driftedWithoutGross(stored, statement, before) {
-  const merged = { ...stored, ...statement };
-  const hasGross = !(merged.platformGrossAmount === '' || merged.platformGrossAmount == null);
-  if (hasGross) return false;
+function drifted(stored, statement, before) {
+  const typed = statement.platformGrossAmount;
+  const stays = stored.platformGrossAmount;
+  const blank = (value) => value === '' || value == null;
+  const newBrut = !blank(typed) && (blank(stays) || Math.abs(Number(typed) - Number(stays)) >= HALF_CENT);
+  if (newBrut) return false;
   return Math.abs(preArrivalOf(before) - preArrivalOf(stored)) >= HALF_CENT;
 }
 
@@ -142,5 +146,5 @@ function netLabelOf(next, received, formatEuros) {
 
 module.exports = {
   STATEMENT_FIELDS, parseStatement, netReceived, movedFigures, nextColumns, netGapOf, netLabelOf,
-  driftedWithoutGross, clampedCommission,
+  drifted, clampedCommission,
 };

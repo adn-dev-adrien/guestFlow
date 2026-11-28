@@ -203,6 +203,24 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
     changed its rate in October and November), Airbnb → `platform_reversed`, `mollieFeeAccount`, then
     November and future platform stays re-checked against their statements with Adrien (Gilibert,
     Roux, Toussaint, the four Booking stays of 2027).
+26. **The server recognises its own « Options <plateforme> » line by its label** _(loop r1 C3, 2026-11-28)_. Rule 2's custom
+    line is `customKey = platform_options` only in the request that creates it; the stored row (`reservation_custom_options`) keeps no
+    key, and every later reader (the fiche's hydration, the SDK's `toUpdateBody`, `storedEngineInput`) rebuilds a key from the row id. A
+    custom line is therefore « ours » when its key is `platform_options` **or** its trimmed description is `Options <plateforme>`; the
+    non-offered one is picked first, and the gap < 0 branch lowers it (removed at 0) instead of offering a twin line. *Why:* a corrected
+    statement (50 -> 80 -> 30) stored « Options Airbnb » 50 + 30, then 50 « offert » + 30. Test:
+    `server/src/tests/platform-host-statement-reload.unit.test.js`.
+27. **A statement typed after the payout re-captures the solde's frozen split when the option lines move** _(loop r1 C2, 2026-11-28)_.
+    `platformStatementModel.correct` re-captures the received solde's split when `balanceAmount` changes **or** the option lines move
+    (the host amount unchanged), inside the correction's transaction, and refreshes that payment day's `receipt_line_splits` row. The
+    options then leave the rent (706000 -> 70600010) in the journal. Test: `server/src/tests/platform-statement-options-split.unit.test.js`.
+28. **The commission sentence tells what the journal books** _(loop r1 C13, 2026-11-28)_. `commissionBookingSentence` takes the stay: under a
+    « Sans TVA » sales regime the commission reads « sans TVA » whatever the platform row says (as `resolveCommissionConfig`), and with the
+    accounting export's « lignes d'autoliquidation » (`reverseChargeLines`) at 0 an EU commission drops the self-assessed amount. The
+    regime comes from `commissionRegimeOf`. Test: `server/src/tests/platform-commission-sentence-books.unit.test.js`.
+29. **The journal preview colours the self-assessment lines by role** _(loop r1 C17, 2026-11-28)_. `salesJson` classifies each line from the
+    account the plan maps back to its default (`planMapper.defaultOf`), so renamed self-assessment accounts keep the `commission_vat` and
+    `vat` tones. Regression test: `server/src/tests/sales-json-renamed-self-assessment.unit.test.js`.
 
 **Edge cases**
 - Host amount < platform-billed options → the location is what the statement says; rule 2 holds.
