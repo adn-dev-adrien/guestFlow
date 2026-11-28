@@ -67,9 +67,10 @@ function load(input) {
   // party) keeps the lines of an article its lodging no longer offers: the engine prices them from their snapshot instead of dropping them. A NEW line of such
   // an article is still refused by the sale pipelines (ARTICLE_NOT_OFFERED).
   // Only while the stay stays in the lodging it was sold in: moving it to another lodging re-applies that lodging's catalogue (rule 20 of reservation-save-keeps-pricing).
-  const storedLodging = quoteKind === 'reservation' && Number(bookingId) > 0
-    ? db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(Number(bookingId))
-    : null;
+  let storedLodging = null;
+  if (quoteKind === 'reservation' && Number(bookingId) > 0) {
+    try { storedLodging = db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(Number(bookingId)); } catch { storedLodging = null; }
+  }
   if (storedLodging && Number(storedLodging.propertyId) === Number(propertyId)) {
     const sold = soldArticles(db, propertyId, bookingId);
     sold.options.forEach((option) => { if (!optionsById.has(Number(option.id))) optionsById.set(Number(option.id), option); });

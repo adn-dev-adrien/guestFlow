@@ -20,10 +20,6 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.40.0",
   "changelog": {
-    "1.8.2": [
-      "Un bain commandé dans l’application à la suite des heures déjà comprises dans le séjour poursuit leurs rangs : la première heure en plus n’est plus facturée au tarif de la première heure.",
-      "Compatible avec GuestFlow 4 (SDK 2.40.0)."
-    ],
     "1.0.0": [
       "Première version : réglages par logement, code QR de chaque logement (livret seul), lien « Mon séjour » propre à chaque séjour (sas d’arrivée, e-mails, fiche), sessions de séjour, page d’accueil, catalogue de la boutique, créneaux des ressources à l’heure lus dans le planning, horaires du service et heures de livraison, livret d’accueil par logement (pages partagées, publication, recherche, photos), suggestion Soliomap, affiche du code QR, commandes du séjour (sur la note, à 0 € ou par carte, inscrites sur la fiche), commandes clients côté équipe, stock par article (épuisé, alertes), commandes livrées ou à retirer, portail du séjour, Studio lu en direct depuis GuestFlow, manifeste d’installation et service de l’application clients et du Studio, l’application clients « Mon séjour » (téléphone, tablette, ordinateur, hors ligne pour le livret), le Studio du livret et, dans GuestFlow, la section « Application clients » des options et ressources, la page « Commandes clients », la carte du planning et le lien « Mon séjour » de la fiche.",
       "Prévu pour le SDK 2.26 de GuestFlow."
@@ -155,7 +151,10 @@
     ],
     "1.8.2": [
       "Hors connexion, la carte de « Pratique » ne dépend plus d’une feuille de style chargée à part : un échec de chargement montre « Réessayer » au lieu de vider l’application, et la carte se redessine avec son style.",
-      "Programmer le bain : si les heures détenues tombent à 0 après un refus, le compteur reste cohérent (« 1 sur 1 ») et l’ancien message disparaît ; un message de créneau pris disparaît dès qu’un autre créneau est choisi."
+      "Programmer le bain : si les heures détenues tombent à 0 après un refus, le compteur reste cohérent (« 1 sur 1 ») et l’ancien message disparaît ; un message de créneau pris disparaît dès qu’un autre créneau est choisi.",
+      "Un bain commandé dans l’application à la suite des heures déjà comprises dans le séjour poursuit leurs rangs : la première heure en plus n’est plus facturée au tarif de la première heure.",
+      "Compatible avec GuestFlow 4 (SDK 2.40.0).",
+      "Demande le SDK 2.40.0 de GuestFlow."
     ],
     "1.8.1": [
       "Hors connexion, ouvrir « Pratique » ne vide plus l’application : la page et sa carte sont chargées à l’avance, et si l’une manque, « Connexion nécessaire » et « Réessayer » s’affichent. La carte ne se recadre plus à chaque relecture des lieux.",
