@@ -2162,6 +2162,10 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     > `syncStay` runs the first time the stay's allocations are read after it (`flushDirty`) — the journal, a fiche read, a lowering of a paid line, which
     > reads SETTLEMENT before it writes. So a day is frozen the first time the stay's allocations are read after a payment dated that day; no reachable
     > path re-cuts a frozen day before that read.
+    > _Reading of 2026-11-28 (loop r1 C2, `platform-host-statement-and-commission-vat` rule 27):_ the one exception to « once the day is past it never changes » is
+    > a platform statement typed after the payout that moves the option lines of a received solde: the solde's frozen split is re-captured, and the row
+    > of its payment day is deleted and frozen afresh (`platformStatementModel`) so the journal cuts that receipt over the corrected lines. The refreshed row
+    > holds the options line (its sale stamp is not after the day). Test `platform-statement-options-frozen-receipt`.
 100. **A fiche save dates only the lines it wrote** _(stabilisation loop t2, D2-1, 2026-11-16; completes rule 97 b)_. The save takes the stay's line ids
     before it writes; an unstamped line it did not hold before is sold by the save (`soldAt` = the save), an unstamped line it already held — a stay's
     first lines, written by the creation, a devis conversion, an iCal or a plugin — gets the boot's reading (`soldAt` = the booking's `createdAt`, its

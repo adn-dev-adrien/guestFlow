@@ -27,6 +27,7 @@ import OriginBadge from '../components/OriginBadge';
 import StatusBadge from '../components/StatusBadge';
 import LanguageBadge from '../components/LanguageBadge';
 import ReservationConflictBadge from '../components/ReservationConflictBadge';
+import ConfirmDialog from '../components/ConfirmDialog';
 import DatesTakenBadge from '../components/DatesTakenBadge';
 import ConflictList from '../components/ConflictList';
 import EmailManualSendDialog from '../components/EmailManualSendDialog';
@@ -218,7 +219,7 @@ export default function ReservationPage() {
   const [searchParams] = useSearchParams();
   const { confirm, alert } = useAppDialogs();
   // Pure-info confirmations toast instead of modaling (specs/design-system/ds-components.md §3.2).
-  const { showSuccess, showError } = useToast();
+  const { showSuccess, showError, showWarning } = useToast();
   const from = getFromParam(searchParams);
   
   // Check if in devis mode
@@ -314,6 +315,8 @@ export default function ReservationPage() {
     return () => window.removeEventListener(DATA_CHANGED_EVENT, adoptOwnWrites);
   }, [reservationId, editingDevisId]);
   const [restoring, setRestoring] = useState(false);
+  const [settingAside, setSettingAside] = useState(false);
+  const [confirmSetAside, setConfirmSetAside] = useState(false);
   // Where a cancelled fiche keeps its « Nouveau remboursement » button, outside the disabled fieldset.
   const [refundHost, setRefundHost] = useState(null);
   const setPluginBlock = useCallback((pluginId, block) => {
@@ -3266,7 +3269,7 @@ export default function ReservationPage() {
         const answer = await api.markPayment(editingReservationId, body);
         await reloadReservationFinance();
         // Rule 37 — recorded, but its accounting split falls back to the stored amounts.
-        if (answer && answer.warning) showSuccess(answer.warning);
+        if (answer && answer.warning) showWarning(answer.warning);
         resolve({ ok: true });
       } catch (err) {
         if (err && err.code === 'AMOUNT_CHANGED') await reloadReservationFinance();
@@ -3886,6 +3889,22 @@ export default function ReservationPage() {
     }
   };
 
+  // « Écarter comme doublon » (loop r1 prod-data-2): the server picks the one stay on the same nights and refuses when there is none or several.
+  const handleSetAsideAsDuplicate = async () => {
+    setSettingAside(true);
+    try {
+      await api.setAsideReservationAsDuplicate(reservationId);
+      setConfirmSetAside(false);
+      setReloadToken((token) => token + 1);
+      showSuccess('Réservation écartée comme doublon.');
+    } catch (e) {
+      setConfirmSetAside(false);
+      showError(e.message || 'Impossible d’écarter ce séjour.');
+    } finally {
+      setSettingAside(false);
+    }
+  };
+
   const heldWhileDirty = (action) => (isDirty
     ? { ...action, tooltip: SAVE_FIRST_REASON, ariaLabel: `${action.label} : ${SAVE_FIRST_REASON}`, ariaDisabled: true }
     : { ...action, tooltip: action.label });
@@ -4158,6 +4177,24 @@ export default function ReservationPage() {
             .
           </Alert>
         )}
+        {isAdmin && !isDevisMode && editingReservationId && form.bookingConflictAt && !isClosedFiche && (
+          <Alert
+            severity="warning"
+            sx={{ mb: 1.5 }}
+            action={<Button color="inherit" size="small" disabled={settingAside || saveBlocked} onClick={() => setConfirmSetAside(true)}>Écarter comme doublon</Button>}
+          >
+            Ces dates chevauchent une autre réservation.
+          </Alert>
+        )}
+        <ConfirmDialog
+          open={confirmSetAside}
+          onClose={() => setConfirmSetAside(false)}
+          onConfirm={handleSetAsideAsDuplicate}
+          title="Écarter comme doublon"
+          message="Ce séjour devient la copie de la réservation qui occupe les mêmes nuits. Il sort du planning, des finances et de la comptabilité, avec les paiements qui y sont enregistrés. « Rétablir » le remet."
+          confirmLabel="Écarter"
+          confirmColor="warning"
+        />
         {isReservationLocked && !isSupersededReservation && (
           <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1, mb: 1, flexDirection: { xs: 'column', sm: 'row' } }}>
             <Typography variant="body2" color="warning.main" sx={{ flex: 1 }}>

@@ -1,0 +1,1 @@
+- Submitting the platform statement unchanged on a stay whose stored brut no longer reproduces its price is refused (409) instead of writing the engine's drift into the paid solde.

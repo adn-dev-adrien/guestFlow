@@ -47,6 +47,8 @@ const { settleStatementOptions, hasStatementOptions } = require('../utils/platfo
 const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../utils/pricing/storedSaleFigures');
 const { commissionBookingSentence } = require('../utils/commissionBooking');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
+const { setAsideOne, soleOverlapIs, flagConflictPair, OPERATOR_REASON } = require('../utils/supersededDuplicates');
 const { unclaimedRise, unlockedPriceRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../utils/paidLineJudgment');
 const { readsSaleLines } = require('../utils/saleLinesReaders');
@@ -1295,7 +1297,7 @@ const STATEMENT_BOX = {
 };
 
 // Rules 7, 10-12 — what the « Paiement plateforme » block says about the statement typed on the fiche, worded by the server; `null` for a direct stay.
-function platformStatementOf({ body, quote, statementOptions }) {
+function platformStatementOf({ body, quote, statementOptions, storedRow = null }) {
   if (!isNamedChannel(body.platform)) return null;
   const figures = {
     platformGrossAmount: body.platformGrossAmount,
@@ -1316,7 +1318,10 @@ function platformStatementOf({ body, quote, statementOptions }) {
       touristTaxGap: touristTaxGapOf(quote),
       boxBooked: !(quote.touristTaxFrozen && Number(quote.touristTaxTotal || 0) === 0),
       commissionBooking: commissionBookingSentence({
-        db, platformRow: row, commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
+        db,
+        platformRow: row,
+        commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
+        stay: storedRow || { newSale: true, startDate: body.startDate },
       }),
       platformLabel: platformDisplayName(row ? row.name : body.platform),
       commissionPercent: row ? row.commissionPercent : 0,
@@ -1594,7 +1599,7 @@ async function calculatePrice(req, res) {
     quote.notices = pricingNoticesOf({ quote, body: req.body, storedRow });
     quote.depositDisabledLockedReason = depositDisabledLockedReasonOf(reservationId);
     quote.touristTaxInComplementLockedReason = taxInComplementLockedReason(db, storedRow);
-    quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions });
+    quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions, storedRow });
     quote.platformPriceCheck = platformPriceCheckOf({
       quote,
       body: req.body,
@@ -3471,7 +3476,17 @@ function updatePaymentCore(req, res) {
   const noteError = applyMidStayNoteActions(Number(req.params.id), req.body);
   if (noteError) return res.status(noteError.status).json(noteError.body);
 
+  const markedBefore = model.getRow(Number(req.params.id));
+  // The trace of the marks already committed: written on every exit, so a later bucket refused (409) does not leave an earlier one untraced.
+  let marksTraced = false;
+  const traceMarks = () => {
+    if (marksTraced) return;
+    marksTraced = true;
+    const entries = paymentMarkEntries(markedBefore, model.getRow(Number(req.params.id)));
+    if (entries.length > 0) model.addHistoryEntry(Number(req.params.id), 'update', entries);
+  };
   const captureWarnings = [];
+  const commissionNotices = [];
   const { depositPaid, depositPaidDate, balancePaid, balancePaidDate,
     complementPaid, complementPaidDate, complementPaidCash,
     complementDeferredToCheckout,
@@ -3516,6 +3531,7 @@ function updatePaymentCore(req, res) {
         if (wasDepositPaid !== willBeDepositPaid) model.releaseStayBucket(Number(id), 'deposit');
       })();
     } catch (err) {
+      traceMarks();
       return res.status(409).json({ error: `Capture des contributions impossible : ${err.message}`, code: 'CONTRIB_CAPTURE_FAILED' });
     }
   }
@@ -3531,6 +3547,18 @@ function updatePaymentCore(req, res) {
       changes.push({ field, label, from: before[field] == null ? 'vide' : formatEurosFr(before[field]), to: formatEurosFr(next) });
     }
     if (changes.length > 0) model.addHistoryEntry(Number(id), 'update', changes);
+    // A commission far above the platform's rate is told, never refused (loop r1 prod-data-2: a payout typed without its thousands).
+    if (req.body.platformCommissionAmount !== undefined) {
+      const stayRow = model.getRow(Number(id)) || {};
+      const platformRow = platformsModel.findForStay(stayRow.platform);
+      const odd = platformCommissionOdd({
+        commission: Number(stayRow.platformCommissionAmount || 0) + Number(stayRow.acompteCommissionAmount || 0),
+        gross: stayRow.platformGrossAmount || stayRow.finalPrice,
+        platformLabel: platformRow ? platformRow.name : stayRow.platform,
+        configuredPercent: platformRow ? platformRow.commissionPercent : null,
+      });
+      if (odd) commissionNotices.push(odd.text);
+    }
   }
   if (balancePaid !== undefined) {
     const beforeRow = model.getRow(Number(id));
@@ -3555,6 +3583,7 @@ function updatePaymentCore(req, res) {
         if (wasBalancePaid !== willBeBalancePaid) model.releaseStayBucket(Number(id), 'balance');
       })();
     } catch (err) {
+      traceMarks();
       return res.status(409).json({ error: `Capture des contributions impossible : ${err.message}`, code: 'CONTRIB_CAPTURE_FAILED' });
     }
   }
@@ -3670,9 +3699,13 @@ function updatePaymentCore(req, res) {
   if (depositPaid || balancePaid || complementPaid) {
     try { require('../models/paymentLinksModel').retireSettled(); } catch { /* no link table: nothing to retire */ }
   }
-  res.json(captureWarnings.length
-    ? { ok: true, warning: 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' }
-    : { ok: true });
+  // A mark taken or undone leaves its trace: who received what, and when (reservation-payment-ledger rule 23 reading of 2026-11-28).
+  traceMarks();
+  const warning = [
+    captureWarnings.length ? 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' : null,
+    ...commissionNotices,
+  ].filter(Boolean).join(' ');
+  res.json(warning ? { ok: true, warning } : { ok: true });
 }
 
 const NOT_DELETABLE = {
@@ -3712,13 +3745,16 @@ async function remove(req, res) {
 // rules 22, 24, 31). The dates and the stock must still be free: another stay may have been booked on them since.
 function restoreSuperseded(req, res) {
   const id = Number(req.params.id);
-  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight FROM reservations WHERE id = ?').get(id);
+  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight, supersededReason, supersededByReservationId FROM reservations WHERE id = ?').get(id);
   if (!row) return res.status(404).json({ error: 'Réservation non trouvée' });
   if (row.kind !== 'superseded') return res.status(400).json({ error: "Cette réservation n'est pas un doublon écarté." });
   // Rule 13 — a restore enters no date: its stored ones are never held to the horizon.
   const datesRefusal = stayDatesRefusal(row.startDate, row.endDate, { stored: row });
   if (datesRefusal) return res.status(400).json(stayDatesRefusalBody(datesRefusal));
-  const taken = model.validateAvailability(
+  // Calendar-property-parity rule 32: a copy the operator set aside comes back even though its keeper still sits on its nights — the pair is
+  // then a date conflict again (both flagged), so a wrong pick is undone from the fiche. Any other stay on those nights still refuses.
+  const backToItsKeeper = row.supersededReason === OPERATOR_REASON && soleOverlapIs(db, row, row.supersededByReservationId);
+  const taken = backToItsKeeper ? false : model.validateAvailability(
     row.propertyId, row.startDate, row.endDate, row.checkInTime, row.checkOutTime, id,
     { blocksPreviousNight: row.blocksPreviousNight, blocksNextNight: row.blocksNextNight },
     { allowPastDates: true },
@@ -3730,6 +3766,7 @@ function restoreSuperseded(req, res) {
   db.transaction(() => {
     model.restoreSuperseded(id);
     withdrawForStay(db, id);
+    if (backToItsKeeper) flagConflictPair(db, id, row.supersededByReservationId);
     model.addHistoryEntry(id, 'unsuperseded', [
       { field: 'kind', label: 'Statut', fromText: 'Doublon écarté', toText: 'Réservation' },
       { field: 'actor', label: 'Auteur', fromText: null, toText: (req.user && (req.user.email || req.user.name)) || 'administrateur' },
@@ -3738,9 +3775,16 @@ function restoreSuperseded(req, res) {
   return res.json(model.getByIdWithDetails(id));
 }
 
+// POST /api/reservations/:id/set-aside — « Écarter comme doublon » (loop r1 prod-data-2): the stay becomes the copy of the one other stay on its nights.
+function setAsideAsDuplicate(req, res) {
+  const outcome = setAsideOne(db, Number(req.params.id), { actor: (req.user && (req.user.email || req.user.name)) || 'administrateur' });
+  if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });
+  return res.json(model.getByIdWithDetails(Number(req.params.id)));
+}
+
 module.exports = {
   suggestBeds, platformCommission, previewMidStayNote, list, search, occupiedDates, getById, getHistory, calculatePrice,
-  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded,
+  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded, setAsideAsDuplicate,
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.

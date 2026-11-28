@@ -6,6 +6,8 @@ const db = require('../database');
 const { quoteStoredReservation, storedEngineInput } = require('../utils/storedReservationQuote');
 const { settleStatementOptions } = require('../utils/platformStatementOptions');
 const reservationsModel = require('./reservationsModel');
+const { syncStayLines } = require('../utils/pricingLinesMigration');
+const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
 const { buildExtrasBaseline } = require('../utils/pricing/settlement');
 const { saleChannel } = require('../utils/saleChannel');
 const { captureBucketSplit } = require('../utils/forceItemContribsCapture');
@@ -117,7 +119,7 @@ function createPlatformStatementModel(database) {
     if (!before || before.error || !after || after.error) {
       return fail(409, 'Le séjour ne peut pas être rejoué : déverrouiller la fiche pour corriger le relevé.', { code: 'STATEMENT_WOULD_REPRICE', moved: [] });
     }
-    if (correction.driftedWithoutGross(stored, parsed.statement, before)) {
+    if (correction.drifted(stored, parsed.statement, before)) {
       return fail(409, 'Le tarif du séjour a changé depuis la vente : saisir le montant hôte du relevé.', { code: 'STATEMENT_WOULD_REPRICE', moved: [] });
     }
     const clamped = correction.clampedCommission(parsed.statement, after);
@@ -140,7 +142,7 @@ function createPlatformStatementModel(database) {
       touristTaxGap: touristTaxGapOf(after),
       boxBooked: !(after.touristTaxFrozen && Number(after.touristTaxTotal || 0) === 0),
       commissionBooking: commissionBookingSentence({
-        db: database, platformRow, commission: Number(next.platformCommissionAmount || 0) + Number(next.acompteCommissionAmount || 0),
+        db: database, platformRow, commission: Number(next.platformCommissionAmount || 0) + Number(next.acompteCommissionAmount || 0), stay: stored,
       }),
       platformLabel: platformDisplayName(platformRow ? platformRow.name : stored.platform),
       commissionPercent: platformRow ? platformRow.commissionPercent : 0,
@@ -160,9 +162,17 @@ function createPlatformStatementModel(database) {
       if (optionLinesMove) writeOptionLines(stored.id, after, lineInput, linesBefore, baselineAfter);
       database.prepare(`UPDATE reservations SET ${assignments}, updatedAt = CURRENT_TIMESTAMP WHERE id = @id`)
         .run({ ...Object.fromEntries(changes.map((column) => [column, next[column]])), id: stored.id });
+      // The « Hébergement » sale line is the final price less the extras: it follows the price the statement moved (loop r1 prod-data-5).
+      syncStayLines(database, stored.id);
       // The solde's split was frozen at its reception: re-captured on the corrected amount so it still sums to it.
-      if (received && balanceContribsCaptured(stored) && changes.includes('balanceAmount')) {
+      // Moved option lines count too, the solde amount staying: their money leaves the rent (rule 2 reading of 2026-11-28).
+      if (received && balanceContribsCaptured(stored) && (changes.includes('balanceAmount') || optionLinesMove)) {
         captureBucketSplit({ db: database, reservation: database.prepare('SELECT * FROM reservations WHERE id = ?').get(stored.id), bucket: 'balance' });
+        if (optionLinesMove && stored.balancePaidDate) {
+          // The lines the receipt is cut over follow the lines the split was just re-captured on.
+          database.prepare('DELETE FROM receipt_line_splits WHERE reservationId = ? AND paidDate = ?').run(stored.id, String(stored.balancePaidDate).slice(0, 10));
+          syncAllocations(database, stored.id);
+        }
       }
       database.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)')
         .run(stored.id, 'platform_statement', JSON.stringify(changes.map((column) => ({

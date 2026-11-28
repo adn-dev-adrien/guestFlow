@@ -114,6 +114,16 @@ when the typed figures do not give the transfer, the operator is warned, not blo
 12. **Cancelled stays are out.** A cancelled reservation keeps `mode: 'none'` on its rows: nothing to correct.
 13. **The « À vérifier » line clears by itself** once `platformGrossAmount` is stored (finance-data-checks rule 8
     unchanged).
+14. **A statement submitted unchanged never re-prices a drifted stay** _(loop r1 prod-data-1, 2026-11-28; amends rule 7bis)_. Rule 7bis
+    judged the drift of the replay only when no brut was stored or typed. A stay whose stored brut no longer reproduces its stored price
+    (13 past stays of the first platform statements: the tourist tax still inside the brut) wrote the engine's drift into its paid solde
+    when the panel sent the stored figures back. The drift is now judged whenever the body types no brut **different from the stored
+    one**: 409 `STATEMENT_WOULD_REPRICE`, nothing written. A brut typed different (the operator reads the host amount on the statement)
+    corrects the stay as before. The 13 stays are repaired by a data script, not by the endpoint. Test:
+    `server/src/tests/platform-statement-brut-drift.unit.test.js`.
+15. **The « Hébergement » sale line follows the price the statement moved** _(loop r1 prod-data-5, 2026-11-28)_. `correct()` calls
+    `syncStayLines` in its transaction, so the stay line stays the final price less the extras. Test:
+    `server/src/tests/platform-statement-stay-lines.unit.test.js`.
 
 ## 4. Architecture
 
