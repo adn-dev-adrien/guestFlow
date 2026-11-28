@@ -40,8 +40,10 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import api from '../../api';
 import ReservationPage from '../ReservationPage';
 
+const isoIn = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+
 const FICHE = {
-  id: 22329, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2026-12-31', endDate: '2027-01-02', bookingConflictAt: '2026-11-12T10:00:00Z',
+  id: 22329, kind: 'reservation', clientId: 1, propertyId: 1, startDate: isoIn(30), endDate: isoIn(32), bookingConflictAt: `${isoIn(-10)}T10:00:00Z`,
   platform: 'Abritel', adults: 2, reservationNumber: '202622329', options: [], resources: [],
 };
 

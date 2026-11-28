@@ -75,6 +75,7 @@ test('rule 41 — the sentences that carry a figure, a date or a name keep them 
   const say = (result) => texts.messageOf(result, 'en');
   assert.equal(say({ code: 'VOUCHER_EXPIRED', message: 'Ce bon a expiré le 15/11/2027.' }), 'This voucher expired on 15 November 2027.');
   assert.equal(say({ code: 'VOUCHER_EXHAUSTED', message: 'Ce bon a déjà été utilisé le 02/03/2027.' }), 'This voucher was already used on 2 March 2027.');
+  // date-literal-ok: the text of a refusal, translated by a pure function; nothing compares it with today.
   assert.equal(say({ code: 'BEYOND_HORIZON', message: 'Réservable jusqu’au 15 février 2027.', horizonUntil: '2027-02-15' }), 'Bookable until 15 February 2027.');
   assert.equal(say({ code: 'PEOPLE_INVALID', message: 'Nombre de personnes : de 1 à 8.' }), 'Number of people: from 1 to 8.');
   assert.equal(say({ code: 'PERIOD_TOO_LONG', message: 'Période trop longue : 62 jours au plus.' }), 'Period too long: 62 days at most.');

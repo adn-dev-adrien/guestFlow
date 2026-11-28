@@ -13,6 +13,7 @@ const model = require('../models/suggestedArticlesModel');
 const sales = require('../models/standaloneSalesModel');
 
 const option = (title, price, { priceType = 'per_stay', sellable = 1, archived = false } = {}) => Number(db.prepare('INSERT INTO options (title, price, priceType, sellableExternally, vatClass, archivedAt) VALUES (?, ?, ?, ?, ?, ?)')
+  // date-literal-ok: an archive stamp nothing compares with today.
   .run(title, price, priceType, sellable, 'drinks', archived ? '2026-11-01 10:00:00' : null).lastInsertRowid);
 sales.setExternalRate('drinks', 20);
 const beer = option('Bière locale', 6.5);

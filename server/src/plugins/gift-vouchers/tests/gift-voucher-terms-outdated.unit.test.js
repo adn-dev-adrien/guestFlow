@@ -45,6 +45,7 @@ test('rule 39 — « Mon bain » refuses an outdated version with the current on
   });
   const code = sdk.coreModule('encryption').safeDecrypt(api.vouchers.find(out.voucherId).codeEncrypted).value;
   const refusal = await api.useService.confirm({
+    // date-literal-ok: the terms version is judged before the slot, so the refusal never reaches the date.
     code, start: '2026-11-17T10:00', email: 'lea@example.test', phone: '06 12 34 56 78', termsVersionId: 3, visitor: { ip: '10.0.0.9' },
   });
   assert.deepEqual([refusal.ok, refusal.code, refusal.field, refusal.currentVersionId, refusal.currentVersion], [false, 'TERMS_OUTDATED', 'terms', 9, 1]);
@@ -55,6 +56,7 @@ test('rule 39 — « Mon bain » refuses an outdated version with the current on
     respond: { ok: () => {}, fail: (res, status, errorCode, message, details) => sent.push({ status, errorCode, details }) },
     siteOrigin: () => 'https://site.example.test',
   });
+  // date-literal-ok: the controller refuses on the terms before it reads the slot.
   await controller.confirm({ body: { code: 'X', start: '2026-11-17T10:00' }, visitor: {} }, { set() {} });
   assert.deepEqual(sent, [{ status: 400, errorCode: 'TERMS_OUTDATED', details: [{ field: 'terms', currentVersionId: 9, currentVersion: 1 }] }]);
 });
