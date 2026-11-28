@@ -38,6 +38,12 @@ function nextNumberForPrefix(db, prefix) {
     if (!/^\d+$/.test(counter)) continue;
     max = Math.max(max, parseInt(counter, 10));
   }
+  // Rule 18 — a number retired by a deleted stay is never handed out again: numbers may have gaps, not repeats. A minimal test schema
+  // without the table has nothing retired.
+  try {
+    const retired = db.prepare('SELECT lastIncrement FROM reservation_number_retired WHERE prefix = ?').get(prefix);
+    if (retired) max = Math.max(max, Number(retired.lastIncrement));
+  } catch { /* no retired-numbers table */ }
   return `${prefix}${String(max + 1).padStart(3, '0')}`;
 }
 
