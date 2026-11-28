@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -194,6 +194,9 @@
     "1.4.2": [
       "Chaque plateforme a un régime de TVA sur sa commission (France, UE, sans TVA) qui propose son compte ; l’autoliquidation d’une commission UE s’écrit dans l’export.",
       "Une colonne « Code TVA » termine le fichier CSV ; « Revenu brut » devient « Montant hôte » (SDK 2.33.0)."
+    ],
+    "1.4.3": [
+      "Un « Code TVA » du plan comptable peut être vidé : une case vide veut dire « pas de code » sur les lignes concernées du CSV, au lieu de retomber sur le code d’origine (SDK 2.33.0)."
     ]
   }
 }

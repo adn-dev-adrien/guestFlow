@@ -24,10 +24,11 @@ const sameStr = (a, b) => String(a == null ? '' : a) === String(b == null ? '' :
  */
 function stayMovement(stored, posted) {
   if (!stored) return { datesMoved: true, propertyMoved: true, partyMoved: true, channelMoved: true };
-  const channel = (v) => String(v == null ? '' : v).trim().toLowerCase();
+  // A missing or empty channel is `direct`, which is what the write stores (`normalisePlatform`).
+  const channel = (v) => String(v == null ? '' : v).trim().toLowerCase() || 'direct';
   return {
     // Rule 11 — a stay switched to another channel (a platform stay turned direct) is judged again, even with the same dates.
-    channelMoved: posted.platform != null && channel(stored.platform) !== channel(posted.platform),
+    channelMoved: channel(stored.platform) !== channel(posted.platform),
     datesMoved: !(sameStr(stored.startDate, posted.startDate) && sameStr(stored.endDate, posted.endDate)),
     propertyMoved: !sameNum(stored.propertyId, posted.propertyId),
     partyMoved: !(sameNum(stored.adults, posted.adults) && sameNum(stored.children, posted.children)

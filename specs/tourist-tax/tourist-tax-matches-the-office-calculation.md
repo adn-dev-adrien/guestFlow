@@ -271,6 +271,13 @@ Nothing the guest has already paid moves. What is still to be collected is corre
     share, as when the tax rides the complement, pins nothing until the plan is fully paid.
     *Reading of 2026-11-05 (R23 verification):* `calculate-price` lifts the pin on the same condition as the save
     (rule 17's `sameStayAsSold`), so a changed party or date previews what the save stores.
+20. **No legal ceiling applies to our prices** (2026-11-28, Adrien's decision, loop r1 C9). The percentage mode
+    (`percentage_accommodation`, Estiva: 5 % of the nightly accommodation price per person plus the department's 10 %) is
+    **not capped**: the engine does not read the `cap` key of the tax settings, and no ceiling per person and night
+    (the code's « highest hotel-class rate » of the commune) is applied to the unit. Adrien's reading is that none applies
+    to the prices this logement sells at, so the unit stays the rate times the price per person and night. Recorded as an
+    accepted rule, not a defect: no code change. If a commune's deliberation ever sets a ceiling that bites, it is a new
+    spec (a per-logement maximum unit read before the department share), not a fix to this one.
 
 ---
 

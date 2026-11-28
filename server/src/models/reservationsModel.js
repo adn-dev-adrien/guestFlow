@@ -4738,7 +4738,12 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         // undefined / set / clear contract as the arrival caution.
         if (cautionReturned !== undefined) {
           if (cautionReturned) {
-            database.prepare("UPDATE reservations SET cautionReturned = 1, cautionReturnedDate = COALESCE(cautionReturnedDate, ?), updatedAt = datetime('now') WHERE id = ?")
+            // Rule 75 — a return date that precedes the receipt (a stale one a fiche save left without the tick) is replaced by today.
+            database.prepare(`UPDATE reservations SET cautionReturned = 1,
+                cautionReturnedDate = CASE WHEN cautionReturnedDate IS NULL OR cautionReturnedDate = ''
+                  OR (cautionReceivedDate IS NOT NULL AND cautionReceivedDate != '' AND cautionReturnedDate < cautionReceivedDate)
+                  THEN ? ELSE cautionReturnedDate END,
+                updatedAt = datetime('now') WHERE id = ?`)
               .run(today, reservationId);
           } else {
             database.prepare("UPDATE reservations SET cautionReturned = 0, cautionReturnedDate = NULL, updatedAt = datetime('now') WHERE id = ?")

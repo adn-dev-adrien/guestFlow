@@ -16,7 +16,7 @@ const { create: createSynthesisModel } = require('./synthesisModel');
 const { create: createSynthesisController } = require('./synthesisController');
 const sdk = require('../sdk');
 const {
-  PLUGIN_ID, KEYS, DEFAULTS, DECLARED, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
+  PLUGIN_ID, KEYS, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
   storeStayClosingFrom,
 } = require('./settings');
 
@@ -68,7 +68,7 @@ function configuredPlatformCount(db) {
 }
 
 function register(ctx) {
-  ctx.settings.declare(DECLARED);
+  ctx.settings.declare(declaredSettings(ctx.db));
   ctx.migrations([
     { name: 'settings_from_app_settings_v1', up: copySettingsFromAppSettings },
     // Rule 35 — the TTC-share split starts the month after this version is installed.

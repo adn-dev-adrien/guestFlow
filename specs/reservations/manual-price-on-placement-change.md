@@ -95,6 +95,9 @@ operator chooses: keep the manual price, keep the same gap to the new tariff, or
 16. No save stores a manual price the operator has not reviewed: while the quote of a move is in flight the save
     button shows busy and a click does nothing; a review held back by an incomplete strip selection (rule 2) opens
     on « Enregistrer » instead of saving. Once open, the review is modal.
+17. *(Added 2026-11-28, loop r1 C12.)* The reference is a client claim, so the server judges its dates like any stay's
+    (`stayDatesRefusal`: real days, start before end, the D6 window, at most 366 nights): a reference that fails
+    opens no review (`manualPriceReview: null`) instead of pricing 0 nights or decades. The stored placement is exempt.
 
 **Edge cases:**
 - Two moves in a row before answering (impossible: the review is modal) → n/a.
