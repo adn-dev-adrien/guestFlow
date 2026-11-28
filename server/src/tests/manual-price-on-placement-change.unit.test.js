@@ -152,3 +152,23 @@ test('rule 3 — a started stay gets no review', async () => {
   assert.equal(quote.error, undefined, JSON.stringify(quote).slice(0, 300));
   assert.equal(quote.manualPriceReview, null);
 });
+
+test('rule 17 — a reference whose dates the stay rules refuse opens no review (reversed, impossible, out of the window, over 366 nights)', async () => {
+  const id = savedWithManualPrice();
+  const r = row(id);
+  const moved = { ...storedBody(id), reservationId: id, customPrice: 270, endDate: addDaysToIsoDate(r.endDate, 2) };
+  const refused = [
+    { propertyId: r.propertyId, startDate: r.endDate, endDate: r.startDate },
+    { propertyId: r.propertyId, startDate: '2026-02-30', endDate: '2026-03-04' }, // date-literal-ok: an impossible day, never compared with today
+    { propertyId: r.propertyId, startDate: 'abc', endDate: r.endDate },
+    { propertyId: r.propertyId, startDate: '2000-01-01', endDate: '2000-01-04' }, // date-literal-ok: far outside the D6 window
+    { propertyId: r.propertyId, startDate: addDaysToIsoDate(r.startDate, -29220), endDate: r.startDate },
+  ];
+  for (const customPriceReference of refused) {
+    const quote = await quoteOf({ ...moved, customPriceReference });
+    assert.equal(quote.error, undefined, JSON.stringify(customPriceReference));
+    assert.equal(quote.manualPriceReview, null, JSON.stringify(customPriceReference));
+  }
+  const sound = await quoteOf({ ...moved, customPriceReference: storedPlacement(r) });
+  assert.ok(sound.manualPriceReview, 'the stored placement still opens the review');
+});

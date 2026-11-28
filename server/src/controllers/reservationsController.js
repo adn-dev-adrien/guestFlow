@@ -1666,6 +1666,9 @@ function manualPriceReviewOf({ body, quote, engineInput, storedRow }) {
     && reference.endDate === placement.endDate) return null;
   const isStored = Boolean(storedRow) && Number(storedRow.propertyId) === reference.propertyId
     && storedRow.startDate === reference.startDate && storedRow.endDate === reference.endDate;
+  // Rule 17 — the reference comes from the client: dates the stay rules refuse (reversed, impossible, outside the D6 window, over D7's cap)
+  // price nothing sound. The stored placement is exempt, as on any save.
+  if (stayDatesRefusal(reference.startDate, reference.endDate, isStored ? { stored: storedRow } : undefined)) return null;
   const snapshot = isStored ? model.getPricingSnapshot(storedRow.id) || {} : null;
   const referenceQuote = calculateReservationQuote({
     ...engineInput,
