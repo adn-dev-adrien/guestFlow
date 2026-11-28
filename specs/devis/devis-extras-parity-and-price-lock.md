@@ -83,7 +83,7 @@ the *save*: the screen showed 32 € while the server wrote 40 €. Rule 13bis c
 ## 2. Goal
 
 A devis behaves like the reservation it is about to become: the same option catalogue on screen, the same
-lines saved (planning-card occurrences and resource sessions included), the same money — and the price the
+lines saved (planning-card occurrences and sold resource hours included), the same money — and the price the
 guest was quoted holds for as long as the quote is valid.
 
 ## 3. Functional rules
@@ -112,16 +112,18 @@ guest was quoted holds for as long as the quote is valid.
 6. **Planning-card options** (« Petit déjeuner », « Le repas des trappeurs ») keep their occurrence grid: the
    checked `{date, time}` occurrences are sent, priced (`billedUnits = occurrences × persons` for a
    per-person option) and stored in `reservation_options.cardOccurrences`.
-7. **Hourly-scheduled resources** (« Bain nordique ») keep their sessions: the `{date, start, end}[]` are
-   sent, priced from the time-banded grid and stored in `reservation_resources.sessions`.
+7. **Hourly-scheduled resources** (« Bain nordique ») keep their **sold hours** (`quantity`, priced at the unit
+   rate and stored in `reservation_resources`). _Amended 2026-11-28 (loop round 2 RR2-3 / RR2-17, owner
+   decision): a devis never carries placed sessions_ — the `{date, start, end}[]` need a reservation and the
+   server refuses them on a devis (`specs/devis/devis-accept-to-reservation.md` rule 11)._
 8. `breakfastTime` is persisted on the devis row and re-read on load.
 9. `extraGuestSurchargeOffered` is persisted on the devis row and re-read on load (today the fiche sends it
    and the loader hard-codes `false`).
 10. `touristTaxInComplement` and the per-line `inComplement` flags are persisted (see rules 17-18).
 11. `tariffSnapshot` is written **at devis creation**, exactly like a reservation
     (`specs/pricing/tariff-recipes.md` §3.2 rule 12bis) — it is what makes rule 13 auditable.
-12. Re-opening a saved devis restores every line as saved: occurrences, sessions, quantities, unit prices,
-    `offered`, `inComplement`, custom-option ids.
+12. Re-opening a saved devis restores every line as saved: occurrences, sold hours, quantities, unit prices,
+    `offered`, `inComplement`, custom-option ids (no sessions: rule 7, amended 2026-11-28).
 
 ### C. Price lock tied to the validity date
 
@@ -167,11 +169,11 @@ guest was quoted holds for as long as the quote is valid.
 ### E. Conversion
 
 19. `POST /devis/:id/convert-to-reservation` carries over everything the devis holds: the full line graph
-    (occurrences, sessions, `inComplement`, contributions), `breakfastTime`,
+    (occurrences, sold hours, `inComplement`, contributions), `breakfastTime`,
     `extraGuestSurchargeOffered`, `touristTaxInComplement`, `tariffSnapshot`, and `pdfLanguage` →
     `emailLanguage`.
 20. The resulting reservation produces the same planning cards (petit déjeuner, repas) and the same resource
-    sessions as a hand-typed reservation with the same basket. No re-entry after acceptance.
+    hours as a hand-typed reservation with the same basket (the sessions are placed afterwards, on the reservation). No re-entry after acceptance.
 
 ### F. Audit fix (2026-10-30, audit R8-1)
 
@@ -286,7 +288,7 @@ other. The dev/prod devis volume is small (1 in dev, a handful in prod).
 **Fiche devis — « Options et ressources ».** No redesign. Today the card is empty on a new devis; after the
 fix it renders the same three blocks as a reservation: the flat option list, the collapsible categories
 (Animations / Boissons / Restauration), « Options personnalisées », then « Ressources ». Planning-card options
-show their occurrence checklist, hourly resources their session editor — the components are already there.
+show their occurrence checklist, hourly resources their sold hours (the session editor appears on a reservation only, rule 7) — the components are already there.
 
 **Action-bar subtitle.** Next to the title, one `Chip` reflecting the server flags (rule 16):
 
@@ -411,4 +413,4 @@ Phased; each phase is independently verifiable and leaves the app working.
 
 All seven phases shipped in one PR on `fix/devis-extras-parity`. The §1 measurement, re-run against the
 patched code on a fresh copy of the dev database, now reads **458 € on both sides**, with the breakfast
-occurrences and the nordic-bath session stored and carried into the converted reservation.
+occurrences and the nordic-bath hours stored and carried into the converted reservation (at the time, with its session; since 2026-11-28 a devis carries no session).

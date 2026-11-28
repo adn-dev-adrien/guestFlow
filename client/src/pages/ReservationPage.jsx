@@ -63,6 +63,7 @@ import api from '../api';
 import { expandOptionGroups } from '../utils/optionGroups';
 import { getRangeOccupancyConflictInfo, isPlacementUnchanged } from '../utils/reservationConflicts';
 import { isValidEmail, isValidPhone } from '../utils/validation';
+import { devisPrefillForm } from '../utils/devisPrefill';
 import { DEFAULT_BACK_PATH, getFromParam, navigateBack, navigateBackWithFrom } from '../utils/navigation';
 import { applyQuoteToForm as applyQuoteToFormPure, applyQuoteToBaseline } from '../utils/applyQuoteToForm';
 import { resolvePlatformTouristTaxPrefill } from '../utils/platformTouristTaxPrefill';
@@ -3451,7 +3452,7 @@ export default function ReservationPage() {
       state: {
         prefillDevis: {
           propertyId: Number(selectedProp || form.propertyId || 0) || null,
-          form,
+          form: devisPrefillForm(form),
           offeredOptionIds: Array.from(offeredOptionIds || []),
           // Rule 50 (R25-C1) — the client typed for this stay goes with it: nothing was written yet.
           pendingClient,

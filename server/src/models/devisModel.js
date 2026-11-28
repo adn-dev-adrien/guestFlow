@@ -885,6 +885,8 @@ function createModel(database) {
       options: payload.selectedOptions, resources: payload.selectedResources, startDate: payload.startDate, endDate: payload.endDate,
     });
     if (itemsRefusal) return itemsRefusal;
+    const noSessions = placedSessionsRefusal(payload.selectedResources);
+    if (noSessions) return noSessions;
     const validityRefusal = validUntilRefusal(payload.validUntil);
     if (validityRefusal) return validityRefusal;
     const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(Number(payload.propertyId));
@@ -983,6 +985,21 @@ function createModel(database) {
   // (`updateFromPublicRequest`): the history then says so, and the « modifiée après envoi » flag is set
   // by the guest and cleared by the operator's next save (specs/site/public-request-abuse-and-grouping.md
   // rules 13-14).
+  // specs/devis/devis-accept-to-reservation.md rule 11 — a devis holds no slot and never carries a placed
+  // session: sessions need a reservation, so the hours of a devis are sold hours only.
+  const NO_SESSIONS_ON_DEVIS = { error: 'Les séances de bain se placent sur une réservation, pas sur un devis.', status: 409, code: 'DEVIS_NO_SESSIONS' };
+  function placedSessionsRefusal(selectedResources) {
+    const placed = (Array.isArray(selectedResources) ? selectedResources : [])
+      .some((line) => line && Array.isArray(line.sessions) && line.sessions.length > 0);
+    return placed ? NO_SESSIONS_ON_DEVIS : null;
+  }
+  function hasPlacedSessions(reservationId) {
+    try {
+      return database.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId))
+        .some((row) => parseJsonArray(row.sessions).length > 0);
+    } catch { return false; }
+  }
+
   function update(id, payload, { source = 'operator', flagAfterSend = false } = {}) {
     const numId = Number(id);
     const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
@@ -1013,6 +1030,8 @@ function createModel(database) {
       stored: bookingLines.getStoredItemDates(numId),
     });
     if (itemsRefusal) return itemsRefusal;
+    const noSessions = placedSessionsRefusal(payload.selectedResources);
+    if (noSessions) return noSessions;
     const validityRefusal = validUntilRefusal(payload.validUntil, existing.validUntil);
     if (validityRefusal) return validityRefusal;
     const moved = next.propertyId !== Number(existing.propertyId) || next.startDate !== existing.startDate || next.endDate !== existing.endDate;
@@ -1533,6 +1552,9 @@ function createModel(database) {
   // with its own reason and is never listed: the operator is on that fiche. `locksStay` marks the refusals the stay
   // itself causes (its nights closed, or held by itself), which the fiche shows before the action is tried.
   function convertRefusalOf(reservation) {
+    if (hasPlacedSessions(reservation.id)) {
+      return { locksStay: true, refusal: { ...NO_SESSIONS_ON_DEVIS, error: 'Des séances de bain sont placées sur la fiche : retirez-les avant de la transformer en devis.' } };
+    }
     const range = { propertyId: reservation.propertyId, startDate: reservation.startDate, endDate: reservation.endDate };
     const closed = closedDatesRefusal(range);
     if (closed) return { locksStay: true, refusal: { ...closed, error: 'Logement fermé sur ces dates : devis non créé.' } };

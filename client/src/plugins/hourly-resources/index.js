@@ -32,13 +32,15 @@ export default {
     // resource form asks (defaults, stored ⇄ typed, payload, checks).
     'resources.priceFields': [{
       key: 'hourly-prices',
-      appliesTo: (resource) => isPerHour(resource) && Boolean(resource.showsPlanningCard),
+      // Sessions need a reservation: no picker on a devis (specs/devis/devis-accept-to-reservation.md rule 11).
+      appliesTo: (resource, { isDevis } = {}) => !isDevis && isPerHour(resource) && Boolean(resource.showsPlanningCard),
       Component: lazy(() => import('./HourlyPriceGrids')),
       form: hourlyPriceForm,
     }],
     'reservation.resourceLine': [{
       key: 'sessions',
-      appliesTo: (resource) => isPerHour(resource) && Boolean(resource.showsPlanningCard),
+      // Sessions need a reservation: no picker on a devis (specs/devis/devis-accept-to-reservation.md rule 11).
+      appliesTo: (resource, { isDevis } = {}) => !isDevis && isPerHour(resource) && Boolean(resource.showsPlanningCard),
       Component: lazy(() => import('./ResourceSessionsPicker')),
     }],
     // Right after the read-only prestations list (specs/resources/hourly-resource-quantity-and-sas-scheduling.md

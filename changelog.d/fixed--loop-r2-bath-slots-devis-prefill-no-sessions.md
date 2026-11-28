@@ -1,0 +1,1 @@
+- "Créer un devis" from an unsaved stay fiche no longer carries the placed bath sessions (the sold hours stay), and the sessions picker is the only line contribution hidden on a devis: the stock warning still shows.

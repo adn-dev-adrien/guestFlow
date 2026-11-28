@@ -79,6 +79,16 @@ reservation editor.
    path** keeps `{ allowConflict: true }` and converts: the money is in. The fiche shows the refusal as any
    other. *Why:* the same stay refused as a direct POST converted 200, 4 cots out of 3, with no warning.
    Test: `server/src/tests/conversion-and-restore-judge-stock.unit.test.js`.
+11. **A bath session can never be placed on a devis** _(added 2026-11-28, loop round 2 RR2-3 / RR2-17, owner decision)_. Sessions
+   need a reservation (a stay or an outside booking): a devis holds no slot, and a conversion must never meet placed
+   sessions, since the stay would then run two uses on one bath. So the refusal is at the source: `devisModel.create` and
+   `update` answer `409 DEVIS_NO_SESSIONS` (« Les séances de bain se placent sur une réservation, pas sur un devis. ») when
+   a resource line carries a non-empty `sessions` (the hours stay sold, only their placement is refused); « Transformer en
+   devis » is locked (`convertToDevisLockedReason`, same code) while the stay carries placed sessions, so none is ever copied;
+   the fiche hides the sessions picker on a devis (`ExtrasSection`). The conversion therefore judges no session, on the
+   manual path as on the paid-link path (the conflict logic once proposed for both is moot). Production holds 0 devis with
+   placed sessions, which stays true.
+   Tests: `server/src/tests/devis-no-bath-sessions.unit.test.js`, `client/src/components/reservation/__tests__/ExtrasSection.devis-no-sessions.test.jsx`.
 
 **Edge cases:**
 - Save validation fails (no client/dates/property, conflicts, capacity/min-nights refused) → conversion
