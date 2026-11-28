@@ -1,5 +1,5 @@
 /**
- * The mail a visitor gets once a session ordered on the website is booked (specs/site-outside-resource-booking.md rule 17): the day, the hours, the party, what was paid, the terms
+ * The mail a visitor gets once a session ordered on the website is booked (specs/site/site-outside-resource-booking.md rule 17): the day, the hours, the party, what was paid, the terms
  * accepted and the address. It answers the visitor's own action, so it leaves by itself. French — the visitor's language is not known. → `{ subject, text }`.
  */
 

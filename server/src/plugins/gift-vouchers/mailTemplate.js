@@ -1,5 +1,5 @@
 /**
- * The e-mail of a voucher (specs/gift-voucher-campaigns.md rule 20, which lifts the « code never in the mail » rule of specs/gift-vouchers.md rule 23): the greeting, the campaign's
+ * The e-mail of a voucher (specs/gift-vouchers/gift-voucher-campaigns.md rule 20, which lifts the « code never in the mail » rule of specs/gift-vouchers/gift-vouchers.md rule 23): the greeting, the campaign's
  * public title, « Pour … de la part de … », the code in large type, the same lines as the PDF's back, the validity date and — for a voucher that was paid — an invoice-style recap
  * read from what was frozen when the voucher was issued (its priced lines and its VAT lines), never computed again. The PDF travels attached. French or English.
  */

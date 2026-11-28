@@ -1,5 +1,5 @@
 /**
- * Neat subscription jobs + premium cache (specs/neat-cancellation-insurance-subscription.md §5).
+ * Neat subscription jobs + premium cache (specs/plugins/neat-cancellation-insurance-subscription.md §5).
  *
  * One job per (reservation, environment); statuses pending | active | failed | voided. `failed`
  * means « the last attempt failed » — the backoff ladder keeps retrying it (spec rule 10; even a
