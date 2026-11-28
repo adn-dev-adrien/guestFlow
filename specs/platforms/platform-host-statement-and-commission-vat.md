@@ -140,6 +140,10 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
     à 15,5 % : le montant hôte contient-il les frais payés par le voyageur ? »). Never blocks.
 12. **Refusals on the field** (server on save, mirrored on blur): negative or non-numeric amount; a
     commission above host amount + tax paid; rule 2's one unsettled case.
+    *(Accepted 2026-11-28, loop r1 C18.)* The refusal above is the one of the statement's own endpoints (post-payout and the PATCH
+    mark). The **fiche's PUT does not refuse**: a commission above the host amount + tax is **clamped to the instalment**
+    (`clampCommissions`), so no amount goes negative, and the readout warns. A PUT refusal would put the intake and re-save paths
+    at risk for no euro; this is the accepted behaviour, not a gap.
 
 ### 3.4 Commissions, VAT regime, VAT code, self-assessment
 
