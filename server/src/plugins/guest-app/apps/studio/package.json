@@ -1,6 +1,7 @@
 {
   "name": "guestflow-guest-app-studio",
   "version": "1.0.0",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
   "description": "« Studio du livret » — the booklet studio of the guest-app plugin (specs/guest-app.md rules 47-50, §4.2).",
