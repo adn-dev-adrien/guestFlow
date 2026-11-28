@@ -18,7 +18,7 @@ amount is **deducted from the accommodation row**: a 3-night stay at 300 € wit
 offered prints « Hébergement : 250,00 € » plus « Bain nordique : 50,00 € ».
 
 Root cause, one character wide, in
-[bookingLinesModel.js](../server/src/models/bookingLinesModel.js) `insertResourceLine`:
+[bookingLinesModel.js](../../server/src/models/bookingLinesModel.js) `insertResourceLine`:
 
 ```js
 totalPrice: rr.totalPrice || unitPrice * qty,
@@ -29,7 +29,7 @@ The pricing engine prices an offered line at **`totalPrice = 0`** and keeps its 
 legitimate zero as « no total supplied » and re-bills the resource at its catalogue price. The row is
 therefore persisted as `offered = 1` **with the full price**, and everything downstream believes it:
 
-- the PDF's offered detector ([devisHelpers.js](../server/src/utils/devisHelpers.js) `isLineOffered`)
+- the PDF's offered detector ([devisHelpers.js](../../server/src/utils/devisHelpers.js) `isLineOffered`)
   infers the gesture from `totalPrice === 0` only, so it does not see the flag → no « Offert » badge and
   the line prints at its price;
 - the PDF's flat accommodation row is `finalPrice − Σ options − Σ resources`, so the phantom 50 € is

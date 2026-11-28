@@ -53,16 +53,45 @@ export function duplicateSpecNames(entries) {
  * Règle 21 — les mentions `specs/….md` d'un fichier qui ne désignent aucun fichier réel : chemin d'avant
  * un rangement, ou spec supprimée. Le nom suffit à la couverture, mais un chemin faux égare le lecteur.
  *
+ * Les maquettes `.html` pliées dans une spec n'existent plus : une mention `specs/….html` est périmée (R1-R29).
+ *
  * @param {Set<string>} realPaths  chemins `specs/...md` existants
  * @returns {string[]} les chemins cités qui n'existent pas
  */
 export function staleSpecPaths(source, realPaths) {
   const out = [];
-  for (const m of String(source || '').matchAll(/(?<![\w./-])specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md/gi)) {
+  for (const m of String(source || '').matchAll(/(?<![\w./-])specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:md|html)/gi)) {
     if (!realPaths.has(m[0]) && !out.includes(m[0])) out.push(m[0]);
   }
   return out;
 }
+
+/**
+ * Règle 22 — les liens relatifs `](cible)` d'un fichier Markdown qui ne désignent ni fichier ni dossier.
+ *
+ * @param {string} text
+ * @param {string} fileRel  chemin du fichier depuis la racine du dépôt
+ * @param {(rel: string) => boolean} has  vrai si ce chemin (fichier ou dossier) existe
+ * @returns {string[]} les cibles cassées, sans doublon, telles qu'écrites
+ */
+export function brokenRelativeLinks(text, fileRel, has) {
+  const dir = path.posix.dirname(fileRel);
+  const out = [];
+  for (const m of String(text || '').matchAll(/\]\(((?!https?:|mailto:|#|\/)[^)\s]+)\)/g)) {
+    const bare = m[1].replace(/[#?].*$/, '');
+    if (bare && !has(path.posix.normalize(path.posix.join(dir, bare))) && !out.includes(m[1])) out.push(m[1]);
+  }
+  return out;
+}
+
+/** Règle 22 — une spec ajoutée ou modifiée porte sa ligne « - `<nom>` » dans l'INDEX.md de son dossier. */
+export function missingIndexLine(specRel, indexText) {
+  const name = path.posix.basename(specRel, '.md');
+  return !new RegExp(`^- \`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\``, 'm').test(String(indexText || ''));
+}
+
+/** Règle 22 — dans `specs/`, seul le Markdown est versionné ; une maquette HTML va dans `docs/specs/`. */
+export const notMarkdownUnderSpecs = (files) => files.filter((f) => /^specs\//.test(f) && !/\.md$/.test(f));
 
 let SPEC_PATHS = new Map();
 const shown = (name) => SPEC_PATHS.get(name) || `specs/${name}.md`;
@@ -404,12 +433,36 @@ function trackedStalePaths() {
   for (const f of ['README', 'TEMPLATE', 'ROADMAP']) real.add(`specs/${f}.md`);
   for (const f of listFiles(path.join(ROOT, 'specs'), (x) => /\/INDEX\.md$/.test(x))) real.add(path.relative(ROOT, f).split(path.sep).join('/'));
   let out = '';
-  try { out = git(['grep', '-I', '-l', '-E', 'specs/[a-z0-9/-]+\\.md']); } catch { return []; }
+  try { out = git(['grep', '-I', '-l', '-E', 'specs/[a-z0-9/-]+\\.(md|html)']); } catch { return []; }
   const stale = [];
   for (const file of out.split('\n').filter((f) => f && !HISTORY.test(f) && !FIXTURES.test(f))) {
     for (const p of staleSpecPaths(fs.readFileSync(path.join(ROOT, file), 'utf8'), real)) stale.push({ file, path: p });
   }
   return stale;
+}
+
+/** Règle 22 — les conventions des specs que la PR touche ; chaque entrée est une phrase d'échec. */
+function specConventionFailures(mb) {
+  const failures = [];
+  const status = git(['diff', '--name-status', '-M', `${mb}..HEAD`, '--', 'specs/']).split('\n').filter(Boolean).map((l) => l.split('\t'));
+  const touched = status.filter(([code]) => !code.startsWith('D')).map((cols) => ({ file: cols[cols.length - 1], before: cols[0].startsWith('R') ? cols[1] : cols[cols.length - 1] }));
+  const baseFiles = new Set(git(['ls-tree', '-r', '--name-only', mb]).split('\n').filter(Boolean));
+  const baseDirs = new Set([...baseFiles].flatMap((f) => { const parts = f.split('/'); return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('/')); }));
+  const hasNow = (rel) => fs.existsSync(path.join(ROOT, rel));
+  const hasBefore = (rel) => baseFiles.has(rel) || baseDirs.has(rel);
+  for (const f of notMarkdownUnderSpecs(touched.map((t) => t.file))) failures.push(`${f} : seul du Markdown vit sous specs/.`);
+  for (const { file, before } of touched.filter((t) => /\.md$/.test(t.file))) {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    let was = '';
+    try { was = git(['show', `${mb}:${before}`]); } catch { /* an added spec: nothing was broken before */ }
+    const alreadyBroken = new Set(brokenRelativeLinks(was, before, hasBefore));
+    for (const target of brokenRelativeLinks(text, file, hasNow).filter((t) => !alreadyBroken.has(t))) failures.push(`${file} : le lien relatif « ${target} » ne désigne aucun fichier.`);
+    if (!NOT_A_SPEC.test(path.basename(file))) {
+      const indexFile = path.posix.join(path.posix.dirname(file), 'INDEX.md');
+      if (hasNow(indexFile) && missingIndexLine(file, fs.readFileSync(path.join(ROOT, indexFile), 'utf8'))) failures.push(`${file} : aucune ligne « - \`${path.posix.basename(file, '.md')}\` » dans ${indexFile}.`);
+    }
+  }
+  return failures;
 }
 
 const knownSpecNames = () => new Set(readSpecs().keys());
@@ -687,6 +740,13 @@ function gate(base) {
     for (const x of stalePaths) console.error(`✗ ${x.file} cite ${x.path}, qui n'existe pas.`);
     console.error('\n  Une spec a changé de dossier ou a été supprimée : citez son chemin actuel (voir specs/INDEX.md),');
     console.error('  ou réécrivez-les : « node scripts/rewrite-spec-paths.mjs <fichiers cités ci-dessus> ».');
+    return 1;
+  }
+  const conventions = specConventionFailures(mb);
+  if (conventions.length) {
+    for (const c of conventions) console.error(`✗ ${c}`);
+    console.error('\n  Règle 22 : un lien relatif d\'une spec se résout, chaque spec a sa ligne dans l\'INDEX.md de son dossier,');
+    console.error('  et seul du Markdown vit sous specs/ (une maquette HTML va dans docs/specs/).');
     return 1;
   }
   for (const spec of exempt) console.log(`… ${shown(spec)} : pas encore livrée (Draft / Approved), règles différées (règle 14).`);

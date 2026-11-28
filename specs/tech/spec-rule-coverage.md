@@ -176,6 +176,15 @@ no test?** » — and prevent a **new** rule from being delivered without its te
     `docs/`, `changelog.d/`, `CHANGELOG.md`, and the script's own test fixtures. `node scripts/rewrite-spec-paths.mjs`
     rewrites every stale path whose spec still exists, resolving it by name; a deleted spec's path is left for a human.
     Test: `tests/spec-rule-coverage-folders.unit.test.js`.
+22. **The folder conventions are gated** (added 2026-11-28, loop r1 R28-R29). `--changed` also fails when a spec the PR adds or
+    changes: has a relative link (to a file or a folder) that resolves to nothing and was not already broken at the base (the
+    pre-move links of untouched specs are left to `rewrite-spec-paths.mjs`); has no ``- `<name>` `` line in its folder's `INDEX.md`;
+    or when a non-Markdown file is added under `specs/` (a mock-up goes to `docs/specs/YYYY-MM-DD-<name>.html`). A `specs/….html`
+    path that points to no file is stale like a `.md` one. `rewrite-spec-paths.mjs` reads every Markdown file whatever its body
+    says (a moved spec's code links break without it ever writing `specs/`) and counts a link to a folder as resolvable.
+    Accepted, not fixed: the gate runs on the PR against its own base, so a rename merged after a parallel PR leaves that PR's
+    citations stale on master; a rename PR therefore rebases on master right before it merges, and the first PR that touches the
+    stale files rewrites them. Test: `tests/spec-rule-coverage-folders.unit.test.js`.
 
 **Edge cases:**
 

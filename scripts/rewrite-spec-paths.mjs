@@ -62,7 +62,11 @@ export function nameOf(target) {
   return file;
 }
 
-const exists = (abs) => { try { return fs.statSync(abs).isFile(); } catch { return false; } };
+// A file or a folder: a spec may link to a directory (`](../integrations/wordpress/guestflow-booking)`).
+const exists = (abs) => fs.existsSync(abs);
+
+/** A Markdown file is always read — its relative links break on a move even when its body never writes `specs/`; any other file only when it cites a spec path. */
+export const worthReading = (rel, text) => rel.endsWith('.md') || /specs\//.test(text);
 
 /**
  * @returns {{text: string, changed: number, unresolved: string[]}}
@@ -122,7 +126,7 @@ function main() {
     const abs = path.join(ROOT, rel);
     let text;
     try { text = fs.readFileSync(abs, 'utf8'); } catch { continue; }
-    if (text.includes('\0') || !/specs\/|\.md/.test(text)) continue;
+    if (text.includes('\0') || !worthReading(rel, text)) continue;
     const r = rewrite(text, rel, index);
     for (const u of r.unresolved) unresolved.push(`${rel} → ${u}`);
     if (r.changed === 0) continue;

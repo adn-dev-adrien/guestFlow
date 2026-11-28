@@ -7,7 +7,7 @@
 | **Created** | 2026-11-27 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary for review** | `specs/emails/guest-email-branding-resume.html` (interactive) |
+| **Summary for review** | `docs/specs/2026-11-27-guest-email-branding-resume.html` (interactive) |
 
 ---
 

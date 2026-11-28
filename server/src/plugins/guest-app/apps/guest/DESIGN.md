@@ -1,7 +1,7 @@
 # « Mon séjour » — design
 
 The guest app wears the **Domaine Solio** identity — « forêt et heure dorée », the showcase site's and the gate app's —
-not GuestFlow's « Maison » (specs/guest-app.md §6.0). The spec's §6 is the authority; this file only says where each
+not GuestFlow's « Maison » (specs/guest-app/guest-app.md §6.0). The spec's §6 is the authority; this file only says where each
 decision lives in the code.
 
 - **Tokens** — `src/theme.js` (§6.1): paper / card / ink / sapin / lichen / ocre / action / line and the semantic soft
@@ -17,4 +17,4 @@ decision lives in the code.
   `prefers-reduced-motion` → no movement.
 - **Layouts** (rule 51) — tab bar under 900 px; rail, two-pane booklet and shop, centred dialogs from 900 px; content
   capped at 1200 px from 1200 px.
-- **Look source** — `src/styles.css`, ported from the validated review boards v5 (`specs/guest-app-planches.html`).
+- **Look source** — `src/styles.css`, ported from the validated review boards v5 (folded into `specs/guest-app/guest-app.md`).
