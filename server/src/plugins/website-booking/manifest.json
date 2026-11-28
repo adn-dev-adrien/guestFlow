@@ -170,6 +170,8 @@
     "1.10.0": [
       "Quinze minutes après une demande du site, le visiteur reçoit son devis en PDF, avec le récapitulatif de son séjour, le lien pour régler l’acompte (ou le séjour, quand il n’y a pas d’acompte) et l’invitation à écrire ou appeler pour toute question. Une demande modifiée entre-temps n’envoie qu’un seul mail.",
       "Le modèle « Devis envoyé suite à une demande du site » se règle dans Emails : envoi automatique par défaut, ou proposé dans « Emails à envoyer ».",
+      "La carte « Demandes de devis depuis le site » de l’accueil liste chaque demande : client, logement, dates du séjour et « Reçue il y a … » ; un clic ouvre le devis.",
+      "« Voir les devis » ouvre la liste déjà filtrée sur les demandes du site.",
       "Demande le SDK 2.39.0 de GuestFlow."
     ]
   }

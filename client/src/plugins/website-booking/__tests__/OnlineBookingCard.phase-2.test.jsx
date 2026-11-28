@@ -20,6 +20,7 @@ vi.mock('../../../api', () => ({
     previewTerms: vi.fn(),
     getOnlineBooking: vi.fn(),
     updateTermsEnforcement: vi.fn(),
+    getPublicDevisPending: vi.fn(),
   },
 }));
 
@@ -49,6 +50,7 @@ beforeEach(() => {
   api.getTerms.mockResolvedValue(overview);
   api.getTermsActivities.mockResolvedValue({ activities: [{ key: 'lodging', label: 'Hébergement', currentVersion: 1 }] });
   api.previewTerms.mockResolvedValue({ html: { fr: '', en: '' }, unknownVariables: [] });
+  api.getPublicDevisPending.mockResolvedValue({ alerts: [{ id: 1, devisNumber: 'D-1', clientName: 'Ada Lovelace', propertyName: 'La Granja', startDate: '', endDate: '', createdAt: '' }] });
   api.getOnlineBooking.mockResolvedValue({
     requireTermsAcceptance: true, lastSeenPluginVersion: '', minPluginVersion: '1.8.0',
     pluginOutdated: false, bookingClosed: true, outdatedPluginBlocks: false,
