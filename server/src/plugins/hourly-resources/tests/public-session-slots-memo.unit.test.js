@@ -1,4 +1,4 @@
-// specs/site/site-outside-resource-booking.md rule 40 (loop r1 R8) — the site's slot list asks the engine for each distinct figure once, like « Mon bain »: 62 days of 30-minute starts cost a few
+// specs/site/site-outside-resource-booking.md rule 44 (loop r1 R8) — the site's slot list asks the engine for each distinct figure once, like « Mon bain »: 62 days of 30-minute starts cost a few
 // dozen quotes, not thousands, and each start still carries the figure a single quote gives.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -28,7 +28,7 @@ const service = createPublicSessionService({
   now: () => fx.NOW,
 });
 
-test('rule 40 — 62 days of starts are priced with a bounded number of engine quotes, each start matching the quote of that start alone', () => {
+test('rule 44 — 62 days of starts are priced with a bounded number of engine quotes, each start matching the quote of that start alone', () => {
   const original = fx.standaloneSale.quote;
   let quotes = 0;
   fx.standaloneSale.quote = (...args) => { quotes += 1; return original(...args); };

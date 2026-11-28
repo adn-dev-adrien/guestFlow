@@ -1,4 +1,4 @@
-// specs/site/site-outside-resource-booking.md rule 39 (loop r1 C8) — the website judges a session by what the session itself costs, never against a week reference: a band sold in one period only
+// specs/site/site-outside-resource-booking.md rule 43 (loop r1 C8) — the website judges a session by what the session itself costs, never against a week reference: a band sold in one period only
 // (weekend-only day, weekend-only evening) or a short day band stays bookable, and every listed start quotes the figure the planning booking prices.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -52,7 +52,7 @@ const slotsOf = (resourceId, date, minutes) => service.slots({
   resourceId, from: date, to: date, minutes,
 }).data.days.flatMap((day) => day.slots);
 
-test('rule 39 — C: a day sold on weekends only lists, quotes and prices its Saturday slots like the planning booking', () => {
+test('rule 43 — C: a day sold on weekends only lists, quotes and prices its Saturday slots like the planning booking', () => {
   const slots = slotsOf(dayOnWeekends, SATURDAY, 60);
   assert.ok(slots.some((slot) => slot.start === '11:00'), 'Saturday 11:00 is listed');
   const quote = quoteOf(dayOnWeekends, SATURDAY, '11:00', 60);
@@ -61,13 +61,13 @@ test('rule 39 — C: a day sold on weekends only lists, quotes and prices its Sa
   assert.equal(quote.data.dueCents, bookingCents(dayOnWeekends, SATURDAY, '11:00', 60));
 });
 
-test('rule 39 — C: the weekday evening of that resource is still sold and bookable', () => {
+test('rule 43 — C: the weekday evening of that resource is still sold and bookable', () => {
   const quote = quoteOf(dayOnWeekends, MONDAY, '19:00', 120);
   assert.equal(quote.ok, true, quote.message);
   assert.equal(quote.data.dueCents, bookingCents(dayOnWeekends, MONDAY, '19:00', 120));
 });
 
-test('rule 39 — A: an evening sold on weekends only is listed and quoted on Saturday at the booking figure', () => {
+test('rule 43 — A: an evening sold on weekends only is listed and quoted on Saturday at the booking figure', () => {
   assert.ok(slotsOf(eveningOnWeekends, SATURDAY, 60).some((slot) => slot.start === '19:00'), 'Saturday 19:00 is listed');
   const quote = quoteOf(eveningOnWeekends, SATURDAY, '19:00', 60);
   assert.equal(quote.ok, true, quote.message);
@@ -77,7 +77,7 @@ test('rule 39 — A: an evening sold on weekends only is listed and quoted on Sa
   assert.equal(long.data.dueCents, bookingCents(eveningOnWeekends, SATURDAY, '20:00', 120));
 });
 
-test('rule 39 — B: a session longer than a short day band is judged by its own price', () => {
+test('rule 43 — B: a session longer than a short day band is judged by its own price', () => {
   const monday = quoteOf(shortDay, MONDAY, '17:00', 180);
   assert.equal(monday.ok, true, monday.message);
   assert.equal(monday.data.dueCents, bookingCents(shortDay, MONDAY, '17:00', 180));
@@ -87,7 +87,7 @@ test('rule 39 — B: a session longer than a short day band is judged by its own
   assert.ok(slotsOf(shortDay, MONDAY, 180).some((slot) => slot.start === '17:00'));
 });
 
-test('rule 39 — every listed start of a day quotes the figure the list printed', () => {
+test('rule 43 — every listed start of a day quotes the figure the list printed', () => {
   for (const id of [dayOnWeekends, eveningOnWeekends, shortDay]) {
     for (const slot of slotsOf(id, SATURDAY, 60)) {
       if (slot.taken) continue;
@@ -98,7 +98,7 @@ test('rule 39 — every listed start of a day quotes the figure the list printed
   }
 });
 
-test('rule 39 — control: a voucher-style quote (covered period « week ») is unchanged — the weekend slot still owes its supplement, the website reference (null) owes none', () => {
+test('rule 43 — control: a voucher-style quote (covered period « week ») is unchanged — the weekend slot still owes its supplement, the website reference (null) owes none', () => {
   const ask = (coveredPeriod) => fx.offer.quote({
     resourceId: shortDay, date: SATURDAY, start: '17:00', coveredBand: 'day', coveredMinutes: 60, coveredPeriod, extraMinutes: 0, now: fx.NOW,
   });

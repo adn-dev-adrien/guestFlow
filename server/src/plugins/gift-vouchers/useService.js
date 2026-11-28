@@ -565,7 +565,12 @@ function createUseService({
     const unpublished = terms.current('resource') === null;
     if (unpublished) return refuse('TERMS_UNPUBLISHED', 'Les conditions du bain ne sont pas encore publiées : la réservation n’est pas ouverte.', 409);
     const owed = terms.requireAccepted({ activity: 'resource', versionId: request.termsVersionId, subjectType: 'outsideBooking' });
-    if (owed) return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400);
+    if (owed) {
+      const current = terms.current('resource');
+      return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400, {
+        field: 'terms', ...(owed === 'TERMS_OUTDATED' ? { currentVersionId: current.id, currentVersion: current.version } : {}),
+      });
+    }
     uses.heldOf(voucher.id).forEach((previous) => lapse(previous, 'replaced'));
     const composed = compose(voucher, contents, request);
     if (!composed.ok) return composed;

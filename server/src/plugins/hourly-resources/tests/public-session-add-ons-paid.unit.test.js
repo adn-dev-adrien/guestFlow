@@ -1,4 +1,4 @@
-// specs/site/site-outside-resource-booking.md rule 41 (loop r1 M1, path a) — the payment of a site session books the options the visitor confirmed, whatever the operator did to the offered list
+// specs/site/site-outside-resource-booking.md rule 45 (loop r1 M1, path a) — the payment of a site session books the options the visitor confirmed, whatever the operator did to the offered list
 // between the confirmation and the bank's word: removed, reordered, archived or no longer sold outside. Only the shape of the stored choice is judged again.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -44,7 +44,7 @@ const CASES = [
 ];
 
 for (const [label, hour, edit] of CASES) {
-  test(`rule 41 — an option ${label} between the confirmation and the payment is still booked`, async () => {
+  test(`rule 45 — an option ${label} between the confirmation and the payment is still booked`, async () => {
     fx.db.prepare('UPDATE options SET archivedAt = NULL, sellableExternally = 1 WHERE id = ?').run(board);
     assert.equal(suggested.save('resource', bath, [`option:${board}`, `option:${juice}`]).status, 200);
     const held = await service.confirm({
@@ -59,7 +59,7 @@ for (const [label, hour, edit] of CASES) {
   });
 }
 
-test('rule 41 — a stored choice of a malformed shape is still refused at payment', async () => {
+test('rule 45 — a stored choice of a malformed shape is still refused at payment', async () => {
   fx.db.prepare('UPDATE options SET archivedAt = NULL, sellableExternally = 1 WHERE id = ?').run(board);
   suggested.save('resource', bath, [`option:${board}`]);
   const held = await service.confirm({
@@ -72,7 +72,7 @@ test('rule 41 — a stored choice of a malformed shape is still refused at payme
   assert.equal(fx.db.prepare('SELECT state FROM resource_session_orders WHERE ref = ?').get(order.ref).state, 'refund_owed');
 });
 
-test('rule 41 — an option switched to « not sellable outside a stay » between the confirmation and the payment is still booked', async () => {
+test('rule 45 — an option switched to « not sellable outside a stay » between the confirmation and the payment is still booked', async () => {
   fx.db.prepare('UPDATE options SET archivedAt = NULL, sellableExternally = 1 WHERE id = ?').run(board);
   suggested.save('resource', bath, [`option:${board}`]);
   const held = await service.confirm({
@@ -87,7 +87,7 @@ test('rule 41 — an option switched to « not sellable outside a stay » betwee
   fx.db.prepare('UPDATE options SET sellableExternally = 1 WHERE id = ?').run(board);
 });
 
-test('rule 41 — control: a NEW confirmation of an option no longer sold outside a stay is still refused', async () => {
+test('rule 45 — control: a NEW confirmation of an option no longer sold outside a stay is still refused', async () => {
   suggested.save('resource', bath, [`option:${board}`]);
   fx.db.prepare('UPDATE options SET sellableExternally = 0 WHERE id = ?').run(board);
   const refused = await service.confirm({

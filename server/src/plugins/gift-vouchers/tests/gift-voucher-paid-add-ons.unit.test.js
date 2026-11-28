@@ -1,4 +1,4 @@
-// specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 31 + site-outside-resource-booking rule 41 (loop r1 M1, path a, voucher side) — the payment of a confirmed use books the add-ons the
+// specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 31 + site-outside-resource-booking rule 45 (loop r1 M1, path a, voucher side) — the payment of a confirmed use books the add-ons the
 // recipient chose, whatever the operator did to the campaign's list between the confirmation and the bank's word; only the shape of the stored choice is judged again.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';

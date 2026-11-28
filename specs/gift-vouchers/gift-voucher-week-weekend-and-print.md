@@ -300,7 +300,7 @@ to eight per sheet, two-sided or folded.
 31. **Payment of a use judges the offered hour by what is booked** (2026-11-28, loop r1 M1): an evening-weekend use confirmed with the
     added hour (rule 17) is booked when the bank answers, even if « now » has since moved into the heating delay; the slot taken meanwhile,
     or a changed price, still owes the money back. The add-ons the recipient chose are judged on shape only at payment, whatever the operator did to the
-    campaign's list since (`listed: false`). See `site-outside-resource-booking.md` rule 41.
+    campaign's list since (`listed: false`). See `site-outside-resource-booking.md` rule 45.
 
 **Edge cases:**
 - Sunday 2026-04-05 20:00 (eve of Easter Monday) → weekend evening (it already is, being Sunday);

@@ -1,4 +1,4 @@
-// specs/site/site-outside-resource-booking.md rule 41 (loop r1 M1, path b) — a site session confirmed at the first listed start of a resource that needs heating is booked when the bank answers five
+// specs/site/site-outside-resource-booking.md rule 45 (loop r1 M1, path b) — a site session confirmed at the first listed start of a resource that needs heating is booked when the bank answers five
 // minutes later: the payment judges the hour by what is booked and by the past, never by the heating delay (`atPayment`).
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
@@ -45,7 +45,7 @@ async function confirmedAtFirstStart() {
   return fx.db.prepare("SELECT * FROM resource_session_orders WHERE state = 'held' ORDER BY id DESC").get();
 }
 
-test('rule 41 — a session confirmed at the first heated start is booked when the bank answers five minutes later', async () => {
+test('rule 45 — a session confirmed at the first heated start is booked when the bank answers five minutes later', async () => {
   const order = await confirmedAtFirstStart();
   clock = new Date(clock.getTime() + 5 * 60000);
   const out = service.paid({ ref: order.ref, linkId: 1, amountCents: order.dueCents });

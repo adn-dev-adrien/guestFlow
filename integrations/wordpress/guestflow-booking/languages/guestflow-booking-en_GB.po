@@ -1187,3 +1187,239 @@ msgstr " · 2 h + free drink"
 #: blocks/session-booking, includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 17)
 msgid " · 2 h"
 msgstr " · 2 h"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Le code compte %d caractères."
+msgstr "The code has %d characters."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Code mal recopié : vérifier chaque caractère."
+msgstr "Code mistyped: please check every character."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Code inconnu. Encore %d essais."
+msgstr "Unknown code. %d attempts left."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Trop d’essais. Nouvelle saisie possible dans 15 minutes."
+msgstr "Too many attempts. You can try again in 15 minutes."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Vous avez reçu un bon cadeau ?"
+msgstr "Did you receive a gift voucher?"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Réserver votre séance"
+msgstr "Book your session"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Recommencer"
+msgstr "Start over"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Le lien de paiement a expiré. Aucun paiement n’a été pris."
+msgstr "The payment link has expired. No payment was taken."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Réserver une autre séance"
+msgstr "Book another session"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Le paiement n’a pas abouti : le créneau a été libéré et aucune séance n’est réservée."
+msgstr "The payment did not go through: the slot has been released and no session is booked."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Le paiement est arrivé après la fin du délai et le créneau est pris : il sera remboursé, l’équipe vous écrit."
+msgstr "The payment arrived after the deadline and the slot is taken: it will be refunded and our team will write to you."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Séance réservée"
+msgstr "Session booked"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "%s · %s – %s"
+msgstr "%s · %s – %s"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "%s pers."
+msgstr "%s ppl."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Un e-mail de confirmation vous est envoyé, avec les conditions et l’accès."
+msgstr "A confirmation e-mail is on its way, with the terms and the access details."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Payé"
+msgstr "Paid"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Réserver une séance"
+msgstr "Book a session"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Choisissez votre créneau, puis payez en ligne ou saisissez le code de votre bon cadeau."
+msgstr "Choose your slot, then pay online or enter your gift voucher code."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Activité"
+msgstr "Activity"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Aucune activité à réserver en ce moment."
+msgstr "No activity available to book right now."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "dès %s l’heure"
+msgstr "from %s per hour"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Code bon cadeau"
+msgstr "Gift voucher code"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "facultatif"
+msgstr "optional"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Saisissez le code imprimé au dos du bon."
+msgstr "Enter the code printed on the back of the voucher."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Ce code n’est pas reconnu. Vérifiez les caractères au dos du bon (0 et O, 1 et I)."
+msgstr "This code is not recognised. Check the characters on the back of the voucher (0 and O, 1 and I)."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Réserver un hébergement"
+msgstr "Book accommodation"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Ce bon se règle sur un séjour. Il est utilisable sur la page de réservation d’un hébergement, où le code sera rempli automatiquement."
+msgstr "This voucher pays for a stay. Use it on the booking page of an accommodation, where the code will be filled in automatically."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Retirer"
+msgstr "Remove"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Bon n° %s · %s"
+msgstr "Voucher no. %s · %s"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid ", offert par %s"
+msgstr ", given by %s"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid " à %s"
+msgstr " to %s"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Séance"
+msgstr "Session"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "%s comprise dans le bon"
+msgstr "%s included in the voucher"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Durée"
+msgstr "Duration"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Personnes"
+msgstr "People"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Pour préparer la séance · %s au plus"
+msgstr "To prepare the session · %s at most"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Date"
+msgstr "Date"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Créneau"
+msgstr "Time slot"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "jusqu’au %s"
+msgstr "until %s"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Inclus dans le bon"
+msgstr "Included in the voucher"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid " · soirée"
+msgstr " · evening"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid " · dont soirée"
+msgstr " · including evening"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Choisissez d’abord une date."
+msgstr "Choose a date first."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Aucun créneau de %s ce jour-là. Réduisez la durée ou choisissez un autre jour."
+msgstr "No %s slot on that day. Shorten the duration or choose another day."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Ajouter à la séance"
+msgstr "Add to the session"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Prix TTC, ajoutés au montant de la séance."
+msgstr "Prices include VAT and are added to the session amount."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Vos coordonnées"
+msgstr "Your details"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "conditions de la séance"
+msgstr "session terms"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "."
+msgstr "."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "À payer"
+msgstr "To pay"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Choisissez un créneau"
+msgstr "Choose a slot"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Les conditions de la séance doivent être acceptées."
+msgstr "The session terms must be accepted."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Certains champs sont à corriger avant de continuer."
+msgstr "Some fields need correcting before you continue."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Mise à jour refusée : cette archive n’est pas plus récente que la version installée."
+msgstr "Update refused: this archive is not newer than the installed version."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Mise à jour refusée : l’empreinte de l’archive est introuvable dans la version publiée."
+msgstr "Update refused: the archive’s checksum was not found in the published release."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Mise à jour refusée : l’archive téléchargée ne correspond pas à la version publiée."
+msgstr "Update refused: the downloaded archive does not match the published release."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Page « Réserver une séance »"
+msgstr "Page “Book a session”"
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "le bloc « Bon cadeau » n’affiche rien et le champ du code disparaît de « Réserver une séance » ; les autres blocs fonctionnent normalement."
+msgstr "the “Gift voucher” block shows nothing and the code field disappears from “Book a session”; the other blocks work normally."
+
+#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
+msgid "Le lien /…/utiliser des cartes et du QR code mène ici, et la page d’achat d’un bon y renvoie. Automatique : la page qui contient le bloc « Réserver une séance » (ou « Utiliser un bon cadeau »)."
+msgstr "The /…/utiliser link of the cards and the QR code leads here, and the voucher purchase page sends visitors here. Automatic: the page that holds the “Book a session” block (or “Use a gift voucher”)."

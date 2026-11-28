@@ -261,7 +261,12 @@ function createPublicSessionService({
     if (!PHONE.test(phone)) return refuse('PHONE_INVALID', 'Numéro de téléphone invalide.', 400, { field: 'phone' });
     if (terms.current('resource') === null) return refuse('TERMS_UNPUBLISHED', 'Les conditions ne sont pas encore publiées : la réservation n’est pas ouverte.', 409, { field: 'terms' });
     const owed = terms.requireAccepted({ activity: 'resource', versionId: request.termsVersionId, subjectType: 'outsideBooking' });
-    if (owed) return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400, { field: 'terms' });
+    if (owed) {
+      const current = terms.current('resource');
+      return refuse(owed, owed === 'TERMS_OUTDATED' ? 'Les conditions ont changé : relire et accepter la dernière version.' : 'Les conditions doivent être acceptées.', 400, {
+        field: 'terms', ...(owed === 'TERMS_OUTDATED' ? { currentVersionId: current.id, currentVersion: current.version } : {}),
+      });
+    }
     return {
       ok: true, firstName, lastName, email, phone, people,
     };
