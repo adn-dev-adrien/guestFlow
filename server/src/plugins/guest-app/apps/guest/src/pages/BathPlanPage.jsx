@@ -77,7 +77,9 @@ export default function BathPlanPage() {
   const ownedHours = card ? Math.floor(card.ownedMinutes / 60) : 0;
   const minExtra = ownedHours > 0 ? 0 : 1;
   const maxExtra = card ? card.maxExtraHours : 1;
-  const [extra, setExtra] = useState(() => Math.max(minExtra, params.get('ajout') ? 1 : 0));
+  const [extraRaw, setExtra] = useState(() => Math.max(minExtra, params.get('ajout') ? 1 : 0));
+  // Derived, not clamped in an effect: an effect would let `target` dip to 0 for one commit and the trim below would drop the pick.
+  const extra = Math.max(extraRaw, minExtra);
   const target = ownedHours + extra;
   // « À la suite » first when the screen opens on two hours or more; an hour added later never switches the mode under the finger.
   const [chosenMode, setMode] = useState(() => (target >= 2 ? 'suite' : 'spread'));
@@ -94,6 +96,8 @@ export default function BathPlanPage() {
   const slots = useLoad(() => (card && mode === 'spread' ? api.slots(card.resourceId) : Promise.resolve(null)), [card && card.resourceId, mode, lang]);
   const blocks = useLoad(() => (card && mode === 'suite' ? api.blocks(card.resourceId, target) : Promise.resolve(null)), [card && card.resourceId, mode, target, lang]);
   useEffect(() => { setBlock(null); }, [target, mode]);
+  // The held hours can drop to 0 under the page (a refusal re-reads the session): the stepper's floor follows.
+  useEffect(() => { setError(null); }, [minExtra]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (picked.length > target) setPicked((cur) => cur.slice(0, target)); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!refused) return undefined;
@@ -120,6 +124,7 @@ export default function BathPlanPage() {
   const toggle = (slot, date) => {
     const session = { date, start: slot.start, end: slot.end };
     const key = slotKey(date, slot);
+    setError(null);
     if (selected.has(key)) { setPicked((cur) => cur.filter((s) => keyOf(s) !== key)); setRefused(null); return; }
     // Rule 11 — the count reached: refused in place, with the two ways out.
     if (picked.length >= target) { setRefused(session); return; }
@@ -128,6 +133,7 @@ export default function BathPlanPage() {
   };
   const addAndTake = () => {
     if (!refused || extra >= maxExtra) return;
+    setError(null);
     setExtra((n) => n + 1);
     setPicked((cur) => [...cur, refused]);
     setRefused(null);
@@ -193,7 +199,7 @@ export default function BathPlanPage() {
           <button type="button" className="btn ghost" onClick={() => setMode('spread')}>{t('bathPlan.spreadInstead')}</button>
         </EmptyState>
       );
-    } else body = <Blocks days={blocks.data.days} day={day} onDay={setDay} picked={block} onPick={(s) => setBlock(block && sameSession(block, s) ? null : s)} />;
+    } else body = <Blocks days={blocks.data.days} day={day} onDay={setDay} picked={block} onPick={(s) => { setError(null); setBlock(block && sameSession(block, s) ? null : s); }} />;
   } else if (slots.error) body = <ErrorAlert error={slots.error} onRetry={slots.reload} />;
   else if (!slots.data) body = <Skeleton lines={3} label={t('common.loading')} />;
   else if (slots.data.open === false) body = <EmptyState icon="bath" title={slots.data.closedReason} />;
@@ -228,14 +234,14 @@ export default function BathPlanPage() {
           {owned.length ? <div className="owned">{owned}</div> : null}
           {target >= 2 ? (
             <div>
-              <Segmented label={t('bathPlan.mode')} value={mode} onChange={(v) => { setMode(v); setRefused(null); }} options={[{ value: 'suite', label: t('bathPlan.suite') }, { value: 'spread', label: t('bathPlan.spread') }]} />
+              <Segmented label={t('bathPlan.mode')} value={mode} onChange={(v) => { setMode(v); setRefused(null); setError(null); }} options={[{ value: 'suite', label: t('bathPlan.suite') }, { value: 'spread', label: t('bathPlan.spread') }]} />
               <p className="hint seg-help">{mode === 'suite' ? t('bathPlan.suiteHelp', { n: target }) : t('bathPlan.spreadHelp', { n: target })}</p>
             </div>
           ) : null}
           {body}
           <div className="extra">
             <div><b>{t('bathPlan.extra')}</b>{card.priceLine ? <span className="hint">{card.priceLine}</span> : null}</div>
-            <QuantityStepper value={extra} min={minExtra} max={maxExtra} onChange={(n) => { setExtra(n); setRefused(null); }} label={t('bathPlan.extra')} />
+            <QuantityStepper value={extra} min={minExtra} max={maxExtra} onChange={(n) => { setExtra(n); setRefused(null); setError(null); }} label={t('bathPlan.extra')} />
           </div>
           {unavailable.map((s) => <p key={keyOf(s)} className="hint bad" role="alert">{s.label} · {s.reasonLabel}</p>)}
           {quoted && quoted.breakdown && quoted.breakdown.length ? (

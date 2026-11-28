@@ -3,13 +3,14 @@
 // both chunks are warmed at idle once the lodging shows « Pratique ».
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { placesPageChunk } from '../chunks';
 import { placesMapChunk } from '../pages/placesMapChunk';
 import { renderApp, stubApi } from './guestFixtures';
 import { placesRoutes } from './placesFixtures';
 
-const chunk = vi.hoisted(() => ({ pageFails: false, mapFails: false, pageLoads: 0, mapLoads: 0 }));
+const chunk = vi.hoisted(() => ({ mapError: 'Failed to fetch dynamically imported module', pageFails: false, mapFails: false, pageLoads: 0, mapLoads: 0 }));
 
 // The chunks' factories stand for the network: they reject while `Fails` says the device is offline, and count each fetch.
 vi.mock('../chunks', async () => {
@@ -25,7 +26,7 @@ vi.mock('../pages/placesMapChunk', async () => {
   return {
     placesMapChunk: lazyChunk(() => {
       chunk.mapLoads += 1;
-      return chunk.mapFails ? Promise.reject(new Error('Failed to fetch dynamically imported module')) : Promise.resolve({ default: () => <div data-testid="map" /> });
+      return chunk.mapFails ? Promise.reject(new Error(chunk.mapError)) : Promise.resolve({ default: () => <div data-testid="map" /> });
     }),
   };
 });
@@ -33,7 +34,7 @@ vi.mock('../pages/placesMapChunk', async () => {
 beforeEach(() => {
   placesPageChunk.retry();
   placesMapChunk.retry();
-  chunk.pageFails = false; chunk.mapFails = false; chunk.pageLoads = 0; chunk.mapLoads = 0;
+  chunk.mapError = 'Failed to fetch dynamically imported module'; chunk.pageFails = false; chunk.mapFails = false; chunk.pageLoads = 0; chunk.mapLoads = 0;
 });
 
 describe('« Pratique » — a chunk that cannot load', () => {
@@ -80,5 +81,36 @@ describe('« Pratique » — a chunk that cannot load', () => {
     stubApi(placesRoutes());
     renderApp('/');
     await waitFor(() => { expect(chunk.pageLoads).toBeGreaterThan(0); expect(chunk.mapLoads).toBeGreaterThan(0); }, { timeout: 4000 });
+  });
+
+  // RR2-1 (loop r2) — a map chunk with a stylesheet fails as « Unable to preload CSS »; that is a missing network too.
+  it('a CSS preload failure of the map chunk shows « Réessayer », like any module fetch failure', async () => {
+    chunk.mapFails = true;
+    chunk.mapError = 'Unable to preload CSS for /assets/PlacesMap-x.css';
+    stubApi(placesRoutes());
+    renderApp('/pratique');
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it('a non-chunk error is rethrown, never dressed up as « Réessayer » / « Connexion nécessaire »', async () => {
+    chunk.mapFails = true;
+    chunk.mapError = 'boom';
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubApi(placesRoutes());
+    const seen = [];
+    const onError = (e) => { e.preventDefault(); seen.push(e.message || String(e.error)); };
+    window.addEventListener('error', onError);
+    renderApp('/pratique');
+    await waitFor(() => expect(seen.join(' ')).toMatch(/boom/));
+    window.removeEventListener('error', onError);
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    expect(screen.queryByText('Connexion nécessaire')).toBeNull();
+    quiet.mockRestore();
+  });
+
+  it('the map module carries no stylesheet: Leaflet\'s CSS rides the entry', () => {
+    const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+    expect(read('../components/PlacesMap.jsx')).not.toMatch(/import\s+['"][^'"]+\.css['"]/);
+    expect(read('../main.jsx')).toMatch(/import 'leaflet\/dist\/leaflet\.css'/);
   });
 });

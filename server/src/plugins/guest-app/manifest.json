@@ -153,6 +153,10 @@
       "Programmer le bain à 0 € : les conditions générales dues s’affichent et se cochent sur la page, comme dans le panier ; sans cette case la programmation était refusée sans que l’on puisse lire ni accepter les conditions.",
       "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ],
+    "1.8.2": [
+      "Hors connexion, la carte de « Pratique » ne dépend plus d’une feuille de style chargée à part : un échec de chargement montre « Réessayer » au lieu de vider l’application, et la carte se redessine avec son style.",
+      "Programmer le bain : si les heures détenues tombent à 0 après un refus, le compteur reste cohérent (« 1 sur 1 ») et l’ancien message disparaît ; un message de créneau pris disparaît dès qu’un autre créneau est choisi."
+    ],
     "1.8.1": [
       "Hors connexion, ouvrir « Pratique » ne vide plus l’application : la page et sa carte sont chargées à l’avance, et si l’une manque, « Connexion nécessaire » et « Réessayer » s’affichent. La carte ne se recadre plus à chaque relecture des lieux.",
       "Programmer le bain : après un refus (créneau pris, conditions modifiées, prix devenu payant), le prix et la carte sont relus et le créneau pris est retiré, au lieu de laisser un bouton qui renvoie la même demande.",

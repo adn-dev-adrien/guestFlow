@@ -1,0 +1,1 @@
+- Guest app: Leaflet's CSS is imported by the entry instead of the map chunk (an offline map load no longer blanks the app or leaves an unstyled retry), `isChunkError` also matches « Unable to preload », and the bath page clamps the extra hours to 1 when the held hours drop to 0 and clears a stale refusal banner on any selection change.

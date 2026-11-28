@@ -144,6 +144,9 @@ exact amount due (evening supplement, extra hours), computed by the server.
     paiement »), the page asks the quote again and reads the session card again; after `SLOT_TAKEN` / `SLOT_UNAVAILABLE` it also
     drops the picked sessions (spread) or the picked start (suite), so the button closes until the guest chooses again. When the
     new quote is above 0 €, rule 18 takes over (the line goes to the cart). Test: `BathPlanPage.refusals.test.jsx`.
+    _(Amended 2026-11-28, loop R2)_ The stepper's floor follows the card: when a re-read brings the held hours to 0, the extra hours are clamped
+    to 1 (« 1 sur 1 », never « 0 sur 0 ») and the refusal banner is cleared; any later change of selection (slot, block, stepper, mode) also clears a
+    stale banner. Tests: `BathPlanPage.refusals.test.jsx` (2 more).
 
 ## 4. Architecture
 
@@ -234,7 +237,7 @@ Server (`server/src/plugins/guest-app/tests/`, 20 cases):
 - Existing suites moved to the card: `guest-app-home` (the bath has no highlight), `guest-app-slots` rule 11 (the card's
   « aujourd'hui / ce soir »), `guest-app-first-bath-slot-heat` (`firstSlotToday` counts the heat-up from now).
 
-Guest app (Vitest, `apps/guest/src/__tests__/`, 15 cases, fixtures in `bathPlanFixtures.jsx`):
+Guest app (Vitest, `apps/guest/src/__tests__/`, 19 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (4) is rule 22):
 - `BathPlanCard.states.test.jsx` (3) — states, place above or below the tiles, stacked buttons, contacts sheet.
 - `BathPlanPage.modes.test.jsx` (4) — no switch at 1 h, blocks asked with `hours=N`, no block → « Réparties », the
   over-count refusal and « ajoutez une heure » (the mode stays « Réparties »).
