@@ -350,7 +350,7 @@ export default function ExtrasSection() {
                             </Stack>
                           )}
 
-                          {enabled && !readOnly && !isDevisMode && resourceLineSlots.filter((c) => c.appliesTo(resource)).map(({ key, pluginId, Component }) => (
+                          {enabled && !readOnly && resourceLineSlots.filter((c) => c.appliesTo(resource, { isDevis: Boolean(isDevisMode) })).map(({ key, pluginId, Component }) => (
                             <Contribution key={`${pluginId}:${key}`} pluginId={pluginId}>
                               <Component
                                 resource={resource}

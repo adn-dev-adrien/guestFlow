@@ -985,7 +985,7 @@ function createModel(database) {
   // (`updateFromPublicRequest`): the history then says so, and the « modifiée après envoi » flag is set
   // by the guest and cleared by the operator's next save (specs/site/public-request-abuse-and-grouping.md
   // rules 13-14).
-  // specs/devis/devis-accept-to-reservation.md rule 10 (reading of 2026-11-28) — a devis holds no slot and never carries a placed
+  // specs/devis/devis-accept-to-reservation.md rule 11 — a devis holds no slot and never carries a placed
   // session: sessions need a reservation, so the hours of a devis are sold hours only.
   const NO_SESSIONS_ON_DEVIS = { error: 'Les séances de bain se placent sur une réservation, pas sur un devis.', status: 409, code: 'DEVIS_NO_SESSIONS' };
   function placedSessionsRefusal(selectedResources) {
