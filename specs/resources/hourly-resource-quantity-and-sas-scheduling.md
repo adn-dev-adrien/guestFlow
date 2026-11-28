@@ -401,7 +401,10 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     charges)`; the offered minutes sit on the resource's first line only. An app order owes the evening of the hours the stay holds
     (placed at the day rate) and of the offered minutes it takes (rule 37), never the evening of its own line, which the engine
     prices from its sessions: `orderSupplement(…, split)` with `split = { placed, rest, rankAfterMinutes, freeLeftMinutes,
-    freeUsedMinutes }`; without `split` every session is read as the order's line and `lineGain` is the credit. Tests:
+    freeUsedMinutes }`, `freeUsedMinutes` being the offered minutes that sit in held hours not yet on a stored session (guest-app rule 114);
+    without `split` every session is read as the order's line and `lineGain` is the credit. Known limit: a legacy line priced flat at
+    `price × hours`, from before the following-hours rate, reads as already billing an evening (credit > 0, so the supplement is too low);
+    no upcoming bath line above 1 h exists in prod, so nothing is corrected. Tests:
     `hourly-evening-supplement-following-rates.unit.test.js`.
 
 ---

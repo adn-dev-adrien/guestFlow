@@ -206,7 +206,7 @@ function buildOrdersController({
         const hours = sessionsHours(kept);
         if (item.included && hours > Number(item.includedLeft || 0)) return { ...base, asked, item, sessions, unavailable: true, unavailableReason: T.allowanceUsed };
         return {
-          ...base, asked, item, sessions, kept, heldHours: shop.includedHoursLeft(extras, asked.id), freeUsedMinutes: shop.freeUsedMinutes(sold, asked.id), ...(kept.length ? {} : { unavailable: true, unavailableReason: sessions[0].reasonLabel }),
+          ...base, asked, item, sessions, kept, heldHours: shop.includedHoursLeft(extras, asked.id), freeUsedMinutes: shop.freeUsedMinutes(sold, asked.id, extras), ...(kept.length ? {} : { unavailable: true, unavailableReason: sessions[0].reasonLabel }),
         };
       }
       if (asked.sessions) throw invalid('notOnSlot');
@@ -252,9 +252,11 @@ function buildOrdersController({
     const placed = [];
     const rest = [];
     let continuedAfter = 0;
+    // The offered minutes still unplaced sit in the held hours and go to the earliest sessions first.
+    let offeredLeft = Math.max(0, Number(line.freeUsedMinutes || 0));
     ordered.forEach((s) => {
       const hours = sessionsHours([s]);
-      if (hours <= room + 1e-9) { placed.push(s); room -= hours; return; }
+      if (hours <= room + 1e-9) { placed.push(s); room -= hours; offeredLeft = Math.max(0, offeredLeft - hours * 60); return; }
       // A session longer than the hours still held (one « à la suite » block): its first hours are placed on the stay's line, the rest is sold as a
       // line of its own (pricing-components rules 13, 85). The two halves touch: one continuous bath, no turnover between them.
       const heldMinutes = Math.floor(room) * 60;
@@ -263,8 +265,8 @@ function buildOrdersController({
         placed.push({ ...s, end: cut });
         rest.push({ ...s, start: cut });
         room -= heldMinutes / 60;
-        // The rest continues the ranks of the paid minutes before the cut (loop r2 R2-10): its first hour is not a first hour. The offered minutes the stay's lines took are no rank.
-        continuedAfter = Math.max(0, heldMinutes - Math.max(0, Number(line.freeUsedMinutes || 0)));
+        // The rest continues the ranks of the paid minutes before the cut (loop r2 R2-10): its first hour is not a first hour. Only the offered minutes inside the held part of this session are no rank.
+        continuedAfter = Math.max(0, heldMinutes - Math.min(offeredLeft, heldMinutes));
         return;
       }
       rest.push(s);
@@ -906,7 +908,7 @@ function buildOrdersController({
     return order.lines.map((line) => ({
       ...saleLineOf(line),
       ...(line.kind === 'resource' ? {
-        title: line.title, heldHours: shop.includedHoursLeft(extras, line.id), freeUsedMinutes: shop.freeUsedMinutes(sold, line.id), propertyId: stay.propertyId,
+        title: line.title, heldHours: shop.includedHoursLeft(extras, line.id), freeUsedMinutes: shop.freeUsedMinutes(sold, line.id, extras), propertyId: stay.propertyId,
       } : {}),
     }));
   };

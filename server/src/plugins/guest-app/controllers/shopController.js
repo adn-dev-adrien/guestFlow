@@ -328,11 +328,18 @@ function buildShopController({
     return Math.max(0, roundMoney(Number(line.quantity || 0) - placed));
   }
 
-  /** Guest-app rule 82 (loop r2 R2-10) — the offered minutes of the resource the stay's lines already took: they are no rank of the bath a block continues. */
-  function freeUsedMinutes(sold, resourceId) {
+  /**
+   * Guest-app rules 82, 114 (loop r2 R2-10) — the offered minutes of the resource the stay's lines took and that no stored session of theirs holds: the
+   * stored sessions take the offered minutes first, so only the rest sits in the hours the stay holds unplaced, in front of an order's first block.
+   */
+  function freeUsedMinutes(sold, resourceId, extras) {
     const item = (sold || []).find((s) => s.kind === 'resource' && Number(s.row.id) === Number(resourceId));
     const free = item && item.freeMinutes;
-    return free ? Math.max(0, Number(free.granted || 0) - Number(free.left || 0)) : 0;
+    const used = free ? Math.max(0, Number(free.granted || 0) - Number(free.left || 0)) : 0;
+    const line = ((extras && extras.resourceLines) || []).find((l) => Number(l.resourceId) === Number(resourceId));
+    const stored = (line && Array.isArray(line.sessions) ? line.sessions : [])
+      .reduce((sum, x) => sum + Math.max(0, minutesOf(x.end) - minutesOf(x.start)), 0);
+    return Math.max(0, used - stored);
   }
 
   /**
