@@ -1,12 +1,12 @@
 /**
- * The `per_hour` price-line contributor (specs/plugins-phase-3c-hourly-resources.md rule 11).
+ * The `per_hour` price-line contributor (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11).
  *
  * A resource that shows on the planning is sold by the hour and placed on real slots:
  *   - unsold, with sessions placed: priced from the time-banded grid (day and evening rates, minus the
  *     free minutes, applied once);
  *   - unsold without a valid session: the hours priced as the same hours placed in the day band (first-hour rate, then the following-hours rate, ranks after the free minutes);
  *   - sold: a plain quantity of hours billed by the engine through the locked snapshot, so placing the hours never re-prices it
- *     (specs/hourly-resource-quantity-and-sas-scheduling.md rules 30–31).
+ *     (specs/resources/hourly-resource-quantity-and-sas-scheduling.md rules 30–31).
  * A `per_hour` resource that does not show on the planning is left to the engine (`null`).
  */
 
