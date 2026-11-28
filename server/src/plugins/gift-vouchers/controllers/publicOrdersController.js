@@ -10,6 +10,7 @@ const rules = require('../voucherRules');
 const { visitorHashOf } = require('../visitorHash');
 const { statusOf, activityOfCampaign } = require('../offerService');
 const { contentLines } = require('../contentsText');
+const texts = require('../publicTextsEn');
 
 const MAX_RETURN_PATH = 200;
 const ORDERS_PER_HOUR = 5;
@@ -53,11 +54,12 @@ const MESSAGES = Object.freeze({
 });
 
 class Refusal extends Error {
-  constructor(refusalCode, message = null, field = null) {
+  constructor(refusalCode, message = null, field = null, detail = {}) {
     super(refusalCode);
     this.code = refusalCode;
     this.detail = message;
     this.field = field;
+    this.extra = detail;
   }
 }
 
@@ -68,21 +70,21 @@ function buildPublicOrdersController({
   decrypt, documents, campaigns, siteVisual = null, cardBack = null, pageUrl = () => '', now = () => new Date(),
 }) {
   const langOf = (req) => {
-    const stated = (req.body && req.body.language) || (req.query && req.query.lang);
+    const stated = (req.body && req.body.language) || (req.query && req.query.lang) || (req.body && req.body.lang);
     return stated === 'en' ? 'en' : 'fr';
   };
   // A refusal of this controller has its sentence in both languages; one of the sale service (an offer closed, a price the engine refuses) carries its own, in French.
-  const refuse = (req, res, refusalCode, headers = {}, detail = null, field = null) => {
+  const refuse = (req, res, refusalCode, headers = {}, detail = null, field = null, extra = {}) => {
     Object.entries(headers).forEach(([k, v]) => res.set(k, String(v)));
     const words = MESSAGES[refusalCode];
-    return respond.fail(res, STATUS[refusalCode] || statusOf(refusalCode), refusalCode, words ? words[langOf(req)] : detail, field ? [{ field }] : undefined);
+    return respond.fail(res, STATUS[refusalCode] || statusOf(refusalCode), refusalCode, words ? words[langOf(req)] : texts.messageOf({ code: refusalCode, message: detail }, langOf(req)), field ? [{ field, ...extra }] : undefined);
   };
   const guarded = (handler) => async (req, res) => {
     try {
       return await handler(req, res);
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
-      return refuse(req, res, error.code, {}, error.detail, error.field);
+      return refuse(req, res, error.code, {}, error.detail, error.field, error.extra);
     }
   };
   const requestOf = (body) => Object.fromEntries(REQUEST_KEYS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
@@ -112,7 +114,7 @@ function buildPublicOrdersController({
       return null;
     }
     const refusal = terms.requireAccepted({ activity, versionId });
-    if (refusal) throw new Refusal(refusal);
+    if (refusal) throw new Refusal(refusal, null, 'terms', refusal === 'TERMS_OUTDATED' ? { currentVersionId: current.id, currentVersion: current.version } : {});
     return current;
   }
 
@@ -131,7 +133,7 @@ function buildPublicOrdersController({
         visual,
         ...(back ? { back: cardBack.campaign(c, stored) } : {}),
       };
-    }).filter((c) => c.kind === 'lodging' || c.termsVersionId !== null);
+    }).filter((c) => c.kind === 'lodging' || c.termsVersionId !== null).map((c) => texts.localize(c, langOf(req)));
     const lodging = currentTerms('lodging');
     return respond.ok(res, {
       available: available(),
@@ -182,9 +184,9 @@ function buildPublicOrdersController({
     if (!isObject(req.body)) throw new Refusal('BODY_INVALID');
     const answered = offerService.price(requestOf(req.body));
     if (!answered.ok) throw new Refusal(answered.code, answered.message);
-    return respond.ok(res, {
+    return respond.ok(res, texts.localize({
       lines: answered.lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
-    });
+    }, langOf(req)));
   });
 
   const create = guarded((req, res) => {

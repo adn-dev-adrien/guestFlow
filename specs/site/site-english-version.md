@@ -528,6 +528,12 @@ below was already shipped and already wrong; none of it could have been seen fro
     swallow « bed linen », and the kids' activity may not be keyed on « nordic bath », which is also
     an hourly resource with a line of its own. The 21 missing `titleEn` and the nordic bath's `nameEn`
     were filled in production on 2026-09-25, which is what made this reachable.
+59. **The English guard reads every block, not the booking view alone** (2026-11-28). It read `blocks/booking/view.js` only, so the session tunnel
+    (4.5.0) shipped with 45 of 78 keys untranslated and the gift-voucher block with 4: the live `/en/nordic-bath/` read « Choose a time » beside
+    « Réserver une séance ». `wordpress-plugin-english-coverage.unit.test.js` reads the block list from `GF_Blocks::BLOCKS` (an alias runs its target's
+    view) plus `voucher-parts.js`, `voucher-card.js` and `runtime.js`, and refuses a key — looked up with `GF.t()` or named in a table — with no
+    English; the updater's refusals and the settings notes are covered too. The public answers of the session and voucher endpoints follow `lang`
+    as well (`site-outside-resource-booking.md` rule 41).
 
 > **Sans test** — une **description** d'option et un nom de **catégorie** restent français : la
 > description est volontairement omise en anglais (rule 7, pas de `descriptionEn`), et `category` n'a

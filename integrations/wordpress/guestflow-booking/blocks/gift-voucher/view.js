@@ -295,9 +295,10 @@
       var query = (isResource ? ['activity=resource'] : []).concat(termsVersion ? ['v=' + encodeURIComponent(termsVersion)] : []);
       termsUrl = query.length ? GF.cgvPageUrl + joiner + query.join('&') : GF.cgvPageUrl;
     }
+    var termsAnchor = termsUrl ? GF.el('a', { class: 'gf-link', href: termsUrl, target: '_blank', rel: 'noopener' }, GF.t('gvTermsLink')) : null;
     var termsLabel = GF.el('label', { class: 'gf-cgv-accept' }, termsInput,
       GF.el('span', {}, GF.t('gvTermsBefore'),
-        termsUrl ? GF.el('a', { class: 'gf-link', href: termsUrl, target: '_blank', rel: 'noopener' }, GF.t('gvTermsLink')) : GF.t('gvTermsLink'),
+        termsAnchor || GF.t('gvTermsLink'),
         GF.t('gvTermsAfter')));
     var termsErr = GF.el('p', { class: 'gf-field-error', id: GF.uid('gf-gv-terms-err') });
     termsInput.setAttribute('aria-describedby', termsErr.id);
@@ -567,10 +568,22 @@
       if (on) payBtn.textContent = label; else sync();
     }
 
+    // A newer version of the terms was published while the offer sat in the 60 s cache: adopt it, unticked, and keep the server's sentence.
+    function adoptTerms(err) {
+      var current = err && Array.isArray(err.details) ? err.details.filter(function (d) { return d && d.currentVersionId; })[0] : null;
+      if (!current) return;
+      termsVersionId = current.currentVersionId;
+      termsInput.checked = false;
+      if (termsAnchor && current.currentVersion) {
+        termsAnchor.setAttribute('href', termsAnchor.getAttribute('href').replace(/([?&])v=[^&]*/, '$1v=' + encodeURIComponent(current.currentVersion)));
+      }
+    }
+
     function refuse(res) {
       var err = res.body && res.body.error;
       var code = err && err.code;
       var text = (err && typeof err.message === 'string' && err.message) || GF.errorMessage(res);
+      if (code === 'TERMS_OUTDATED') adoptTerms(err);
       if (code === 'VOUCHER_AMOUNT_OUT_OF_BOUNDS') { setError('amount', text); amountInput.focus(); return; }
       if (code === 'PAYMENT_LINK_EXPIRED') { pending = null; showAlert(text); return; }
       if (code === 'RECIPIENT_FIRST_NAME_REQUIRED') { setError('recipient', text); recipientInput.focus(); return; }

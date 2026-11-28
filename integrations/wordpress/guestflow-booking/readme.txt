@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.27.0
+Stable tag: 1.27.1
 License: GPLv2 or later
 
 Affiche les disponibilités, calcule des devis et envoie des demandes de réservation vers GuestFlow via son API publique.
@@ -36,6 +36,11 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.27.1 =
+* Réserver une séance et bon cadeau : quand les conditions changent pendant la saisie, la nouvelle version est reprise, la case décochée et le message du serveur conservé, au lieu de renvoyer l'ancienne version sans fin.
+* Réserver une séance : tous les textes passent en anglais sur une page anglaise (le parcours s'affichait à moitié en français), y compris les réponses du serveur.
+* Réserver une séance : le bouton « Retirer » et les boutons +/− font 44 px au moins.
 
 = 1.27.0 =
 * Bons cadeaux : le donateur choisit « Semaine » ou « Week-end » dans la campagne, chacun avec son prix ; l'offre annonce « dès » le prix le plus bas. Le verso du bon est redessiné (fond blanc, titre de la campagne avec sa période, QR code encadré, trois étapes, un seul rectangle pour le code) et le site le dessine comme le PDF.

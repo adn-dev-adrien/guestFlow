@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.38.0",
   "changelog": {
+    "1.10.2": [
+      "Quand les conditions changent pendant l’achat d’un bon ou la réservation « Mon bain », le refus indique la version en cours : le site la propose décochée au lieu de renvoyer l’ancienne indéfiniment.",
+      "Les réponses publiques des bons (refus de « Mon bain » et de la vente, tranches, périodes et leurs précisions, libellés des suppléments) sont dites en anglais quand la page du site est en anglais."
+    ],
     "1.10.1": [
       "Le recto des cartes et des bons garde les proportions du visuel : il n’est plus agrandi pour couvrir le fond perdu, qui reprend ses bords en miroir. Plus rien n’est rogné à la coupe.",
       "Le prix du recto de la carte commerçant est un médaillon rond, sapin à 60 %, texte blanc : l’image passe à travers, le prix reste lisible.",

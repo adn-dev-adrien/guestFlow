@@ -252,6 +252,36 @@ lets a voucher fill the form (§3.G).
     the focus. No visible
     change otherwise; nothing on desktop browsers that do not steal the focus.
 
+### 3.J The three tunnels stay usable and speak the page's language (amendment 2026-11-28, defect loop round 1)
+
+39. **« Les conditions ont changé » is not a dead end.** A `TERMS_OUTDATED` refusal of `POST /sessions/confirm`, `POST /gift-vouchers/use/confirm` and
+    `POST /gift-vouchers/orders` carries the version in force: `details: [{ field: 'terms', currentVersionId, currentVersion }]` (additive on
+    `/public/v1`, not an X change). The blocks (`session-booking`, `gift-voucher`) adopt `currentVersionId`, untick the box, move the terms link to
+    `currentVersion` and keep the server's sentence, so the second confirmation carries the new id. Before this rule the id loaded with the page
+    (the offer is cached 60 s by the proxy) was re-sent forever and the visitor could only reload. `TERMS_NOT_ACCEPTED` and `TERMS_UNPUBLISHED`
+    name the field only. Connector 1.27.1, hourly-resources 1.13.1, gift-vouchers 1.10.2.
+40. **Touch targets of the session tunnel.** « Retirer » on an accepted voucher and the duration and people steppers are 44 px at every width
+    (`min-height: 44px` on `.gf-sb-msg .gf-btn`; `.gf-block .gf-sb .gf-step-btn` back to 44 px on small screens, where the shared booking rule
+    gave 40).
+    > **Sans test** — styling only: no browser layout runs in the suite; the targets were measured in Chromium at 360 / 390 / 900 / 1280 px.
+41. **The public answers follow `lang`.** The connector states the page's language on every call (`lang`, site-english-version rule 56), and
+    `/public/v1/sessions/*` and `/public/v1/gift-vouchers/**` say their **answer** in it. Owner decision, Adrien, 2026-11-28: the refusals of the
+    sessions and of « Mon bain » and of the sale, the band words of a recap (« journée / soirée » → « day / evening »), the period labels and
+    period hints of an offer, the labels of a session's contents and the supplement labels (« Supplément soirée », « Heure offerte », « Temps
+    supplémentaire ») are English when `lang=en`. The services keep writing French — the recap stored with an order, the mails and the back-office
+    stay French — and the controllers localise the answer (`hourly-resources/publicTextsEn.js`, `gift-vouchers/publicTextsEn.js`): an exact
+    French sentence → its English, a pattern for the sentences that carry a figure, a date or a name, then a generic sentence per code, and a
+    sentence the table does not know is left as written, never invented. An absent or unknown `lang` is French. The week hints name public
+    holidays (rule 6 of the week-weekend spec). The operator's own texts (campaign titles, option and resource names) are not translated.
+    This replaces « French messages » in §4.4.
+42. **Accepted: the contact fields are trimmed and bounded, not cleaned like the lodging form** (Adrien, 2026-11-28 reading of the audit). The
+    session and « Mon bain » confirmations judge first name, last name, e-mail and phone like the lodging tunnel's required checks, but only
+    `trim()` and bound them (80 characters; `PHONE` accepts `\s`); they do not strip control or format characters (Cf) as the website-booking
+    plugin's `cleanFreeText` does (D13). The cleaner lives in `website-booking`, which `hourly-resources` and `gift-vouchers` cannot import (they go
+    through the SDK only). A crafted request can therefore put a CR/LF or a bidi mark in a name or phone; the cost is cosmetic (history line, mails),
+    no money moves. Extending D13 would take a new SDK entry; it is Adrien's call if it is ever wanted.
+    > **Sans test** — an accepted limit, not a behaviour: nothing to assert.
+
 
 ## 4. Architecture
 
@@ -260,6 +290,7 @@ lets a voucher fill the form (§3.G).
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | plugin | `plugins/hourly-resources/publicSessionService.js` | C | Rules 1-13, 16-17: resources on offer, slots, quote, confirm (hold + sale link), paid callback (`bookOutside` channel `site`), status for the return page, notifications |
+| plugin | `plugins/hourly-resources/publicSessionController.js` / `publicTextsEn.js`, `plugins/gift-vouchers/controllers/publicUseController.js` / `publicOrdersController.js` / `publicTextsEn.js` | T/C | §3.J rules 39, 41: the refusal names the current terms version; the answer is localised by the request's `lang` |
 | plugin | `plugins/hourly-resources/publicSessionController.js` | C | Parses and guards `/public/v1/sessions/*`, the proof of work, refusals answered 422 |
 | plugin | `plugins/hourly-resources/publicSessionRoutes.js` | C | Mounts `/public/v1/sessions/*` behind the public guard; the confirmation has the booking-request limiter, the status read the payment-status limiter |
 | plugin | `plugins/hourly-resources/sessionOrdersModel.js` / `sessionNotices.js` / `sessionMail.js` / `sessionProof.js` | C | The orders awaiting payment (`resource_session_orders`), the operator's push/e-mail texts, the visitor's confirmation mail, the proof-of-work check |
@@ -316,13 +347,14 @@ Reused: `ExternalSaleFields`, existing fiche components. No new generic componen
 | `blocks/session-booking/view.js` / `includes/class-gf-blocks.php` / `languages/*en_GB.{po,mo}` | T | §3.H rule 37: passes `maxKey: 'sbAddMax'`; new string « %s au maximum par séance » (EN « %s at most per session »); connector 1.26.0 |
 | `includes/class-gf-blocks.php` / `class-gf-settings.php` | T | The block, its French strings, `sessionPageUrl`; the page holding either block is « the use page »; connector 1.24.0 (`sbHold` and `sbIncludedShort` removed, `sbIncludedIn`, `gvFirstName`, `gvLastName` added) |
 | `assets/style.css` | T | No rotation on `.gf-gv-front` (rule 20); session tunnel styles on the existing tokens |
+| `blocks/session-booking/view.js` / `blocks/gift-voucher/view.js` / `assets/style.css` / `languages/*en_GB.{po,mo}` | T | §3.J rules 39-40: the outdated terms version is adopted, the 44 px targets; the 54 missing English strings of the tunnel, the gift-voucher block and the admin pages (site-english-version rule 59); connector 1.27.1 |
 | `includes/class-gf-rest-proxy.php` | T | Proxies `/sessions/*`; forwards `recipientFirstName` and `recipientLastName` of an order |
 | `includes/class-gf-redirects.php` | T | `/utiliser` → page holding either block |
 | `includes/class-gf-shortcodes.php` | T | `[guestflow_session_booking]` |
 
 ### 4.4 API contract (public, `/public/v1/sessions`)
 
-All POST except where noted; refusals `{ code, message }` with French messages.
+All POST except where noted; refusals `{ code, message }`, the message French by default and English when the request states `lang=en` (rule 41). A `TERMS_OUTDATED` refusal names the version in force in `details` (rule 39).
 
 - `GET /resources` → `[{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices: [{ qty, cents }] }] }]`
 - `POST /slots { resourceId, from, to, minutes }` → `{ horizonUntil, days: [{ date, slots: [{ start, end, dueCents, evening } | { start, end, taken: true }] }] }` (≤ 62 days; only the days with a free start)
@@ -364,6 +396,7 @@ sticky, in-flow button hidden. Texts French, short, impersonal.
 `ResourcePlanningPage.people.test.jsx`); the two suites of the former use block were replaced by the first four.
 
 **Server unit tests** (one file per subject):
+- §3.J (rules 39, 41): `hourly-resources/tests/public-session-terms-outdated.unit.test.js` and `public-session-english.unit.test.js`; `gift-vouchers/tests/gift-voucher-terms-outdated.unit.test.js` and `gift-voucher-english-answers.unit.test.js`; client `wordpress-session-booking.terms-outdated.test.js`, `wordpress-gift-voucher.terms-outdated.test.js`; `server/src/tests/wordpress-plugin-english-coverage.unit.test.js`.
 - `hourly-resources/tests/public-session-booking.unit.test.js`: offerable resources; slots respect duration, horizon, holds; quote
   across the evening switch (19:00–21:00 = day first + evening following; 20:00–22:00 = evening first + evening following); confirm
   holds and links; paid books with channel `site`, `people`, card tender; paid after lapse → booked or refund owed; refusals.
@@ -444,6 +477,7 @@ existing one, nothing migrated · its ↑ ↓ order is the site's · the tab is 
 - [x] WordPress: session block, alias, purchase link, straight card, proxy, redirect
 - [x] Tests, CHANGELOG fragments, plugin/connector versions
 - [x] §3.G (2026-11-26): recap before a slot, voucher lines at 0 €, names prefilled, recipient in two fields — connector 1.24.0, gift-vouchers 1.7.0
+- [x] §3.J (2026-11-28, loop round 1): terms version adopted, 44 px targets, English answers, accepted contact cleaning — connector 1.27.1, hourly-resources 1.13.1, gift-vouchers 1.10.2
 - [x] §3.I (2026-11-26): the code field never takes the focus on its own — connector 1.26.1
 - [x] §3.H (2026-11-26): one list for arrival and site, « Options proposées », checklist picker, shared add-on pricing, « par séance » — connector 1.26.0, SDK 2.36.0, hourly-resources 1.12.0, gift-vouchers 1.9.0
 
