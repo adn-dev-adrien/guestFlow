@@ -89,6 +89,19 @@ export function displayDateTime(iso) {
   return d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+/**
+ * The server's local « YYYY-MM-DDTHH:MM » (already in the operator's zone, e.g. `createdAtParis`) read by splitting the
+ * string — never through `Date`, which would move it by the browser's zone. « 28/11/2026 » / « 10:04 ».
+ */
+export function displayLocalDate(local) {
+  return local ? displayDate(local) : '—';
+}
+
+export function displayLocalTime(local) {
+  const time = String(local || '').slice(11, 16);
+  return time || '';
+}
+
 /** A stored UTC timestamp as a coarse « il y a 2 h » (minutes, hours, days). Empty when there is none or it is unreadable. */
 export function relativeFromNow(iso) {
   if (!iso) return '';

@@ -4,7 +4,8 @@
  */
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
+import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
@@ -25,7 +26,8 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 
-vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
+const { pluginOn } = vi.hoisted(() => ({ pluginOn: { value: true } }));
+vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => pluginOn.value }));
 
 import api from '../../api';
 import DevisPage from '../DevisPage';
@@ -36,10 +38,16 @@ const DEVIS = {
   startDate: '2026-07-10', endDate: '2026-07-13', totalTtc: 600, createdAtParis: '2026-11-28T10:04',
 };
 
+function Where() {
+  const { search } = useLocation();
+  return <p data-testid="search">{search}</p>;
+}
+
 const renderPage = (url = '/devis') => render(
   <MemoryRouter initialEntries={[url]}>
     <ThemeProvider theme={theme}>
       <DevisPage />
+      <Where />
     </ThemeProvider>
   </MemoryRouter>,
 );
@@ -53,20 +61,22 @@ const asCards = () => {
 
 beforeEach(() => {
   api.getDevis.mockReset();
+  pluginOn.value = true;
 });
 
 afterEach(() => {
   window.matchMedia = matchMedia;
 });
 
-test('rule 1 — the « Créé le » column follows « N° Devis » and reads the Paris date and time', async () => {
+test('rule 1 — the « Créé le » column follows « N° Devis »: the Paris date, the time under it, read from the server string as it is', async () => {
   api.getDevis.mockResolvedValue([DEVIS]);
   renderPage();
   await screen.findByText('D-2026-001');
   const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
   expect(heads.slice(0, 3)).toEqual(['N° Devis', 'Créé le', 'Statut']);
   const row = screen.getAllByRole('row').find((r) => within(r).queryByText('D-2026-001'));
-  expect(within(row).getByText('28/11/2026 10:04')).toBeInTheDocument();
+  expect(within(row).getByText('28/11/2026')).toBeInTheDocument();
+  expect(within(row).getByText('10:04')).toBeInTheDocument();
 });
 
 test('rule 2 — a card carries « Créé le 28/11/2026 10:04 » on its own caption line', async () => {
@@ -101,4 +111,26 @@ test('rule 8 — an unknown ?origin= value is ignored: every devis, no filter se
   await screen.findByText('Aucun devis trouvé.');
   expect(api.getDevis).toHaveBeenCalledWith({});
   expect(screen.queryByText('Demandes du site internet')).not.toBeInTheDocument();
+});
+
+test('rule 8 — changing « Origine » is written back to the URL, and « Toutes » clears it', async () => {
+  api.getDevis.mockResolvedValue([]);
+  renderPage('/devis');
+  await screen.findByText('Aucun devis trouvé.');
+  await userEvent.click(screen.getAllByRole('combobox')[1]);
+  await userEvent.click(await screen.findByRole('option', { name: 'Devis internes' }));
+  expect(screen.getByTestId('search')).toHaveTextContent('?origin=internal');
+  expect(api.getDevis).toHaveBeenLastCalledWith({ requestOrigin: 'internal' });
+  await userEvent.click(screen.getAllByRole('combobox')[1]);
+  await userEvent.click(await screen.findByRole('option', { name: 'Toutes' }));
+  expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
+});
+
+test('rule 8 — without the website-booking plugin, ?origin= is not honoured and no filter is sent', async () => {
+  pluginOn.value = false;
+  api.getDevis.mockResolvedValue([]);
+  renderPage('/devis?origin=public');
+  await screen.findByText('Aucun devis trouvé.');
+  expect(api.getDevis).toHaveBeenCalledWith({});
+  expect(screen.getAllByRole('combobox')).toHaveLength(1);
 });

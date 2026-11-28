@@ -20,7 +20,7 @@ import api from '../api';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { usePlugin } from '../hooks/usePlugins';
 import { WEBSITE_BOOKING } from '../constants/plugins';
-import { displayDate, displayDateTime, formatCurrency } from '../utils/formatters';
+import { displayDate, displayLocalDate, displayLocalTime, formatCurrency } from '../utils/formatters';
 import { devisPath } from '../utils/devisPath';
 import { visuallyHidden } from '../utils/visuallyHidden';
 import { touchHitArea } from '../utils/touchHitArea';
@@ -56,9 +56,19 @@ export default function DevisPage() {
   // Origin filter (specs/site/public-api.md follow-up): '' = all, 'public' = website booking requests,
   // 'internal' = operator-created devis.
   // `?origin=public` is how the home's « Voir les devis » lands here (specs/devis/devis-created-date-and-home-rows.md rule 8).
-  const [searchParams] = useSearchParams();
-  const [originFilter, setOriginFilter] = useState(() => (['public', 'internal'].includes(searchParams.get('origin')) ? searchParams.get('origin') : ''));
+  const [searchParams, setSearchParams] = useSearchParams();
   const websiteOn = usePlugin(WEBSITE_BOOKING);
+  const [originFilter, setOriginFilter] = useState(() => (['public', 'internal'].includes(searchParams.get('origin')) ? searchParams.get('origin') : ''));
+  const activeOrigin = websiteOn ? originFilter : '';
+
+  const changeOrigin = (value) => {
+    setOriginFilter(value);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value) next.set('origin', value); else next.delete('origin');
+      return next;
+    }, { replace: true });
+  };
 
   const handleCreateDevis = () => {
     navigate('/reservations/new?mode=devis');
@@ -75,7 +85,7 @@ export default function DevisPage() {
     try {
       const params = {};
       if (statusFilter) params.status = statusFilter;
-      if (originFilter) params.requestOrigin = originFilter;
+      if (activeOrigin) params.requestOrigin = activeOrigin;
       const data = await api.getDevis(params);
       if (current()) setDevisList(data || []);
     } catch (e) {
@@ -83,7 +93,7 @@ export default function DevisPage() {
     } finally {
       if (current()) setLoading(false);
     }
-  }, [statusFilter, originFilter]);
+  }, [statusFilter, activeOrigin]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -206,7 +216,7 @@ export default function DevisPage() {
       {/* specs/payments/payment-link-lifecycle.md rule 48 — another stay took its nights; the devis stays as it is. */}
       <DatesTakenBadge datesTaken={d.datesTaken} linked={false} />
       {/* specs/site/public-request-abuse-and-grouping.md rules 14, 21 — the guest wrote again after it was sent. */}
-      {d.publicUpdatedAfterSendAt && <StatusBadge status="warning" label="Message du client après envoi" />}
+      {d.publicUpdatedAfterSendAt && <StatusBadge status="warning" label="Message du client après envoi" wrap />}
     </Stack>
   );
 
@@ -224,7 +234,7 @@ export default function DevisPage() {
       {websiteOn && (
         <FormControl size="small" sx={{ minWidth: 180 }}>
           <InputLabel>Origine</InputLabel>
-          <Select value={originFilter} label="Origine" onChange={(e) => setOriginFilter(e.target.value)}>
+          <Select value={originFilter} label="Origine" onChange={(e) => changeOrigin(e.target.value)}>
             <MenuItem value="">Toutes</MenuItem>
             <MenuItem value="public">Demandes du site internet</MenuItem>
             <MenuItem value="internal">Devis internes</MenuItem>
@@ -252,14 +262,15 @@ export default function DevisPage() {
     <TableRow key={d.id} hover sx={{ cursor: 'pointer' }} onClick={() => handleEditDevis(d)}>
       <TableCell>{devisNumberCell(d)}</TableCell>
       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-        <Typography variant="body2" sx={AMOUNT}>{d.createdAtParis ? displayDateTime(d.createdAtParis) : '—'}</Typography>
+        <Typography variant="body2" sx={AMOUNT}>{displayLocalDate(d.createdAtParis)}</Typography>
+        {d.createdAtParis && <Typography variant="caption" color="text.secondary" sx={AMOUNT}>{displayLocalTime(d.createdAtParis)}</Typography>}
       </TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>{statusCell(d)}</TableCell>
       <TableCell>
-        <Typography variant="body2" noWrap sx={{ maxWidth: { md: 180, lg: 220 } }} title={`${d.firstName || ''} ${d.lastName || ''}`.trim()}>{d.firstName} {d.lastName}</Typography>
+        <Typography variant="body2" sx={{ maxWidth: 160, overflowWrap: 'anywhere' }}>{d.firstName} {d.lastName}</Typography>
       </TableCell>
       <TableCell>
-        <Typography variant="body2" noWrap sx={{ maxWidth: 200 }}>{d.propertyName || '—'}</Typography>
+        <Typography variant="body2" sx={{ maxWidth: 160, overflowWrap: 'anywhere' }}>{d.propertyName || '—'}</Typography>
         <Typography variant="caption" color="text.secondary" sx={AMOUNT}>{displayDate(d.startDate)} → {displayDate(d.endDate)}</Typography>
       </TableCell>
       <TableCell align="right" sx={AMOUNT}>
@@ -276,7 +287,7 @@ export default function DevisPage() {
         {statusCell(d)}
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={AMOUNT}>
-        Créé le {d.createdAtParis ? displayDateTime(d.createdAtParis) : '—'}
+        Créé le {d.createdAtParis ? `${displayLocalDate(d.createdAtParis)} ${displayLocalTime(d.createdAtParis)}` : '—'}
       </Typography>
       <Box onClick={() => handleEditDevis(d)} sx={{ cursor: 'pointer', minWidth: 0 }}>
         <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{d.firstName} {d.lastName}</Typography>
@@ -306,7 +317,7 @@ export default function DevisPage() {
       // specs/design-system/ui-review-2026-10-19-operations.md rule 8 — at tablet width the table ran 289 px past
       // its card: cards until lg.
       cardsBelow="lg"
-      // The « Créé le » column widened the table: next to the sidebar it would hide « Montant » in its scroller, so the cards take over.
+      // Safety net: a row too wide for its card (very long unbroken content) swaps to the cards instead of hiding « Montant » in a scroller.
       cardsWhenOverflow
       head={head}
       emptyText="Aucun devis trouvé."
