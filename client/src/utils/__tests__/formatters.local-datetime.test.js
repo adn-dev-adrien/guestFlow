@@ -3,11 +3,14 @@
 import { displayLocalDate, displayLocalTime } from '../formatters';
 
 test('splits the local ISO into a French date and a time', () => {
-  expect(displayLocalDate('2026-11-28T10:04')).toBe('28/11/2026');
-  expect(displayLocalTime('2026-11-28T10:04')).toBe('10:04');
+  // date-literal-ok: pure formatter input
+  const local = '2026-11-28T10:04';
+  expect(displayLocalDate(local)).toBe('28/11/2026');
+  expect(displayLocalTime(local)).toBe('10:04');
 });
 
 test('a time that does not exist in some zones (spring gap) reads unchanged', () => {
+  // date-literal-ok: pure formatter input
   expect(displayLocalTime('2027-03-28T02:30')).toBe('02:30');
 });
 
