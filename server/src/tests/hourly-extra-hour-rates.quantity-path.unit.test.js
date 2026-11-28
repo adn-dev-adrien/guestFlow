@@ -12,7 +12,7 @@ const resource = (extra = {}) => ({
   priceType: 'per_hour', showsPlanningCard: 1, price: 30, hourlyNextDayRate: 20, hourlyEveningRate: 50, hourlyNextEveningRate: 40,
   hourlyEveningStart: '20:00', slotDuration: 30, openTime: '08:00', closeTime: '22:00', minimumUsageMinutes: 0, freeMinutes: 0, ...extra,
 });
-const contributor = createHourlyContributor();
+const contributor = createHourlyContributor ? createHourlyContributor() : null;
 const unplaced = (hours, extra) => contributor.priceLine({ resource: resource(extra), selected: { quantity: hours }, sold: false });
 const placed = (start, end, extra) => contributor.priceLine({
   resource: resource(extra), selected: { quantity: 0, sessions: [{ date: '2030-01-02', start, end }] }, sold: false, // date-literal-ok: the suite runs on its own clock

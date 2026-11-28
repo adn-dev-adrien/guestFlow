@@ -20,7 +20,7 @@ function parseSessions(raw) {
 // The live plugins' holds, read through the core's own collector.
 const liveHolds = (query) => require('../plugins/sdk/coreServices').resourceHolds(query);
 
-function buildModel(database, { holds = liveHolds } = {}) {
+function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}) {
   const hasTable = (name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
   const hasColumn = (table, column) => {
     try { return database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); }
@@ -49,6 +49,14 @@ function buildModel(database, { holds = liveHolds } = {}) {
           .forEach((row) => parseSessions(row.sessions)
             .filter((s) => String(s.date).slice(0, 10) === String(date))
             .forEach((s) => out.push({ start: s.start, end: s.end })));
+      }
+      // The hourly-resources plugin's own holds (a site visitor or a « Mon bain » recipient paying): no plugin declares them
+      // through `resourceHolds`, so the fiche save reads them where they live (gift-voucher-campaigns rule 29, « including the fiche save »).
+      if (hasTable('resource_booking_holds')) {
+        database.prepare(`SELECT startTime, endTime FROM resource_booking_holds
+          WHERE resourceId = ? AND date = ? AND releasedAt IS NULL AND expiresAt > ?`)
+          .all(Number(resourceId), String(date), now().toISOString())
+          .forEach((h) => out.push({ start: h.startTime, end: h.endTime }));
       }
       (holds({ resourceId: Number(resourceId), from: String(date), to: String(date) }) || [])
         .filter((h) => h && String(h.date || '').slice(0, 10) === String(date) && h.start && h.end)

@@ -12,7 +12,7 @@ const MAX_RETURN_PATH = 200;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function buildPublicUseController({
-  useService, proof, respond, siteOrigin,
+  useService, proof, respond, siteOrigin, names = (lang) => require('../../sdk').coreModule('translationResolver').forLang(lang),
 }) {
   const bodyOf = (req) => (isObject(req.body) ? req.body : {});
 
@@ -20,7 +20,7 @@ function buildPublicUseController({
   const answer = (req, res, result) => {
     const lang = texts.languageOf(req);
     res.set('Cache-Control', 'no-store');
-    if (result.ok) return respond.ok(res, texts.localize(result.data, lang));
+    if (result.ok) return respond.ok(res, texts.localize(result.data, lang, lang === 'en' ? { names: names('en') } : {}));
     if (result.retryAfterSeconds) res.set('Retry-After', String(result.retryAfterSeconds));
     const details = [
       ...(result.field ? [{ field: result.field, ...(result.currentVersionId ? { currentVersionId: result.currentVersionId, currentVersion: result.currentVersion } : {}) }] : []),

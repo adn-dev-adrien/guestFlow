@@ -2729,12 +2729,6 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/reservations/reservation-save-keeps-pricing.md rule 20 — priced without the snapshot, the lines still keep what they collected.
   if (existingReservation && !canReuseLockedPricing) quote = withStoredLineContribs(quote, model.getPricingSnapshot(id));
 
-  // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest.
-  if (existingReservation) {
-    const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
-    const overrideRefusal = require('../utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
-    if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
-  }
   // specs/reservations/reservation-save-keeps-pricing.md rule 1 — a save that moved no pricing input keeps the stay as
   // it was priced: money, lines, nights, snapshots and history stay put.
   // Reading of 2026-11-05 (audit R24-DB-3): a new complement adjustment is a pricing input even when the engine lands on the
@@ -2757,6 +2751,12 @@ function applyUpdate(req, res, pastUnlocked, {
     quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id));
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
+  // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
+  if (existingReservation) {
+    const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
+    const overrideRefusal = require('../utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
+    if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
+  }
   // Adrien, 2026-10-29: a custom line renamed alone saves its text, nothing is re-priced.
   const renamedLines = customTextChangesOf(id, reservationCustomOptions);
   const customTextChanges = keepPricing ? renamedLines : [];
@@ -3830,14 +3830,16 @@ function restoreSuperseded(req, res) {
       { field: 'actor', label: 'Auteur', fromText: null, toText: (req.user && (req.user.email || req.user.name)) || 'administrateur' },
     ]);
   })();
-  return res.json(model.getByIdWithDetails(id));
+  res.json(model.getByIdWithDetails(id));
+  emitPluginEvent('reservation.updated', { reservationId: id });
 }
 
 // POST /api/reservations/:id/set-aside — « Écarter comme doublon » (loop r1 prod-data-2): the stay becomes the copy of the one other stay on its nights.
 function setAsideAsDuplicate(req, res) {
   const outcome = setAsideOne(db, Number(req.params.id), { actor: (req.user && (req.user.email || req.user.name)) || 'administrateur' });
   if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });
-  return res.json(model.getByIdWithDetails(Number(req.params.id)));
+  res.json(model.getByIdWithDetails(Number(req.params.id)));
+  emitPluginEvent('reservation.cancelled', { reservationId: Number(req.params.id) });
 }
 
 module.exports = {
@@ -3846,5 +3848,5 @@ module.exports = {
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
+module.exports.__test = { refuseSessionConflict, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;

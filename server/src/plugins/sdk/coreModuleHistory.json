@@ -397,6 +397,11 @@
         "siteQuoteMail"
       ],
       "names": {}
+    },
+    {
+      "version": "2.40.0",
+      "modules": [],
+      "names": {}
     }
   ]
 }

@@ -11,6 +11,7 @@ const Database = require('better-sqlite3');
 
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
+const { satisfies } = require('../utils/semverRange');
 const { uploadsDir } = require('../utils/instancePaths');
 
 fs.mkdirSync(uploadsDir(), { recursive: true });
@@ -27,8 +28,8 @@ const ctxWith = (settings) => createContext('letter-probe', {
 const TEXT = 'Bonjour Marie,\n\nVotre bon cadeau est prêt.\n\nCode : ABCD-EFGH';
 const PDF = { filename: 'bon.pdf', content: Buffer.from('%PDF-1.4'), contentType: 'application/pdf' };
 
-test('rule 8: the SDK is at 2.39.0, the version that gives a plugin the letter', () => {
-  assert.equal(SDK_VERSION, '2.39.0');
+test('rule 8: the SDK is at 2.39.0 or later, the version that gives a plugin the letter', () => {
+  assert.ok(satisfies(SDK_VERSION, '>=2.39.0'));
 });
 
 test('rule 8: letter: true dresses the plugin mail — logo inline, house colours, night variant — and keeps its PDF and its text', async () => {

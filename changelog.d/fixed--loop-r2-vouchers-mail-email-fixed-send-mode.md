@@ -1,0 +1,1 @@
+- Email templates: the 7 payment-request emails and the cancellation notice show their fixed send mode with a sentence (« Manuel (demande d’argent) », « À l’annulation ») instead of an « Automatique » switch that does nothing or is always refused; a cancellation-notice mode change is refused with its own message.

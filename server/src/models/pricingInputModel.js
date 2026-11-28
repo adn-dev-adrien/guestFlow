@@ -63,10 +63,15 @@ function load(input) {
   const rules = settings.nights.tariff.rules;
   const optionsById = new Map(getApplicableOptions(db, propertyId).map((option) => [Number(option.id), option]));
   const resourcesById = new Map(getApplicableResources(db, propertyId).map((resource) => [Number(resource.id), resource]));
-  // Rules 13, 74 (owner OD1 « sold lines kept ») — a sale on a stored stay keeps the lines of an article its lodging no longer offers: the engine prices them
-  // from their snapshot instead of dropping them (a sale on a stay that has not started used to delete them; on a started one it refused every sale).
-  // Scoped to the sale pipelines (`storedStaySale`): the reading of a stay and its plain save are left as they were (owner 2026-11-15, no figure moves).
-  if (input.storedStaySale && quoteKind === 'reservation' && Number(bookingId) > 0) {
+  // Rules 13, 74 (owner OD1 « sold lines kept », widened 2026-11-28, loop r2 R2-7) — EVERY quote of a stored stay (sale, statement, intake, discount, dates,
+  // party) keeps the lines of an article its lodging no longer offers: the engine prices them from their snapshot instead of dropping them. A NEW line of such
+  // an article is still refused by the sale pipelines (ARTICLE_NOT_OFFERED).
+  // Only while the stay stays in the lodging it was sold in: moving it to another lodging re-applies that lodging's catalogue (rule 20 of reservation-save-keeps-pricing).
+  let storedLodging = null;
+  if (quoteKind === 'reservation' && Number(bookingId) > 0) {
+    try { storedLodging = db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(Number(bookingId)); } catch { storedLodging = null; }
+  }
+  if (storedLodging && Number(storedLodging.propertyId) === Number(propertyId)) {
     const sold = soldArticles(db, propertyId, bookingId);
     sold.options.forEach((option) => { if (!optionsById.has(Number(option.id))) optionsById.set(Number(option.id), option); });
     sold.resources.forEach((resource) => { if (!resourcesById.has(Number(resource.id))) resourcesById.set(Number(resource.id), resource); });

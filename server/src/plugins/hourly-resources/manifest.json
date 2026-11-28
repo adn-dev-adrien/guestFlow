@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.1",
+  "version": "1.13.2",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -16,8 +16,16 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.39.0",
+  "sdk": "^2.40.0",
   "changelog": {
+    "1.13.2": [
+      "Une heure ajoutée à une séance déjà vendue se facture au tarif des heures suivantes, comme la même durée sur un nouveau séjour ; une heure retirée rembourse ce qu’elle coûterait neuve, non plus la moyenne.",
+      "Le supplément soirée du sas et des commandes de l’application tient compte des tarifs des heures suivantes et de l’heure offerte : une soirée déjà comprise dans la séance n’est plus facturée une seconde fois, et l’heure offerte placée en soirée la doit une fois.",
+      "Un bain commandé à la suite des heures du séjour poursuit leurs rangs : sa première heure n’est plus facturée comme une première heure.",
+      "Demande le SDK 2.40.0 de GuestFlow.",
+      "Sur un devis, le choix des séances de bain n’est plus proposé : les séances se placent sur une réservation.",
+      "Sur la page anglaise du bain, le nom du bain, des options et des compléments suit le catalogue de traductions (anglais quand il existe, français sinon) ; le récapitulatif conservé reste en français."
+    ],
     "1.13.1": [
       "Les heures de bain vendues sur une fiche et pas encore placées se chiffrent comme si elles étaient placées en journée : première heure au tarif de la première heure, suivantes au tarif des heures suivantes.",
       "Sur le site, un créneau n’est plus refusé parce qu’une tranche n’est vendue qu’en semaine ou qu’en week-end, ni parce que la journée est plus courte que la séance ; chaque créneau est jugé sur son propre prix.",

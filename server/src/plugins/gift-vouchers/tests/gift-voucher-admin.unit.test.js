@@ -216,7 +216,7 @@ test('rule 25: the mail is in the buyer’s language', () => withAdmin(async ({ 
   const v = await fx.issueManual(server, { email: 'a@b.test', language: 'en', senderName: 'Tom & Jerry' });
   await server.call('POST', url(v.id, '/resend'), {});
   assert.equal(sent[0].subject, 'Your gift voucher: Bon cadeau');
-  assert.match(sent[0].text, /Valid until 2028-05-15\./);
+  assert.match(sent[0].text, /Valid until 15 May 2028\./);
   assert.match(sent[0].text, /from Tom & Jerry/);
 }));
 

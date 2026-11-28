@@ -1,0 +1,1 @@
+- Bath: the evening supplement of the arrival SAS and of guest-app orders follows the following-hours rates and the free hour — an evening already carried by the bath line is no longer billed a second time (+10 to 20 €), and the free hour placed across 20:00 owes its evening once (loop r2, R2-2).

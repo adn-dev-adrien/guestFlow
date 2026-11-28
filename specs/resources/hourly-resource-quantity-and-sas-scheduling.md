@@ -393,6 +393,27 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     with no order tag is the operator's own and is not subtracted. _(The mechanism of this branch: the `orderChargeKey` column
     the first draft named was never built; the order tag is the line's `orderRef`.)_
     Tests: `hourly-order-supplement.unit.test.js`; rule 37's line side: `hourly-free-minutes-day-rate.unit.test.js`.
+39. **The evening credit is the line's own evening, ranks included** (2026-11-28, loop r2 R2-2; reads rules 22, 30, 32, 38). What a sold
+    line already bills for the evening is its amount above the same hours in the day band — `credit = max(0, line amount −
+    dayOnly(line))`, `dayOnly` being the line's own sessions priced with the evening off (same ranks, same free minutes) or, with no
+    session, the day-band price of its paid hours (`hourly-extra-hour-rates.md` rule 8) — never `price × billed units`, which ignored
+    the following-hours rate. The arrival recompute owes `max(0, evening(blocks, ranks after the free minutes) − credit − order
+    charges)`; the offered minutes sit on the resource's first line only. An app order owes the evening of the hours the stay holds
+    (placed at the day rate) and of the offered minutes it takes (rule 37), never the evening of its own line, which the engine
+    prices from its sessions: `orderSupplement(…, split)` with `split = { placed, rest, rankAfterMinutes, freeLeftMinutes,
+    freeUsedMinutes }`, `freeUsedMinutes` being the offered minutes that sit in held hours not yet on a stored session (guest-app rule 114);
+    without `split` every session is read as the order's line and `lineGain` is the credit. Known limit: a legacy line priced flat at
+    `price × hours`, from before the following-hours rate, reads as already billing an evening (credit > 0, so the supplement is too low);
+    no upcoming bath line above 1 h exists in prod, so nothing is corrected. Tests:
+    `hourly-evening-supplement-following-rates.unit.test.js`.
+
+40. **The fiche save sees the plugin's own holds** _(added 2026-11-28, loop round 2 RR2-4)_. Rule 28's conflict check also counts
+    the slot a site visitor or a « Mon bain » recipient holds for 15 minutes while paying (`resource_booking_holds`, active:
+    not released, not expired). No plugin declares them through `resourceHolds`, so `resourceOtherUsesModel.occupiedOn` reads
+    that table itself (guarded: absent without the plugin). A fiche session on a held slot is refused `409 RESOURCE_SLOT_TAKEN`
+    on create and update; a stored session overlapping a later hold stays exempt (`storedOf`). Before, the bank paid and the
+    outside booking then answered SLOT_TAKEN: the visitor was refunded and the sale lost.
+    Test: `fiche-save-sees-plugin-holds.unit.test.js`.
 
 ---
 

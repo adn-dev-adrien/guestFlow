@@ -280,6 +280,11 @@ lets a voucher fill the form (§3.G).
     sentence the table does not know is left as written, never invented. An absent or unknown `lang` is French. The week hints name public
     holidays (rule 6 of the week-weekend spec). The operator's own texts (campaign titles, option and resource names) are not translated.
     This replaces « French messages » in §4.4.
+    - *Amended 2026-11-28 (Adrien, loop R2, RR2-10 and RR2-16):* (a) an option, an add-on or a campaign title (`kind` option / addOn / amount, or an `option:<id>` `articleRef`) is **never** run through the sentence table: « Plateau en soirée »
+      stays as written even though it looks like « … en soirée »; only the service-written session lines (session detail, supplements, band words) are said in English; a session line carries `resource:<id>` and does go through it, but its leading resource name is held out of the table, so a resource named « X en soirée » is never rewritten; an extra-time line also carries `resource:<id>` but starts with no resource name (« Temps supplémentaire · 1 h »), so it goes through the table whole and reads « Extra time · 1 h », catalogue or not. (b) The **names** of the bath, of the
+      options and of the add-ons follow the translation catalogue (`translationResolver.forLang('en')`, `resource:<id>` / `option:<id>`) on the English session page, in « Mon bain » and in the English voucher purchase answers (`/offer` campaigns, `contents`, `contentsByPeriod`, `addOns`, and the lines of `/offer/price`): the English of the catalogue when it
+      exists, the French otherwise; campaign titles stay as written, `unitLabel` is untouched (the connector compares it), and the stored recap, the mails and the back-office stay French. The services tag their
+      lines with `articleRef` (and the status with `resourceId`) so the controllers can resolve them. Tests: `gift-voucher-english-names.unit.test.js`, `public-session-english-names.unit.test.js`.
 42. **Accepted: the contact fields are trimmed and bounded, not cleaned like the lodging form** (Adrien, 2026-11-28 reading of the audit). The
     session and « Mon bain » confirmations judge first name, last name, e-mail and phone like the lodging tunnel's required checks, but only
     `trim()` and bound them (80 characters; `PHONE` accepts `\s`); they do not strip control or format characters (Cf) as the website-booking
@@ -305,7 +310,8 @@ lets a voucher fill the form (§3.G).
     which the passing minutes have moved. A line switched to « not sellable outside a stay » after the confirmation is booked too: the
     payment's lines carry `confirmed: true`, which the standalone sale honours for that check only (a new confirmation is still refused).
     The gift-voucher use follows the same rule for the add-ons of its campaign (judged on shape at payment). Still refused, money owed
-    back: a slot another booking took and a changed price.
+    back: a slot another booking took and a changed price. Tests: `hourly-resources/tests/public-session-add-ons-paid.unit.test.js` (4),
+    `gift-vouchers/tests/gift-voucher-paid-add-ons.unit.test.js` (2) and `tests/suggested-articles-row-reasons.unit.test.js` (4, rule 36 reasons of the rows).
 
 
 ## 4. Architecture
@@ -451,6 +457,7 @@ on the session block in that order; reorder; a per-person article greyed; phone 
 **§3.H as built, 2026-11-26** — server: `suggested-articles-site-list.unit.test.js` (8), `add-on-pricing.unit.test.js` (4), `hourly-resources/tests/public-session-add-ons.unit.test.js` (4); `suggested-articles.unit.test.js` kept
 (its resource lists now hold sellable articles, its settings payload carries `shownOn`, `unitCents` and `reason`). Client: `ArticleChecklistPicker.test.jsx` (4), `SettingsSuggestedArticlesSection.site-list.test.jsx` (4),
 `wordpress-session-booking.add-ons.test.js` (2); `SettingsSuggestedArticlesSection.test.jsx` kept in step with the new rows and picker.
+**§3.H, loop rounds 1-2 (2026-11-28)** — server: `hourly-resources/tests/public-session-add-ons-paid.unit.test.js` (4: the add-ons of a paid order judged on shape only) and `tests/suggested-articles-row-reasons.unit.test.js` (4: an archived article says it is not offered with no suffix, an article the engine refuses carries its reason and the suffix, a deleted one is « Article supprimé »). `ARTICLE_UNKNOWN` answers `{ error: 'L’article n’existe plus dans le catalogue. Retirer pour enregistrer.', code, articleRef }`, like `ARTICLE_NEEDS_STAY`.
 
 **§3.I (rule 38)** — client: `wordpress-session-booking.focus-guard.test.js` (6 tests): a focus with no gesture in the first 3 s is undone; a focus after a `pointerdown` on the field / a `keydown` stays; a focus after a touch elsewhere is undone; a focus after 3 s stays; the empty-code `focus()` after « Appliquer » stays. Manual: Safari on iPhone and Mac, open `/bain-nordique/` → no cursor in the field; tap it → keyboard; Tab to it → focused.
 

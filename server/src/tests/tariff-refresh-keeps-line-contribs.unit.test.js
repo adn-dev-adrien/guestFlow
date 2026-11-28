@@ -186,6 +186,17 @@ test('rule 20 — a line the new logement does not sell leaves with its contrib'
   assert.deepEqual(optionRows(id), [kept]);
 });
 
+test('rule 20 — a resource the new logement does not sell leaves too, a sold line never follows the stay to another logement', () => {
+  const SCOPED_RESOURCE = 61;
+  db.prepare("INSERT INTO resources (id, name, quantity, price, priceType) VALUES (?, 'Kayak', 2, 30, 'per_stay')").run(SCOPED_RESOURCE);
+  db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (?, 1)').run(SCOPED_RESOURCE);
+  const id = paidStay({ resources: [resource, { resourceId: SCOPED_RESOURCE, quantity: 1 }] });
+
+  save(id, (body) => { body.propertyId = 2; });
+
+  assert.deepEqual(resourceRows(id).map((row) => row.resourceId), [RESOURCE]);
+});
+
 test('rule 20 — the admin unlock of a started fiche takes the same branch', () => {
   const id = paidStay({ options: [line] });
   const stored = paidOption(id);

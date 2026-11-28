@@ -47,8 +47,11 @@ export default function GiftVoucherDetail({ voucher, onChange, onClose }) {
     }
   }
 
-  const reveal = () => run(() => giftVouchersApi.reveal(voucher.id), (r) => { setCode(r.code); giftVouchersApi.get(voucher.id).then(onChange).catch(() => {}); });
-  const pdf = () => run(() => giftVouchersApi.downloadVoucher(voucher.id, voucher.number), () => showSuccess(T.downloaded));
+  // The server notes every read of the code (« Code affiché »): the panel is read again after each one.
+  const refresh = () => giftVouchersApi.get(voucher.id).then(onChange).catch(() => {});
+  const reveal = () => run(() => giftVouchersApi.reveal(voucher.id), (r) => { setCode(r.code); refresh(); });
+  const pdf = () => run(() => giftVouchersApi.downloadVoucher(voucher.id, voucher.number), () => { showSuccess(T.downloaded); refresh(); });
+  const print = async (options) => { await giftVouchersApi.downloadVoucherPrint(voucher.id, voucher.number, options); refresh(); };
   const settle = (refund) => run(() => giftVouchersApi.settleRefund(voucher.id, refund.id), (v) => { onChange(v); showSuccess(T.refundSettled); });
   const cancel = async () => {
     setDialog(null);
@@ -184,7 +187,7 @@ export default function GiftVoucherDetail({ voucher, onChange, onClose }) {
         title={T.printTitle}
         initialCount={1}
         fetchLayout={(options) => giftVouchersApi.voucherPrintLayout(voucher.id, options)}
-        onPrint={(options) => giftVouchersApi.downloadVoucherPrint(voucher.id, voucher.number, options)}
+        onPrint={print}
       />
       <ResendDialog open={dialog === 'resend'} onClose={() => setDialog(null)} voucher={voucher} onDone={done} />
       <ForcedCancelDialog open={dialog === 'forced'} onClose={() => setDialog(null)} voucher={voucher} onDone={done} />

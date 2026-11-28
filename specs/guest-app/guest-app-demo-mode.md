@@ -195,7 +195,7 @@ before the chevron. The sheet is the app's standard bottom sheet (full width on 
 
 ## 7. Test plan
 
-Implemented: **44 server tests**, **16 guest app tests**, **4 studio tests** (below).
+Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (below).
 
 ### Server unit tests — `server/src/plugins/guest-app/tests/guest-app-demo-mode.unit.test.js`
 
@@ -210,6 +210,7 @@ Implemented: **44 server tests**, **16 guest app tests**, **4 studio tests** (be
 - rule 14: the guest API holds no push subscription route (see « As built »); a demo order pushes nothing (rule 10).
 - rule 15: the census of the write routes of the guest API, so a new one has to decide what a demo session does.
 - §5: the migration keeps the session rows, accepts `demo`, runs twice without harm.
+- loop rounds 1-2 (2026-11-28): rule 6 — a stay the window helpers cannot build opens no session (the row is taken back, a clean refusal, never a 500); rule 5 — « après le départ » is over at every hour, a late check-out whose window reaches past midnight included; rule 11 — an expired or revoked demo session drops its simulated orders, a live one keeps them; rule 10 — a demo quote, order and read reach nothing outside SQLite (no domain event, no fulfilment confirmed or released); rule 1 — the token stays encrypted with only its hash searchable, one that no longer decrypts is replaced.
 
 ### Client tests — `apps/guest/src/__tests__/DemoBar.demo-mode.test.jsx`
 

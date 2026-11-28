@@ -327,7 +327,7 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
     // Rules 54, 58 — what a closed plan leaves to the arrival complement, the server's figure the card prints.
     closed,
     restCollected,
-    arrivalRest: closed && !settled ? Math.max(0, targetCents - scheduled) / 100 : 0,
+    arrivalRest: closed && !settled && !restCollected ? Math.max(0, targetCents - scheduled) / 100 : 0,
     // Rule 60 — the acompte collected before the plan, shown as a paid row beside it.
     deposit,
     installments: rows.map((row) => {

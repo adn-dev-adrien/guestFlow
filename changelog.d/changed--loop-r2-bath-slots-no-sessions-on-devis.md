@@ -1,0 +1,1 @@
+- A bath session can no longer be placed on a devis: the devis save refuses placed sessions (the hours stay sold), « Transformer en devis » is locked while the stay carries sessions, and the fiche hides the sessions picker on a devis. A conversion therefore never meets a placed session.

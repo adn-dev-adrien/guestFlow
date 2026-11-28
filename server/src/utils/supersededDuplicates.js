@@ -11,6 +11,8 @@
  * database it is given, so it runs at boot (before any read) and in tests.
  */
 
+const { todayIso } = require('./localDate');
+
 const REASON = 'disabled-source-duplicate';
 
 // Exactly the old SQL: the platform matches a disabled source of the same logement, by label or key.
@@ -150,13 +152,26 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée', code: 'NOT_FOUND' };
   if (stay.kind !== 'reservation') return { ok: false, status: 409, error: 'Seule une réservation peut être écartée comme doublon.', code: 'NOT_A_RESERVATION' };
   const others = db.prepare(`
-    SELECT id FROM reservations
+    SELECT id, startDate, endDate FROM reservations
      WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND startDate < ? AND endDate > ?
      ORDER BY startDate, id
   `).all(stay.propertyId, stay.id, stay.endDate, stay.startDate);
   if (others.length === 0) return { ok: false, status: 409, error: 'Aucun autre séjour ne chevauche ces nuits : rien à écarter.', code: 'NO_KEEPER' };
   if (others.length > 1) return { ok: false, status: 409, error: 'Plusieurs séjours chevauchent ces nuits : écarter le doublon depuis le bon séjour.', code: 'AMBIGUOUS_KEEPER' };
   const keeperId = others[0].id;
+  // Calendar-property-parity rule 33 — a night the keeper does not hold would go back on sale: refused when it is today or later (the same
+  // reading as the boot pass's « longer » case); nights already past are only history.
+  const keeper = others[0];
+  const today = todayIso();
+  const reachesToday = (lastDay) => lastDay > today;
+  const freesBefore = stay.startDate < keeper.startDate && reachesToday(stay.endDate) && reachesToday(keeper.startDate);
+  const freesAfter = stay.endDate > keeper.endDate && reachesToday(stay.endDate);
+  if (freesBefore || freesAfter) {
+    return {
+      ok: false, status: 409, code: 'COPY_LONGER_THAN_KEEPER',
+      error: `Ce séjour occupe des nuits que l’autre n’a pas (du ${stay.startDate} au ${stay.endDate}, contre ${keeper.startDate} au ${keeper.endDate}) : corriger ses dates ou écarter l’autre séjour.`,
+    };
+  }
   db.transaction(() => {
     db.prepare(`
       UPDATE reservations

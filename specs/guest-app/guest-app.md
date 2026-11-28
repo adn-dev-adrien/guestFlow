@@ -1138,6 +1138,16 @@ arrival.** Everything below is judged by the server; the apps render what it off
     (`extraSale.arrivalOpenAt`) and nothing else; the judge counts the box or the committed SAS from the arrival day only (`pricing-components.md`
     rule 105 c). Test: `sale-arrival-open-early-tick`; `guest-app-arrival-orders` ticks the box on the arrival day.
 
+114. **The hours beyond the held ones continue its ranks** (2026-11-28, loop r2 R2-10; reads rule 82). A bath block running past the hours the
+    stay holds is one continuous bath: the rest, sold as a line of its own, starts its ranks after the paid minutes of the held part
+    (`rankAfterMinutes` on the request, `selected.rankAfterMinutes` for the contributor, `priceSessions`' `firstRankAfterMinutes`), so its first
+    hour is priced at the following-hours rate, not at the first-hour rate. Of the offered minutes the stay's lines took, only those that sit in
+    held hours not yet on a stored session count (`freeUsedMinutes`: the stored sessions take the offered minutes first): they go to the order's
+    earliest placed sessions first, and the rest's ranks skip only the ones inside the held part of the cut session (an offered hour already placed
+    elsewhere, or taken by an earlier session of the order, is a paid rank of the held part). A block starting after the held hours are used, or a stay holding nothing, prices from the first rank as before. The
+    evening supplement (rule 83) is the evening of the placed held hours and of the offered minutes, never of the order's own line (hourly
+    quantity spec rule 39). Tests: `guest-order-rest-after-held-ranks.unit.test.js`, `guest-order-rest-free-placed.unit.test.js`, `hourly-evening-supplement-following-rates.unit.test.js`.
+
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
   from their stay link or the fallback lookup.
@@ -1217,7 +1227,7 @@ plugins only through the functions they export to other plugins (no direct table
 | `plugins/guest-app/` | `homeHighlight.js` | C | Pure: status line + the single highlight (rules 10, 11) |
 | `plugins/guest-app/` | `soliomapFeed.js` | C | Reads Soliomap's `GET /api/activities` (outbound HTTPS, 1 h cache, 5 s timeout; a failure → no card) and picks the stay's suggestion (rule 15bis) |
 | `utils/paymentPollRunner.js` · `utils/reservationLedger.js` | — | T | A basket link goes to its owner before the cancelled / missing-stay exits; `refundCents` flags part of a payment « à rembourser » (rules 35, 36) |
-| `models/resourceOtherUsesModel.js` | — | T | The fiche save's conflict check reads the live plugins' holds (`coreServices.resourceHolds`) for another stay (rule 35) |
+| `models/resourceOtherUsesModel.js` | — | T | The fiche save's conflict check reads the live plugins' holds (`coreServices.resourceHolds`) for another stay (rule 35), and the hourly-resources plugin's own unreleased, unexpired `resource_booking_holds` (a site visitor or a « Mon bain » recipient paying; loop round 2 RR2-4) |
 | `middleware/requireAuth.js` · `plugins/sdk/index.js` | — | T | `requireAuth.revalidate` (generic, the session's user re-read) and the `requireAuth` / `securityConfig` core modules (rules 4, 47) |
 | `plugins/online-payment/reconciliation/` | `expectedReceipts.js` | T | A paid basket link is one expected receipt for its whole amount (online-payment 1.7.3) |
 | `plugins/guest-app/` | `migrations.js` | C | Tables of §5 |
