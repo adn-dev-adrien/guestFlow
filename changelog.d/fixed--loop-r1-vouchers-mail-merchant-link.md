@@ -1,0 +1,1 @@
+- **Merchant card back: the printed offer link is no longer cut.** A long link (a 60-character slug on a long domain) takes two lines instead of ending with « … » (gift-vouchers 1.10.2).

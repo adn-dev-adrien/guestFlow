@@ -29,7 +29,7 @@ const WEB_APP_PATH = /^\/[a-z0-9][a-z0-9-]*$/;
 const RESERVED_WEB_PATHS = Object.freeze(['/api', '/public', '/uploads', '/plugin-assets', '/login', '/assets']);
 
 function createContext(id, {
-  db, settingsModel, dataDir = null, mailService = null,
+  db, settingsModel, dataDir = null, mailService = null, houseSettings = null,
 } = {}) {
   const record = registry.ensure(id);
   const prefix = `[plugin:${id}]`;
@@ -446,17 +446,24 @@ function createContext(id, {
     // SDK 2.33.0 — one e-mail that belongs to no stay (a receipt, a ticket): `{ to, subject, text, html?, key, attachments? }` (`attachments`: `[{ filename, content (Buffer), contentType }]`), sent through
     // the operator's own SMTP settings. `key` names the message in the log (never the address). The e-mail history is keyed by
     // reservation, so the plugin records the send on its own rows. → `{ messageId }`; throws `EMAIL_NOT_CONFIGURED`.
+    // SDK 2.39.0 — `letter: true` (with `lang`, `fr` | `en`) dresses the mail as every guest mail of the house (specs/emails/guest-email-branding.md rule 8): the core derives the HTML from
+    // `text` — the one source, so `html` is ignored — with the logo, the colours and the night variant of the Settings; the plugin's `attachments` travel beside the logo's.
     mail: Object.freeze({
       async send({
-        to, subject, text, html, key, attachments,
+        to, subject, text, html, key, attachments, letter = false, lang = 'fr',
       } = {}) {
         if (typeof to !== 'string' || !to.trim() || typeof subject !== 'string' || !subject.trim() || typeof text !== 'string' || !text.trim()) {
           throw new Error(`${prefix} mail.send needs to, subject and text`);
         }
         const service = mailService ? mailService() : require('../../utils/emailService').createEmailService(require('../../models/settingsModel').decryptedSmtpSettings());
-        const info = await service.send({
-          to, subject, text, ...(html ? { html } : {}), ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}),
-        });
+        const own = Array.isArray(attachments) && attachments.length ? attachments : [];
+        const message = letter === true
+          ? await require('../../utils/guestEmailHtml').guestEmailMessage({
+            to, subject, text, lang: lang === 'en' ? 'en' : 'fr', settings: houseSettings ? houseSettings() : require('../../models/settingsModel').read(),
+          })
+          : { to, subject, text, ...(html ? { html } : {}) };
+        const all = [...(message.attachments || []), ...own];
+        const info = await service.send({ ...message, ...(all.length ? { attachments: all } : {}) });
         console.log(prefix, `mail sent${key ? ` (${key})` : ''}`); // eslint-disable-line no-console
         return { messageId: (info && info.messageId) || null };
       },

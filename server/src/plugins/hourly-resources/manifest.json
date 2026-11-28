@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -16,8 +16,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.38.0",
+  "sdk": "^2.39.0",
   "changelog": {
+    "1.13.1": [
+      "Le mail de confirmation d’une séance réservée depuis le site porte la lettre de la maison : logo, couleurs des Réglages et variante nocturne.",
+      "Demande le SDK 2.39 de GuestFlow."
+    ],
     "1.13.0": [
       "Tous les tarifs du bain se règlent dans la section « Prix » : deux grilles, « Clients logés » et « Prix pour les extérieurs » avec une colonne « Semaine » et une colonne « Week-end ». Plus aucun tarif ne se replie sur un autre : chaque montant est obligatoire.",
       "Le week-end commence le vendredi à l’heure du soir, couvre le samedi, le dimanche et les jours fériés, et inclut le soir de la veille d’un jour férié. Il ne concerne que les clients extérieurs.",

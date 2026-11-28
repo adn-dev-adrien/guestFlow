@@ -141,7 +141,7 @@ test('rule 4bis: no night logo → the day logo sits on a white rounded tile in 
   const msg = await guestEmailMessage({ to: 'g@example.com', subject: 's', text: TEXT, settings: { ...SETTINGS, companyLogoPath: day } });
   assert.equal(msg.attachments.length, 1);
   assert.match(msg.html, /<img class="gf-logo gf-logo-tile"/);
-  assert.match(darkBlock(msg.html), /\.gf-logo-tile\{background:#FFFFFF !important;border-radius:8px !important;padding:10px !important\}/);
+  assert.match(darkBlock(msg.html), /\.gf-logo-tile\{box-sizing:border-box !important;background:#FFFFFF !important;border-radius:8px !important;padding:10px !important\}/);
   assert.doesNotMatch(msg.html, /<img[^>]*gf-logo-night/);
 });
 

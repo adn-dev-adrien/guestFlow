@@ -112,6 +112,9 @@ to eight per sheet, two-sided or folded.
     « Semaine » / « Week-end » on the site's purchase page, a « Période » select on « Nouveau bon »
     and « Sur mesure », each with the server's price. A single period is shown as a fact. The
     offer switcher shows the « à partir de » price (lowest period).
+    - *Amended 2026-11-28 (loop R12):* the week hints name the exception of rule 6 — « Semaine : du lundi au vendredi en journée, hors jours fériés. … » and « Semaine : du lundi au jeudi en
+      soirée, hors jours fériés et veilles de jours fériés. … » — because a public holiday (and, in the evening, its eve) is priced as the week-end. The English page shows these hints in French
+      until the page's language reaches them (loop R30).
 12. **Frozen on the voucher**: `contents.resource.period`. The title on the voucher and in the mail
     adds « · semaine » / « · week-end ». The two campaigns on sale get both periods at migration.
 
@@ -175,6 +178,8 @@ to eight per sheet, two-sided or folded.
       no guide cells;
     - under it, small: « Valable <n> mois à partir du paiement. » and « Vous avez reçu cette
       carte ? <`/<base>/utiliser`> ».
+    - *Amended 2026-11-28 (loop R11):* the printed offer link (the fallback of a phone that cannot scan) takes up to **two lines** (`BACK_LAYOUT.lines.link`, the site follows through `design.layout`):
+      a slug of 60 characters and a link base of 40 make a 97-character link, and a link cut with « … » is no use.
 20. **Voucher back** (PDF of the mail, download, website):
     - title = the campaign's public title (e.g. « Une heure de bain nordique en soirée · week-end »),
       subtitle « offert par <giver> à <recipient> »;
@@ -191,6 +196,8 @@ to eight per sheet, two-sided or folded.
     - The voucher draws its own, smaller sizes than the merchant card (`VOUCHER_BACK_LAYOUT`: QR 18 mm, title 14 pt, logo band 10 mm), so the mock's own configuration — logo, a two-line
       title, « offert par Claire à Julien », a one-line message — prints all three small lines in full.
     - The website draws the same back (`cardBack.js` layout + `blocks/gift-voucher/view.js`).
+    - *Accepted 2026-11-28 (loop R35):* a campaign title long enough to need more than two lines (about 60 characters of the 80 allowed) loses its « · semaine » / « · week-end » suffix in the
+      title; the period always survives in the contents line (« Bain nordique : 1 h en soirée · week-end · … »), which keeps its tail. No code.
 
 ### 3.G Price on the merchant card front
 
@@ -414,6 +421,7 @@ width; print dialog full screen with the preview under the fields.
   page count, refusals.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-card-backs.unit.test.js` — both backs and the front price drawn
   (text extraction), corner « Aucun ».
+- `gift-voucher-merchant-link-whole.unit.test.js` (rule 19, a 97-character link prints whole) and `gift-voucher-period-hint-holidays.unit.test.js` (rule 11, the week hints name the holidays).
 - `server/src/tests/hourly-booking-pricing-invariants.unit.test.js` — the seeded generative harness of the booking pricing (rules 2, 29, 30; seeded, ≈ 10 s: 1 500 random sessions per pure invariant — about 7 500 in all — and, on the stored half, 120 scenarios of four bookings (outside, outside stored before the engine path, lodging; each run first with no document, then with its visit document, through create, a notes-only save, a full resend, « Offrir » at the visit and two moves whose preview is compared with the save) plus 120 sold scenarios (website session or voucher use, alternately, on slots of 30, 60 and 120 min with the evening switch on or off the slot grid, as far as the engine can sell them)), six invariants — I-a planning = engine on the grid, I-b one figure per booking across every reader and the preview of a move = what the save stores, I-c an unsold band or period refused on the preview and the save, I-d lodging, stay guests and a stay's own sessions (through the price-line contributor) = origin/master (frozen oracles `masterBookingPricing.oracle.js` and `masterHourlyPricing.oracle.js`), I-e a booking sold on a document keeps its session figure, I-f the free and the offered minutes are valued on the gross's own slices (and an on-grid week-day session = master) — each with a negative control that must fail.
 - `gift-voucher-back-contents-line.unit.test.js` (the contents line built for the lines it is allotted, resource names of 13 to 60 characters × roomy / crowded × with / without another item), `gift-voucher-slots-own-hold.unit.test.js` (the slot list excludes the voucher's own hold like the recap), `wordpress-gift-voucher-card.cross-version.test.js` (the back from `design` alone, a stay voucher's steps whatever an older GuestFlow sends, the card shown after payment).
 - Plugin off: `server/src/plugins/gift-vouchers/tests/gift-voucher-hourly-off.unit.test.js` — `hourly-resources` off → the voucher offer, the use screen, the confirmation, the late payment and the lapse job answer without

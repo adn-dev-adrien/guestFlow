@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,16 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.38.0",
+  "sdk": "^2.39.0",
   "changelog": {
+    "1.10.2": [
+      "Le mail du bon (reçu et lien de paiement) et le mail « Mon bain » portent la lettre de la maison : logo, couleurs des Réglages et variante nocturne, comme les autres mails aux voyageurs.",
+      "Le dos de la carte commerçant imprime le lien de l’offre en entier, sur deux lignes au besoin.",
+      "Le texte du choix « Semaine » dit que les jours fériés (et leur veille, le soir) sont au tarif week-end.",
+      "Imprimer le PDF d’un bon ou ses feuilles d’impression laisse une ligne « Code affiché » dans l’historique du bon, avec son auteur.",
+      "Une séance payée mais refusée (montant différent, créneau changé, bon annulé) rend aussitôt le créneau et le bon, au lieu de laisser le bon à zéro.",
+      "Demande le SDK 2.39 de GuestFlow."
+    ],
     "1.10.1": [
       "Le recto des cartes et des bons garde les proportions du visuel : il n’est plus agrandi pour couvrir le fond perdu, qui reprend ses bords en miroir. Plus rien n’est rogné à la coupe.",
       "Le prix du recto de la carte commerçant est un médaillon rond, sapin à 60 %, texte blanc : l’image passe à travers, le prix reste lisible.",

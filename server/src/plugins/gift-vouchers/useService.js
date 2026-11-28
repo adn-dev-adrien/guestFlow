@@ -602,7 +602,12 @@ function createUseService({
     return outcome;
   };
   const unhonoured = (use, reason) => {
-    uses.setState(use.id, 'refund_owed', reason);
+    // The money is owed back on its payment; the voucher and the slot the use still held are given back with it, as `lapse` does (a lapsed use holds nothing: `releaseUse` finds no hold).
+    transaction(() => {
+      uses.setState(use.id, 'refund_owed', reason);
+      if (use.state === 'held') hook() && hook().release(use.holdRef);
+      redemption.releaseUse(use.id, reason);
+    });
     const element = catalogue.element(`resource:${use.resourceId}`);
     notify(refundNotice({
       resourceName: (element && element.label) || 'Séance', date: use.date, start: use.startTime, end: use.endTime, name: use.name, amountCents: use.dueCents, reason,

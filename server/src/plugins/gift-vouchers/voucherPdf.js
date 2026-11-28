@@ -40,7 +40,7 @@ const BACK_LAYOUT = Object.freeze({
     step: 8.5, discNumber: 8, codeLabel: 6.5, code: 15, codeSpacing: 0.8, small: 7.5, smallGap: 2, footer: 8, legal: 7
   }),
   lines: Object.freeze({
-    logoName: 2, title: 2, subtitle: 2, step: 1, link: 1, includes: 3, message: 2,
+    logoName: 2, title: 2, subtitle: 2, step: 1, link: 2, includes: 3, message: 2,
   }),
 });
 
