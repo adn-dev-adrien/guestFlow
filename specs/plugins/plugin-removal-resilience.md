@@ -368,6 +368,22 @@ including the ones added later.
     and `price-gate.unit` / `price-gate-synthetic`, whose captured figures hold that journal, skip without `accounting-export` beside
     `hourly-resources` (rule 4). Both: the shared loader degrades like every other plugin read, and a test whose expectation needs the plugin
     says so.
+24. **The cells' seed holds the vouchers' pepper** (loop r1 R2a, 2026-11-28). `gift-vouchers/tests/removalSeed.js` inserts vouchers, so
+    rule 32 of that plugin (`assertPepperKept`) refused to register in every cell and in the sweep from 2026-11-24 on, and the nightly
+    matrix was red for four releases. `scripts/plugin-removal.mjs` now gives the `baseEnv` of the cell and of the sweep a fixed
+    `GIFT_VOUCHER_PEPPER` (a constant that is not a secret): the seed never writes `server/.env.local`, which the checkout shares.
+    Test: `plugin-removal-matrix.unit.test.js`.
+25. **A guard covers its own test, not the file** (loop r1 R2b, 2026-11-28; tightens rules 3, 4, 19). The static guard cuts a test file at its
+    top-level `test(` / `describe(` / `it(` / loop lines: a plugin folder a block reads must be named by that block's `skipWithout` /
+    `requirePlugins` (or by one declared before the tests); what the preamble names (a helper) is judged by the whole file, as before. An
+    id held in a constant and handed to `readSourceManifest` / `buildPackage` / `applyPluginSchema` / `findPlugin` names that plugin. Fixed
+    in the same change: `gift-voucher-sdk` (the `website-booking/publicPrepaid.js` read moved to its own guarded test),
+    `build-plugin-packages-floor` (`airbnb-intake`), and the price-gate family (`price-gate`, `pricing-compose`, `pricing-discounts`,
+    `pricing-tourist-tax-figures`, `pricing-allocations-backfill`, `platform-intake-replay`) which now also skip without `school-holidays`
+    (the fixture names its table). Test: `plugin-removal-matrix.unit.test.js`.
+26. **The sweep tries a plugin's blocker once its dependants are off** (loop r1 R2c, 2026-11-28; refines rule 16). The controller refuses
+    `REQUIRED_BY` before it looks at the plugin's own blocker (`RECEPTION_USERS`…), so `e2e/removal/toggle-sweep.spec.js` expects
+    `REQUIRED_BY` first, deactivates the dependants, then expects the blocker. Test: `plugin-removal-matrix.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard
@@ -478,6 +494,7 @@ Every new rule (1–20) is cited by at least one test (spec-rules CI).
 - [x] `tests/plugin-removal-workflow.unit.test.js` — rules 7, 18 (4 cases).
 - [x] `tests/plugin-engine-fixture.unit.test.js` — rule 5 (4 cases on a module of its own).
 - [x] The 12 suites that probed `isLive` without a module register a fixture record (Q3: 12 cases in 8 files).
+- [x] Rules 24-26 (loop r1 R2, 2026-11-28): `plugin-removal-matrix.unit.test.js` (4 cases: the guard per test block, the id held in a constant, the pepper of the cells, the sweep's order); `gift-voucher-sdk`, `build-plugin-packages-floor` and six price-gate suites now skip without the plugin they read.
 - [x] Rules 22-23 (loop t1 D-4b, loop t2 D2-2): `cited-id-counter-floor` (2 cases), `guest-orders-counter-floor` (3 cases: lines, fresh install, an open card link), `resource-bookings-counter-floor`, `guest-order-link-pays-its-own-order` (1 case).
 
 ### 7.2 Client unit tests
