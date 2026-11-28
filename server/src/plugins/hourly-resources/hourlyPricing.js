@@ -250,7 +250,7 @@ function isValidSession(session, cfg = {}) {
  * `billedHours` are what is charged, i.e. `totalHours` minus the free allowance
  * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.1 rule 7).
  */
-function priceSessions(sessions, cfg = {}, freeMinutes = 0) {
+function priceSessions(sessions, cfg = {}, freeMinutes = 0, { firstRankAfterMinutes = 0 } = {}) {
   const norm = normalizeConfig(cfg);
   const valid = (Array.isArray(sessions) ? sessions : [])
     .filter((s) => isValidSession(s, cfg))
@@ -272,7 +272,9 @@ function priceSessions(sessions, cfg = {}, freeMinutes = 0) {
   const firstStart = toMinutes(first.start);
   const freeApplied = Math.min(free, toMinutes(first.end) - firstStart);
   const paidFromOf = (s) => (s === first ? firstStart + freeApplied : toMinutes(s.start));
-  const gross = valid.reduce((sum, s) => sum + priceMinutes(toMinutes(s.start), toMinutes(s.end), norm, paidFromOf(s), s.date), 0);
+  // Guest-app rule 82 (loop r2 R2-10): the first session continues a bath whose first minutes were billed elsewhere, so its ranks start after them.
+  const normOf = (s) => (s === first && firstRankAfterMinutes > 0 ? { ...norm, rankOffsetMinutes: (norm.rankOffsetMinutes || 0) + firstRankAfterMinutes } : norm);
+  const gross = valid.reduce((sum, s) => sum + priceMinutes(toMinutes(s.start), toMinutes(s.end), normOf(s), paidFromOf(s), s.date), 0);
   // Rule 37 — the free minutes are worth the DAY first-hour rate wherever they fall: an offered hour placed in the evening owes the evening supplement, as the arrival
   // SAS bills it. `freeSupplement` is what the offered minutes would cost above the day rate (the evening supplement of the free window).
   const freeValue = (norm.dayRate * freeApplied) / 60;
@@ -295,7 +297,7 @@ function priceSessions(sessions, cfg = {}, freeMinutes = 0) {
     billedMinutes,
     freeValue: round2(freeValue),
     freeSupplement: round2(freeSupplement),
-    bands: roundedBands(valid.flatMap((s) => bandsOf(toMinutes(s.start), toMinutes(s.end), norm, paidFromOf(s), s.date)), round2(gross)),
+    bands: roundedBands(valid.flatMap((s) => bandsOf(toMinutes(s.start), toMinutes(s.end), normOf(s), paidFromOf(s), s.date)), round2(gross)),
   };
 }
 
@@ -308,20 +310,50 @@ function priceSessions(sessions, cfg = {}, freeMinutes = 0) {
  * construction (same slot walk, same band boundary). Clamped per block, so a block configured cheaper
  * in the evening yields 0 rather than discounting another block.
  */
-function eveningSupplement(blocks, cfg = {}) {
+function eveningSupplement(blocks, cfg = {}, freeMinutes = 0) {
   const banded = normalizeConfig(cfg);
   const dayOnly = {
     ...banded, eveningRate: banded.dayRate, eveningNextRate: banded.dayNextRate, eveningStart: Infinity,
   };
-  const total = (Array.isArray(blocks) ? blocks : []).reduce((sum, block) => {
+  // Rule 3 of hourly-extra-hour-rates (loop r2 R2-2c): the free minutes are no rank — the earliest block's ranks start after them, as `priceSessions` ranks them.
+  const ordered = (Array.isArray(blocks) ? blocks : []).slice()
+    .sort((a, b) => String((a && a.date) || '').localeCompare(String((b && b.date) || '')) || (toMinutes(a && a.start) - toMinutes(b && b.start)));
+  const free = Math.max(0, Number(freeMinutes) || 0);
+  const total = ordered.reduce((sum, block, index) => {
     const start = toMinutes(block?.start);
     const end = toMinutes(block?.end);
     if (!(end > start)) return sum;
-    return sum + Math.max(0, priceMinutes(start, end, banded) - priceMinutes(start, end, dayOnly));
+    const paidFrom = index === 0 ? start + Math.min(free, end - start) : start;
+    return sum + Math.max(0, priceMinutes(start, end, banded, paidFrom) - priceMinutes(start, end, dayOnly, paidFrom));
   }, 0);
   return round2(total);
 }
 
+/**
+ * specs/resources/hourly-extra-hour-rates.md rule 8 — the day-band price of `paidHours` paid hours: the first at the first-hour rate, the rest at the following
+ * rate (the one formula of the unsold quantity path, the sold line's growth and the evening credit).
+ */
+function dayBandAmount(paidHours, cfg = {}) {
+  const { dayRate, dayNextRate } = normalizeConfig(cfg);
+  const paid = Math.max(0, Number(paidHours) || 0);
+  return round2(dayRate * Math.min(1, paid) + dayNextRate * Math.max(0, paid - 1));
+}
+
+/**
+ * The evening a sold line already bills (loop r2 R2-2, hourly-resource-quantity-and-sas-scheduling rule 22): its amount above what the same hours cost in the
+ * day band. The day-band price is the line's own sessions priced with the evening off (same ranks, same free minutes) when they cover its hours, else
+ * `dayBandAmount` of its paid hours — never `price × hours`, which ignores the following-hours rate.
+ * `line` = `{ amount, sessions, hours }`; `cfg` the grid and window of `priceSessions`.
+ */
+function eveningCreditOf(line, cfg = {}, freeMinutes = 0) {
+  const hours = Math.max(0, Number(line.hours) || 0);
+  const dayOnlyCfg = { ...cfg, eveningRate: cfg.dayRate, eveningNextRate: cfg.dayNextRate };
+  const priced = priceSessions(line.sessions, dayOnlyCfg, freeMinutes);
+  const covered = priced.validSessions.length > 0 && priced.totalHours >= hours - 1e-9;
+  const dayOnly = covered ? priced.totalPrice : dayBandAmount(Math.max(0, hours - (Number(freeMinutes) || 0) / 60), cfg);
+  return Math.max(0, round2((Number(line.amount) || 0) - dayOnly));
+}
+
 module.exports = {
-  toMinutes, periodOf, pricedSlices, isPublicHoliday, isEveOfPublicHoliday, priceRange, slotPrice, bookingDeductions, priceSessions, isValidSession, normalizeConfig, eveningSupplement,
+  toMinutes, periodOf, pricedSlices, isPublicHoliday, isEveOfPublicHoliday, priceRange, slotPrice, bookingDeductions, priceSessions, isValidSession, normalizeConfig, eveningSupplement, dayBandAmount, eveningCreditOf,
 };

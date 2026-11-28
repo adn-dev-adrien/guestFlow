@@ -206,7 +206,7 @@ function buildOrdersController({
         const hours = sessionsHours(kept);
         if (item.included && hours > Number(item.includedLeft || 0)) return { ...base, asked, item, sessions, unavailable: true, unavailableReason: T.allowanceUsed };
         return {
-          ...base, asked, item, sessions, kept, heldHours: shop.includedHoursLeft(extras, asked.id), ...(kept.length ? {} : { unavailable: true, unavailableReason: sessions[0].reasonLabel }),
+          ...base, asked, item, sessions, kept, heldHours: shop.includedHoursLeft(extras, asked.id), freeUsedMinutes: shop.freeUsedMinutes(sold, asked.id), ...(kept.length ? {} : { unavailable: true, unavailableReason: sessions[0].reasonLabel }),
         };
       }
       if (asked.sessions) throw invalid('notOnSlot');
@@ -238,22 +238,20 @@ function buildOrdersController({
   /** The lines the engine prices and the fiche receives: the available part of each judged line. */
   const commitLines = (judged, propertyId) => judged.filter((l) => !l.unavailable).map((l) => {
     if (l.kind === 'breakfast') return { kind: 'breakfast', id: l.id, mornings: l.mornings, time: l.time, persons: l.persons };
-    if (l.kept) return { kind: 'resource', id: l.id, title: l.title, sessions: l.kept, heldHours: l.heldHours, propertyId };
+    if (l.kept) return { kind: 'resource', id: l.id, title: l.title, sessions: l.kept, heldHours: l.heldHours, freeUsedMinutes: l.freeUsedMinutes, propertyId };
     return { kind: l.kind, id: l.id, quantity: l.quantity, ...(l.item && l.item.noFreeUnits ? { noFreeUnits: true } : {}) };
   });
 
   /**
-   * The sale service's requests of a line: an article, its quantity (the hours of a bath), what the line names. A bath line whose
-   * sessions fall inside hours the stay already holds is two requests (rule 82): the hours placed first, which sell nothing, and the sessions
-   * beyond, sold; its evening supplement, when it owes one, is a third.
+   * Rule 82 — the sessions of a bath line cut at the hours the stay holds: `placed` (on the stay's line, selling nothing) and `rest` (sold as a line of its own).
+   * `continuedAfter` = the paid minutes of the cut session before the cut, which the rest's ranks continue (loop r2 R2-10).
    */
-  const requestsOf = (line) => {
-    if (line.kind === 'breakfast') return [{ articleRef: `option:${line.id}`, quantity: line.mornings.length, mornings: line.mornings, time: line.time, persons: line.persons }];
-    if (line.kind !== 'resource') return [{ articleRef: `option:${line.id}`, quantity: line.quantity, ...(line.noFreeUnits ? { noFreeUnits: true } : {}) }];
+  const splitBathLine = (line) => {
     const ordered = line.sessions.slice().sort((a, b) => `${a.date}T${a.start}`.localeCompare(`${b.date}T${b.start}`));
     let room = Math.max(0, Number(line.heldHours || 0));
     const placed = [];
     const rest = [];
+    let continuedAfter = 0;
     ordered.forEach((s) => {
       const hours = sessionsHours([s]);
       if (hours <= room + 1e-9) { placed.push(s); room -= hours; return; }
@@ -265,13 +263,27 @@ function buildOrdersController({
         placed.push({ ...s, end: cut });
         rest.push({ ...s, start: cut });
         room -= heldMinutes / 60;
+        // The rest continues the ranks of the paid minutes before the cut (loop r2 R2-10): its first hour is not a first hour. The offered minutes the stay's lines took are no rank.
+        continuedAfter = Math.max(0, heldMinutes - Math.max(0, Number(line.freeUsedMinutes || 0)));
         return;
       }
       rest.push(s);
     });
+    return { placed, rest, continuedAfter };
+  };
+
+  /**
+   * The sale service's requests of a line: an article, its quantity (the hours of a bath), what the line names. A bath line whose
+   * sessions fall inside hours the stay already holds is two requests (rule 82): the hours placed first, which sell nothing, and the sessions
+   * beyond, sold; its evening supplement, when it owes one, is a third.
+   */
+  const requestsOf = (line) => {
+    if (line.kind === 'breakfast') return [{ articleRef: `option:${line.id}`, quantity: line.mornings.length, mornings: line.mornings, time: line.time, persons: line.persons }];
+    if (line.kind !== 'resource') return [{ articleRef: `option:${line.id}`, quantity: line.quantity, ...(line.noFreeUnits ? { noFreeUnits: true } : {}) }];
+    const { placed, rest, continuedAfter } = splitBathLine(line);
     const out = [];
     if (placed.length) out.push({ articleRef: `resource:${line.id}`, quantity: sessionsHours(placed), sessions: placed, placeOnHeld: true });
-    if (rest.length) out.push({ articleRef: `resource:${line.id}`, quantity: sessionsHours(rest), sessions: rest });
+    if (rest.length) out.push({ articleRef: `resource:${line.id}`, quantity: sessionsHours(rest), sessions: rest, ...(continuedAfter > 0 ? { rankAfterMinutes: continuedAfter } : {}) });
     // Rules 81-83 — the evening the offered or held hours owe, a line of the stay of its own (pricing-components rules 13, 25), decided once at the quote.
     // Loop t2 N-6 — the supplement names its bath by a stable key: a second one may be numbered « … (2) » (pricing-components rule 94).
     if (Number(line.supplement) > 0) {
@@ -334,8 +346,15 @@ function buildOrdersController({
     supplemented.forEach((line) => {
       const covered = Number(line.heldHours || 0) + (judged.lines.find((j) => j.kind === 'resource' && j.id === line.id).item.freeMinutes || { left: 0 }).left / 60;
       const gainHours = Math.max(0, sessionsHours(line.sessions) - covered);
+      const { placed, rest, continuedAfter } = splitBathLine(line);
       line.supplement = provider.orderSupplement({
-        resourceId: line.id, propertyId: stay.propertyId, sessions: line.sessions, lineGain: { amount: byKey[keyOf(line)] || 0, hours: gainHours },
+        resourceId: line.id,
+        propertyId: stay.propertyId,
+        sessions: line.sessions,
+        lineGain: { amount: byKey[keyOf(line)] || 0, hours: gainHours },
+        split: {
+          placed, rest, rankAfterMinutes: continuedAfter, freeLeftMinutes: Number((judged.lines.find((j) => j.kind === 'resource' && j.id === line.id).item.freeMinutes || { left: 0 }).left || 0), freeUsedMinutes: Number(line.freeUsedMinutes || 0),
+        },
       });
       judged.lines.find((j) => j.kind === 'resource' && j.id === line.id).supplement = line.supplement;
     });
@@ -883,10 +902,12 @@ function buildOrdersController({
   // Rule 82 — the hours the stay holds are read again at payment: they may have been placed meanwhile.
   const saleLinesOf = (order) => {
     const stay = stays().byId(order.reservationId);
-    const { extras } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
+    const { extras, sold } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
     return order.lines.map((line) => ({
       ...saleLineOf(line),
-      ...(line.kind === 'resource' ? { title: line.title, heldHours: shop.includedHoursLeft(extras, line.id), propertyId: stay.propertyId } : {}),
+      ...(line.kind === 'resource' ? {
+        title: line.title, heldHours: shop.includedHoursLeft(extras, line.id), freeUsedMinutes: shop.freeUsedMinutes(sold, line.id), propertyId: stay.propertyId,
+      } : {}),
     }));
   };
 

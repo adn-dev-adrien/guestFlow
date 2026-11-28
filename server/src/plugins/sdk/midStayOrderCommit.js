@@ -31,7 +31,7 @@ function requestOf(line) {
   if (line.kind === 'resource') {
     const sessions = Array.isArray(line.sessions) ? line.sessions : [];
     return {
-      articleRef: `resource:${line.id}`, quantity: sessions.length ? hoursOf(sessions) : Number(line.quantity || 0), sessions, ...(line.placeOnHeld ? { placeOnHeld: true } : {}),
+      articleRef: `resource:${line.id}`, quantity: sessions.length ? hoursOf(sessions) : Number(line.quantity || 0), sessions, ...(line.placeOnHeld ? { placeOnHeld: true } : {}), ...(Number(line.rankAfterMinutes) > 0 ? { rankAfterMinutes: Number(line.rankAfterMinutes) } : {}),
     };
   }
   return { articleRef: `option:${line.id}`, quantity: line.quantity, ...(line.noFreeUnits ? { noFreeUnits: true } : {}) };

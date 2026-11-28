@@ -328,6 +328,13 @@ function buildShopController({
     return Math.max(0, roundMoney(Number(line.quantity || 0) - placed));
   }
 
+  /** Guest-app rule 82 (loop r2 R2-10) — the offered minutes of the resource the stay's lines already took: they are no rank of the bath a block continues. */
+  function freeUsedMinutes(sold, resourceId) {
+    const item = (sold || []).find((s) => s.kind === 'resource' && Number(s.row.id) === Number(resourceId));
+    const free = item && item.freeMinutes;
+    return free ? Math.max(0, Number(free.granted || 0) - Number(free.left || 0)) : 0;
+  }
+
   /**
    * Rule 84 — what one slot costs this stay, now, picked alone: the hours of the stay first, then the free minutes, then the
    * lodging's price; the evening supplement is named where it applies. Several picks are priced by the quote.
@@ -535,7 +542,7 @@ function buildShopController({
   }
 
   return {
-    read, slots, blocks, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft,
+    read, slots, blocks, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
   };
 }
 

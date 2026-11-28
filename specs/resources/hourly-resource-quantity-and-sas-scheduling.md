@@ -393,6 +393,16 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     with no order tag is the operator's own and is not subtracted. _(The mechanism of this branch: the `orderChargeKey` column
     the first draft named was never built; the order tag is the line's `orderRef`.)_
     Tests: `hourly-order-supplement.unit.test.js`; rule 37's line side: `hourly-free-minutes-day-rate.unit.test.js`.
+39. **The evening credit is the line's own evening, ranks included** (2026-11-28, loop r2 R2-2; reads rules 22, 30, 32, 38). What a sold
+    line already bills for the evening is its amount above the same hours in the day band — `credit = max(0, line amount −
+    dayOnly(line))`, `dayOnly` being the line's own sessions priced with the evening off (same ranks, same free minutes) or, with no
+    session, the day-band price of its paid hours (`hourly-extra-hour-rates.md` rule 8) — never `price × billed units`, which ignored
+    the following-hours rate. The arrival recompute owes `max(0, evening(blocks, ranks after the free minutes) − credit − order
+    charges)`; the offered minutes sit on the resource's first line only. An app order owes the evening of the hours the stay holds
+    (placed at the day rate) and of the offered minutes it takes (rule 37), never the evening of its own line, which the engine
+    prices from its sessions: `orderSupplement(…, split)` with `split = { placed, rest, rankAfterMinutes, freeLeftMinutes,
+    freeUsedMinutes }`; without `split` every session is read as the order's line and `lineGain` is the credit. Tests:
+    `hourly-evening-supplement-following-rates.unit.test.js`.
 
 ---
 

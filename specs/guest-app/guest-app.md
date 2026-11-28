@@ -1138,6 +1138,14 @@ arrival.** Everything below is judged by the server; the apps render what it off
     (`extraSale.arrivalOpenAt`) and nothing else; the judge counts the box or the committed SAS from the arrival day only (`pricing-components.md`
     rule 105 c). Test: `sale-arrival-open-early-tick`; `guest-app-arrival-orders` ticks the box on the arrival day.
 
+114. **The hours beyond the held ones continue its ranks** (2026-11-28, loop r2 R2-10; reads rule 82). A bath block running past the hours the
+    stay holds is one continuous bath: the rest, sold as a line of its own, starts its ranks after the paid minutes of the held part
+    (`rankAfterMinutes` on the request, `selected.rankAfterMinutes` for the contributor, `priceSessions`' `firstRankAfterMinutes`), so its first
+    hour is priced at the following-hours rate, not at the first-hour rate; the offered minutes the stay's lines already took are no rank
+    (`freeUsedMinutes`). A block starting after the held hours are used, or a stay holding nothing, prices from the first rank as before. The
+    evening supplement (rule 83) is the evening of the placed held hours and of the offered minutes, never of the order's own line (hourly
+    quantity spec rule 39). Tests: `guest-order-rest-after-held-ranks.unit.test.js`, `hourly-evening-supplement-following-rates.unit.test.js`.
+
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
   from their stay link or the fallback lookup.
