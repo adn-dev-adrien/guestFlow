@@ -18,8 +18,8 @@ const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
-const { restOfPlan } = require('./installmentPlan');
-const { planBaseCents } = require('./installmentPaidSplit');
+const { planShortfall } = require('./installmentPlan');
+const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
 
 // The rounding the export absorbs on the last credit of a contrib-driven entry.
 const RESIDUE_TOLERANCE_CENTS = 2;
@@ -110,16 +110,40 @@ function storedSplit(row, perLine, lines, revenueCents) {
 }
 
 
-// specs/payments/direct-installments.md rule 61 — the closed plan's rest (what its installments do not cover, asked with the
-// arrival complement) is booked pro rata of what the plan covers, like the installments, never all on the accommodation.
+// What the plan's installments book, per bucket, in cents: the split frozen when each was collected, the live one for the
+// installments still to collect (they book pro rata of the plan base when they are).
+function bookedByPlanCents(db, reservationId) {
+  const booked = { accommodation: 0, options: 0, resources: 0 };
+  for (const row of db.prepare('SELECT id, paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(reservationId))) {
+    const split = (Number(row.paid) === 1 && parsePaidSplit(row.paidSplit)) || computeInstallmentPaidSplit(db, row.id);
+    if (!split) continue;
+    booked.accommodation += Number(split.accommodationCents || 0);
+    booked.options += Number(split.optionsCents || 0);
+    booked.resources += Number(split.resourcesCents || 0);
+  }
+  return booked;
+}
+
+// specs/payments/direct-installments.md rules 61, 63 — what the plan's installments do not cover (the closed plan's rest, or the rise of
+// an open plan whose installments are all paid) is booked on the buckets the installments have NOT booked yet: the plan base of each
+// bucket less what its installments book. A dinner added after the plan was paid is booked on the dinner, not pro rata of the base
+// (the installments are frozen at what they collected); with nothing left to name, pro rata of the base.
 function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
   const none = { cents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0, lines: [] };
   if (!(Number(row.installmentsTarget) > 0)) return none;
   const forcedCents = cents(perLine.destinations.complementOptions) + cents(perLine.destinations.complementResources) + cents(row.extraGuestComplementSurcharge);
   const room = Math.max(0, amountCents - taxCents - forcedCents);
-  const restCents = cents(restOfPlan(row, room / 100));
+  const restCents = cents(planShortfall(row, room / 100));
   if (restCents <= 0) return none;
-  const base = planBaseCents(db, row);
+  const planBase = planBaseCents(db, row);
+  const booked = bookedByPlanCents(db, row.id);
+  const gap = {
+    accommodation: Math.max(0, planBase.accommodation - booked.accommodation),
+    options: Math.max(0, planBase.options - booked.options),
+    resources: Math.max(0, planBase.resources - booked.resources),
+  };
+  const gapTotal = gap.accommodation + gap.options + gap.resources;
+  const base = gapTotal > 0 ? gap : planBase;
   const baseTotal = base.accommodation + base.options + base.resources;
   if (baseTotal <= 0) return none;
   const optionsCents = Math.round((restCents * base.options) / baseTotal);

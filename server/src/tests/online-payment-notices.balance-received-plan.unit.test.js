@@ -44,7 +44,32 @@ test('rule 9 — the receipt of a plan whose last échéance is paid names the p
   const id = planStay({ paid: 2 });
   assert.match(render(id, 'fr'), /solde de votre séjour .* : 250[ ,]00? ?€|250 €/);
   assert.doesNotMatch(render(id, 'fr'), /: 0 €|: 0,00/);
-  assert.match(render(id, 'en'), /250/);
+  assert.match(render(id, 'en'), /received the balance for your stay at [^:\n]*: €250\./);
+  assert.doesNotMatch(render(id, 'en'), /stay at [^:\n]*: €0\b/);
+});
+
+test('rule 9 — the AUTOMATIC receipt of a plan whose last échéance is paid leaves with the plan\'s amount, and the manual guard does not touch it', async () => {
+  const { buildGatedStayMailSender } = require('../utils/reservationEmailSender');
+  const id = planStay({ paid: 2 });
+  db.prepare("UPDATE clients SET email = 'camille@example.test' WHERE id = 1").run();
+  assert.equal(balanceReceivedRefusal(db, planStay({ paid: 1 })).error, 'BALANCE_NOT_PAID', 'the manual guard refuses an open plan…');
+  const smtp = [];
+  const rows = [];
+  const sender = buildGatedStayMailSender({
+    database: db, stableKey: 'balance_received',
+    templatesModel: { findByStableKey: () => ({ ...shipped(), id: 7, enabled: 1, sendMode: 'auto' }) },
+    queueModel: { add: () => {} },
+    logModel: { insert: (row) => { rows.push(row); return { id: rows.length }; }, existsFor: () => false },
+    settingsModel: { read: () => ({}), decryptedSmtpSettings: () => ({}) },
+    emailServiceFactory: () => ({ send: async (message) => { smtp.push(message); } }),
+  });
+  const open = planStay({ paid: 1 });
+  assert.equal((await sender(open)).sent, true, '…and the automatic path, the payment\'s own event, is not subject to it');
+  smtp.length = 0;
+  assert.equal((await sender(id)).sent, true);
+  assert.equal(smtp.length, 1);
+  assert.match(smtp[0].text || smtp[0].html || '', /250/);
+  assert.doesNotMatch(smtp[0].text || smtp[0].html || '', /: 0 €|: 0,00/);
 });
 
 test('rule 9 — a plain balance still names its balance', () => {

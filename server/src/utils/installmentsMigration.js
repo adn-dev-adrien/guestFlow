@@ -107,6 +107,16 @@ function migrateInstallmentsSchema(db) {
       }
       // The day the last installment was collected, once every one is: the fiscal attribution date.
       if (!reservationColumns.includes('installmentsLastPaidDate')) db.exec('ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT');
+      // specs/payments/direct-installments.md rule 53 — whether the plan is closed, kept with the aggregates (loop r1 C14). Backfilled once.
+      if (!reservationColumns.includes('installmentsClosed')) {
+        db.exec('ALTER TABLE reservations ADD COLUMN installmentsClosed INTEGER NOT NULL DEFAULT 0');
+        if (columnsOf(db, 'reservation_installments').includes('amountEdited')) {
+          db.exec(`UPDATE reservations SET installmentsClosed = 1 WHERE installmentsTarget > 0
+            AND NOT EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = reservations.id AND i.paid = 0 AND COALESCE(i.amountEdited, 0) = 0)
+            AND (EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = reservations.id AND i.paid = 0)
+              OR COALESCE((SELECT i.amountEdited FROM reservation_installments i WHERE i.reservationId = reservations.id ORDER BY i.number DESC LIMIT 1), 0) = 1)`);
+        }
+      }
     }
   })();
 }

@@ -74,6 +74,13 @@ the automatic calculation.
     are not re-judged.
 11. **A paid full link never ticks a 0 € acompte** (same finding): `recordStayPayment(bucket: 'full')` flips the acompte only when it
     is above 0; the solde alone carries a single payment.
+12. **The refusal also covers creation and a 0 € mark; the readers follow** (loop r1 prod-data-3, second pass, 2026-11-28). A stay
+    **created** (POST) with an acompte typed above 0 on a property without acompte answers the same `400 LEDGER_AMOUNT_REFUSED`; a typed
+    amount on a stay whose acompte is ticked collected at **0 €** (older code) is judged like an open acompte instead of being stored
+    and ignored. A stay with no acompte to collect (0 €, or switched off) and its solde paid counts as **engaged** for the Neat
+    eligibility scan (plugin neat 1.3.7), so a paid full link — which no longer ticks the acompte — keeps its insurance subscription.
+    The 0 € marks already stored (#22303, #22331, #22336) are corrected by a dry-run data script, not by a reader: the chip « Acompte de
+    0,00 € marqué perçu » stays the warning that says the mark is wrong.
 
 **Edge cases:**
 - Override set, then platform changed to a non-direct platform **without** acompte → engine ignores the

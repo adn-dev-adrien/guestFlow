@@ -255,7 +255,7 @@ test('rule 56 — a drop within the shortfall lowers the complement; a plan abov
 
 test('rule 58 — the complement\'s detail names the rest and the lines still sum to the complement', () => {
   const detail = arrivalComplementDetailFromReservation({
-    complementAmount: 70, installmentsTarget: 300, installmentsPaidAmount: 0, installmentsUnpaidAmount: 250,
+    complementAmount: 70, installmentsTarget: 300, installmentsClosed: 1, installmentsPaidAmount: 0, installmentsUnpaidAmount: 250,
     options: [{ inComplement: 1, title: 'Bois', quantity: 1, billedUnits: 1, unitPrice: 20, totalPrice: 20, optionId: 1 }], resources: [],
   });
   assert.deepEqual(detail.detail.map((l) => [l.kind, l.amount]), [['option', 20], ['installmentRest', 50]]);
@@ -265,18 +265,18 @@ test('rule 58 — the complement\'s detail names the rest and the lines still su
 
 test('rule 58 — the rest is capped by what the complement holds; a plan with no shortfall adds no line', () => {
   const capped = arrivalComplementDetailFromReservation({
-    complementAmount: 30, installmentsTarget: 300, installmentsPaidAmount: 0, installmentsUnpaidAmount: 200, options: [], resources: [],
+    complementAmount: 30, installmentsTarget: 300, installmentsClosed: 1, installmentsPaidAmount: 0, installmentsUnpaidAmount: 200, options: [], resources: [],
   });
   assert.deepEqual(capped.detail.map((l) => [l.kind, l.amount]), [['installmentRest', 30]]);
   const none = arrivalComplementDetailFromReservation({
-    complementAmount: 30, installmentsTarget: 300, installmentsPaidAmount: 100, installmentsUnpaidAmount: 200, options: [], resources: [],
+    complementAmount: 30, installmentsTarget: 300, installmentsClosed: 1, installmentsPaidAmount: 100, installmentsUnpaidAmount: 200, options: [], resources: [],
   });
   assert.deepEqual(none.detail.map((l) => l.kind), ['remainder']);
 });
 
 test('rule 58 — the SAS arrival step has both blocks: the unpaid installments (rule 36) and the complement with its line', () => {
   const stay = {
-    complementAmount: 60, installmentsTarget: 300, installmentsPaidAmount: 0, installmentsUnpaidAmount: 240, options: [], resources: [],
+    complementAmount: 60, installmentsTarget: 300, installmentsClosed: 1, installmentsPaidAmount: 0, installmentsUnpaidAmount: 240, options: [], resources: [],
   };
   assert.equal(stayDueAtArrival(stay).installments.due, 240);
   assert.deepEqual(arrivalComplementDetailFromReservation(stay).detail.map((l) => [l.label, l.amount]), [['Reste de l’échéancier', 60]]);
@@ -392,10 +392,11 @@ test('rule 45 with rule 60 — acompte collected + a plan: comptaCollected + rem
   assert.equal(comptaCollected(closed) + remainingToPay(closed), financeModel.helpers.totalSejour(closed), 'with the rest on the complement too');
 });
 
-test('the summary the engine reads: closed only when an installment is unpaid and none adjusts', () => {
+test('the summary the engine reads: closed when none adjusts, and it survives full payment (a pinned last installment); an unpinned one stays open', () => {
   assert.equal(readInstallmentSummary(engineDb([[8000, false, true], [8000, false, true]]), 42).closed, true);
   assert.equal(readInstallmentSummary(engineDb([[8000, false, true], [8000, false, false]]), 42).closed, false);
-  assert.equal(readInstallmentSummary(engineDb([[8000, true, true], [8000, true, true]]), 42).closed, false, 'all paid is not closed');
+  assert.equal(readInstallmentSummary(engineDb([[8000, true, true], [8000, true, true]]), 42).closed, true, 'all paid and pinned: the rest stays the plan\'s (loop r1 C14)');
+  assert.equal(readInstallmentSummary(engineDb([[8000, true, true], [8000, true, false]]), 42).closed, false, 'all paid, the last one never pinned: open');
 });
 
 // ── Review fixes of 2026-11-26 ─────────────────────────────────────────────────────────────────────
@@ -420,7 +421,7 @@ test('rule 54 — the stored headline counts a closed plan for what it schedules
 
 test('rule 58 — the e-mail path (sale detail) turns its adjustment line into « Reste de l’échéancier » and the notice lists it', () => {
   const lines = [{ kind: 'option', label: 'Bois', qty: 1, unitPrice: 20, amount: 20 }, { kind: 'remainder', label: 'Complément d’arrivée', qty: 1, unitPrice: 70, amount: 70 }];
-  const row = { installmentsTarget: 300, installmentsPaidAmount: 0, installmentsUnpaidAmount: 250 };
+  const row = { installmentsTarget: 300, installmentsClosed: 1, installmentsPaidAmount: 0, installmentsUnpaidAmount: 250 };
   const out = withInstallmentRest(lines, row);
   assert.deepEqual(out.map((l) => [l.kind, l.amount]), [['option', 20], ['installmentRest', 50], ['remainder', 20]]);
   assert.equal(out.reduce((s, l) => s + l.amount, 0), 90);

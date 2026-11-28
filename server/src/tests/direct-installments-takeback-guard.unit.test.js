@@ -1,5 +1,6 @@
-// specs/payments/direct-installments.md rule 64 (loop r1 C10) — beside a plan the caisse-interne ticks are refused like the ticks, and an
+// specs/payments/direct-installments.md rules 64, 68 (loop r1 C10) — beside a plan the caisse-interne ticks are refused like the ticks, and an
 // acompte collected beside the plan (rule 60) is never taken back (untick, voucher undo) while the plan stands.
+process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -63,4 +64,29 @@ test('rule 64 — the voucher undo of an acompte is refused beside a plan', () =
   assert.match(refused.error, /échéancier/i);
   db.prepare('UPDATE reservations SET installmentsTarget = 0 WHERE id = ?').run(stayId);
   assert.equal(prepaidReceipts.undoOnStay({ database: db, stayId, source: 'storedCredit', ref: 5 }).ok, true, 'no plan: the undo works as before');
+});
+
+// The fiche's « Sans acompte » save takes a collected acompte back like an untick: refused beside a plan too (rule 64, second pass).
+test('rule 68 — the fiche save with « Sans acompte » is refused beside a plan when it would take a collected acompte back', () => {
+  const { db: fixtureDb, stay, row } = require('./saleRound1Fixtures');
+  const ctrl = require('../controllers/reservationsController');
+  const { storedBody } = require('../utils/stayOrderLines');
+  const { buildModel } = require('../models/installmentsModel');
+  const id = stay(40);
+  fixtureDb.prepare('UPDATE reservations SET depositAmount = 100, depositPaid = 1, depositPaidDate = ? WHERE id = ?').run(TODAY, id);
+  const free = (withPlan) => {
+    if (withPlan) {
+      const model = buildModel(fixtureDb);
+      model.replacePlan(id, [1, 2].map((n) => ({ number: n, dueDate: TODAY, amountCents: 30000 })), 60000);
+    }
+    return ctrl.performUpdate(id, { ...storedBody(id), depositDisabled: true }, { now: new Date() });
+  };
+  const refused = free(true);
+  assert.equal(refused.status, 409, JSON.stringify(refused.body));
+  assert.equal(refused.body.code, 'INSTALLMENTS_IN_PLACE');
+  assert.equal(row(id).depositPaid, 1, 'the acompte stays collected');
+  assert.equal(Number(row(id).depositDisabled || 0), 0);
+  buildModel(fixtureDb).deletePlan(id);
+  assert.equal(free(false).status, 200, 'no plan: the save works as before');
+  assert.equal(row(id).depositPaid, 0);
 });

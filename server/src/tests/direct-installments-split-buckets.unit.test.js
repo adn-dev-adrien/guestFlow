@@ -1,4 +1,4 @@
-// specs/payments/direct-installments.md rules 47, 59, 60, 61 — the plan's money is booked on the buckets the plan covers: what the
+// specs/payments/direct-installments.md rules 47, 59, 60, 61, 66 — the plan's money is booked on the buckets the plan covers: what the
 // acompte beside it already booked is left out of its base, and the closed plan's rest books pro rata of that same base (loop r1 C5).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,8 +9,11 @@ const path = require('node:path');
 const { localIsoDate } = require('../utils/localDate');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
-const { create: createAccountingModel } = require('../plugins/accounting-export/accountingModel');
-const { entryToStructured } = require('../plugins/accounting-export/accountingExport');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+
+const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
+const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const NEEDS_BOOKS = { skip: skipWithout(['accounting-export']) };
 
 const TODAY = localIsoDate(new Date());
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
@@ -43,7 +46,7 @@ function netByAccount(db) {
   return net;
 }
 
-test('rule 61 — an acompte collected before the dinner was added: the plan books the dinner, not the acompte\'s accommodation again', () => {
+test('rule 61 — an acompte collected before the dinner was added: the plan books the dinner, not the acompte\'s accommodation again', NEEDS_BOOKS, () => {
   const db = stayDb({ deposit: true });
   const model = require('../models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [1, 2, 3].map((n) => ({ number: n, dueDate: inDays(n * 10), amountCents: 30000 })), 90000);
@@ -54,7 +57,7 @@ test('rule 61 — an acompte collected before the dinner was added: the plan boo
   assert.ok(Math.abs(net['70600010'] + 181.82) <= 0.02, `options ${net['70600010']}`);
 });
 
-test('rule 61 — a closed plan\'s rest books pro rata of the stay buckets, not all on the accommodation', () => {
+test('rule 61 — a closed plan\'s rest books pro rata of the stay buckets, not all on the accommodation', NEEDS_BOOKS, () => {
   const db = stayDb({ deposit: false });
   const model = require('../models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [{ number: 1, dueDate: inDays(-20), amountCents: 30000 }, { number: 2, dueDate: inDays(-10), amountCents: 30000 }], 120000);
@@ -67,7 +70,7 @@ test('rule 61 — a closed plan\'s rest books pro rata of the stay buckets, not 
   assert.ok(Math.abs(net['70600010'] + 181.82) <= 0.02, `options ${net['70600010']}`);
 });
 
-test('rule 61 — the rest split names the dinner line it books, so a later refund has a credit to reverse', () => {
+test('rule 61 — the rest split names the dinner line it books, so a later refund has a credit to reverse', NEEDS_BOOKS, () => {
   const db = stayDb({ deposit: false });
   const model = require('../models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [{ number: 1, dueDate: inDays(-20), amountCents: 30000 }, { number: 2, dueDate: inDays(-10), amountCents: 30000 }], 120000);
@@ -78,4 +81,55 @@ test('rule 61 — the rest split names the dinner line it books, so a later refu
   const split = JSON.parse(db.prepare('SELECT complementPaidSplit FROM reservations WHERE id = 10').get().complementPaidSplit);
   assert.equal(split.optionsCents, 10000, 'the rest carries its share of the dinner');
   assert.equal(split.lines.reduce((sum, line) => sum + line.cents, 0), split.optionsCents + split.resourcesCents, 'the split names every line it books');
+});
+
+// A plan of 2 × 500 on a 1 000 € stay, paid; a 200 € dinner is added afterwards and the 200 € it brings rides the arrival complement.
+function dinnerAddedAfterPlan({ pinned }) {
+  const db = stayDb({ deposit: false });
+  db.prepare('DELETE FROM reservation_options').run();
+  db.prepare('UPDATE reservations SET finalPrice = 1000, totalPrice = 1000 WHERE id = 10').run();
+  const model = require('../models/installmentsModel').buildModel(db);
+  const plan = model.replacePlan(10, [1, 2].map((n) => ({ number: n, dueDate: inDays(n), amountCents: 50000 })), 100000);
+  if (pinned) plan.forEach((p) => model.updateRow(p.id, { amountEdited: 1 }));
+  for (const installment of plan) recordInstallmentPayment({ db }, { installmentId: installment.id, paidDate: TODAY, method: 'transfer' });
+  db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, totalPrice) VALUES (10, 1, 1, 200)').run();
+  db.prepare('UPDATE reservations SET finalPrice = 1200, totalPrice = 1200 WHERE id = 10').run();
+  model.setTarget(10, 120000);
+  db.prepare('UPDATE reservations SET complementAmount = 200, complementPaid = 1, complementPaidDate = ? WHERE id = 10').run(TODAY);
+  stampComplementPaidSplit(db, 10);
+  return db;
+}
+
+for (const pinned of [false, true]) {
+  test(`rule 66 — a dinner added after a fully paid ${pinned ? 'closed' : 'open'} plan: the rise books on the dinner, not pro rata of the plan base`, NEEDS_BOOKS, () => {
+    const db = dinnerAddedAfterPlan({ pinned });
+    const split = JSON.parse(db.prepare('SELECT complementPaidSplit FROM reservations WHERE id = 10').get().complementPaidSplit);
+    assert.equal(split.optionsCents, 20000);
+    assert.equal(split.accommodationCents, 0);
+    const net = netByAccount(db);
+    assert.ok(Math.abs(net['70600000'] + 909.09) <= 0.02, `accommodation ${net['70600000']}`);
+    assert.ok(Math.abs(net['70600010'] + 181.82) <= 0.02, `options ${net['70600010']}`);
+  });
+}
+
+test('rule 66 — the dinner refunded afterwards leaves every 706 account at or below zero (revenue never negative)', NEEDS_BOOKS, () => {
+  const db = dinnerAddedAfterPlan({ pinned: true });
+  const { createController } = require('../controllers/refundsController');
+  const controller = createController({
+    refundsModel: require('../models/refundsModel').createModel(db),
+    reservationsModel: require('../models/reservationsModel').create(db),
+    vatRateOf: () => 10,
+    storedOverpaymentTtc: () => 0,
+  });
+  const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+  controller.create({ params: { id: '10' }, body: { refundDate: TODAY, method: 'transfer', lines: [{ key: 'opt:1', amountTtc: 200 }] } }, res);
+  assert.equal(res.statusCode, 201);
+  const [year, month] = TODAY.split('-').map(Number);
+  const model = createAccountingModel(db);
+  const net = {};
+  for (const entry of [...model.encaissementsByMonth({ month, year }), ...model.refundsByMonth({ month, year })]) {
+    for (const line of entryToStructured(entry).lines) net[line.compte] = Math.round(((net[line.compte] || 0) + Number(line.debit || 0) - Number(line.credit || 0)) * 100) / 100;
+  }
+  for (const [account, amount] of Object.entries(net)) if (account.startsWith('706')) assert.ok(amount <= 0.02, `${account} ${amount}`);
+  assert.ok(Math.abs(net['70600010']) <= 0.02, 'the dinner is given back to the cent');
 });

@@ -1,4 +1,4 @@
-// specs/payments/editable-deposit-amount.md rules 10 and 11 (loop r1 prod-data-3) — an acompte typed above 0 on a
+// specs/payments/editable-deposit-amount.md rules 10, 11 and 12 (loop r1 prod-data-3) — an acompte typed above 0 on a
 // property whose acompte is off is refused (it would be stored and ignored); a paid full link never ticks a 0 € acompte.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -43,4 +43,34 @@ test('rule 11 — a paid full link on a stay with no acompte ticks the solde onl
   const split = add(60);
   recordStayPayment(deps, { reservationId: split, bucket: 'full', keepPaymentOnCaptureFailure: true });
   assert.deepEqual(db.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(split), { depositPaid: 1, balancePaid: 1 });
+});
+
+// Second pass — the POST path, the 0 € mark, and what the full link leaves for the Neat reader.
+const ctrl = require('../controllers/reservationsController');
+const fixtures = require('./saleRound1Fixtures');
+
+const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
+const createBody = (extra) => ({
+  propertyId: 9701, clientId: 9701, startDate: fixtures.addDaysToIsoDate(fixtures.todayIso(), 90), endDate: fixtures.addDaysToIsoDate(fixtures.todayIso(), 93),
+  adults: 2, children: 0, teens: 0, babies: 0, checkInTime: '16:00', checkOutTime: '10:00', platform: 'direct', reservationOptions: [], ...extra,
+});
+
+test('rule 12 — a stay CREATED with an acompte typed on a property without acompte is refused, nothing stored', () => {
+  const before = fixtures.db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n;
+  const refused = fakeRes();
+  ctrl.create({ body: createBody({ depositAmountOverride: 100 }), user: { role: 'admin' } }, refused);
+  assert.equal(refused.statusCode, 400);
+  assert.equal(refused.body.code, 'LEDGER_AMOUNT_REFUSED');
+  assert.match(refused.body.error, /pas d’acompte/);
+  assert.equal(fixtures.db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n, before);
+  const ok = fakeRes();
+  ctrl.create({ body: createBody({}), user: { role: 'admin' } }, ok);
+  assert.equal(ok.statusCode, 200, JSON.stringify(ok.body));
+});
+
+test('rule 12 — a 0 € acompte already ticked collected does not shelter a typed amount: it is refused as on an open acompte', () => {
+  const stored = { depositPaid: 1, depositAmount: 0, depositAmountOverride: null };
+  assert.match(ledgerAmountRefusal({ body: { depositAmountOverride: 100 }, stored, quote, engineInput: { propertyId: 901 } }), /pas d’acompte/);
+  const real = { depositPaid: 1, depositAmount: 80, depositAmountOverride: null };
+  assert.equal(ledgerAmountRefusal({ body: { depositAmountOverride: 100 }, stored: real, quote, engineInput: { propertyId: 901 } }), null, 'a real acompte collected is the paid-row guard\'s business');
 });

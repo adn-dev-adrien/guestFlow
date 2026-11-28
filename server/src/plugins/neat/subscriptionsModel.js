@@ -22,6 +22,9 @@ function retryDelayMs(attempts) {
   return RETRY_DELAYS_MS[attempts - 1] || RETRY_STEADY_MS;
 }
 
+// The stay money is engaged: an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
+const MONEY_ENGAGED = '(r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
+
 function buildModel(database) {
   const findByReservation = database.prepare(
     'SELECT * FROM neat_subscriptions WHERE reservationId = ? AND environment = ?'
@@ -41,7 +44,7 @@ function buildModel(database) {
         FROM reservations r
         WHERE r.kind = 'reservation'
           AND r.startDate > ?
-          AND (r.depositPaid = 1 OR (r.depositDisabled = 1 AND r.balancePaid = 1))
+          AND ${MONEY_ENGAGED}
           AND EXISTS (
             SELECT 1 FROM reservation_options ro
             JOIN options o ON o.id = ro.optionId
@@ -67,7 +70,7 @@ function buildModel(database) {
           AND (
             r.kind != 'reservation'
             OR r.startDate <= ?
-            OR NOT (r.depositPaid = 1 OR (r.depositDisabled = 1 AND r.balancePaid = 1))
+            OR NOT ${MONEY_ENGAGED}
             OR NOT EXISTS (
               SELECT 1 FROM reservation_options ro
               JOIN options o ON o.id = ro.optionId

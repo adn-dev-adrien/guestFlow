@@ -66,6 +66,8 @@ function restampComplementFromEngine(db, reservationId) {
     const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
     if (!row) return;
     if (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return;
+    // Loop r1 C6 — money received leaves a closed plan with a rest: a hand-set complement cannot carry it, the rest wins.
+    if (require('./installmentOverrideGuard').clearOverrideBesideRest(db, reservationId)) row.complementAmountOverride = null;
     if (row.complementAmountOverride != null && row.complementAmountOverride !== '') return;
     const quote = require('./storedReservationQuote').quoteStoredReservation(db, row);
     if (!quote || quote.error || typeof quote.complementAmount !== 'number') return;
