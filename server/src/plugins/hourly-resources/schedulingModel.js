@@ -1,6 +1,6 @@
 /**
  * Arrival-SAS resource scheduling — the DB-facing half of
- * specs/hourly-resource-quantity-and-sas-scheduling.md §3.4.
+ * specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4.
  *
  * An hourly resource is sold by the hour on the quote; the hours are placed on real slots with the
  * guest at check-in. This model assembles what the picker needs (hours still owed + every slot of the
@@ -12,7 +12,7 @@
 
 const resourcesModel = require('../sdk').coreModule('resourcesModel');
 
-// The local day, like the local hour it is paired with (specs/finance-dashboard-redesign.md rule 37);
+// The local day, like the local hour it is paired with (specs/accounting/finance-dashboard-redesign.md rule 37);
 // kept in the plugin so its package does not require a newer core.
 const pad2 = (n) => String(n).padStart(2, '0');
 const localIsoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -49,7 +49,7 @@ function createModel(database) {
   };
   const HAS_SESSIONS = hasColumn('reservation_resources', 'sessions');
   const HAS_COMPONENTS = hasColumn('reservation_resources', 'components');
-  // specs/pricing-components.md rule 90.3 — the evening a session line already carries as its component, in euros.
+  // specs/pricing/pricing-components.md rule 90.3 — the evening a session line already carries as its component, in euros.
   const eveningComponentOf = (raw) => {
     let list = [];
     try { list = raw ? JSON.parse(raw) : []; } catch { list = []; }
@@ -260,7 +260,7 @@ function createModel(database) {
     if (!entry) return null;
     // `pending` is every block on the picker (rule 26), so its supplement is the resource's.
     // `hoursRemaining` is the hours sold minus every block on the picker (rule 26), so the card never
-    // does that subtraction itself (specs/resource-supplements-total-server-side.md Q3).
+    // does that subtraction itself (specs/resources/resource-supplements-total-server-side.md Q3).
     const placedMinutes = pending.reduce((sum, b) => sum + Math.max(0, toMinutes(b.end) - toMinutes(b.start)), 0);
     return {
       days: daysFor({ reservation, entry, pending, now }),

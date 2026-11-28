@@ -1,6 +1,6 @@
 /**
  * `coreModule('midStayOrderCommit')` — the SDK name a plugin's order is priced and written under, kept thin over `extraSale`
- * (specs/pricing-components.md D24, Q-C10; the module `utils/midStayOrderCommit.js` was deleted by C30). Names and shapes are the
+ * (specs/pricing/pricing-components.md D24, Q-C10; the module `utils/midStayOrderCommit.js` was deleted by C30). Names and shapes are the
  * SDK 2.26.0 contract; the work is `extraSale`'s:
  *
  *   priceOrder(reservationId, lines, { pending? })   → { status: 200, byKey, total } | { status, body }     `extraSale.quote`, nothing written

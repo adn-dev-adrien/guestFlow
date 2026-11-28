@@ -1,5 +1,5 @@
 /**
- * The resource scheduler this plugin declares to the core (specs/guest-app.md rules 28-31, SDK 2.26.0): the
+ * The resource scheduler this plugin declares to the core (specs/guest-app/guest-app.md rules 28-31, SDK 2.26.0): the
  * slots of an hourly resource over a stay, and the authoritative check of the sessions a guest asks for. Built
  * on the plugin's own functions, so a guest sees exactly what the SAS picker and Calendrier › Ressources see:
  *   - occupancy = `occupancyModel.listForStay` — every guest session, every outside booking, every held slot,
@@ -36,7 +36,7 @@ const dateOfAbsolute = (minutes) => new Date(Math.floor(minutes / MINUTES_PER_DA
  * `notBefore` = max(now, check-in), `notAfter` = check-out, in absolute minutes of the Paris wall clock. `heatFrom`
  * (hourly-resource-quantity-and-sas-scheduling.md rule 36) is the moment the heating can begin, when the caller counts it
  * from somewhere other than `notBefore`: the guest app passes the present moment. The resource's booking horizon ends
- * the window early (specs/gift-voucher-campaigns.md rule 51): a slot past it reads `closed`.
+ * the window early (specs/gift-vouchers/gift-voucher-campaigns.md rule 51): a slot past it reads `closed`.
  */
 function boundsOf(stay, now, heatFrom = null, resource = null) {
   const paris = toParisIso(now) || '';
