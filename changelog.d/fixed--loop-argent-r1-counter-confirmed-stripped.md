@@ -1,0 +1,1 @@
+- **Counter sales ignore the payment-only `confirmed` mark** (`site-outside-resource-booking.md` rule 45): a crafted admin request can no longer sell an article set « not sellable outside a stay » at the counter.
