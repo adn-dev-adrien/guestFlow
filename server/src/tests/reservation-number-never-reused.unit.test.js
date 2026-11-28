@@ -11,7 +11,9 @@ const { generateReservationNumber, nextNumberForPrefix } = require('../utils/res
 const { db } = f;
 f.seed();
 
-const NOW = new Date(2031, 2, 10); // March 2031: a month no other fixture row uses
+// date-literal-ok: a far month no other fixture row uses; only the AAAAMM prefix is read, never compared with today
+const NOW = new Date(2031, 2, 10);
+// date-literal-ok: the stay's dates are never compared with today
 function addStay(number) {
   const info = db.prepare("INSERT INTO reservations (kind, reservationNumber, startDate, endDate, propertyId, clientId) VALUES ('reservation', ?, '2031-06-01', '2031-06-03', 1, 1)").run(number);
   return info.lastInsertRowid;

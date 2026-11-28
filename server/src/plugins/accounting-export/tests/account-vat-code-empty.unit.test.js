@@ -18,6 +18,7 @@ function fresh() {
   return db;
 }
 
+// date-literal-ok: the journal rows are built from a fixed sale, nothing compares its date with today
 const sale = {
   reservationId: 11, kind: 'balance', paidDate: '2025-10-17', client: { firstName: 'Claire', lastName: 'Notin' },
   platform: 'direct', clientGrossAmount: null, finalPrice: 100, encaissementTtc: 100, taxTtc: 0, fraction: 1,
