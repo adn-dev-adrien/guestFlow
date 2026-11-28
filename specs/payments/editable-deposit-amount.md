@@ -185,6 +185,8 @@ page-level action.
   - edge — override = 0 → deposit 0, balance = full preArrival.
   - edge — override ignored when platform non-direct and when `depositDisabled = 1`.
 
+- [x] `tests/zero-acompte-marks.unit.test.js` (5, loop r1 prod-data-3) — rules 10-12: an acompte typed above 0 on a property whose acompte is off is refused; a paid full link never ticks a 0 € acompte.
+
 ### Manual UI verification
 - [ ] Happy path: direct reservation, type an override → summary shows frozen deposit + adjusted solde; save + reload keeps it.
 - [ ] Add an option after setting the override → solde increases, deposit unchanged.
