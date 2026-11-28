@@ -34,6 +34,8 @@ const CLIENT_EXPORTS = [
   { names: ['useMoneyCommit', 'PreviewFailure', 'MoneyActions', 'useTenderDraft', 'isRetryable'], sdk: '2.32.0' },
   // specs/planning/mobile-dashboard-exercise-cash.md rule 8 — the identity line of a home subject's row, linking to the fiche.
   { names: ['ReservationLinkLine'], sdk: '2.34.0' },
+  // specs/devis/devis-created-date-and-home-rows.md rules 5-7 — the home's one row per website request.
+  { names: ['displayDateShort', 'relativeFromNow', 'devisPath'], sdk: '2.39.0' },
 ];
 
 const floorOf = (text) => CLIENT_EXPORTS
