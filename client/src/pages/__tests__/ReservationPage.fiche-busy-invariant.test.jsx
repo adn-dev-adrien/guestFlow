@@ -138,6 +138,8 @@ const OUTSIDE_POLICY = [
   [/onSave=\{isClosedFiche/, 'held (saveDisabled includes saveBlocked)'],
   [/onReservationChanged/, 'server write + full reload (spinner)'],
   [/handleRestoreSuperseded/, 'closed fiche only (no panel, no quiet re-read)'],
+  // specs/planning/calendar-property-parity.md rule 32 — « Écarter comme doublon » writes the stay by its id: its opener is disabled while saveBlocked.
+  [/SetAside/, 'held (opener disabled={settingAside || saveBlocked}; the dialog is reachable only from it)'],
   [/supersededByReservationId/, 'navigation'],
   [/onClick=\{unlockFiche\}/, 'admin view change (local; the baseline follows its quote, §8)'],
   [/onRetry=\{rereadFiche\}/, 'retry'],

@@ -136,4 +136,48 @@ function setAsideDuplicates(db) {
   return found;
 }
 
-module.exports = { REASON, findCandidates, setAsideDuplicates };
+const OPERATOR_REASON = 'operator-duplicate';
+
+/**
+ * « Écarter comme doublon » on the fiche (loop r1 prod-data-2): the operator sets a stay aside as the copy of the other stay that sits on
+ * its nights — the case the boot pass above refuses to judge (a copy carrying money). The keeper is the ONE other stay of the same logement
+ * whose nights overlap; none or several → refused with a reason. Open payment links of the copy are withdrawn, as for the boot pass, and the
+ * money recorded on it stops being counted (superseded stays are outside the books and the finance pages).
+ * @returns {{ ok: true, byReservationId: number } | { ok: false, status: number, error: string, code: string }}
+ */
+function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
+  const stay = db.prepare('SELECT id, kind, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(id));
+  if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée', code: 'NOT_FOUND' };
+  if (stay.kind !== 'reservation') return { ok: false, status: 409, error: 'Seule une réservation peut être écartée comme doublon.', code: 'NOT_A_RESERVATION' };
+  const others = db.prepare(`
+    SELECT id FROM reservations
+     WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND startDate < ? AND endDate > ?
+     ORDER BY startDate, id
+  `).all(stay.propertyId, stay.id, stay.endDate, stay.startDate);
+  if (others.length === 0) return { ok: false, status: 409, error: 'Aucun autre séjour ne chevauche ces nuits : rien à écarter.', code: 'NO_KEEPER' };
+  if (others.length > 1) return { ok: false, status: 409, error: 'Plusieurs séjours chevauchent ces nuits : écarter le doublon depuis le bon séjour.', code: 'AMBIGUOUS_KEEPER' };
+  const keeperId = others[0].id;
+  db.transaction(() => {
+    db.prepare(`
+      UPDATE reservations
+         SET kind = 'superseded', supersededAt = datetime('now'), supersededByReservationId = ?, supersededReason = ?, updatedAt = datetime('now')
+       WHERE id = ? AND kind = 'reservation'
+    `).run(keeperId, OPERATOR_REASON, stay.id);
+    withdrawSupersededLinks(db, stay.id);
+    // The keeper no longer overlaps anything: its « Conflit de dates » flag has nothing left to say.
+    const stillOverlapped = db.prepare(`
+      SELECT 1 FROM reservations o, reservations k
+       WHERE k.id = ? AND o.kind = 'reservation' AND o.propertyId = k.propertyId AND o.id != k.id AND o.startDate < k.endDate AND o.endDate > k.startDate LIMIT 1
+    `).get(keeperId);
+    if (!stillOverlapped) db.prepare("UPDATE reservations SET bookingConflictAt = NULL WHERE id = ? AND ifnull(bookingConflictAt, '') != ''").run(keeperId);
+    db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(stay.id, 'superseded', JSON.stringify([
+      { field: 'kind', label: 'Statut', fromText: 'Réservation', toText: 'Doublon écarté' },
+      { field: 'supersededByReservationId', label: 'Doublon de', fromText: null, toText: `Réservation ${numberOf(db, keeperId)}` },
+      { field: 'supersededReason', label: 'Motif', fromText: null, toText: 'Écarté par l’opérateur' },
+      { field: 'actor', label: 'Auteur', fromText: null, toText: actor },
+    ]));
+  })();
+  return { ok: true, byReservationId: keeperId };
+}
+
+module.exports = { REASON, OPERATOR_REASON, findCandidates, setAsideDuplicates, setAsideOne };

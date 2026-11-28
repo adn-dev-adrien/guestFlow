@@ -1,0 +1,1 @@
+- An acompte typed above 0 on a property with no acompte is refused with its reason, and a paid full-payment link no longer ticks a 0 € acompte as received.

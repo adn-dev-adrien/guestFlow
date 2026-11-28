@@ -47,6 +47,8 @@ const { settleStatementOptions, hasStatementOptions } = require('../utils/platfo
 const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../utils/pricing/storedSaleFigures');
 const { commissionBookingSentence } = require('../utils/commissionBooking');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
+const { setAsideOne } = require('../utils/supersededDuplicates');
 const { unclaimedRise, unlockedPriceRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../utils/paidLineJudgment');
 const { readsSaleLines } = require('../utils/saleLinesReaders');
@@ -1295,7 +1297,7 @@ const STATEMENT_BOX = {
 };
 
 // Rules 7, 10-12 — what the « Paiement plateforme » block says about the statement typed on the fiche, worded by the server; `null` for a direct stay.
-function platformStatementOf({ body, quote, statementOptions }) {
+function platformStatementOf({ body, quote, statementOptions, storedRow = null }) {
   if (!isNamedChannel(body.platform)) return null;
   const figures = {
     platformGrossAmount: body.platformGrossAmount,
@@ -1316,7 +1318,10 @@ function platformStatementOf({ body, quote, statementOptions }) {
       touristTaxGap: touristTaxGapOf(quote),
       boxBooked: !(quote.touristTaxFrozen && Number(quote.touristTaxTotal || 0) === 0),
       commissionBooking: commissionBookingSentence({
-        db, platformRow: row, commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
+        db,
+        platformRow: row,
+        commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
+        stay: storedRow || { newSale: true, startDate: body.startDate },
       }),
       platformLabel: platformDisplayName(row ? row.name : body.platform),
       commissionPercent: row ? row.commissionPercent : 0,
@@ -1594,7 +1599,7 @@ async function calculatePrice(req, res) {
     quote.notices = pricingNoticesOf({ quote, body: req.body, storedRow });
     quote.depositDisabledLockedReason = depositDisabledLockedReasonOf(reservationId);
     quote.touristTaxInComplementLockedReason = taxInComplementLockedReason(db, storedRow);
-    quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions });
+    quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions, storedRow });
     quote.platformPriceCheck = platformPriceCheckOf({
       quote,
       body: req.body,
@@ -2037,6 +2042,13 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const storedOverride = blank(stored.depositAmountOverride) ? null : round2(stored.depositAmountOverride);
   const nextOverride = blank(body.depositAmountOverride) ? null : round2(body.depositAmountOverride);
   const depositPaid = Number(stored.depositPaid || 0) === 1;
+  // Loop r1 prod-data-3 — a property with no acompte ignores a typed one (the schedule reads « no acompte » above any override): refused, not stored and forgotten.
+  if (nextOverride != null && nextOverride > 0.004 && nextOverride !== storedOverride && !depositPaid) {
+    const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(body.propertyId || stored.propertyId || engineInput.propertyId));
+    if (property && property.depositEnabled != null && Number(property.depositEnabled) !== 1) {
+      return 'L’acompte est désactivé pour ce logement : aucun acompte ne peut être saisi.';
+    }
+  }
   if (nextOverride != null && nextOverride !== storedOverride && !depositPaid && nextOverride > H + 0.004) {
     return `L'acompte ne dépasse pas l'hébergement (${formatEurosFr(H)}) : la taxe de séjour reste sur le solde.`;
   }
@@ -3471,7 +3483,9 @@ function updatePaymentCore(req, res) {
   const noteError = applyMidStayNoteActions(Number(req.params.id), req.body);
   if (noteError) return res.status(noteError.status).json(noteError.body);
 
+  const markedBefore = model.getRow(Number(req.params.id));
   const captureWarnings = [];
+  const commissionNotices = [];
   const { depositPaid, depositPaidDate, balancePaid, balancePaidDate,
     complementPaid, complementPaidDate, complementPaidCash,
     complementDeferredToCheckout,
@@ -3531,6 +3545,18 @@ function updatePaymentCore(req, res) {
       changes.push({ field, label, from: before[field] == null ? 'vide' : formatEurosFr(before[field]), to: formatEurosFr(next) });
     }
     if (changes.length > 0) model.addHistoryEntry(Number(id), 'update', changes);
+    // A commission far above the platform's rate is told, never refused (loop r1 prod-data-2: a payout typed without its thousands).
+    if (req.body.platformCommissionAmount !== undefined) {
+      const stayRow = model.getRow(Number(id)) || {};
+      const platformRow = platformsModel.findForStay(stayRow.platform);
+      const odd = platformCommissionOdd({
+        commission: Number(stayRow.platformCommissionAmount || 0) + Number(stayRow.acompteCommissionAmount || 0),
+        gross: stayRow.platformGrossAmount || stayRow.finalPrice,
+        platformLabel: platformRow ? platformRow.name : stayRow.platform,
+        configuredPercent: platformRow ? platformRow.commissionPercent : null,
+      });
+      if (odd) commissionNotices.push(odd.text);
+    }
   }
   if (balancePaid !== undefined) {
     const beforeRow = model.getRow(Number(id));
@@ -3670,9 +3696,14 @@ function updatePaymentCore(req, res) {
   if (depositPaid || balancePaid || complementPaid) {
     try { require('../models/paymentLinksModel').retireSettled(); } catch { /* no link table: nothing to retire */ }
   }
-  res.json(captureWarnings.length
-    ? { ok: true, warning: 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' }
-    : { ok: true });
+  // A mark taken or undone leaves its trace: who received what, and when (reservation-payment-ledger rule 23 reading of 2026-11-28).
+  const markEntries = paymentMarkEntries(markedBefore, model.getRow(Number(id)));
+  if (markEntries.length > 0) model.addHistoryEntry(Number(id), 'update', markEntries);
+  const warning = [
+    captureWarnings.length ? 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' : null,
+    ...commissionNotices,
+  ].filter(Boolean).join(' ');
+  res.json(warning ? { ok: true, warning } : { ok: true });
 }
 
 const NOT_DELETABLE = {
@@ -3738,9 +3769,16 @@ function restoreSuperseded(req, res) {
   return res.json(model.getByIdWithDetails(id));
 }
 
+// POST /api/reservations/:id/set-aside — « Écarter comme doublon » (loop r1 prod-data-2): the stay becomes the copy of the one other stay on its nights.
+function setAsideAsDuplicate(req, res) {
+  const outcome = setAsideOne(db, Number(req.params.id), { actor: (req.user && (req.user.email || req.user.name)) || 'administrateur' });
+  if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });
+  return res.json(model.getByIdWithDetails(Number(req.params.id)));
+}
+
 module.exports = {
   suggestBeds, platformCommission, previewMidStayNote, list, search, occupiedDates, getById, getHistory, calculatePrice,
-  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded,
+  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded, setAsideAsDuplicate,
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.

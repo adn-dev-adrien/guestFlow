@@ -484,6 +484,7 @@ const api = {
   },
   // « Rétablir » on a duplicate set aside (rule 22).
   restoreSupersededReservation: (id) => request(`/reservations/${id}/restore`, { method: 'POST' }),
+  setAsideReservationAsDuplicate: (id) => request(`/reservations/${id}/set-aside`, { method: 'POST' }),
   // Canonical platform-name list for the dropdowns (built-ins ∪ DB platforms, incl. iCal-added).
   // specs/platforms/ical-platforms-in-dropdowns.md.
   getPlatforms: () => request('/platforms'),

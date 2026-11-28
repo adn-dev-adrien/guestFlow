@@ -917,6 +917,20 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
     « Caution restituée · Après réception » right above « Rien à percevoir »: a cancelled stay has no arrival, so that
     caution will never be taken, and the row read as money still due. Test:
     `tests/cancelled-stay-caution-never-received.unit.test.js`.
+75. **A 0 € acompte is never « received », and an acompte cannot be typed where there is none** _(loop r1 prod-data-3, 2026-11-28)_. (a) A
+    typed acompte above 0 on a property whose acompte is off is refused at the fiche save (400 `LEDGER_AMOUNT_REFUSED`, « L'acompte est
+    désactivé pour ce logement : aucun acompte ne peut être saisi. »): the schedule reads « no acompte » above any override, so the amount
+    used to be stored and ignored. Unchanged values pass (rule 17 spirit). (b) A paid `full` link on a stay whose acompte is 0 € ticks the
+    solde only (`stayPaymentRecorder`); the warning chip « Acompte de 0,00 € marqué perçu » no longer appears on single-payment stays.
+    Test: `server/src/tests/zero-deposit-never-received.unit.test.js`.
+76. **A payment mark leaves a trace** _(loop r1 prod-data-6, 2026-11-28)_. A mark taken or undone on the fiche (acompte, solde, complément,
+    fin de séjour, caution received / returned) writes one `reservation_history` line « Solde : Non perçu -> Perçu le 23 novembre 2026 »
+    (`utils/paymentMarkHistory`), with « (caisse interne) » when it is. 0 of 54 received soldes had one. Test:
+    `server/src/tests/payment-mark-history.unit.test.js`.
+77. **A commission far above the platform's rate is told on the payout mark, never refused** _(loop r1 prod-data-2, 2026-11-28)_. The PATCH
+    mark that carries a commission answers `warning` with the fiche's `PLATFORM_COMMISSION_ODD` sentence when it exceeds twice the platform
+    percent or half the sale (stay #22201: payout typed 103,94 instead of 1 103,94 booked 1 118,06 of commission). Test:
+    `server/src/tests/platform-duplicate-set-aside.unit.test.js`.
 
 ## 4. Architecture
 
