@@ -77,7 +77,9 @@ export default function BathPlanPage() {
   const ownedHours = card ? Math.floor(card.ownedMinutes / 60) : 0;
   const minExtra = ownedHours > 0 ? 0 : 1;
   const maxExtra = card ? card.maxExtraHours : 1;
-  const [extra, setExtra] = useState(() => Math.max(minExtra, params.get('ajout') ? 1 : 0));
+  const [extraRaw, setExtra] = useState(() => Math.max(minExtra, params.get('ajout') ? 1 : 0));
+  // Derived, not clamped in an effect: an effect would let `target` dip to 0 for one commit and the trim below would drop the pick.
+  const extra = Math.max(extraRaw, minExtra);
   const target = ownedHours + extra;
   // « À la suite » first when the screen opens on two hours or more; an hour added later never switches the mode under the finger.
   const [chosenMode, setMode] = useState(() => (target >= 2 ? 'suite' : 'spread'));
@@ -95,7 +97,7 @@ export default function BathPlanPage() {
   const blocks = useLoad(() => (card && mode === 'suite' ? api.blocks(card.resourceId, target) : Promise.resolve(null)), [card && card.resourceId, mode, target, lang]);
   useEffect(() => { setBlock(null); }, [target, mode]);
   // The held hours can drop to 0 under the page (a refusal re-reads the session): the stepper's floor follows.
-  useEffect(() => { if (extra < minExtra) { setExtra(minExtra); setError(null); } }, [minExtra]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setError(null); }, [minExtra]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (picked.length > target) setPicked((cur) => cur.slice(0, target)); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!refused) return undefined;

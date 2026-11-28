@@ -58,13 +58,13 @@ describe('bath scheduling — a refused order', () => {
   });
 
   // RR2-5 (loop r2) — a refusal that re-reads /me with the owned hours at 0 leaves a consistent page.
-  it('owned hours drop to 0 after a refusal: the count follows the stepper floor and the stale banner is gone', async () => {
+  it('owned hours drop to 0 after a refusal: the pick survives (1 sur 1), the paid total shows and the stale banner is gone', async () => {
     let moved = false;
     stubApi(baseRoutes({
       'GET /me': () => meWith([card(moved ? { ownedMinutes: 0, offeredMinutes: 0 } : {})]),
       'GET /shop': SHOP_BATH,
       'GET /shop/resources/5/slots': SLOTS,
-      'POST /orders/quote': free,
+      'POST /orders/quote': (body) => (moved ? paid(body) : free(body)),
       'POST /orders': () => { moved = true; return { status: 400, error: { code: 'INVALID_INPUT', message: 'Choisissez un mode de paiement.' } }; },
     }));
     renderApp('/bain/programmer/5');
@@ -73,7 +73,8 @@ describe('bath scheduling — a refused order', () => {
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByText(/0 sur 0/)).toBeNull());
-    expect(await screen.findByText(/0 sur 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 sur 1/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Confirmer · 30 €' })).toBeInTheDocument();
     expect(screen.queryByText(/Choisissez un mode de paiement/)).toBeNull();
   });
 

@@ -92,6 +92,22 @@ describe('« Pratique » — a chunk that cannot load', () => {
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
 
+  it('a non-chunk error is rethrown, never dressed up as « Réessayer » / « Connexion nécessaire »', async () => {
+    chunk.mapFails = true;
+    chunk.mapError = 'boom';
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubApi(placesRoutes());
+    const seen = [];
+    const onError = (e) => { e.preventDefault(); seen.push(e.message || String(e.error)); };
+    window.addEventListener('error', onError);
+    renderApp('/pratique');
+    await waitFor(() => expect(seen.join(' ')).toMatch(/boom/));
+    window.removeEventListener('error', onError);
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    expect(screen.queryByText('Connexion nécessaire')).toBeNull();
+    quiet.mockRestore();
+  });
+
   it('the map module carries no stylesheet: Leaflet\'s CSS rides the entry', () => {
     const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
     expect(read('../components/PlacesMap.jsx')).not.toMatch(/import\s+['"][^'"]+\.css['"]/);
