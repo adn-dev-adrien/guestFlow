@@ -1,9 +1,9 @@
 /**
- * GiftVouchersPage — « Bons cadeaux » (specs/gift-vouchers.md rules 24-29, §6): the issued vouchers with the total still
+ * GiftVouchersPage — « Bons cadeaux » (specs/gift-vouchers/gift-vouchers.md rules 24-29, §6): the issued vouchers with the total still
  * outstanding, searched by number, e-mail or name and filtered by state — all judged by the server. A table on `md+`,
  * stacked cards on `xs`; the detail is a side panel on `lg`, a dialog below (full-screen on `xs`/`sm`).
  *
- * The list reads the campaign, the contents and the day of use of each voucher from the server (specs/gift-voucher-campaigns.md rule 42) and filters by campaign and
+ * The list reads the campaign, the contents and the day of use of each voucher from the server (specs/gift-vouchers/gift-voucher-campaigns.md rule 42) and filters by campaign and
  * kind; « Nouveau bon » opens its own page. Admin only (`index.js`): the reception role sees nothing of the plugin (rule 29).
  */
 import React, {

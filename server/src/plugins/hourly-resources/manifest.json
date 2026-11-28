@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -16,8 +16,17 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.38.0",
+  "sdk": "^2.39.0",
   "changelog": {
+    "1.13.1": [
+      "Les heures de bain vendues sur une fiche et pas encore placées se chiffrent comme si elles étaient placées en journée : première heure au tarif de la première heure, suivantes au tarif des heures suivantes.",
+      "Sur le site, un créneau n’est plus refusé parce qu’une tranche n’est vendue qu’en semaine ou qu’en week-end, ni parce que la journée est plus courte que la séance ; chaque créneau est jugé sur son propre prix.",
+      "Une séance payée est enregistrée avec les options confirmées, même si la liste proposée a changé entre-temps, et sans être refusée à cause du délai de chauffe écoulé.",
+      "Quand les conditions de la séance changent pendant qu’un visiteur remplit le formulaire, le refus indique la version en cours : le site la propose décochée au lieu de renvoyer l’ancienne indéfiniment.",
+      "Les réponses publiques des séances (refus, tranches « journée / soirée » du récapitulatif) sont dites en anglais quand la page du site est en anglais.",
+      "Le mail de confirmation d’une séance réservée depuis le site porte la lettre de la maison : logo, couleurs des Réglages et variante nocturne.",
+      "Demande le SDK 2.39 de GuestFlow."
+    ],
     "1.13.0": [
       "Tous les tarifs du bain se règlent dans la section « Prix » : deux grilles, « Clients logés » et « Prix pour les extérieurs » avec une colonne « Semaine » et une colonne « Week-end ». Plus aucun tarif ne se replie sur un autre : chaque montant est obligatoire.",
       "Le week-end commence le vendredi à l’heure du soir, couvre le samedi, le dimanche et les jours fériés, et inclut le soir de la veille d’un jour férié. Il ne concerne que les clients extérieurs.",
@@ -247,6 +256,9 @@
       "Le pourcentage de dégressivité par rang d’heure est remplacé par ces prix ; un tableau existant est converti en prix pour les heures suivantes au premier démarrage.",
       "Les tarifs décrits en toutes lettres (catalogue des bons cadeaux, fiche de la ressource) ajoutent « puis X €/h » quand les heures suivantes coûtent autre chose.",
       "Compatible avec GuestFlow 4 (SDK 2.33)."
+    ],
+    "1.13.1": [
+      "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0)."
     ]
   }
 }

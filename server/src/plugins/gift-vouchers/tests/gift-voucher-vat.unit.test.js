@@ -120,7 +120,6 @@ test('rule 43: the receipt’s recap (rule 20 of the campaigns spec) says the VA
   await api.receipt.idle();
   const [frMail, enMail, freeMail] = sent;
   assert.match(frMail.text, /Total payé TTC : 150,00 €\ndont TVA 10 % : 13,64 €/);
-  assert.match(frMail.html, /dont TVA 10 % : 13,64 €/);
   assert.match(enMail.text, /Total paid incl\. VAT: 150,00 €\nincluding VAT 10%: 13,64 €/);
   assert.match(freeMail.text, /Total payé TTC : 150,00 €/);
   assert.equal(/dont TVA/.test(freeMail.text), false, 'no VAT sentence for a voucher with no VAT');

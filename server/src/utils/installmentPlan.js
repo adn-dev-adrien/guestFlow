@@ -94,19 +94,29 @@ function floatingOf(installments) {
   return installments.filter((i) => !isPaid(i) && !isPinned(i));
 }
 
-// Rule 53 — a plan is closed when it still owes installments and none of them adjusts any more: what it
-// does not cover is paid at the arrival (rule 54).
+// Rule 53 — a plan is closed when none of its installments adjusts any more: what it does not cover is paid at the arrival (rule 54).
+// It stays closed once every installment is paid (the last one, pinned, never adjusted) — otherwise the rest of a fully collected
+// plan would lose its name at the very moment the complement asks it (rule 58, loop r1 C14).
 function isClosed(installments) {
-  return installments.some((i) => !isPaid(i)) && floatingOf(installments).length === 0;
+  if (installments.length === 0 || floatingOf(installments).length > 0) return false;
+  if (installments.some((i) => !isPaid(i))) return true;
+  const last = installments.reduce((a, b) => (Number(b.number) > Number(a.number) ? b : a));
+  return isPinned(last);
 }
 
-// Rule 58 — what the plan's installments do not cover, read from the stay's row (rule 23 aggregates), capped at `room`: what
-// the arrival complement holds beyond its other lines. 0 when nothing is left.
-function restOfPlan(row, room) {
+// What the plan's installments do not cover, read from the stay's row (rule 23 aggregates), capped at `room`: what the arrival
+// complement holds beyond its other lines. 0 when nothing is left. Closed or not — this is the arithmetic, not the name.
+function planShortfall(row, room) {
   const money = roundMoneyOrZero;
   const shortfall = money(Number(row.installmentsTarget || 0) - Number(row.installmentsPaidAmount || 0) - Number(row.installmentsUnpaidAmount || 0));
   const rest = Math.min(room, shortfall);
   return rest > 0.01 ? money(rest) : 0;
+}
+
+// Rule 58 — the « Reste de l'échéancier »: the shortfall of a CLOSED plan only (`installmentsClosed`, kept with the aggregates). What an
+// open plan lacks after a rise is the plain arrival complement (rule 63, loop r1 C14).
+function restOfPlan(row, room) {
+  return Number(row.installmentsClosed || 0) === 1 ? planShortfall(row, room) : 0;
 }
 
 // Rule 60 — the acompte collected before the plan was made (cash included): it keeps its own bucket, the plan
@@ -361,7 +371,7 @@ function requestContext(installment, rows) {
 
 module.exports = {
   MIN_COUNT, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
-  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, canOfferInstallments, defaultDates, floatingOf, isClosed, collectedDepositCents, restOfPlan,
+  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, canOfferInstallments, defaultDates, floatingOf, isClosed, collectedDepositCents, restOfPlan, planShortfall,
   rebalance, validateDate, validateAmount, statusOf, statusLabel, buildPlanPayload, requestContext,
   euros: eurosText, frDate,
 };

@@ -1,5 +1,5 @@
 /**
- * `gift_voucher_orders` — what was asked for and by whom (specs/gift-vouchers.md §5). The public token (rule 21) is 24
+ * `gift_voucher_orders` — what was asked for and by whom (specs/gift-vouchers/gift-vouchers.md §5). The public token (rule 21) is 24
  * random bytes kept twice: its SHA-256 to find the order, and encrypted through the core helper because the voucher
  * link must be sent again. Never logged.
  */

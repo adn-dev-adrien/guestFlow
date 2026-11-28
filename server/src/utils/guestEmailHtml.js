@@ -209,8 +209,9 @@ function renderGuestEmailHtml({ text, subject = '', heading = '', lang = 'fr', c
     + '.gf-card a{color:#E2B46A !important}'
     + '.gf-logo-day{display:none !important;max-height:0 !important}'
     + '.gf-logo-night{display:block !important;max-height:72px !important;overflow:visible !important}'
-    + '.gf-logo-tile{background:#FFFFFF !important;border-radius:8px !important;padding:10px !important}'
+    + '.gf-logo-tile{box-sizing:border-box !important;background:#FFFFFF !important;border-radius:8px !important;padding:10px !important}'
     + '}'
+    + '@media (max-width:600px) and (prefers-color-scheme: dark){.gf-logo-night{max-height:56px !important}}'
     + '</style></head>'
     + `<body class="gf-body" style="margin:0;padding:0;background:${colors.page};color:${INK}">`
     + `<div class="gf-page" style="padding:28px 16px 36px;background:${colors.page}">`

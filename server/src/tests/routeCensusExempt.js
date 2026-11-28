@@ -173,6 +173,7 @@ const EXEMPT = {
     'POST /api/payments/links/:id/withdraw',
     'POST /api/properties/:id/tariff-recipe/detach',
     'POST /api/reservations/:id/restore',
+    'POST /api/reservations/:id/set-aside',
     'POST /api/settings/website-connection/regenerate',
     'POST /api/users/:id/reset-password',
     'PUT /api/school-holidays/:id/unlock',

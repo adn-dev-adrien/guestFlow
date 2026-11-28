@@ -1,6 +1,6 @@
 /**
  * The list of gate keys the house reads, and the words guestFlow uses about them
- * (specs/gate-access-sowel-connector.md §3.1 and §3.3).
+ * (specs/guest-app/gate-access-sowel-connector.md §3.1 and §3.3).
  *
  * guestFlow decides WHICH stays need a key and for WHICH window. It never creates one: the Sowel
  * plugin reads this list, creates or revokes the keys on its side, and posts the outcomes back.
@@ -45,7 +45,7 @@ function describeStay(stay) {
 }
 
 /**
- * The `stay` block of contract v3 (specs/sowel-stays-in-keys.md): the property and the stay's own
+ * The `stay` block of contract v3 (specs/guest-app/gate-access-sowel-connector.md rule 4b): the property and the stay's own
  * check-in / check-out instants, without the gate's margins. `null` — and the key goes out without
  * it, the block is optional — when the property is not known any more.
  */

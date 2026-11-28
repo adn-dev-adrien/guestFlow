@@ -670,10 +670,21 @@
       if (!on) paintAll();
     }
 
+    // A newer version of the terms was published while the guest was filling the form: adopt it, unticked, and keep the server's sentence (the lodging block does the same).
+    function adoptTerms(err) {
+      var current = err && Array.isArray(err.details) ? err.details.filter(function (d) { return d && d.currentVersionId; })[0] : null;
+      var target = st.voucher || st.res;
+      if (!current || !target) return;
+      target.termsVersionId = current.currentVersionId;
+      termsInput.checked = false;
+      paintTerms();
+    }
+
     function refuse(res) {
       var err = error(res);
       var code = err && err.code;
       var text = refusalText(res);
+      if (code === 'TERMS_OUTDATED') adoptTerms(err);
       var key = fieldOf(res);
       if (key && fields[key]) { setError(key, text); fields[key].input.focus(); return; }
       if (code === 'EMAIL_INVALID') { setError('email', text); emailInput.focus(); return; }

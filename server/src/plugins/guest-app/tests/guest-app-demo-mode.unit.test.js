@@ -36,7 +36,7 @@ db.prepare(`UPDATE resources SET hourlyEveningStart = '19:00', hourlyEveningRate
 
 const API = '/public/v1/guest';
 const WRITES = ['reservations', 'clients', 'reservation_options', 'reservation_resources', 'reservation_custom_options', 'reservation_nights', 'reservation_history',
-  'guest_orders', 'guest_app_stock_counts', 'payment_links', 'resource_bookings'];
+  'guest_orders', 'guest_app_stock_counts', 'payment_links', 'resource_bookings', 'terms_acceptances'];
 const present = (table) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
 const counts = () => Object.fromEntries(WRITES.filter(present).map((table) => [table, db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n]));
 
@@ -331,6 +331,50 @@ test('rule 10: the payment provider of a demo card order is never asked for a li
     assert.equal(card.created.length, 0);
   } finally {
     await ctx.close();
+  }
+});
+
+withDemo('rule 19 (R24): « Payer maintenant » with no card provider is refused CARD_UNAVAILABLE, as a real order is, and nothing is simulated', async ({ call }) => {
+  const before = counts();
+  const res = await call('POST', `${API}/orders`, { lines: [{ kind: 'option', id: CIDER, quantity: 1 }], payment: 'card' });
+  assert.equal(res.status, 409, JSON.stringify(res.body));
+  assert.equal(res.body.error.code, 'CARD_UNAVAILABLE');
+  assert.deepEqual(counts(), before);
+  assert.equal((await call('GET', `${API}/orders`)).body.data.orders.length, 0, 'a refused order is not simulated');
+});
+
+test('rule 10 (R23): published terms are judged like a real order — refused without the tick, 200 demo with it — and no acceptance is written', { skip: skipWithout(['hourly-resources']) }, async () => {
+  const termsModel = require('../../../models/termsModel');
+  db.prepare('DELETE FROM terms_acceptances').run();
+  db.prepare("DELETE FROM terms_versions WHERE activity = 'resource'").run();
+  db.prepare('DELETE FROM resource_bookings').run();
+  const ctx = await openDemo();
+  const activities = registry.ensure('hourly-resources').termsActivities;
+  const added = { key: 'resource', label: 'Bain nordique et activités', seed: null };
+  activities.push(added);
+  try {
+    const version = termsModel.publishVersion({
+      activity: 'resource', markdownFr: '# v1', markdownEn: '# v1', htmlFr: '<h2>v1</h2>', htmlEn: '<h2>v1</h2>', variables: {}, contentHash: 'hash-demo-r23', publishedAt: new Date().toISOString(),
+    });
+    await ctx.switchTo(1, 'preArrival');
+    const slots = (await ctx.call('GET', `${API}/shop/resources/${BATH}/slots`)).body.data;
+    const day = slots.days.find((d) => d.slots && d.slots.length);
+    const slot = day.slots[0];
+    const lines = [{ kind: 'resource', id: BATH, sessions: [{ date: day.date, start: slot.start, end: slot.end }] }];
+    const quote = await ctx.call('POST', `${API}/orders/quote`, { lines });
+    assert.equal(quote.body.data.termsRequired[0].versionId, version.id, 'the quote names the version owed');
+    const before = counts();
+    const refused = await ctx.call('POST', `${API}/orders`, { lines, payment: 'note' });
+    assert.equal(refused.status, 422);
+    assert.equal(refused.body.error.code, 'TERMS_NOT_ACCEPTED');
+    const placed = await ctx.call('POST', `${API}/orders`, { lines, payment: 'note', acceptedTerms: [{ activity: 'resource', versionId: version.id }] });
+    assert.equal(placed.status, 200, JSON.stringify(placed.body));
+    assert.equal(placed.body.data.demo, true);
+    assert.deepEqual(counts(), before, 'terms_acceptances included: a demo never writes an acceptance');
+  } finally {
+    activities.splice(activities.indexOf(added), 1);
+    await ctx.close();
+    db.prepare("DELETE FROM terms_versions WHERE activity = 'resource'").run();
   }
 });
 
@@ -642,7 +686,7 @@ test('rule 1: the demo link keeps its token encrypted and only its hash searchab
 test('rule 10: a demo quote, order and read reach nothing outside SQLite — no domain event, no fulfilment confirmed or released', { skip: skipWithout(['hourly-resources']) }, async () => {
   const eventBus = require('../../sdk/eventBus');
   const fulfilment = require('../../../utils/pricing/articleFulfilment');
-  const ctx = await openDemo();
+  const ctx = await openDemo({ card: fakeProvider() });
   const emit = mock.method(eventBus, 'emit');
   const confirm = mock.method(fulfilment, 'confirm');
   const release = mock.method(fulfilment, 'release');

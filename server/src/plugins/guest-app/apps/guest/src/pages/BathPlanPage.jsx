@@ -166,7 +166,11 @@ export default function BathPlanPage() {
     } catch (err) {
       attempt.current = null;
       setError(err);
-      if (err.code === 'TERMS_OUTDATED') requote();
+      // Whatever the refusal, what the page holds is stale: the quote and the session card are asked again, and a session
+      // the server no longer offers is dropped so the button closes until the guest chooses again.
+      requote();
+      reload();
+      if (err.code === 'SLOT_TAKEN' || err.code === 'SLOT_UNAVAILABLE') { setPicked([]); setBlock(null); }
       slots.reload();
       blocks.reload();
     } finally {

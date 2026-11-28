@@ -93,7 +93,7 @@ test('rule 36 — the settings payload carries each listed article\'s unit price
   suggested.save('resource', bath, [ref(beer)]);
   db.prepare('UPDATE options SET priceType = ? WHERE id = ?').run('per_person', beer);
   const [resource] = suggested.settingsView().kinds.find((k) => k.kind === 'resource').contexts;
-  assert.equal(resource.articles[0].reason, 'Le prix « par personne » a besoin d’un séjour : il ne se vend pas seul.');
+  assert.equal(resource.articles[0].reason, 'Le prix « par personne » a besoin d’un séjour : il ne se vend pas seul. Retirer pour enregistrer.');
   assert.equal(resource.articles[0].unitCents, null);
 });
 

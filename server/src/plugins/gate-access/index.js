@@ -1,6 +1,6 @@
 /**
- * Accès au portail (Sowel) (specs/gate-access-sowel-connector.md, specs/guest-app-home-automation.md; module per
- * specs/plugins-phase-1-sdk.md). Sowel pulls the list of keys and posts the outcomes back; guestFlow
+ * Accès au portail (Sowel) (specs/guest-app/gate-access-sowel-connector.md, specs/guest-app/guest-app-home-automation.md; module per
+ * specs/plugins/plugins-phase-1-sdk.md). Sowel pulls the list of keys and posts the outcomes back; guestFlow
  * shows the stored key in the emails, the SAS and the fiche, and alerts the admins on a failure. On the same
  * key and signature, the house pushes what the guests' « Domotique » page shows and collects their light commands.
  *
@@ -68,12 +68,12 @@ function register(ctx) {
       );
     `),
   }, {
-    // The stay every key carries (specs/sowel-stays-in-keys.md): the property survives a deleted
+    // The stay every key carries (specs/guest-app/gate-access-sowel-connector.md rule 4b): the property survives a deleted
     // reservation, so its revoke still names it.
     name: 'stay_property_v1',
     up: (db) => { migratePropertyId(db); },
   }, {
-    // specs/guest-app-home-automation.md §5 — what the house sends for the guests' « Domotique » page.
+    // specs/guest-app/guest-app-home-automation.md §5 — what the house sends for the guests' « Domotique » page.
     name: 'home_tables_v1',
     up: (db) => db.exec(HOME_TABLES_SQL),
   }]);
@@ -106,7 +106,7 @@ function register(ctx) {
     signResponse: buildSignGateResponse(),
   }), { public: true });
 
-  // specs/guest-app-home-automation.md rules 1-2 — the same connector, a second tree.
+  // specs/guest-app/guest-app-home-automation.md rules 1-2 — the same connector, a second tree.
   let homeModel = null;
   const getHomeModel = () => {
     if (!homeModel) homeModel = createHomeModel(ctx.db);
@@ -133,11 +133,11 @@ function register(ctx) {
   });
   ctx.reception([{ method: 'GET', re: /^\/reservations\/\d+\/gate-access$/ }]);
   ctx.route('get', '/api/dashboard/gate-keys', controller.dashboard);
-  // Pinned above the day on the home (specs/shell-and-home-day-first.md rule 3).
+  // Pinned above the day on the home (specs/planning/shell-and-home-day-first.md rule 3).
   ctx.attention({ key: 'gate-keys', rank: 10, handler: controller.dashboard, summarize: require('./attention').summarize });
   ctx.route('get', '/api/settings/gate-connector', controller.settings);
   ctx.route('get', '/api/settings/gate-connector/secrets', controller.secrets);
-  // The keys come back in clear: a support session is refused them (specs/hosting-h2-account-security.md rule 23).
+  // The keys come back in clear: a support session is refused them (specs/hosting/hosting-h2-account-security.md rule 23).
   ctx.secretRoutes([{ method: 'GET', re: /^\/settings\/gate-connector\/secrets$/ }]);
 
   ctx.emailContext({
@@ -160,7 +160,7 @@ function register(ctx) {
     },
   });
 
-  // specs/guest-app-home-automation.md §5 — light commands are kept 7 days.
+  // specs/guest-app/guest-app-home-automation.md §5 — light commands are kept 7 days.
   ctx.jobs.every({
     name: 'home-commands-purge',
     intervalMs: DAY_MS,

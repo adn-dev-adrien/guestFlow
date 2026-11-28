@@ -88,7 +88,7 @@ test('rule 36 — « Ajouter des articles » opens a checklist asked for this co
 });
 
 test('rule 36 — a listed article now refused is drawn in warning with its reason and « Retirer pour enregistrer. »; the save of that list is refused with the server\'s sentence on its card', async () => {
-  api.getSuggestedArticlesSettings.mockResolvedValue(settings([art(1, 'Jus de pomme'), art(9, 'Linge de toilette', null, NEEDS_STAY)]));
+  api.getSuggestedArticlesSettings.mockResolvedValue(settings([art(1, 'Jus de pomme'), art(9, 'Linge de toilette', null, `${NEEDS_STAY} Retirer pour enregistrer.`)]));
   api.saveSuggestedArticles.mockRejectedValue(new Error(`${NEEDS_STAY} Retirer pour enregistrer.`));
   renderIt();
   const bath = await card('Ressources à l’heure · Bain nordique');

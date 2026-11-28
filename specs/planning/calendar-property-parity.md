@@ -299,6 +299,15 @@ name is always readable or truncated cleanly with the full name on hover.
     `specs/tech/reservations-backend-mvc.md` rule 21: past the stock, 409 `STOCK_UNAVAILABLE` with the words of a new stay,
     shown as a toast on the fiche; the row stays set aside, no history entry. Test:
     `server/src/tests/conversion-and-restore-judge-stock.unit.test.js`.
+32. **« Écarter comme doublon » on the fiche** _(loop r1 prod-data-2, 2026-11-28)_. The boot pass (rule 23) refuses to judge a copy carrying
+    money, and nothing on a screen could set one aside (delete refused while paid, cancel refused on a platform stay). An admin now sees,
+    on a reservation flagged « Conflit de dates », « Écarter comme doublon » (confirmation dialog), `POST /api/reservations/:id/set-aside`:
+    the stay becomes the copy of the ONE other stay of the same logement on its nights (none → 409 `NO_KEEPER`, several → 409
+    `AMBIGUOUS_KEEPER`, not a reservation → 409 `NOT_A_RESERVATION`), with a history entry, its open links withdrawn and the keeper's
+    conflict flag cleared when nothing overlaps it any more. The money recorded on the copy stops being counted (a duplicate is outside
+    the books and the finance pages); « Rétablir » (rule 22) undoes it: for a copy the operator set aside, the restore is allowed while its keeper is the only stay on its nights (both are then flagged « Conflit de dates » again, so a wrong pick is swapped by setting the other one aside); any third stay on the nights still refuses (409). Test:
+    The restore still runs the full availability judgment (closures, changeover and cleaning times with the stays before and after, early check-in / late check-out blocks) and forgives only the keeper (`validateAvailability` option `alsoExcludeId`).
+    `server/src/tests/platform-duplicate-set-aside.unit.test.js`, `server/src/tests/platform-duplicate-restore-availability.unit.test.js`, `client/src/pages/__tests__/ReservationPage.set-aside-duplicate.test.jsx`.
 
 **Edge cases:**
 - Stay with a disabled iCal source → shown in both calendars (rule 2).

@@ -65,6 +65,8 @@ router.post('/:id/cancel', stayId, noWriteOnDuplicate, cancellationController.ca
 router.get('/:id/cancel-preview', stayId, noWriteOnDuplicate, cancellationController.preview);
 // « Rétablir » a duplicate set aside (specs/planning/calendar-property-parity.md rule 22). Admin-only through the role guard.
 router.post('/:id/restore', stayId, controller.restoreSuperseded);
+// « Écarter comme doublon » (loop r1 prod-data-2): the stay becomes the copy of the one other stay on its nights. Admin-only through the role guard.
+router.post('/:id/set-aside', stayId, noWriteOnDuplicate, controller.setAsideAsDuplicate);
 // Échéancier d'une réservation directe (specs/payments/direct-installments.md §4.3).
 router.put('/:id/installments', stayId, noWriteOnDuplicate, notReception(installmentsController.put));
 router.delete('/:id/installments', stayId, notDevis, noWriteOnDuplicate, notReception(installmentsController.remove));

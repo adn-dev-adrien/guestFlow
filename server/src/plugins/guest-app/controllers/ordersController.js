@@ -653,6 +653,8 @@ function buildOrdersController({
     // Demo mode rule 10 — validated and priced like a real order, then answered as a confirmed one that was written nowhere: no order row, no line on a
     // fiche, no slot, no payment link, no stock count, no push. The guard sits before the first side effect below.
     if (stay.demo) {
+      // The real path's own refusal, before anything is simulated: a card order needs an active provider (rule 33).
+      if (!free && req.body.payment === 'card' && !paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToNote'));
       const simulated = demoOrders().add(sessionId, {
         reservationId: null,
         payment: free ? 'none' : req.body.payment,

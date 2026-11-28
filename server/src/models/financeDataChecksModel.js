@@ -76,14 +76,15 @@ function createDataChecksModel(database, finance) {
   });
 
   // Rule 6 — a stay whose tax WE remit carries 0 € while the tax « Recalculer » would give is above 0.
-  // Rule 19 (D-HC10) — only a tax not yet frozen: a 0 € frozen with the money collected or the declaration made is
-  // never ours to remit, whatever the platform's mode became since.
+  // Rule 19 (D-HC10) — only a tax not yet frozen, for a platform stay: a 0 € frozen with the money collected or the
+  // declaration made is never ours to remit, whatever the platform's mode became since. A direct stay never changes
+  // mode — its tax is always ours — so its frozen 0 € is a miss, not a mode change.
   function touristTaxMissing(ctx, stays) {
     const items = [];
     for (const stay of stays) {
       if (round2(Number(stay.touristTaxTotal || 0)) !== 0) continue;
-      if (isTouristTaxFrozen(database, stay)) continue;
       const platform = String(stay.platform || 'direct').toLowerCase();
+      if (isPlatformStay(stay) && isTouristTaxFrozen(database, stay)) continue;
       if (!isTouristTaxRemittedByOwner(database, stay.propertyId, platform)) continue;
       const quote = quoteStoredReservation(database, stay, { freezeTouristTax: false });
       if (!quote || quote.error || !quote.touristTaxRemittedByOwner) continue;
@@ -98,12 +99,11 @@ function createDataChecksModel(database, finance) {
   // to; rule 20 (D-HC13) — the « reste » of a month is the tax page's own figure (touristTaxReport.reportTotals), and
   // the part not declarable yet is named.
   function touristTaxUndeclared(ctx) {
-    const firstTicked = database.prepare(`
-      SELECT MIN(DATE(endDate, '-1 day')) AS day FROM reservations
-       WHERE kind = 'reservation' AND touristTaxDeclaredAt IS NOT NULL
+    const anyTick = database.prepare(`
+      SELECT 1 AS found FROM reservations WHERE kind = 'reservation' AND touristTaxDeclaredAt IS NOT NULL LIMIT 1
     `).get();
     const currentMonth = ctx.today.slice(0, 7);
-    const startMonth = firstTicked && firstTicked.day ? String(firstTicked.day).slice(0, 7) : null;
+    const startMonth = anyTick ? ctx.exercise.from.slice(0, 7) : null;
     const months = startMonth
       ? exerciseMonths(ctx.exercise.from, ctx.exercise.to).map((m) => m.month).filter((m) => m < currentMonth && m >= startMonth)
       : [];

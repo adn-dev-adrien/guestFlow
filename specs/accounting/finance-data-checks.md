@@ -72,8 +72,9 @@ look, how many, and opens each one from the list.
    finished stay at 0 € that should carry a tax is rule 6's); the month is listed when any is. Item `{ month, label,
    detail, amount, stays }`: « Septembre 2026 », « Reste 18,15 € à déclarer · 2 séjours », `amount` = the sum of
    those rows' `taxAmount` (the page's own figure, proved equal by a test). A row not declarable (unpaid, D16)
-   is the « En retard » tile's business and is not counted. Months before the last night of the earliest stay
-   ever ticked are not judged: the tick exists since 2026-07-01 and earlier months were declared without it.
+   is the « En retard » tile's business and is not counted. _(Amended, loop R1 prod-data-7: the window is no longer
+   anchored on the earliest tick — a never-ticked January row of 24 € was invisible because the first tick was in June.
+   Every month of the exercise strictly before the current one is judged, once the operator has ticked anything.)_
 8. **`platform-payment-missing` — « Séjours plateforme terminés sans « Paiement plateforme » ».** A stay of rule 5
    that is a platform stay by the dashboard's reading (`financeDashboardModel.isPlatformStay`: not a website
    request, not a direct channel by `isDirectChannel`) and whose « Montant total payé par le client »
@@ -130,7 +131,9 @@ look, how many, and opens each one from the list.
 19. **A frozen tax is never « missing »** (D-HC10, review R4-1). Rule 6 judges only a stay whose tax is not frozen
     (`touristTaxFreeze.isTouristTaxFrozen`): a 0 € frozen when the money was collected or the declaration made is
     not ours to remit, whatever the platform's mode became since (a platform that remitted the tax itself then
-    reverses it later is not retroactive). Nothing is re-priced.
+    reverses it later is not retroactive). Nothing is re-priced. _(Amended, loop R1 prod-data-7: this applies to a
+    platform stay only (`isPlatformStay`). A direct stay never changes mode — its tax is always ours — so a frozen 0 €
+    on a direct stay is a miss and is listed.)_
 20. **« Reste » is the tax page's figure** (D-HC13, review R4-5). A month item's `amount` is the remaining amount of
     the tax report for that month and logement (`touristTaxReport.reportTotals` over the same rows: every unticked
     row, declarable or not); the month is listed when it is above 0. When unticked rows are not declarable yet
@@ -151,7 +154,7 @@ look, how many, and opens each one from the list.
 - A cancelled stay → in no stay check (no tax owed, the cancellation has its own books).
 - The departure day itself → not finished yet; listed from the next day.
 - An exercise in the future → every check is empty.
-- An operator who never ticked « Déclarée » → rule 7 is empty (nothing to start from).
+- An operator who never ticked « Déclarée » → rule 7 is empty (the feature is not used yet); once one stay is ticked, every past month of the exercise is judged.
 - A stay with both a placeholder client and no brut → listed by rules 8 and 9: two different defects.
 
 ---

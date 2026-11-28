@@ -396,6 +396,11 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     judged by `utils/paidLineJudgment`: the save is then refused with 409 `OVERPAID` (body built by
     `judgedOverpaymentOf`) and the fiche shows that trop-perçu (the open `lineLowered` obligation) until it
     is refunded.
+    *Reading of 2026-11-28 (loop r1 prod-data-4):* the arrival complement and the end-of-stay money a platform stay collects itself are
+    GuestFlow's, not the platform's: the engine never asks a line twice (a brut entered before or after, the « Options (relevé) »
+    swap, a complement frozen at what was collected — `platform-complement-not-asked-twice.unit.test.js`), but a complement collected before a
+    correction can sit above what the stay then asks (0,60 € on #22209, 3,95 € on #22275, hand-set). The fiche still shows none —
+    the rule stands — and the operator gets the read-only report `report-platform-overcollected.sql` of the loop instead.
 39. **Money kept on a direct stay stays in the sale (2026-10-19).** The trop-perçu is not a state to
     dismiss: it says the stay, as now sold, costs less than what was received. When the operator keeps
     part of it — a night the CGV make non-refundable, say — that money is still a sale, so it is

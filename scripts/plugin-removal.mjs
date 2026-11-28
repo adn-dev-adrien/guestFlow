@@ -32,6 +32,10 @@ const flag = (name, fallback = null) => {
 };
 const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 
+// The seed inserts vouchers, so gift-vouchers' rule 32 wants their pepper (plugin-removal-resilience rule 22). A fixed one
+// in the cells' environment: writing server/.env.local from the seed would touch the file the checkout shares.
+const REMOVAL_PEPPER = 'removal-matrix-pepper-not-a-secret-0123456789abcdef';
+
 const serverPlugins = (root) => path.join(root, 'server', 'src', 'plugins');
 const clientPlugins = (root) => path.join(root, 'client', 'src', 'plugins');
 
@@ -171,7 +175,7 @@ function cell(id) {
     console.log(`${r.ok ? 'pass' : 'FAIL'}  ${id}  ${name}  ${r.seconds}s  ${r.summary}`);
     return r;
   };
-  const baseEnv = { TMPDIR: work, DB_PATH: dbPath, GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work };
+  const baseEnv = { TMPDIR: work, DB_PATH: dbPath, GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER };
   step('seed', process.execPath, ['server/scripts/seed-e2e.js'], { env: { ...baseEnv, E2E_ADMIN_EMAIL: 'e2e@guestflow.test', E2E_ADMIN_PASSWORD: 'e2e-secret-1234' } });
   step('seed-data', process.execPath, ['server/scripts/seed-plugin-data.js'], { env: { ...baseEnv, REMOVAL_SEED_OUT: path.join(work, 'seed.json') } });
   step('snapshot', process.execPath, ['e2e/removal/snapshot.js'], { env: { ...baseEnv, SNAPSHOT_PORT: String(snapshotPort) } });
@@ -197,7 +201,7 @@ function sweep() {
   const work = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-sweep-'));
   const logDir = path.join(work, 'logs');
   fs.mkdirSync(logDir, { recursive: true });
-  const baseEnv = { TMPDIR: work, DB_PATH: path.join(work, 'removal.db'), GUESTFLOW_SMTP_DETECT: 'off' };
+  const baseEnv = { TMPDIR: work, DB_PATH: path.join(work, 'removal.db'), GUESTFLOW_SMTP_DETECT: 'off', GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER };
   fs.writeFileSync(path.join(work, 'routes.json'), JSON.stringify(Object.fromEntries(listPlugins(root).map((p) => [p, routesOf(root, p)]))));
   const steps = [
     runStep('seed', process.execPath, ['server/scripts/seed-e2e.js'], { cwd: root, logDir, env: { ...baseEnv, E2E_ADMIN_EMAIL: 'e2e@guestflow.test', E2E_ADMIN_PASSWORD: 'e2e-secret-1234' } }),

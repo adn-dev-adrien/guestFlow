@@ -110,6 +110,8 @@ test('rule 2 — « Recalculer » (refreshTouristTax) re-prices an untouched sta
 
 test('rule 1 — an unpriced save still applies the bed invariant on the lines it stored (the bed-config-in-linen-card invariant)', () => {
   const { db, controller, id, body } = fixture();
+  // The logement has the beds the stay stores: beds above them are refused on every update (edit-reservation-blocked-by-overlap rule 2).
+  db.prepare('UPDATE properties SET singleBeds = 2, doubleBeds = 1 WHERE id = (SELECT propertyId FROM reservations WHERE id = ?)').run(id);
   db.prepare('UPDATE reservations SET singleBeds = 2, doubleBeds = 1 WHERE id = ?').run(id);
   const custom = db.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ?').get(id);
   const sent = { singleBeds: 2, doubleBeds: 1, customOptions: [{ customKey: String(custom.id), customOptionId: custom.id, description: 'Panier', amount: 20, offered: false }] };

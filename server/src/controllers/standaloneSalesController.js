@@ -22,6 +22,9 @@ const articles = require('../utils/pricing/articles');
 const answer = (res, result) => (result.status === 200 ? res.json((({ status, ...rest }) => rest)(result)) : res.status(result.status).json(result.body));
 const parisDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 
+// `confirmed` is the payment's internal mark (a buyer confirmed the line before the operator un-sold it); a request body never carries it.
+const counterLines = (lines) => (Array.isArray(lines) ? lines.map((line) => (line && typeof line === 'object' ? { ...line, confirmed: undefined } : line)) : lines);
+
 // The counter's own words for a sale in the day's list (« Payée », « Reste 5,00 € », « Offerte », « Annulée »), the chip tone, and its lines in one sentence.
 function saleRow(document) {
   const { totals } = document;
@@ -95,7 +98,7 @@ module.exports = {
   quote(req, res) {
     const body = req.body || {};
     const result = standaloneSale.quote({
-      lines: body.lines, customer: body.customer, saleId: body.saleId,
+      lines: counterLines(body.lines), customer: body.customer, saleId: body.saleId,
     });
     if (result.status !== 200) return answer(res, result);
     const email = (body.customer && body.customer.email) || '';
@@ -111,7 +114,7 @@ module.exports = {
   sell(req, res) {
     const body = req.body || {};
     const result = standaloneSale.sell({
-      lines: body.lines,
+      lines: counterLines(body.lines),
       customer: body.customer,
       payment: body.payment,
       acceptedTotalCents: body.acceptedTotalCents,

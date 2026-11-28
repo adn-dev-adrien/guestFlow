@@ -47,6 +47,8 @@ const { settleStatementOptions, hasStatementOptions } = require('../utils/platfo
 const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../utils/pricing/storedSaleFigures');
 const { commissionBookingSentence } = require('../utils/commissionBooking');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
+const { setAsideOne, soleOverlapIs, flagConflictPair, OPERATOR_REASON } = require('../utils/supersededDuplicates');
 const { unclaimedRise, unlockedPriceRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../utils/paidLineJudgment');
 const { readsSaleLines } = require('../utils/saleLinesReaders');
@@ -1295,7 +1297,7 @@ const STATEMENT_BOX = {
 };
 
 // Rules 7, 10-12 — what the « Paiement plateforme » block says about the statement typed on the fiche, worded by the server; `null` for a direct stay.
-function platformStatementOf({ body, quote, statementOptions }) {
+function platformStatementOf({ body, quote, statementOptions, storedRow = null }) {
   if (!isNamedChannel(body.platform)) return null;
   const figures = {
     platformGrossAmount: body.platformGrossAmount,
@@ -1316,7 +1318,10 @@ function platformStatementOf({ body, quote, statementOptions }) {
       touristTaxGap: touristTaxGapOf(quote),
       boxBooked: !(quote.touristTaxFrozen && Number(quote.touristTaxTotal || 0) === 0),
       commissionBooking: commissionBookingSentence({
-        db, platformRow: row, commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
+        db,
+        platformRow: row,
+        commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
+        stay: storedRow || { newSale: true, startDate: body.startDate },
       }),
       platformLabel: platformDisplayName(row ? row.name : body.platform),
       commissionPercent: row ? row.commissionPercent : 0,
@@ -1594,7 +1599,7 @@ async function calculatePrice(req, res) {
     quote.notices = pricingNoticesOf({ quote, body: req.body, storedRow });
     quote.depositDisabledLockedReason = depositDisabledLockedReasonOf(reservationId);
     quote.touristTaxInComplementLockedReason = taxInComplementLockedReason(db, storedRow);
-    quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions });
+    quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions, storedRow });
     quote.platformPriceCheck = platformPriceCheckOf({
       quote,
       body: req.body,
@@ -1666,6 +1671,9 @@ function manualPriceReviewOf({ body, quote, engineInput, storedRow }) {
     && reference.endDate === placement.endDate) return null;
   const isStored = Boolean(storedRow) && Number(storedRow.propertyId) === reference.propertyId
     && storedRow.startDate === reference.startDate && storedRow.endDate === reference.endDate;
+  // Rule 17 — the reference comes from the client: dates the stay rules refuse (reversed, impossible, outside the D6 window, over D7's cap)
+  // price nothing sound. The stored placement is exempt, as on any save.
+  if (stayDatesRefusal(reference.startDate, reference.endDate, isStored ? { stored: storedRow } : undefined)) return null;
   const snapshot = isStored ? model.getPricingSnapshot(storedRow.id) || {} : null;
   const referenceQuote = calculateReservationQuote({
     ...engineInput,
@@ -1923,6 +1931,9 @@ function createStay(req, res) {
     const typedAlerts = alertsForQuote(quote, req.body, rawReservationOptions, null);
     if (typedAlerts.length > 0) return res.status(409).json(typedCountsErrorPayload(typedAlerts));
   }
+  // Loop r1 prod-data-3 — a stay created with an acompte typed on a property that has none meets the refusal the save gives (nothing stored yet).
+  const createOffRefusal = Number(req.body.depositAmountOverride) > 0 ? acompteOffRefusal(engineInput.propertyId) : null;
+  if (createOffRefusal) return res.status(400).json({ error: createOffRefusal, code: 'LEDGER_AMOUNT_REFUSED' });
 
   // specs/linen/bed-config-in-linen-card.md §3 rules 7 and 12 — single/double bed counts are only meaningful
   // when the saved reservation carries at least one `countsAsBedLinen = 1` option, so they are zeroed
@@ -2030,6 +2041,13 @@ function create(req, res) {
 
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 
+// Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5).
+function acompteOffRefusal(propertyId) {
+  const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
+  return property && property.depositEnabled != null && Number(property.depositEnabled) !== 1
+    ? 'Le logement n’a pas d’acompte : aucun acompte ne peut être saisi.' : null;
+}
+
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.
 function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const blank = (v) => v === '' || v === null || v === undefined;
@@ -2037,6 +2055,13 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const storedOverride = blank(stored.depositAmountOverride) ? null : round2(stored.depositAmountOverride);
   const nextOverride = blank(body.depositAmountOverride) ? null : round2(body.depositAmountOverride);
   const depositPaid = Number(stored.depositPaid || 0) === 1;
+  // Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5): refuse it
+  // instead of storing an amount nobody can see or explain. A stored value sent back unchanged is not re-judged.
+  // A 0 € acompte ticked as collected (older code) holds nothing the typed amount could change: it is judged like an open acompte.
+  if (nextOverride != null && nextOverride > 0 && nextOverride !== storedOverride && (!depositPaid || !(round2(stored.depositAmount) > 0))) {
+    const off = acompteOffRefusal(engineInput && engineInput.propertyId);
+    if (off) return off;
+  }
   if (nextOverride != null && nextOverride !== storedOverride && !depositPaid && nextOverride > H + 0.004) {
     return `L'acompte ne dépasse pas l'hébergement (${formatEurosFr(H)}) : la taxe de séjour reste sur le solde.`;
   }
@@ -2704,6 +2729,12 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/reservations/reservation-save-keeps-pricing.md rule 20 — priced without the snapshot, the lines still keep what they collected.
   if (existingReservation && !canReuseLockedPricing) quote = withStoredLineContribs(quote, model.getPricingSnapshot(id));
 
+  // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest.
+  if (existingReservation) {
+    const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
+    const overrideRefusal = require('../utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
+    if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
+  }
   // specs/reservations/reservation-save-keeps-pricing.md rule 1 — a save that moved no pricing input keeps the stay as
   // it was priced: money, lines, nights, snapshots and history stay put.
   // Reading of 2026-11-05 (audit R24-DB-3): a new complement adjustment is a pricing input even when the engine lands on the
@@ -2804,6 +2835,10 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/payments/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R23 L6) — a paid complement adjusted down lowers what stays collected too.
   // Reading of 2026-11-05 (audit R24-DB-2): « Sans acompte » on a paid acompte takes its mark back.
   const depositTakenBack = depositDisabledFlag && Number(storedPaymentForQuote.depositPaid || 0) === 1 ? { depositPaid: 0 } : {};
+  // specs/payments/direct-installments.md rule 64 — « Sans acompte » takes the collected acompte back like an untick: refused beside a plan (rule 60).
+  if (depositTakenBack.depositPaid === 0 && Number(storedPaymentForQuote.installmentsTarget || 0) > 0) {
+    return res.status(409).json({ error: PLAN_ACOMPTE_TAKEN_BACK, code: 'INSTALLMENTS_IN_PLACE' });
+  }
   const adjustRefusal = untickRefusal(storedPaymentForQuote, { ...adjustedComplementChanges(req.body), ...depositTakenBack }, refundsModel.listByReservation(id));
   if (adjustRefusal) return res.status(adjustRefusal.status).json(adjustRefusal.body);
   // specs/payments/mixed-method-payments.md rule 43 — a split acompte matched at the bank is not taken back by « Sans acompte ».
@@ -2923,7 +2958,11 @@ function applyUpdate(req, res, pastUnlocked, {
       && sameNum(prev.propertyId, propertyId)
       && sameNum(prev.adults, adults) && sameNum(prev.children, children)
       && sameNum(prev.teens, teens) && sameNum(prev.babies, babies)
-      && (prev.babyBeds == null || sameNum(prev.babyBeds, effectiveBabyBeds));
+      && (prev.babyBeds == null || sameNum(prev.babyBeds, effectiveBabyBeds))
+      // Rule 2 of edit-reservation-blocked-by-overlap — the bed counts are part of the comparison too, on the same footing as the
+      // cots: a NULL count (an import) is « not set », and a stored excess sent back unchanged is not a move.
+      && (prev.singleBeds == null || sameNum(prev.singleBeds, effectiveSingleBeds))
+      && (prev.doubleBeds == null || sameNum(prev.doubleBeds, effectiveDoubleBeds));
 
     // Same logic as the `create` flow: lift the model-level "no past startDate" guard when the
     // admin unlocked the fiche, so a past startDate can be kept while editing unrelated fields.
@@ -2935,13 +2974,23 @@ function applyUpdate(req, res, pastUnlocked, {
       if (validationError) return res.status(409).json(validationError);
     }
 
-    if (!occupancyUnchanged) {
+    // The guest capacity follows the judgement (a platform stay switched to direct is judged again with the same party); the beds part
+    // of `checkCapacity` runs on every move of the occupancy or the channel, and is never lifted.
+    if (!occupancyUnchanged || judgement.capacityJudged) {
       const capacityError = checkCapacity({
         propertyId, adults, children, teens, babies,
         singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
         forceCapacity: forceCapacity || !judgement.capacityJudged,
       });
       if (capacityError) return res.status(400).json({ error: capacityError });
+    } else if (!sameNum(prev.singleBeds, effectiveSingleBeds) || !sameNum(prev.doubleBeds, effectiveDoubleBeds)) {
+      // A NULL stored count (an import) is « not set » for the comparison above, so a raise from NULL must still meet the beds
+      // guard: NULL reads as 0 here, only the beds part runs, and a stored excess sent back unchanged is not a move.
+      const bedsError = checkCapacity({
+        propertyId, adults, children, teens, babies,
+        singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds, forceCapacity: true,
+      });
+      if (bedsError) return res.status(400).json({ error: bedsError });
     }
 
     // specs/tech/reservations-backend-mvc.md rule 17 — the cots are held on a range, so moving it is judged too.
@@ -3144,6 +3193,8 @@ function endOfStayMarkRefusal(row, body, today) {
   return endOfStayCollectRefusal(row, { today });
 }
 
+const PLAN_ACOMPTE_TAKEN_BACK = 'Échéancier en place : supprimer l’échéancier d’abord.';
+
 /**
  * specs/payments/reservation-payment-ledger.md — the guards of a payment mark:
  *   - rule 9: every recorded date is a real day, not in the future (« not before the booking » is not
@@ -3187,6 +3238,18 @@ function paymentMarkRefusal(row, body, today) {
   const hasPlan = Number(row.installmentsTarget || 0) > 0;
   if (hasPlan && (body.depositPaid === true || body.balancePaid === true)) {
     return { status: 409, body: { error: 'Un échéancier remplace l’acompte et le solde : marquer les échéances.', code: 'INSTALLMENTS_IN_PLACE' } };
+  }
+  // Loop r1 C10 — the caisse-interne ticks of the acompte and the solde are the same gesture, and an acompte collected beside the plan
+  // (rule 60) is never taken back while the plan stands: the plan's target was cut from it.
+  if (hasPlan) {
+    const cashTicked = ['depositPaidCash', 'balancePaidCash'].some((field) => body[field] === true && Number(row[field] || 0) !== 1);
+    const acompteTakenBack = ['depositPaid', 'depositPaidCash'].some((field) => body[field] === false && Number(row[field] || 0) === 1);
+    if (cashTicked) {
+      return { status: 409, body: { error: 'Un échéancier remplace l’acompte et le solde : marquer les échéances.', code: 'INSTALLMENTS_IN_PLACE' } };
+    }
+    if (acompteTakenBack) {
+      return { status: 409, body: { error: PLAN_ACOMPTE_TAKEN_BACK, code: 'INSTALLMENTS_IN_PLACE' } };
+    }
   }
   for (const [flagField, dateField] of PAID_DATE_FIELDS) {
     if (body[dateField] === undefined || body[dateField] === null || body[dateField] === '') continue;
@@ -3471,7 +3534,17 @@ function updatePaymentCore(req, res) {
   const noteError = applyMidStayNoteActions(Number(req.params.id), req.body);
   if (noteError) return res.status(noteError.status).json(noteError.body);
 
+  const markedBefore = model.getRow(Number(req.params.id));
+  // The trace of the marks already committed: written on every exit, so a later bucket refused (409) does not leave an earlier one untraced.
+  let marksTraced = false;
+  const traceMarks = () => {
+    if (marksTraced) return;
+    marksTraced = true;
+    const entries = paymentMarkEntries(markedBefore, model.getRow(Number(req.params.id)));
+    if (entries.length > 0) model.addHistoryEntry(Number(req.params.id), 'update', entries);
+  };
   const captureWarnings = [];
+  const commissionNotices = [];
   const { depositPaid, depositPaidDate, balancePaid, balancePaidDate,
     complementPaid, complementPaidDate, complementPaidCash,
     complementDeferredToCheckout,
@@ -3516,6 +3589,7 @@ function updatePaymentCore(req, res) {
         if (wasDepositPaid !== willBeDepositPaid) model.releaseStayBucket(Number(id), 'deposit');
       })();
     } catch (err) {
+      traceMarks();
       return res.status(409).json({ error: `Capture des contributions impossible : ${err.message}`, code: 'CONTRIB_CAPTURE_FAILED' });
     }
   }
@@ -3531,6 +3605,18 @@ function updatePaymentCore(req, res) {
       changes.push({ field, label, from: before[field] == null ? 'vide' : formatEurosFr(before[field]), to: formatEurosFr(next) });
     }
     if (changes.length > 0) model.addHistoryEntry(Number(id), 'update', changes);
+    // A commission far above the platform's rate is told, never refused (loop r1 prod-data-2: a payout typed without its thousands).
+    if (req.body.platformCommissionAmount !== undefined) {
+      const stayRow = model.getRow(Number(id)) || {};
+      const platformRow = platformsModel.findForStay(stayRow.platform);
+      const odd = platformCommissionOdd({
+        commission: Number(stayRow.platformCommissionAmount || 0) + Number(stayRow.acompteCommissionAmount || 0),
+        gross: stayRow.platformGrossAmount || stayRow.finalPrice,
+        platformLabel: platformRow ? platformRow.name : stayRow.platform,
+        configuredPercent: platformRow ? platformRow.commissionPercent : null,
+      });
+      if (odd) commissionNotices.push(odd.text);
+    }
   }
   if (balancePaid !== undefined) {
     const beforeRow = model.getRow(Number(id));
@@ -3555,6 +3641,7 @@ function updatePaymentCore(req, res) {
         if (wasBalancePaid !== willBeBalancePaid) model.releaseStayBucket(Number(id), 'balance');
       })();
     } catch (err) {
+      traceMarks();
       return res.status(409).json({ error: `Capture des contributions impossible : ${err.message}`, code: 'CONTRIB_CAPTURE_FAILED' });
     }
   }
@@ -3670,9 +3757,13 @@ function updatePaymentCore(req, res) {
   if (depositPaid || balancePaid || complementPaid) {
     try { require('../models/paymentLinksModel').retireSettled(); } catch { /* no link table: nothing to retire */ }
   }
-  res.json(captureWarnings.length
-    ? { ok: true, warning: 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' }
-    : { ok: true });
+  // A mark taken or undone leaves its trace: who received what, and when (reservation-payment-ledger rule 23 reading of 2026-11-28).
+  traceMarks();
+  const warning = [
+    captureWarnings.length ? 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' : null,
+    ...commissionNotices,
+  ].filter(Boolean).join(' ');
+  res.json(warning ? { ok: true, warning } : { ok: true });
 }
 
 const NOT_DELETABLE = {
@@ -3712,16 +3803,19 @@ async function remove(req, res) {
 // rules 22, 24, 31). The dates and the stock must still be free: another stay may have been booked on them since.
 function restoreSuperseded(req, res) {
   const id = Number(req.params.id);
-  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight FROM reservations WHERE id = ?').get(id);
+  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight, supersededReason, supersededByReservationId FROM reservations WHERE id = ?').get(id);
   if (!row) return res.status(404).json({ error: 'Réservation non trouvée' });
   if (row.kind !== 'superseded') return res.status(400).json({ error: "Cette réservation n'est pas un doublon écarté." });
   // Rule 13 — a restore enters no date: its stored ones are never held to the horizon.
   const datesRefusal = stayDatesRefusal(row.startDate, row.endDate, { stored: row });
   if (datesRefusal) return res.status(400).json(stayDatesRefusalBody(datesRefusal));
+  // Calendar-property-parity rule 32: a copy the operator set aside comes back even though its keeper still sits on its nights — the pair is
+  // then a date conflict again (both flagged), so a wrong pick is undone from the fiche. Any other stay on those nights still refuses.
+  const backToItsKeeper = row.supersededReason === OPERATOR_REASON && soleOverlapIs(db, row, row.supersededByReservationId);
   const taken = model.validateAvailability(
     row.propertyId, row.startDate, row.endDate, row.checkInTime, row.checkOutTime, id,
     { blocksPreviousNight: row.blocksPreviousNight, blocksNextNight: row.blocksNextNight },
-    { allowPastDates: true },
+    { allowPastDates: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null },
   );
   if (taken) return res.status(409).json({ error: 'Ces dates sont déjà prises.' });
   // Rule 31 — set aside it held no stock, so coming back takes some.
@@ -3730,6 +3824,7 @@ function restoreSuperseded(req, res) {
   db.transaction(() => {
     model.restoreSuperseded(id);
     withdrawForStay(db, id);
+    if (backToItsKeeper) flagConflictPair(db, id, row.supersededByReservationId);
     model.addHistoryEntry(id, 'unsuperseded', [
       { field: 'kind', label: 'Statut', fromText: 'Doublon écarté', toText: 'Réservation' },
       { field: 'actor', label: 'Auteur', fromText: null, toText: (req.user && (req.user.email || req.user.name)) || 'administrateur' },
@@ -3738,11 +3833,18 @@ function restoreSuperseded(req, res) {
   return res.json(model.getByIdWithDetails(id));
 }
 
+// POST /api/reservations/:id/set-aside — « Écarter comme doublon » (loop r1 prod-data-2): the stay becomes the copy of the one other stay on its nights.
+function setAsideAsDuplicate(req, res) {
+  const outcome = setAsideOne(db, Number(req.params.id), { actor: (req.user && (req.user.email || req.user.name)) || 'administrateur' });
+  if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });
+  return res.json(model.getByIdWithDetails(Number(req.params.id)));
+}
+
 module.exports = {
   suggestBeds, platformCommission, previewMidStayNote, list, search, occupiedDates, getById, getHistory, calculatePrice,
-  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded,
+  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded, setAsideAsDuplicate,
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges };
+module.exports.__test = { paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;

@@ -7,11 +7,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { skipWithout } = require('../plugins/sdk/testing');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const manifestModule = require('../plugins/manifest');
 
-test('rule 62 — buildPackage refuses a « <4.0.0 » ceiling, a caret range and an unreadable range, staging nothing', async () => {
+test('rule 62 — buildPackage refuses a « <4.0.0 » ceiling, a caret range and an unreadable range, staging nothing', { skip: skipWithout(['airbnb-intake']) }, async () => {
   const { buildPackage } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'build-plugin-packages.mjs')).href);
   const real = manifestModule.readSourceManifest;
   const id = 'airbnb-intake';

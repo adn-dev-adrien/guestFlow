@@ -1,6 +1,7 @@
 {
   "name": "guestflow-control-plane-server",
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "private": true,
   "description": "GuestFlow control plane — the operator console (specs/hosting/control-plane-plans-and-access.md)",
   "scripts": {

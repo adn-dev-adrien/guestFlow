@@ -488,6 +488,10 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
     editable: a template of the operator's own (arrival) and the deposit and balance reminders (their due
     dates). The guest sequence computes its own days and the event emails leave on an action: their
     sentence reads fixed.
+    - *Amended 2026-11-28 (loop R14):* under « Automatique », an event-triggered template (`when.event`, from `EVENT_TRIGGERED_STABLE_KEYS`: « Solde reçu », « Confirmation de réservation »…)
+      is worded by that sentence, never by « à 08:00, à sa date » (the 08:00 pass never sends it): the menu reads « Automatique : envoyé quand le solde est payé en ligne », the helper and the
+      confirmation « Part sans validation. Envoyé quand le solde est payé en ligne. ». Date-driven templates keep their wording. Tests: `email-template-when-event.unit.test.js`,
+      `EmailTemplatesPage.event-auto-wording.test.jsx`.
     *Departure from the mock:* the anchor is not a choice (« l'arrivée ▾ / le départ ▾ »): the scheduler
     has no departure anchor for a template of the operator's own (`utils/emailAutoSendRunner.js`), so
     offering it would save a moment nothing sends at. The anchor reads as words.

@@ -17,6 +17,7 @@ import { ToastProvider } from '@guest/components/Toast';
 import HeroHeader from '@guest/components/HeroHeader';
 import StayCard from '@guest/components/StayCard';
 import QuickTile from '@guest/components/QuickTile';
+import HomeTiles from '@guest/components/HomeTiles';
 import Photo from '@guest/components/Photo';
 import Icon from '@guest/components/Icon';
 import AppBar from '@guest/components/AppBar';
@@ -39,11 +40,13 @@ function Home({ view, t }) {
       <HeroHeader photo={view.heroUrl || defaultHero} brand={view.appName || 'Domaine Solio'} brandSub="Mon séjour" eyebrow={view.lodgingName} title={t('home.hello', { name: 'Marie' })} />
       <StayCard datesLabel={view.lang === 'en' ? '6 → 9 Nov.' : '6 → 9 nov.'} partyLabel={t('home.party', { n: 4 })} statusLine={view.lang === 'en' ? 'Day 2 of 3' : 'Jour 2 sur 3'} nights={{ done: 2, total: 3 }} progressLabel={t('home.nights', { done: 2, total: 3 })} />
       {view.tiles.length ? (
-        <div className={`tiles n${view.tiles.length}`}>
-          {view.tiles.map((tile) => (
-            <QuickTile key={tile.key} icon={TILE_ICON[tile.key] || 'info'} label={tile.label} external={tile.key === 'gate' || (tile.key === 'soliomap' && !view.soliomapEmbed)} onClick={noop} />
-          ))}
-        </div>
+        <HomeTiles
+          tiles={view.tiles}
+          wide={false}
+          renderTile={(tile, copyProps) => (
+            <QuickTile key={tile.key} icon={TILE_ICON[tile.key] || 'info'} label={tile.label} external={tile.key === 'gate' || (tile.key === 'soliomap' && !view.soliomapEmbed)} onClick={noop} {...copyProps} />
+          )}
+        />
       ) : <p className="pv-empty">{view.lang === 'en' ? 'No tile on this lodging’s home.' : 'Aucune tuile sur l’accueil de ce logement.'}</p>}
     </div>
   );

@@ -317,7 +317,7 @@ const DATES_UNAVAILABLE_NOTICE_BODY_EN = [
 const BALANCE_RECEIVED_BODY = [
   'Bonjour {{clientFirstName}},',
   '',
-  'Nous avons bien reçu le solde de votre séjour {{propertyWithArticle}} : {{balanceAmount}}. Merci !',
+  'Nous avons bien reçu le solde de votre séjour {{propertyWithArticle}} : {{balanceReceivedAmount}}. Merci !',
   '',
   'Votre séjour :',
   '{{#if hasReservationNumber}}- N° de réservation : {{reservationNumber}}',
@@ -336,7 +336,7 @@ const BALANCE_RECEIVED_BODY = [
 const BALANCE_RECEIVED_BODY_EN = [
   'Hello {{clientFirstName}},',
   '',
-  'We have received the balance for your stay at {{propertyWithArticle}}: {{balanceAmount}}. Thank you!',
+  'We have received the balance for your stay at {{propertyWithArticle}}: {{balanceReceivedAmount}}. Thank you!',
   '',
   'Your stay:',
   '{{#if hasReservationNumber}}- Reservation no.: {{reservationNumber}}',

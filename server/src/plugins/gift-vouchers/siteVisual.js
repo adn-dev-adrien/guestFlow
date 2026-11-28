@@ -1,5 +1,5 @@
 /**
- * The voucher front a campaign sells, as the website shows it (specs/gift-voucher-campaigns.md rule 62). `describe` is what the offer says of it — the current version and
+ * The voucher front a campaign sells, as the website shows it (specs/gift-vouchers/gift-voucher-campaigns.md rule 62). `describe` is what the offer says of it — the current version and
  * the size of the web picture — so the site builds a versioned address and reserves the card's room before it loads. `image` answers that picture: the print file of the
  * library resized for a screen, never the file itself. Only the front of a campaign on sale; a one-shot's and a merchant card's stay off the site.
  */

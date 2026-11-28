@@ -1,7 +1,7 @@
 {
   "id": "gate-access",
   "name": "Accès au portail (Sowel)",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
   "surfaces": [
@@ -61,6 +61,9 @@
     ],
     "1.4.2": [
       "Accueil : la ligne d’une clé de portail en échec ouvre la fiche du séjour (le retour ramène à l’accueil) (SDK 2.34.0)."
+    ],
+    "1.4.3": [
+      "Les commentaires du code citent le bon chemin de la spécification de la connexion Sowel (aucun changement de comportement) (SDK 2.34.0)."
     ]
   }
 }

@@ -564,7 +564,7 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
   body.gf-gv-printing-sheet .gf-card-sheet { display: flex; position: static; width: 210mm; height: 148mm; margin: 0; padding: 0; }
   .gf-card-sheet .gf-card-face.is-sheet { position: relative; inset: auto; flex: none; width: 105mm; height: 148mm; border-radius: 0; box-shadow: none; transform: none; opacity: 1; backface-visibility: visible; -webkit-backface-visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
-/* Rule 63 — the offer switcher heading an open campaign (specs/gift-voucher-offer-switcher.html). */
+/* Rule 63 — the offer switcher heading an open campaign (specs/gift-vouchers/gift-voucher-campaigns.md). */
 .gf-gv-switch { margin: 0 0 1.4rem; }
 .gf-gv-switch-label { margin: 0 0 .6rem; font-size: .7rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--gfb-fill-strong); }
 .gf-gv-switch-row { position: relative; display: flex; flex-wrap: wrap; gap: .6rem; padding: 2px 2px 8px; margin: 0 -2px; }
@@ -669,7 +669,8 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-sb-msg.is-ok { background: var(--gfb-ok-soft); color: var(--gfb-ok); }
 .gf-sb-msg.is-bad { background: var(--gfb-error-soft); color: var(--gfb-error); }
 .gf-sb-msg.is-warn { background: var(--gfb-warn-soft); color: var(--gfb-warn); }
-.gf-block .gf-sb-msg .gf-btn { margin-left: .4rem; min-height: 36px; padding: .2rem .6rem; }
+.gf-block .gf-sb-msg .gf-btn { margin-left: .4rem; min-height: 44px; padding: .2rem .6rem; }
+.gf-block .gf-sb .gf-step-btn, .gf-block .gf-gv .gf-step-btn { width: 44px; height: 44px; }
 .gf-sb-msg a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .gf-sb-days { margin-bottom: .6rem; }
 /* A session day carries no price: a fixed row instead of the lodging calendar's square cells, which grow to ~90 px in a wide column. */

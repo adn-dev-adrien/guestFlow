@@ -6,9 +6,10 @@
  *
  * `?c=<category>` opens the page with that chip on (the booklet's button, rule 18).
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import AppBar from '../components/AppBar';
+import ChunkBoundary from '../components/ChunkBoundary';
 import Banner from '../components/Banner';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
@@ -17,6 +18,7 @@ import PlaceSheet from '../components/PlaceSheet';
 import Segmented from '../components/Segmented';
 import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
+import { placesMapChunk } from './placesMapChunk';
 import { styleOf } from '../constants/placeCategories';
 import { useLoad } from '../hooks/useLoad';
 import { useOnline } from '../hooks/useOnline';
@@ -24,8 +26,8 @@ import { useSession } from '../hooks/useSession';
 import { api } from '../services/api';
 import { useT } from '../i18n';
 
-// Leaflet only loads with this screen: the home and the shop do not pay for it.
-const PlacesMap = lazy(() => import('../components/PlacesMap'));
+/** Warms the map's chunk (rule 9): the app calls it once the page's own chunk is in hand. */
+export const preloadMap = () => placesMapChunk.preload();
 
 function CategoryDot({ category, glyph, size = 18 }) {
   const { color, Glyph: Mark } = styleOf(category, glyph);
@@ -115,9 +117,13 @@ export default function PlacesPage() {
   } else if (mapVisible) {
     body = (
       <div className="pl-mapwrap">
-        <Suspense fallback={<div className="pl-map" aria-busy="true" />}>
-          <PlacesMap ref={map} places={shown} estate={data.estate} selectedId={openId} onSelect={setOpenId} onLocateError={() => toast(t('places.locateFailed'))} />
-        </Suspense>
+        <ChunkBoundary chunk={placesMapChunk} compact>
+          {(MapView) => (
+            <Suspense fallback={<div className="pl-map" aria-busy="true" />}>
+              <MapView ref={map} places={shown} estate={data.estate} selectedId={openId} onSelect={setOpenId} onLocateError={() => toast(t('places.locateFailed'))} />
+            </Suspense>
+          )}
+        </ChunkBoundary>
         <div className="pl-ctl">
           <button type="button" aria-label={t('places.zoomIn')} onClick={() => map.current && map.current.zoomIn()}><Icon name="plus" /></button>
           <button type="button" aria-label={t('places.zoomOut')} onClick={() => map.current && map.current.zoomOut()}><Icon name="minus" /></button>

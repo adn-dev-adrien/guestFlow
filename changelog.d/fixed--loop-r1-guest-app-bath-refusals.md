@@ -1,0 +1,1 @@
+- guest app: the bath scheduling page asks the quote and the session card again after any refused order, and drops a picked session that is no longer offered (`SLOT_TAKEN` / `SLOT_UNAVAILABLE`), instead of leaving a stale quote and a ghost pick.

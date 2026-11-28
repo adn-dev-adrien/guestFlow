@@ -18,7 +18,7 @@ The arrival SAS ([ReservationSasDialog.js](../client/src/components/sas/Reservat
 
 When a weather hazard hits the domain during a guest's stay (heatwave, thunderstorm, high wind…), there is today no place in the check-in flow that surfaces it. In France the authoritative source is **Vigilance Météo-France**, which publishes, **per département**, a colour level (green/yellow/orange/red) and a chronology (start/end datetime) for 9 phenomena (wind, rain-flood, thunderstorms, flood, snow-ice, heatwave, extreme-cold, avalanches, coastal-waves).
 
-The domain's address already exists in Settings → « Informations sur votre activité » as `companyAddress` in the `app_settings` singleton ([SettingsCompanySection.js](../client/src/components/SettingsCompanySection.js), [settingsModel.js](../server/src/models/settingsModel.js)).
+The domain's address already exists in Settings → « Informations sur votre activité » as `companyAddress` in the `app_settings` singleton ([SettingsCompanySection.js](../client/src/components/SettingsCompanySection.js), [settingsModel.js](../../server/src/models/settingsModel.js)).
 
 ## 2. Goal
 

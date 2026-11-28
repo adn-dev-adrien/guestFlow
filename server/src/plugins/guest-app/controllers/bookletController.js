@@ -20,7 +20,7 @@ const MAX_CODE = 120;
 /** Rule 11ter — the « Pas de wifi » message of a lodging without wifi (the stay texts' `noWifi` wording). */
 const noWifiText = (name) => ({ fr: `À ${name}, il n’y a pas de wifi.`, en: `There is no wifi at ${name}.` });
 
-function buildBookletResolver({ booklet, media, soldKeysOf, shownKeys }) {
+function buildBookletResolver({ booklet, media, soldKeysOf, shownKeys, publishedPlacesIn }) {
   /** The lodging's facts the blocks read (rule 11ter): one password to change, the tile and the booklet follow. */
   async function lodgingFacts(lodging) {
     const hasWifi = lodging.wifi.available && lodging.wifi.network !== '';
@@ -40,10 +40,11 @@ function buildBookletResolver({ booklet, media, soldKeysOf, shownKeys }) {
     let sold = null;
     return (target) => {
       if (target.kind === 'url') return true;
-      // Rule 18 (local amenities) — « Pratique » is open to every mode, while the lodging shows it.
+      // Rule 18 (local amenities) — « Pratique » is open to every mode, while the lodging shows it and, for a button aimed at a
+      // category, while that category holds a published place (the page would only say « Rien dans ce filtre »).
       if (target.kind === 'places') {
         shown = shown || shownKeys(lodging, mode);
-        return shown.includes('places');
+        return shown.includes('places') && (!target.category || publishedPlacesIn(target.category) > 0);
       }
       if (target.kind !== 'item' || mode !== 'stay') return false;
       shown = shown || shownKeys(lodging, mode);

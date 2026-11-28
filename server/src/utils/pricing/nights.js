@@ -10,6 +10,7 @@
  * Pure: no DB, no clock, no settings; knows nothing of extras, payments or the tourist tax.
  */
 const { roundMoney } = require('./money');
+const { MAX_STAY_NIGHTS } = require('../stayDates');
 
 function parseJsonArray(value) {
   if (Array.isArray(value)) return value;
@@ -160,7 +161,7 @@ function getTotalFromWeeklyModel(baseNightPrice, nights) {
   return calculateStayPrice(weekPrice, nights); 
 }
 
-function buildDefaultProgressiveTiers(baseNightPrice, maxNights = 365) {
+function buildDefaultProgressiveTiers(baseNightPrice, maxNights = MAX_STAY_NIGHTS) {
   const base = Number(baseNightPrice || 0);
   if (!base || base <= 0) return [];
 
@@ -179,7 +180,7 @@ function buildDefaultProgressiveTiers(baseNightPrice, maxNights = 365) {
   return tiers;
 }
 
-function normalizeProgressiveTiers(baseNightPrice, progressiveTiers, maxNights = 365) {
+function normalizeProgressiveTiers(baseNightPrice, progressiveTiers, maxNights = MAX_STAY_NIGHTS) {
   const base = Number(baseNightPrice || 0);
   const defaults = buildDefaultProgressiveTiers(base, maxNights);
   const providedByNight = new Map(
@@ -224,7 +225,7 @@ function normalizeProgressiveTiers(baseNightPrice, progressiveTiers, maxNights =
   });
 }
 
-function buildProgressivePreview(baseNightPrice, progressiveTiers, maxNights = 365) {
+function buildProgressivePreview(baseNightPrice, progressiveTiers, maxNights = MAX_STAY_NIGHTS) {
   const base = roundMoney(baseNightPrice);
   const normalizedTiers = normalizeProgressiveTiers(base, progressiveTiers, maxNights);
   let cumulative = 0;

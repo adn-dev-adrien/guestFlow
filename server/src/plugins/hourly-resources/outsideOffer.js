@@ -7,16 +7,19 @@
  *       the starts of a session of `minutes` the resource can take, inside its opening days and hours, on its grid, with its capacity, turnover, thermal readiness,
  *       existing bookings and active holds, never past the resource's booking horizon; `band` keeps the starts before (`day`) or from (`evening`) the evening switch;
  *       `includeTaken` also lists, marked `taken: true`, the starts that fit the opening hours but are taken by a booking or a hold (specs/site/site-outside-resource-booking.md rule 6); `excludeHoldRef` is the asker's own hold, which does not take its own slot
- *   quote({ resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod?, extraMinutes, excludeHoldRef?, offeredHour?, memo?, now? }) → { ok: true, endTime, session, twoHours, extra } | { ok: false, code, message }
+ *   quote({ resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod?, extraMinutes, excludeHoldRef?, offeredHour?, memo?, judgeHeat?, now? }) → { ok: true, endTime, session, twoHours, extra } | { ok: false, code, message }
  *       the engine's price of a session placed at `start`: `coveredMinutes` first (already paid for in `coveredBand`, at the rank they take), then `extraMinutes` after
- *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
+ *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `coveredPeriod: null` is a session with no reference period (the website's): no supplement, judged by its own placed price; `judgeHeat: false` is a payment's reading, which does not refuse the hour for the heating delay; `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
  *   hold({ resourceId, date, start, end, ref, minutes?, now? }) → { ok: true, expiresAt } | { ok: false, code: 'SLOT_TAKEN', message }
  *   release(ref)
  *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set)
- *   bookOutside({ resourceId, date, start, end, customer, people?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, now? })
+ *   bookOutside({ resourceId, date, start, end, customer, people?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, now? })
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
  *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed
+ *
+ * `atPayment: true` is the booking of a payment already taken: the hour is judged by what is booked and by the past, never by the heating delay. A line may carry `confirmed: true`
+ * (what the buyer was sold at confirmation), which keeps it sellable outside a stay even if the catalogue has since switched that off.
  *
  * Priced lines are the engine's: `fulfilments` are the lines `quote` answered (`role: 'session' | 'extra'`), `lines` are `{ articleRef, quantity }` options. `tenders` are
  * `{ method: 'prepaid', source, ref, label, covers: [{ role | articleRef, amountCents }] }` — which line each prepaid cent pays — and `{ method: 'card', amountCents, source }`,
@@ -191,19 +194,23 @@ function createOutsideOffer({
   }
 
   function quote({
-    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, now: at,
+    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
     if (!ISO_DATE.test(String(date)) || !CLOCK.test(String(start))) return refuse('SLOT_INVALID', 'Créneau invalide.');
     const covered = Number(coveredMinutes);
     const extra = Number(extraMinutes) || 0;
-    const period = coveredPeriod === 'weekend' ? 'weekend' : 'week';
+    // `coveredPeriod: null` is a session with no reference (the website's): it covers what it costs, owes no supplement, and is judged only by its own placed price.
+    const period = coveredPeriod === null ? null : (coveredPeriod === 'weekend' ? 'weekend' : 'week');
     const placed = priceSession(resource, { band: coveredBand, start, minutes: covered, date }, memo);
     if (placed.code) return placed;
-    const reference = priceSession(resource, { band: coveredBand, minutes: covered, period }, memo);
-    if (reference.code) return reference;
-    const referenceCents = reference.line.totalCents;
+    let referenceCents = placed.line.totalCents;
+    if (period !== null) {
+      const reference = priceSession(resource, { band: coveredBand, minutes: covered, period }, memo);
+      if (reference.code) return reference;
+      referenceCents = reference.line.totalCents;
+    }
     const coveredCents = Math.min(referenceCents, placed.line.totalCents);
     const supplementCents = placed.line.totalCents - coveredCents;
     const slot = placedOf(resource, date, placed.line);
@@ -235,8 +242,9 @@ function createOutsideOffer({
       const taken = occupancy.listForStay({
         resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef,
       });
+      // `judgeHeat: false` is the confirmation of a payment: the hour offered at confirm is judged by what is booked and by the past, not by the heating, which « now » has moved past since.
       return validateBlock({
-        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock),
+        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
       }).ok;
     };
     if (coveredBand === 'evening' && period === 'weekend' && startBand === 'day' && startPeriod === 'week') {
@@ -273,11 +281,13 @@ function createOutsideOffer({
   }
 
   // The commit's own check of a block, the slot walk the reads use: a hold of `holdRef` is the buyer's own and does not count.
-  function blockRefusal(resource, { date, start, end }, { holdRef = null, at }) {
+  function blockRefusal(resource, { date, start, end }, { holdRef = null, at, judgeHeat = true }) {
     const taken = occupancy.listForStay({
       resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
     });
-    const verdict = validateBlock({ resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at) });
+    const verdict = validateBlock({
+      resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+    });
     return verdict.ok ? null : refuse(verdict.reason === 'taken' || verdict.reason === 'staff' ? 'SLOT_TAKEN' : 'SLOT_UNAVAILABLE', REASONS[verdict.reason] || SLOT_TAKEN);
   }
 
@@ -353,7 +363,7 @@ function createOutsideOffer({
 
   function bookOutside({
     resourceId, date, start, end, customer = {}, people = null, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
-    acceptedTotalCents, now: at,
+    acceptedTotalCents, atPayment = false, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -364,7 +374,7 @@ function createOutsideOffer({
     const stop = (refusal) => { outcome = refusal; throw Object.assign(new Error(refusal.code), { refusal }); };
     try {
       db.transaction(() => {
-        const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock });
+        const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock, judgeHeat: !atPayment });
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
         const created = bookings().createBooking({

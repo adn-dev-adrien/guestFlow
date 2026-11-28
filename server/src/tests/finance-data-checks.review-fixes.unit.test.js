@@ -184,13 +184,12 @@ test('rule 18: every month item equals the monthly extraction of that month (amo
   }
   // Spec rule 20: a month is listed when what is left to declare in it is above 0. A ticked row alone in its month leaves
   // nothing there (audit R27-S1): every month holding an unticked row above 0 is listed, whatever the calendar day, from
-  // the month of the first ticked stay on (rule 7).
-  const firstTicked = db.prepare("SELECT MIN(DATE(endDate, '-1 day')) AS d FROM reservations WHERE touristTaxDeclaredAt IS NOT NULL").get().d.slice(0, 7);
+  // the start of the exercise on (rule 7).
   for (const id of ids) {
     const rows = at(t, later, () => finance.getTouristTaxRows({ start: `${firstMonth}-01`, endExclusive: `${later.slice(0, 7)}-01` }))
       .filter((r) => r.reservationId === id);
     assert.ok(rows.length > 0, `stay ${id} is on the page`);
-    for (const row of rows.filter((r) => !r.touristTaxDeclaredAt && r.taxAmount > 0 && r.declarationDay.slice(0, 7) >= firstTicked)) {
+    for (const row of rows.filter((r) => !r.touristTaxDeclaredAt && r.taxAmount > 0)) {
       assert.ok(checked.has(row.declarationDay.slice(0, 7)), `stay ${id} month ${row.declarationDay} judged`);
     }
   }

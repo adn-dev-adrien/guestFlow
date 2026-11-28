@@ -1,5 +1,5 @@
 /**
- * `/public/v1/sessions/**` (specs/site-outside-resource-booking.md §4.4), behind the public API key and the visitor context; the confirmation has the booking-request limiter's budget
+ * `/public/v1/sessions/**` (specs/site/site-outside-resource-booking.md §4.4), behind the public API key and the visitor context; the confirmation has the booking-request limiter's budget
  * and the status read the payment status limiter's. Nothing a visitor reads may be cached by a shared cache. Thin: parse → controller → JSON.
  */
 

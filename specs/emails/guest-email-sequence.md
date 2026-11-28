@@ -240,7 +240,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 39. **Solio's J-7 presents the stay app instead of three paragraphs** (2026-11-27, Adrien). The stored `arrival_reminder_7d`
     (FR `body`, EN `bodyEn`; subject, send mode and eligibility untouched) loses « Pour alléger les courses » (`localProductsParagraph`),
     « Vous fêtez un événement… » and « Pour commencer à rêver votre séjour… » with its map link. In their place, under `hasStayApp`, one
-    paragraph gives the stay app's link (`{{stayAppUrl}}`, « rien à installer ») and a list of what the guest finds there: the offered
+    paragraph gives the stay app's link (`{{stayAppUrl}}`, « rien à installer ») and a list of what the guest finds there: the
     nordic bath session to book now because the bath needs preparation time (line under `hasStayAppBath`), the events around the
     domain, the shop to order ahead or on site (line under `hasStayAppShop`), the gate opener « active seulement pendant votre
     séjour », the welcome booklet, and « quelques autres surprises ». It replaces rule 38's short paragraph, which
@@ -250,6 +250,8 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     link itself stays in the J-2 (rule 34). Every block is flat (rule 38: the renderer's conditionals do not nest); the bath and
     shop flags imply `hasStayApp`. This is operator wording in the database, not the core seed, which stays neutral.
     > **Sans test** — operator wording stored in production, not code; verified on the preview of a real stay at J-7 (FR and EN).
+    *Reading, 2026-11-28 (loop R33, Adrien):* the bath line never says « offerte » (nor « complimentary » in English): `hasStayAppBath` is also true for paid, unplaced bath hours, so the
+    line promises a session to schedule, not a free one. The stored FR and EN lines are corrected in production by a data script, run on a copy first and applied once the operator has seen the dry run.
 
 **Edge cases:**
 - One-night stay booked the day before → confirmation carries the arrival block; J-7 and J-2 not
@@ -461,7 +463,7 @@ Dans vos bagages :
 https://sejour.domainesolio.com/…
 
 Vous y trouverez :
-[hasStayAppBath : - votre séance de bain nordique offerte, à réserver dès maintenant : le bain demande un temps de préparation, mieux vaut choisir votre créneau à l'avance ;]
+[hasStayAppBath : - votre séance de bain nordique, à réserver dès maintenant : le bain demande un temps de préparation, mieux vaut choisir votre créneau à l'avance ;]
 - les événements organisés autour du domaine, pour trouver des idées de sorties ;
 [hasStayAppShop : - notre boutique, pour commander à l'avance ce que vous aimeriez trouver à votre arrivée, ou sur place pendant le séjour ;]
 - l'ouverture du portail, qui ne sera active que pendant votre séjour ;

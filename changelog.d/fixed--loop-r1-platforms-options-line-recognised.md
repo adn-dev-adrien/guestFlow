@@ -1,0 +1,1 @@
+- The « Options <platform> » line the server writes from a platform statement is now recognised by its label once stored: correcting the statement lowers or raises that one line instead of duplicating it or turning it into a fake gift.

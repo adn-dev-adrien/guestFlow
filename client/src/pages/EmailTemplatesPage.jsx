@@ -53,6 +53,9 @@ const emptyTemplate = {
 
 // A template's own mode is the only switch for automatic sending (specs/settings/settings-rationalization.md
 // rule 17b): « Automatique » leaves by itself at 08:00, « Manuel » waits in « Emails à envoyer ».
+// An event-triggered template (« quand le solde est payé en ligne ») is worded by the server's own sentence, never by « à 08:00, à sa date ».
+const fixedMoment = (when) => (when && when.event && when.sentence ? when.sentence : null);
+const lowerFirst = (text) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
 const WHEN_DELAY_MS = 300;
 const NEW_TEMPLATE_WHEN = { editable: true, anchorLabel: 'l’arrivée', days: 7, direction: 'before', sentence: 'Envoyé 7 jours avant l’arrivée' };
@@ -259,16 +262,16 @@ export default function EmailTemplatesPage() {
   useEffect(() => () => clearTimeout(whenTimer.current), []);
 
   // The owner's rule: no guest email leaves without validation unless it is said, once, explicitly.
-  const confirmAuto = () => confirm({
+  const confirmAuto = (when) => confirm({
     title: 'Envoi automatique',
-    message: 'Cet email partira sans validation, à sa date.',
+    message: fixedMoment(when) ? `Cet email partira sans validation. ${fixedMoment(when)}.` : 'Cet email partira sans validation, à sa date.',
     confirmLabel: 'Envoyer automatiquement',
     confirmColor: 'warning',
   });
 
   const handleSave = async () => {
     const wasAuto = Boolean(form.id) && (groups.flatMap((g) => g.templates).find((t) => t.id === form.id) || {}).sendMode === 'auto';
-    if (form.sendMode === 'auto' && !wasAuto && !(await confirmAuto())) return;
+    if (form.sendMode === 'auto' && !wasAuto && !(await confirmAuto(form.when))) return;
     const editableWhen = !form.when || form.when.editable;
     const payload = {
       name: String(form.name || '').trim(),
@@ -334,7 +337,7 @@ export default function EmailTemplatesPage() {
   };
 
   const handleToggleMode = async (row) => {
-    if (row.sendMode !== 'auto' && !(await confirmAuto())) return;
+    if (row.sendMode !== 'auto' && !(await confirmAuto(row.when))) return;
     try {
       await api.updateEmailTemplate(row.id, { sendMode: row.sendMode === 'auto' ? 'manual' : 'auto' });
       await Promise.all([reload(), reloadPending()]);
@@ -555,11 +558,11 @@ export default function EmailTemplatesPage() {
                   onChange={(e) => setForm({ ...form, sendMode: e.target.value })}
                 >
                   <MenuItem value="manual">Manuel : attend ma validation</MenuItem>
-                  <MenuItem value="auto">Automatique : part seul à 08:00</MenuItem>
+                  <MenuItem value="auto">{fixedMoment(form.when) ? `Automatique : ${lowerFirst(fixedMoment(form.when))}` : 'Automatique : part seul à 08:00'}</MenuItem>
                 </Select>
                 {form.sendMode === 'auto' ? (
                   <FormHelperText>
-                    Part sans validation, à sa date.
+                    {fixedMoment(form.when) ? `Part sans validation. ${fixedMoment(form.when)}.` : 'Part sans validation, à sa date.'}
                   </FormHelperText>
                 ) : null}
               </FormControl>

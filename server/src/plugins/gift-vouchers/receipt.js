@@ -1,8 +1,8 @@
 /**
- * The e-mail of a voucher (specs/gift-vouchers.md rule 23, specs/gift-voucher-campaigns.md rules 20, 48-49). One delivery path for the operator's « Renvoyer » and for the
+ * The e-mail of a voucher (specs/gift-vouchers/gift-vouchers.md rule 23, specs/gift-vouchers/gift-voucher-campaigns.md rules 20, 48-49). One delivery path for the operator's « Renvoyer » and for the
  * receipt sent on its own when a voucher sold on the site is issued: the template, the voucher link, the `mail` movement
  * and the « Mail non parti » flag (`mailError`) are the same; the voucher's PDF travels attached, with its code in the body. A voucher sold on the site is mailed automatically — the
- * receipt of a payment the buyer just made (specs/no-automatic-email-without-approval.md); a failed send is retried by a job.
+ * receipt of a payment the buyer just made (specs/emails/no-automatic-email-without-approval.md); a failed send is retried by a job.
  */
 
 const crypto = require('crypto');
@@ -56,7 +56,7 @@ function createReceipt({
         to: address,
         subject: mail.subject,
         text: mail.text,
-        html: mail.html,
+        lang: voucher.language === 'en' ? 'en' : 'fr',
         attachments: [{ filename: mail.filename, content: pdf, contentType: 'application/pdf' }],
         key: `gift-voucher:${voucher.id}`,
       });

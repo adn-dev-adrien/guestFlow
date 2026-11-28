@@ -81,6 +81,7 @@ const VARIABLES = Object.freeze([
   { name: 'depositAmount', label: 'Acompte', in: STAY },
   { name: 'depositDueDate', label: 'Échéance de l’acompte', in: STAY },
   { name: 'balanceAmount', label: 'Solde', in: STAY },
+  { name: 'balanceReceivedAmount', label: 'Montant du solde reçu', in: STAY },
   { name: 'balanceDueDate', label: 'Échéance du solde', in: STAY },
   { name: 'validUntil', label: 'Validité du devis', in: ['payment', 'quote'] },
   { name: 'quoteNumber', label: 'Référence du devis', in: ['quote'] },

@@ -275,7 +275,7 @@ function register(ctx) {
     pow: sdk.proofOfWork,
     powSecret: () => sdk.secrets.getOrCreate(sdk.proofOfWork.SECRET_NAME, 32),
     guard: sdk.middleware.publicApi,
-    sendMail: (mail) => ctx.mail.send(mail),
+    sendMail: (mail) => ctx.mail.send({ letter: true, ...mail }),
     paymentMethods: () => sdk.coreModule('paymentTenders').METHODS.map(({ value, label }) => ({ value, label })),
     payments: {
       saleLink: (sale, options) => sdk.core.payments.saleLink({ source: SOURCE, ...sale }, options),

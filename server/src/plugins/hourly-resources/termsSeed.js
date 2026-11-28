@@ -1,6 +1,6 @@
 /**
- * The first draft of the « Bain nordique et activités » terms (specs/gift-voucher-campaigns.md rule 37), written from the text retained in
- * specs/gift-vouchers-bain-nordique-propositions.html §8. A draft only: the operator reads it, edits it and publishes it.
+ * The first draft of the « Bain nordique et activités » terms (specs/gift-vouchers/gift-voucher-campaigns.md rule 37), written from the text retained in
+ * the bath-terms proposals page (folded into that spec, 2026-11-26) §8. A draft only: the operator reads it, edits it and publishes it.
  */
 
 const fr = `### 1. Objet

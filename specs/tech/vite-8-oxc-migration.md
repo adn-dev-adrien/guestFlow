@@ -29,8 +29,8 @@ The following esbuild options were set: { loader: 'jsx', include: /src\/.*\.jsx?
 
 **Vite 8 a remplacé esbuild par oxc** comme transformeur interne. Or ce dépôt a délibérément conservé
 la convention CRA — **du JSX à l'intérieur de fichiers `.js`** — et la fait tenir par un bloc
-`esbuild` présent en double, dans [vite.config.js](../client/vite.config.js) et
-[vitest.config.js](../client/vitest.config.js) :
+`esbuild` présent en double, dans [vite.config.js](../../client/vite.config.js) et
+[vitest.config.js](../../client/vitest.config.js) :
 
 ```js
 esbuild: { loader: 'jsx', include: /src\/.*\.jsx?$/, exclude: [] },

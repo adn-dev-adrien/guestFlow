@@ -23,7 +23,7 @@ legacy content fallback, but the 11 reservations imported **before that column e
 sync (ids 22257–22267, since repaired manually: mappings re-pointed to the originals, summaries
 backfilled to `BOOKED`, duplicates deleted — pre-repair backup `manual-20260721-pre-dedup-gdf.db`).
 
-Two root causes in [propertyIcalModel.js](../server/src/models/propertyIcalModel.js):
+Two root causes in [propertyIcalModel.js](../../server/src/models/propertyIcalModel.js):
 
 1. **A single degenerate 200 response wipes the source's whole mapping memory.** The stale-mapping
    sweep has no notion of "the feed suddenly went from N to 0 events — suspicious".

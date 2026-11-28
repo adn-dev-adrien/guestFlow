@@ -85,3 +85,33 @@ test('rule 21 — the rewrite resolves stale paths and moved relative links by n
   const doc = rewrite('[r](refunds.md#rule-3) and [a](arrival.md)', `${S}/sas/arrival.md`, index, exists);
   assert.equal(doc.text, '[r](../payments/refunds.md#rule-3) and [a](arrival.md)');
 });
+
+// specs/tech/spec-rule-coverage.md rule 22 (loop r1 R29, 2026-11-28) — the conventions of the folders are gated, and the rewrite reads every Markdown file.
+test('rule 22 — the rewrite reads a Markdown file whose body never writes « specs/ », and a link to a folder counts as a link', async () => {
+  const { rewrite, worthReading } = await loadRewrite();
+  assert.equal(worthReading(`${S}/x/a.md`, '[a](../client/a.js)'), true, 'a spec is read for its relative links');
+  assert.equal(worthReading('server/src/a.js', 'no spec cited here'), false);
+  assert.equal(worthReading('server/src/a.js', `// ${S}/a.md`), true);
+  const has = new Set(['client/a.js', 'integrations/dir']);
+  const exists = (rel) => has.has(rel);
+  const doc = rewrite('[a](../client/a.js) and [d](../integrations/dir)', `${S}/x/a.md`, new Map(), exists);
+  assert.equal(doc.text, '[a](../../client/a.js) and [d](../../integrations/dir)');
+  assert.equal(doc.changed, 2);
+});
+
+test('rule 22 — a relative link of a spec that resolves to nothing is named; a file or a folder is a target, an anchor, a URL and a root path are not judged', async () => {
+  const { brokenRelativeLinks } = await load();
+  const has = new Set([`${S}/payments/refunds.md`, 'client/src/a.js', 'integrations/dir']);
+  const text = '[ok](refunds.md#r3) [up](../../client/src/a.js) [dir](../../integrations/dir) [gone](missing.md) [moved](other.md) [web](https://x.test/a.md) [top](#r1) [root](/api/x)';
+  assert.deepEqual(brokenRelativeLinks(text, `${S}/payments/p.md`, (rel) => has.has(rel)), ['missing.md', 'other.md']);
+});
+
+test('rule 22 — a spec needs its line in the INDEX of its folder, and only Markdown lives under specs/', async () => {
+  const { missingIndexLine, notMarkdownUnderSpecs, staleSpecPaths } = await load();
+  const index = '# Payments\n\n- `refunds` — what it does. Code: `a.js`.\n- `refunds-extra` — more.\n';
+  assert.equal(missingIndexLine(`${S}/payments/refunds.md`, index), false);
+  assert.equal(missingIndexLine(`${S}/payments/refund.md`, index), true, 'a prefix of another name is not the name');
+  assert.equal(missingIndexLine(`${S}/payments/new-spec.md`, index), true);
+  assert.deepEqual(notMarkdownUnderSpecs([`${S}/emails/a.md`, `${S}/emails/a-resume.html`, 'docs/specs/b.html', 'server/a.js']), [`${S}/emails/a-resume.html`]);
+  assert.deepEqual(staleSpecPaths(`mock-up ${S}/gift-voucher-offer-switcher.html and docs/${S}/x.html`, new Set()), [`${S}/gift-voucher-offer-switcher.html`], 'an .html mock-up that is gone is stale like a .md');
+});

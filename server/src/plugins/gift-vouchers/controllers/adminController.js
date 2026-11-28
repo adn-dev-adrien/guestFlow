@@ -244,7 +244,9 @@ function buildAdminController({
     orderId, email, language, url, label, termsUrl,
   }) {
     try {
-      await sendMail({ to: email, ...renderPaymentLinkMail({ url, language, label, termsUrl }), key: `gift-voucher-link:${orderId}` });
+      await sendMail({
+        to: email, ...renderPaymentLinkMail({ url, language, label, termsUrl }), lang: language === 'en' ? 'en' : 'fr', key: `gift-voucher-link:${orderId}`,
+      });
     } catch {
       throw new Refusal('MAIL_FAILED');
     }
@@ -360,13 +362,16 @@ function buildAdminController({
     return res.json(detail(vouchers.find(v.id)));
   });
 
+  /** Rule 26 — every way the operator reads a voucher's code (the dialog, the PDF, the print sheets) leaves a `reveal` movement with its author. */
+  const traceReveal = (req, v, note = null) => movements.append({
+    voucherId: v.id, kind: 'reveal', actor: actorOf(req), note, idempotencyKey: key('reveal', v.id),
+  });
+
   const reveal = guarded((req, res) => {
     const v = find(req);
     const plain = readCode(v);
     if (!plain) throw new Refusal('CODE_UNREADABLE');
-    movements.append({
-      voucherId: v.id, kind: 'reveal', actor: actorOf(req), idempotencyKey: key('reveal', v.id),
-    });
+    traceReveal(req, v);
     res.set('Cache-Control', 'no-store');
     return res.json({ code: code.format(plain) });
   });
@@ -391,6 +396,7 @@ function buildAdminController({
   const pdf = guarded(async (req, res) => {
     const v = downloadable(find(req));
     const buffer = await documents.voucherPdf(v);
+    traceReveal(req, v, 'PDF');
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${v.number}.pdf"`, 'Cache-Control': 'no-store' });
     return res.send(buffer);
   });
@@ -416,6 +422,7 @@ function buildAdminController({
     const v = downloadable(find(req));
     try {
       const buffer = await documents.voucherPrintPdf(v, printOptionsOf(req));
+      traceReveal(req, v, 'Impression');
       res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${v.number}-impression.pdf"`, 'Cache-Control': 'no-store' });
       return res.send(buffer);
     } catch (error) {

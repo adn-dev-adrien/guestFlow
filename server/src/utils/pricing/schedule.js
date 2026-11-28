@@ -342,7 +342,8 @@ function planSchedule({
   }
   let resolvedComplementAmount = complementPaid ? roundMoney(complementAmount) : liveComplementAmount;
   // Rule 58 — the part of the complement the plan leaves to the arrival, named « Reste de l'échéancier ».
-  const installmentRest = installmentPlan && preArrivalSettled ? autoGapBetweenDepositAndBalance : 0;
+  // Only a closed plan has a rest: a rise on an open plan whose installments are all paid is the plain complement (rule 8).
+  const installmentRest = installmentPlan && installmentPlan.closed && preArrivalSettled ? autoGapBetweenDepositAndBalance : 0;
   const complementOverridden = complementAmountOverride !== null && complementAmountOverride !== undefined
     && complementAmountOverride !== '' && Number.isFinite(Number(complementAmountOverride));
   // specs/reservations/reservation-save-keeps-pricing.md rule 4 — a collected complement stays at what was collected

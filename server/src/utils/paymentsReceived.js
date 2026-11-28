@@ -52,4 +52,22 @@ function closesTheBalance(database, link) {
   return Number(open.n) === 0;
 }
 
-module.exports = { ANNOUNCED_TYPES, stayOfLink, noticeOf, listReceived, closesTheBalance };
+const BALANCE_NOT_PAID = { httpStatus: 409, error: 'BALANCE_NOT_PAID', message: 'Le solde n’est pas réglé.' };
+
+/**
+ * Loop r1 R16 — the « Solde reçu » receipt sent by hand: refused (409, preview and send) unless the balance is closed — the solde is
+ * collected (books or caisse interne), or the stay has a plan with no unpaid installment. The automatic path is the payment's own event and
+ * never reads this.
+ */
+function balanceReceivedRefusal(database, reservationId) {
+  const row = database.prepare('SELECT balancePaid, balancePaidCash, installmentsTarget FROM reservations WHERE id = ?').get(Number(reservationId));
+  if (!row) return null;
+  if (Number(row.balancePaid || 0) === 1 || Number(row.balancePaidCash || 0) === 1) return null;
+  if (Number(row.installmentsTarget || 0) > 0) {
+    const open = database.prepare('SELECT COUNT(*) AS n FROM reservation_installments WHERE reservationId = ? AND paid = 0').get(Number(reservationId));
+    if (Number(open.n) === 0) return null;
+  }
+  return BALANCE_NOT_PAID;
+}
+
+module.exports = { ANNOUNCED_TYPES, stayOfLink, noticeOf, listReceived, closesTheBalance, balanceReceivedRefusal };

@@ -1,6 +1,6 @@
-// specs/guest-app/guest-app-demo-mode.md rules 12, 16, 17, 18 — the demo bar is shown for a demo session only; its sheet switches the lodging and the
+// specs/guest-app/guest-app-demo-mode.md rules 12, 16, 17, 18, 20 — the demo bar is shown for a demo session only; its sheet switches the lodging and the
 // moment through the switch endpoint and reads the session again; the confirmation of a simulated order says nothing was ordered or paid; the gate
-// sheet shows the fictitious keypad code; the words follow the app's language.
+// sheet shows the fictitious keypad code; the words follow the app's language; the choices are `aria-pressed` buttons in a `group` (rule 20).
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -43,12 +43,12 @@ describe('DemoBar (rules 16, 18)', () => {
     stubApi(baseRoutes({ 'GET /me': demoMe() }));
     renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: /Démo ·/ }));
-    const lodgings = within(screen.getByRole('radiogroup', { name: 'Logement' }));
-    expect(lodgings.getByRole('radio', { name: 'La Granja' })).toHaveAttribute('aria-checked', 'true');
-    expect(lodgings.getByRole('radio', { name: 'L’Estiva' })).toHaveAttribute('aria-checked', 'false');
-    const moments = within(screen.getByRole('radiogroup', { name: 'Moment' }));
-    expect(moments.getByRole('radio', { name: 'Pendant le séjour' })).toHaveAttribute('aria-checked', 'true');
-    expect(moments.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Avant l’arrivée', 'Pendant le séjour', 'Après le départ']);
+    const lodgings = within(screen.getByRole('group', { name: 'Logement' }));
+    expect(lodgings.getByRole('button', { name: 'La Granja' })).toHaveAttribute('aria-pressed', 'true');
+    expect(lodgings.getByRole('button', { name: 'L’Estiva' })).toHaveAttribute('aria-pressed', 'false');
+    const moments = within(screen.getByRole('group', { name: 'Moment' }));
+    expect(moments.getByRole('button', { name: 'Pendant le séjour' })).toHaveAttribute('aria-pressed', 'true');
+    expect(moments.getAllByRole('button').map((r) => r.textContent)).toEqual(['Avant l’arrivée', 'Pendant le séjour', 'Après le départ']);
   });
 
   it('a lodging choice calls the switch with the current moment, reads the session again and closes the sheet', async () => {
@@ -63,10 +63,10 @@ describe('DemoBar (rules 16, 18)', () => {
     renderApp('/');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Démo ·/ }));
-    await user.click(screen.getByRole('radio', { name: 'L’Estiva' }));
+    await user.click(screen.getByRole('button', { name: 'L’Estiva' }));
     await waitFor(() => expect(calls.find((c) => c.path === '/sessions/demo/switch').body).toEqual({ propertyId: 2, moment: 'stay' }));
     await waitFor(() => expect(barOf()).toHaveTextContent('Démo · L’Estiva · Pendant le séjour'));
-    expect(screen.queryByRole('radiogroup', { name: 'Logement' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Logement' })).toBeNull();
     expect(calls.filter((c) => c.method === 'GET' && c.path === '/me').length).toBeGreaterThan(1);
   });
 
@@ -82,7 +82,7 @@ describe('DemoBar (rules 16, 18)', () => {
     renderApp('/');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Démo ·/ }));
-    await user.click(screen.getByRole('radio', { name: 'Après le départ' }));
+    await user.click(screen.getByRole('button', { name: 'Après le départ' }));
     await waitFor(() => expect(calls.find((c) => c.path === '/sessions/demo/switch').body).toEqual({ propertyId: 1, moment: 'ended' }));
     await waitFor(() => expect(barOf()).toHaveTextContent('Démo · La Granja · Après le départ'));
   });
@@ -95,9 +95,9 @@ describe('DemoBar (rules 16, 18)', () => {
     renderApp('/');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Démo ·/ }));
-    await user.click(screen.getByRole('radio', { name: 'L’Estiva' }));
+    await user.click(screen.getByRole('button', { name: 'L’Estiva' }));
     expect(await screen.findByText('Choisissez un logement et un moment du séjour.')).toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: 'Logement' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Logement' })).toBeInTheDocument();
   });
 });
 

@@ -15,7 +15,7 @@ const path = require('node:path');
 const DIR = process.env.PRICE_GATE_FIXTURE_DIR || path.join(__dirname, 'fixtures', 'price-gate');
 const present = ['inputs.json', 'quotes.json'].every((name) => fs.existsSync(path.join(DIR, name)));
 // loop t1 AS-2 — the fixture holds `resource_bookings` rows, a table of the hourly-resources plugin: skipped in the cell that removes it.
-const SKIP = skipWithout(['hourly-resources']) || (present ? false : 'price-gate fixture absent (captured on the price-gate-baseline tag: node scripts/price-gate/buildFixture.mjs)');
+const SKIP = skipWithout(['hourly-resources', 'school-holidays']) || (present ? false : 'price-gate fixture absent (captured on the price-gate-baseline tag: node scripts/price-gate/buildFixture.mjs)');
 
 const db = require('../database');
 const { calculateReservationQuote } = require('../utils/pricing');
