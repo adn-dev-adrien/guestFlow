@@ -59,8 +59,6 @@ function recordStayPayment({ db, reservationsModel, emit }, { reservationId, buc
       const row = reservationsModel.getRow(id);
       if (!row) throw new Error(`Reservation ${id} not found`);
       if (Number(row[COLUMNS[b].flag] || 0) === 1) return;
-      // Loop r1 prod-data-3 — a full payment on a stay with no acompte (0 EUR) pays its solde only: a 0 EUR acompte is never « received ».
-      if (b === 'deposit' && bucket === 'full' && Math.round(Number(row.depositAmount || 0) * 100) === 0) return;
       if (!keepPaymentOnCaptureFailure) {
         // A tick by hand without the shared fallback: a failed capture refuses the tick (savepoint).
         db.transaction(() => captureContribsOnFlip({ db, reservation: row, bucket: b }))();

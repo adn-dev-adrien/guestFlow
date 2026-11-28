@@ -48,7 +48,7 @@ const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../utils/pricing/storedSaleFigures');
 const { commissionBookingSentence } = require('../utils/commissionBooking');
 const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
-const { setAsideOne } = require('../utils/supersededDuplicates');
+const { setAsideOne, soleOverlapIs, flagConflictPair, OPERATOR_REASON } = require('../utils/supersededDuplicates');
 const { unclaimedRise, unlockedPriceRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../utils/paidLineJudgment');
 const { readsSaleLines } = require('../utils/saleLinesReaders');
@@ -2042,13 +2042,6 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   const storedOverride = blank(stored.depositAmountOverride) ? null : round2(stored.depositAmountOverride);
   const nextOverride = blank(body.depositAmountOverride) ? null : round2(body.depositAmountOverride);
   const depositPaid = Number(stored.depositPaid || 0) === 1;
-  // Loop r1 prod-data-3 — a property with no acompte ignores a typed one (the schedule reads « no acompte » above any override): refused, not stored and forgotten.
-  if (nextOverride != null && nextOverride > 0.004 && nextOverride !== storedOverride && !depositPaid) {
-    const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(body.propertyId || stored.propertyId || engineInput.propertyId));
-    if (property && property.depositEnabled != null && Number(property.depositEnabled) !== 1) {
-      return 'L’acompte est désactivé pour ce logement : aucun acompte ne peut être saisi.';
-    }
-  }
   if (nextOverride != null && nextOverride !== storedOverride && !depositPaid && nextOverride > H + 0.004) {
     return `L'acompte ne dépasse pas l'hébergement (${formatEurosFr(H)}) : la taxe de séjour reste sur le solde.`;
   }
@@ -3484,6 +3477,14 @@ function updatePaymentCore(req, res) {
   if (noteError) return res.status(noteError.status).json(noteError.body);
 
   const markedBefore = model.getRow(Number(req.params.id));
+  // The trace of the marks already committed: written on every exit, so a later bucket refused (409) does not leave an earlier one untraced.
+  let marksTraced = false;
+  const traceMarks = () => {
+    if (marksTraced) return;
+    marksTraced = true;
+    const entries = paymentMarkEntries(markedBefore, model.getRow(Number(req.params.id)));
+    if (entries.length > 0) model.addHistoryEntry(Number(req.params.id), 'update', entries);
+  };
   const captureWarnings = [];
   const commissionNotices = [];
   const { depositPaid, depositPaidDate, balancePaid, balancePaidDate,
@@ -3530,6 +3531,7 @@ function updatePaymentCore(req, res) {
         if (wasDepositPaid !== willBeDepositPaid) model.releaseStayBucket(Number(id), 'deposit');
       })();
     } catch (err) {
+      traceMarks();
       return res.status(409).json({ error: `Capture des contributions impossible : ${err.message}`, code: 'CONTRIB_CAPTURE_FAILED' });
     }
   }
@@ -3581,6 +3583,7 @@ function updatePaymentCore(req, res) {
         if (wasBalancePaid !== willBeBalancePaid) model.releaseStayBucket(Number(id), 'balance');
       })();
     } catch (err) {
+      traceMarks();
       return res.status(409).json({ error: `Capture des contributions impossible : ${err.message}`, code: 'CONTRIB_CAPTURE_FAILED' });
     }
   }
@@ -3697,8 +3700,7 @@ function updatePaymentCore(req, res) {
     try { require('../models/paymentLinksModel').retireSettled(); } catch { /* no link table: nothing to retire */ }
   }
   // A mark taken or undone leaves its trace: who received what, and when (reservation-payment-ledger rule 23 reading of 2026-11-28).
-  const markEntries = paymentMarkEntries(markedBefore, model.getRow(Number(id)));
-  if (markEntries.length > 0) model.addHistoryEntry(Number(id), 'update', markEntries);
+  traceMarks();
   const warning = [
     captureWarnings.length ? 'Encaissement enregistré. Ses montants diffèrent du calcul actuel du séjour : la répartition comptable reprend les montants enregistrés.' : null,
     ...commissionNotices,
@@ -3743,13 +3745,16 @@ async function remove(req, res) {
 // rules 22, 24, 31). The dates and the stock must still be free: another stay may have been booked on them since.
 function restoreSuperseded(req, res) {
   const id = Number(req.params.id);
-  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight FROM reservations WHERE id = ?').get(id);
+  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight, supersededReason, supersededByReservationId FROM reservations WHERE id = ?').get(id);
   if (!row) return res.status(404).json({ error: 'Réservation non trouvée' });
   if (row.kind !== 'superseded') return res.status(400).json({ error: "Cette réservation n'est pas un doublon écarté." });
   // Rule 13 — a restore enters no date: its stored ones are never held to the horizon.
   const datesRefusal = stayDatesRefusal(row.startDate, row.endDate, { stored: row });
   if (datesRefusal) return res.status(400).json(stayDatesRefusalBody(datesRefusal));
-  const taken = model.validateAvailability(
+  // Calendar-property-parity rule 32: a copy the operator set aside comes back even though its keeper still sits on its nights — the pair is
+  // then a date conflict again (both flagged), so a wrong pick is undone from the fiche. Any other stay on those nights still refuses.
+  const backToItsKeeper = row.supersededReason === OPERATOR_REASON && soleOverlapIs(db, row, row.supersededByReservationId);
+  const taken = backToItsKeeper ? false : model.validateAvailability(
     row.propertyId, row.startDate, row.endDate, row.checkInTime, row.checkOutTime, id,
     { blocksPreviousNight: row.blocksPreviousNight, blocksNextNight: row.blocksNextNight },
     { allowPastDates: true },
@@ -3761,6 +3766,7 @@ function restoreSuperseded(req, res) {
   db.transaction(() => {
     model.restoreSuperseded(id);
     withdrawForStay(db, id);
+    if (backToItsKeeper) flagConflictPair(db, id, row.supersededByReservationId);
     model.addHistoryEntry(id, 'unsuperseded', [
       { field: 'kind', label: 'Statut', fromText: 'Doublon écarté', toText: 'Réservation' },
       { field: 'actor', label: 'Auteur', fromText: null, toText: (req.user && (req.user.email || req.user.name)) || 'administrateur' },

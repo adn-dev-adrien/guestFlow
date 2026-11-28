@@ -56,3 +56,35 @@ test('a commission far above the platform rate on the payout mark is told, never
   assert.match(res.body.warning, /Commission de 250,00.€.?: 83,3.?%/u);
   assert.equal(rowOf(id).platformCommissionAmount, 250);
 });
+
+test('an operator set-aside is undone by « Rétablir » while its keeper is the only overlap; the pair is flagged again, and the swap works', () => {
+  const { keeper, copy } = overlappingPair();
+  assert.equal(call(controller.setAsideAsDuplicate, { id: String(copy) }).statusCode, 200);
+  const restored = call(controller.restoreSuperseded, { id: String(copy) });
+  assert.equal(restored.statusCode, 200, JSON.stringify(restored.body));
+  assert.equal(rowOf(copy).kind, 'reservation');
+  assert.ok(rowOf(copy).bookingConflictAt && rowOf(keeper).bookingConflictAt, 'both flagged again');
+  // the wrong pick is swapped: set the other one aside instead
+  assert.equal(call(controller.setAsideAsDuplicate, { id: String(keeper) }).statusCode, 200);
+  assert.equal(rowOf(keeper).kind, 'superseded');
+});
+
+test('a restore still refuses when a third stay took the nights', () => {
+  const { keeper, copy } = overlappingPair();
+  call(controller.setAsideAsDuplicate, { id: String(copy) });
+  const third = createStay({ platform: 'direct', customPrice: 300, propertyId: 1 });
+  const k = rowOf(keeper);
+  db.prepare('UPDATE reservations SET startDate = ?, endDate = ?, kind = ? WHERE id = ?').run(k.startDate, k.endDate, 'reservation', third);
+  assert.equal(call(controller.restoreSuperseded, { id: String(copy) }).statusCode, 409);
+});
+
+test('several stays on the nights: AMBIGUOUS_KEEPER, nothing written', () => {
+  const { keeper, copy } = overlappingPair();
+  const third = createStay({ platform: 'direct', customPrice: 300, propertyId: 1 });
+  const k = rowOf(keeper);
+  db.prepare('UPDATE reservations SET startDate = ?, endDate = ? WHERE id = ?').run(k.startDate, k.endDate, third);
+  const res = call(controller.setAsideAsDuplicate, { id: String(copy) });
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, 'AMBIGUOUS_KEEPER');
+  assert.equal(rowOf(copy).kind, 'reservation');
+});

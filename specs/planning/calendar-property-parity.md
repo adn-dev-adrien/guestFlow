@@ -305,7 +305,7 @@ name is always readable or truncated cleanly with the full name on hover.
     the stay becomes the copy of the ONE other stay of the same logement on its nights (none → 409 `NO_KEEPER`, several → 409
     `AMBIGUOUS_KEEPER`, not a reservation → 409 `NOT_A_RESERVATION`), with a history entry, its open links withdrawn and the keeper's
     conflict flag cleared when nothing overlaps it any more. The money recorded on the copy stops being counted (a duplicate is outside
-    the books and the finance pages); « Rétablir » (rule 22) undoes it. Test:
+    the books and the finance pages); « Rétablir » (rule 22) undoes it: for a copy the operator set aside, the restore is allowed while its keeper is the only stay on its nights (both are then flagged « Conflit de dates » again, so a wrong pick is swapped by setting the other one aside); any third stay on the nights still refuses (409). Test:
     `server/src/tests/platform-duplicate-set-aside.unit.test.js`, `client/src/pages/__tests__/ReservationPage.set-aside-duplicate.test.jsx`.
 
 **Edge cases:**

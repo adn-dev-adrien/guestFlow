@@ -219,7 +219,7 @@ export default function ReservationPage() {
   const [searchParams] = useSearchParams();
   const { confirm, alert } = useAppDialogs();
   // Pure-info confirmations toast instead of modaling (specs/design-system/ds-components.md §3.2).
-  const { showSuccess, showError } = useToast();
+  const { showSuccess, showError, showWarning } = useToast();
   const from = getFromParam(searchParams);
   
   // Check if in devis mode
@@ -3269,7 +3269,7 @@ export default function ReservationPage() {
         const answer = await api.markPayment(editingReservationId, body);
         await reloadReservationFinance();
         // Rule 37 — recorded, but its accounting split falls back to the stored amounts.
-        if (answer && answer.warning) showSuccess(answer.warning);
+        if (answer && answer.warning) showWarning(answer.warning);
         resolve({ ok: true });
       } catch (err) {
         if (err && err.code === 'AMOUNT_CHANGED') await reloadReservationFinance();

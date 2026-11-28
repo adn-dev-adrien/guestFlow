@@ -13,6 +13,7 @@
  *
  *   const { showSuccess, showError } = useToast();
  *     showSuccess(message)  bottom-center Snackbar, auto-hide 4 s
+ *     showWarning(message)  idem, 6 s — a recorded action the operator should double-check
  *     showError(message)    idem, 6 s — the ONE post-action feedback channel (no inline Alerts,
  *                           no window.alert, no success modals).
  *
@@ -39,7 +40,7 @@ export function useAppDialogs() {
 export function useToast() {
   const ctx = useContext(DialogContext);
   if (!ctx) throw new Error('useToast must be used inside DialogProvider');
-  return { showSuccess: ctx.showSuccess, showError: ctx.showError };
+  return { showSuccess: ctx.showSuccess, showError: ctx.showError, showWarning: ctx.showWarning };
 }
 
 export default function DialogProvider({ children }) {
@@ -90,6 +91,7 @@ export default function DialogProvider({ children }) {
   // One toast at a time; a new message replaces the current one (key remount restarts the timer).
   const showSuccess = (message) => setToast({ key: `s-${message}`, severity: 'success', message });
   const showError = (message) => setToast({ key: `e-${message}`, severity: 'error', message });
+  const showWarning = (message) => setToast({ key: `w-${message}`, severity: 'warning', message });
 
   const closeConfirm = () => {
     if (confirmState?.resolve) confirmState.resolve(false);
@@ -130,7 +132,7 @@ export default function DialogProvider({ children }) {
     setToast(null);
   };
 
-  const value = useMemo(() => ({ confirm, alert, openForm, showSuccess, showError }), []);
+  const value = useMemo(() => ({ confirm, alert, openForm, showSuccess, showError, showWarning }), []);
 
   return (
     <DialogContext.Provider value={value}>
@@ -179,7 +181,7 @@ export default function DialogProvider({ children }) {
         key={toast?.key}
         open={!!toast}
         onClose={closeToast}
-        autoHideDuration={toast?.severity === 'error' ? 6000 : 4000}
+        autoHideDuration={toast?.severity === 'success' ? 4000 : 6000}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         // xs: full-width bar (16px gutters, no centering transform). sm+: rebuild MUI's own
         // bottom-center anchoring — the previous `left: { xs: 16 }` applied to EVERY width

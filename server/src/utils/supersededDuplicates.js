@@ -180,4 +180,26 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   return { ok: true, byReservationId: keeperId };
 }
 
-module.exports = { REASON, OPERATOR_REASON, findCandidates, setAsideDuplicates, setAsideOne };
+/** True when the ONE other stay overlapping `stay`'s nights is `keeperId` (the check that lets an operator set-aside be undone). */
+function soleOverlapIs(db, stay, keeperId) {
+  const others = db.prepare(`
+    SELECT id FROM reservations WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND startDate < ? AND endDate > ?
+  `).all(stay.propertyId, stay.id, stay.endDate, stay.startDate);
+  return others.length === 1 && others[0].id === Number(keeperId);
+}
+
+/** Stamps the « Conflit de dates » flag on both stays of a pair that overlaps again after a restore. */
+function flagConflictPair(db, id, otherId) {
+  const now = new Date().toISOString();
+  const flag = db.prepare("UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND ifnull(bookingConflictAt, '') = ''");
+  const audit = db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)');
+  for (const [stayId, otherStayId] of [[id, otherId], [otherId, id]]) {
+    if (flag.run(now, stayId).changes === 0) continue;
+    audit.run(stayId, 'update', JSON.stringify([{
+      field: 'bookingConflictAt', label: 'Conflit de dates', fromText: null,
+      toText: `Chevauche la réservation ${numberOf(db, otherStayId)} : copie rétablie par l’opérateur`,
+    }]));
+  }
+}
+
+module.exports = { REASON, OPERATOR_REASON, findCandidates, setAsideDuplicates, setAsideOne, soleOverlapIs, flagConflictPair };
