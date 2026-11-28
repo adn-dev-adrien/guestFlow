@@ -30,6 +30,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 import api from '../../api';
 import DevisPage from '../DevisPage';
 
+// date-literal-ok: stored values the page only displays, compared with nothing
 const DEVIS = {
   id: 1, devisNumber: 'D-2026-001', status: 'draft', firstName: 'Ada', lastName: 'Lovelace', propertyName: 'La Granja',
   startDate: '2026-07-10', endDate: '2026-07-13', totalTtc: 600, createdAtParis: '2026-11-28T10:04',

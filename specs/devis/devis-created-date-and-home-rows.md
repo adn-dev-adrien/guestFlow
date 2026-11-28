@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/devis-created-date-home-rows` |
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |
@@ -75,7 +75,10 @@ The operator sees when each devis was created, and opens a website request strai
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through the existing Paris-time helper. |
+| `utils/` | `parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`. |
+| `models/` | `devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
+| `plugins/sdk/` | `version.js` | T | SDK 2.39.0: the plugin client reaches `displayDateShort`, `relativeFromNow` and `devisPath`. |
+| `plugins/website-booking/` | `manifest.json` | T | 1.10.0, `sdk ^2.39.0`, changelog lines. |
 | `models/` | `reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
 | `tests/` | `devis-created-date-and-home-rows.unit.test.js` | C | Rule 3 (Paris day across midnight UTC, DST), rule 4. |
 
@@ -86,9 +89,11 @@ The operator sees when each devis was created, and opens a website request strai
 | `pages/` | `DevisPage.jsx` | T | « Créé le » column + card line (rules 1–2, 4); reads `?origin=` to pre-select the Origine filter (rule 8). |
 | `plugins/website-booking/` | `DevisPublicRequestAlert.jsx` | T | Fetches the pending list, one `ReservationLinkLine` row per request (rules 5–7, 9), « Voir les devis » → `/devis?origin=public`. |
 | `components/` | `ReservationLinkLine.jsx` | T | Optional `to` / `ariaLabel` props so a line can open a devis, not only a reservation fiche (generic). |
-| `utils/` | `formatters.js` | T | `displayDateTime` (if absent) for rule 1; `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
-| `utils/` | devis path helper | T | `devisPath(devis)` shared by `DevisPage` and the alert (today `editPathOf` inside `DevisPage`). |
-| tests | `__tests__/DevisPublicRequestAlert.rows.test.jsx`, `__tests__/DevisPage.created-date.test.jsx` | C | Rows, click target, empty, filter pre-selection; column and card line. |
+| `utils/` | `formatters.js` | T | `displayDateTime` (already there) for rule 1; `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
+| `utils/` | `devisPath.js` | C | `devisPath(devis)` shared by `DevisPage` and the alert (was `editPathOf` inside `DevisPage`); exported by the client SDK. |
+| `plugins/sdk/` | `index.js` | T | Exports `displayDateShort`, `relativeFromNow`, `devisPath`. |
+| `api.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
+| tests | `plugins/website-booking/__tests__/DevisPublicRequestAlert.rows.test.jsx`, `pages/__tests__/DevisPage.created-date.test.jsx`, `utils/__tests__/formatters.relative-from-now.test.js` | C | Rows, click target, empty, filter pre-selection; column and card line; the shared formatter. |
 
 **Component reuse:** consumes `AttentionCard`, `ReservationLinkLine`, `DataPageScaffold`; no new
 component — `ReservationLinkLine` is widened (generic props), `relativeFromNow` de-duplicated.
@@ -128,4 +133,8 @@ None — A1 stay dates + « reçue il y a », A2 date and time, A3 after the num
 
 ## 10. Implementation progress
 
-Not started.
+Implemented 2026-11-28.
+
+- Server: `devis-created-date-and-home-rows.unit.test.js`, 6 tests (rule 3 across midnight UTC, winter/summer time and both DST changes, rule 4, `list` rows).
+- Client: `DevisPublicRequestAlert.rows.test.jsx` 6 tests (rules 5-9), `DevisPage.created-date.test.jsx` 5 tests (rules 1-2, 4, 8), `formatters.relative-from-now.test.js` 3 tests.
+- Decision: a pre-selected `?origin=` is honoured only for `public` / `internal`; any other value is ignored.

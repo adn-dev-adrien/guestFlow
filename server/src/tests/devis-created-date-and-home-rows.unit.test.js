@@ -55,6 +55,7 @@ test('rule 3 — GET /api/devis rows carry createdAtParis next to createdAt', ()
   const legacy = Number(insert.run(null).lastInsertRowid);
   const rows = devisModel.buildModel(db).list();
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  // date-literal-ok: the expectation of the stored timestamp above
   assert.equal(byId[late].createdAtParis, '2027-01-15T00:30');
   assert.equal(byId[legacy].createdAtParis, null);
 });
