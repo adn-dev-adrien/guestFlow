@@ -1,6 +1,6 @@
 // specs/resources/hourly-resource-quantity-and-sas-scheduling.md rules 22, 39 and specs/resources/hourly-extra-hour-rates.md rules 3, 8, 10 (loop r2 R2-2) — the evening supplement the arrival SAS
 // and the guest app owe adds up with the engine's price of the same hours: whatever the following-hours rates and the free minutes, line + supplement = the sessions priced on the fiche,
-// the line carrying its own evening is never billed again, and the offered minutes' evening is owed once (rule 37).
+// the line carrying its own evening is never billed again, and the offered minutes' evening is owed once (specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 37).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
