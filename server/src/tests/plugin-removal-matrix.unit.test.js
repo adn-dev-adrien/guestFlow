@@ -366,8 +366,8 @@ test('rule 26: the toggle sweep expects REQUIRED_BY first and the plugin\'s own 
   assert.ok(required > 0 && required < dependants && dependants < blocker, 'REQUIRED_BY, then the dependants, then the blocker');
 });
 
-// specs/plugins/plugin-removal-resilience.md rule 27 (loop r2 RR2-12, 2026-11-28) — a group holding the feed writes its seed back.
-test('rule 27: the toggle sweep writes the Google Vacation Rentals seed back before its first move and after a purge reinstall, ahead of every expectCatchUp', () => {
+// specs/plugins/plugin-removal-resilience.md rule 28 (loop r2 RR2-12, 2026-11-28) — a group holding the feed writes its seed back.
+test('rule 28: the toggle sweep writes the Google Vacation Rentals seed back before its first move and after a purge reinstall, ahead of every expectCatchUp', () => {
   const source = fs.readFileSync(path.join(ROOT, 'e2e', 'removal', 'toggle-sweep.spec.js'), 'utf8');
   const helper = source.indexOf('const reseedFeed');
   const firstCatchUp = source.indexOf('await expectCatchUp(beforeActivation');
