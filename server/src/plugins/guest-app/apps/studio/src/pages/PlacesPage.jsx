@@ -101,9 +101,21 @@ export default function PlacesPage() {
     groups, estate, categories, wasteKinds, accepts, energies, reviewCount,
   } = list.data;
 
+  // A place deleted on another screen: say so, and read the list again so the row goes.
+  const refused = async (e) => {
+    setError(e.message);
+    if (e.code === 'PLACE_NOT_FOUND') await list.reload();
+  };
   const save = async (body) => {
-    if (editing) await api.savePlace(editing.id, body);
-    else await api.createPlace(body);
+    try {
+      if (editing) await api.savePlace(editing.id, body);
+      else await api.createPlace(body);
+    } catch (e) {
+      if (e.code !== 'PLACE_NOT_FOUND') throw e;
+      setEditing(undefined);
+      await refused(e);
+      return;
+    }
     setEditing(undefined);
     setNotice('Enregistré.');
     await list.reload();
@@ -114,7 +126,7 @@ export default function PlacesPage() {
       await api.savePlace(place.id, { published });
       await list.reload();
     } catch (e) {
-      setError(e.message);
+      await refused(e);
     }
   };
   const remove = async () => {
@@ -126,7 +138,7 @@ export default function PlacesPage() {
       setNotice('Lieu supprimé.');
       await list.reload();
     } catch (e) {
-      setError(e.message);
+      await refused(e);
     }
   };
 

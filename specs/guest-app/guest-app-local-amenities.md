@@ -83,6 +83,9 @@ Satillieu, Saint-Romain-d'Ay and Saint-Alban-d'Ay, filters them by kind, and ope
 9. **Offline.** The places payload is cached by the service worker like the booklet (`guest-app.md` rule 21), so
    the list, the sheets and the GPS links work without network. Without network the page shows the list, with
    « Pas de connexion : la carte ne peut pas se charger » above it; tiles are never cached by the app.
+   _(Amended 2026-11-28, loop R3)_ The page's chunk and the map's chunk are fetched at idle once `/me` lists the `places`
+   module; a chunk that still cannot load shows the app's frame with « Connexion nécessaire » and « Réessayer » (the map's
+   slot alone, under the list, when only the map is missing), never a blank app; a retry fetches the chunk afresh.
 
 ### 3.B The places
 
@@ -170,8 +173,19 @@ The `places` tile makes a stay home show seven tiles by default (nine with `home
     the tiles on **two lines**, `ceil(n / 2)` columns (4 + 3 for seven). From 1 200 px: all tiles on one line, as
     many columns as tiles. _(Amended 2026-11-26 by Adrien after review: one line at 900 px gave 33-45 px tiles.)_
 
+24. **A button never leads to an empty filter** _(added 2026-11-28, loop R20)_. The `places` button target with a `category` is
+    sent only while that category holds a published place (one `COUNT`), in the guest app and in the Studio's preview alike.
+25. **The map keeps its view on a refetch** _(added 2026-11-28, loop R18)_. The page reads `/places` again as a state expires;
+    the same places arriving again redraw the pins but never refit the map. It fits again only when the set of places, or the
+    estate, changes (a filter).
+26. **The Studio's phone frame draws the home's tiles with the guest app's own block** _(added 2026-11-28, loop R21)_: up to six
+    the grid, more than six the endless row (`HomeTiles`, shared by `HomePage` and the preview).
+27. **A place deleted elsewhere** _(added 2026-11-28, loop R22)_: the Studio reads the server's bare `PLACE_NOT_FOUND` as « Ce lieu
+    n’existe plus. » and reads the list again, whether the operator was deleting, publishing or saving it.
+
 **Edge cases:**
-- No published place → no tile, no booklet button, `GET …/places` answers 404 `MODULE_OFF`.
+- No published place → no tile, no booklet button, `GET …/places` answers 404 `MODULE_OFF`. A booklet button aimed at a category
+  that holds no published place is not drawn either (rule 24); the unfiltered button stays.
 - A filter leaves nothing → « Rien dans ce filtre » + « Tout afficher » (only reachable through a stale deep link,
   since empty categories have no chip).
 - A place on the exact same spot as another (OSM shows shops a few metres apart) → fan-out at maximum zoom (rule 3).
@@ -192,6 +206,7 @@ The `places` tile makes a stay home show seven tiles by default (nine with `home
 | controllers | `placesController.js` | C | Guest payload (rules 4-7, 12-13) and Studio CRUD |
 | routes | `public.js` | T | `GET /public/v1/guest/places` (session or visitor, module guard) |
 | routes | `admin.js` | T | `GET/POST /api/guest-app/places`, `PUT/DELETE /api/guest-app/places/:id` |
+| guest | `chunks.js`, `utils/lazyChunk.js`, `components/ChunkBoundary.jsx`, `components/HomeTiles.jsx` | C | The page's and the map's lazy chunks (askable again, fetched at idle), the boundary that keeps the frame when one is missing (rule 9), the tiles block shared with the Studio preview (rule 26) |
 | plugin | `bookletBlocks.js`, `booklet.js` | T | Button target `places` validated and resolved, hidden when the module is off |
 | plugin | `settings.js` | T | Setting `estatePosition` (`lat, lng`, default `45.16369, 4.63184`), judged by `places.js` |
 | controllers | `studioSettingsController.js` | T | `estatePosition` read and written with the Studio's other settings |
@@ -210,7 +225,7 @@ The `places` tile makes a stay home show seven tiles by default (nine with `home
 | guest | `components/DirectionsLink.jsx`, `utils/openDirections.js` | C | The one « Itinéraire » (sheet and booklet `place` block): Google Maps link, or on Apple devices the chain Google Maps app → Plans → web (rule 7) |
 | guest | `constants/placeCategories.js` | C | The one palette of category colours and their Lucide glyphs (component for the page, drawing data for the markers); `styleOf(category, glyph)` swaps in the charging icon |
 | guest | `utils/clusterPoints.js`, `utils/glyphSvg.js` | C | Pure: pixel-distance grouping and fan-out of rule 3; a Lucide glyph as an SVG string for Leaflet's HTML markers |
-| guest | `components/blocks/ButtonBlock.jsx` | T | Target `places` → `/pratique?c=<category>` |
+| guest | `hooks/useActions.js` | T | Target `places` → `/pratique?c=<category>` |
 | guest | `App.jsx`, `pages/HomePage.jsx`, `components/Icon.jsx`, `hooks/useActions.js`, `services/api.js`, `i18n/`, `styles.css` | T | Route `/pratique` (module guard), tile icon and action, `api.places()`, the `places` button target, FR / EN strings, the page's styles |
 | guest | `public/sw.js` | T | Cache `/public/v1/guest/places` with the booklet reads |
 | guest | `package.json` | T | `leaflet` (no `react-leaflet`: one component, imperative API, smaller). `App.jsx` loads `PlacesPage` with `React.lazy`, and the page loads `PlacesMap` the same way: neither counts in the guest app's 200 kB first-load budget (`scripts/check-bundle-budget.mjs`, which counts the entry's direct dynamic imports — a lazy map imported from a page bundled in the entry was counted, 2026-11-26 CI) |
@@ -269,16 +284,17 @@ the pane. Touch targets ≥ 44 px (map controls included). `prefers-reduced-moti
 
 ## 7. Test plan
 
-- Server unit — `server/src/plugins/guest-app/tests/guest-app-local-amenities.unit.test.js` (37 tests, plus 3 in `guest-app-ev-charging-glyph.unit.test.js` and 2 in `guest-app-directions.unit.test.js`): validation and refusals (rule 16), phone with « +33 (0) »,
+- Server unit — `server/src/plugins/guest-app/tests/guest-app-local-amenities.unit.test.js` (38 tests, plus 3 in `guest-app-ev-charging-glyph.unit.test.js` and 2 in `guest-app-directions.unit.test.js`): validation and refusals (rule 16), phone with « +33 (0) »,
   link parsing (3 Google formats + plain coordinates), 15 km check, drive-time labels, `energies` / `accepts`
   required by category, open state across midday break, Sunday,
   next-day opening, stretches across midnight, `until` (rule 13), geolocation header (rule 8), modules missing from a stored list (rule 1), directions links (rule 7), the charging glyph (rule 10), module prerequisite (rule 1), button target hidden
   when off (rule 18), visitor access.
 - Guest client — `apps/guest/src/__tests__/PlacesPage.filters.test.jsx` (12): chips, empty category hidden, deep-link category, list, offline list, home tile,
-  button target; `PlaceSheet.gps.test.jsx` (8): the sheet's content, « Itinéraire » as one link and the Apple chain run on Apple devices only; `openDirections.test.js` (5): the chain, the page hidden / pagehide, a blur not counted, a cached payload without app links, listeners removed; `PlaceSheet.charging-glyph.test.jsx` (3); `PlacesPage.freshness.test.jsx` (5): a state is hidden past its `until` or without network (the week's table stays), refetched when an `until` passes and on return to the foreground; `PlacesMap.leaflet.test.jsx` (7, Leaflet replaced by a stand-in):
-  tiles and their referrer policy, redraw on zoom only, estate marker, grouping bubble, fan-out, « Me localiser »; `PlacesMap.grouping.test.js` (4): pure grouping and the palette's contrast;
-  `sw.offline.test.js` (+2): `/places` cached like the booklet; `TileCarousel.endless.test.jsx` (18, rules 19-23, layout sizes mocked in jsdom): up to six tiles keep the grid; more than six under 900 px draw five copies, only the middle one reachable (repeats `aria-hidden`, out of the tab order, still tappable), the row is a labelled `group`; the 2nd tile of the middle copy is centred on arrival and the column formula shows three whole + two partial tiles; the row jumps by whole copies only once the scroll has settled (`scrollend`, else 120 ms after the last scroll), never while a finger is down; a new list or a width change re-centres, a height change does not; focus scrolls the tile into view (`nearest`); safe-area padding; 900-1199 px two lines of `ceil(n / 2)` columns, from 1200 px one line of `n` columns.
-- Studio client — `apps/studio/src/__tests__/PlacesPage.test.jsx` (14): the list and the server's wording, « À revérifier », the switch, delete, refusals shown under their field, the week sent as minutes, Monday copied to Tuesday–Saturday, 23:59 kept at 1439 and midnight at 1440, closed sets from the server, the estate position; `ButtonEditor.places.test.jsx` (1): the button's categories come from the server.
+  button target; `PlaceSheet.gps.test.jsx` (8): the sheet's content, « Itinéraire » as one link and the Apple chain run on Apple devices only; `openDirections.test.js` (5): the chain, the page hidden / pagehide, a blur not counted, a cached payload without app links, listeners removed; `PlaceSheet.charging-glyph.test.jsx` (3); `PlacesPage.freshness.test.jsx` (5): a state is hidden past its `until` or without network (the week's table stays), refetched when an `until` passes and on return to the foreground; `PlacesMap.leaflet.test.jsx` (9, Leaflet replaced by a stand-in):
+  tiles and their referrer policy, redraw on zoom only, no refit on a refetch of the same places (rule 25), estate marker, grouping bubble, fan-out, « Me localiser »; `PlacesMap.grouping.test.js` (4): pure grouping and the palette's contrast;
+  `sw.offline.test.js` (+2): `/places` cached like the booklet; `TileCarousel.endless.test.jsx` (19, rules 19-23, layout sizes mocked in jsdom): up to six tiles keep the grid; more than six under 900 px draw five copies, only the middle one reachable (repeats `aria-hidden`, out of the tab order, still tappable), the row is a labelled `group`; the 2nd tile of the middle copy is centred on arrival and the column formula shows three whole + two partial tiles; the row jumps by whole copies only once the scroll has settled (`scrollend`, else 120 ms after the last scroll), never while a finger is down, and a `scroll` event re-arms the wait even where `scrollend` exists (a finger lifted mid-fling does not settle under the momentum); a new list or a width change re-centres, a height change does not; focus scrolls the tile into view (`nearest`); safe-area padding; 900-1199 px two lines of `ceil(n / 2)` columns, from 1200 px one line of `n` columns.
+- Guest client, offline — `PlacesPage.offline-chunk.test.jsx` (3): the page's chunk or the map's chunk missing keeps the frame with « Réessayer » and a retry loads it; both chunks are fetched at idle (rule 9).
+- Studio client — `PreviewApp.tiles.test.jsx` (2, rule 26); `PlacesPage.place-gone.test.jsx` (2, rule 27); `apps/studio/src/__tests__/PlacesPage.test.jsx` (14): the list and the server's wording, « À revérifier », the switch, delete, refusals shown under their field, the week sent as minutes, Monday copied to Tuesday–Saturday, 23:59 kept at 1439 and midnight at 1440, closed sets from the server, the estate position; `ButtonEditor.places.test.jsx` (1): the button's categories come from the server.
 - Manual: iPhone (Google Maps installed or not, Plans), Android, offline after a first load, night.
 
 ## 8. Out of scope

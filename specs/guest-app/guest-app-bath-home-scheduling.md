@@ -137,6 +137,11 @@ exact amount due (evening supplement, extra hours), computed by the server.
     refuses is said the same way, and the button stays closed.
 20. The placement is recorded like every order (« Commande client #N » in the stay history), and the planning card
     shows the sessions like any other.
+22. **A refused order leaves nothing stale** _(added 2026-11-28, loop R4)_. Whatever the refusal of `POST /orders` (`SLOT_TAKEN`,
+    `SLOT_UNAVAILABLE`, `TERMS_OUTDATED`, `TERMS_NOT_ACCEPTED`, a 0 € quote whose total moved — 400 « Choisissez un mode de
+    paiement »), the page asks the quote again and reads the session card again; after `SLOT_TAKEN` / `SLOT_UNAVAILABLE` it also
+    drops the picked sessions (spread) or the picked start (suite), so the button closes until the guest chooses again. When the
+    new quote is above 0 €, rule 18 takes over (the line goes to the cart). Test: `BathPlanPage.refusals.test.jsx`.
 21. Moving or cancelling a placed session from the app is **out of scope** (Q1); the « Scheduled » card's « Changer une
     séance » button opens the contacts sheet.
 

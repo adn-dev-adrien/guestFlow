@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
 import StayCard from '../components/StayCard';
 import QuickTile from '../components/QuickTile';
-import TileCarousel from '../components/TileCarousel';
+import HomeTiles from '../components/HomeTiles';
 import MomentCard from '../components/MomentCard';
 import BathPlanCard from '../components/BathPlanCard';
 import PhotoCard from '../components/PhotoCard';
@@ -33,7 +33,6 @@ const TILE_ICON = {
 };
 const LIVE_ORDER = new Set(['confirmed', 'paid', 'awaiting_payment']);
 // specs/guest-app/guest-app-local-amenities.md rule 19: the grid of rule 10 holds six tiles.
-const MAX_GRID_TILES = 6;
 export const DEFAULT_HERO = '/img/hero-domaine.jpg';
 
 // A gate read without network is not « Accès en préparation »: the tile says the connection is needed.
@@ -121,14 +120,7 @@ export default function HomePage() {
       {...copyProps}
     />
   );
-  const manyTiles = tiles.length > MAX_GRID_TILES;
-  const tilesBlock = !tiles.length ? null : manyTiles && !layout.wide ? (
-    <TileCarousel items={tiles} renderItem={renderTile} />
-  ) : (
-    <div className={`tiles n${tiles.length}${manyTiles ? ' many' : ''}`} style={manyTiles ? { '--n': tiles.length, '--cols': Math.ceil(tiles.length / 2) } : undefined}>
-      {tiles.map((tile) => renderTile(tile))}
-    </div>
-  );
+  const tilesBlock = <HomeTiles tiles={tiles} renderTile={renderTile} wide={layout.wide} />;
 
   const highlight = hl ? (
     <MomentCard

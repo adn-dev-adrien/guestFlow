@@ -75,7 +75,7 @@ const PlacesMap = forwardRef(function PlacesMap({
   const inner = useRef({ map: null, layer: null, me: null, pins: new Map() });
   const latest = useRef({});
   latest.current = {
-    places, selectedId, onSelect, onLocateError, label: (n) => t('places.group', { n }), estateLabel: t('places.estate'),
+    places, selectedId, onSelect, onLocateError, label: (n) => t('places.group', { n }),
   };
 
   const draw = () => {
@@ -142,14 +142,17 @@ const PlacesMap = forwardRef(function PlacesMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A refetch of the same places (the page reads `/places` again as a state expires) builds new objects: the pins are redrawn but the
+  // view stays where the guest left it. It fits again only when the set of places, or the estate, changes (a filter).
+  const placeIds = places.map((p) => p.id).join(',');
   useEffect(() => {
     const { map } = inner.current;
     if (!map) return;
-    const bounds = L.latLngBounds([[estate.lat, estate.lng], ...places.map((p) => [p.lat, p.lng])]);
+    const bounds = L.latLngBounds([[estate.lat, estate.lng], ...latest.current.places.map((p) => [p.lat, p.lng])]);
     map.fitBounds(bounds, { ...FIT, animate: !reducedMotion() });
-    draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [places, estate.lat, estate.lng]);
+  }, [placeIds, estate.lat, estate.lng]);
+  useEffect(() => { draw(); }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     inner.current.pins.forEach((marker, id) => {
