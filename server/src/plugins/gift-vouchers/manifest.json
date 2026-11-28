@@ -21,7 +21,8 @@
   "changelog": {
     "1.10.2": [
       "Quand les conditions changent pendant l’achat d’un bon ou la réservation « Mon bain », le refus indique la version en cours : le site la propose décochée au lieu de renvoyer l’ancienne indéfiniment.",
-      "Les réponses publiques des bons (refus de « Mon bain » et de la vente, tranches, périodes et leurs précisions, libellés des suppléments) sont dites en anglais quand la page du site est en anglais."
+      "Les réponses publiques des bons (refus de « Mon bain » et de la vente, tranches, périodes et leurs précisions, libellés des suppléments) sont dites en anglais quand la page du site est en anglais.",
+      "Demande le SDK 2.38 de GuestFlow."
     ],
     "1.10.1": [
       "Le recto des cartes et des bons garde les proportions du visuel : il n’est plus agrandi pour couvrir le fond perdu, qui reprend ses bords en miroir. Plus rien n’est rogné à la coupe.",

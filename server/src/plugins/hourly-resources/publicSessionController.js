@@ -1,5 +1,5 @@
 /**
- * `/public/v1/sessions/*` (specs/site-outside-resource-booking.md §4.4): the website's booking of a session outside a stay. Behind the public key and the visitor context (the router).
+ * `/public/v1/sessions/*` (specs/site/site-outside-resource-booking.md §4.4): the website's booking of a session outside a stay. Behind the public key and the visitor context (the router).
  * The confirmation asks for the signed proof of work and has the booking-request limiter's budget. Thin: parse, guard, call `publicSessionService`, answer. Every rule, price and
  * sentence is the service's.
  */

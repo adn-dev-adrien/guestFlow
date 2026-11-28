@@ -20,7 +20,8 @@
   "changelog": {
     "1.13.1": [
       "Quand les conditions de la séance changent pendant qu’un visiteur remplit le formulaire, le refus indique la version en cours : le site la propose décochée au lieu de renvoyer l’ancienne indéfiniment.",
-      "Les réponses publiques des séances (refus, tranches « journée / soirée » du récapitulatif) sont dites en anglais quand la page du site est en anglais."
+      "Les réponses publiques des séances (refus, tranches « journée / soirée » du récapitulatif) sont dites en anglais quand la page du site est en anglais.",
+      "Demande le SDK 2.38 de GuestFlow."
     ],
     "1.13.0": [
       "Tous les tarifs du bain se règlent dans la section « Prix » : deux grilles, « Clients logés » et « Prix pour les extérieurs » avec une colonne « Semaine » et une colonne « Week-end ». Plus aucun tarif ne se replie sur un autre : chaque montant est obligatoire.",
