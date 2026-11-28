@@ -31,6 +31,8 @@ const MAX_QUANTITY = 99;
 const { NOT_SELLABLE_OUTSIDE } = articles;
 const NOT_PRICED = 'Prix introuvable : l’article n’est pas proposé.';
 const REMOVE_TO_SAVE = 'Retirer pour enregistrer.';
+const ARTICLE_GONE = 'L’article n’existe plus dans le catalogue.';
+const ARTICLE_GONE_LABEL = 'Article supprimé';
 // What `outsideSale` does not sell at a counter (rule 11, pricing-components rule 124) is never suggested for a customer with none; null when the article sells.
 const outsideRefusal = (article) => {
   if (!article.config.sellableExternally) return NOT_SELLABLE_OUTSIDE;
@@ -198,13 +200,20 @@ function save(kind, id, articleRefs) {
 
 /**
  * The settings page payload: `{ kinds: [{ kind, label, contexts: [{ id, label, shownOn, articleRefs, articles: [{ articleRef, label, unitCents, unitLabel, reason }] }] }] }` (rules 37, 35-36).
- * `unitCents` is the price of one unit for the kind's customer and `unitLabel` what it is counted in; `reason` says why the article is refused there now, or that it cannot be priced (the read drops it
- * silently, so the screen must not) — null when it sells.
+ * `unitCents` is the price of one unit for the kind's customer and `unitLabel` what it is counted in; `reason` is the whole sentence the screen prints: why the article is refused there now, or that it cannot be priced (the read drops it
+ * silently, so the screen must not), or that it no longer exists (label « Article supprimé »); it ends with « Retirer pour enregistrer. » only when the save would refuse the row — null when it sells.
  */
 function settingsView() {
   const nameOf = (articleRef) => {
     const found = sales.catalogueRow(articleRef);
-    return found ? String(found.row.title || found.row.name || articleRef) : String(articleRef);
+    return found ? String(found.row.title || found.row.name || articleRef) : ARTICLE_GONE_LABEL;
+  };
+  // The whole sentence of a row: « Retirer pour enregistrer. » ends it only when `save` would refuse it — an article gone from the catalogue, or one the engine
+  // does not sell outside a stay on an external list (the read lists those, archived ones never). An archived or unpriceable one is dropped silently by the readers and the save accepts it.
+  const reasonOf = (articleRef, seen) => {
+    if (!sales.catalogueRow(articleRef)) return `${ARTICLE_GONE} ${REMOVE_TO_SAVE}`;
+    if (!seen) return NOT_PRICED;
+    return seen.reason ? `${seen.reason} ${REMOVE_TO_SAVE}` : null;
   };
   return {
     kinds: kinds().map((entry) => {
@@ -223,7 +232,7 @@ function settingsView() {
                 label: nameOf(articleRef),
                 unitCents: seen ? seen.unitCents : null,
                 unitLabel: seen ? seen.unitLabel : null,
-                reason: seen ? seen.reason : NOT_PRICED,
+                reason: reasonOf(articleRef, seen),
               };
             }),
           };

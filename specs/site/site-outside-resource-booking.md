@@ -227,6 +227,11 @@ its order (↑ ↓) is the site's order; the tab is renamed « Options proposée
     in such a list and now refused is drawn in the warning colour with its reason followed by « Retirer pour enregistrer. », and the
     save of that list is refused (400 `ARTICLE_NEEDS_STAY`, the same sentence) — the screen never hides it. Rows keep ↑ / ↓ / ✕
     (44 px) and show their unit price under the name.
+    _Reading of 2026-11-28 (loop r1 R9)_: the server sends the whole sentence of each row (`reason`) and the page prints it as it comes.
+    « Retirer pour enregistrer. » ends it only where the save would refuse the row: an article the engine does not sell outside a stay, or
+    one gone from the catalogue (« L’article n’existe plus dans le catalogue. », labelled « Article supprimé », never the raw `resource:3`).
+    An archived or unpriceable article is only told « Prix introuvable : l’article n’est pas proposé. » — the readers drop it and the save
+    accepts it. Tests: `suggested-articles-row-reasons.unit.test.js`, `SettingsSuggestedArticlesSection.row-reason.test.jsx`.
 37. **The site reads the voucher fold's figures.** Each entry of `GET /resources` `addOns` carries `unitLabel`, `linear` and
     `prices: [{ qty, cents }]` computed by the **same function** as a campaign's add-ons (`extrasPricing.addOn`, moved to the core
     `utils/addOnPricing.js` and used by both plugins), for 1 … `min(max, 10)`; an article the engine cannot price for one unit is left
@@ -390,7 +395,7 @@ greyed row not tickable with its reason, 13th tick refused), `SettingsSuggestedA
 `wordpress-session-booking.add-ons.test.js` (« au maximum par séance », the voucher's own limit unchanged). Manual: tick 3 articles on « Options proposées », save, see them
 on the session block in that order; reorder; a per-person article greyed; phone 390 px.
 
-**§3.H as built, 2026-11-26** — server: `suggested-articles-site-list.unit.test.js` (6), `add-on-pricing.unit.test.js` (3), `hourly-resources/tests/public-session-add-ons.unit.test.js` (4); `suggested-articles.unit.test.js` kept
+**§3.H as built, 2026-11-26** — server: `suggested-articles-site-list.unit.test.js` (8), `add-on-pricing.unit.test.js` (4), `hourly-resources/tests/public-session-add-ons.unit.test.js` (4); `suggested-articles.unit.test.js` kept
 (its resource lists now hold sellable articles, its settings payload carries `shownOn`, `unitCents` and `reason`). Client: `ArticleChecklistPicker.test.jsx` (4), `SettingsSuggestedArticlesSection.site-list.test.jsx` (4),
 `wordpress-session-booking.add-ons.test.js` (2); `SettingsSuggestedArticlesSection.test.jsx` kept in step with the new rows and picker.
 
