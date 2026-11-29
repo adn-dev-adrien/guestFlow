@@ -44,3 +44,12 @@ test('R4-5: a 10 € sale on that stay adds its own line only, the rest stays ca
   assert.equal(detail.lines.some((line) => line.key === 'arrivalAdjustment'), false);
   assert.equal(detail.lines.reduce((sum, line) => sum + line.totalCents, 0), 41000);
 });
+
+test('R4-5: a closed plan after a price drop — rows unchanged, the complement shrinks, the lines still add up to the stay', () => {
+  const id = closedPlanStay();
+  // The stay drops by 80 €: the pinned rows cannot move, so the complement (the arrival rest) takes the whole drop.
+  db.prepare('UPDATE reservations SET totalPrice = 320, finalPrice = 320, installmentsTarget = 320, complementAmount = 20 WHERE id = ?').run(id);
+  const detail = extraSale.saleDetailOf(id);
+  assert.equal(detail.lines.some((line) => line.key === 'arrivalAdjustment'), false);
+  assert.equal(detail.lines.reduce((sum, line) => sum + line.totalCents, 0), 32000);
+});

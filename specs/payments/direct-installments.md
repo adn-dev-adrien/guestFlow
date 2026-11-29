@@ -661,7 +661,7 @@ installment:
   l'arrivée du 14/06/2027 »), the previous value is kept server-side.
 - Frozen plan with a rise: the changed rows show the added part (« +40,00 € ajoutés ») until the next
   recalculation (rule 25).
-- Gap (rule 8): warning line under the rows, « Échéancier au-dessus du séjour : 25 € ».
+- Gap (rule 8): warning line under the rows, « Échéancier au-dessus du séjour : 25 € » (rule 71: only money already collected above the stay, e.g. 603 € paid on a stay now at 580 €; a drop the unpaid rows can absorb shows no gap).
 - Footer: « Total séjour 1 001,50 € · Payé 334 € · Reste 667,50 € » (server values).
 - A date or an amount is sent when its field is left (or Enter), never per keystroke; a value the server
   refused is not sent again until it changes; once the error is gone the field shows the server value.

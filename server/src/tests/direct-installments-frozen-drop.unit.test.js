@@ -72,3 +72,35 @@ test('rule 71 — end to end: the drop lowers the stored unpaid installment, the
   assert.equal(payload.remaining, 364 + 283.5);
   assert.equal(h.paymentLinksModel.findById(link.id).status, 'cancelled', 'rule 17: the link billing the old amount is abandoned');
 });
+
+test('rule 17 — a retired link paid at its old amount re-spreads the others: their links are retired too', async () => {
+  const { recordInstallmentPayment } = require('../utils/installmentPayment');
+  const h = createHarness();
+  await call(h.controller.put, { params: { id: h.reservationId }, body: { count: 3 } });
+  h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1091.5 });
+  let n = 0;
+  const provider = {
+    id: 'qonto', async createLink() { n += 1; return { id: `ql_${n}`, url: `https://pay.example/${n}`, status: 'open' }; },
+    async getPayment() { return { paid: false }; }, async getLinkStatus() { return 'open'; }, async cancelLink() {},
+  };
+  const deps = {
+    database: h.db, paymentLinksModel: h.paymentLinksModel, installmentsModel: h.installmentsModel, provider,
+    deactivateLinks: async (links) => h.state.deactivated.push(...links),
+  };
+  const [first, second, third] = h.installmentsModel.listFor(h.reservationId);
+  await call(h.controller.markPaid, { params: { id: h.reservationId, installmentId: first.id }, body: { paidDate: TODAY, method: 'cash' } });
+  const linkTwo = await ensureInstallmentLink(deps, h.reservationId, second.id);
+  const linkThree = await ensureInstallmentLink(deps, h.reservationId, third.id);
+
+  h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1011.5 });
+  await h.controller.retireChangedLinks(h.reservationId);
+  assert.equal(h.paymentLinksModel.findById(linkThree.id).status, 'cancelled');
+  assert.equal(h.paymentLinksModel.findById(linkTwo.id).status, 'open', 'its row did not move yet');
+
+  recordInstallmentPayment({ db: h.db }, { installmentId: third.id, paidDate: TODAY, method: 'qonto', amountCents: third.amountCents });
+  const rows = h.installmentsModel.listFor(h.reservationId);
+  assert.equal(rows[1].amountCents, 36400 - 8000, 'the paid-at-old-amount row is pinned, the other absorbs the drop');
+  const stale = h.paymentLinksModel.findById(linkTwo.id);
+  assert.equal(stale.status, 'cancelled', 'the link billing 364 € no longer matches its row');
+  assert.ok(stale.remoteCancelPendingAt, 'the poll deactivates it at the provider');
+});
