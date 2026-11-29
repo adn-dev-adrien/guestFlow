@@ -406,6 +406,8 @@ const step = {
           // Without a live plugin, a line keeps the sessions it carries: they still say when the hours
           // sold are used (specs/plugins/plugins-phase-3c-hourly-resources.md rule 18).
           ...(priced.extra || storedSessionsOf(selected)),
+          // Loop r4 R4-2 — the line's OWN rank origin (asked on the line, or carried from its stored column); never read off a session.
+          ...(Number(selected.rankAfterMinutes) > 0 ? { rankAfterMinutes: Number(selected.rankAfterMinutes) } : {}),
           ...priced.offeredFigures,
           ...pickContribsAndForce(selected, lockedLine),
         };

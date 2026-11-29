@@ -429,6 +429,14 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     (rule 37). No data fix is needed (a pricing save normalises such a row).
     Test: `guest-order-rest-sas-evening.unit.test.js`.
 
+42. **The rank column is the line's own, never read off a session** _(added 2026-11-29, loop round 4 R4-2; reads rule 41)_.
+    The arrival SAS merges every session of a resource onto its first (held) line, so that line holds the rest's ranked session. Rule 41's column
+    must not inherit that rank: `reservation_resources.rankAfterMinutes` is written from the line's own value only — the one asked on the line
+    (`selectedResources[].rankAfterMinutes`, which the engine input replays from the stored column) — and the held line's column stays NULL. The
+    sessions keep their own `@rank` (re-attached by position in `sasStep.write`), and a block moved later ranks fresh as the commit judged it, so
+    the next commit bills what `validateBlocks` announced. A fiche re-save of the rest line keeps its column.
+    Test: `guest-order-rest-sas-evening.held-line.unit.test.js`.
+
 ---
 
 ## 4. Architecture
