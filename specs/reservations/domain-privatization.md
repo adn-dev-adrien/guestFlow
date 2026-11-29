@@ -54,13 +54,16 @@ event's dates; the resources stay bookable from the event's guest app.
 
 4. Each property of the privatization is **Occupé** (guests sleep there: arrivals, departures, cleaning and
    planning rows) or **Bloqué seulement** (closed to others, nobody sleeps there, no cleaning row). At least one
-   property is occupied. Default for a new privatization: every property occupied.
+   property is occupied. Default (V4, 2026-11-29): the server proposes **the fewest properties that sleep the
+   party**, largest capacity first (ties by name); the others are blocked only. The operator flips a property with
+   its switch; the placement follows.
 5. The party is entered once for the event in three bands: **Adultes**, **Enfants (2–17 ans)**, **Bébés
    (< 2 ans)** — stored in the core's `adults`, `children` and `babies` (`teens` stays 0 on a privatization).
-   It is then **placed**, band by band: the server proposes a placement filling the occupied properties in name
-   order — adults and children up to each property's `maxGuests` (one bed each), babies up to its `maxBabies`
-   (baby beds) — after the people the operator already put on extra beds. The operator can change the numbers
-   placed in each property. A property never receives more adults + children than `maxGuests` nor more babies
+   The three counters are always visible (V4 arbitrage B3). It is then **placed automatically**, band by band: the
+   server fills the occupied properties largest capacity first — adults and children up to each property's `maxGuests` (one bed each), babies up to its `maxBabies`
+   (baby beds) — after the people the operator already put on extra beds. The placement is re-proposed whenever
+   the party, the dates or the occupied set change. The operator may adjust one property (« Ajuster »: the number
+   of people there); the server re-places the others around it. A property never receives more adults + children than `maxGuests` nor more babies
    than `maxBabies` (the steppers stop there).
 6. **Extra beds** (« Couchages d'appoint ») are free lines added on the fiche, for rooms the domain does not
    normally rent: a label (« Chambre du haut »), the property it belongs to, a number of beds (≥ 1), the adults
@@ -175,14 +178,28 @@ event's dates; the resources stay bookable from the event's guest app.
     `displayOf` entry (`properties[]`), never the plugin's tables.
 23. Devis and reservation lists show the fiche once, with « Domaine entier » as its property.
 24. **Sleeping counter.** While a privatization fiche is edited, a counter stays visible in a thin strip stuck
-    under the `PageActionBar` (at `var(--gf-page-bar-bottom)`), at every width: one chip per band, « Adultes 15/15 », « Enfants 3/4 », « Bébés 1/1 » (placed / party), success when equal,
-    error otherwise, with the gap as its tooltip. Tapping it scrolls to the placement card. The numbers come from
+    under the `PageActionBar` (at `var(--gf-page-bar-bottom)`), at every width: **one sentence** (V4) — « 14
+    personnes, toutes couchées · 2 logements occupés (+ 1 appoint) » with a success mark, or the first gap with an
+    error mark « 3 personnes sans couchage · toucher pour régler » / « 1 bébé sans lit bébé ». Tapping it scrolls to
+    the suggestion of rule 26 (or the placement card). The numbers come from
     the server's live quote (`placement` in the `POST /api/privatizations/quote` answer), never computed by the
     client. The bottom of the screen stays the fiche's existing `StickyTotalBar` (« Total du séjour », below lg),
     whose sheet shows the privatization's detail of rule 16.
 
 25. Baby beds placed (rule 5) feed the fiche's usual baby-bed count and option: billed or offered exactly as on
     any reservation.
+26. **Ready suggestion when beds are missing** (V4 arbitrage B2): when people are unplaced, the card shows one
+    suggestion — « Il manque N couchages » — with up to two actions: « Ouvrir <logement> » (the largest blocked-only
+    property, when one exists) and « Chambre d'appoint (N lits) », which adds an extra bed pre-filled by the server:
+    label « Chambre d'appoint », property = the largest occupied one, beds = N, people placed = N, price per person
+    per night = the plugin setting `extraBedPricePerPersonNight` (default 35 €, arbitrage B4). Nothing is added
+    without the operator's click. Every pre-filled value stays editable on the line. Babies without a baby bed get
+    « N bébé(s) sans lit bébé » with « Ouvrir <logement> » when a blocked-only property has one.
+27. **Sleeping plan as tiles** (V4): each property is a tile — name, « 10 / 10 couchages · 1 bébé », the Occupé
+    switch, its beds drawn (filled = taken, baby beds rounder), « Ajuster » to open the per-property adjustment;
+    a blocked-only tile reads « Bloqué · personne, pas de ménage ». Extra beds are tiles too, with a dashed honey
+    border and their price. Tiles sit one per row on xs, two per row from sm. The figures come from the server's
+    placement answer.
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
   (shown as information on the fiche: « Ajouté après la réservation : non inclus »).

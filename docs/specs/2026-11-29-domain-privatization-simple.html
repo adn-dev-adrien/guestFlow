@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privatisation — saisie simplifiée (V4)</title>
+<style>
+:root{--fir:#2F5D46;--fird:#214131;--firs:rgba(47,93,70,.08);--honey:#C99038;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--oks:#E4EFE7;--okt:#2C5E3D;--errs:#F6E3E0;--errt:#86342C;--err:#A8433A;--warns:#F5ECD8;--warnt:#6E5114;--infos:#E2EAF0;--infot:#264456;--card:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.serif{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--div);padding:max(10px,env(safe-area-inset-top)) 12px 0}
+header h1{font-size:1.2rem;margin:0 0 6px}
+nav{display:flex;gap:4px;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;font:inherit;font-size:.9rem;color:var(--muted);padding:10px 12px;min-height:44px;border-bottom:2px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:var(--fir);font-weight:600;border-bottom-color:var(--fir)}
+.strip{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--div);margin:0 -12px;padding:6px 12px;font-size:.9rem;width:calc(100% + 24px);background:#fff;border-left:0;border-right:0;border-bottom:0;font-family:inherit;color:inherit;text-align:left;cursor:pointer}
+.strip .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none}
+.strip.ok .dot{background:var(--oks);color:var(--okt)}.strip.bad .dot{background:var(--errs);color:var(--errt)}
+main{max-width:1100px;margin:0 auto;padding:14px 12px calc(90px + env(safe-area-inset-bottom))}
+section[hidden]{display:none}
+.card{background:#fff;border-radius:14px;box-shadow:var(--card);padding:14px;margin-bottom:12px}
+.lbl{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:.85rem}.num{font-variant-numeric:tabular-nums}
+.layout{display:grid;gap:12px}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.side{position:sticky;top:120px}}
+/* step 1: who */
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:block;font-size:.78rem;color:var(--muted);margin-bottom:3px}
+input[type=date],input[type=number],input[type=text],select{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid rgba(60,54,36,.25);border-radius:10px;background:#fff;min-height:44px;color:var(--ink)}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.big{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.big .q{font-size:1.05rem;font-weight:600}
+.bigstep{display:inline-flex;align-items:center;border:1px solid rgba(60,54,36,.25);border-radius:12px;overflow:hidden}
+.bigstep button{width:48px;height:48px;border:0;background:#fff;font-size:1.4rem;cursor:pointer;color:var(--ink)}
+.bigstep button:disabled{color:#c9c4b8}
+.bigstep input{width:64px;border:0;text-align:center;font-size:1.3rem;font-weight:700;min-height:48px;padding:0;-moz-appearance:textfield}
+.bigstep input::-webkit-inner-spin-button{appearance:none}
+.dont{margin-top:10px;font-size:.9rem}
+.linkbtn{border:0;background:none;color:var(--fir);font:inherit;font-weight:500;padding:10px 0;min-height:44px;cursor:pointer}
+.ages{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.minirow{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--paper);border-radius:12px;padding:6px 6px 6px 12px}
+.ministep{display:inline-flex;align-items:center}
+.ministep button{width:44px;height:44px;border:0;background:none;font-size:1.2rem;cursor:pointer;color:var(--ink)}
+.ministep button:disabled{color:#c9c4b8}
+.ministep output{min-width:24px;text-align:center;font-weight:600}
+/* plan */
+.tiles{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:1px solid var(--div);border-radius:14px;padding:12px;background:#fff;transition:border-color .15s ease-out,background-color .15s ease-out}
+.tile.on{border-color:var(--fir);background:var(--firs)}
+.tile.extra{border-style:dashed;border-color:var(--honey)}
+.tile .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tile .name{font-weight:600}
+.beds{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 6px}
+.bed{width:22px;height:16px;border-radius:4px;border:1.5px solid var(--fir);display:inline-block}
+.bed.full{background:var(--fir)}
+.bed.baby{width:14px;border-radius:7px}
+.bed.extrab{border-color:var(--honey)}.bed.extrab.full{background:var(--honey)}
+.tile .cap{font-size:.85rem;color:var(--muted)}
+.switch{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer;min-height:44px}
+.switch input{appearance:none;width:42px;height:24px;border-radius:12px;background:#d6d1c4;position:relative;cursor:pointer;transition:background-color .15s ease-out;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s cubic-bezier(.2,0,0,1)}
+.switch input:checked{background:var(--fir)}.switch input:checked::after{transform:translateX(18px)}
+.adjust{display:none;margin-top:8px;border-top:1px solid var(--div);padding-top:8px}
+.tile.open .adjust{display:block}
+.adjust .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.suggest{border-radius:14px;padding:12px;background:var(--warns);color:var(--warnt);display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.suggest b{color:var(--ink)}
+.btn{font:inherit;font-weight:500;min-height:44px;border-radius:10px;padding:0 16px;border:1px solid rgba(60,54,36,.25);background:#fff;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--fir);color:#fff;border-color:var(--fir)}
+.btn.text{border:0;background:none;color:var(--fir);padding:0 6px}
+.lines .l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--div);font-size:.92rem}
+.lines .l:last-child{border:0}.lines .s{display:block;color:var(--muted);font-size:.8rem}
+.lines .tot{font-weight:700;font-size:1.05rem;border-top:2px solid var(--ink);margin-top:4px;padding-top:8px;border-bottom:0}
+.totalbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--div);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;z-index:6}
+@media(min-width:900px){.totalbar{display:none}}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;border-radius:999px;padding:2px 9px}
+.b-ok{background:var(--oks);color:var(--okt)}.b-mut{background:#EEEAE1;color:#4f4b41}.b-hon{background:var(--warns);color:var(--warnt)}
+.cmp td,.cmp th{padding:8px;border-bottom:1px solid var(--div);text-align:left;vertical-align:top;font-size:.9rem}
+.cmp{border-collapse:collapse;width:100%}
+.q{margin-bottom:14px}.q legend{font-weight:600;padding:0;margin-bottom:4px}.q fieldset{border:0;padding:0;margin:0}
+.opt{display:flex;gap:10px;padding:10px;border:1px solid var(--div);border-radius:12px;margin-top:6px;cursor:pointer;min-height:44px}
+.opt input{width:20px;height:20px;accent-color:var(--fir);flex:none;margin-top:2px}
+.opt:has(input:checked){border-color:var(--fir);background:var(--firs)}
+.opt b{display:block}
+pre{white-space:pre-wrap;background:var(--paper);border-radius:12px;padding:12px;font-size:.82rem}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:var(--oks);color:var(--okt);border-radius:12px;padding:12px;opacity:0;transform:translateY(8px);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none;z-index:8}
+.toast.on{opacity:1;transform:none}
+ul.k{padding-left:18px;margin:6px 0}ul.k li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="serif">Privatisation du domaine</h1>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-t="saisie">Saisie</button>
+    <button role="tab" aria-selected="false" data-t="pourquoi">Ce qui change</button>
+    <button role="tab" aria-selected="false" data-t="choix">Arbitrages</button>
+  </nav>
+  <button type="button" class="strip" id="strip"></button>
+</header>
+
+<main>
+<section id="saisie">
+ <div class="layout">
+  <div>
+   <div class="card">
+    <p class="lbl">1 · Qui vient, et quand</p>
+    <div class="dates">
+      <div><label class="f" for="d1">Arrivée</label><input type="date" id="d1" value="2027-06-25"></div>
+      <div><label class="f" for="d2">Départ</label><input type="date" id="d2" value="2027-06-28"></div>
+    </div>
+    <div class="big">
+      <span class="q">Nombre de personnes</span>
+      <span class="bigstep"><button type="button" id="pm" aria-label="Une personne de moins">−</button><input id="ppl" type="number" inputmode="numeric" min="1" max="99" value="14" aria-label="Nombre de personnes"><button type="button" id="pp" aria-label="Une personne de plus">＋</button></span>
+    </div>
+    <div class="dont" id="dontBox"></div>
+   </div>
+
+   <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <p class="lbl" style="margin:0">2 · Plan de couchage proposé</p>
+      <span class="small muted">Tous les logements sont réservés et fermés aux autres</span>
+    </div>
+    <div id="suggest" style="margin:10px 0"></div>
+    <div class="tiles" id="tiles"></div>
+   </div>
+  </div>
+
+  <div class="side">
+   <div class="card">
+    <p class="lbl">Prix</p>
+    <div class="lines" id="lines"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="pourquoi" hidden>
+ <div class="card">
+  <p class="lbl">Avant / après</p>
+  <table class="cmp">
+   <tr><th></th><th>Version actuelle</th><th>Proposition</th></tr>
+   <tr><td>Groupe</td><td>3 compteurs (adultes, enfants, bébés)</td><td><b>Un seul nombre</b> ; « dont enfants / bébés » replié, seulement s'il y en a</td></tr>
+   <tr><td>Logements</td><td>Interrupteur + 3 compteurs par logement</td><td><b>Rempli automatiquement</b> ; une tuile par logement avec ses lits dessinés ; « Ajuster » seulement si on veut</td></tr>
+   <tr><td>Logements occupés</td><td>Tous cochés, à décocher</td><td>Le serveur choisit <b>le moins de logements possible</b> ; les autres restent bloqués sans ménage</td></tr>
+   <tr><td>Groupe trop grand</td><td>Message d'erreur, puis ajouter un couchage d'appoint à la main</td><td><b>Proposition prête</b> : « Il manque 3 couchages → Ouvrir une chambre d'appoint » (nom, lits, prix pré-remplis), un clic</td></tr>
+   <tr><td>Contrôle</td><td>3 pastilles</td><td><b>Une phrase</b> sous la barre : « 18 personnes, toutes couchées » ou ce qui manque, avec l'action</td></tr>
+   <tr><td>Grand écran</td><td>Carte étroite</td><td>Saisie à gauche, prix toujours visible à droite, tuiles sur 2 colonnes</td></tr>
+  </table>
+  <p class="lbl" style="margin-top:16px">Ce qui ne change pas</p>
+  <ul class="k"><li>Règles de prix, taxe, blocages, acceptation : identiques (déjà codées et testées).</li><li>Les chiffres viennent toujours du serveur ; l'écran ne calcule rien.</li></ul>
+  <p class="lbl" style="margin-top:16px">Ce que j'ai regardé</p>
+  <p class="small">Les logiciels hôteliers (eZee, Opera, Mews, RoomRaccoon, Perk…) traitent les groupes de la même façon : un bloc de chambres, une attribution automatique « en un clic », la correction manuelle seulement en second. HIPPOCAMP (camping) n'a pas d'écran de groupe : une fiche séjour avec ses accompagnants.</p>
+ </div>
+</section>
+
+<section id="choix" hidden>
+ <div class="card" id="qs"></div>
+ <div class="card"><p class="lbl">Résumé à coller</p><pre id="sum"></pre><button class="btn primary" id="copy" style="width:100%">Copier</button></div>
+</section>
+</main>
+
+<div class="totalbar"><span>Total du séjour</span><b class="num" id="tb"></b></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=s=>document.querySelector(s),eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const PROPS=[{id:1,name:'Granja',beds:10,baby:2,tax:1.2,night:{moy:300,haute:380}},{id:2,name:'Estiva',beds:5,baby:1,tax:.9,night:{moy:140,haute:180},sup:15,incl:2},{id:3,name:'Lodge',beds:4,baby:1,tax:1.2,night:{moy:125,haute:160},sup:20,incl:2}];
+const A={
+ B1:{q:'Logements occupés proposés par défaut',o:[['min','Le moins de logements possible (Recommandé)','Les plus grands d\'abord ; les autres restent bloqués, sans ménage.'],['all','Tous occupés','Le groupe est réparti sur tous les logements.']]},
+ B2:{q:'Groupe plus grand que les logements',o:[['propose','Proposer un couchage d\'appoint pré-rempli (Recommandé)','Un clic pour l\'ajouter ; rien n\'est ajouté sans toi.'],['auto','L\'ajouter tout seul','Le couchage d\'appoint apparaît dès qu\'il manque des lits.']]},
+ B3:{q:'Saisie du groupe',o:[['one','Un nombre, « dont enfants / bébés » replié (Recommandé)','Par défaut tout le monde est adulte ; on déplie seulement s\'il y a des enfants.'],['three','Trois compteurs visibles','Adultes, enfants, bébés toujours affichés.']]},
+ B4:{q:'Prix d\'appoint pré-rempli',o:[['setting','Prix par défaut dans les réglages du plugin (Recommandé)','Par exemple 35 € par personne et par nuit, modifiable sur la ligne.'],['last','Le dernier prix utilisé','Repris de la dernière privatisation.']]}};
+const ch={B1:'min',B2:'propose',B3:'one',B4:'setting'};
+const st={ppl:14,kids:0,babies:0,showAges:false,occ:null,manual:{},open:null,extras:[],dismissed:false};
+
+function nights(){const n=Math.round((new Date($('#d2').value)-new Date($('#d1').value))/864e5);return isNaN(n)?0:n}
+function season(d){const m=d.getMonth()+1;return m>=7&&m<=8?'haute':'moy'}
+// "server": placement
+function plan(){
+ const adultsKids=st.ppl-st.babies;
+ const order=[...PROPS].sort((a,b)=>b.beds-a.beds);
+ let occ;
+ if(st.occ) occ=new Set(st.occ);
+ else if(ch.B1==='all') occ=new Set(PROPS.map(p=>p.id));
+ else {occ=new Set();let cap=0;for(const p of order){if(cap>=adultsKids&&occ.size)break;occ.add(p.id);cap+=p.beds}}
+ const extraCap=st.extras.reduce((s,e)=>s+e.beds,0);
+ let left=adultsKids, kids=st.kids, babies=st.babies;
+ const out={};
+ for(const p of order){const o={a:0,c:0,b:0};if(occ.has(p.id)){
+   const m=st.manual[p.id];
+   const take=m?Math.min(m,p.beds,left):Math.min(p.beds,left);
+   const tc=Math.min(kids,take);o.c=tc;kids-=tc;o.a=take-tc;left-=take;
+   const tb=Math.min(babies,p.baby);o.b=tb;babies-=tb;}
+  out[p.id]=o}
+ const ex=st.extras.map(e=>{const take=Math.min(e.beds,left);left-=take;return {...e,ppl:take}});
+ return {occ,out,ex,missing:left,babiesLeft:babies,extraCap};
+}
+function quote(P){const n=nights(),d1=new Date($('#d1').value);let sub=0;const lines=[],tax=[];
+ PROPS.forEach(p=>{let b=0;for(let i=0;i<n;i++)b+=p.night[season(new Date(d1.getTime()+i*864e5))];
+  const sup=p.sup?Math.max(0,p.beds-p.incl)*p.sup*n:0;const amt=b+sup;sub+=amt;const o=P.out[p.id];
+  lines.push([p.name,`${n} nuits${sup?' · dont '+eur(sup)+' pers. sup.':''}`,amt,P.occ.has(p.id)?'Occupé':'Bloqué seulement']);
+  if(P.occ.has(p.id)&&o.a)tax.push([p.name,`${o.a} adultes × ${n} nuits × ${eur(p.tax)}`,o.a*p.tax*n])});
+ P.ex.forEach(e=>{const amt=e.ppl*e.ppn*n;sub+=amt;lines.push([e.label,`${e.ppl} pers. × ${n} nuits × ${eur(e.ppn)} · sans taxe`,amt,'Appoint'])});
+ return {sub,lines,tax,total:sub+tax.reduce((s,t)=>s+t[2],0)}}
+
+function render(){
+ const P=plan();const Q=quote(P);
+ // who
+ $('#ppl').value=st.ppl;$('#pm').disabled=st.ppl<=1;
+ const adults=st.ppl-st.kids-st.babies;
+ if(ch.B3==='three'||st.showAges){
+  $('#dontBox').innerHTML=`<div class="ages"><div class="minirow"><span>dont enfants <span class="small muted">2–17</span></span><span class="ministep"><button data-k="kids" data-d="-1" aria-label="Moins d'enfants">−</button><output>${st.kids}</output><button data-k="kids" data-d="1" aria-label="Plus d'enfants">＋</button></span></div>
+  <div class="minirow"><span>dont bébés <span class="small muted">&lt; 2</span></span><span class="ministep"><button data-k="babies" data-d="-1" aria-label="Moins de bébés">−</button><output>${st.babies}</output><button data-k="babies" data-d="1" aria-label="Plus de bébés">＋</button></span></div></div>
+  <div class="small muted" style="margin-top:6px">${adults} adulte${adults>1?'s':''} · seuls les adultes paient la taxe de séjour</div>`;
+  document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,d=+b.dataset.d;b.disabled=(d<0&&st[k]<=0)||(d>0&&st.ppl-st.kids-st.babies<=1);b.onclick=()=>{st[k]+=d;render()}});
+ } else $('#dontBox').innerHTML=`<button class="linkbtn" id="ages">Il y a des enfants ou des bébés ?</button> <span class="small muted">· sinon : ${st.ppl} adultes</span>`,$('#ages').onclick=()=>{st.showAges=true;render()};
+ // suggestion
+ const sug=$('#suggest');sug.innerHTML='';
+ if(P.missing>0&&ch.B2==='auto'&&!st.extras.length){addExtra(P.missing,false);return render()}
+ if(P.missing>0){
+  const canOpen=PROPS.filter(p=>!P.occ.has(p.id));
+  sug.innerHTML=`<div class="suggest"><div style="flex:1;min-width:200px"><b>Il manque ${P.missing} couchage${P.missing>1?'s':''}.</b><br>${canOpen.length?`Ouvrir ${canOpen.map(p=>p.name).join(' ou ')}, ou une chambre d'appoint.`:'Tous les logements sont pleins : ouvrir une chambre d\'appoint.'}</div>
+   ${canOpen.length?`<button class="btn" id="openP">Ouvrir ${canOpen[0].name}</button>`:''}<button class="btn primary" id="addX">Chambre d'appoint (${P.missing} lit${P.missing>1?'s':''})</button></div>`;
+  $('#addX').onclick=()=>{addExtra(P.missing,true)};
+  if(canOpen.length)$('#openP').onclick=()=>{st.occ=[...P.occ,canOpen[0].id];render();toast(canOpen[0].name+' ouvert')};
+ } else if(P.babiesLeft>0) sug.innerHTML=`<div class="suggest"><b>${P.babiesLeft} bébé${P.babiesLeft>1?'s':''} sans lit bébé.</b>&nbsp;Ouvrir un logement qui en a un.</div>`;
+ // tiles
+ const T=$('#tiles');T.innerHTML='';
+ [...PROPS].sort((a,b)=>b.beds-a.beds).forEach(p=>{const o=P.out[p.id],on=P.occ.has(p.id),used=o.a+o.c;
+  const d=document.createElement('div');d.className='tile'+(on?' on':'')+(st.open===p.id?' open':'');
+  d.innerHTML=`<div class="top"><div><div class="name">${p.name}</div><div class="cap">${on?`<b class="num">${used}</b> / ${p.beds} couchages${o.b?` · ${o.b} bébé${o.b>1?'s':''}`:''}`:'Bloqué · personne, pas de ménage'}</div></div>
+   <label class="switch"><input type="checkbox" ${on?'checked':''} aria-label="${p.name} occupé">${on?'Occupé':'Vide'}</label></div>
+   <div class="beds" aria-hidden="true">${Array.from({length:p.beds},(_,i)=>`<span class="bed ${i<used?'full':''}"></span>`).join('')}${Array.from({length:p.baby},(_,i)=>`<span class="bed baby ${i<o.b?'full':''}"></span>`).join('')}</div>
+   ${on?`<button class="btn text small" data-adj>${st.open===p.id?'Fermer':'Ajuster'}</button>`:''}
+   <div class="adjust"><div class="minirow"><span>Personnes ici</span><span class="ministep"><button data-m="-1" aria-label="Moins">−</button><output>${used}</output><button data-m="1" aria-label="Plus">＋</button></span></div><div class="small muted" style="margin-top:6px">Les autres sont replacés automatiquement.</div></div>`;
+  d.querySelector('input').onchange=e=>{const s=new Set(P.occ);e.target.checked?s.add(p.id):s.delete(p.id);if(!s.size){e.target.checked=true;toast('Au moins un logement occupé');return}st.occ=[...s];delete st.manual[p.id];render()};
+  const adj=d.querySelector('[data-adj]');if(adj)adj.onclick=()=>{st.open=st.open===p.id?null:p.id;render()};
+  d.querySelectorAll('[data-m]').forEach(b=>{const m=+b.dataset.m;b.disabled=(m<0&&used<=0)||(m>0&&used>=p.beds);b.onclick=()=>{st.manual[p.id]=Math.max(0,Math.min(p.beds,used+m));render()}});
+  T.appendChild(d)});
+ P.ex.forEach((e,i)=>{const d=document.createElement('div');d.className='tile on extra';
+  d.innerHTML=`<div class="top"><div><div class="name">${e.label} <span class="badge b-hon">Appoint</span></div><div class="cap"><b class="num">${e.ppl}</b> / ${e.beds} lits · ${e.prop} · ${eur(e.ppn)}/pers./nuit · sans taxe</div></div><button class="btn text" data-del aria-label="Retirer ${e.label}">Retirer</button></div>
+   <div class="beds" aria-hidden="true">${Array.from({length:e.beds},(_,j)=>`<span class="bed extrab ${j<e.ppl?'full':''}"></span>`).join('')}</div>
+   <button class="btn text small" data-edit>Modifier nom, lits, prix</button>`;
+  d.querySelector('[data-del]').onclick=()=>{st.extras.splice(i,1);render()};
+  d.querySelector('[data-edit]').onclick=()=>toast('Ouvre une petite fenêtre : nom, logement, lits, prix — tout pré-rempli');
+  T.appendChild(d)});
+ // strip
+ const s=$('#strip');const ok=P.missing<=0&&P.babiesLeft<=0;
+ s.className='strip '+(ok?'ok':'bad');
+ s.innerHTML=`<span class="dot" aria-hidden="true">${ok?'✓':'!'}</span><span>${ok?`<b>${st.ppl} personnes</b>, toutes couchées · ${P.occ.size} logement${P.occ.size>1?'s':''} occupé${P.occ.size>1?'s':''}${P.ex.length?` + ${P.ex.length} appoint`:''}`:`<b>${P.missing>0?P.missing+' personne'+(P.missing>1?'s':'')+' sans couchage':P.babiesLeft+' bébé sans lit bébé'}</b> · toucher pour régler`}</span>`;
+ // price
+ let h='';Q.lines.forEach(([l,dd,a,tag])=>h+=`<div class="l"><span>${l} <span class="badge ${tag==='Occupé'?'b-ok':tag==='Appoint'?'b-hon':'b-mut'}">${tag}</span><span class="s">${dd}</span></span><span class="num">${eur(a)}</span></div>`);
+ h+=`<div class="l"><b>Hébergement</b><b class="num">${eur(Q.sub)}</b></div>`;
+ Q.tax.forEach(([l,dd,a])=>h+=`<div class="l"><span>Taxe de séjour — ${l}<span class="s">${dd}</span></span><span class="num">${eur(a)}</span></div>`);
+ h+=`<div class="l tot"><span>Total</span><span class="num">${eur(Q.total)}</span></div>`;
+ $('#lines').innerHTML=h;$('#tb').textContent=eur(Q.total);
+}
+function addExtra(n,t){st.extras.push({label:'Chambre d\'appoint',beds:n,ppn:ch.B4==='setting'?35:30,prop:'Granja'});render();if(t)toast(`Chambre d'appoint ajoutée : ${n} lit${n>1?'s':''}, ${ch.B4==='setting'?'35':'30'} €/pers./nuit`)}
+$('#pm').onclick=()=>{st.ppl=Math.max(1,st.ppl-1);fix();render()};$('#pp').onclick=()=>{st.ppl=Math.min(99,st.ppl+1);render()};
+$('#ppl').oninput=e=>{const v=parseInt(e.target.value,10);if(v>=1&&v<=99){st.ppl=v;fix();render()}};
+function fix(){while(st.kids+st.babies>=st.ppl&&(st.kids||st.babies)){st.kids?st.kids--:st.babies--}}
+$('#d1').onchange=$('#d2').onchange=render;
+$('#strip').onclick=()=>{document.querySelector('nav [data-t=saisie]').click();(document.getElementById('suggest').firstChild||document.getElementById('tiles')).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})};
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function renderQs(){let h='<p class="lbl">Arbitrages</p>';Object.entries(A).forEach(([k,v])=>{h+=`<div class="q"><fieldset><legend>${k} — ${v.q}</legend>${v.o.map(([val,l,d])=>`<label class="opt"><input type="radio" name="${k}" value="${val}" ${ch[k]===val?'checked':''}><span><b>${l}</b><span class="small muted">${d}</span></span></label>`).join('')}</fieldset></div>`});
+ h+='<label class="f" for="note">Remarque libre</label><input type="text" id="note" placeholder="Facultatif">';$('#qs').innerHTML=h;
+ document.querySelectorAll('#qs input[type=radio]').forEach(i=>i.onchange=()=>{ch[i.name]=i.value;st.occ=null;st.manual={};st.extras=[];render();sum()});$('#note').oninput=sum}
+function sum(){$('#sum').textContent='Privatisation — saisie simplifiée, mes choix :\n'+Object.entries(A).map(([k,v])=>`${k} ${v.q} → ${v.o.find(o=>o[0]===ch[k])[1].replace(' (Recommandé)','')}`).join('\n')+(($('#note')||{}).value?`\nRemarque : ${$('#note').value}`:'')}
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#sum').textContent);toast('Résumé copié')}catch(e){const r=document.createRange();r.selectNodeContents($('#sum'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Sélectionné : copie-le')}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.t);window.scrollTo(0,0)});
+renderQs();sum();render();
+</script>
+</body>
+</html>
