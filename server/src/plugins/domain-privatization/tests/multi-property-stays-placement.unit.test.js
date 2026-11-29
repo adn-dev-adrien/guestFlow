@@ -77,3 +77,31 @@ test('rule 7 — a tile carries what takes its property over the dates', () => {
   const { tiles } = view.describe({ party: party(2), rows, mode: 'multi', availability });
   assert.deepEqual(tiles.properties[0].takenBy, availability[0].taken);
 });
+
+test('rule 31 — « Répartir automatiquement » in multi leaves no chosen property empty when the party allows it', () => {
+  const properties = [row(1, 'Gite', { maxGuests: 10 }), row(2, 'Aventura', { maxGuests: 5 })];
+  const placed = placement.propose({ party: party(7), properties, auto: false, spread: true });
+  assert.deepEqual(placed.map((p) => [p.propertyId, p.adults + p.children]), [[1, 6], [2, 1]]);
+  const checked = placement.check({ party: party(7), properties: properties.map((p, i) => ({ ...p, ...placed[i] })), mode: 'multi' });
+  assert.equal(checked.refusals.some((r) => r.code === 'EMPTY_PROPERTY'), false);
+});
+
+test('rule 31 — a child moves when the fullest property holds no adult, and a party smaller than the chosen set still leaves one empty', () => {
+  const properties = [row(1, 'Gite', { maxGuests: 10 }), row(2, 'Aventura', { maxGuests: 5 })];
+  const kids = placement.propose({ party: party(0, 3), properties, auto: false, spread: true });
+  assert.deepEqual(kids.map((p) => [p.adults, p.children]), [[0, 2], [0, 1]]);
+  const alone = placement.propose({ party: party(1), properties, auto: false, spread: true });
+  assert.deepEqual(alone.map((p) => p.adults + p.children), [1, 0]);
+});
+
+test('rule 31 — the property pinned by « Ajuster » neither gives nor takes', () => {
+  const properties = [row(1, 'Gite', { maxGuests: 10 }), row(2, 'Aventura', { maxGuests: 5 })];
+  const placed = placement.propose({ party: party(4), properties, auto: false, spread: true, override: { propertyId: 2, people: 0 } });
+  assert.deepEqual(placed.map((p) => p.adults), [4, 0]);
+});
+
+test('rule 8 — without spread (privatization), the placement still fills the largest property first', () => {
+  const properties = [row(1, 'Gite', { maxGuests: 10 }), row(2, 'Aventura', { maxGuests: 5 })];
+  const placed = placement.propose({ party: party(7), properties, auto: false });
+  assert.deepEqual(placed.map((p) => p.adults), [7, 0]);
+});

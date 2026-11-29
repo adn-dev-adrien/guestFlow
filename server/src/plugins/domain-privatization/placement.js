@@ -80,6 +80,24 @@ function chooseOccupied(properties, wanted, onBeds) {
 }
 
 /**
+ * Multi-property-stays rule 31 — every chosen property sleeps someone when the party allows it: an empty chosen property takes one person (an adult
+ * first) from the property holding the most, as long as that one keeps at least one. The pinned property (« Ajuster ») neither gives nor takes.
+ */
+function spreadOverChosen(rows, guestCap, adults, children, pin) {
+  const people = (i) => adults[i] + children[i];
+  rows.forEach((row, i) => {
+    if (!row.occupied || i === pin || guestCap[i] <= 0 || people(i) > 0) return;
+    let donor = -1;
+    rows.forEach((other, j) => {
+      if (j === i || j === pin || !other.occupied || people(j) < 2) return;
+      if (donor < 0 || people(j) > people(donor)) donor = j;
+    });
+    if (donor < 0) return;
+    if (adults[donor] > 0) { adults[donor] -= 1; adults[i] += 1; } else { children[donor] -= 1; children[i] += 1; }
+  });
+}
+
+/**
  * Rules 4, 5 — the server's placement: band by band over the occupied properties, largest capacity first, after the people on extra beds. A property
  * that is not occupied holds nobody. With `auto` the server also chooses which properties are occupied (rule 4); with `override`
  * (`{ propertyId, people }`, « Ajuster ») that property holds exactly that many people, children first, and the others are placed around it —
@@ -87,7 +105,7 @@ function chooseOccupied(properties, wanted, onBeds) {
  * Starting from the numbers the rows already carry, only the difference with the party moves.
  */
 function propose({
-  party, properties, extraBeds = [], auto = false, override = null,
+  party, properties, extraBeds = [], auto = false, override = null, spread = false,
 }) {
   const wanted = partyOf(party);
   const onBeds = extraBedPlaced(extraBeds);
@@ -118,6 +136,7 @@ function propose({
     adults[pin] = pinned.adults;
     children[pin] = pinned.children;
   }
+  if (spread) spreadOverChosen(rows, guestCap, adults, children, pin);
   const byId = new Map(rows.map((p, i) => [p.propertyId, {
     propertyId: p.propertyId, occupied: p.occupied, adults: adults[i], children: children[i], babies: babies[i],
   }]));

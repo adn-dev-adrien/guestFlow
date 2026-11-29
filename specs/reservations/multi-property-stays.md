@@ -41,6 +41,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 ### Entry and layout
 
 1. **One entry: the « Logement » field** (`StaySection`), on a devis and on a reservation. Its list reads: the properties (largest first, as today), a separator, then « Plusieurs logements » and « Privatisation du domaine » when the `domain-privatization` plugin is live. Picking one of these two makes the fiche composed. Picking a property back makes it a one-property fiche again, after the usual confirmation of a property change.
+   - The question « Changer de logement » (the options of the previous choice are replaced) is asked only on a stored fiche or devis that holds options. A new fiche holds only the defaults its first choice put in, since « Logement » is its first field: they are swapped without a question (2026-11-29, visual check).
    - The « Nouvelle privatisation » action of the devis list (`devis.actions` slot, `NewPrivatizationButton`) is removed.
    - The URL `?composition=domain-privatization` still opens a privatization, so existing links keep working.
 2. **The composition sits at the top.** On a composed fiche the card comes right after « Séjour » (property and dates), before « Client ». It takes the place of « Voyageurs » (`GuestsBedsSection`). It holds:
@@ -132,6 +133,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 28. **An included service cannot be dropped, per property.** On a multi fiche the server puts back a line that is included in its property's rate (that property's default marked « offerte ») when a save drops it, exactly as on a one-property fiche (tourist-tax-included-services-deduction rules 4-5). It reads each line's own property (a line naming none is the lead's), so an article included at La Granja and paid at Aventura is restored at La Granja only. Nothing is added that the fiche did not already carry. A privatization offers nothing, so it restores nothing.
 29. **One article, two properties, one save.** The line validation counts a line as (article, line, property): the same article on two properties is accepted, the same article twice on one property is still refused.
 30. **Sold lines are kept per property.** A line a stored composed fiche sold on a property keeps its sold price when that property no longer offers the article (the sold-article fallback applies to each property's catalogue, not to the lead's alone); a new line of it is still refused.
+31. **« Répartir automatiquement » fills every chosen property (multi).** The operator chose the properties, so the automatic placement leaves none of them empty when the party allows it: once the party is placed largest property first, an empty chosen property takes one person (an adult first, else a child) from the property holding the most, as long as that one keeps at least one. The property pinned by « Ajuster » neither gives nor takes. A party smaller than the chosen set still leaves a property empty, and rule 8 refuses it. A privatization keeps the largest-first fill (2026-11-29, visual check: 7 adults on Gite + Aventura went all to Gite, then « personne n'y dort »).
 
 ### Edge cases
 
@@ -211,7 +213,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 
 ### Server unit tests (one file per subject)
 - [x] `multi-property-stays-pricing.unit.test.js` — rules 10, 15–20 (price per placed people, per-property catalogue and defaults, offered only where offered, cleaning sum, caution sum, tax rows)
-- [x] `multi-property-stays-placement.unit.test.js` — rules 5, 7–9 (bed inventory of the occupied/chosen set plus extra beds, taken property refused, empty chosen property refused, suggestion without extra bed)
+- [x] `multi-property-stays-placement.unit.test.js` — rules 5, 7–9, 31 (bed inventory of the occupied/chosen set plus extra beds, taken property refused, empty chosen property refused, suggestion without extra bed, « Répartir automatiquement » spreads over the chosen properties)
 - [x] `multi-property-stays-holds.unit.test.js` — rule 11 (chosen properties held, others and resources free, conversion)
 - [x] `domain-privatization-fee-option.unit.test.js` — rule 13 (install creates the option once, line pre-added and re-added on save, nights × option price, refused on multi, archived option, no tax, not replaced by a negotiated price)
 - [x] `domain-privatization-no-defaults.unit.test.js` — rule 17 (nothing offered or pre-selected, cleaning per Q1)
@@ -228,7 +230,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
 - [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
 - [x] `ExtrasSection.property-groups.test.jsx` — rules 15, 17
-- [x] `PricingSummary.property-cleaning.test.jsx` — rules 15, 17, 18 (the merged cleaning is the server's, « Offrir » names its property)
+- [x] `PricingSummary.property-cleaning.test.jsx` — rules 15, 17, 18 (the merged cleaning is the server's, « Offrir » names its property, two unsaved lines of one article on two properties are two rows with distinct keys)
 - [x] `composedLines.shared-option.test.js` — rule 17 (per-line « offered » in the body, the hydration and the quote echo; the pack per (property, option))
 - [x] `useComposedOptionDefaults.offered.test.jsx`, `useComposedWelcomePack.test.jsx` — rule 17
 
@@ -237,7 +239,8 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] Privatization from « Logement », with the forfait on the PDF.
 
 ### Manual UI verification
-- [ ] ≤ 600, ~900, ≥ 1200: composition at the top, no bed drawing, option groups, strip, total bar.
+- [x] ≤ 600, ~900, ≥ 1200: composition at the top, no bed drawing, option groups, strip, total bar. 2026-11-29, Chromium at 390, 900 and 1280 px on a copy of the dev database: privatization (Gite occupied, Aventura « Bloqué seulement »: one « Ménage — Gite », the « Forfait privatisation » line « Obligatoire », the strip « Lits des logements occupés ») and multi (7 adults spread 6 + 1 by rule 31, one option group per property). No horizontal scroll at 390. Found and fixed during the check: rule 31, the question of rule 1 on a new fiche, a duplicate React key for one article on two properties. Left as polish (P3): the strip wraps to three lines at 390 px, and the band label « Bébés · moins de 2 ans » is cut at 390 px.
+- [ ] Safari on macOS: the date fields keep a whole calendar pick (see `specs/planning/datepicker-close-on-select.md`, reading of 2026-11-29).
 
 ## 8. Out of scope
 

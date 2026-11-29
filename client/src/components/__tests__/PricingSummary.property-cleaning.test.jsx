@@ -89,3 +89,15 @@ test('rule 16 — a line the engine derives on a composed stay (a cot) has no «
   renderSummary([{ optionId: 12, propertyId: 1, title: 'Lit bébé', quantity: 1, totalPrice: 8 }], { selectedOptions: [] });
   expect(screen.queryByRole('button', { name: /Offrir/ })).toBeNull();
 });
+
+test('rule 15 — two unsaved lines of one article on two properties are two distinct rows (no shared React key)', () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  renderSummary([
+    { optionId: 12, propertyId: 1, title: 'Petit-déjeuner', quantity: 1, totalPrice: 24 },
+    { optionId: 12, propertyId: 2, title: 'Petit-déjeuner', quantity: 1, totalPrice: 48 },
+  ]);
+  expect(screen.getByText('Petit-déjeuner — La Granja')).toBeInTheDocument();
+  expect(screen.getByText('Petit-déjeuner — Aventura Lodge')).toBeInTheDocument();
+  expect(errors.mock.calls.some((args) => String(args[0]).includes('same key'))).toBe(false);
+  errors.mockRestore();
+});

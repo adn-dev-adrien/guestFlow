@@ -153,7 +153,7 @@ function createController({
       ? { propertyId: Number(body.override.propertyId), people: body.override.people } : null;
     const placed = placementRules.propose({
       // Multi: the operator chooses the properties, the server only places the party inside them.
-      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, override,
+      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, override, spread: multi,
     });
     const mode = multi ? 'multi' : 'privatization';
     const rows = properties.map((property, index) => ({

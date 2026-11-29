@@ -2534,8 +2534,10 @@ export default function ReservationPage() {
   };
 
   // ==================== PROPERTY MANAGEMENT ====================
-  // A change of « Logement » drops the options of the previous choice: the operator confirms it when there are some to lose.
+  // A change of « Logement » drops the options of the previous choice: the operator confirms it on a stored fiche or devis that has some to lose.
+  // A new fiche holds only the defaults its first choice put in (Logement is its first field): they are swapped without a question.
   const confirmStayChange = async () => {
+    if (isBlankNewBooking) return true;
     if (!(form.selectedOptions || []).length && !(form.customOptions || []).length) return true;
     return confirm({
       title: 'Changer de logement',

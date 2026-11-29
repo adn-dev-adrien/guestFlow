@@ -526,7 +526,7 @@ export default function PricingSummary({
                 const propertySuffix = quote?.composition && so.propertyId != null && propertyNameOf(so.propertyId) ? ` — ${propertyNameOf(so.propertyId)}` : '';
                 const baseLabel = `${so.title || opt?.title || '—'}${propertySuffix}${quantitySuffix}`;
                 // A later sale of an article (rule 85) is a row of its own, named by its line; « Offert » is changed from « Ventes du séjour » for it.
-                const baseKey = so.lineKey || so.optionId || so.customKey || `custom_${index}`;
+                const baseKey = so.lineKey || (so.optionId && so.propertyId != null ? `${so.propertyId}:${so.optionId}` : so.optionId) || so.customKey || `custom_${index}`;
 
                 // Single callback unifies regular / auto / custom — the page knows which channel
                 // to update; the summary just signals "the user clicked compl. on THIS line".
