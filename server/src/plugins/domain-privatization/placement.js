@@ -48,17 +48,15 @@ const fillOrder = (properties) => [...properties].sort((a, b) => count(b.maxGues
 
 /**
  * Rule 4 — the fewest properties that sleep the adults and children (after the people on extra beds), largest capacity first; then, while the babies
- * exceed the baby beds of that set, the next property that has some. A property the operator adjusted is part of the set and sleeps
- * only the people it was adjusted to. → the set of property ids to occupy.
+ * exceed the baby beds of that set, the next property that has some. → the set of property ids to occupy.
  */
-function chooseOccupied(properties, wanted, onBeds, override) {
+function chooseOccupied(properties, wanted, onBeds) {
   const order = fillOrder(properties);
   const need = Math.max(0, wanted.adults + wanted.children - onBeds.adults - onBeds.children);
-  const pinned = override ? order.find((p) => Number(p.propertyId) === Number(override.propertyId)) : null;
-  const chosen = pinned ? [pinned] : [];
-  let guestCap = pinned ? Math.min(count(override.people), count(pinned.maxGuests)) : 0;
-  let babyCap = pinned ? count(pinned.maxBabies) : 0;
-  order.filter((p) => p !== pinned).forEach((p) => {
+  const chosen = [];
+  let guestCap = 0;
+  let babyCap = 0;
+  order.forEach((p) => {
     if (chosen.length > 0 && guestCap >= need) return;
     chosen.push(p);
     guestCap += count(p.maxGuests);
@@ -75,7 +73,8 @@ function chooseOccupied(properties, wanted, onBeds, override) {
 /**
  * Rules 4, 5 — the server's placement: band by band over the occupied properties, largest capacity first, after the people on extra beds. A property
  * that is not occupied holds nobody. With `auto` the server also chooses which properties are occupied (rule 4); with `override`
- * (`{ propertyId, people }`, « Ajuster ») that property holds exactly that many people, children first, and the others are placed around it.
+ * (`{ propertyId, people }`, « Ajuster ») that property holds exactly that many people, children first, and the others are placed around it —
+ * the occupied set stays the party's, so what the others cannot hold is a gap the suggestion answers.
  * Starting from the numbers the rows already carry, only the difference with the party moves.
  */
 function propose({
@@ -83,7 +82,7 @@ function propose({
 }) {
   const wanted = partyOf(party);
   const onBeds = extraBedPlaced(extraBeds);
-  const chosen = auto ? chooseOccupied(properties, wanted, onBeds, override) : null;
+  const chosen = auto ? chooseOccupied(properties, wanted, onBeds) : null;
   const rows = fillOrder(properties).map((p) => {
     const occupied = chosen ? chosen.has(p.propertyId) : Boolean(p.occupied);
     return {

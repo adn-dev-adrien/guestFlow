@@ -57,12 +57,13 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(peopleOf(placed), [0, 5, 3]);
   });
 
-  test('rule 5 — an adjustment pins the people of one property and the others are placed around it', () => {
+  test('rule 5 — an adjustment pins the people of one property and the others are placed around it, inside the same occupied set', () => {
     const placed = placement.propose({ party: party(12, 2), properties: DOMAIN, auto: true, override: { propertyId: 1, people: 6 } });
-    assert.deepEqual(occupiedOf(placed), [1, 2, 3], '14 people with Granja pinned at 6 need the others');
-    assert.deepEqual(peopleOf(placed), [6, 5, 3]);
-    assert.equal(placed.reduce((sum, r) => sum + r.adults + r.children, 0), 14);
+    assert.deepEqual(occupiedOf(placed), [1, 2], 'the adjustment does not open a property');
+    assert.deepEqual(peopleOf(placed), [6, 5, 0]);
     assert.equal(placed[0].children, 2, 'the children go first on the adjusted property');
+    const small = placement.propose({ party: party(8), properties: DOMAIN, auto: true, override: { propertyId: 1, people: 3 } });
+    assert.deepEqual(peopleOf(small), [3, 0, 0], 'what the occupied set cannot hold stays unplaced: the gap is the suggestion\'s to answer');
   });
 
   test('rule 5 — an adjustment never exceeds the property\'s beds', () => {
@@ -167,8 +168,9 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 5 — the placement route honours an adjustment and re-places the rest around it', async () => {
     const call = setup();
-    const { body } = await call('/placement', { ...DATES, adults: 9, children: 0, babies: 0, override: { propertyId: 1, people: 4 }, properties: [] });
+    const { body } = await call('/placement', { ...DATES, adults: 12, children: 0, babies: 0, override: { propertyId: 1, people: 4 }, properties: [] });
     assert.deepEqual(body.placed.map((r) => [r.name, r.occupied, r.adults]), [['Estiva', true, 5], ['Granja', true, 4], ['Lodge', false, 0]]);
+    assert.equal(body.suggestion.missing, 3);
   });
 
   test('rule 26 — the quote answers the suggestion with the price of the plugin setting (35 € by default)', async () => {
