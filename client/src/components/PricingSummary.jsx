@@ -228,11 +228,14 @@ export default function PricingSummary({
     const group = ((quote?.composition?.optionGroups) || []).find((g) => Number(g.propertyId) === Number(propertyId));
     return group ? group.name : null;
   };
-  const composedCleaningLines = quote?.composition
-    ? optionsSelected.filter((so) => !so.isCustom && so.propertyId != null && propertyOptions.find((o) => o.id === so.optionId)?.autoOptionType === 'cleaning')
-    : [];
-  const mergedCleaning = composedCleaningLines.length > 1;
-  const shownOptionLines = mergedCleaning ? optionsSelected.filter((so) => !composedCleaningLines.includes(so)) : optionsSelected;
+  // The merged « Ménage » line is the server's (`quote.composedCleaning`: total and per-property detail, cleaning judged by `isCleaningOption`); the lines it
+  // merges are left out of the list.
+  const composedCleaning = quote?.composedCleaning || null;
+  const mergedCleaning = Boolean(composedCleaning);
+  const isMergedCleaningLine = (so) => mergedCleaning && !so.isCustom && composedCleaning.lines.some(
+    (line) => Number(line.optionId) === Number(so.optionId) && Number(line.propertyId) === Number(so.propertyId),
+  );
+  const shownOptionLines = mergedCleaning ? optionsSelected.filter((so) => !isMergedCleaningLine(so)) : optionsSelected;
   const resourcesSelected = quote?.resourceLines || [];
   const extraGuestCount = Number(quote?.extraGuestCount || 0);
   const includedGuests = Number(quote?.includedGuests || 0);
@@ -451,17 +454,22 @@ export default function PricingSummary({
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography variant="body2" color="text.secondary">Ménage</Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
-                      {composedCleaningLines.map((line) => `${propertyNameOf(line.propertyId) || '—'} ${formatCurrency(line.totalPrice)}`).join(' + ')}
+                      {composedCleaning.lines.map((line) => `${line.propertyName || '—'} ${formatCurrency(line.totalPrice)}`).join(' + ')}
                     </Typography>
                   </Box>
                   <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {formatCurrency(composedCleaningLines.reduce((sum, line) => sum + Number(line.totalPrice || 0), 0))}
+                    {formatCurrency(composedCleaning.total)}
                   </Typography>
                 </Box>
               )}
               {shownOptionLines.map((so, index) => {
                 const opt = propertyOptions.find(o => o.id === so.optionId);
                 const isCustom = Boolean(so.isCustom);
+                // « Offrir » acts on a line the form holds: the mandatory forfait is never offered (rule 13), and a composed line the engine derives (a cot)
+                // has no line of the form to carry the flag, so it follows its property's default (rule 17).
+                const offerable = (line) => !line.mandatory && !(quote?.composition && line.propertyId != null && !(form.selectedOptions || []).some(
+                  (held) => Number(held.optionId) === Number(line.optionId) && Number(held.propertyId) === Number(line.propertyId),
+                ));
                 const isOffered = isCustom
                   ? Boolean(so.offered)
                   : Boolean(so.offered ?? offeredOptionIds.has(Number(so.optionId)));
@@ -595,7 +603,7 @@ export default function PricingSummary({
                               onToggleCustomOptionOffered(targetKey, !isOffered);
                               return;
                             }
-                            onToggleOptionOffered(so.optionId, !isOffered);
+                            onToggleOptionOffered(so.optionId, !isOffered, so.propertyId);
                           }}
                           disabled={held}
                           sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
@@ -638,21 +646,21 @@ export default function PricingSummary({
                 if (split.kind === 'forced') {
                   return (
                     <Box key={baseKey}>
-                      {renderRow({ label: baseLabel, amount: split.delta, chip: hideChipForPlatform ? null : 'on', withOfferedToggle: !so.lineKey })}
+                      {renderRow({ label: baseLabel, amount: split.delta, chip: hideChipForPlatform ? null : 'on', withOfferedToggle: !so.lineKey && offerable(so) })}
                     </Box>
                   );
                 }
                 if (split.kind === 'split') {
                   return (
                     <Stack key={baseKey} spacing={0.5}>
-                      {renderRow({ label: baseLabel, amount: split.snapshot, chip: null, withOfferedToggle: !so.lineKey })}
+                      {renderRow({ label: baseLabel, amount: split.snapshot, chip: null, withOfferedToggle: !so.lineKey && offerable(so) })}
                       {renderRow({ label: baseLabel, amount: split.delta, chip: hideChipForPlatform ? null : 'readonly', withOfferedToggle: false })}
                     </Stack>
                   );
                 }
                 return (
                   <Box key={baseKey}>
-                    {renderRow({ label: baseLabel, amount: total, chip: (isOffered || hideChipForPlatform) ? null : 'off', withOfferedToggle: !so.lineKey })}
+                    {renderRow({ label: baseLabel, amount: total, chip: (isOffered || hideChipForPlatform) ? null : 'off', withOfferedToggle: !so.lineKey && offerable(so) })}
                   </Box>
                 );
               })}

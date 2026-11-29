@@ -29,7 +29,11 @@ export function selectedOptionsPayload(form, catalogue) {
     .map((item) => {
       const line = { optionId: item.optionId, quantity: item.quantity, inComplement: routing(item.inComplement) };
       // specs/reservations/multi-property-stays.md rule 15 — a line of a composed stay names the property it is sold on.
-      if (item.propertyId != null) line.propertyId = Number(item.propertyId);
+      // « Offered » is the line's own there (rule 17): never the page-wide set a one-property fiche reads.
+      if (item.propertyId != null) {
+        line.propertyId = Number(item.propertyId);
+        if (item.offered != null) line.offered = Boolean(item.offered);
+      }
       // Option-driven planning cards (specs/options/option-planning-card.md §3.4): the CHECKED occurrences ({date,time}); the server derives
       // billedUnits from them (authoritative).
       if (Array.isArray(item.cardOccurrences)) line.cardOccurrences = toWireOccurrences(item.cardOccurrences);

@@ -66,7 +66,7 @@ function applyQuoteToForm(prev, quote, opts = {}) {
       );
       return {
         optionId: Number(line.optionId),
-        ...(line.propertyId != null ? { propertyId: Number(line.propertyId) } : {}),
+        ...(line.propertyId != null ? { propertyId: Number(line.propertyId), offered: Boolean(line.offered) } : {}),
         ...(line.mandatory ? { mandatory: true } : {}),
         quantity: Number(line.quantity || 0),
         totalPrice: Number(line.totalPrice || 0),

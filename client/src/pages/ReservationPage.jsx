@@ -74,10 +74,11 @@ import { resolvePlatformTouristTaxPrefill } from '../utils/platformTouristTaxPre
 import { COARSE_POINTER, TOUCH_TARGET } from '../utils/touchHitArea';
 import { midStayNoteAccess, countMidStayNotes } from '../utils/midStayNoteAccess';
 import useWelcomePack from '../hooks/useWelcomePack';
+import useComposedWelcomePack from '../hooks/useComposedWelcomePack';
 import useServerToday from '../hooks/useServerToday';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { localIsoToday } from '../utils/isoDay';
-import { applyWelcomePack, releaseWelcomePackLine } from '../utils/welcomePackApply';
+import { applyWelcomePack, releaseWelcomePackLine, packKey } from '../utils/welcomePackApply';
 import {
   hydrateSelectedOptions, hydrateCustomOptions, hydrateSelectedResources, hydrateLaterLines,
   hydrateOfferedOptionIds, frozenUnitPrices, storedCustomIdsByKey, adoptStoredCustomLines,
@@ -401,8 +402,10 @@ export default function ReservationPage() {
   // Unticking a pack line deletes it, tag included, so the tag alone cannot remember the refusal:
   // without this set the next context change (platform, dates, guests) would put the line back.
   const [welcomePackOptOut, setWelcomePackOptOut] = useState(() => new Set());
-  const releaseFromWelcomePack = useCallback((optionId) => {
-    setWelcomePackOptOut((prev) => (prev.has(Number(optionId)) ? prev : new Set(prev).add(Number(optionId))));
+  // The key of a composed line names its property: a pack refused at one property stays offered at the other (multi-property-stays rule 17).
+  const releaseFromWelcomePack = useCallback((optionId, propertyId) => {
+    const key = packKey(optionId, propertyId != null ? propertyId : null);
+    setWelcomePackOptOut((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
   }, []);
 
   // §3.7 — cache of the current property's option defaults. Refreshed whenever `form.propertyId`
@@ -766,7 +769,10 @@ export default function ReservationPage() {
       .map((item) => {
         const line = { optionId: Number(item.optionId), quantity: Number(item.quantity || 0), inComplement: item.inComplement == null ? null : (item.inComplement ? 1 : 0) };
         // specs/reservations/multi-property-stays.md rule 15 — a line of a composed stay names the property it is sold on.
-        if (item.propertyId != null) line.propertyId = Number(item.propertyId);
+        if (item.propertyId != null) {
+          line.propertyId = Number(item.propertyId);
+          if (item.offered != null) line.offered = Boolean(item.offered);
+        }
         // Include the checked occurrences so the live preview re-fetches when the selection changes.
         if (Array.isArray(item.cardOccurrences)) line.cardOccurrences = toWireCardOccurrences(item.cardOccurrences);
         // …and how many covers they serve (specs/options/card-option-served-persons.md §3.2 rule 9).
@@ -1855,7 +1861,6 @@ export default function ReservationPage() {
     freezeFirstGroups: Boolean(editingReservationId || editingDevisId) && !(compositionChoice && compositionChoice.plugin),
     resetKey: `${editingReservationId || ''}:${editingDevisId || ''}`,
     setForm,
-    setOfferedOptionIds,
   });
 
   // Rule 19 — the caution of a composed fiche is the sum the server answers for the properties included, unless the operator typed another.
@@ -2016,7 +2021,7 @@ export default function ReservationPage() {
       const normalizedQty = Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
       // specs/options/welcome-pack-auto-options.md rule 11 — the operator just took ownership of this
       // option: the pack stops managing it (no removal on a platform change, no rebuild).
-      const selected = releaseWelcomePackLine(prev.selectedOptions, optionId);
+      const selected = releaseWelcomePackLine(prev.selectedOptions, optionId, propertyId);
       if (selected !== prev.selectedOptions) didReleasePack = true;
       const exists = selected.find(so => lineIs(so, optionId, propertyId));
       let newOpts;
@@ -2029,7 +2034,9 @@ export default function ReservationPage() {
       } else {
         // Absent → present transition. Mark for the offered-mirror side effect below.
         didAdd = true;
-        newOpts = [...selected, { optionId, quantity: normalizedQty, totalPrice: 0, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
+        newOpts = [...selected, {
+          optionId, quantity: normalizedQty, totalPrice: 0, ...(propertyId !== undefined ? { propertyId: Number(propertyId), offered: Boolean(composedDefaultOf(propertyId, optionId)?.offered) } : {}),
+        }];
       }
       return { ...prev, selectedOptions: newOpts };
     });
@@ -2038,9 +2045,10 @@ export default function ReservationPage() {
     // whatever the offeredOptionIds had at load time, ignoring the property contract.
     // Only fires on a fresh add AND when a default actually exists for this option — no
     // default → leave the historical state alone.
-    if (didReleasePack) releaseFromWelcomePack(optionId);
-    if (didAdd) {
-      const def = propertyId !== undefined ? composedDefaultOf(propertyId, optionId) : propertyOptionDefaultsMap.get(Number(optionId));
+    if (didReleasePack) releaseFromWelcomePack(optionId, propertyId);
+    // A composed line carries its own « offered » (set above, from its property's default): the page-wide set is for a one-property fiche.
+    if (didAdd && propertyId === undefined) {
+      const def = propertyOptionDefaultsMap.get(Number(optionId));
       if (def) {
         setOfferedOptionIds((prev) => {
           const next = new Set(prev);
@@ -2058,7 +2066,7 @@ export default function ReservationPage() {
     let didReleasePack = false;
     setForm((prev) => {
       // Rule 11 again: editing the occurrences is an operator act, so the line leaves the pack's hands.
-      const selected = releaseWelcomePackLine(prev.selectedOptions || [], optionId);
+      const selected = releaseWelcomePackLine(prev.selectedOptions || [], optionId, propertyId);
       if (selected !== (prev.selectedOptions || [])) didReleasePack = true;
       const exists = selected.some((so) => lineIs(so, optionId, propertyId));
       const next = exists
@@ -2066,7 +2074,7 @@ export default function ReservationPage() {
         : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, cardOccurrences: occurrences, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
       return { ...prev, selectedOptions: next };
     });
-    if (didReleasePack) releaseFromWelcomePack(optionId);
+    if (didReleasePack) releaseFromWelcomePack(optionId, propertyId);
   };
 
   // How many people a per-person card option actually serves (specs/options/card-option-served-persons.md
@@ -2088,7 +2096,7 @@ export default function ReservationPage() {
     const value = Math.max(1, Math.floor(Number(count)) || 1);
     let didReleasePack = false;
     setForm((prev) => {
-      const selected = releaseWelcomePackLine(prev.selectedOptions || [], optionId);
+      const selected = releaseWelcomePackLine(prev.selectedOptions || [], optionId, propertyId);
       if (selected !== (prev.selectedOptions || [])) didReleasePack = true;
       const exists = selected.some((so) => lineIs(so, optionId, propertyId));
       const base = exists
@@ -2106,7 +2114,7 @@ export default function ReservationPage() {
       });
       return { ...prev, selectedOptions: next };
     });
-    if (didReleasePack) releaseFromWelcomePack(optionId);
+    if (didReleasePack) releaseFromWelcomePack(optionId, propertyId);
   };
   const setOptionCardPersons = (optionId, persons, propertyId) => setOptionTypedCount(optionId, 'persons', persons, propertyId);
 
@@ -2175,7 +2183,7 @@ export default function ReservationPage() {
   // are safe to apply as-is; the effect below is the only thing the client decides: put them in,
   // take them back out. It is declared AFTER the grid reconcile above so that, on a date change,
   // the pack's single morning wins over the reconcile's « new day ⇒ pre-checked » rule.
-  const welcomePackLines = useWelcomePack({
+  const singleWelcomePackLines = useWelcomePack({
     // A composed stay sells its options property by property (multi-property-stays rule 17): no pack of the lead alone.
     enabled: isBlankNewBooking && !stayComposed,
     propertyId: selectedProp || null,
@@ -2189,6 +2197,19 @@ export default function ReservationPage() {
     children: form.children,
     teens: form.teens,
   });
+
+  // Rule 17 — a multi fiche has the pack of each property, for the people placed there; a privatization has none.
+  const composedWelcomePackLines = useComposedWelcomePack({
+    enabled: isBlankNewBooking && stayComposed && composedDetail?.mode === 'multi',
+    groups: composedGroups.map((g) => ({ propertyId: g.propertyId, adults: g.adults, children: g.children })),
+    today: windowToday,
+    platform: form.platform,
+    startDate: form.startDate,
+    endDate: form.endDate,
+    checkInTime: form.checkInTime,
+    checkOutTime: form.checkOutTime,
+  });
+  const welcomePackLines = stayComposed ? composedWelcomePackLines : singleWelcomePackLines;
 
   useEffect(() => {
     if (!isBlankNewBooking) return;
@@ -4250,7 +4271,15 @@ export default function ReservationPage() {
       parsedTotalPrice={showStoredSummary ? null : parsedTotalPrice}
       accommodationDiscountedPriceDisplay={showStoredSummary ? storedSummary.accommodation : accommodationDiscountedPriceDisplay}
       onToggleExtraGuestOffered={(next) => updateForm({ extraGuestSurchargeOffered: next })}
-      onToggleOptionOffered={(optionId, next) => {
+      onToggleOptionOffered={(optionId, next, propertyId) => {
+        // Rule 17 — on a composed stay « offered » is the line's (property, article): only that line moves.
+        if (propertyId != null) {
+          setForm((prev) => ({
+            ...prev,
+            selectedOptions: (prev.selectedOptions || []).map((so) => (lineIs(so, optionId, propertyId) ? { ...so, offered: Boolean(next) } : so)),
+          }));
+          return;
+        }
         const updated = new Set(offeredOptionIds);
         if (next) updated.add(optionId);
         else updated.delete(optionId);
