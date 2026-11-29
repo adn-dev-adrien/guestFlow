@@ -1,0 +1,1 @@
+- Deleting a refund on a duplicate set aside is refused (409) like creating one, and the platform-penalty deletion checks the stay id (`calendar-property-parity.md` rule 35).
