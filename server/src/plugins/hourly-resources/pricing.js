@@ -40,6 +40,24 @@ function rankAfterMinutesOf(selected, sessions) {
   return Math.max(0, Number(selected && selected.rankAfterMinutes) || 0, ...sessions.map((s) => Number(s && s.rankAfterMinutes) || 0));
 }
 
+// Loop r5 bath-slots-9 — a session the stay already holds is kept as it was booked, whatever today's opening hours, grid or minimum say: it is not priced
+// (the sold hours are the money) but it still holds its slot and its ticks. `selected.storedSessions` is what the save found stored for the resource.
+const sessionKeyOf = (s) => `${String((s && s.date) || '').slice(0, 10)}|${String((s && s.start) || '').slice(0, 5)}|${String((s && s.end) || '').slice(0, 5)}`;
+function keptStoredSessions(selected, sessions, valid) {
+  const stored = Array.isArray(selected && selected.storedSessions) ? selected.storedSessions : [];
+  if (stored.length === 0) return [];
+  const priced = new Set(valid.map(sessionKeyOf));
+  const storedByKey = new Map(stored.map((s) => [sessionKeyOf(s), s]));
+  const seen = new Set();
+  return sessions.filter((s) => {
+    const key = sessionKeyOf(s);
+    if (priced.has(key) || seen.has(key) || !storedByKey.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).map((s) => storedByKey.get(sessionKeyOf(s)));
+}
+const byWhen = (a, b) => String(a.date).localeCompare(String(b.date)) || toMinutes(a.start) - toMinutes(b.start);
+
 function createHourlyContributor() {
   return {
     id: 'hourly-resources',
@@ -59,10 +77,12 @@ function createHourlyContributor() {
         }, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions) })
         : null;
 
+      const kept = priced ? keptStoredSessions(selected, sessions, priced.validSessions) : [];
+
       if (priced && priced.validSessions.length > 0) {
         const placed = priced.totalHours;
         const quantity = sold ? round2(Math.max(declared, placed)) : placed;
-        const extra = { sessions: priced.validSessions, scheduledHours: placed, detail: detailOf(placed, quantity) };
+        const extra = { sessions: kept.length > 0 ? [...priced.validSessions, ...kept].sort(byWhen) : priced.validSessions, scheduledHours: placed, detail: detailOf(placed, quantity) };
         // Sold: the engine bills the sold hours through the lock; the sessions only say when.
         if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
         // The evening supplement of the offered minutes is not the line's (rule 37): a saved line replays its free minutes at 0, so that supplement is billed on
@@ -82,7 +102,7 @@ function createHourlyContributor() {
       const quantity = declared > 0
         ? declared
         : round2(sessions.reduce((sum, s) => sum + Math.max(0, toMinutes(s && s.end) - toMinutes(s && s.start)), 0) / 60);
-      const extra = { scheduledHours: 0, detail: detailOf(0, quantity) };
+      const extra = { ...(kept.length > 0 ? { sessions: kept.sort(byWhen) } : {}), scheduledHours: 0, detail: detailOf(0, quantity) };
       if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
       if (!(quantity > 0)) return { quantity, extra };
       // Hours that cannot fit the day band (the dateless day session would be refused out of band) keep the engine's plain-quantity figure.

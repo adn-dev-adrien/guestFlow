@@ -71,7 +71,7 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
    - `openTime ≤ début < fin ≤ closeTime`.
    - `fin − début ≥ minimumUsageMinutes` (≥ 1 h).
    - both times aligned to `slotDuration` (30 min).
-   - A session failing validation is dropped server-side (not billed) and flagged in the fiche.
+   - A session failing validation is dropped server-side (not billed) and flagged in the fiche — except a session the stay already holds, which is kept (rule 19), and a NEW one, which is refused (rule 19).
 8. **Billed quantity** is the sum of the sessions' durations in hours, minus the free first hour; it
    updates live as the operator edits sessions (re-priced on every change, like options).
 
@@ -116,6 +116,10 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     legend entry) alongside the standalone bookings — reusing the `GET /planning/resource-cards` endpoint
     (filtered to the resource). Clicking a session opens the reservation fiche. The main Planning already
     shows one card per session (teal `OptionDayCard`, hot-tub icon, §3.4).
+19. **A stored session survives the resource's reconfiguration (loop r5 bath-slots-9, 2026-11-29).** The opening hours, grid and minimum of rule 7 judge what is *placed*, not what was booked.
+    - A session the stay already holds (same `date|start|end` as a stored one of that resource) is kept by every fiche save, whatever today's settings say, ticks («préparé», «Démarrer») included. It is not priced (the sold hours are the money, unchanged) but still holds its slot, its planning card and its ignition task. The engine is handed the stored sessions (`storedSessions` on the posted line) and the contributor keeps them in the line's `sessions`.
+    - A NEW session the quote does not keep (outside the hours, off the grid, under the minimum) is refused `400 SESSION_OUT_OF_HOURS` « Séance hors des horaires du bain. » on create and update, never dropped with a 200. A resource without a live pricing plugin carries its sessions as they are and refuses nothing.
+    - Moving or removing a stored session stays the operator's gesture, judged by resource-ignition-task rule 9. Test: `hourly-stored-session-survives-reconfig.unit.test.js`.
 
 ## 4. Architecture
 

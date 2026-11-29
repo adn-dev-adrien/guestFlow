@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.5",
+  "version": "1.13.6",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -18,6 +18,9 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.42.0",
   "changelog": {
+    "1.13.6": [
+      "Une séance déjà réservée n’est plus supprimée en silence quand les horaires, le pas ou la durée minimale du bain ont changé depuis : elle reste telle qu’elle a été réservée, coches comprises. Une nouvelle séance hors des horaires est refusée au lieu d’être ignorée."
+    ],
     "1.13.5": [
       "Une séance de bain ne peut plus changer de jour ni d’heure de début dès que l’heure d’allumage est passée, ou que sa tâche « Démarrer » est cochée, même bien avant : la fiche, le sas d’arrivée et le planning répondent « Le bain est déjà en chauffe : l’heure ne peut plus être changée. » Retirer ou annuler une séance reste possible.",
       "Le sas d’arrivée garde les coches « préparé » et « Démarrer » d’une séance qu’il laisse à sa place.",

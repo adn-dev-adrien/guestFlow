@@ -109,7 +109,8 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
    from the public flow to every caller; the flag is retired as a *condition* (see rule 3).
 2. **Scheduled sessions win over quantity.** When `sessions` is non-empty, the line is priced from the
    sessions on the time-banded grid exactly as today (`priceSessions`), and `quantity` is ignored. A
-   session that fails validation (slot alignment, opening window, minimum duration) is still dropped —
+   session that fails validation (slot alignment, opening window, minimum duration) is still not priced —
+   a stored one is kept as booked and a new one is refused on the fiche (resource-hourly-scheduling rule 19) —
    but if *every* session is invalid the line falls back to quantity pricing instead of vanishing.
 3. **`planningCardAsQuantity` becomes a no-op for resources.** The public/WordPress callers
    (`publicQuoteController`, `publicBookingRequestController`, `devisModel.computeQuote`) keep passing

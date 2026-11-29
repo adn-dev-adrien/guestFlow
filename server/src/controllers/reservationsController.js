@@ -516,6 +516,43 @@ function refuseLockedSessionMove(res, resources, reservationId, now = stayClockM
   return false;
 }
 
+// specs/resources/resource-hourly-scheduling.md rule 7 (loop r5 bath-slots-9) — a session the stay already holds is kept as it was booked: the engine is told what is stored,
+// so a re-pricing save never drops one that today's hours, grid or minimum no longer accept.
+function withStoredSessions(resources, reservationId) {
+  return (Array.isArray(resources) ? resources : []).map((line) => {
+    if (!line || !Array.isArray(line.sessions) || line.sessions.length === 0) return line;
+    const storedSessions = resourceOtherUsesModel.storedSessions({ reservationId, resourceId: line.resourceId });
+    return storedSessions.length > 0 ? { ...line, storedSessions } : line;
+  });
+}
+
+// Same rule — a NEW session the priced quote does not keep (outside the hours, off the grid, under the minimum) is refused 400 `SESSION_OUT_OF_HOURS`, never dropped with a 200.
+// Judged on the answer, so a resource without a live pricing plugin (sessions carried as they are) refuses nothing. Answers and returns false.
+function refuseDroppedNewSession(res, resources, quote, reservationId = null) {
+  const keptOf = new Map();
+  (quote && quote.resourceLines || []).forEach((line) => {
+    const keys = keptOf.get(Number(line.resourceId)) || new Set();
+    (Array.isArray(line.sessions) ? line.sessions : []).forEach((s) => keys.add(sessionKey(String(s.date).slice(0, 10), s.start, s.end)));
+    keptOf.set(Number(line.resourceId), keys);
+  });
+  for (const line of Array.isArray(resources) ? resources : []) {
+    const sessions = Array.isArray(line && line.sessions) ? line.sessions : [];
+    if (sessions.length === 0) continue;
+    const stored = new Set(resourceOtherUsesModel.storedSessions({ reservationId, resourceId: line.resourceId })
+      .map((s) => sessionKey(String(s.date).slice(0, 10), s.start, s.end)));
+    const kept = keptOf.get(Number(line.resourceId)) || new Set();
+    const dropped = sessions.find((s) => {
+      const key = sessionKey(String(s.date).slice(0, 10), s.start, s.end);
+      return !kept.has(key) && !stored.has(key);
+    });
+    if (dropped) {
+      res.status(400).json({ error: 'Séance hors des horaires du bain.', code: 'SESSION_OUT_OF_HOURS', session: { resourceId: Number(line.resourceId), date: String(dropped.date).slice(0, 10), start: dropped.start } });
+      return false;
+    }
+  }
+  return true;
+}
+
 // specs/payments/reservation-refunds.md rule 34 — a save that brings the stay below what the guest already paid
 // on the acompte and the solde is a trop-perçu: refused with its amount (409 `OVERPAID`) until the
 // operator confirms (`forceOverpayment`), so the money received and the sale never diverge silently.
@@ -1951,6 +1988,7 @@ function createStay(req, res) {
   if (!gateInsurance(res, engineInput, 0)) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources)) return;
   let quote = calculateReservationQuote(engineInput);
+  if (!quote.error && !refuseDroppedNewSession(res, engineInput.selectedResources, quote)) return;
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): cache only — the
   // preview warmed it, so the save bills what the preview announced.
   quote = quotePostProcessors.applySync({ engineInput, quote, calculate: calculateReservationQuote });
@@ -2764,7 +2802,10 @@ function applyUpdate(req, res, pastUnlocked, {
   if (!refuseSessionConflict(res, engineInput.selectedResources, Number(id))) return;
   if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id))) return;
   req.body.options = engineInput.selectedOptions;
+  const postedResources = engineInput.selectedResources;
+  engineInput.selectedResources = withStoredSessions(postedResources, Number(id));
   let quote = calculateReservationQuote(engineInput);
+  if (!quote.error && !refuseDroppedNewSession(res, postedResources, quote, Number(id))) return;
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): same as the preview.
   quote = quotePostProcessors.applySync({ engineInput, quote, calculate: calculateReservationQuote });
   if (quote.error) return res.status(quote.status || 400).json({ error: quote.error });
@@ -3909,5 +3950,5 @@ module.exports = {
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { refuseSessionConflict, refuseLockedSessionMove, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
+module.exports.__test = { withStoredSessions, refuseDroppedNewSession, refuseSessionConflict, refuseLockedSessionMove, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;
