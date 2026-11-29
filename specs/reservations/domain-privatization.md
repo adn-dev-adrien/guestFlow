@@ -207,6 +207,24 @@ event's dates; the resources stay bookable from the event's guest app.
     stored composition — they come **the most people first** (`maxGuests`), ties by name. Extra beds follow their
     property's position, then their order of creation. The lead property (rule 3) is the first occupied one of
     that order.
+29. **Every road to `kind='reservation'` judges every property** (loop r5, 2026-11-29). The fiche save (rules 9, 10) is not the only
+    way a privatization becomes a reservation: a paid devis converted with `allowConflict` (rule 10bis — a link already paid still
+    converts) and « Rétablir » of a copy set aside as a duplicate bring a stored composition to `kind='reservation'` without it. The
+    core's own check there reads the lead property only, so the plugin's judgement (`devisConversion.refuse(row, { alsoExcludeId })`,
+    reached through `staySeams.storedConflictOf`) also runs on the stored composition: a paid conversion over a stay of a non-lead
+    property is flagged (`bookingConflictAt`, the operator notified, the guest's confirmation withheld) exactly as a core paid devis is,
+    and « Rétablir » is refused `409 PRIVATIZATION_CONFLICTS` until that stay is moved or cancelled. The keeper a copy returns to
+    (calendar-property-parity rule 32) is not a conflict.
+30. **The baby-bed stock is the establishment's** (loop r5, 2026-11-29; completes rule 25). A composed stay skips the lead property's
+    capacity check (rule 4's placement is its own), not the « Lit bébé » stock: more baby beds placed than the stock leaves free over
+    the dates is refused `400` (the cots message) at creation and when an update raises them or moves the dates.
+31. **Stored rows follow every save** (loop r5, 2026-11-29; completes rules 3, 17). A save of a stored privatization that carries no
+    `stayComposition` (see the edge case below) re-prices the fiche against the stored composition and re-stores its per-property rows,
+    nights and tax with it, so they never stay on the dates or party the stay no longer has.
+32. **Switching a property to Occupé is judged again** (loop r5, 2026-11-29; completes the « Event dates moved » edge case). A blocked-only
+    hold has no cleaning window and an occupied one does, so a save that keeps its dates and times but turns a property from « Bloqué
+    seulement » to « Occupé » judges that property (rule 10) like a new one: `409 PRIVATIZATION_CONFLICTS` when a neighbour's check-out
+    plus the cleaning leaves no room for the arrival. Properties whose state did not change are still not re-judged.
 
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
@@ -222,7 +240,7 @@ event's dates; the resources stay bookable from the event's guest app.
 - Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow: creating a privatization reservation
   and moving the dates or times of a saved one answer `409 PRIVATIZATION_CONFLICTS` (the same body as the conversion) when any
   non-lead property is taken; a save that keeps its dates and times is not re-judged, so a conflict that appeared after the
-  booking never locks the fiche. The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
+  booking never locks the fiche (except for a property newly switched to Occupé, rule 32). The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
 - Zero properties occupied → refused: « Au moins un logement occupé ».
 
 ---
@@ -336,6 +354,10 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
 - [x] `domain-privatization-save.unit.test.js` — rules 3, 5–8, 17, 25 (columns, refusals per field, stored composition, fiche block)
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
+- [x] `domain-privatization-stored-conflict.unit.test.js` — rule 29 (paid conversion and « Rétablir » judge every property)
+- [x] `domain-privatization-cot-stock.unit.test.js` — rule 30 (baby-bed stock)
+- [x] `domain-privatization-save-without-composition.unit.test.js` — rule 31 (stored rows follow a save without composition)
+- [x] `domain-privatization-flip-occupied.unit.test.js` — rule 32 (blocked-only → Occupé judged again)
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin

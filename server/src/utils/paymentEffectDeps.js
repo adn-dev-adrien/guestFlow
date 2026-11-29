@@ -16,6 +16,7 @@ const { createEmailService } = require('./emailService');
 const { buildGatedConfirmationSender, buildGatedStayMailSender } = require('./reservationEmailSender');
 const emailManualQueueModel = require('../models/emailManualQueueModel');
 const notificationService = require('./notificationService');
+const staySeams = require('./staySeams');
 
 // Confirmation email for a just-paid reservation. Gated by the master switch: when automatic
 // sending is off it is queued for the operator instead of mailed
@@ -44,15 +45,16 @@ const notifyPaymentReceived = async (link) => {
 
 // Dates no longer free for a just-confirmed reservation? Re-uses the authoritative availability check,
 // excluding the reservation itself; `allowPastDates` so only the OVERLAP rule (not the past guard) flags.
+// A composed stay (domain-privatization rule 29) is also judged on its non-lead properties.
 // `conflictCheckerFor(db)` builds the same check on another database (the unit suites' in-memory one).
 function conflictCheckerFor(db, model = reservationsModel.create(db)) {
   return function check({ reservationId }) {
-    const r = db.prepare('SELECT propertyId, startDate, endDate, checkInTime, checkOutTime FROM reservations WHERE id = ?').get(Number(reservationId));
+    const r = db.prepare('SELECT id, propertyId, startDate, endDate, checkInTime, checkOutTime FROM reservations WHERE id = ?').get(Number(reservationId));
     if (!r) return false;
     const res = model.validateAvailability(
       r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, Number(reservationId), {}, { allowPastDates: true },
     );
-    return Boolean(res && res.error);
+    return Boolean(res && res.error) || Boolean(staySeams.storedConflictOf(r));
   };
 }
 const checkConflict = conflictCheckerFor(database, reservationsModel);
