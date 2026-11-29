@@ -52,7 +52,7 @@ function buildController({ stored, availabilityError = null, capacity, captures 
     '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
-      if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation' });
+      if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation', platform: (stored && stored.platform) || 'Airbnb' });
       if (k === 'getPropertyCapacity') return () => cap;
       if (k === 'getPropertyBeds') return () => ({ singleBeds: cap.singleBeds, doubleBeds: cap.doubleBeds, babyBeds: cap.babyBeds });
       if (k === 'getBabyBedAvailability') return () => ({ availableBabyBeds: cap.babyBeds });
@@ -121,7 +121,7 @@ test('edit with unchanged occupancy: a pre-existing capacity excess does NOT blo
 test('increasing occupancy beyond capacity IS still rejected', () => {
   const captures = {};
   const controller = buildController({
-    stored: { ...PLACEMENT, babies: 0 },
+    stored: { ...PLACEMENT, babies: 0, platform: 'direct' },
     capacity: { maxGuests: 99, maxBabies: 0, singleBeds: 99, doubleBeds: 99, babyBeds: 0 },
     captures,
   });
