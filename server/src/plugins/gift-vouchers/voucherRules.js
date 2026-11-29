@@ -177,7 +177,11 @@ function extensionRefusal({ expiresOn, today }) {
   return expiresOn > today ? null : 'DATE_NOT_IN_FUTURE';
 }
 
+/** Rules 27, 32 of specs/resources/per-person-equipment.md — the one name of the equipment an outside customer pays, on every view and document of a voucher (the article's own name stays the hosted guests'). */
+const EXTRA_PERSON_LABEL = 'Personne supplémentaire';
+
 module.exports = {
+  EXTRA_PERSON_LABEL,
   DEFAULT_MIN_CENTS,
   DEFAULT_MAX_CENTS,
   DEFAULT_VALIDITY_MONTHS,

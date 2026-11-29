@@ -180,7 +180,7 @@ Rules are identities: a rule is never renumbered, new rules are appended
     VAT lines, and the visual versions it was issued with (rule 48). *(Amended 2026-11-29 by
     [per-person-equipment.md](../resources/per-person-equipment.md) rules 12-14: for a resource with an equipment per person the
     contents also freeze `people` and the equipment owed (`equipment: { articleRef, label, units }`); « Votre bon comprend » says « pour N personnes » through the shared
-    contents lines, and never names the equipment.)*
+    contents lines, and never names the equipment.)* *(Amended again 2026-11-29 by [per-person-equipment.md](../resources/per-person-equipment.md) §3.H, rules 27-32: the equipment is not folded into the session any more — the priced lines, the frozen lines of the purchase mail and the voucher fiche carry it as its own « Personne supplémentaire × N » line, the frozen label of a new voucher included; the card back still never names it.)*
     - The existing vouchers belong to the migrated `lodging` campaign.
 12. **A voucher pays only for its kind.**
     - A `lodging` voucher is refused on a bath, and a `resource` voucher is refused on a lodging

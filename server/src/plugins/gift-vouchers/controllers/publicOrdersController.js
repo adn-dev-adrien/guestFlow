@@ -188,7 +188,7 @@ function buildPublicOrdersController({
     const answered = offerService.price(requestOf(req.body));
     if (!answered.ok) throw new Refusal(answered.code, answered.message);
     return respond.ok(res, localized({
-      lines: offerService.foldEquipment(answered.lines), totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
+      lines: answered.lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
     }, req));
   });
 

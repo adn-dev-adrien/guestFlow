@@ -162,9 +162,6 @@ function createPublicSessionService({
     return { value };
   }
 
-  // Rule 9 — the equipment rides in the session's first part: « Séance · 4 personnes · 86 € », never « Peignoir × 2 » and never « 2 inclus ».
-  const mergedParts = (parts, equipmentCents) => (equipmentCents > 0 && parts.length ? [{ ...parts[0], cents: parts[0].cents + equipmentCents }, ...parts.slice(1)] : parts);
-
   /** The party of a quote (rule 8): absent for an old connector (the price already includes `included` people), else a whole number from 1 to the resource's maximum. */
   function partyOf(resource, asked) {
     if (asked === undefined || asked === null || asked === '') return { value: null };
@@ -209,7 +206,7 @@ function createPublicSessionService({
       if (date > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) return refuse('SLOT_TAKEN', 'Ce créneau n’est plus libre.', 409);
     }
-    // Rules 5, 7, 9 — the equipment the party owes is a line of the sale the engine prices; the visitor reads it inside the session's price, never by name.
+    // Rules 5, 7, 27 — the equipment the party owes is a line of the sale the engine prices; the visitor reads it as its own « Personne supplémentaire » line.
     const owed = offer.equipmentFor({ resourceId: resource.id, people: party.value, fulfilmentRef: 'site:equipment' });
     if (!owed.ok) return refuse(owed.code, owed.message, 409);
     const fulfilments = [{ role: 'session', ...priced.session.line }, ...(owed.line ? [{ role: 'equipment', ...owed.line }] : [])];
@@ -224,6 +221,21 @@ function createPublicSessionService({
     const boughtRows = lines.map((o) => take((r) => r.articleKey === o.articleRef && !r.fulfilmentRef));
     if (!sessionRow || (owed.line && !equipmentRow) || boughtRows.includes(null)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
     const dueCents = answer.document.totals.totalCents;
+    // Rules 27-29 — the lines the visitor reads, in order: the session, the extra people (no detail line), the add-ons. The payment link carries one item each.
+    const extras = [
+      ...(equipmentRow ? [{
+        kind: 'equipment', articleRef: owed.line.articleRef, label: owed.label, detail: null, qty: equipmentRow.quantity, cents: equipmentRow.totalCents,
+      }] : []),
+      ...boughtRows.map((row) => ({
+        articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
+      })),
+    ];
+    const payItems = [
+      { title: `${resource.name} · ${longDay(date)}`, quantity: 1, totalCents: sessionRow.totalCents, vatRatePercent: Number(sessionRow.vatRate) || 0 },
+      ...[...(equipmentRow ? [equipmentRow] : []), ...boughtRows].map((row) => ({
+        title: row.label, quantity: row.quantity, totalCents: row.totalCents, vatRatePercent: Number(row.vatRate) || 0, ...(row.detail ? { description: row.detail } : {}),
+      })),
+    ].filter((item) => item.totalCents > 0); // a 0 € add-on is no item of the link (the provider refuses a 0 € item)
     return {
       ok: true,
       resource,
@@ -236,14 +248,13 @@ function createPublicSessionService({
       addOns: added.value,
       dueCents,
       totalCents: dueCents,
+      payItems,
       view: {
         date,
         start: time,
         end: priced.endTime,
-        parts: mergedParts(priced.session.line.components.map(partOf), equipmentRow ? equipmentRow.totalCents : 0),
-        extras: boughtRows.map((row) => ({
-          articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
-        })),
+        parts: priced.session.line.components.map(partOf),
+        extras,
         dueCents,
         vat: answer.document.vatByRate.map((row) => ({ rate: row.rate, cents: row.vatCents })),
       },
@@ -339,7 +350,12 @@ function createPublicSessionService({
     let link;
     try {
       link = await payments.saleLink({
-        source: basketSource, ref: created.ref, title: `${resource.name} · ${longDay(composed.view.date)}`, amountCents: composed.dueCents, validityMinutes: HOLD_MINUTES,
+        source: basketSource,
+        ref: created.ref,
+        title: `${resource.name} · ${longDay(composed.view.date)}`,
+        amountCents: composed.dueCents,
+        validityMinutes: HOLD_MINUTES,
+        ...(composed.payItems.reduce((sum, item) => sum + item.totalCents, 0) === composed.dueCents ? { items: composed.payItems } : {}),
       }, { redirectUrl: request.returnUrl ? `${request.returnUrl}${request.returnUrl.includes('?') ? '&' : '?'}gf_session=${created.ref}` : null });
     } catch (error) {
       lapse(created, 'link-failed');

@@ -71,9 +71,11 @@ test('specs/gift-vouchers/gift-vouchers.md rule 46 — nothing exists before the
   assert.deepEqual(JSON.parse(row.vatLines).map((l) => [l.ratePercent, l.vatCents]), [[10, 127], [20, 1583]]);
   const link = await site('POST', `/orders/${orderId}/pay`, { token });
   assert.equal(link.status, 200);
-  assert.deepEqual(shop.links.at(-1).sale, {
+  const { items, ...sale } = shop.links.at(-1).sale;
+  assert.deepEqual(sale, {
     ref: orderId, title: 'Un bain nordique · semaine · 109,00 €', amountCents: 10900, validityMinutes: 60,
   });
+  assert.equal(items.reduce((sum, item) => sum + item.totalCents, 0), 10900, 'one item per line, the total unchanged (per-person-equipment rule 29)');
   assert.deepEqual(existing(), { ...before, gift_voucher_orders: before.gift_voucher_orders + 1 }, 'only the order exists, whether or not a link was minted');
   const page = await site('GET', `/orders/${orderId}?token=${token}`);
   assert.equal(page.body.data.state, 'pending');

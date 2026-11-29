@@ -147,9 +147,11 @@ test('rule 12 — confirming holds the slot 15 minutes and mints the online paym
   assert.deepEqual([answer.data.dueCents, answer.data.payUrl], [11300, 'https://pay.example.test/1']);
   const order = fx.db.prepare('SELECT * FROM resource_session_orders ORDER BY id DESC').get();
   assert.deepEqual([order.state, order.date, order.startTime, order.endTime, order.people, order.dueCents], ['held', fx.DAY, '19:00', '21:00', 3, 11300]);
-  assert.deepEqual(minted[0].sale, {
+  const { items, ...link } = minted[0].sale;
+  assert.deepEqual(link, {
     source: 'outsideSession', ref: order.ref, title: 'Bain nordique · lundi 16 novembre', amountCents: 11300, validityMinutes: 15,
   });
+  assert.equal(items.reduce((sum, item) => sum + item.totalCents, 0), 11300, 'one item per line of the recap, the total unchanged (per-person-equipment rule 29)');
   assert.equal(minted[0].options.redirectUrl, `https://site.example.test/reserver/?gf_session=${order.ref}`);
   assert.equal(fx.holdRows(`site-session:${order.ref}`).length, 1);
   assert.equal(fx.db.prepare('SELECT COUNT(*) AS n FROM resource_bookings WHERE date = ? AND startTime = ?').get(fx.DAY, '19:00').n, 0, 'no session exists yet');

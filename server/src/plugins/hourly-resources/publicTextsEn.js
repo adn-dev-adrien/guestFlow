@@ -111,6 +111,8 @@ function localize(data, lang, names = null) {
     const isResource = Number.isInteger(node.id) && typeof node.name === 'string' && 'termsVersionId' in node;
     return Object.fromEntries(Object.entries(node).map(([key, value]) => {
       if (key === 'label' && typeof value === 'string') {
+        // Rule 27 — the extra people are a service sentence, never the article's own name the catalogue would translate.
+        if (node.kind === 'equipment') return [key, value === 'Personne supplémentaire' ? 'Extra person' : value];
         if (optionId !== null) return [key, names ? names.optionTitle(optionId, value) : value];
         return [key, value.replace(BAND_SUFFIX, (all, dot, band) => `${dot}${BAND_EN[band]}`)];
       }

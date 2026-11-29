@@ -26,6 +26,7 @@ const { createExtrasPricing } = require('./extrasPricing');
 const { refundNotice } = require('./voucherNotices');
 const { peopleText } = require('./contentsText');
 
+const { EXTRA_PERSON_LABEL } = rules;
 const HOLD_MINUTES = 15;
 const MAX_SPAN_DAYS = 62;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -38,7 +39,6 @@ const BAND_WORDS = Object.freeze({ day: 'journée', evening: 'soirée' });
 const SUPPLEMENT_LABELS = Object.freeze({
   evening: 'Supplément soirée', weekend: 'Supplément week-end', eveningWeekend: 'Supplément soirée week-end', slot: 'Supplément créneau',
 });
-const EQUIPMENT_DUE_LABEL = 'Supplément personnes';
 const GAP_LABEL = 'Écart de créneau';
 const OFFERED_HOUR_LABEL = 'Heure offerte';
 
@@ -367,7 +367,7 @@ function createUseService({
     const offeredHour = priced.twoHours && priced.twoHours.free && priced.twoHours.line ? priced.twoHours : null;
     const leftoverCents = priced.session.leftoverCents;
     const drink = leftoverCents > 0 || offeredHour ? giftDrink() : null;
-    // Rules 5, 9, 16 — the equipment of the party: what the voucher holds of it is covered, a party beyond it is the recipient's to pay; the recap folds it into the session.
+    // Rules 5, 9, 16 — the equipment of the party: what the voucher holds of it is covered (« Personne supplémentaire × N — compris dans le bon »), a party beyond it is the recipient's to pay, a line of its own apart from the slot's supplement (rules 27, 31).
     const equipmentOwed = hook().equipmentFor ? hook().equipmentFor({ resourceId: resource.id, people: party.value, fulfilmentRef: 'use:equipment' }) : { ok: true, units: 0, line: null };
     if (!equipmentOwed.ok) return refuse(equipmentOwed.code, equipmentOwed.message, 409);
     const fulfilments = [
@@ -398,6 +398,10 @@ function createUseService({
     const heldUnits = contents.equipment ? Math.min(contents.equipment.units, equipmentOwed.units) : 0;
     const equipmentCovered = equipmentRow && equipmentOwed.units > 0 ? Math.round((equipmentRow.totalCents * heldUnits) / equipmentOwed.units) : 0;
     const equipmentDue = equipmentRow ? equipmentRow.totalCents - equipmentCovered : 0;
+    const unitsDue = equipmentOwed.units - heldUnits;
+    const extraPeople = (qty, valueKey, cents) => ({
+      kind: 'equipment', articleRef: equipmentOwed.line && equipmentOwed.line.articleRef, label: EXTRA_PERSON_LABEL, detail: null, qty, [valueKey]: cents,
+    });
     if (!sessionRow || (equipmentOwed.line && !equipmentRow) || heldRows.includes(null) || boughtRows.includes(null) || (drink && !drinkRow)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
     const covers = [
       { role: 'session', amountCents: priced.session.coveredCents },
@@ -408,6 +412,18 @@ function createUseService({
     const supplementCents = priced.session.supplementCents;
     const extrasRows = [...(extraRow ? [extraRow] : []), ...boughtRows];
     const dueCents = supplementCents + equipmentDue + extrasRows.reduce((sum, row) => sum + row.totalCents, 0);
+    const supplementLabel = SUPPLEMENT_LABELS[priced.session.supplementCause] || SUPPLEMENT_LABELS.slot;
+    // Rule 29 — what is paid online, line by line, as the recap reads it.
+    const payItems = [
+      { title: supplementLabel, quantity: 1, totalCents: supplementCents, vatRatePercent: Number(sessionRow.vatRate) || 0 },
+      { title: EXTRA_PERSON_LABEL, quantity: unitsDue, totalCents: equipmentDue, vatRatePercent: equipmentRow ? Number(equipmentRow.vatRate) || 0 : 0 },
+      ...(extraRow ? [{
+        title: `Temps supplémentaire · ${durationText(extra)}`, quantity: 1, totalCents: extraRow.totalCents, vatRatePercent: Number(extraRow.vatRate) || 0,
+      }] : []),
+      ...boughtRows.map((row) => ({
+        title: row.label, quantity: row.quantity, totalCents: row.totalCents, vatRatePercent: Number(row.vatRate) || 0,
+      })),
+    ].filter((item) => item.totalCents > 0);
     return {
       ok: true,
       date,
@@ -421,6 +437,7 @@ function createUseService({
       coveredCents,
       supplementCents,
       dueCents,
+      payItems,
       people: party.value,
       peopleLocked: party.locked,
       totalCents: answer.document.totals.totalCents,
@@ -429,15 +446,17 @@ function createUseService({
         start: time,
         end: priced.endTime,
         included: [
-          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: priced.session.coveredCents + equipmentCovered, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
+          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: priced.session.coveredCents, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
+          ...(heldUnits > 0 ? [extraPeople(heldUnits, 'valueCents', equipmentCovered)] : []),
           ...heldRows.map(lineOf),
         ],
-        supplement: supplementCents + equipmentDue > 0 ? { label: supplementCents > 0 ? (SUPPLEMENT_LABELS[priced.session.supplementCause] || SUPPLEMENT_LABELS.slot) : EQUIPMENT_DUE_LABEL, cents: supplementCents + equipmentDue } : null,
+        supplement: supplementCents > 0 ? { label: supplementLabel, cents: supplementCents } : null,
         gifts: [
           ...(hourRow ? [{ label: OFFERED_HOUR_LABEL, detail: durationText(offeredHour.minutes) }] : []),
           ...(drinkRow ? [{ label: 'Boisson offerte', detail: null }] : []),
         ],
         extras: [
+          ...(equipmentDue > 0 ? [extraPeople(unitsDue, 'cents', equipmentDue)] : []),
           ...(extraRow ? [{ label: `Temps supplémentaire · ${durationText(extra)}`, detail: extraRow.detail || null, qty: 1, cents: extraRow.totalCents }] : []),
           ...boughtRows.map((row) => ({
             articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
@@ -570,7 +589,12 @@ function createUseService({
     let link;
     try {
       link = await payments.saleLink({
-        source: basketSource, ref: use.id, title: `${contents.title} · reste à payer`, amountCents: composed.dueCents, validityMinutes: HOLD_MINUTES,
+        source: basketSource,
+        ref: use.id,
+        title: `${contents.title} · reste à payer`,
+        amountCents: composed.dueCents,
+        validityMinutes: HOLD_MINUTES,
+        ...(composed.payItems.length && composed.payItems.reduce((sum, item) => sum + item.totalCents, 0) === composed.dueCents ? { items: composed.payItems } : {}),
       }, { redirectUrl: returnUrl ? `${returnUrl}${returnUrl.includes('?') ? '&' : '?'}gf_ref=${use.ref}` : null });
     } catch (error) {
       lapse(use, 'link-failed');

@@ -135,6 +135,7 @@ const LABELS = Object.freeze({
   'Supplément week-end': 'Weekend supplement',
   'Supplément soirée week-end': 'Weekend evening supplement',
   'Supplément créneau': 'Slot supplement',
+  'Personne supplémentaire': 'Extra person',
   'Heure offerte': 'Complimentary hour',
   'Boisson offerte': 'Complimentary drink',
   'journée': 'day',
@@ -184,6 +185,8 @@ const NAME_STAND_IN = 'Bain nordique';
  */
 function labelOf(node, written, names) {
   if (node.kind === 'amount') return written;
+  // Rule 27 — the extra people are a service sentence, never the article's own name (« Peignoir ») the catalogue would translate.
+  if (node.kind === 'equipment') return sentence(written);
   const optionId = refIdOf(node.articleRef, 'option');
   if (optionId !== null || OPERATOR_KINDS.has(node.kind)) return names && optionId !== null ? names.optionTitle(optionId, written) : written;
   const resourceId = refIdOf(node.articleRef, 'resource');

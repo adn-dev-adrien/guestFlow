@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.46.0",
+  "sdk": "^2.47.0",
   "changelog": {
     "1.1.0": [
       "La privatisation et les séjours sur plusieurs logements se choisissent dans le champ « Logement » de la fiche ; la carte de composition est en haut, sous « Séjour », et ne dessine plus de lits.",
@@ -21,7 +21,7 @@
       "Les options, le ménage, la caution et les défauts se gèrent logement par logement ; une privatisation ne propose ni n’offre rien, hormis le ménage de chaque logement occupé.",
       "« Forfait privatisation » : option obligatoire créée à l’installation, au prix par nuit réglé sur la page Options, ajoutée à chaque privatisation.",
       "Le bandeau du haut récapitule les lits des logements occupés ou choisis (doubles, simples, lits bébé) et les couchages d’appoint.",
-      "Demande le SDK 2.46.0 de GuestFlow."
+      "Demande le SDK 2.47.0 de GuestFlow."
     ],
     "1.0.2": [
       "Une privatisation payée puis acceptée malgré un autre séjour sur un logement autre que celui de tête est maintenant signalée comme un conflit, et « Rétablir » une privatisation écartée est refusé tant qu’un logement de l’événement est pris.",
