@@ -53,40 +53,69 @@ test('R3-5: a link still at the amount the saved devis asks stays open', async (
   assert.equal(openMailLinks(id).length, 1);
 });
 
-// Loop r4, R4-4 — a voucher the update holds changes what the link must charge (bucket minus the prepaid reduction) while the
-// devis's own acompte does not move, so devisModel.retireStaleLinks never sees it: the controller judges the open links by
-// what the site's « Payer » would charge (publicDevisPaymentLink.amountCentsFor).
+// Loop r4, R4-4 — a voucher the update holds (or drops) changes what the link must charge (bucket minus the prepaid reduction)
+// while the devis's own acompte does not move, so devisModel.retireStaleLinks never sees it: the controller judges the open links by
+// what the site's « Payer » would charge (publicDevisPaymentLink.amountCentsFor). The voucher is held AFTER prepaidSources.releaseFor
+// (the controller's `holdPrepaid`), exactly as in production: stubbing a held voucher for the whole update would let the model's own
+// branch retire the link and hide a missing controller check.
 const prepaid = require('../../../utils/prepaidSources');
 
-async function withHeldVoucher(cents, work) {
-  const held = prepaid.heldCentsFor;
-  const reduction = prepaid.reductionCents;
+async function withVoucher(startCents, work) {
+  const keep = { held: prepaid.heldCentsFor, reduction: prepaid.reductionCents, release: prepaid.releaseFor };
+  let cents = startCents;
   prepaid.heldCentsFor = () => cents;
   prepaid.reductionCents = (_id, asked) => Math.min(cents, asked);
-  try { return await work(); } finally { prepaid.heldCentsFor = held; prepaid.reductionCents = reduction; }
+  prepaid.releaseFor = (...args) => { const out = keep.release(...args); if (withVoucher.afterRelease != null) cents = withVoucher.afterRelease; return out; };
+  try { return await work((next) => { cents = next; withVoucher.afterRelease = null; }); } finally {
+    withVoucher.afterRelease = null;
+    prepaid.heldCentsFor = keep.held; prepaid.reductionCents = keep.reduction; prepaid.releaseFor = keep.release;
+  }
+}
+
+async function mailedWithVoucher(label, cents) {
+  return withVoucher(cents, async () => mailedDevis(label));
+}
+
+async function updateHolding(m, label, startCents, afterReleaseCents) {
+  return withVoucher(startCents, async () => {
+    withVoucher.afterRelease = afterReleaseCents;
+    const out = await f.withProvider(m.provider, async () => {
+      const r = f.request(`${label}@example.fr`, { stay: m.stay, body: { publicToken: m.token, message: 'Avec un bon cadeau' } });
+      await settle();
+      await settle();
+      return r;
+    });
+    assert.equal(out.body.data.updated, true);
+    return out;
+  });
 }
 
 test('R4-4: an in-place update that only adds a held voucher retires the mail link still at the un-reduced amount', async () => {
-  const { id, token, provider, stay } = await mailedDevis('sl-voucher');
-  const link = openMailLinks(id)[0];
-  const out = await f.withProvider(provider, () => withHeldVoucher(1000, async () => {
-    const r = f.request('sl-voucher@example.fr', { stay, body: { publicToken: token, message: 'Avec un bon cadeau' } });
-    await settle();
-    await settle();
-    return r;
-  }));
-  assert.equal(out.body.data.updated, true);
-  assert.equal(openMailLinks(id).length, 0, 'the link at the old amount is no longer payable');
+  const m = await mailedDevis('sl-voucher');
+  const link = openMailLinks(m.id)[0];
+  await updateHolding(m, 'sl-voucher', 0, 1000);
+  assert.equal(openMailLinks(m.id).length, 0, 'the link at the old amount is no longer payable');
   const after = f.db.prepare('SELECT status, cancelReason FROM payment_links WHERE id = ?').get(link.id);
   assert.equal(after.status, 'cancelled');
   assert.equal(after.cancelReason, 'amount-changed');
-  assert.equal(f.logRows(id).length, 1, 'one mail only (rule 23)');
+  assert.equal(f.logRows(m.id).length, 1, 'one mail only (rule 23)');
+});
+
+test('R4-4: an in-place update that drops the held voucher retires the reduced mail link', async () => {
+  const m = await mailedWithVoucher('sl-voucher-gone', 1000);
+  const link = openMailLinks(m.id)[0];
+  await updateHolding(m, 'sl-voucher-gone', 1000, 0);
+  assert.equal(openMailLinks(m.id).length, 0, 'the reduced link no longer matches what Payer charges');
+  const after = f.db.prepare('SELECT status, cancelReason FROM payment_links WHERE id = ?').get(link.id);
+  assert.equal(after.status, 'cancelled');
+  assert.equal(after.cancelReason, 'amount-changed');
+  assert.equal(f.logRows(m.id).length, 1, 'one mail only (rule 23)');
 });
 
 test('R4-4: a link already at the amount the plan asks is kept open', async () => {
   const { id, provider } = await mailedDevis('sl-voucher-kept');
   const link = openMailLinks(id)[0];
-  await f.withProvider(provider, () => withHeldVoucher(1000, async () => {
+  await f.withProvider(provider, () => withVoucher(1000, async () => {
     f.db.prepare('UPDATE payment_links SET amountCents = amountCents - 1000 WHERE id = ?').run(link.id);
     await f.siteQuote.retireMismatchedLinks(id);
   }));

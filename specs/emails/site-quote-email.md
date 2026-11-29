@@ -170,7 +170,7 @@ question or extra request.
     devis model's own `retireLinks` (cancelled locally at once, remote cancel marked, history entry « Lien de paiement — retiré », the
     poll books a link paid meanwhile and retries an unreachable provider); a link already at that amount stays, a voucher kept
     unchanged included. The model's re-pricing (`retireStaleLinks`) judges public links the same way whenever prepaid money is held, so an
-    operator's re-save of such a devis keeps the reduced mail link. No new mail goes (rule 23). Tests: `site-quote-email.stale-link.unit.test.js`.
+    operator's re-save of such a devis keeps the reduced mail link. No new mail goes (rule 23). Tests: `site-quote-email.stale-link.unit.test.js` (the voucher is held after `releaseFor`, as in production; added and dropped), `site-quote-email.kept-voucher.unit.test.js`.
     Only the clock's own mail and link leave a quote « untouched »:
     a quote the operator sent from « Emails à envoyer », marked as sent there (« Marquer comme envoyé ») or dismissed (« Ignorer »)
     stamps `operatorSeenAt` like opening it, so the next request only adds its message and the purge keeps it.
