@@ -1,6 +1,6 @@
-// The « Planifier » page of the arrival SAS (specs/plugins-phase-3c-hourly-resources.md rule 12): the
+// The « Planifier » page of the arrival SAS (specs/plugins/plugins-phase-3c-hourly-resources.md rule 12): the
 // picker over the step's value — the blocks placed. What they owe is the server's to say: the arrival
-// preview bills it through this plugin's `sasCommit` hook (specs/sas-arrival-total-server-side.md
+// preview bills it through this plugin's `sasCommit` hook (specs/sas/sas-arrival-total-server-side.md
 // rule 10).
 import React from 'react';
 import SasResourceSchedulingPage from './SasResourceSchedulingPage';

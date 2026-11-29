@@ -1,6 +1,6 @@
 /**
- * Arrival / departure SAS controller (specs/arrival-departure-sas.md §4.1; plugin `sas` per
- * specs/plugins-phase-2-hosts.md rule 8).
+ * Arrival / departure SAS controller (specs/sas/arrival-departure-sas.md §4.1; plugin `sas` per
+ * specs/plugins/plugins-phase-2-hosts.md rule 8).
  *
  * Assembles the data the SAS wizard needs (caution, options, bed-linen alert, cleaning
  * included? + property cleaning price, complements, priced linen items, portal code) and
@@ -21,7 +21,7 @@ const {
 } = require('./sasFlags');
 const { roundMoneyStrict } = sdk.coreModule('money');
 
-// The money stays in the core (specs/plugins-phase-2-hosts.md §1): the SAS commit, the settlement and
+// The money stays in the core (specs/plugins/plugins-phase-2-hosts.md §1): the SAS commit, the settlement and
 // the reception view are core modules this controller calls, never copies.
 const reservationsModel = sdk.coreModule('reservationsModel');
 const linenItemsModel = sdk.coreModule('linenItemsModel');
@@ -44,7 +44,7 @@ const { isUnifiable, totalDiffered, round2 } = sdk.coreModule('arrivalSasPlan');
 const { formatPlatformName, isDirectChannel, isChoreFreeChannel } = sdk.coreModule('platformNameFormat');
 const { toReceptionStayPayment, toReceptionSasCommit, toReceptionReservationView } = sdk.coreModule('receptionView');
 
-// specs/plugins-phase-2-hosts.md rule 11 (P6) — the bed-linen and towel steps belong to `linen`.
+// specs/plugins/plugins-phase-2-hosts.md rule 11 (P6) — the bed-linen and towel steps belong to `linen`.
 const linenLive = () => registry.isLive('linen');
 
 // Rules 23, 104, 105 (loop t6 S6-4) — the commit judged a paid line it offers or removes like every save of the stay: its refusal
@@ -75,7 +75,7 @@ function refusedOrDone(req, res, commit) {
   }
 }
 
-// specs/reception-sas-today-only.md §3.2 rule 5 — the reception role only runs the SAS of the DAY that
+// specs/sas/reception-sas-today-only.md §3.2 rule 5 — the reception role only runs the SAS of the DAY that
 // has never been committed: a past, future or already-committed SAS is refused. The rule depends on
 // the reservation's dates + markers, so it can't live in the path allowlist of
 // middleware/enforceRoleAccess.js — it belongs here, before any write. `null` = editable.
@@ -86,7 +86,7 @@ function receptionSasLock(req, reservation, mode, now = new Date()) {
     : sasLockReason({ stay: reservation, side: 'departure', doneAt: reservation.departureSasDoneAt, now });
 }
 
-// specs/arrival-departure-sas.md §3.7 — a SAS commit is a reservation edit like any other and must
+// specs/sas/arrival-departure-sas.md §3.7 — a SAS commit is a reservation edit like any other and must
 // leave a trace in the fiche's « Historique des modifications ». Snapshot before, snapshot after,
 // store the labeled diff. Never throws into the commit path: a history failure must not lose a
 // check-in (the money side is already committed at that point).
@@ -105,11 +105,11 @@ function snapshotSas(reservationId) {
   });
 }
 
-// specs/sas-offer-complement-lines.md §4.3 — the offered set sent by a recap, sanitised at the
+// specs/sas/sas-offer-complement-lines.md §4.3 — the offered set sent by a recap, sanitised at the
 // boundary: `[{ kind, id }]` limited to the three addressable row kinds. `undefined` (the recap had no
 // offerable line, or an older client) means « leave every offered flag as it is ».
 const OFFERABLE_KINDS = new Set(['option', 'resource', 'custom', 'extraGuests']);
-// specs/pricing-components.md §3 rule 14 — ONE « Offrir » input for the arrival SAS, `offered`: the refs of the lines it offers
+// specs/pricing/pricing-components.md §3 rule 14 — ONE « Offrir » input for the arrival SAS, `offered`: the refs of the lines it offers
 // (`{ kind, id, lineId? }`, the authoritative set of the pre-existing complement lines: absent = billed) and the two upsells it bills 0 €
 // while activating their option (`{ kind: 'upsell', key: 'cleaning' | 'bathLinen' }`). Every one is the same stored property, `offered`.
 const UPSELL_KEYS = new Set(['cleaning', 'bathLinen']);
@@ -131,7 +131,7 @@ function normaliseOfferedRefs(refs) {
     .map((x) => ({ kind: String(x.kind), id: Number(x.id), ...(Number.isInteger(Number(x.lineId)) && Number(x.lineId) > 0 ? { lineId: Number(x.lineId) } : {}) }));
 }
 
-// specs/single-payment-at-check-in.md §3.2 rule 10 — quand le check-in a encaissé EN UNE FOIS,
+// specs/payments/single-payment-at-check-in.md §3.2 rule 10 — quand le check-in a encaissé EN UNE FOIS,
 // l'historique porte UNE ligne « Encaissé à l'arrivée — paiement unique » au lieu des lignes par
 // échéance. Trois lignes « Acompte encaissé / Solde encaissé / Complément encaissé » racontent trois
 // gestes ; il n'y en a eu qu'un, et c'est ce qu'il faut pouvoir relire des mois plus tard.
@@ -172,13 +172,13 @@ function recordSasHistory(reservationId, eventType, before, extraChanges = []) {
 
 /**
  * « Séjour à régler » — what the guest still owes on the stay itself at check-in
- * (specs/collect-stay-payment-at-check-in.md §3.1-§3.2). Arrival only, admin only.
+ * (specs/sas/collect-stay-payment-at-check-in.md §3.1-§3.2). Arrival only, admin only.
  *
  * `applicable` drives the step's existence: something left to collect, OR a stay THIS SAS already
  * settled — the latter is what lets a re-opened wizard show its own decision and undo it.
  */
 /**
- * specs/single-payment-at-check-in.md §3.1 rule 1 + §3.4 — the single arrival payment.
+ * specs/payments/single-payment-at-check-in.md §3.1 rule 1 + §3.4 — the single arrival payment.
  *
  * `complementOpen` is the ONE thing the server can answer here: is the arrival complement still to be
  * collected? Whether the recap may settle both sides at once also depends on what the check-in is
@@ -218,13 +218,13 @@ function buildStayPayment(reservation, { isDeparture, receptionOnly }) {
   });
   const deposit = withCollectible('deposit');
   const balance = withCollectible('balance');
-  // specs/direct-installments.md rule 36 — what a plan still owes is due at the door: the SAS settles it
+  // specs/payments/direct-installments.md rule 36 — what a plan still owes is due at the door: the SAS settles it
   // by marking the remaining installments paid (cash), never by ticking acompte / solde.
   const installments = due.installments;
   const settledHere = own.filter((b) => Number(b.atArrival || 0) === 1);
   const paid = settledHere.some((b) => Number(b.paid || 0) === 1);
   return {
-    // specs/collect-stay-payment-at-check-in.md rule 6 (revised 2026-09-08) — the step exists for
+    // specs/sas/collect-stay-payment-at-check-in.md rule 6 (revised 2026-09-08) — the step exists for
     // the DIRECT channel only: a platform solde is the OTA's payout, wired after the stay, never
     // money to claim at the door (dashboard-collection-alert.md already treats it as « normal, not
     // an alert »). A platform SAS that settled the stay on an earlier run still gets the step, so
@@ -243,7 +243,7 @@ function buildStayPayment(reservation, { isDeparture, receptionOnly }) {
   };
 }
 
-// specs/plugins-phase-2-hosts.md rule 11 (gap 5) — without `linen`, the arrival SAS has no bed-linen
+// specs/plugins/plugins-phase-2-hosts.md rule 11 (gap 5) — without `linen`, the arrival SAS has no bed-linen
 // or towel step, so its payload carries neither their data nor the reservation's bed-linen alert. The
 // priced items stay in the DEPARTURE payload: « Objets manquants » is a SAS step, priced from them.
 function withoutLinenAlert(reservation) {
@@ -281,7 +281,7 @@ function withoutLinenDecisions(reservationId, body) {
   };
 }
 
-// What the check-in may still sell (specs/sas-breakfast-and-catering-upsell.md §3.1-§3.2).
+// What the check-in may still sell (specs/sas/sas-breakfast-and-catering-upsell.md §3.1-§3.2).
 function saleOffersFor(reservation, { isDeparture }) {
   if (isDeparture) return { persons: 0, nights: 0, breakfast: { available: false }, catering: { available: false, options: [] } };
   return buildSasSaleOffers({
@@ -289,17 +289,17 @@ function saleOffersFor(reservation, { isDeparture }) {
     options: optionsModel.listForProperty(reservation.propertyId),
     cateringCategory: CATERING_CATEGORY,
     // Ceiling of the « personnes servies » stepper: the capacity of the logement, so a friend
-    // invited to dinner can be served (specs/card-option-served-persons.md §3.1 rule 3).
+    // invited to dinner can be served (specs/options/card-option-served-persons.md §3.1 rule 3).
     maxPersons: reservation.propertyMaxGuests,
   });
 }
 
 /**
- * specs/sas-arrival-total-server-side.md rules 3-4 — the arrival draft, as the preview and the commit
+ * specs/sas/sas-arrival-total-server-side.md rules 3-4 — the arrival draft, as the preview and the commit
  * both read it: the reception strip, the linen gate, the plugin hooks (a refusal stops both), and the
  * intents resolved to priced items. `input` is what `planArrivalSas` and `commitArrivalSas` take.
  */
-// specs/sas-departure-recap-server-side.md rule 28 (2026-10-27 spec review) — a linen element is
+// specs/sas/sas-departure-recap-server-side.md rule 28 (2026-10-27 spec review) — a linen element is
 // counted in whole pieces. A quantity of 1.5 used to be rounded to 2 and billed; it is refused, at
 // the preview as at the commit, so the recap never shows a count the operator did not type.
 // Rule 29 — and every count is bounded, on the same refusal.
@@ -332,12 +332,12 @@ function normaliseArrivalDraft(req, reservation) {
         ...resolved.filter((i) => !plugins.labels.has(i.label)),
         ...plugins.items,
       ],
-      // specs/sas-upsells-activate-catalogue-option.md §3.1 rule 4 — intent only; tri-state.
+      // specs/sas/sas-upsells-activate-catalogue-option.md §3.1 rule 4 — intent only; tri-state.
       cleaningAdded: body.cleaningAdded === undefined ? undefined : Boolean(body.cleaningAdded),
       bathLinenAdded: body.bathLinenAdded === undefined ? undefined : Boolean(body.bathLinenAdded),
-      // specs/sas-breakfast-and-catering-upsell.md §3.3 — intent; `undefined` = the sale steps never ran.
+      // specs/sas/sas-breakfast-and-catering-upsell.md §3.3 — intent; `undefined` = the sale steps never ran.
       soldOptions: Array.isArray(body.soldOptions) ? body.soldOptions : undefined,
-      // specs/sas-offer-complement-lines.md §3.2 rule 8 — the upsell stays activated, billed 0 €; one input (pricing-components rule 14).
+      // specs/sas/sas-offer-complement-lines.md §3.2 rule 8 — the upsell stays activated, billed 0 €; one input (pricing-components rule 14).
       ...offeredInput(body.offered),
     },
   };
@@ -375,11 +375,11 @@ function getSas(req, res) {
   // `autoOptionType='cleaning'` tag OR by name « ménage » — same rule as the J-1 email, see
   // utils/cleaningOption.js), a « Ménage » line added by the arrival SAS, or a property default.
   // Single source of truth shared with the departure billing guard
-  // (specs/defer-arrival-complement-to-checkout.md §3.1 rule 1): BOTH SAS ends then hide their
+  // (specs/sas/defer-arrival-complement-to-checkout.md §3.1 rule 1): BOTH SAS ends then hide their
   // ménage page — the guest is never asked about a cleaning the host was paid to do.
   //
   // EXCEPT when the only reason it is « included » is the arrival SAS's OWN row
-  // (specs/sas-upsells-activate-catalogue-option.md §3.2 rule 7): on ARRIVAL the page must stay
+  // (specs/sas/sas-upsells-activate-catalogue-option.md §3.2 rule 7): on ARRIVAL the page must stay
   // visible (pre-selected « ajouté »), else adding the ménage would hide its own undo button. The
   // DEPARTURE guard keeps the raw answer — « is it sold? » is a different question from « can I
   // still cancel it? ».
@@ -390,30 +390,30 @@ function getSas(req, res) {
   const cleaningPrice = reservationsModel.getCleaningPriceForProperty(reservation.propertyId);
   const settings = settingsModel.read();
 
-  // specs/reception-sas-today-only.md §3.2 rule 9 — the read stays open on a locked SAS; the resolved
+  // specs/sas/reception-sas-today-only.md §3.2 rule 9 — the read stays open on a locked SAS; the resolved
   // reasons are what let the wizard render its locked panel instead of the steps. `null` for an admin.
   const receptionLock = isReceptionOnly(req.user)
     ? { arrival: receptionSasLock(req, reservation, 'arrival'), departure: receptionSasLock(req, reservation, 'departure') }
     : null;
 
   return res.json({
-    // specs/reception-role-checkin-only.md §3.6 rule 12 — the SAS read serves the same reception
+    // specs/sas/reception-role-checkin-only.md §3.6 rule 12 — the SAS read serves the same reception
     // view as GET /reservations/:id: door money only, no revenue/settlement figure, no client PII.
     // The SAS-specific keys below already carry their own reception guards (stayPayment,
     // arrivalPayment) or are door money by nature (arrivalComplement, upsell prices).
     reservation: isReceptionOnly(req.user) ? toReceptionReservationView(reservation) : reservation,
     receptionLock,
-    // specs/mixed-method-payments.md rule 45 — « Plusieurs moyens » is the admin's: reception records one method.
+    // specs/payments/mixed-method-payments.md rule 45 — « Plusieurs moyens » is the admin's: reception records one method.
     canSplitPayment: !isReceptionOnly(req.user),
     portalCode: String(settings.portalCode || '').trim(),
-    // What live plugin modules add to the SAS, by plugin id (specs/plugins-phase-1-sdk.md rule 17):
+    // What live plugin modules add to the SAS, by plugin id (specs/plugins/plugins-phase-1-sdk.md rule 17):
     // e.g. `gate-access` says only whether there is a key to show — the step reads the code and its
     // QR through its own route, so rendering a QR never holds the SAS open.
     pluginData: pluginSasData(reservation.id),
     // `sasOrigin` = this row is the arrival SAS's own upsell → the step stays visible, pre-selected
-    // « ajouté », and « Non merci » removes it (specs/sas-upsells-activate-catalogue-option.md §3.2).
+    // « ajouté », and « Non merci » removes it (specs/sas/sas-upsells-activate-catalogue-option.md §3.2).
     // `guestReminder` — the « vaisselle / poubelles » reminder, never on a channel that forbids checkout
-    // chores and any request added at arrival (specs/airbnb-no-checkout-chores.md rules 1, 8).
+    // chores and any request added at arrival (specs/platforms/airbnb-no-checkout-chores.md rules 1, 8).
     cleaning: {
       included: cleaningIncluded,
       price: cleaningPrice,
@@ -422,7 +422,7 @@ function getSas(req, res) {
       // Rule 7 — a ménage left undone is never billed on such a channel (it forbids the penalty).
       billableAtDeparture: !cleaningIncluded && !isChoreFreeChannel(reservation.platform),
     },
-    // specs/sas-bath-linen-upsell.md §3.1 — bath-linen upsell (per-person price, mirrors the engine).
+    // specs/linen/sas-bath-linen-upsell.md §3.1 — bath-linen upsell (per-person price, mirrors the engine).
     // Still offered while the only row present is our own, so the operator can undo it.
     ...linenPayload(() => {
       const offer = reservationsModel.getBathLinenOfferForReservation(reservation);
@@ -438,35 +438,35 @@ function getSas(req, res) {
         sasOrigin: true,
       };
     }, { isDeparture }),
-    // specs/collect-stay-payment-at-check-in.md — the séjour still owed at the door (last-minute
+    // specs/sas/collect-stay-payment-at-check-in.md — the séjour still owed at the door (last-minute
     // stays arrive unpaid). `{ applicable: false }` for a reception-only user: no amount is served.
     stayPayment: buildStayPayment(reservation, { isDeparture, receptionOnly: isReceptionOnly(req.user) }),
-    // specs/single-payment-at-check-in.md §3.1 — may the recap settle the stay AND the complement in
+    // specs/payments/single-payment-at-check-in.md §3.1 — may the recap settle the stay AND the complement in
     // ONE gesture? The server answers, so the client never decides it from amounts it does not own.
     arrivalPayment: buildArrivalPayment(reservation, { isDeparture, receptionOnly: isReceptionOnly(req.user) }),
-    // specs/ui-review-2026-10-19-operations.md rule 4 — the recap's « Rien à percevoir » is the
+    // specs/design-system/ui-review-2026-10-19-operations.md rule 4 — the recap's « Rien à percevoir » is the
     // server's call: nothing owed on the stay or the stored complements before this run.
     nothingToCollect: nothingToCollect(reservation, { isDeparture, bucketStates, isDirectChannel }),
-    // specs/recall-unpaid-arrival-complement-at-checkout.md — the arrival complement (amount + paid +
+    // specs/sas/recall-unpaid-arrival-complement-at-checkout.md — the arrival complement (amount + paid +
     // itemised detail) so the departure SAS can recall it when it was never settled.
-    // `includeOffered` is the SAS flavour (specs/sas-offer-complement-lines.md §4.3): the already-offered
+    // `includeOffered` is the SAS flavour (specs/sas/sas-offer-complement-lines.md §4.3): the already-offered
     // lines ride along at 0 € with their real price, so the recap can show the gesture and undo it.
     arrivalComplement: reservationsModel.buildArrivalComplementDetail(reservation.id, { includeOffered: true }),
     // « Tarifs facturables » — repair prices (incl. the keyed extinguisher seal) for the SAS check.
     repairAmounts: repairAmountsModel.list(),
-    // specs/plugins-phase-p-productisation.md rule 16 — off, the departure shows no extinguisher step.
+    // specs/plugins/plugins-phase-p-productisation.md rule 16 — off, the departure shows no extinguisher step.
     extinguisherCheck: extinguisherCheckOn(),
     // Breakfast page state (arrival SAS): applicable? + resolved person count + effective hour +
     // stored counts/note. `reservation.departureHandoverNote` rides along via `r.*`.
     breakfast: breakfastModel.getForReservation(reservation.id),
-    // specs/sas-breakfast-and-catering-upsell.md §3.1-§3.2 — what the check-in may still sell: the
+    // specs/sas/sas-breakfast-and-catering-upsell.md §3.1-§3.2 — what the check-in may still sell: the
     // breakfast (its candidate mornings, bounded by the nights of the stay) and the « Restauration »
     // catalogue of the property, prices already resolved per property. Arrival only — nothing is sold
     // at check-out. An option the operator booked on the fiche is absent (its step is closed).
     sasSales: saleOffersFor(reservation, { isDeparture }),
     // Rule 32 — what the stay sold for its departure, apart from the total the arrival collects (reception sees no money).
     staySales: isReceptionOnly(req.user) ? null : (isDeparture ? extraSale.paidSalesOf(reservation.id) : extraSale.departureSalesOf(reservation.id)),
-    // specs/sas-departure-recap-server-side.md rule 12 — what the stored detail says the operator
+    // specs/sas/sas-departure-recap-server-side.md rule 12 — what the stored detail says the operator
     // decided, so the dialog seeds its state without dividing an amount by a price.
     ...(isDeparture ? { departureSeed: reservationsModel.buildDepartureSeed(reservation.id) } : {}),
     // Loop t6 S6-3 — the arrival's offered lines by the recap's own keys, a later line of an article named by its line (rule 85).
@@ -475,11 +475,11 @@ function getSas(req, res) {
 }
 
 /**
- * specs/sas-arrival-total-server-side.md rule 3 — the arrival recap of a DRAFT: the very body the
+ * specs/sas/sas-arrival-total-server-side.md rule 3 — the arrival recap of a DRAFT: the very body the
  * commit would receive, planned by the very function the commit runs, and nothing written. A plugin
  * refusal answers exactly as the commit would (rule 12).
  */
-// specs/recall-unpaid-arrival-complement-at-checkout.md rule 11, specs/sas-breakfast-and-catering-upsell.md rule 17 (audit R26 H1) —
+// specs/sas/recall-unpaid-arrival-complement-at-checkout.md rule 11, specs/sas/sas-breakfast-and-catering-upsell.md rule 17 (audit R26 H1) —
 // an end-of-stay complement collected outside the departure SAS is closed: a run that would raise it is refused, preview and
 // commit alike, before anything is written.
 const END_OF_STAY_COLLECTED = 'END_OF_STAY_ALREADY_COLLECTED';
@@ -507,7 +507,7 @@ function previewArrival(req, res) {
   return res.json(arrivalRecapFor(req, reservation, plan));
 }
 
-// specs/sas-arrival-total-server-side.md rule 22bis, specs/sas-departure-recap-server-side.md rule 23 —
+// specs/sas/sas-arrival-total-server-side.md rule 22bis, specs/sas/sas-departure-recap-server-side.md rule 23 —
 // the history line that keeps what the operator was shown next to what was recorded.
 const formatEuro = (n) => `${round2(n).toFixed(2).replace('.', ',')} €`;
 function totalDifferenceChange({ field, label }, warning) {
@@ -526,7 +526,7 @@ function recordTotalDifference(reservationId, eventType, history, warning) {
     console.error(`[sas-history] ${eventType} total difference on reservation ${reservationId} not recorded: ${err.message}`);
   }
 }
-// A cancelled stay or a duplicate set aside takes no check-in nor check-out (specs/calendar-property-parity.md
+// A cancelled stay or a duplicate set aside takes no check-in nor check-out (specs/planning/calendar-property-parity.md
 // rule 25): the SAS refuses it before reading or writing anything. The plugin holds the stay already, so it
 // reads its kind rather than reaching for a core helper.
 const CLOSED_STAY_REFUSALS = {
@@ -538,12 +538,12 @@ const closedStayRefusal = (reservation) => CLOSED_STAY_REFUSALS[String(reservati
 const ARRIVAL_TOTAL_HISTORY = { field: 'arrivalRecapTotal', label: 'Total du récapitulatif d’arrivée' };
 const DEPARTURE_TOTAL_HISTORY = { field: 'departureRecapTotal', label: 'Total du récapitulatif de départ' };
 
-// specs/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R24-DB-2) — the marks a re-opened SAS would take off the
+// specs/payments/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R24-DB-2) — the marks a re-opened SAS would take off the
 // books: an answer « Pas maintenant » (false) or a move to the caisse interne. The stay buckets follow `resolveStayPayment`: the
 // SAS only undoes or re-stamps what it settled itself (`*PaidAtArrival`), the departure what it settled itself too.
 const leavesTheBooks = (settled, cash) => settled === false || (settled === true && Boolean(cash));
 
-// specs/defer-arrival-complement-to-checkout.md rule 21 (audit R25-A1) — the arrival complement is the SAS's to settle, undo or
+// specs/sas/defer-arrival-complement-to-checkout.md rule 21 (audit R25-A1) — the arrival complement is the SAS's to settle, undo or
 // re-stamp only while it is still due or when THIS SAS settled it (`complementPaidAtArrival`): one paid before check-in (link,
 // fiche, reconciliation) is left as it is, whatever the commit answers. Same reading for the end-of-stay complement at departure
 // (`endOfStayComplementPaidAtDeparture`, recall-unpaid-arrival-complement-at-checkout rules 9bis, 10).
@@ -551,7 +551,7 @@ const arrivalSasOwnsComplement = (row) => Number(row.complementPaid || 0) !== 1 
 const departureSasOwnsEndOfStay = (row) => Number(row.endOfStayComplementPaid || 0) !== 1
   || Number(row.endOfStayComplementPaidAtDeparture ?? 1) === 1;
 
-// specs/defer-arrival-complement-to-checkout.md rule 23 (audit R28 verification N2) — « Plus tard » sets the deferral marker; it is
+// specs/sas/defer-arrival-complement-to-checkout.md rule 23 (audit R28 verification N2) — « Plus tard » sets the deferral marker; it is
 // never switched on over an end-of-stay complement already collected (books or caisse interne). Same refusal as the fiche's
 // PATCH /payment (utils/checkoutComplement.js deferralRefusal), read here from the stored row: SDK 2.21 exposes no such name.
 const DEFERRAL_END_OF_STAY_SETTLED = { error: 'Complément de fin de séjour déjà encaissé.', code: 'DEFERRAL_END_OF_STAY_SETTLED' };
@@ -575,7 +575,7 @@ function departureTakeBackFlags(row, { complementsSettled, complementsPaidCash }
   return leavesTheBooks(complementsSettled, complementsPaidCash) && departureSasOwnsEndOfStay(row) ? ['endOfStayComplementPaid'] : [];
 }
 
-// specs/reception-role-checkin-only.md rule 16 (audit R25-A2) — reception sees door money only: the refusal names no refund.
+// specs/sas/reception-role-checkin-only.md rule 16 (audit R25-A2) — reception sees door money only: the refusal names no refund.
 const RECEPTION_REFUND_REFUSAL = 'Un remboursement bloque ce passage : à voir avec l’administrateur.';
 function takeBackAnswer(req, takeBack) {
   if (!isReceptionOnly(req.user)) return takeBack.body;
@@ -589,7 +589,7 @@ const unpaidBuckets = (row, names) => names.filter((b) => Number(row[`${b}Amount
   && Number(row[`${b}Paid`] || 0) !== 1 && Number(row[`${b}PaidCash`] || 0) !== 1
   && !(b === 'deposit' && Number(row.depositDisabled || 0) === 1));
 
-// specs/mixed-method-payments.md rules 1, 32 — the single payment of the arrival SAS split over several methods:
+// specs/payments/mixed-method-payments.md rules 1, 32 — the single payment of the arrival SAS split over several methods:
 // only the unified payment (one amount asked), never with an installment plan (its installments are recorded
 // one by one, each with its own method).
 function splitArrivalRefusalOrPrepared(req, recap, unifiable, separately) {
@@ -609,7 +609,7 @@ function splitArrivalRefusalOrPrepared(req, recap, unifiable, separately) {
 }
 
 /**
- * Records the settlement of a SAS commit that just ran (specs/mixed-method-payments.md rules 10-14): on the group
+ * Records the settlement of a SAS commit that just ran (specs/payments/mixed-method-payments.md rules 10-14): on the group
  * when the commit grouped its payment, on the bucket(s) it settled otherwise. A commit that settled another
  * total than the recap showed is re-checked on what it really settled; when the lines no longer fit, the
  * ordinary payment stands and the answer says the split was not recorded.
@@ -642,10 +642,10 @@ function commitArrival(req, res) {
   if (closed) return res.status(409).json(closed);
   const arrivalLock = receptionSasLock(req, reservation, 'arrival');
   if (arrivalLock) return res.status(403).json({ error: 'SAS_LOCKED', reason: arrivalLock });
-  // specs/collect-stay-payment-at-check-in.md §3.6 rule 25 — fail-closed: a reception-only commit
+  // specs/sas/collect-stay-payment-at-check-in.md §3.6 rule 25 — fail-closed: a reception-only commit
   // never settles the stay. The fields are dropped silently (inside `normaliseArrivalDraft`); the rest
   // of the check-in goes through.
-  // The steps of other plugins (specs/plugins-phase-3c-hourly-resources.md rules 6–8): each checks
+  // The steps of other plugins (specs/plugins/plugins-phase-3c-hourly-resources.md rules 6–8): each checks
   // its payload before anything is written — a refusal aborts the WHOLE commit, as the slot conflict
   // of the scheduling step does — bills its own lines, recomputed on every commit, and writes inside
   // the commit's transaction.
@@ -658,14 +658,14 @@ function commitArrival(req, res) {
     departureHandoverNote, extinguisherSealOkAtArrival,
     complementSettled, complementPaidCash,
     stayPaid, stayPaidCash,
-    // specs/single-payment-at-check-in.md §3.1 — one gesture for both sides. `arrivalPaymentSplit`
+    // specs/payments/single-payment-at-check-in.md §3.1 — one gesture for both sides. `arrivalPaymentSplit`
     // true means the operator chose « Régler séparément », and the four fields above are honoured
     // exactly as in v2.8.0.
     arrivalPaymentMode, arrivalPaymentSplit,
     displayedArrivalTotal, displayedStayDue,
   } = draft.body;
 
-  // specs/sas-arrival-total-server-side.md rules 8-9 — whether ONE gesture may settle both sides is
+  // specs/sas/sas-arrival-total-server-side.md rules 8-9 — whether ONE gesture may settle both sides is
   // decided here, on the planned total, never by the dialog: it only says whether the operator chose
   // « Régler séparément ».
   const arrivalPlan = reservationsModel.planArrivalSas(Number(req.params.id), draft.input, receptionPlanOptions(req));
@@ -686,7 +686,7 @@ function commitArrival(req, res) {
     });
   }
 
-  // specs/single-payment-at-check-in.md §3.1 rule 2 — ONE mode drives both sides. This is a
+  // specs/payments/single-payment-at-check-in.md §3.1 rule 2 — ONE mode drives both sides. This is a
   // translation, not a second settlement path: the model keeps the two tri-states it has always had,
   // so everything downstream (contribution capture, deferral marker, accounting) is unchanged.
   //
@@ -697,7 +697,7 @@ function commitArrival(req, res) {
   //
   // « Régler séparément », or a plan that is not unifiable, hands the decision back to the two
   // v2.8.0 fields.
-  // specs/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » on the single payment: the lines are
+  // specs/payments/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » on the single payment: the lines are
   // validated against the planned total first, then the gesture is the card or caisse one (rule 11).
   const splitArrival = arrivalPaymentMode === 'split' ? splitArrivalRefusalOrPrepared(req, recap, unifiable, arrivalPaymentSplit) : null;
   if (splitArrival && splitArrival.refusal) return res.status(splitArrival.refusal.status).json(splitArrival.refusal.body);
@@ -739,7 +739,7 @@ function commitArrival(req, res) {
   const beforeSplit = reservationsModel.getRow(Number(req.params.id)) || {};
   const complementAmount = refusedOrDone(req, res, () => reservationsModel.commitArrivalSas(Number(req.params.id), {
     // Tri-state: undefined (caution step not shown) leaves the marker untouched; the model sets or
-    // clears it on a concrete boolean (specs/reopen-completed-sas.md §6).
+    // clears it on a concrete boolean (specs/sas/reopen-completed-sas.md §6).
     cautionReceived: cautionReceived === undefined ? undefined : Boolean(cautionReceived),
     cautionWaived: cautionWaived === undefined ? undefined : Boolean(cautionWaived),
     ...draft.input,
@@ -754,14 +754,14 @@ function commitArrival(req, res) {
     breakfastNote,
     departureHandoverNote,
     extinguisherSealOkAtArrival: extinguisherCheckOn() ? extinguisherSealOkAtArrival : undefined,
-    // specs/recall-unpaid-arrival-complement-at-checkout.md — explicit « Complément encaissé » confirmation.
+    // specs/sas/recall-unpaid-arrival-complement-at-checkout.md — explicit « Complément encaissé » confirmation.
     complementSettled: settlement.complementSettled,
     complementPaidCash: settlement.complementPaidCash,
-    // specs/collect-stay-payment-at-check-in.md §3.3 — the séjour settled at the door. Same tri-state
+    // specs/sas/collect-stay-payment-at-check-in.md §3.3 — the séjour settled at the door. Same tri-state
     // contract: undefined = the step never ran → the acompte / solde are left untouched.
     stayPaid: settlement.stayPaid,
     stayPaidCash: settlement.stayPaidCash,
-    // specs/single-payment-at-check-in.md §3.2 — record the collection as ONE payment. The model
+    // specs/payments/single-payment-at-check-in.md §3.2 — record the collection as ONE payment. The model
     // decides what the group may claim, from the buckets it really settled.
     groupArrivalPayment: settlement.grouped,
     pluginWrites: draft.plugins.writes,
@@ -774,7 +774,7 @@ function commitArrival(req, res) {
   const splitWarning = splitArrival ? recordSasSplit(Number(req.params.id), beforeSplit, splitArrival.prepared, {
     tenders: req.body.arrivalPaymentTenders, shortfall: req.body.arrivalPaymentShortfall,
   }) : null;
-  // specs/sas-arrival-total-server-side.md rules 22-22bis — the total the recap showed is compared,
+  // specs/sas/sas-arrival-total-server-side.md rules 22-22bis — the total the recap showed is compared,
   // never used: the commit went through on its own plan, and a difference is said and kept.
   const stored = round2(complementAmount);
   const warning = totalDiffered(displayedArrivalTotal, stored)
@@ -791,7 +791,7 @@ function commitArrival(req, res) {
 }
 
 /**
- * specs/sas-departure-recap-server-side.md rules 3-4 — the departure draft, as the preview and the
+ * specs/sas/sas-departure-recap-server-side.md rules 3-4 — the departure draft, as the preview and the
  * commit both read it: the extinguisher setting, the reception guard is the route's, and the intents
  * resolved to priced lines. `input` is what `planDepartureSas` and `commitDepartureSas` take.
  */
@@ -799,7 +799,7 @@ function normaliseDepartureDraft(req, reservation) {
   const ticks = sasFlagsRefusal(req.body || {}, DEPARTURE_FLAGS, DEPARTURE_LINES);
   if (ticks.refusal) return { refusal: ticks.refusal };
   const { body } = ticks;
-  // specs/plugins-phase-p-productisation.md rule 16 — with the check off, no seal field is accepted.
+  // specs/plugins/plugins-phase-p-productisation.md rule 16 — with the check off, no seal field is accepted.
   const checked = extinguisherCheckOn();
   const refusedQuantity = quantityRefusal(wholePiecesMessage(body.missingItems)
     || wholePiecesMessage(checked ? body.extinguisherCharges : []));
@@ -817,7 +817,7 @@ function normaliseDepartureDraft(req, reservation) {
       }),
       extinguisherSealOkAtDeparture: checked ? body.extinguisherSealOkAtDeparture : undefined,
       extinguisherCharges: checked && Array.isArray(body.extinguisherCharges) ? body.extinguisherCharges : undefined,
-      // specs/sas-offer-complement-lines.md §3.2 rule 6 — gestes commerciaux on the RECALLED arrival
+      // specs/sas/sas-offer-complement-lines.md §3.2 rule 6 — gestes commerciaux on the RECALLED arrival
       // lines; whether the set counts is the plan's call (rule 11).
       offeredArrivalExtras: normaliseOfferedRefs(body.offeredArrivalExtras),
     },
@@ -831,7 +831,7 @@ function departureRecapFor(reservation, plan) {
 }
 
 /**
- * specs/sas-departure-recap-server-side.md rule 3 — the departure recap of a DRAFT: the very body the
+ * specs/sas/sas-departure-recap-server-side.md rule 3 — the departure recap of a DRAFT: the very body the
  * commit would receive (settlement fields ignored), planned by the very function the commit runs, and
  * nothing written.
  */
@@ -869,18 +869,18 @@ function commitDeparture(req, res) {
   if (grows) return res.status(grows.status).json(grows.body);
   const takeBack = refusalToTakeBack(id, departureTakeBackFlags(reservationsModel.getRow(id) || {}, { complementsSettled, complementsPaidCash }));
   if (takeBack) return res.status(takeBack.status).json(takeBackAnswer(req, takeBack));
-  // specs/reservation-payment-ledger.md rules 12-13 (audit R38-DB-L1) — the SAS obeys the PATCH's guard: no return
+  // specs/payments/reservation-payment-ledger.md rules 12-13 (audit R38-DB-L1) — the SAS obeys the PATCH's guard: no return
   // of a caution that was never received (a stale SAS tab after « Caution reçue » was undone on the fiche).
   if (cautionReturned !== undefined && Boolean(cautionReturned) && !Number(reservation.cautionReceived)) {
     return res.status(409).json({ error: 'La caution n\'a pas encore été reçue.', code: 'CAUTION_NOT_RECEIVED' });
   }
   const recap = departureRecapFor(reservation, plan);
-  // specs/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » at the check-out: the lines are validated
+  // specs/payments/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » at the check-out: the lines are validated
   // against the recap's total first; the gesture is « Compléments encaissés », in the caisse when every line is.
   const splitTenders = req.body && req.body.complementsTenders;
   let splitPrepared = null;
   if (splitTenders !== undefined) {
-    // specs/mixed-method-payments.md rule 45 — reception records a check-out with one method: the dialog offers no split.
+    // specs/payments/mixed-method-payments.md rule 45 — reception records a check-out with one method: the dialog offers no split.
     if (isReceptionOnly(req.user)) return res.status(403).json({ error: 'FORBIDDEN', message: 'Plusieurs moyens : réservé à l\'administrateur.' });
     if (complementsSettled !== true) return res.status(400).json({ error: 'SPLIT_WITHOUT_SETTLEMENT', message: 'Plusieurs moyens : les compléments doivent être encaissés.' });
     splitPrepared = settlementService.prepare({
@@ -892,10 +892,10 @@ function commitDeparture(req, res) {
   const beforeSas = snapshotSas(id);
   const beforeSplit = reservationsModel.getRow(id) || {};
   const departed = refusedOrDone(req, res, () => reservationsModel.commitDepartureSas(id, {
-    // Tri-state, same contract as the arrival caution (specs/reopen-completed-sas.md §6).
+    // Tri-state, same contract as the arrival caution (specs/sas/reopen-completed-sas.md §6).
     cautionReturned: cautionReturned === undefined ? undefined : Boolean(cautionReturned),
     ...draft.input,
-    // specs/recall-unpaid-arrival-complement-at-checkout.md — « Compléments encaissés » → mark paid every
+    // specs/sas/recall-unpaid-arrival-complement-at-checkout.md — « Compléments encaissés » → mark paid every
     // positive complement (end-of-stay + recalled arrival) at the checkout moment.
     complementsSettled: complementsSettled === undefined ? undefined : Boolean(complementsSettled),
     complementsPaidCash: splitPrepared ? splitPrepared.allInternal : Boolean(complementsPaidCash),

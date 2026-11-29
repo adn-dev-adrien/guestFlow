@@ -13,6 +13,7 @@ vi.mock('../../../api', () => ({ default: { getResourceFreeSlots: vi.fn() } }));
 // from the server), starts it from the session's stored count, and sends it with the block; a resource with no equipment shows no field.
 
 const DAY = {
+  // date-literal-ok: a day label of a fixture, nothing compares it with today
   date: '2026-09-12', weekdayLabel: 'sam. 12 sept.', closed: false, occupancy: [], slots: [{ start: '16:00', end: '17:00', state: 'free', warm: false, supplement: 0 }],
 };
 const scheduling = (equipment) => ({

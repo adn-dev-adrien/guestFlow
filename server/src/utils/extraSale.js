@@ -764,7 +764,7 @@ function unmarkArrivalAt(reservationId, now = new Date()) {
   return { undone };
 }
 
-// Specs/resources/per-person-equipment.md rules 19-21 — the stay saved again exactly as stored, through the fiche's own save: what a writer of the stay's sessions that is not the
+// specs/resources/per-person-equipment.md rules 19-21 — the stay saved again exactly as stored, through the fiche's own save: what a writer of the stay's sessions that is not the
 // fiche (the arrival SAS, a plugin) asks so the server-managed equipment line follows the sessions it just wrote. Nothing changes when the line already equals Σ of the counts.
 function restateStayAt(reservationId, { now = new Date(), ifEquipmentStale = false } = {}) {
   const id = Number(reservationId);

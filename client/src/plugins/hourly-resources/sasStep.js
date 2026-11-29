@@ -1,5 +1,5 @@
 // The « Planifier » step of the arrival SAS, as the plugin hands it to the dialog
-// (specs/plugins-phase-3c-hourly-resources.md rules 6, 12). Its data is the server's
+// (specs/plugins/plugins-phase-3c-hourly-resources.md rules 6, 12). Its data is the server's
 // `pluginData['hourly-resources']`; its value is what the operator placed on the picker and what the
 // server says the evening owes for it.
 import { seedResourceBlocks } from './scheduling';

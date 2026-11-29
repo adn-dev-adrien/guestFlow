@@ -11,7 +11,7 @@ import { dayLabel } from './scheduling';
 
 /**
  * Arrival SAS — « Planifier les ressources »
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4).
+ * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4).
  *
  * The guest bought N hours of an hourly resource on the quote; this is where they are placed on real
  * slots, with the guest present. One sub-card per resource: the hours still owed, the day's existing
@@ -152,7 +152,7 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove, onEqui
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   // What the server says the blocks owe and leave to place: the payload's until the first refresh, then
-  // each `free-slots` answer's (specs/resource-supplements-total-server-side.md rule 17, Q3).
+  // each `free-slots` answer's (specs/resources/resource-supplements-total-server-side.md rule 17, Q3).
   const [supplement, setSupplement] = useState(resource.supplement);
   const [hoursRemaining, setHoursRemaining] = useState(resource.hoursRemaining);
   const seqRef = useRef(0);
@@ -183,7 +183,7 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove, onEqui
     } catch {
       if (seq !== seqRef.current) return;
       // A failed refresh must SURFACE. An empty grid would read as « tout est libre » and invite a
-      // double booking (specs/ds-sweep-planning.md rule 9).
+      // double booking (specs/design-system/ds-sweep-planning.md rule 9).
       setLoadError(true);
       setDays([]);
     } finally {

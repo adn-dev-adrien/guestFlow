@@ -1,5 +1,5 @@
 /**
- * The orders the arrival SAS collects, and their changes (specs/guest-app.md rules 71, 87, 88): what a stay ordered in the app before its
+ * The orders the arrival SAS collects, and their changes (specs/guest-app/guest-app.md rules 71, 87, 88): what a stay ordered in the app before its
  * arrival, ready to render under the SAS step « Commandes Mon séjour », and the amendment of an unpaid one before it is collected. The money
  * and the fiche stay the core's: an order's lines are lines of the stay (`orderRef = order:<id>:<n>`), an edit is the sale service's
  * `removeLine` and a new `sell` of what is kept (`pricing-components.md` rules 13, 25, 27); this file judges what only the plugin knows —
