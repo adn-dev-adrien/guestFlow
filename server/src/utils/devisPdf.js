@@ -263,10 +263,10 @@ function compositionOf(quote) {
   return c && Array.isArray(c.lines) && c.lines.length > 0 ? c : null;
 }
 
-function compositionRows(composition, L = { composed: (text) => text }) {
+function compositionRows(composition, language = 'fr') {
   return composition.lines.map((line) => {
     const detail = line.detail || (line.kind === 'extraBed' ? '' : line.status) || '';
-    const label = L.composed(String(line.label || ''));
+    const label = String((language === 'en' && line.labelEn) || line.label || '');
     const head = line.kind === 'extraBed' && line.propertyName ? `${label} (${line.propertyName})` : label;
     return {
       desc: detail ? `${head} — ${detail}` : head,
@@ -304,7 +304,9 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   const client = full.client;
   const composition = compositionOf(quote);
   const composed = (composition && composition.display) || {};
-  const display = { ...composed, propertyLabel: composed.propertyLabel && L.composed(composed.propertyLabel), documentTitle: composed.documentTitle && L.composed(composed.documentTitle) };
+  const display = language === 'en'
+    ? { ...composed, propertyLabel: composed.propertyLabelEn || composed.propertyLabel, documentTitle: composed.documentTitleEn || composed.documentTitle }
+    : composed;
   // One VAT rate per sale (specs/accounting/single-vat-rate.md §4.1), the one of the regime the devis is quoted
   // under (specs/accounting/vat-optional-mode.md rule 7). The three local bindings stay so the existing
   // `drawRow(..., rate, ...)` call sites read clearly; they all hold the same value.
@@ -632,12 +634,12 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   if (composition && hasManualPrice) {
     // A negotiated price: one row at the manual amount, the engine's sum struck through, the per-property detail kept in its designation.
     const manualAccommodationTtc = roundMoney(Number(full.finalPrice || 0) - optionsTotalTtc - resourcesTotalTtc);
-    drawRow([L.accommodation(nights), ...compositionRows(composition, L).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
+    drawRow([L.accommodation(nights), ...compositionRows(composition, language).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
       originalTtc: roundMoney(Number(composition.subtotal || 0)),
     });
     accommodationTtcDrawn += manualAccommodationTtc;
   } else if (composition) {
-    compositionRows(composition, L).forEach((row) => {
+    compositionRows(composition, language).forEach((row) => {
       drawRow(row.desc, row.qty, row.amount, vatAccommodation, false, { badgeText: row.badgeText });
       accommodationTtcDrawn += row.amount;
     });

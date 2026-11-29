@@ -95,14 +95,17 @@ test('rule 24: a throw while judging one waiting row never aborts the tick — t
 test('rule 24: manual mode — an older due request is queued at once, it never waits for a newer one still inside its window', async () => {
   f.resetPending();
   f.setMode('manual');
-  const older = f.siteDevis('sendable-g').id;
-  const newer = f.siteDevis('sendable-g').id;
-  const now = Date.now();
-  setDue(older, now - 1 * f.MINUTE);
-  setDue(newer, now + 10 * f.MINUTE);
-  const { deps } = f.senderDeps();
-  const summary = await f.withProvider(f.fakeProvider(), () => f.flush(deps, now));
-  assert.equal(summary.queued, 1, 'the older devis is queued in « Emails à envoyer » straight away');
-  assert.ok(f.db.prepare('SELECT 1 FROM email_manual_queue WHERE reservationId = ?').get(older));
-  f.setMode('auto');
+  try {
+    const older = f.siteDevis('sendable-g').id;
+    const newer = f.siteDevis('sendable-g').id;
+    const now = Date.now();
+    setDue(older, now - 1 * f.MINUTE);
+    setDue(newer, now + 10 * f.MINUTE);
+    const { deps } = f.senderDeps();
+    const summary = await f.withProvider(f.fakeProvider(), () => f.flush(deps, now));
+    assert.equal(summary.queued, 1, 'the older devis is queued in « Emails à envoyer » straight away');
+    assert.ok(f.db.prepare('SELECT 1 FROM email_manual_queue WHERE reservationId = ?').get(older));
+  } finally {
+    f.setMode('auto');
+  }
 });

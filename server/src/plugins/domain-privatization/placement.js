@@ -4,6 +4,10 @@
  * line `{ beds, adults, children }`. Adults and children share a property's `maxGuests` (one bed each); babies fill its `maxBabies` baby beds.
  */
 
+// The label an extra bed carries when the operator typed none, and its English twin for the English devis PDF (rule 21).
+const DEFAULT_BED_LABEL = 'Couchage d’appoint';
+const DEFAULT_BED_LABEL_EN = 'Extra bed';
+
 const BANDS = Object.freeze([
   { key: 'adults', one: 'adulte', many: 'adultes' },
   { key: 'children', one: 'enfant', many: 'enfants' },
@@ -173,7 +177,7 @@ function check({ party, properties, extraBeds = [] }) {
   });
   extraBeds.forEach((bed, index) => {
     if (count(bed.adults) + count(bed.children) > count(bed.beds)) {
-      refusals.push(refusal(`extraBeds.${index}`, 'OVER_CAPACITY', `${bed.label || 'Couchage d’appoint'} : plus de personnes que de lits`));
+      refusals.push(refusal(`extraBeds.${index}`, 'OVER_CAPACITY', `${bed.label || DEFAULT_BED_LABEL} : plus de personnes que de lits`));
     }
   });
   const placement = summarize({ party, properties, extraBeds });
@@ -185,5 +189,5 @@ function check({ party, properties, extraBeds = [] }) {
 }
 
 module.exports = {
-  BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals,
+  DEFAULT_BED_LABEL, DEFAULT_BED_LABEL_EN, BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals,
 };

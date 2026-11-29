@@ -165,7 +165,7 @@ event's dates; the resources stay bookable from the event's guest app.
 20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
 21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
-    domaine »; the e-mails use the normal templates with the stay named by the plugin (`display.stayName` « le domaine », `display.stayNameEn` « the estate »): in the mail the lead property is replaced by that name with the article « au », so `propertyWithArticle` reads « au domaine » (« the estate » in English) and the stay paragraphs (`propertyWith`, `propertyFrom`, `propertyName`) follow; the arrival facts (address, access, wifi) stay the lead property's, J-2 mail included (rule 7; Adrien's decision, 2026-11-29). In an English devis PDF (`pdfLanguage` « en ») the composer's words are translated by the PDF's label map (`composed`): « Privatisation du domaine » → « Estate privatization », « Domaine entier » → « Entire estate », « Couchage d’appoint » → « Extra bed » (Adrien, 2026-11-29); property names and the detail lines (« Occupé », « Bloqué seulement », « N pers. × N nuits × … · sans taxe ») stay the composer's French words — accepted: Adrien's decision names the three labels only (2026-11-29). The PDF reads
+    domaine »; the e-mails use the normal templates with the stay named by the plugin (`display.stayName` « le domaine », `display.stayNameEn` « the estate »): in the mail the lead property is replaced by that name with the article « au », so `propertyWithArticle` reads « au domaine » (« the estate » in English) and the stay paragraphs (`propertyWith`, `propertyFrom`, `propertyName`) follow; the arrival facts (address, access, wifi) stay the lead property's, J-2 mail included (rule 7; Adrien's decision, 2026-11-29). In an English devis PDF (`pdfLanguage` « en ») the composer's words are the plugin's own English ones, supplied in its display and lines, never a map in core (loop r5, 2026-11-29): `display.documentTitleEn` « Estate privatization », `display.propertyLabelEn` « Entire estate », and `labelEn` « Extra bed » on an extra-bed line whose label the operator did not type (a typed label prints as typed); the core picks the English side by `pdfLanguage` and falls back to the French word when the plugin gives none. The words were confirmed by Adrien on 2026-11-29, `display.stayNameEn` « the estate » included; property names and the detail lines (« Occupé », « Bloqué seulement », « N pers. × N nuits × … · sans taxe ») stay the composer's French words — accepted (2026-11-29). The PDF reads
     `quote.composition` (`lines`: `label`, `detail` or `status`, `nights`, `amount`; `display.documentTitle` as the table title,
     `display.propertyLabel` as the property pill); with a negotiated price one row at that amount carries the per-property detail.
     The tax prints as its total only (no single unit rate across properties), and TOTAL = the printed rows + the tax.
@@ -178,8 +178,8 @@ event's dates; the resources stay bookable from the event's guest app.
     closed-only rows come as `days[].blocked` (arrival day, `GET /api/planning/days` only — the home's `today` lists the cards). The
     cleaning alerts read every occupied property with its own hours. The planning reads the event through the composer's
     `displayOf` entry (`properties[]`), never the plugin's tables.
-23. Devis and reservation lists show the fiche once, with « Domaine entier » as its property; so do the « Emails à envoyer » list, the e-mail history, the guest-sequence simulation (« Envois à venir », `simulate()`) and the reservation picker of the manual-compose dialog
-    (`withComposedPropertyLabel`, keyed on `reservationId`, `id` for the picker; `domain-privatization-upcoming-sends.unit.test.js`).
+23. Devis and reservation lists show the fiche once, with « Domaine entier » as its property; so do the « Emails à envoyer » list, the e-mail history, the guest-sequence simulation (« Envois à venir », `simulate()`) and the reservation picker of the manual-compose dialog and the « Quand ? » example of the template editor (`emailTemplatesModel.nextStay`)
+    (`withComposedPropertyLabel`, keyed on `reservationId`, `id` for the picker and the example; `domain-privatization-upcoming-sends.unit.test.js`).
 24. **Sleeping counter.** While a privatization fiche is edited, a counter stays visible in a thin strip stuck
     under the `PageActionBar` (at `var(--gf-page-bar-bottom)`), at every width: **one sentence** (V4) — « 14
     personnes, toutes couchées · 2 logements occupés (+ 1 appoint) » with a success mark, or the first gap with an
@@ -340,8 +340,8 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [x] `domain-privatization-mail-naming.unit.test.js` — rule 21 (mail naming FR/EN)
-- [x] `domain-privatization-pdf-english.unit.test.js` — rule 21 (English devis PDF labels)
-- [x] `domain-privatization-upcoming-sends.unit.test.js` — rule 23 (« Emails à envoyer » and history)
+- [x] `domain-privatization-pdf-english.unit.test.js` — rule 21 (English devis PDF words supplied by the plugin)
+- [x] `domain-privatization-upcoming-sends.unit.test.js` — rule 23 (« Emails à envoyer », history, guest-sequence simulation, manual-compose picker, « Quand ? » example)
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`
 - [x] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, place, accept, website blocked, new fiche refused, cancel (runs in the serial `plugin-toggles` project: it closes every property)

@@ -58,7 +58,7 @@ function createStaySave({ model, composer, availability }) {
     const problems = [];
     extraBeds.forEach((bed, index) => {
       const given = (composition.body ? composition.body.extraBeds || [] : [])[index] || bed;
-      const label = bed.label || 'Couchage d’appoint';
+      const label = bed.label || placementRules.DEFAULT_BED_LABEL;
       if (!known.has(bed.propertyId)) problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : logement inconnu`));
       else if (bed.beds < 1) problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : au moins un couchage`));
       else if (Number.isFinite(number(given.pricePerPersonNight)) && number(given.pricePerPersonNight) < 0) {

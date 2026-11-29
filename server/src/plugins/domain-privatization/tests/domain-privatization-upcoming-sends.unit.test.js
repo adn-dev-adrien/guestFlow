@@ -16,10 +16,12 @@ if (requirePlugins(['domain-privatization'])) {
 
   const ID = 'domain-privatization';
 
+  const registerOn = (target) => { registry.discard(ID); plugin.register(createContext(ID, { db: target, settingsModel: () => ({ get: () => '', set() {}, raw() {} }) })); };
+
   test.before(() => {
     applyPluginSchema(db, ID);
     registry.configure({ isActive: (id) => id === ID, allows: () => true });
-    plugin.register(createContext(ID, { db, settingsModel: () => ({ get: () => '', set() {}, raw() {} }) }));
+    registerOn(db);
   });
 
   function privatization() {
@@ -69,11 +71,19 @@ if (requirePlugins(['domain-privatization'])) {
     fx.seedClient(sdb);
     const resId = fx.seedReservation(sdb, { createdAt: '2026-09-01 10:00:00', startDate: '2026-10-02', endDate: '2026-10-03' }); // date-literal-ok: fixed simulation window
     sdb.prepare('INSERT INTO privatizations (reservationId) VALUES (?)').run(resId);
+    sdb.prepare('INSERT INTO privatization_properties (reservationId, propertyId, occupied, adults, children, babies) VALUES (?, 1, 1, 2, 0, 0)').run(resId);
     const plain = fx.seedReservation(sdb, { createdAt: '2026-09-01 10:00:00', startDate: '2026-10-05', endDate: '2026-10-06' }); // date-literal-ok: fixed simulation window
-    const result = simulate(
-      { database: sdb, ledger: guestEmailSendsModel.buildModel(sdb), settingsModel: fx.settingsStub(), templatesModel: emailTemplatesModel.buildModel(sdb) },
-      { from: '2026-09-18', to: '2027-01-31', today: '2026-09-18' }, // date-literal-ok: fixed simulation window
-    );
+    // The plugin reads its own tables through the database it is registered on: register it on the simulation's database, then put it back.
+    let result;
+    registerOn(sdb);
+    try {
+      result = simulate(
+        { database: sdb, ledger: guestEmailSendsModel.buildModel(sdb), settingsModel: fx.settingsStub(), templatesModel: emailTemplatesModel.buildModel(sdb) },
+        { from: '2026-09-18', to: '2027-01-31', today: '2026-09-18' }, // date-literal-ok: fixed simulation window
+      );
+    } finally {
+      registerOn(db);
+    }
     const mine = result.rows.filter((r) => r.reservationId === resId);
     assert.ok(mine.length > 0);
     assert.ok(mine.every((r) => r.propertyName === 'Domaine entier'));
@@ -84,5 +94,13 @@ if (requirePlugins(['domain-privatization'])) {
     const stay = privatization();
     const out = call(controller({ pendingRows: [], historyRows: [] }).eligibleReservations);
     assert.equal(out.find((r) => r.id === stay.id).propertyName, 'Domaine entier');
+  });
+
+  test('rule 23 — the « Quand ? » example of the template editor names a privatization « Domaine entier »', () => {
+    const stay = privatization();
+    // The earliest stay of the fixture database, so the example picks this one whatever ran before.
+    db.prepare("UPDATE reservations SET startDate = '1990-01-01', endDate = '1990-01-03' WHERE id = ?").run(stay.id); // date-literal-ok: sorts before every other stay
+    const next = require('../../../models/emailTemplatesModel').buildModel(db).nextStay('1989-12-31', 0); // date-literal-ok: just before the stay above
+    assert.equal(next.propertyName, 'Domaine entier');
   });
 }

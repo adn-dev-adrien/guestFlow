@@ -16,6 +16,7 @@
   "changelog": {
     "1.0.2": [
       "Les mails aux voyageurs nomment une privatisation « au domaine » (« the estate » en anglais) au lieu de « le domaine » brut.",
+      "Le devis PDF anglais d’une privatisation reprend les mots anglais du plugin (titre, libellé du logement, couchage d’appoint) au lieu d’une table du cœur.",
       "Demande le SDK 2.41.0 de GuestFlow."
     ],
     "1.0.1": [

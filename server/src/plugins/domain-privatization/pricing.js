@@ -8,7 +8,7 @@ const sdk = require('../sdk');
 const placementRules = require('./placement');
 
 const PLUGIN_ID = 'domain-privatization';
-const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine' });
+const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate' });
 
 const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
 const { formatEuros } = sdk.coreModule('reservationLedger');
@@ -207,7 +207,8 @@ function createComposer({ db, model, schedule }) {
         kind: 'extraBed',
         key: bed.id != null ? `extra-bed-${bed.id}` : `extra-bed-new-${index}`,
         id: bed.id,
-        label: bed.label || 'Couchage d’appoint',
+        label: bed.label || placementRules.DEFAULT_BED_LABEL,
+        ...(bed.label ? {} : { labelEn: placementRules.DEFAULT_BED_LABEL_EN }),
         detail: `${people} pers. × ${nightsWord(nightCount)} × ${formatEuros(bed.pricePerPersonNight)} · sans taxe`,
         tag: 'Appoint',
         propertyId: bed.propertyId,

@@ -1,0 +1,1 @@
+- The English devis PDF of a privatization now takes its English words (title, property label, default extra-bed label) from the plugin's own display instead of a French-to-English map in core; the « Quand ? » example of the template editor names a privatization like the other lists.
