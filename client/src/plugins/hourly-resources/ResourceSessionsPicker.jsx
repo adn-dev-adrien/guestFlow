@@ -1,5 +1,5 @@
 // The session editor of a resource sold by the hour, under its line on the fiche
-// (specs/plugins-phase-3c-hourly-resources.md rule 21; the feature is specs/resource-hourly-scheduling.md
+// (specs/plugins/plugins-phase-3c-hourly-resources.md rule 21; the feature is specs/resources/resource-hourly-scheduling.md
 // §3.2): sessions on the stay's days, slot-stepped, priced by the server.
 import React from 'react';
 import {
