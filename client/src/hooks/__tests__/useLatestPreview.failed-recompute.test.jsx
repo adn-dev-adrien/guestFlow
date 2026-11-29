@@ -40,6 +40,7 @@ vi.mock('../../api', () => ({
   __esModule: true,
   default: {
     getSuggestedArticlesCatalogue: vi.fn(),
+    getResources: vi.fn().mockResolvedValue([]),
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
     getResourceVisit: vi.fn(),
