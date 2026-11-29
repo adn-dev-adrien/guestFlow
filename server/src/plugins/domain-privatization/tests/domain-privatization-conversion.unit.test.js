@@ -10,11 +10,14 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../models/devisModel');
   const paymentLinksModel = require('../../../models/paymentLinksModel');
-  const { retireLapsedAndWithdrawn } = require('../../../utils/paymentLinkLifecycle');
+  const { retireLapsedAndWithdrawn, withdrawLinksOverlapping } = require('../../../utils/paymentLinkLifecycle');
+  const datesTaken = require('../../../utils/datesTaken');
   const { datesTakenRefusal } = require('../../../utils/datesTaken');
   const { payRefusal } = require('../../../utils/publicDevisPaymentLink');
   const { reservationBlocks } = require('../../../utils/pluginReservationBlocks');
   const { createOutsideOffer } = require('../../hourly-resources/outsideOffer');
+  const { createConversion } = require('../conversion');
+  const { createModel } = require('../privatizationModel');
 
   const { db } = fx;
   fx.install();
@@ -151,5 +154,34 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
     stayOn(2, range);
     assert.equal(datesTakenRefusal(db, ordinary), null);
     assert.deepEqual(retireLapsedAndWithdrawn(db, { now: new Date() }).filter((l) => Number(l.id) === Number(link.id)), []);
+  });
+
+  test('rule 10bis — a stay that appears on one property does not make the stays of the other properties examined, only the devis the plugin may refuse', (t) => {
+    const range = nextRange();
+    const ordinary = stayOn(1, range);
+    const link = openLink(ordinary);
+    const examined = t.mock.method(datesTaken, 'answeringStay');
+    withdrawLinksOverlapping(db, { propertyId: 2, startDate: range.startDate, endDate: range.endDate });
+    assert.ok(!examined.mock.calls.some((c) => Number(c.arguments[1]) === ordinary), `reservation ${ordinary} (link ${link.id}) was examined`);
+    const devis = createDevis(range);
+    openLink(devis);
+    withdrawLinksOverlapping(db, { propertyId: 2, startDate: range.startDate, endDate: range.endDate });
+    assert.ok(examined.mock.calls.some((c) => Number(c.arguments[1]) === devis), 'a devis the plugin composes is still examined');
+  });
+
+  test('rule 10 — a session before the check-in of the arrival day or after the check-out of the departure day does not refuse the conversion', () => {
+    const range = nextRange();
+    const id = createDevis(range);
+    const devis = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+    assert.deepEqual([devis.checkInTime, devis.checkOutTime], ['15:00', '11:00']);
+    db.prepare("INSERT OR IGNORE INTO resources (id, name, quantity, price, priceType) VALUES (3, 'Bain nordique', 1, 0, 'hourly')").run();
+    const add = (date, start, end) => db.prepare("INSERT INTO resource_bookings (resourceId, reservationId, clientName, date, startTime, endTime) VALUES (3, NULL, 'Marie', ?, ?, ?)").run(date, start, end);
+    const real = createOutsideOffer({ db, bookings: {}, occupancy: {}, holds: {}, terms: {}, notify() {} });
+    const conversion = createConversion({ db, model: createModel(db), resourceBookings: () => real });
+    add(range.startDate, '10:00', '11:00');
+    add(range.endDate, '18:00', '19:00');
+    assert.equal(conversion.refuse(devis), null, 'the morning of the arrival and the evening of the departure are outside the event');
+    add(range.endDate, '10:00', '12:00');
+    assert.equal(conversion.refuse(devis).details.resourceBookings.length, 1, 'a session still running at check-out is a conflict');
   });
 }

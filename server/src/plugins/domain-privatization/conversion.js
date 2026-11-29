@@ -54,7 +54,9 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
   function outsideBookings(event) {
     const offer = resourceBookings();
     if (!offer || typeof offer.bookingsIn !== 'function') return [];
-    return offer.bookingsIn({ from: event.startDate, to: event.endDate });
+    return offer.bookingsIn({
+      from: event.startDate, to: event.endDate, fromTime: event.checkInTime || null, toTime: event.checkOutTime || null,
+    });
   }
 
   /**

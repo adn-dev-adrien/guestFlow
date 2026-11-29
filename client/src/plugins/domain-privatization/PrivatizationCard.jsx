@@ -145,6 +145,8 @@ export default function PrivatizationCard({
   // number the operator types in a property (that is theirs), and not for a fiche that was just opened.
   const partySignature = draft ? JSON.stringify([form.adults, form.children, form.babies, draft.properties.map((p) => [p.propertyId, p.occupied])]) : null;
   const lastSignatureRef = useRef(undefined);
+  const bedKeysRef = useRef([]);
+  const bedKeyCounterRef = useRef(0);
   const hasDraft = Boolean(draft);
   useEffect(() => {
     if (!hasDraft || readOnly) return undefined;
@@ -157,7 +159,6 @@ export default function PrivatizationCard({
   if (!draft) return null;
 
   const metaById = new Map(properties.map((p) => [Number(p.id), { propertyId: Number(p.id), name: p.name, maxGuests: p.maxGuests, maxBabies: p.maxBabies }]));
-  ((preview.data && preview.data.properties) || []).forEach((p) => metaById.set(Number(p.propertyId), { ...metaById.get(Number(p.propertyId)), ...p }));
   const metaOf = (propertyId) => metaById.get(Number(propertyId)) || { propertyId, name: `Logement ${propertyId}`, maxGuests: 0, maxBabies: 0 };
   const bedProperties = draft.properties.map((row) => metaOf(row.propertyId));
 
@@ -176,9 +177,17 @@ export default function PrivatizationCard({
     ...prev,
     extraBeds: [...prev.extraBeds, { propertyId: prev.properties[0] ? prev.properties[0].propertyId : null, label: NEW_BED_LABEL, beds: 2, adults: 0, children: 0, pricePerPersonNight: 0 }],
   }));
-  const removeBed = (index) => setDraft((prev) => ({ ...prev, extraBeds: prev.extraBeds.filter((_, i) => i !== index) }));
+  const removeBed = (index) => {
+    bedKeysRef.current.splice(index, 1);
+    setDraft((prev) => ({ ...prev, extraBeds: prev.extraBeds.filter((_, i) => i !== index) }));
+  };
 
   const partyRefusal = (band) => claim(refusalsFor(refusals, [band]))[0] || null;
+  // An unsaved bed has no id: it gets a key that follows it when a line above is removed, so the price being typed stays on its own line.
+  const bedKeyAt = (index) => {
+    if (!bedKeysRef.current[index]) bedKeysRef.current[index] = `new-${bedKeyCounterRef.current += 1}`;
+    return bedKeysRef.current[index];
+  };
   const rows = draft.properties.map((row, index) => (
     <PropertyRow
       key={row.propertyId}
@@ -191,7 +200,7 @@ export default function PrivatizationCard({
   ));
   const beds = draft.extraBeds.map((bed, index) => (
     <ExtraBedRow
-      key={bed.id != null ? `bed-${bed.id}` : `new-${index}`}
+      key={bed.id != null ? `bed-${bed.id}` : bedKeyAt(index)}
       bed={bed}
       properties={bedProperties}
       refusals={claim(refusalsFor(refusals, [`extraBeds.${index}`, bed.id != null ? `extraBeds.${bed.id}` : null]))}
