@@ -18,6 +18,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { Box, FormControl, IconButton, InputAdornment, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { QuantityField } from '../sdk';
+import { STEPPER_ROW_SX } from './constants';
 
 const PRICE_HINT = 'Montant ≥ 0';
 const asNumber = (raw) => Number(String(raw).trim().replace(',', '.'));
@@ -37,7 +38,7 @@ export default function ExtraBedRow({ bed, properties, refusals = [], disabled =
 
   return (
     <Box data-testid="extra-bed-row" sx={{ display: 'grid', gap: 1.5, py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0, pt: 0 } }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr)' }, gap: 1.5, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
         <TextField
           label="Libellé"
           value={bed.label}
@@ -52,9 +53,9 @@ export default function ExtraBedRow({ bed, properties, refusals = [], disabled =
             {properties.map((p) => <MenuItem key={p.propertyId} value={p.propertyId}>{p.name}</MenuItem>)}
           </Select>
         </FormControl>
-        <QuantityField label="Lits" value={bed.beds} min={1} onCommit={(value) => onChange({ beds: value })} disabled={disabled} fullWidth />
       </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr)) auto' }, gap: 1.5, alignItems: 'start' }}>
+      <Box sx={STEPPER_ROW_SX}>
+        <QuantityField label="Lits" value={bed.beds} min={1} onCommit={(value) => onChange({ beds: value })} disabled={disabled} fullWidth />
         <QuantityField
           label="Adultes"
           value={bed.adults}
@@ -73,6 +74,8 @@ export default function ExtraBedRow({ bed, properties, refusals = [], disabled =
           disabled={disabled}
           fullWidth
         />
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 1.5, alignItems: 'start' }}>
         <TextField
           label="Prix / pers. / nuit"
           value={price}
@@ -88,7 +91,7 @@ export default function ExtraBedRow({ bed, properties, refusals = [], disabled =
         />
         <Tooltip title="Supprimer le couchage">
           <span>
-            <IconButton aria-label="Supprimer le couchage" onClick={onRemove} disabled={disabled} color="error" sx={{ mt: { sm: 1 } }}>
+            <IconButton aria-label="Supprimer le couchage" onClick={onRemove} disabled={disabled} color="error" sx={{ mt: 1 }}>
               <DeleteIcon />
             </IconButton>
           </span>
