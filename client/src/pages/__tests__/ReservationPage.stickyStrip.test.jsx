@@ -68,6 +68,16 @@ vi.mock('../../plugins/index', () => {
 import api from '../../api';
 import ReservationPage from '../ReservationPage';
 
+// Dates built from today so the stay stays in the future (a past stay is locked).
+const isoIn = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const TODAY = isoIn(0);
+const START = isoIn(200);
+const END = isoIn(202);
+
 const QUOTE = {
   optionLines: [], resourceLines: [], totalPrice: 100, finalPrice: 100,
   composition: {
@@ -102,7 +112,7 @@ beforeEach(() => {
   api.calculatePrice.mockResolvedValue(QUOTE);
 });
 
-const NEW_DEVIS = '/reservations/new?mode=devis&composition=fake-composer&startDate=2027-06-25&endDate=2027-06-27';
+const NEW_DEVIS = `/reservations/new?mode=devis&composition=fake-composer&startDate=${START}&endDate=${END}`;
 
 test('rule 24 — the strip slot sits right under the page bar, stuck at the bar\'s bottom edge, and hands the plugin the fiche\'s drafts and quote', async () => {
   open(NEW_DEVIS);
@@ -140,13 +150,13 @@ test('rule 16 — the price summary draws the server\'s composition lines, struc
 });
 
 const STORED = {
-  id: 9001, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2027-06-25', endDate: '2027-06-27', platform: 'direct', adults: 2,
-  reservationNumber: '20999001', options: [], resources: [], customOptions: [], updatedAt: '2026-11-29 10:00:00',
+  id: 9001, kind: 'reservation', clientId: 1, propertyId: 1, startDate: START, endDate: END, platform: 'direct', adults: 2,
+  reservationNumber: '20999001', options: [], resources: [], customOptions: [], updatedAt: `${TODAY} 10:00:00`,
   pluginBlocks: { 'fake-composer': { stayComposition: DRAFT } },
 };
 
 async function saveStored() {
-  api.getToday.mockResolvedValue({ today: '2026-11-29' });
+  api.getToday.mockResolvedValue({ today: TODAY });
   api.getReservation.mockResolvedValue(STORED);
   open('/reservations/9001');
   await waitFor(() => expect(screen.getByTestId('fake-strip').textContent).toContain('drafts:fake-composer'));
