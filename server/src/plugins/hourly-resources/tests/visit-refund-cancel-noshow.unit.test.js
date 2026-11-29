@@ -82,6 +82,7 @@ test('rule 27 — « Client absent »: on or after the day only, never once arri
 
 test('edge case — a booking moved after its session was sold is re-priced while unpaid, refused once paid', async () => {
   const id = f.book();
+  f.setNow(`${f.DAY}T05:00:00Z`); // before the session's ignition time: a session being lit is not moved (resource-ignition-task rule 9)
   await f.call('commit', { id, body: {} });
   const moved = f.bookings.update(id, { startTime: '18:00', endTime: '20:00' });
   assert.equal(moved.ok, true);

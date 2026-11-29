@@ -16,10 +16,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.41.0",
+  "sdk": "^2.42.0",
   "changelog": {
     "1.13.5": [
-      "Déplacer la date ou l’heure de début d’une séance réservée hors séjour remet à zéro sa coche « Démarrer » : le bain allumé pour l’ancien créneau n’est plus compté comme allumé pour le nouveau."
+      "Une séance de bain ne peut plus changer de jour ni d’heure de début dès que l’heure d’allumage est passée, ou que sa tâche « Démarrer » est cochée, même bien avant : la fiche, le sas d’arrivée et le planning répondent « Le bain est déjà en chauffe : l’heure ne peut plus être changée. » Retirer ou annuler une séance reste possible.",
+      "Le sas d’arrivée garde les coches « préparé » et « Démarrer » d’une séance qu’il laisse à sa place.",
+      "Demande le SDK 2.42.0 de GuestFlow."
     ],
     "1.13.4": [
       "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0).",

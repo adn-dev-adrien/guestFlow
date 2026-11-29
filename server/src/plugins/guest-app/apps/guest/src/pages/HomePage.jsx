@@ -16,6 +16,7 @@ import PhotoCard from '../components/PhotoCard';
 import Icon from '../components/Icon';
 import InstallPrompt from '../components/InstallPrompt';
 import BottomSheet from '../components/BottomSheet';
+import ErrorAlert from '../components/ErrorAlert';
 import WifiBlock from '../components/blocks/WifiBlock';
 import ContactBlock from '../components/blocks/ContactBlock';
 import { useToast } from '../components/Toast';
@@ -49,6 +50,7 @@ export default function HomePage() {
   const { has } = useModules();
   const { openSoliomap, soliomapEmbedded } = useActions();
   const [sheet, setSheet] = useState(null);
+  const [moveRefusal, setMoveRefusal] = useState(null);
   const stay = me.mode === 'stay' || me.mode === 'preArrival';
   // Rule 13 — the gate tile carries its state in `/me`; older servers answer it at `/gate`.
   const gateTile = (me.tiles || []).find((tile) => tile.key === 'gate');
@@ -169,17 +171,27 @@ export default function HomePage() {
     </>
   ) : null;
 
+  // Rule 23 — « Changer une séance » asks GuestFlow first: a session being lit, or lit, cannot be moved, and the app says so instead of opening the change.
+  const changeSession = async (bathCard) => {
+    setMoveRefusal(null);
+    try {
+      const check = await api.moveCheck(bathCard.resourceId);
+      if (check && check.movable === false) { setMoveRefusal({ code: 'SESSION_MOVE_LOCKED', message: check.message }); return; }
+    } catch { /* the server refuses a move anyway: the contacts stay reachable */ }
+    setSheet('contacts');
+  };
   // specs/guest-app/guest-app-bath-home-scheduling.md rules 4-6, Q2 — hours to schedule sit right under the stay card; once scheduled, or as an
   // offer, the card comes after the tiles.
   const bathAction = (key, bathCard) => {
-    if (key === 'change') setSheet('contacts');
+    if (key === 'change') changeSession(bathCard);
     else navigate(`/bain/programmer/${bathCard.resourceId}${key === 'add' ? '?ajout=1' : ''}`);
   };
   const bathCards = (me.bath || []).map((c) => ({ c, node: <BathPlanCard key={c.resourceId} card={c} onAction={bathAction} /> }));
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const left = <>{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const refusal = moveRefusal ? <div className="pad"><ErrorAlert error={moveRefusal} /></div> : null;
+  const left = <>{refusal}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   return (

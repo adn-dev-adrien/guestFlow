@@ -120,6 +120,7 @@ const { overpaymentContext, postesLeft } = require('../models/refundInputModel')
 const { readSplitReceived } = require('../utils/splitReceived');
 const { readComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { firstSessionConflict, conflictError: sessionConflictError, sessionKey } = require('../utils/resourceSessionConflicts');
+const sessionMoveLock = require('../utils/sessionMoveLock');
 const resourceOtherUsesModel = require('../models/resourceOtherUsesModel');
 const { formatCurrency } = require('../utils/devisHelpers');
 const refundsController = require('./refundsController');
@@ -496,6 +497,21 @@ function refuseSessionConflict(res, resources, reservationId = null, { judgeStor
   });
   if (!conflict) return true;
   res.status(409).json(sessionConflictError(conflict));
+  return false;
+}
+
+// specs/resources/resource-ignition-task.md rule 9 — a stay's bath session cannot be moved once its ignition time has passed or its « Démarrer »
+// is ticked (409 `SESSION_MOVE_LOCKED`). The stored sessions and their ticks are the database's, never the posted ones. Answers and returns false.
+function refuseLockedSessionMove(res, resources, reservationId, now = new Date()) {
+  const moved = sessionMoveLock.firstLockedMoveOfLines(resources, {
+    storedOf: (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId, resourceId }),
+    heatUpOf: (resourceId) => {
+      try { return (db.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
+    },
+    now,
+  });
+  if (!moved) return true;
+  res.status(409).json(sessionMoveLock.refusalBody(moved));
   return false;
 }
 
@@ -2745,6 +2761,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (statementOptions.refusal) return res.status(400).json({ error: statementOptions.refusal.message, field: statementOptions.refusal.field, code: 'PLATFORM_OPTIONS_UNSETTLED' });
   if (!gateInsurance(res, engineInput, Number(id))) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources, Number(id))) return;
+  if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id))) return;
   req.body.options = engineInput.selectedOptions;
   let quote = calculateReservationQuote(engineInput);
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): same as the preview.
@@ -3891,5 +3908,5 @@ module.exports = {
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { refuseSessionConflict, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
+module.exports.__test = { refuseSessionConflict, refuseLockedSessionMove, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;

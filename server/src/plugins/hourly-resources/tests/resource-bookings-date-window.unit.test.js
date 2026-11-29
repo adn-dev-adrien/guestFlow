@@ -38,13 +38,13 @@ const H = horizonEnd();
 const before = addDaysToIsoDate(S, -1);
 const after = addDaysToIsoDate(H, 1);
 
-function fresh() {
+function fresh({ now } = {}) {
   const db = new Database(':memory:');
   db.exec(DDL);
   bookingsV2(db);
   bookingsV5(db);
   const resourceId = Number(db.prepare("INSERT INTO resources (name, price, priceType) VALUES ('Spa', 60, 'per_hour')").run().lastInsertRowid);
-  return { db, model: resourceBookingsModel.create(db), resourceId };
+  return { db, model: resourceBookingsModel.create(db, now ? { now } : {}), resourceId };
 }
 
 const slot = { startTime: '10:00', endTime: '11:00' };
@@ -64,7 +64,8 @@ test('the preview and the create take today − 5 years and today + 5 years, ref
 });
 
 test('an edited booking keeps its stored day; moving it outside the window is refused', () => {
-  const { db, model, resourceId } = fresh();
+  // The clock sits before the stored booking: a session whose ignition time has passed is not moved (resource-ignition-task rule 9).
+  const { db, model, resourceId } = fresh({ now: () => new Date(`${before}T00:00:00Z`) });
   const id = Number(db.prepare("INSERT INTO resource_bookings (resourceId, date, startTime, endTime) VALUES (?, ?, '10:00', '11:00')").run(resourceId, before).lastInsertRowid);
   assert.equal(model.update(id, { notes: 'Relu' }).ok, true);
   assert.equal(model.priceBooking({ resourceId, bookingId: id, date: before, ...slot }).error, undefined);

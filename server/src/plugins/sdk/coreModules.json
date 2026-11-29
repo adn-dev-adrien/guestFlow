@@ -197,6 +197,14 @@
     "isReceptionOnly",
     "userHasRole"
   ],
+  "sessionMoveLock": [
+    "CODE",
+    "MESSAGE",
+    "firstLockedMove",
+    "firstLockedMoveOfLines",
+    "isLocked",
+    "refusalBody"
+  ],
   "sasEditWindow": [
     "SAS_WINDOW_END_HOUR",
     "isWithinSasWindow",
