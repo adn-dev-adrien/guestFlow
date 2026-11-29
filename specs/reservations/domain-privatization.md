@@ -170,7 +170,8 @@ event's dates; the resources stay bookable from the event's guest app.
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
   (shown as information on the fiche: « Ajouté après la réservation : non inclus »).
-- A property deleted while a privatization references it → refused like any property holding a reservation.
+- A property deleted while a privatization references it → refused like any property holding a reservation: a non-lead property of a privatization
+  **reservation** is refused through the held ranges (`stayHolds`) — « Ce logement est bloqué par une réservation (Privatisation …) » — until the event is cancelled.
 - Party edited after the placement → the server re-proposes a placement only for the difference; unplaced or
   over-placed people block the save (rule 7).
 - A save of a saved privatization that carries no `stayComposition` is judged against the STORED composition: a party that is not
