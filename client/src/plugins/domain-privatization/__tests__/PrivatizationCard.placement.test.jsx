@@ -203,3 +203,15 @@ test('the live preview is asked once for a burst of edits, with the draft as it 
   await waitFor(() => expect(api.previewPrivatizationQuote).toHaveBeenCalledTimes(1), { timeout: 3000 });
   expect(api.previewPrivatizationQuote.mock.calls[0][0].properties[1].adults).toBe(2);
 });
+
+test('rule 6 — removing an extra bed keeps what is being typed on the line it was typed on', async () => {
+  render(<Harness />);
+  const add = await screen.findByRole('button', { name: 'Ajouter un couchage' });
+  fireEvent.click(add);
+  fireEvent.click(add);
+  fireEvent.click(add);
+  const prices = () => screen.getAllByLabelText('Prix / pers. / nuit');
+  fireEvent.change(prices()[1], { target: { value: 'abc' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Supprimer le couchage' })[0]);
+  expect(prices().map((input) => input.value)).toEqual(['abc', '0']);
+});
