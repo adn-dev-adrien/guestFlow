@@ -2,7 +2,7 @@
 // server says the feature exists, a switch that proposes the first day of the month, a date that refuses the future,
 // the counters and the reconnect hint.
 import React from 'react';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import DialogProvider from '../../../components/DialogProvider';
@@ -64,8 +64,7 @@ test('rule 3: a date in the future is refused on the field and nothing is saved;
   api.getMollieStatementsStatus.mockResolvedValue(status({ since: '2026-11-01' })); // date-literal-ok: stored value shown as given
   renderCard();
   const field = await screen.findByLabelText('À partir du');
-  await waitFor(() => expect(api.getToday).toHaveBeenCalled());
-  await act(() => api.getToday.mock.results.at(-1).value);
+  await waitFor(() => expect(field).toHaveAttribute('max', TODAY));
   fireEvent.change(field, { target: { value: '2026-12-25' } }); // date-literal-ok: a day after the injected today
   expect(await screen.findByText('La date ne peut pas être dans le futur.')).toBeInTheDocument();
   expect(api.savePluginSettings).not.toHaveBeenCalled();
@@ -81,7 +80,7 @@ test('rule 13: typing a date saves nothing; the blur saves once, and Enter commi
   api.getMollieStatementsStatus.mockResolvedValue(status({ since: '2026-11-01' })); // date-literal-ok: stored value shown as given
   renderCard();
   const field = await screen.findByLabelText('À partir du');
-  await waitFor(() => expect(api.getToday).toHaveBeenCalled());
+  await waitFor(() => expect(field).toHaveAttribute('max', TODAY));
   fireEvent.change(field, { target: { value: '0002-10-01' } }); // date-literal-ok: what Chromium emits after the first typed year digit
   fireEvent.change(field, { target: { value: '0020-10-01' } }); // date-literal-ok: second typed year digit
   fireEvent.change(field, { target: { value: '2026-10-01' } }); // date-literal-ok: the year as finally typed
@@ -99,7 +98,7 @@ test('rule 3: saving the date refreshes the section only — a Mollie profile id
   api.getMollieStatementsStatus.mockResolvedValue(status({ since: '2026-11-01' })); // date-literal-ok: stored value shown as given
   renderCard();
   const field = await screen.findByLabelText('À partir du');
-  await waitFor(() => expect(api.getToday).toHaveBeenCalled());
+  await waitFor(() => expect(field).toHaveAttribute('max', TODAY));
   const profile = screen.getByDisplayValue('pfl_abc');
   await userEvent.clear(profile);
   await userEvent.type(profile, 'pfl_draft');
@@ -134,7 +133,7 @@ test('rule 13: a calendar pick (change without a key, then the field\'s own blur
   api.getMollieStatementsStatus.mockResolvedValue(status({ since: '2026-11-01' })); // date-literal-ok: stored value shown as given
   renderCard();
   const field = await screen.findByLabelText('À partir du');
-  await waitFor(() => expect(api.getToday).toHaveBeenCalled());
+  await waitFor(() => expect(field).toHaveAttribute('max', TODAY));
   field.focus();
   fireEvent.change(field, { target: { value: '2026-10-05' } }); // date-literal-ok: a day before the injected today, picked in the calendar
   await waitFor(() => expect(api.savePluginSettings).toHaveBeenCalledTimes(1));
@@ -148,7 +147,7 @@ test('rule 13: Enter then the blur before the answer saves once', async () => {
   api.savePluginSettings.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   renderCard();
   const field = await screen.findByLabelText('À partir du');
-  await waitFor(() => expect(api.getToday).toHaveBeenCalled());
+  await waitFor(() => expect(field).toHaveAttribute('max', TODAY));
   fireEvent.change(field, { target: { value: '2026-10-05' } }); // date-literal-ok: a day before the injected today
   fireEvent.keyDown(field, { key: 'Enter' });
   fireEvent.blur(field);
