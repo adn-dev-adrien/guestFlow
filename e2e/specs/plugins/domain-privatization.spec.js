@@ -30,7 +30,7 @@ async function createLodging(request, name, maxGuests) {
   const res = await request.post('/api/properties', {
     data: {
       name, address: '1 rue de test', city: 'Cassis', postalCode: '13260', defaultCheckIn: '15:00', defaultCheckOut: '10:00',
-      defaultCautionAmount: 0, basePrice: 100, capacityAdults: maxGuests, capacityChildren: 0, maxGuests, maxBabies: 1, singleBeds: 2, doubleBeds: 1,
+      defaultCautionAmount: 0, basePrice: 100, capacityAdults: maxGuests, capacityChildren: 0, maxGuests, maxBabies: 1, singleBeds: maxGuests, doubleBeds: 0,
     },
   });
   expect(res.ok()).toBeTruthy();

@@ -1,7 +1,8 @@
 /**
  * PrivatizationSettings — the « Privatisation » card of Paramètres › Intégrations
- * (specs/reservations/domain-privatization.md rule 20): the payment schedule of a privatization fiche — the deposit
- * percent, the days before arrival the deposit is due, the days before arrival the balance is due. Defaults 30 %, 7, 30.
+ * (specs/reservations/domain-privatization.md rules 20, 26): the payment schedule of a privatization fiche — the deposit
+ * percent, the days before arrival the deposit is due, the days before arrival the balance is due (defaults 30 %, 7, 30) — and the price per person and
+ * night the suggested extra bed is pre-filled with (default 35 €).
  * No Save of its own: the page's bar saves it through the ref; the server validates the values.
  *
  * Props:
@@ -18,6 +19,7 @@ const FIELDS = [
   { key: 'depositPercent', label: 'Acompte', unit: '%', help: 'Part du total demandée à la confirmation.' },
   { key: 'depositDueDays', label: 'Échéance de l\'acompte', unit: 'jours', help: 'Jours après la confirmation.' },
   { key: 'balanceDaysBefore', label: 'Échéance du solde', unit: 'jours', help: 'Jours avant l\'arrivée.' },
+  { key: 'extraBedPricePerPersonNight', label: 'Couchage d\'appoint', unit: '€', help: 'Prix par personne et par nuit proposé.' },
 ];
 
 const toDraft = (settings) => Object.fromEntries(FIELDS.map(({ key }) => [key, String(settings[key] ?? '')]));

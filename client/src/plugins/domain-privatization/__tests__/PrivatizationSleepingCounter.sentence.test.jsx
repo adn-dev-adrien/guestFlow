@@ -1,6 +1,6 @@
-// specs/reservations/domain-privatization.md rule 24 — the sleeping counter: one chip per band, placed / party, from the server's
-// placement only; success when equal, error otherwise with the gap as its tooltip; a tap scrolls to the placement; the reason of a refused
-// save sits under the chips; nothing without a composition or an answer.
+// specs/reservations/domain-privatization.md rule 24 (V4) — the sleeping strip is one sentence, the server's `summary`: a success mark when everybody
+// sleeps, an error mark with « toucher pour régler » otherwise; a tap scrolls to the plan; the reason of a refused save sits under it; nothing without a
+// composition or an answer.
 import React from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -11,12 +11,8 @@ import PrivatizationSleepingCounter from '../PrivatizationSleepingCounter';
 import { publishPreview, resetPreview } from '../previewStore';
 
 const ID = 'domain-privatization';
-const placement = (over = {}) => ({
-  adults: { party: 15, placed: 15, gapText: null },
-  children: { party: 4, placed: 3, gapText: '1 enfant sans couchage' },
-  babies: { party: 1, placed: 1, gapText: null },
-  ...over,
-});
+const OK = { ok: true, text: '14 personnes, toutes couchées · 2 logements occupés (+ 1 appoint)' };
+const GAP = { ok: false, text: '3 personnes sans couchage' };
 
 const show = (props = {}) => render(
   <ThemeProvider theme={theme}>
@@ -29,7 +25,7 @@ beforeEach(() => resetPreview());
 
 test('draws nothing without a composition, nor before the server has answered', () => {
   const { container, unmount } = show({ pluginDrafts: {} });
-  answer({ placement: placement() });
+  answer({ summary: OK });
   expect(container.textContent).toBe('');
   unmount();
 
@@ -38,45 +34,39 @@ test('draws nothing without a composition, nor before the server has answered', 
   expect(second.container.textContent).toBe('');
 });
 
-test('one chip per band, « placed/party », the numbers exactly as the server sent them', () => {
+test('the sentence is the server\'s, word for word, with no « toucher pour régler » when everybody sleeps', () => {
   show();
-  answer({ placement: placement() });
-  expect(screen.getByRole('button', { name: 'Adultes 15/15' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /^Enfants 3\/4/ })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Bébés 1/1' })).toBeInTheDocument();
+  answer({ summary: OK });
+  const strip = screen.getByRole('button', { name: OK.text });
+  expect(strip).toHaveTextContent(OK.text);
+  expect(strip).not.toHaveTextContent('toucher pour régler');
 });
 
-test('a band with a gap carries the server\'s wording as its tooltip text, a complete band does not', () => {
+test('a gap reads as the server worded it, then « toucher pour régler »; the strip follows a new answer', () => {
   show();
-  answer({ placement: placement() });
-  expect(screen.getByRole('button', { name: 'Enfants 3/4 — 1 enfant sans couchage' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Adultes 15/15' })).not.toHaveAccessibleName(/—/);
+  answer({ summary: GAP });
+  expect(screen.getByRole('button', { name: '3 personnes sans couchage · toucher pour régler' })).toHaveTextContent('3 personnes sans couchage · toucher pour régler');
+  answer({ summary: OK });
+  expect(screen.getByRole('button', { name: OK.text })).toBeInTheDocument();
 });
 
-test('the chips follow a new answer', () => {
-  show();
-  answer({ placement: placement() });
-  answer({ placement: placement({ children: { party: 4, placed: 4, gapText: null } }) });
-  expect(screen.getByRole('button', { name: 'Enfants 4/4' })).toBeInTheDocument();
-});
-
-test('a tap scrolls to the placement card, gently, never past a reduced-motion preference', () => {
+test('a tap scrolls to the plan, gently', () => {
   const target = document.createElement('div');
   target.id = 'placement-anchor';
   target.scrollIntoView = vi.fn();
   document.body.appendChild(target);
   try {
     show();
-    answer({ placement: placement() });
-    fireEvent.click(screen.getByRole('button', { name: 'Adultes 15/15' }));
+    answer({ summary: GAP });
+    fireEvent.click(screen.getByRole('button'));
     expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
   } finally {
     target.remove();
   }
 });
 
-test('the reason of a refused save sits under the chips', () => {
+test('the reason of a refused save sits under the sentence', () => {
   show({ refusal: { code: 'UNPLACED', field: 'placement', message: '1 enfant sans couchage' } });
-  answer({ placement: placement() });
+  answer({ summary: OK });
   expect(screen.getByRole('alert')).toHaveTextContent('1 enfant sans couchage');
 });
