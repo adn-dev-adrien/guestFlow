@@ -10,7 +10,7 @@ const placementRules = require('./placement');
 const { count, fillOrder } = placementRules;
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 const { formatEuros: euros } = sdk.coreModule('reservationLedger');
-const EXTRA_BED_LABEL = 'Chambre d\'appoint';
+const EXTRA_BED_LABEL = placementRules.DEFAULT_BED_LABEL;
 
 const missingOf = (band) => Math.max(0, band.party - band.placed);
 

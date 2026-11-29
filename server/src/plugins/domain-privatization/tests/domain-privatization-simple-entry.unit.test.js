@@ -98,8 +98,8 @@ if (requirePlugins(['domain-privatization'])) {
       { kind: 'openProperty', propertyId: 2, label: 'Ouvrir Estiva' },
       {
         kind: 'addExtraBed',
-        label: 'Chambre d\'appoint (3 lits)',
-        extraBed: { label: 'Chambre d\'appoint', propertyId: 1, beds: 3, adults: 3, children: 0, pricePerPersonNight: 42 },
+        label: 'Couchage d’appoint (3 lits)',
+        extraBed: { label: 'Couchage d’appoint', propertyId: 1, beds: 3, adults: 3, children: 0, pricePerPersonNight: 42 },
       },
     ]);
   });
@@ -108,7 +108,7 @@ if (requirePlugins(['domain-privatization'])) {
     const full = DOMAIN.map((r) => ({ ...r, adults: r.maxGuests }));
     const { suggestion } = view.describe({ party: party(22), rows: full, extraBedPrice: 35 });
     assert.deepEqual(suggestion.actions.map((a) => a.kind), ['addExtraBed']);
-    assert.equal(suggestion.actions[0].label, 'Chambre d\'appoint (3 lits)');
+    assert.equal(suggestion.actions[0].label, 'Couchage d’appoint (3 lits)');
     assert.equal(view.describe({ party: party(19), rows: full, extraBedPrice: 35 }).suggestion, null);
   });
 

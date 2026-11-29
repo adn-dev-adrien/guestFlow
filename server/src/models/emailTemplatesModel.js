@@ -16,6 +16,8 @@
  *   nextStay(today, offsetDays) → { startDate, endDate, propertyName } | null — the « Quand ? » example
  */
 
+const { withComposedPropertyLabel } = require('../utils/stayComposers');
+
 function buildModel(database) {
   // Bilingual columns (specs/emails/email-language-fr-en.md) are optional in minimal/legacy schemas. Detect them
   // once so SELECT/INSERT/UPDATE include subjectEn/bodyEn only when present — keeps test DDLs simple.
@@ -137,13 +139,15 @@ function buildModel(database) {
    */
   function nextStay(today, offsetDays = 0) {
     try {
-      return database.prepare(`
-        SELECT r.startDate, r.endDate, p.name AS propertyName
+      const row = database.prepare(`
+        SELECT r.id, r.startDate, r.endDate, p.name AS propertyName
           FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
          WHERE r.cancelledAt IS NULL AND COALESCE(r.kind, 'reservation') = 'reservation'
            AND date(r.startDate, ? || ' days') >= date(?)
          ORDER BY r.startDate ASC LIMIT 1
-      `).get(String(Number(offsetDays) || 0), today) || null;
+      `).get(String(Number(offsetDays) || 0), today);
+      // Rule 23 of specs/reservations/domain-privatization.md — a privatization is named as its composer does, like every other list.
+      return row ? withComposedPropertyLabel(database, [row])[0] : null;
     } catch {
       return null;
     }

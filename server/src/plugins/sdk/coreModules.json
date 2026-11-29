@@ -1158,9 +1158,11 @@
     "createAddOnPricing"
   ],
   "siteQuoteMail": [
+    "autoSends",
     "defaultDeps",
     "dispatch",
     "pruneQueue",
-    "retireMismatchedLinks"
+    "retireMismatchedLinks",
+    "sendable"
   ]
 }
