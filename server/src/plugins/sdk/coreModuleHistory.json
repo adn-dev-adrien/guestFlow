@@ -418,6 +418,16 @@
           "retireMismatchedLinks"
         ]
       }
+    },
+    {
+      "version": "2.44.0",
+      "modules": [],
+      "names": {
+        "pricing": [
+          "allocateDiscount",
+          "fixedDiscountEuros"
+        ]
+      }
     }
   ]
 }

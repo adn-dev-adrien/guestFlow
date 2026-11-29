@@ -67,13 +67,29 @@ if (requirePlugins(['domain-privatization'])) {
       const dates = { startDate: fx.inDays(200 + index * 3), endDate: fx.inDays(202 + index * 3) };
       const composition = { properties: fx.FULL.stayComposition.properties, extraBeds: [] };
       const asked = await new Promise((resolve) => {
-        layer.route.stack[0].handle({ body: { ...fx.body({ ...form, ...dates }), stayComposition: composition } }, { status() { return this; }, json: resolve });
+        layer.route.stack[0].handle({ body: { ...fx.body({ ...form, ...dates }), kind: 'reservation', stayComposition: composition } }, { status() { return this; }, json: resolve });
       });
       const res = fx.fakeRes();
       await require('../../../controllers/reservationsController').create({ user: { email: 'a@e.test' }, query: {}, body: fx.body({ ...form, ...dates }) }, res);
       const stored = fx.db.prepare('SELECT finalPrice, touristTaxTotal FROM reservations WHERE id = ?').get(res.body.id || res.body.data.id);
       assert.equal(asked.accommodationTotal, stored.finalPrice);
       assert.equal(asked.total, Math.round((stored.finalPrice + Number(stored.touristTaxTotal)) * 100) / 100);
+    });
+  });
+
+  // Rule 16ter, devis limit: a devis keeps only a « Remise % » on the nights, so its quote ignores the target and the fixed amount.
+  ['Remise % on the extras', 'Remise EUR on the nights'].forEach((label, index) => {
+    const form = label.includes('%') ? { discountPercent: 10, discountTarget: 'extras' } : { discountAmountCents: 5000 };
+    test(`rule 16ter: a devis quote total is the stored devis price for ${label}`, async () => {
+      const router = fx.registry.get(fx.ID).mounts.find((m) => m.path === '/api/privatizations').router;
+      const layer = router.stack.find((l) => l.route && l.route.path === '/quote');
+      const dates = { startDate: fx.inDays(300 + index * 3), endDate: fx.inDays(302 + index * 3) };
+      const composition = { properties: fx.FULL.stayComposition.properties, extraBeds: [] };
+      const asked = await new Promise((resolve) => {
+        layer.route.stack[0].handle({ body: { ...fx.body({ ...form, ...dates, kind: 'devis' }), kind: 'devis', stayComposition: composition } }, { status() { return this; }, json: resolve });
+      });
+      const stored = devisModel.findById(devisModel.create(fx.body({ ...form, ...dates, kind: 'devis' })).data.id);
+      assert.equal(asked.accommodationTotal, stored.finalPrice);
     });
   });
 }

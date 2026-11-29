@@ -47,6 +47,9 @@ function createController({
     const { stored, lockedNights } = storedFiche(body);
     const refusal = stayDatesRefusal(body.startDate, body.endDate, { stored });
     if (refusal) return res.status(400).json(stayDatesRefusalBody(refusal));
+    const kind = body.kind === 'reservation' ? 'reservation' : 'devis';
+    // Rule 16ter — a devis stores only a « Remise % » on the nights (`devisModel` keeps no target nor amount), so its quote reads the same.
+    const reservationDiscount = kind === 'reservation';
     const composed = composer.compose({
       input: {
         db,
@@ -59,11 +62,11 @@ function createController({
         babies: body.babies,
         customPrice: body.customPrice,
         discountPercent: body.discountPercent,
-        discountTarget: body.discountTarget,
-        discountFixedAmount: sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents),
+        discountTarget: reservationDiscount ? body.discountTarget : undefined,
+        discountFixedAmount: reservationDiscount ? sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents) : null,
         bookingId: body.bookingId || null,
         lockedNightlyBreakdown: lockedNights,
-        kind: body.kind === 'reservation' ? 'reservation' : 'devis',
+        kind,
         stayComposition: compositionOf(body.stayComposition || {}),
       },
     });

@@ -145,7 +145,7 @@ event's dates; the resources stay bookable from the event's guest app.
 16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
     row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
     devis, the rounding remainder on the last row: rows + tax = TOTAL = the stored price. The composer's `accommodationTotal` (and the quote route's
-    `total`) is the accommodation after the fiche's discount, whatever its form (2026-11-29, loop r5): « Remise % » or « Remise € » (the quote route now
+    `total`) is the accommodation after the fiche's discount, whatever its form for a reservation (2026-11-29, loop r5; a devis stores only a « Remise % » on the nights — `devisModel` keeps no target nor amount — so the quote of a `kind: 'devis'` body reads that percentage on the nights alone and ignores `discountTarget` / `discountAmountCents`): « Remise % » or « Remise € » (the quote route now
     receives `discountAmountCents`, as the composer receives `discountFixedAmount`), on the nights or on everything (the engine's own `allocateDiscount`,
     exposed to plugins as `coreModule('pricing').allocateDiscount`); aimed at the extras it leaves the accommodation whole. A negotiated price is not
     discounted again. The quote knows no sold line, so a discount on everything is shown on the accommodation alone (the save also shares it over the
