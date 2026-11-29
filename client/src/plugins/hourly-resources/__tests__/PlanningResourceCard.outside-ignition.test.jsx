@@ -1,5 +1,5 @@
 // specs/resources/resource-ignition-task.md rule 8, §4.2 — an outside booking's « Démarrer » card: its toggle payload, its click, and the
-// lineId a stay session's tick now forwards (rule 85).
+// lineId a stay session's tick now forwards.
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
