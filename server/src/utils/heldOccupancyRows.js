@@ -1,7 +1,8 @@
 /**
  * The stays a property holds without carrying their row — a privatization's non-lead properties
  * (specs/reservations/domain-privatization.md rule 12) — in the shape of `GET /api/reservations?view=occupancy`, so the fiche's conflict hint
- * and mini planning see them like any other stay of the property (the calendar reads the same holds).
+ * and mini planning see them like any other stay of the property (the calendar reads the same holds). Only a held row carries `occupied`:
+ * `false` = « Bloqué seulement », no cleaning window (rule 12bis).
  */
 
 const { heldStays, EVER } = require('./stayHolds');
@@ -20,9 +21,10 @@ function heldOccupancyRows(database, { propertyId, from, to }) {
     .map((stay) => {
       const holder = holderOf.get(stay.id);
       if (!holder) return null;
-      return toOccupancyRow({
-        ...holder, ...stay, past: stayHasEnded(stay, today, nowTime),
-      });
+      return {
+        ...toOccupancyRow({ ...holder, ...stay, past: stayHasEnded(stay, today, nowTime) }),
+        occupied: stay.occupied,
+      };
     })
     .filter(Boolean);
 }

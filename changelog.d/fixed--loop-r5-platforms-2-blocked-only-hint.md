@@ -1,0 +1,1 @@
+- Fixed: the fiche's occupancy hint no longer refuses a turnover next to a « Bloqué seulement » property of a privatization; the held occupancy row carries `occupied` and the hint adds no cleaning window for `occupied === false`, like the server.

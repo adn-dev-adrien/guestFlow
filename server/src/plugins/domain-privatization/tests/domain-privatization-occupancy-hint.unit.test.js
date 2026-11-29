@@ -38,4 +38,15 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(occupancy({ propertyId: '1' }).length, 1);
     assert.deepEqual(occupancy({ propertyId: '2', from: inDays(60), to: inDays(70) }), []);
   });
+
+  test('rule 12bis — a held row says whether it is occupied: a blocked-only property adds no cleaning window', () => {
+    const rm = require('../../../models/reservationsModel');
+    assert.equal(occupancy({ propertyId: '2' })[0].occupied, false);
+    assert.equal(rm.validateAvailability(2, inDays(43), inDays(45), '11:00', '10:00', null), null);
+    assert.equal(rm.validateAvailability(2, inDays(38), inDays(40), '16:00', '15:00', null), null);
+    db.prepare('UPDATE privatization_properties SET occupied = 1 WHERE propertyId = 2').run();
+    assert.equal(occupancy({ propertyId: '2' })[0].occupied, true);
+    assert.ok(rm.validateAvailability(2, inDays(43), inDays(45), '11:00', '10:00', null));
+    db.prepare('UPDATE privatization_properties SET occupied = 0 WHERE propertyId = 2').run();
+  });
 }

@@ -126,6 +126,21 @@ event's dates; the resources stay bookable from the event's guest app.
     held property that keeps the fiche's `id` (the bar opens the fiche) and carries its own `key`
     (`<id>-<propertyId>`) so one fiche's bars never collapse.
 
+12bis. **Every conflict judgement sees the held properties** (loop r5 R5-2, R5-13, 2026-11-29). « The stays a property holds = its
+    rows + `heldStays` »: approving an iCal date drift (`icalDateDriftModel.overlapsTakenNights`) and setting a copy aside
+    (`supersededDuplicates.setAsideOne`, the keeper's flag) judge the held ranges as stays of the property, so a platform stay over
+    a non-lead property is flagged `bookingConflictAt` and keeps its flag while it still sits on the privatization. The fiche's
+    conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) appends the held stays of that property
+    (`utils/heldOccupancyRows.js`), as the calendar draws them. **Accepted:** Google Vacation Rentals pushes availability for the
+    lead property only after a privatization is booked or cancelled (`plugins/google-vacation-rentals/index.js`): the other
+    properties follow at the next `nightly-full-resend` (at most 24 h), with no overbooking since a Google lead lands on the
+    website, which refuses held nights; GVR is not enabled in prod.
+    **The hint and the server agree on the cleaning window (R5-13 follow-up, 2026-11-29).** The held row carries `occupied`
+    (added by `heldOccupancyRows`, outside `OCCUPANCY_FIELDS`, so an ordinary row keeps its exact field list). A « Bloqué seulement » property (`occupied: false`) has no cleaning window
+    (rule 12): the fiche's turnover hint (`client/src/utils/reservationTimeConflict.js`) ignores such a row for the arrival and
+    departure buffers, as `validateAvailability` does (`heldPrev` / `heldNext` read only occupied holds). An occupied hold keeps
+    the buffer.
+
 ### Price
 
 13. The accommodation price is the **sum, per property, of the normal engine price** of the event's dates for
@@ -168,16 +183,6 @@ event's dates; the resources stay bookable from the event's guest app.
     `privatization_properties.touristTaxDeclaredAt` through the `touristTaxSplit` seam's optional `markDeclared(reservationId,
     propertyId, declared)`; the fiche-wide flag is left alone. `PATCH /api/finance/tourist-tax/:reservationId/declared` takes an
     optional `propertyId` (the row's `splitPropertyId`), and « Marquer {logement} déclaré » ticks only that property's row.
-
-12bis. **Every conflict judgement sees the held properties** (loop r5 R5-2, R5-13, 2026-11-29). « The stays a property holds = its
-    rows + `heldStays` »: approving an iCal date drift (`icalDateDriftModel.overlapsTakenNights`) and setting a copy aside
-    (`supersededDuplicates.setAsideOne`, the keeper's flag) judge the held ranges as stays of the property, so a platform stay over
-    a non-lead property is flagged `bookingConflictAt` and keeps its flag while it still sits on the privatization. The fiche's
-    conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) appends the held stays of that property
-    (`utils/heldOccupancyRows.js`), as the calendar draws them. **Accepted:** Google Vacation Rentals pushes availability for the
-    lead property only after a privatization is booked or cancelled (`plugins/google-vacation-rentals/index.js`): the other
-    properties follow at the next `nightly-full-resend` (at most 24 h), with no overbooking since a Google lead lands on the
-    website, which refuses held nights; GVR is not enabled in prod.
 
 ### Money and documents
 
