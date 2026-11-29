@@ -1,1 +1,0 @@
-- **Departure proposed from the minimum stay** (spec `multi-property-stays.md` rules 24-27, 2026-11-29). Setting the arrival on any fiche proposes the departure at the season's minimum stay when it is empty or too short; `GET /api/properties/min-nights` answers the strictest minimum of the stay's properties.

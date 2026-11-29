@@ -4,6 +4,30 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.11.0] - 2026-11-29
+
+### Summary
+- La privatisation se choisit dans le champ « Logement » de la fiche ; le bouton « Nouvelle privatisation » des devis disparaît.
+- Nouveau « Plusieurs logements » : une seule fiche pour louer quelques logements, chacun avec ses options, son ménage et sa caution.
+- Option obligatoire « Forfait privatisation » créée à 0 € : réglez son prix dans Options, il s'ajoute à chaque nouvelle privatisation.
+- Le départ se propose seul au minimum de nuits de la saison dès que l'arrivée est saisie.
+- Bain : les personnes en plus forment une ligne à part « Personne supplémentaire × N » sur le site, les mails et les factures.
+- Safari sur Mac : un jour choisi dans le calendrier d'un champ date change bien toute la date.
+
+### Added
+- **Departure proposed from the minimum stay** (spec `multi-property-stays.md` rules 24-27, 2026-11-29). Setting the arrival on any fiche proposes the departure at the season's minimum stay when it is empty or too short; `GET /api/properties/min-nights` answers the strictest minimum of the stay's properties.
+- **Several properties on one fiche** (spec `multi-property-stays.md`, 2026-11-29). « Plusieurs logements » in the « Logement » field gathers ordinary rentals on one fiche: each chosen property is priced for the people placed there and holds its own options, defaults, cleaning, caution and tourist tax; only the chosen properties are blocked. A new mandatory « Forfait privatisation » option (per night) is added to every new privatization; it is created at 0 €, and its price is set on the Options page. SDK 2.47.0, domain-privatization 1.1.0.
+
+### Changed
+- Extra people of a bath session or voucher (bathrobes) are now a line of their own, « Personne supplémentaire × N », after the session and before the options — on the site recap, the confirmation mails, the voucher use page, the visit and its invoice — instead of being folded into the session price. The payment link lists one item per line, and the slot and period prices show the session alone.
+- **Privatization entered from the fiche** (spec `multi-property-stays.md`, 2026-11-29). The privatization is picked in the « Logement » field instead of the devis list; its composition card sits under « Séjour », tiles no longer draw beds, the strip under the page bar recaps the bed inventory, and options, cleaning and caution are sold property by property. A composed fiche hides the « Plateforme » card and the linen bed inputs.
+
+### Fixed
+- A date picked in the calendar of a date field (arrival, departure, payment and installment dates…) is applied whole in Safari on macOS. Before, when a segment of the field had the focus, only that segment changed (the month, for instance).
+
+### Migration
+- **Option lines carry their property** (spec `multi-property-stays.md`, 2026-11-29). `reservation_options.propertyId` (nullable, no backfill: NULL is the fiche's own property) and `privatizations.mode` (default `'privatization'`) are added on startup; existing rows keep their meaning.
+
 ## [4.10.0] - 2026-11-29
 
 ### Summary
