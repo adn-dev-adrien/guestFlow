@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.3",
+  "version": "1.13.4",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -16,8 +16,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.40.0",
+  "sdk": "^2.41.0",
   "changelog": {
+    "1.13.4": [
+      "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0).",
+      "Les séances réservées hors séjour sur les dates d’une privatisation peuvent être listées : une privatisation ne peut être acceptée tant qu’elles n’ont pas été déplacées ; seules comptent celles qui chevauchent l’arrivée et le départ de la privatisation, pas une séance du matin d’arrivée ni du soir de départ.",
+      "Demande le SDK 2.41.0 de GuestFlow."
+    ],
     "1.13.3": [
       "Le sas d’arrivée ne refacture plus la soirée d’un bain commandé dans l’application à la suite des heures du séjour : la soirée déjà comprise dans la commande est comptée une seule fois.",
       "Une heure offerte d’un ancien séjour, placée en soirée, doit de nouveau son supplément soirée au sas.",
@@ -273,10 +278,6 @@
     ],
     "1.13.1": [
       "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0)."
-    ],
-    "1.13.3": [
-      "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0).",
-      "Les séances réservées hors séjour sur les dates d’une privatisation peuvent être listées : une privatisation ne peut être acceptée tant qu’elles n’ont pas été déplacées ; seules comptent celles qui chevauchent l’arrivée et le départ de la privatisation, pas une séance du matin d’arrivée ni du soir de départ."
     ]
   }
 }
