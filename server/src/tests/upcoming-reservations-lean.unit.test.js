@@ -9,6 +9,7 @@ const { toArrivalCard, CARD_FIELDS } = require('../utils/upcomingArrivals');
 // come back; a field it reads must not be lost.
 
 const FICHE = {
+  // date-literal-ok: the card picks fields; nothing compares these dates with today
   id: 7, startDate: '2026-11-06', endDate: '2026-11-08', clientId: 150, firstName: 'Camille', lastName: 'Martin', propertyId: 3, propertyName: 'Le Gîte',
   platform: 'Booking', checkInTime: '20:00', checkInReady: 0, adults: 2, children: 1, teens: 0, babies: 0,
   doubleBeds: 1, singleBeds: 1, babyBeds: null, notes: 'RAS', complementAmount: 40, complementPaid: 0, complementDeferredToCheckout: 0,
