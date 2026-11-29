@@ -204,6 +204,13 @@ function lowerLine(reservationId, line, wants) {
   let discountCents = null;
   if (wants.discount !== undefined) {
     const { percent, amount } = wants.discount || {};
+    // Rule 127: only `null` / `{ amount: 0 }` remove a discount; an object of another shape (`{ type, value }`) is refused, never read as « 0 ».
+    const d = wants.discount;
+    const isAmount = (v) => (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)));
+    const plain = d !== null && typeof d === 'object' && !Array.isArray(d);
+    if (d !== null && !(plain && (d.amount != null ? isAmount(d.amount) : d.percent != null && isAmount(d.percent)))) {
+      return { error: { status: 400, body: { error: 'Remise invalide.', code: 'INVALID_DISCOUNT' } } };
+    }
     const gross = line.totalCents;
     const wanted = amount != null ? toCents(amount) : Math.round((gross * Math.max(0, Math.min(100, Number(percent) || 0))) / 100);
     if (!(wanted >= 0)) return { error: { status: 400, body: { error: 'Remise invalide.', code: 'INVALID_DISCOUNT' } } };

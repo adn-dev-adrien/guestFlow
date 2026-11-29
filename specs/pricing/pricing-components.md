@@ -2814,6 +2814,11 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     `stored.planRestCents`): the plan lines already carry that money, so listing it again as « Complément d’arrivée » overstated the stay (1 962,40 on 1 834,20 for
     stay 22306). `storedPlanBucketCents` is unchanged. Test: `sale-detail-closed-plan-rest.unit.test.js`.
 
+127. **A line discount of another shape is refused, never read as zero** _(loop r4 R4-6, 2026-11-29; completes rule 39)_. In `PATCH /extras/:ref`,
+    `discount: null` and `{ amount: 0 }` remove a line's discount; `{ amount }` / `{ percent }` set one. A `discount` that is not an object holding a
+    finite `amount` or `percent` (`{ type, value }`, `{}`, a string) answers 400 `INVALID_DISCOUNT` and the stored discount is untouched
+    (`lowerLine`). Test: `server/src/tests/extra-sale-discount-shape.unit.test.js`.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Every amount, status, discount share and grouping in this spec is computed

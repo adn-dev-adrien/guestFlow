@@ -323,6 +323,11 @@ name is always readable or truncated cleanly with the full name on hover.
     nights: `refuseSessionConflict(..., { judgeStored: true, alsoExcludeId: keeper })` → `occupiedOn` takes a list of excluded stays. The pair is flagged
     again (rule 32); a third stay holding the slot still refuses.
 
+35. **Deleting a refund or a platform penalty is guarded like creating one** _(loop r4 R4-7, 2026-11-29; completes rule 25)_. `DELETE /reservations/:id/refunds/:refundId`
+    carries `stayId` and `noWriteOnDuplicate` like its POST: on a duplicate set aside it answers 409 `RESERVATION_SUPERSEDED` and the refund is kept; a
+    cancelled stay still deletes (rule 25: its refund history stays editable). `DELETE /platform-penalties/:penaltyId` gains the missing `stayId`
+    (malformed id → 404). Test: `server/src/tests/refund-delete-superseded-guard.unit.test.js`.
+
 **Edge cases:**
 - Stay with a disabled iCal source → shown in both calendars (rule 2).
 - Cancelled stay → in neither.

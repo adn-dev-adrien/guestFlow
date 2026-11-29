@@ -48,7 +48,7 @@ router.get('/:id/history', controller.getHistory);
 // deliberately reachable on a past-locked reservation — an early departure is discovered after the stay.
 router.get('/:id/refunds', refundsController.list);
 router.post('/:id/refunds', stayId, noWriteOnDuplicate, refundsController.create);
-router.delete('/:id/refunds/:refundId', refundsController.remove);
+router.delete('/:id/refunds/:refundId', stayId, noWriteOnDuplicate, refundsController.remove);
 // Vente d'un produit sur un séjour existant (specs/pricing/pricing-components.md §4.3, rules 27-31, 37, 39).
 const extraSalesController = require('../controllers/extraSalesController');
 router.get('/:id/sale-detail', stayId, extraSalesController.saleDetail);
@@ -77,7 +77,7 @@ const send = (res, answer) => res.status(answer.status).json(answer.body);
 router.get('/:id/platform-penalties', notReception((req, res) => send(res, platformPenalties.list(req.params.id))));
 router.post('/:id/platform-penalties/preview', stayId, notDevis, notReception((req, res) => send(res, platformPenalties.preview(req.params.id, req.body))));
 router.post('/:id/platform-penalties', stayId, notDevis, noWriteOnDuplicate, notReception((req, res) => send(res, platformPenalties.declare(req.params.id, req.body, req.user))));
-router.delete('/:id/platform-penalties/:penaltyId', notDevis, noWriteOnDuplicate, notReception((req, res) => send(res, platformPenalties.remove(req.params.id, req.params.penaltyId))));
+router.delete('/:id/platform-penalties/:penaltyId', stayId, notDevis, noWriteOnDuplicate, notReception((req, res) => send(res, platformPenalties.remove(req.params.id, req.params.penaltyId))));
 router.post('/calculate-price', controller.calculatePrice);
 router.post('/', controller.create);
 router.put('/:id', stayId, notDevis, controller.update);
