@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personne supplémentaire : une ligne à part — résumé</title>
+<style>
+:root{--paper:#F8F5EF;--ink:#27251F;--soft:#6E6A5E;--line:rgba(60,54,36,.14);--fir:#2F5D46;--fir-d:#214131;--fir-tint:rgba(47,93,70,.08);--honey:#C99038;--warn:#8F6A1D;--warn-soft:#F6EBD3;--err:#A8433A;--err-soft:#F7E8E5;--ok:#3E7D54;--ok-soft:#E5EFE7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+h1{font-family:Georgia,serif;font-weight:600;font-size:1.7rem;margin:0 0 6px}
+h2{font-family:Georgia,serif;font-weight:600;font-size:1.3rem;margin:40px 0 8px}
+h3{font-family:Georgia,serif;font-weight:600;font-size:1.05rem;margin:0 0 8px}
+.lead{color:var(--soft);max-width:75ch;margin:0 0 18px}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.brief div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.92rem}
+.brief b{display:block;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+.brief ul{margin:0;padding-left:18px}
+.hint{font-size:.85rem;color:var(--soft);margin:4px 0 12px;max-width:80ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.step{display:inline-flex;align-items:center;border:1px solid rgba(60,54,36,.3);border-radius:10px;background:#fff;overflow:hidden}
+.step button{font:inherit;width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:1.2rem;color:var(--fir)}
+.step button:disabled{color:#c8c3b6;cursor:not-allowed}
+.step span{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{font:inherit;border:0;background:none;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--fir-tint);color:var(--fir);font-weight:600}
+.site{background:#fff;border-radius:14px;padding:16px;border:1px solid #E4E0D6}
+.site .lbl{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:12px 0 6px}
+.site .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.slot{font:inherit;border:1px solid #E4E0D6;border-radius:10px;background:#fff;padding:8px;min-height:44px;cursor:pointer;text-align:left}
+.slot b{display:block;font-size:.9rem}.slot span{color:var(--soft);font-size:.85rem}
+.slot[aria-pressed=true]{border-color:var(--fir);background:var(--fir-tint)}
+.radio{display:flex;gap:8px;flex-wrap:wrap}
+.radio button{font:inherit;border:1px solid #E4E0D6;border-radius:10px;background:#fff;padding:8px 14px;min-height:44px;cursor:pointer}
+.radio button[aria-pressed=true]{border-color:var(--fir);background:var(--fir-tint);font-weight:600}
+.recap{display:grid;gap:.3rem;padding:.8rem 1rem;border-radius:8px;background:#F6F5F2;font-variant-numeric:tabular-nums;margin-top:12px}
+.rl{display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
+.rl small{display:block;color:var(--soft)}
+.rl.new span:first-child{position:relative}
+.rl.tot{margin-top:.3rem;padding-top:.4rem;border-top:1px solid #E4E0D6;font-size:1.05rem;font-weight:700}
+.rl.vat{font-size:.85rem;color:var(--soft)}
+.mark{background:#FFF4C8;border-radius:4px;padding:0 3px}
+.bad{color:var(--err);font-size:.85rem;margin-top:6px}
+.refuse{background:var(--err-soft);color:var(--err);border-radius:8px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+.qonto{background:#fff;border:1px solid #E4E0D6;border-radius:14px;padding:16px;font-size:.9rem}
+.qonto table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.qonto th,.qonto td{text-align:left;padding:6px 4px;border-bottom:1px solid #eee}
+.qonto td.n,.qonto th.n{text-align:right}
+.qonto .h{font-weight:700;font-size:1.05rem;margin-bottom:8px}
+.inv{background:#fff;border:1px solid #E4E0D6;border-radius:14px;padding:16px;font-size:.88rem}
+.inv table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.inv th,.inv td{padding:6px 4px;border-bottom:1px solid #eee;text-align:left}.inv .n{text-align:right}
+.pcard{max-width:260px;background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:12px;font-size:.88rem}
+.pcard .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pcard .pill{background:var(--fir-tint);color:var(--fir);border-radius:999px;padding:1px 9px;font-weight:600;font-size:.8rem}
+.pcard .l{color:var(--soft);margin:2px 0}.pcard .robe{color:var(--ink);font-weight:600}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.q p{margin:0 0 6px;font-weight:600}
+.q label{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-radius:8px;cursor:pointer;min-height:40px;font-size:.92rem}
+.q label:hover{background:var(--fir-tint)}
+.q input{accent-color:var(--fir);margin-top:4px;width:18px;height:18px;flex:none}
+.q small{display:block;color:var(--soft)}
+.copy{position:sticky;bottom:12px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.15);padding:12px 14px;margin-top:16px}
+.copy pre{white-space:pre-wrap;font-size:.8rem;background:var(--paper);border-radius:8px;padding:8px;margin:8px 0;max-height:160px;overflow:auto}
+.btn-p{font:inherit;background:var(--fir);color:#fff;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.btn-p:hover{background:var(--fir-d)}
+.tag{font-size:.72rem;color:var(--soft);text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+.mode{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+button:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+@media(max-width:600px){.wrap{padding:16px 12px 40px}h1{font-size:1.4rem}.site .row{flex-wrap:wrap}.copy{position:static}.copy pre{max-height:none}.mode{padding:8px 0}.seg button{padding:8px 12px}.qonto,.inv,.site{padding:12px}.qonto table,.inv table{font-size:.82rem}}
+@media (prefers-reduced-motion:no-preference){.seg button,.step button,.slot,.radio button{transition:background-color .15s ease-out}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<span class="tag">Amendement de spec · GuestFlow · 29/11/2026</span>
+<h1>« Personne supplémentaire » : une ligne à part, comme une option</h1>
+<p class="lead">Spec : <code>specs/resources/per-person-equipment.md</code> §3.H (règles 27 à 34). Rien n'est codé : cette page montre le résultat proposé, à manipuler, et pose cinq arbitrages.</p>
+
+<div class="brief">
+  <div><b>Constat</b>Le prix des personnes au-delà des 2 incluses est fondu dans la séance. Pour 4 personnes, les créneaux affichent 50 € mais le récapitulatif dit 60 € ; le bon affiche « 1 h × 50,00 € » sous 60,00 €. La facture dit « Peignoir ».</div>
+  <div><b>Proposé</b><ul><li>Une ligne « Personne supplémentaire × 2 · 10,00 € » après la séance, dessinée comme une option.</li><li>Sur le site, les mails, Qonto, la page d'utilisation du bon et la facture.</li><li>Le prix de la séance reste celui de la séance : plus d'écart 50/60.</li></ul></div>
+  <div><b>Pas fait</b><ul><li>Le moteur, les règles de calcul, les 2 incluses : inchangés.</li><li>Les logés gardent « Peignoir » (compteur).</li><li>Le verso du bon (pas de prix) : inchangé.</li><li>Aucune mise à jour du connecteur WordPress.</li></ul></div>
+  <div><b>Risque</b>Faible : aucun séjour extérieur ni bon avec personnes en plus n'a encore été payé (article lié aujourd'hui), donc rien à réécrire. Le seul point technique : le lien Qonto à plusieurs lignes (arbitrage A).</div>
+</div>
+
+<div class="mode" role="group" aria-label="Comparer">
+  <span class="tag">Afficher</span>
+  <div class="seg"><button type="button" data-mode="now" aria-pressed="false">Aujourd'hui (4.10.0)</button><button type="button" data-mode="new" aria-pressed="true">Proposé</button></div>
+</div>
+
+<h2>1. Site : réserver une séance</h2>
+<p class="hint">Change le nombre de personnes, le créneau ou ajoute une serviette. En « Aujourd'hui », regarde l'écart entre le bouton du créneau et le récapitulatif.</p>
+<div class="two">
+  <div class="site">
+    <div class="row"><span><b>Personnes</b><br><small style="color:var(--soft)">Pour préparer la séance · 8 au plus</small></span>
+      <div class="step" data-step="sp"><button type="button" data-d="-1" aria-label="Retirer une personne">−</button><span id="sp-v">4</span><button type="button" data-d="1" aria-label="Ajouter une personne">+</button></div></div>
+    <div id="sp-err" class="bad" hidden>8 personnes au plus.</div>
+    <div class="lbl">Créneau · mercredi 9 décembre</div>
+    <div class="slots" id="slots"></div>
+    <div class="lbl">Ajouter à la séance</div>
+    <div class="row"><span>Location de serviette <small style="color:var(--soft)">8 € l'unité</small></span>
+      <div class="step" data-step="tw"><button type="button" data-d="-1" aria-label="Retirer une serviette">−</button><span id="tw-v">0</span><button type="button" data-d="1" aria-label="Ajouter une serviette">+</button></div></div>
+  </div>
+  <div><span class="tag">Récapitulatif</span><div class="recap" id="recap-s"></div></div>
+</div>
+
+<h2>2. Site : offrir un bon cadeau bain</h2>
+<div class="two">
+  <div class="site">
+    <div class="row"><b>Personnes</b>
+      <div class="step" data-step="vp"><button type="button" data-d="-1" aria-label="Retirer une personne">−</button><span id="vp-v">4</span><button type="button" data-d="1" aria-label="Ajouter une personne">+</button></div></div>
+    <div class="lbl">Période</div>
+    <div class="radio" id="periods"></div>
+  </div>
+  <div><span class="tag">Récapitulatif</span><div class="recap" id="recap-v"></div></div>
+</div>
+
+<h2>3. Page de paiement Qonto (séance ci-dessus)</h2>
+<p class="hint">Dépend de l'arbitrage A.</p>
+<div class="qonto" id="qonto"></div>
+
+<h2>4. Utiliser un bon pour 4 personnes</h2>
+<p class="hint">Le bon fixe le nombre de personnes : essaie d'en ajouter une, la page refuse. Puis passe à un bon ancien (sans nombre de personnes) : les personnes en plus se paient. Dépend de l'arbitrage D.</p>
+<div class="two">
+  <div class="site">
+    <div class="seg" style="margin-bottom:8px"><button type="button" data-voucher="locked" aria-pressed="true">Bon pour 4 personnes</button><button type="button" data-voucher="old" aria-pressed="false">Bon ancien</button></div>
+    <div class="row"><b>Personnes</b>
+      <div class="step" data-step="up"><button type="button" data-d="-1" aria-label="Retirer une personne">−</button><span id="up-v">4</span><button type="button" data-d="1" aria-label="Ajouter une personne">+</button></div></div>
+    <div id="up-refuse" class="refuse" role="status" hidden>Fixé par le bon : 4 personnes. Pour venir à plus, un autre bon est nécessaire.</div>
+  </div>
+  <div><span class="tag">Récapitulatif de la page d'utilisation</span><div class="recap" id="recap-u"></div></div>
+</div>
+
+<h2>5. Côté équipe : facture, fiche passage, planning</h2>
+<p class="hint">La facture et la fiche passage lisent la même ligne. La carte du planning dépend de l'arbitrage E.</p>
+<div class="two">
+  <div class="inv" id="inv"></div>
+  <div class="pcard" id="pcard"></div>
+</div>
+
+<h2>Arbitrages</h2>
+<div id="qs"></div>
+<div class="copy">
+  <span class="tag">Résumé de tes choix — à coller dans le dialogue</span>
+  <pre id="sum"></pre>
+  <button type="button" class="btn-p" id="copy">Copier</button> <span id="copied" class="hint" role="status"></span>
+</div>
+</div>
+
+<script>
+(function(){
+var S={mode:'new',sp:4,tw:0,slot:'13:00',vp:4,period:'semaine',voucher:'locked',up:4};
+var Q=[
+ {k:'A',t:'A. La page de paiement Qonto',o:[['lines','Une ligne par ligne du récapitulatif (recommandé)','Séance, Personne supplémentaire, chaque option : le client retrouve son récapitulatif.'],['one','Une seule ligne au total','Comme aujourd’hui : « Bain nordique · mercredi 9 décembre · 70 € ».']]},
+ {k:'B',t:'B. Le prix affiché sur les créneaux et les périodes du bon',o:[['session','Le prix de la séance seule (recommandé)','50 € : le même chiffre que la ligne séance du récapitulatif ; les personnes en plus suivent sur leur ligne.'],['party','Le prix pour le nombre de personnes choisi','60 € pour 4 : le bouton change quand on change les personnes.']]},
+ {k:'C',t:'C. Le détail sous la ligne',o:[['unit','« 2 × 5,00 € » (recommandé)','Comme les options vendues à l’unité.'],['none','Rien','La quantité est dans le libellé (« × 2 »), le montant à droite.']]},
+ {k:'D',t:'D. Bon déjà payé pour 4 : les personnes en plus sur la page d’utilisation',o:[['line','Une ligne « compris dans le bon » (recommandé)','Le client voit ce que couvre son bon, ligne par ligne.'],['fold','Fondues dans la ligne du bon','Une seule ligne « Bain nordique · compris dans le bon ».']]},
+ {k:'E',t:'E. La carte du planning (équipe)',o:[['robe','« 2 peignoirs » (recommandé)','La carte sert à préparer les peignoirs : elle garde le nom de l’objet.'],['person','« 2 pers. supp. »','Le même mot que la facture.']]}
+];
+var A={A:'lines',B:'session',C:'none',D:'line',E:'robe'};
+var INC=2,UNIT=5,MAX=8;
+var SLOTS=[['11:00','12:00',50,'journée'],['13:00','14:00',50,'journée'],['15:00','16:00',50,'journée'],['20:00','21:00',70,'soirée']];
+var PER={semaine:50,'week-end':70};
+function eur(n){return n.toFixed(2).replace('.',',')+' €';}
+function eur0(n){return (n%1?n.toFixed(2).replace('.',','):String(n))+' €';}
+function units(p){return Math.max(0,p-INC);}
+function line(label,detail,amount,isNew){return '<div class="rl'+(isNew?' new':'')+'"><span>'+(isNew&&S.mode==='new'?'<span class="mark">'+label+'</span>':label)+(detail?'<small>'+detail+'</small>':'')+'</span><span>'+amount+'</span></div>';}
+function extraLine(u){if(!u)return '';return line('Personne supplémentaire × '+u,A.C==='unit'?u+' × '+eur(UNIT):'',eur(u*UNIT),true);}
+function slotPrice(s,p){if(S.mode==='now')return s[2];return A.B==='party'?s[2]+units(p)*UNIT:s[2];}
+function paintSlots(){var h='';SLOTS.forEach(function(s){h+='<button type="button" class="slot" aria-pressed="'+(S.slot===s[0])+'" data-slot="'+s[0]+'"><b>'+s[0]+' – '+s[1]+'</b><span>'+eur0(slotPrice(s,S.sp))+'</span></button>';});document.getElementById('slots').innerHTML=h;}
+function cur(){return SLOTS.filter(function(s){return s[0]===S.slot;})[0];}
+function paintS(){var s=cur(),u=units(S.sp),tw=S.tw*8,h='',total;
+ if(S.mode==='now'){total=s[2]+u*UNIT+tw;h+=line(s[0]+' – '+s[1]+' · '+s[3],'',eur(s[2]+u*UNIT));if(S.tw)h+=line('Location de serviette × '+S.tw,'',eur(tw));}
+ else{total=s[2]+u*UNIT+tw;h+=line(s[0]+' – '+s[1]+' · '+s[3],'',eur(s[2]));h+=extraLine(u);if(S.tw)h+=line('Location de serviette × '+S.tw,A.C==='unit'?S.tw+' × '+eur(8):'',eur(tw));}
+ h+='<div class="rl tot"><span>À payer</span><span>'+eur(total)+'</span></div>';
+ if(S.mode==='now'&&u)h+='<div class="bad">Le créneau affichait '+eur0(s[2])+' : l’écart n’est expliqué nulle part.</div>';
+ document.getElementById('recap-s').innerHTML=h;paintSlots();paintQ(total);paintInv();}
+function paintV(){var p=PER[S.period],u=units(S.vp),h='';var ph='';
+ Object.keys(PER).forEach(function(k){var v=S.mode==='now'?PER[k]:(A.B==='party'?PER[k]+u*UNIT:PER[k]);ph+='<button type="button" aria-pressed="'+(S.period===k)+'" data-period="'+k+'">'+k.charAt(0).toUpperCase()+k.slice(1)+' · '+eur0(v)+'</button>';});
+ document.getElementById('periods').innerHTML=ph;
+ if(S.mode==='now'){h+=line('Bain nordique · journée · '+S.period,'Jour · 1 h × '+eur(p),eur(p+u*UNIT));}
+ else{h+=line('Bain nordique · journée · '+S.period,'Jour · 1 h × '+eur(p),eur(p));h+=extraLine(u);}
+ h+='<div class="rl tot"><span>Total TTC</span><span>'+eur(p+u*UNIT)+'</span></div>';
+ if(S.mode==='now'&&u)h+='<div class="bad">Le détail dit 1 h × '+eur(p)+' sous '+eur(p+u*UNIT)+'.</div>';
+ document.getElementById('recap-v').innerHTML=h;}
+function paintQ(total){var s=cur(),u=units(S.sp),rows=[];
+ if(S.mode==='now'||A.A==='one'){rows.push(['Bain nordique · mercredi 9 décembre',1,total]);}
+ else{rows.push(['Bain nordique · mercredi 9 décembre · '+s[0]+' – '+s[1],1,s[2]]);if(u)rows.push(['Personne supplémentaire',u,u*UNIT]);if(S.tw)rows.push(['Location de serviette',S.tw,S.tw*8]);}
+ var h='<div class="h">'+eur(total).replace('€','EUR')+' pour SOLIO</div><table><thead><tr><th>Éléments</th><th class="n">Qté</th><th class="n">Total</th></tr></thead><tbody>';
+ rows.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td class="n">'+r[1]+'</td><td class="n">'+eur(r[2]).replace('€','EUR')+'</td></tr>';});
+ document.getElementById('qonto').innerHTML=h+'</tbody></table>';}
+function paintU(){var locked=S.voucher==='locked',p=S.up,u=units(p),h='';
+ var coveredU=locked?units(4):0;
+ if(S.mode==='now'){
+   h+=line('Bain nordique · 13:00 – 14:00','compris dans le bon',eur(0));
+   if(!locked&&u)h+=line('Supplément personnes','',eur(u*UNIT));
+ }else{
+   h+=line('Bain nordique · 13:00 – 14:00','compris dans le bon',eur(0));
+   if(locked&&coveredU&&A.D==='line')h+=line('Personne supplémentaire × '+coveredU,'compris dans le bon',eur(0),true);
+   if(!locked&&u)h+=extraLine(u);
+ }
+ var due=locked?0:u*UNIT;h+='<div class="rl tot"><span>Reste à payer</span><span>'+eur(due)+'</span></div>';
+ document.getElementById('recap-u').innerHTML=h;}
+function paintInv(){var s=cur(),u=units(S.sp),lab=S.mode==='now'?'Peignoir':'Personne supplémentaire';
+ var rows=[['Bain nordique · 09/12/2026 · '+s[0]+' – '+s[1],1,s[2],'10 %']];if(u)rows.push([lab,u,u*UNIT,'20 %']);if(S.tw)rows.push(['Location de serviette',S.tw,S.tw*8,'20 %']);
+ var h='<span class="tag">Facture · fiche passage</span><table><thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">TVA</th><th class="n">TTC</th></tr></thead><tbody>';
+ rows.forEach(function(r){h+='<tr><td>'+(r[0]===lab&&S.mode==='new'?'<span class="mark">'+r[0]+'</span>':r[0])+'</td><td class="n">'+r[1]+'</td><td class="n">'+r[3]+'</td><td class="n">'+eur(r[2])+'</td></tr>';});
+ document.getElementById('inv').innerHTML=h+'</tbody></table>';
+ var robe=S.mode==='now'||A.E==='robe'?(S.sp+' peignoirs à préparer'):(u+' pers. supp.');
+ document.getElementById('pcard').innerHTML='<div class="t"><b>Bain nordique</b><span class="pill">'+s[0]+'</span></div><div class="l">Test Claude · '+S.sp+' personnes</div><div class="l robe">'+(S.mode==='now'||A.E==='robe'?u+' peignoir'+(u>1?'s':'')+' en plus':robe)+'</div><div class="l">Séance extérieure · site</div>';}
+function paintQs(){var h='';Q.forEach(function(q){h+='<fieldset class="q" style="border:1px solid var(--line)"><legend style="padding:0 4px"><p style="margin:0">'+q.t+'</p></legend>';q.o.forEach(function(o){h+='<label><input type="radio" name="q'+q.k+'" value="'+o[0]+'"'+(A[q.k]===o[0]?' checked':'')+'><span>'+o[1]+'<small>'+o[2]+'</small></span></label>';});h+='</fieldset>';});document.getElementById('qs').innerHTML=h;}
+function paintSum(){var t='Personne supplémentaire — mes choix :\n';Q.forEach(function(q){var o=q.o.filter(function(x){return x[0]===A[q.k];})[0];t+='- '+q.k+' : '+o[1].replace(' (recommandé)','')+'\n';});document.getElementById('sum').textContent=t;}
+function all(){paintS();paintV();paintU();paintSum();}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ if(b.dataset.mode){S.mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',x===b);});all();}
+ else if(b.dataset.slot){S.slot=b.dataset.slot;paintS();}
+ else if(b.dataset.period){S.period=b.dataset.period;paintV();}
+ else if(b.dataset.voucher){S.voucher=b.dataset.voucher;S.up=4;document.querySelectorAll('[data-voucher]').forEach(function(x){x.setAttribute('aria-pressed',x===b);});document.getElementById('up-v').textContent=4;document.getElementById('up-refuse').hidden=true;paintU();}
+ else if(b.dataset.d){var k=b.parentNode.dataset.step,d=+b.dataset.d;
+   if(k==='sp'){var n=S.sp+d;document.getElementById('sp-err').hidden=!(n>MAX);if(n<1||n>MAX)return;S.sp=n;document.getElementById('sp-v').textContent=n;paintS();}
+   if(k==='tw'){S.tw=Math.max(0,Math.min(8,S.tw+d));document.getElementById('tw-v').textContent=S.tw;paintS();}
+   if(k==='vp'){var m=S.vp+d;if(m<1||m>MAX)return;S.vp=m;document.getElementById('vp-v').textContent=m;paintV();}
+   if(k==='up'){var r=document.getElementById('up-refuse');if(S.voucher==='locked'){r.hidden=(S.up+d)===4;return;}var q=S.up+d;if(q<1||q>MAX)return;S.up=q;document.getElementById('up-v').textContent=q;paintU();}
+ }
+ else if(b.id==='copy'){var txt=document.getElementById('sum').textContent;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){document.getElementById('copied').textContent='Copié.';},function(){var r=document.createRange();r.selectNodeContents(document.getElementById('sum'));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');document.getElementById('copied').textContent='Copié.';});}
+});
+document.addEventListener('change',function(e){if(e.target.name&&e.target.name.charAt(0)==='q'){A[e.target.name.slice(1)]=e.target.value;all();}});
+paintQs();all();
+})();
+</script>
+</body>
+</html>

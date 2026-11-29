@@ -3,10 +3,11 @@
  * count the engine decides — never a client. The plugin speaks only of « équipement par personne »; the article's own name is what screens show.
  *
  *   billedUnits({ customer, people, count, included })   rules 5-6: an outside customer pays `max(0, people − included)`, a hosted guest the typed count
- *   createEquipment({ db, standaloneSale })              → { of(resource), line(resource, units, fulfilmentRef), validate(body, stored), maxPeopleOf(resource) }
+ *   createEquipment({ db, standaloneSale })              → { of(resource), line(resource, units, fulfilmentRef, label?), validate(body, stored), maxPeopleOf(resource) }
  *       of(resource)   `{ articleRef, label, included, archived }` | null (rule 2: no article, every rule is inert)
  *       line(…)        the engine's priced line of `units` of the article, in the shape of a fulfilled line of the core's sale document (it is billed as a quantity on the
- *                      article's own family, never through `per_person`, so a sale with no stay never answers NEEDS_STAY); null when there is nothing to bill
+ *                      article's own family, never through `per_person`, so a sale with no stay never answers NEEDS_STAY); null when there is nothing to bill.
+ *                      `label` (rule 27: EXTRA_PERSON_LABEL for an outside customer) replaces the article's name on the line; omitted, the article's name stays
  *       validate(…)    the resource save's checks (rule 1, edge cases), `[{ field, message }]`
  *
  * Pure but for the catalogue read (`db`) and the sale's quote (`standaloneSale`).
@@ -16,6 +17,8 @@ const sdk = require('../sdk');
 
 const REF = /^(option|resource):([1-9]\d*)$/;
 const DEFAULT_MAX_PEOPLE = 20;
+/** Rule 27 — what an outside customer and the team's documents read for the equipment; the article's own name (« Peignoir ») stays the hosted guests' word. */
+const EXTRA_PERSON_LABEL = 'Personne supplémentaire';
 const FAMILIES_THAT_COUNT_UNITS = Object.freeze(['fixed', 'perUnit']);
 const LINE_FIELDS = Object.freeze(['label', 'detail', 'quantity', 'unitCents', 'totalCents', 'catalogueCents', 'offered', 'vatClass', 'components']);
 
@@ -54,7 +57,7 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
     };
   }
 
-  function line(resource, units, fulfilmentRef) {
+  function line(resource, units, fulfilmentRef, label = null) {
     const equipment = of(resource);
     if (!equipment || !(units > 0)) return null;
     const answer = standaloneSale().quote({ lines: [{ articleRef: equipment.articleRef, quantity: units, confirmed: true }] });
@@ -68,6 +71,7 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
         articleRef: priced.articleKey,
         family: 'fixed',
         ...Object.fromEntries(LINE_FIELDS.filter((field) => priced[field] !== undefined).map((field) => [field, priced[field]])),
+        ...(label ? { label } : {}),
         fulfilmentRef,
       },
       label: equipment.label,
@@ -106,4 +110,6 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
   };
 }
 
-module.exports = { createEquipment, billedUnits, DEFAULT_MAX_PEOPLE };
+module.exports = {
+  createEquipment, billedUnits, DEFAULT_MAX_PEOPLE, EXTRA_PERSON_LABEL,
+};

@@ -31,7 +31,7 @@
 
 const sdk = require('../sdk');
 const { createLineMarksModel } = require('./lineMarksModel');
-const { createEquipment, billedUnits } = require('./equipment');
+const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 
 const SALE_REF = /^standalone:([1-9]\d*)$/;
 const sessionRefOf = (bookingId) => `hourly-slot:${Number(bookingId)}`;
@@ -181,7 +181,7 @@ function createVisitModel({
     if (document) return null;
     const owed = equipmentOwed(row);
     if (!owed || owed.units === 0) return null;
-    const priced = equipment().line(owed.resource, owed.units, equipmentRefOf(row.id));
+    const priced = equipment().line(owed.resource, owed.units, equipmentRefOf(row.id), EXTRA_PERSON_LABEL);
     return priced.line || null;
   }
 
@@ -207,7 +207,7 @@ function createVisitModel({
       if (removed.status !== 200) return fromCore(removed);
     }
     if (missing === 0) return { ok: true };
-    const priced = equipment().line(owed.resource, missing, equipmentRefOf(row.id));
+    const priced = equipment().line(owed.resource, missing, equipmentRefOf(row.id), EXTRA_PERSON_LABEL);
     if (priced.refusal) return refuse(409, priced.refusal.code, priced.refusal.message);
     const line = offered ? {
       ...priced.line, offered: true, unitCents: 0, totalCents: 0, catalogueCents: priced.line.totalCents,

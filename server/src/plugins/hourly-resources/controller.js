@@ -9,7 +9,7 @@
  */
 
 const sdk = require('../sdk');
-const { billedUnits } = require('./equipment');
+const { billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { toReceptionPlanningEventList } = sdk.coreModule('receptionView');
@@ -99,9 +99,9 @@ function createController({
     if (!found || body.reservationId) return null;
     const people = Number(body.people);
     const units = Number.isInteger(people) && people > 0 ? billedUnits({ customer: 'external', people, included: found.included }) : 0;
-    const priced = units > 0 ? equipment().line(model().getResourceForBooking(Number(body.resourceId)), units, null) : null;
+    const priced = units > 0 ? equipment().line(model().getResourceForBooking(Number(body.resourceId)), units, null, EXTRA_PERSON_LABEL) : null;
     return {
-      label: found.label, included: found.included, units, cents: priced && priced.line ? priced.line.totalCents : 0,
+      label: EXTRA_PERSON_LABEL, included: found.included, units, cents: priced && priced.line ? priced.line.totalCents : 0,
     };
   }
 

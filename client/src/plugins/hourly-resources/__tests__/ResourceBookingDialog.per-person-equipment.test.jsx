@@ -27,7 +27,7 @@ const PRICE = (extra = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.previewResourceBooking.mockResolvedValue(PRICE({ equipment: { label: 'Peignoir', included: 2, units: 2, cents: 1600 } }));
+  api.previewResourceBooking.mockResolvedValue(PRICE({ equipment: { label: 'Personne supplémentaire', included: 2, units: 2, cents: 1600 } }));
 });
 
 test('rule 23 — the party starts at 2, travels in the draft and the equipment line of the answer is shown', async () => {
@@ -35,7 +35,7 @@ test('rule 23 — the party starts at 2, travels in the draft and the equipment 
   expect(await screen.findByLabelText('Personnes')).toHaveValue('2');
   await waitFor(() => expect(api.previewResourceBooking).toHaveBeenCalled());
   expect(api.previewResourceBooking.mock.calls[0][0]).toMatchObject({ resourceId: 3, people: 2 });
-  expect(await screen.findByText('Peignoir × 2')).toBeInTheDocument();
+  expect(await screen.findByText('Personne supplémentaire × 2')).toBeInTheDocument();
 });
 
 test('rule 23 — another party re-quotes', async () => {
