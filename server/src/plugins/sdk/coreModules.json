@@ -105,6 +105,7 @@
     "stampArrivalNotified",
     "stampBreakfastNotified",
     "stampDepartureNotified",
+    "storedSasSaleIntents",
     "syncComplementAllocation",
     "syncMidStayComplement",
     "updatePaymentField",
@@ -143,7 +144,8 @@
   ],
   "sasCommitHooks": [
     "liveHooks",
-    "prepare"
+    "prepare",
+    "after"
   ],
   "sasOptionSale": [
     "BREAKFAST_COMPOSITION_PER_PERSON",
@@ -1044,6 +1046,7 @@
     "departureSalesOf",
     "paidSalesOf",
     "quote",
+    "restateStay",
     "saleDetailOf",
     "sell"
   ],
@@ -1102,6 +1105,7 @@
   ],
   "money": [
     "eurosWithSpaces",
+    "frenchEuros",
     "fromCentsStrict",
     "parseFrenchCents",
     "parseFrenchEuros",
@@ -1166,5 +1170,16 @@
     "pruneQueue",
     "retireMismatchedLinks",
     "sendable"
+  ],
+  "sessionEquipment": [
+    "arrivalFloorUnits",
+    "countOf",
+    "equipmentArticles",
+    "managedByArticle",
+    "managedLines",
+    "saleAtArrival",
+    "sasSoldUnits",
+    "storedTotal",
+    "totalsAfterPicker"
   ]
 }

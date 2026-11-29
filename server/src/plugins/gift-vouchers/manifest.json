@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.10.3",
+  "version": "1.11.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.39.0",
   "changelog": {
+    "1.11.0": [
+      "Un bon du bain se vend pour un nombre de personnes : le prix suit les personnes, le nombre est figé dans le bon et imprimé partout où son contenu est listé (dos de la carte, mail, fiche, page d’utilisation).",
+      "À l’utilisation du bon, les personnes du bon sont reprises et ne se changent pas ; un bon sans nombre de personnes donne l’équipement des personnes incluses et rien de plus.",
+      "Compatible avec GuestFlow 4 (SDK 2.44)."
+    ],
     "1.10.3": [
       "Le verso de la carte commerçant imprime en entier le lien « Vous avez reçu cette carte ? », même long, sur trois lignes au plus au lieu de le couper avec « … ».",
       "La fiche d’un bon se rafraîchit après « Télécharger le bon » et après une impression : la ligne « Code affiché » apparaît sans recharger.",

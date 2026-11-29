@@ -24,6 +24,7 @@ const campaignRules = require('./campaignRules');
 const { renderUseMail } = require('./useMail');
 const { createExtrasPricing } = require('./extrasPricing');
 const { refundNotice } = require('./voucherNotices');
+const { peopleText } = require('./contentsText');
 
 const HOLD_MINUTES = 15;
 const MAX_SPAN_DAYS = 62;
@@ -37,6 +38,7 @@ const BAND_WORDS = Object.freeze({ day: 'journée', evening: 'soirée' });
 const SUPPLEMENT_LABELS = Object.freeze({
   evening: 'Supplément soirée', weekend: 'Supplément week-end', eveningWeekend: 'Supplément soirée week-end', slot: 'Supplément créneau',
 });
+const EQUIPMENT_DUE_LABEL = 'Supplément personnes';
 const GAP_LABEL = 'Écart de créneau';
 const OFFERED_HOUR_LABEL = 'Heure offerte';
 
@@ -106,6 +108,7 @@ function createUseService({
     return [
       {
         kind: 'session', articleRef: `resource:${resource.id}`, label: resource.name, detail: `${durationText(resource.includedMinutes)} en ${BAND_WORDS[resource.band]}${rules.periodSuffix(resource)}${given}${hours}`, qty: 1,
+        ...(Number(contents.people) > 0 ? { people: Number(contents.people), peopleText: peopleText(Number(contents.people)) } : {}),
       },
       ...contents.options.map((o) => ({
         kind: 'option', articleRef: o.articleRef, label: o.label, detail: null, qty: o.qty,
@@ -203,6 +206,9 @@ function createUseService({
         number: voucher.number,
         resource: { id: contents.resource.id, name: contents.resource.name, band: contents.resource.band, minutes: contents.resource.minutes, ...limitsOf(contents.resource.id) },
         contents: contentLines(contents),
+        // Rules 15-16 — the party the voucher was sold for pre-sets the page's people and fixes them.
+        people: Number(contents.people) > 0 ? Number(contents.people) : null,
+        peopleLocked: Number(contents.people) > 0,
         recipientName: voucher.recipientName || '',
         recipientFirstName: voucher.recipientFirstName || '',
         recipientLastName: voucher.recipientLastName || '',
@@ -314,6 +320,20 @@ function createUseService({
   });
 
   /**
+   * Rules 15-16, 17 — the party of a use: the voucher's own when it was sold for one (locked: another number is `PEOPLE_LOCKED`), else the one the recipient typed, else the party the price
+   * includes (null: no equipment owed).
+   */
+  function partyOf(contents, asked) {
+    const typed = asked === undefined || asked === null || asked === '' ? null : asInt(asked);
+    const held = Number(contents.people) > 0 ? Number(contents.people) : null;
+    if (typed !== null && !(Number.isInteger(typed) && typed >= 1)) return { problem: refuse('PEOPLE_INVALID', 'Nombre de personnes invalide.', 400, { field: 'people' }) };
+    if (held !== null && typed !== null && typed !== held) {
+      return { problem: refuse('PEOPLE_LOCKED', `Fixé par le bon : ${held} personne${held > 1 ? 's' : ''}.`, 400, { field: 'people' }) };
+    }
+    return { value: held !== null ? held : typed, locked: held !== null };
+  }
+
+  /**
    * The composition of a choice, priced by the engine: the session at the slot (what the voucher covers, what the evening costs above it), the extra time with its ranks
    * continuing, the options the voucher holds and the add-ons added. `checkSlot: false` is the confirmation of a payment, where the slot is judged by the booking itself.
    * → `{ ok: true, …, covers, fulfilments, lines, dueCents }` | a refusal.
@@ -330,6 +350,8 @@ function createUseService({
     if (added.problem) return added.problem;
     if (!hook()) return refuse('BOOKING_UNAVAILABLE', 'Les réservations en ligne ne sont pas disponibles pour le moment.', 409);
     const { resource } = contents;
+    const party = partyOf(contents, request.people);
+    if (party.problem) return party.problem;
     const priced = hook().quote({
       resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, now: now(),
     });
@@ -345,10 +367,14 @@ function createUseService({
     const offeredHour = priced.twoHours && priced.twoHours.free && priced.twoHours.line ? priced.twoHours : null;
     const leftoverCents = priced.session.leftoverCents;
     const drink = leftoverCents > 0 || offeredHour ? giftDrink() : null;
+    // Rules 5, 9, 16 — the equipment of the party: what the voucher holds of it is covered, a party beyond it is the recipient's to pay; the recap folds it into the session.
+    const equipmentOwed = hook().equipmentFor ? hook().equipmentFor({ resourceId: resource.id, people: party.value, fulfilmentRef: 'use:equipment' }) : { ok: true, units: 0, line: null };
+    if (!equipmentOwed.ok) return refuse(equipmentOwed.code, equipmentOwed.message, 409);
     const fulfilments = [
       { role: 'session', ...priced.session.line },
       ...(offeredHour ? [{ role: 'offered', ...offeredHour.line }] : []),
       ...(priced.extra ? [{ role: 'extra', ...priced.extra.line }] : []),
+      ...(equipmentOwed.line ? [{ role: 'equipment', ...equipmentOwed.line }] : []),
     ];
     const confirmed = checkSlot ? {} : { confirmed: true };
     const held = [...contents.options, ...contents.addOns].map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
@@ -368,15 +394,20 @@ function createUseService({
     const boughtRows = bought.map((o) => take((r) => r.articleKey === o.articleRef && !r.fulfilmentRef && !r.offered));
     const drinkRow = drink ? take((r) => r.articleKey === drink.articleRef && !r.fulfilmentRef && r.offered) : null;
     const hourRow = offeredHour ? take((r) => r.fulfilmentRef === 'use:offered') : null;
-    if (!sessionRow || heldRows.includes(null) || boughtRows.includes(null) || (drink && !drinkRow)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
+    const equipmentRow = equipmentOwed.line ? take((r) => r.fulfilmentRef === 'use:equipment') : null;
+    const heldUnits = contents.equipment ? Math.min(contents.equipment.units, equipmentOwed.units) : 0;
+    const equipmentCovered = equipmentRow && equipmentOwed.units > 0 ? Math.round((equipmentRow.totalCents * heldUnits) / equipmentOwed.units) : 0;
+    const equipmentDue = equipmentRow ? equipmentRow.totalCents - equipmentCovered : 0;
+    if (!sessionRow || (equipmentOwed.line && !equipmentRow) || heldRows.includes(null) || boughtRows.includes(null) || (drink && !drinkRow)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
     const covers = [
       { role: 'session', amountCents: priced.session.coveredCents },
       ...heldRows.map((row, i) => ({ articleRef: held[i].articleRef, amountCents: row.totalCents })),
+      { role: 'equipment', amountCents: equipmentCovered },
     ].filter((cover) => cover.amountCents > 0);
     const coveredCents = covers.reduce((sum, cover) => sum + cover.amountCents, 0);
     const supplementCents = priced.session.supplementCents;
     const extrasRows = [...(extraRow ? [extraRow] : []), ...boughtRows];
-    const dueCents = supplementCents + extrasRows.reduce((sum, row) => sum + row.totalCents, 0);
+    const dueCents = supplementCents + equipmentDue + extrasRows.reduce((sum, row) => sum + row.totalCents, 0);
     return {
       ok: true,
       date,
@@ -390,16 +421,18 @@ function createUseService({
       coveredCents,
       supplementCents,
       dueCents,
+      people: party.value,
+      peopleLocked: party.locked,
       totalCents: answer.document.totals.totalCents,
       view: {
         date,
         start: time,
         end: priced.endTime,
         included: [
-          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: priced.session.coveredCents, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
+          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: priced.session.coveredCents + equipmentCovered, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
           ...heldRows.map(lineOf),
         ],
-        supplement: supplementCents > 0 ? { label: SUPPLEMENT_LABELS[priced.session.supplementCause] || SUPPLEMENT_LABELS.slot, cents: supplementCents } : null,
+        supplement: supplementCents + equipmentDue > 0 ? { label: supplementCents > 0 ? (SUPPLEMENT_LABELS[priced.session.supplementCause] || SUPPLEMENT_LABELS.slot) : EQUIPMENT_DUE_LABEL, cents: supplementCents + equipmentDue } : null,
         gifts: [
           ...(hourRow ? [{ label: OFFERED_HOUR_LABEL, detail: durationText(offeredHour.minutes) }] : []),
           ...(drinkRow ? [{ label: 'Boisson offerte', detail: null }] : []),
@@ -446,6 +479,7 @@ function createUseService({
       end: use.endTime,
       customer,
       people: use.people,
+      peopleLocked: composed.peopleLocked === true,
       fulfilments: composed.fulfilments,
       lines: composed.lines,
       tenders: [
@@ -567,7 +601,8 @@ function createUseService({
     if (!PHONE.test(phone)) return refuse('PHONE_INVALID', 'Numéro de téléphone invalide.');
     const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 80) : '');
     const given = text(request.firstName) || text(request.lastName) ? `${text(request.firstName)} ${text(request.lastName)}`.trim() : text(request.name);
-    const people = request.people === undefined || request.people === null ? null : asInt(request.people);
+    const typedPeople = request.people === undefined || request.people === null ? null : asInt(request.people);
+    const people = Number(contents.people) > 0 && typedPeople === null ? Number(contents.people) : typedPeople;
     const maxPeople = limitsOf(contents.resource.id).maxPeople || MAX_PEOPLE;
     if (people !== null && !(Number.isInteger(people) && people >= 1 && people <= maxPeople)) return refuse('PEOPLE_INVALID', `Nombre de personnes : de 1 à ${maxPeople}.`, 400, { field: 'people' });
     const unpublished = terms.current('resource') === null;
@@ -651,7 +686,7 @@ function createUseService({
     const contents = rules.contentsOf(voucher);
     if (!voucher || voucher.cancelledAt || contents.kind !== 'resource') return unhonoured(use, 'bon cadeau annulé');
     const composed = compose(voucher, contents, {
-      start: `${use.date}T${use.startTime}`, extraMinutes: use.extraMinutes, addOns: JSON.parse(use.addOns || '[]'),
+      start: `${use.date}T${use.startTime}`, extraMinutes: use.extraMinutes, people: use.people, addOns: JSON.parse(use.addOns || '[]'),
     }, { checkSlot: false, holdRef: use.state === 'held' ? use.holdRef : null, frozenHour: confirmedOfferedHour(use) });
     if (!composed.ok) return unhonoured(use, composed.message);
     if (composed.endTime !== use.endTime || composed.time !== use.startTime) return unhonoured(use, 'créneau différent de celui confirmé');

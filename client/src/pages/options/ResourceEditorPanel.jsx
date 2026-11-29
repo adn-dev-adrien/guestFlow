@@ -20,6 +20,7 @@ import LoadingState from '../../components/LoadingState';
 import ErrorAlert from '../../components/ErrorAlert';
 import PropertiesMultiSelect from '../../components/PropertiesMultiSelect';
 import ExternalSaleFields from '../../components/ExternalSaleFields';
+import ResourceEquipmentFields from './ResourceEquipmentFields';
 import useExternalVatRates from '../../hooks/useExternalVatRates';
 import useOutsideSellability from '../../hooks/useOutsideSellability';
 import TokenTextField from '../../components/TokenTextField';
@@ -37,7 +38,9 @@ import { isBlank } from './optionForm';
 import { EXTERNAL_FIELDS } from './externalSaleForm';
 
 const HOURLY_FIELDS = ['closeTime', 'bookingHorizonMonths'];
-const SECTION_OF = { name: 'general', quantity: 'general', price: 'prices' };
+const SECTION_OF = {
+  name: 'general', quantity: 'general', price: 'prices', equipmentArticleRef: 'prices', equipmentIncludedExternal: 'prices',
+};
 // The fields a plugin's price grids own are pinned to « Prix » (`ownedFields`); the rest by the core's own map.
 const sectionOf = (field, ownedFields = []) => SECTION_OF[field] || (ownedFields.includes(field) ? 'prices' : (EXTERNAL_FIELDS.includes(field) || field === 'sessionMaxPeople' ? 'external' : (HOURLY_FIELDS.includes(field) ? 'hours' : 'prices')));
 
@@ -283,6 +286,11 @@ export default function ResourceEditorPanel({ open, resourceId, properties, onCl
             )}
           </Box>
           {form.priceType !== 'free' && priceGrids.length === 0 && <PropertyPriceLines form={form} setForm={setForm} properties={properties} errors={errors} />}
+          {hourlyOn && form.priceType === 'per_hour' && form.showsPlanningCard && (
+            <Box sx={{ mt: 2 }}>
+              <ResourceEquipmentFields value={form} onChange={(patch) => setForm({ ...form, ...patch })} errors={errors} />
+            </Box>
+          )}
         </SidePanelSection>
 
         <SidePanelSection id="external" title="Vente hors séjour">

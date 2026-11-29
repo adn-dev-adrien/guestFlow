@@ -1,5 +1,5 @@
 /**
- * ResourceArrivalDialog — the mini SAS of an outside client (specs/outside-booking-sas.md rules 1-34, §6): « Sa séance » (the session, its offered time), « Proposés à l'arrivée »
+ * ResourceArrivalDialog — the mini SAS of an outside client (specs/sas/outside-booking-sas.md rules 1-34, §6): « Sa séance » (the session, its offered time), « Proposés à l'arrivée »
  * (the generic suggested-articles step), « Récapitulatif » (Total, Déjà payé, Reste à payer), « Paiement » (the fiches' tender lines on the reste, « Pas maintenant »,
  * « Envoyer un lien ») and « Facture ». One commit: the server records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice
  * keeps the rest (invoicing rule 25).
@@ -15,7 +15,7 @@
  * the block is drawn with the content, pending (checkbox disabled, same height) until that answer comes (loop t21 UI21-1).
  * Each line names its VAT rate (`line.vatRate`). An invoiced visit offers « Nouvelle vente » on its client (`newSale.client`, rule 24): the counter's dialog seeded with it.
  *
- * The lines an instrument paid in advance (`prepaidSections`, specs/gift-voucher-campaigns.md rule 36) sit in a section above « Proposés à l'arrivée », titled and marked with the
+ * The lines an instrument paid in advance (`prepaidSections`, specs/gift-vouchers/gift-voucher-campaigns.md rule 36) sit in a section above « Proposés à l'arrivée », titled and marked with the
  * instrument's own words, counted as paid by the server's recap; each can be marked « Non pris » (recorded, never refunded, so it asks a confirmation first).
  *
  * Props: open, bookingId, onClose, onDone (called after a successful commit), onOpenFiche (optional, opens the booking's fiche)
@@ -32,6 +32,7 @@ import OfferedTimeField from './OfferedTimeField';
 import BookingPaymentFields, { paymentBody, paymentForDue, hasCard } from './BookingPaymentFields';
 import BookingInvoiceBlock from './BookingInvoiceBlock';
 import useVisitQuote from './useVisitQuote';
+import PeopleField from './PeopleField';
 
 const TEXTS = Object.freeze({
   session: 'Sa séance',
@@ -439,6 +440,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
               {readOnly && <Alert severity="info">{visit.access.reason}</Alert>}
               <Box sx={{ display: 'grid', gap: 1 }}>
                 <Typography variant="subtitle2">{TEXTS.session}</Typography>
+                {/* Rule 24 of specs/resources/per-person-equipment.md — the people move the equipment line; the server's refusal stays under the field. */}
+                {booking.equipment && <PeopleField bookingId={booking.id} people={booking.people} onSaved={load} disabled={readOnly || busy} />}
                 <Box sx={{ border: 1, borderColor: offerRefusal ? 'error.main' : 'divider', borderRadius: 1.5, p: 1.5, display: 'grid', gap: 1.5, opacity: dirty && quote.pending ? 0.6 : 1, transition: 'opacity 120ms' }}>
                   {sessionLines.map((line) => (
                     <SessionLine
@@ -598,7 +601,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
           </FocusKeeper>
         )}
       </DialogContent>
-      {/* specs/plugins-phase-1-sdk.md rule 58 (I4) — « Valider l’arrivée » goes busy on its click: the focus stays in the row. */}
+      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — « Valider l’arrivée » goes busy on its click: the focus stays in the row. */}
       <MoneyActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, gap: 1, p: 2, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
         {onOpenFiche && booking && (
           <Button variant="outlined" onClick={() => onOpenFiche(booking.id)} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' }, mr: { sm: visit && visit.newSale ? 0 : 'auto' } }}>{TEXTS.openFiche}</Button>

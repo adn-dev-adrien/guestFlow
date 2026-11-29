@@ -19,13 +19,17 @@ const extraTimeLine = (minutes) => `Temps supplémentaire${NBSP_COLON} ${duratio
 
 const countOf = (qty, label) => (qty > 1 ? `${qty} × ${label}` : label);
 
+/** Rule 14 of specs/resources/per-person-equipment.md — « pour 4 personnes »: the one place every view (PDF back, mail, site, fiche, use page) reads the voucher's party from. */
+const peopleText = (people) => `pour ${people} personne${people > 1 ? 's' : ''}`;
+
 /** → the lines under « Votre bon comprend » : a lodging voucher says only its value, a composed one its session, its options and the extra time. */
 function contentLines(voucher) {
   const contents = rules.contentsOf(voucher);
   if (contents.kind === 'lodging') return [LODGING_LINE.replace('{amount}', rules.formatEuros(voucher.amountCents))];
   const { resource } = contents;
   return [
-    `${resource.name}${NBSP_COLON} ${durationText(resource.includedMinutes)} ${BAND_WORDS[resource.band] || ''}`.trim() + rules.periodSuffix(resource),
+    `${resource.name}${NBSP_COLON} ${durationText(resource.includedMinutes)} ${BAND_WORDS[resource.band] || ''}`.trim() + rules.periodSuffix(resource)
+      + (Number(contents.people) > 0 ? `, ${peopleText(Number(contents.people))}` : ''),
     ...contents.options.map((o) => countOf(o.qty, o.label)),
     ...(resource.extraMinutes > 0 ? [extraTimeLine(resource.extraMinutes)] : []),
     ...contents.addOns.map((o) => countOf(o.qty, o.label)),
@@ -33,5 +37,5 @@ function contentLines(voucher) {
 }
 
 module.exports = {
-  contentLines, LODGING_LINE, extraTimeLine, countOf,
+  contentLines, LODGING_LINE, extraTimeLine, countOf, peopleText,
 };

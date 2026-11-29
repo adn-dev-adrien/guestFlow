@@ -421,6 +421,26 @@
     },
     {
       "version": "2.44.0",
+      "modules": [
+        "sessionEquipment"
+      ],
+      "names": {
+        "extraSale": [
+          "restateStay"
+        ],
+        "money": [
+          "frenchEuros"
+        ],
+        "reservationsModel": [
+          "storedSasSaleIntents"
+        ],
+        "sasCommitHooks": [
+          "after"
+        ]
+      }
+    },
+    {
+      "version": "2.45.0",
       "modules": [],
       "names": {
         "pricing": [

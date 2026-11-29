@@ -1423,3 +1423,15 @@ msgstr "the “Gift voucher” block shows nothing and the code field disappears
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Le lien /…/utiliser des cartes et du QR code mène ici, et la page d’achat d’un bon y renvoie. Automatique : la page qui contient le bloc « Réserver une séance » (ou « Utiliser un bon cadeau »)."
 msgstr "The /…/utiliser link of the cards and the QR code leads here, and the voucher purchase page sends visitors here. Automatic: the page that holds the “Book a session” block (or “Use a gift voucher”)."
+
+#: per-person equipment (specs/resources/per-person-equipment.md rules 12, 14, 16)
+msgid "Fixé par le bon : %s personnes"
+msgstr "Set by the voucher: %s people"
+
+#: per-person equipment (specs/resources/per-person-equipment.md rules 12, 14, 16)
+msgid "pour %s personne"
+msgstr "for %s person"
+
+#: per-person equipment (specs/resources/per-person-equipment.md rules 12, 14, 16)
+msgid "pour %s personnes"
+msgstr "for %s people"

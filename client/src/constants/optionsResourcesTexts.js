@@ -31,6 +31,12 @@ export const UNIT_BY_PRICE_TYPE = {
 
 export const TEXTS = {
   sessionMaxPeople: 'Personnes par séance au plus',
+  equipment: 'Équipement par personne',
+  equipmentNone: 'Aucun',
+  equipmentHelp: 'Article facturé à l’unité sur chaque séance. Les extérieurs paient une unité par personne au-delà des personnes incluses.',
+  equipmentIncluded: 'Inclus pour les extérieurs',
+  equipmentIncludedHelp: 'Personnes dont l’équipement est dans le prix de la séance.',
+  equipmentLoadFailed: 'Articles indisponibles.',
   sessionMaxPeopleHelp: 'Pour la réservation sur le site. Vide : 20.',
   searchLabel: 'Rechercher une option',
   allCategories: 'Toutes',

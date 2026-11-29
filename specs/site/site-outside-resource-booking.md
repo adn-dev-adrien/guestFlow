@@ -67,7 +67,7 @@ online in full or with a gift voucher code — with the operator told, by push a
    close); the slot list shows only the starts where the whole session fits, so changing the duration reloads the slots and drops a
    chosen start that no longer fits.
 4. **People, for information.** A stepper « Personnes », 1 to the resource's `sessionMaxPeople` (new, rule 25); it does not change the
-   price. It is stored on the booking and shown on the outside-booking fiche, the planning card tooltip and the notification. A booking made with a
+   price. *(Amended 2026-11-29 by [per-person-equipment.md](../resources/per-person-equipment.md) rules 5, 8, 9, 11: for a resource with an equipment per person the price follows the people — the stepper re-quotes, defaults to 2, and the equipment is folded into the session's price, never named. A resource with no equipment keeps this rule as written.)* It is stored on the booking and shown on the outside-booking fiche, the planning card tooltip and the notification. A booking made with a
    voucher is bounded the same way (the resource's `sessionMaxPeople`, 20 when none is set), and refused above it.
 5. **Dates.** Month chips and a day grid bounded by the resource's booking horizon (campaigns rule 51, default 3 months); a day with
    no free start of the chosen duration is shown unavailable.
@@ -183,7 +183,7 @@ nothing until a slot was chosen, and had to type again what the giver already ga
 31. **The form filled from the voucher.** The duration and the activity follow the voucher (unchanged). The contact's first name
     and last name are filled from the recipient's first and last names stored on the voucher (rule 32), only into empty fields,
     never over what the visitor typed. Never the e-mail or the phone: the voucher holds the giver's e-mail, not the recipient's.
-    The voucher holds no party size: « Personnes » is not filled. « Retirer » the voucher clears a filled name only if the visitor
+    The voucher holds no party size: « Personnes » is not filled. *(Superseded 2026-11-29 by [per-person-equipment.md](../resources/per-person-equipment.md) rules 12-17 for a resource with an equipment per person: the voucher is sold for a number of people, « Personnes » is filled with it and locked.)* « Retirer » the voucher clears a filled name only if the visitor
     left it untouched. A voucher issued before rule 32 (no last name) fills nothing.
 32. **The recipient in two fields.** Where a voucher is ordered — the site's purchase block (`guestflow/gift-voucher`, every
     campaign kind) and « Nouveau bon » in GuestFlow — « Pour » becomes « Prénom » and « Nom » of the recipient, **both required**,

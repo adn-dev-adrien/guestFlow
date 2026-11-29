@@ -1,10 +1,12 @@
 // The session editor of a resource sold by the hour, under its line on the fiche
-// (specs/plugins-phase-3c-hourly-resources.md rule 21; the feature is specs/resource-hourly-scheduling.md
+// (specs/plugins/plugins-phase-3c-hourly-resources.md rule 21; the feature is specs/resources/resource-hourly-scheduling.md
 // §3.2): sessions on the stay's days, slot-stepped, priced by the server.
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box, Typography, Stack, Button, TextField, MenuItem, IconButton,
 } from '@mui/material';
+import { api, QuantityField } from '../sdk';
+import { countLabel } from './equipmentWords';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import {
@@ -19,6 +21,28 @@ function dateLabel(iso) {
   return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+// Rule 19 of specs/resources/per-person-equipment.md — the price of a count is the server's sentence (« 2 × 8 € = 16 € »), never computed here. `label` is null when the resource has no equipment.
+function EquipmentCount({
+  resourceId, label, count, max, disabled, onCommit,
+}) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    let current = true;
+    if (!(count > 0)) { setText(''); return undefined; }
+    api.getResourceEquipmentPrice(resourceId, count).then((answer) => { if (current) setText(answer.text || ''); }).catch(() => { if (current) setText(''); });
+    return () => { current = false; };
+  }, [resourceId, count]);
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <QuantityField
+        size="small" label={countLabel(label)} value={count} min={0} max={max} onCommit={onCommit} disabled={disabled} sx={{ width: 150 }}
+        decrementLabel={`Retirer un ${label.toLowerCase()}`} incrementLabel={`Ajouter un ${label.toLowerCase()}`}
+      />
+      {text && <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>{text}</Typography>}
+    </Stack>
+  );
+}
+
 export default function ResourceSessionsPicker({ resource, sessions: given, stay, onSessionsChange, disabled }) {
   const sessions = Array.isArray(given) ? given : [];
   const days = enumerateStayDates(stay.startDate, stay.endDate);
@@ -31,6 +55,14 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
   // End of a session given its start: start + the first whole hour, clamped to the closing time.
   const endForStart = (start) => minutesToTime(Math.min(closeMin, toMinutes(start) + firstDur));
 
+  const [equipmentLabel, setEquipmentLabel] = useState(null);
+  useEffect(() => {
+    let current = true;
+    if (!resource.equipmentArticleRef) { setEquipmentLabel(null); return undefined; }
+    api.getResourceEquipmentPrice(resource.id, 0).then((answer) => { if (current) setEquipmentLabel(answer.label || null); }).catch(() => { if (current) setEquipmentLabel(null); });
+    return () => { current = false; };
+  }, [resource.id, resource.equipmentArticleRef]);
+  const maxCount = Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : 20;
   const updateSession = (idx, patch) => onSessionsChange(sessions.map((s, i) => (i === idx ? { ...s, ...patch } : s)));
   const removeSession = (idx) => onSessionsChange(sessions.filter((_, i) => i !== idx));
   // Picking a start auto-sets the end to start + 1 h (the first whole hour).
@@ -99,6 +131,12 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
                 </MenuItem>
               ))}
             </TextField>
+            {equipmentLabel && (
+              <EquipmentCount
+                resourceId={resource.id} label={equipmentLabel} count={Number(s.equipment) || 0} max={maxCount} disabled={disabled}
+                onCommit={(count) => updateSession(idx, { equipment: count })}
+              />
+            )}
             <IconButton size="small" color="error" onClick={() => removeSession(idx)} disabled={disabled} aria-label="Retirer la séance">
               <DeleteIcon fontSize="small" />
             </IconButton>

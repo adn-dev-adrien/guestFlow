@@ -21,6 +21,7 @@
  */
 
 const sdk = require('../sdk');
+const { createEquipment } = require('./equipment');
 
 const { formatTimeShort } = sdk.coreModule('dateFr');
 
@@ -36,6 +37,9 @@ function buildModel(database) {
   const THERMAL_SELECT = HAS_THERMAL
     ? 'rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes,'
     : '0 AS heatUpMinutes, 0 AS heatRetentionMinutes,';
+  const HAS_EQUIPMENT = (() => {
+    try { return database.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'equipmentArticleRef'); } catch { return false; }
+  })();
   const HAS_LINE_ID = (() => {
     try { return database.prepare('PRAGMA table_info(reservation_resources)').all().some((c) => c.name === 'lineId'); }
     catch { return false; }
@@ -49,6 +53,7 @@ function buildModel(database) {
           ${HAS_LINE_ID ? 'rr.lineId' : 'NULL'} AS lineId,
           rr.sessions AS sessions,
           rs.name AS name,
+          ${HAS_EQUIPMENT ? 'rs.equipmentArticleRef' : 'NULL'} AS equipmentArticleRef,
           ${THERMAL_SELECT}
           COALESCE(cli.firstName, '') AS firstName,
           COALESCE(cli.lastName,  '') AS lastName,
@@ -112,6 +117,7 @@ function buildModel(database) {
         end: formatTimeShort(s?.end) || '',
         done: Boolean(s?.done),
         ignitionDone: Boolean(s?.ignitionDone),
+        equipment: Number.isInteger(Number(s?.equipment)) && Number(s.equipment) > 0 ? Number(s.equipment) : 0,
       }))
       .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s.date));
   }
@@ -217,6 +223,12 @@ function buildModel(database) {
     return { ok: true, done: Boolean(done) };
   }
 
+  const equipmentRules = createEquipment({ db: database });
+  const equipmentLabelOf = (row) => {
+    const found = row.equipmentArticleRef ? equipmentRules.of({ equipmentArticleRef: row.equipmentArticleRef }) : null;
+    return found ? found.label : null;
+  };
+
   return {
     cardsInRange({ from, to } = {}) {
       if (!stmt) return {};
@@ -267,8 +279,12 @@ function buildModel(database) {
           clientName,
           propertyName: r.propertyName || '',
         };
+        const equipmentName = equipmentLabelOf(r);
         for (const s of sessions) {
-          push(s.date, { ...base, kind: 'session', date: s.date, start: s.start, end: s.end, done: s.done });
+          // Rule 22 — the equipment of a hosted session is the count typed on it.
+          push(s.date, {
+            ...base, kind: 'session', date: s.date, start: s.start, end: s.end, done: s.done, ...(equipmentName && s.equipment > 0 ? { equipment: { label: equipmentName, count: s.equipment } } : {}),
+          });
 
           const ignition = ignitionMoment(s, heatUpMinutes);
           if (!ignition) continue;

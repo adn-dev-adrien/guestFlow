@@ -134,7 +134,7 @@ function buildGiftVouchersApi({
   });
   const checkLimits = createCheckLimits({ checks, now, onTrip: onCheckLimitsTrip });
   const offerService = createOfferService({
-    campaigns, orders, issuance, catalogue, engine, quoteStay: quote, payments, transaction, visuals, now,
+    campaigns, orders, issuance, catalogue, engine, quoteStay: quote, payments, transaction, visuals, now, resources,
   });
   const documents = createDocuments({
     visuals, campaigns, filesDir, company, linkBase, decrypt,

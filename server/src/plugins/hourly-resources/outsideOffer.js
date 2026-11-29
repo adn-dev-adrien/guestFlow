@@ -13,8 +13,9 @@
  *   hold({ resourceId, date, start, end, ref, minutes?, now? }) → { ok: true, expiresAt } | { ok: false, code: 'SLOT_TAKEN', message }
  *   release(ref)
  *   bookingsIn({ from, to, fromTime?, toTime? }) → [{ bookingId, resourceId, resourceName, date, start, end, clientName }]   the outside bookings (no stay) whose day is in [from, to], both included; with `fromTime` / `toTime` (HH:MM) only those that overlap check-in on `from` → check-out on `to` (optional member of the offer)
- *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set)
- *   bookOutside({ resourceId, date, start, end, customer, people?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, now? })
+ *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople, equipment: { articleRef, label, included } | null } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set), the equipment per person (specs/resources/per-person-equipment.md rule 1)
+ *   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? }) → { ok: true, units, label, line } | { ok: false, code, message }   the equipment a party owes (rules 5-7): `line` is the priced fulfilment the booking carries under `role: 'equipment'`, null when nothing is billed
+ *   bookOutside({ resourceId, date, start, end, customer, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, now? })
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
  *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed
@@ -38,6 +39,7 @@ const { rateGridOf } = require('./bookingPricing');
 const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
 const { bookedNotice } = require('./sessionNotices');
+const { createEquipment, billedUnits } = require('./equipment');
 
 const { toParisIso } = sdk.coreModule('stayWindow');
 
@@ -54,7 +56,10 @@ const timeOf = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')
 const sessionRefOf = (bookingId) => `hourly-slot:${Number(bookingId)}`;
 const extraRefOf = (bookingId) => `${sessionRefOf(bookingId)}:extra`;
 const offeredRefOf = (bookingId) => `${sessionRefOf(bookingId)}:offered`;
-const FULFILMENT_REFS = Object.freeze({ session: sessionRefOf, extra: extraRefOf, offered: offeredRefOf });
+const equipmentRefOf = (bookingId) => `${sessionRefOf(bookingId)}:equipment`;
+const FULFILMENT_REFS = Object.freeze({
+  session: sessionRefOf, extra: extraRefOf, offered: offeredRefOf, equipment: equipmentRefOf,
+});
 const REASONS = Object.freeze({
   taken: SLOT_TAKEN, closed: 'Ce créneau est hors des horaires de la ressource.', past: 'Ce créneau est passé.', heating: 'Ce créneau est trop proche pour chauffer la ressource.',
   duration: 'Durée ou heure de début invalide pour cette ressource.', staff: SLOT_TAKEN,
@@ -64,6 +69,7 @@ function createOutsideOffer({
   db, bookings, occupancy, holds, standaloneSale = () => sdk.coreModule('standaloneSale'), terms = null, notify = () => {}, now = () => new Date(),
 }) {
   const resourceOf = (resourceId) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(resourceId)) || null;
+  const equipment = createEquipment({ db, standaloneSale });
   const offerable = (resourceId) => {
     const resource = resourceOf(resourceId);
     return resource && isBanded(resource) ? resource : null;
@@ -130,6 +136,35 @@ function createOutsideOffer({
       minMinutes: modes[0].minimumMinutes,
       maxMinutes: toMinutes(resource.closeTime || '23:59') - toMinutes(resource.openTime || '00:00'),
       maxPeople: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : DEFAULT_MAX_PEOPLE,
+      equipment: equipmentOf(resource),
+    };
+  }
+
+  // Rule 1 — `{ label, included }` of the resource's equipment per person, or null when it has none (rule 2).
+  function equipmentOf(resource) {
+    const found = equipment.of(resource);
+    return found ? { articleRef: found.articleRef, label: found.label, included: found.included } : null;
+  }
+
+  /**
+   * Rules 5-7 — the equipment an OUTSIDE session owes for `people` (or a hosted one for `count`): the units the engine bills and the priced line the sale takes, `ref` naming it
+   * (`fulfilmentRef`). `people` missing prices the party the price already includes (an old connector sends none): no equipment line. → `{ ok, units, label, line|null }` | refusal.
+   */
+  function equipmentFor({
+    resourceId, people = null, count = 0, customer = 'external', fulfilmentRef = null,
+  }) {
+    const resource = offerable(resourceId);
+    if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
+    const found = equipment.of(resource);
+    if (!found) return { ok: true, units: 0, label: null, line: null };
+    const units = billedUnits({
+      customer, people: people === null || people === undefined ? found.included : people, count, included: found.included,
+    });
+    if (units === 0) return { ok: true, units: 0, label: found.label, line: null };
+    const priced = equipment.line(resource, units, fulfilmentRef);
+    if (priced.refusal) return refuse(priced.refusal.code, priced.refusal.message);
+    return {
+      ok: true, units, label: found.label, line: priced.line,
     };
   }
 
@@ -363,7 +398,7 @@ function createOutsideOffer({
   }
 
   function bookOutside({
-    resourceId, date, start, end, customer = {}, people = null, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
+    resourceId, date, start, end, customer = {}, people = null, peopleLocked = false, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
     acceptedTotalCents, atPayment = false, now: at,
   }) {
     const resource = offerable(resourceId);
@@ -384,14 +419,14 @@ function createOutsideOffer({
         // A booking refused for a reason of its own (an outside band with no price) says so; only a capacity refusal is « slot taken ».
         if (created.error) stop(created.code ? refuse(created.code, created.error) : (created.status === 409 ? refuse('SLOT_TAKEN', SLOT_TAKEN) : refuse('BOOKING_REFUSED', created.error)));
         const bookingId = Number(created.id);
-        if (people) db.prepare('UPDATE resource_bookings SET people = ? WHERE id = ?').run(Number(people), bookingId);
+        if (people) db.prepare('UPDATE resource_bookings SET people = ?, peopleLocked = ? WHERE id = ?').run(Number(people), peopleLocked ? 1 : 0, bookingId);
         const core = standaloneSale();
         const sold = core.sell(saleRequestOf({
           bookingId, customer, fulfilments, lines, acceptedTotalCents,
         }), { actor, now: clock });
         if (sold.status !== 200) stop(refuse(sold.body && sold.body.code === 'PRICE_CHANGED' ? 'PRICE_CHANGED' : 'SALE_REFUSED', sold.body && sold.body.error ? sold.body.error : 'Vente refusée.'));
         const saleId = Number(sold.document.document.id);
-        const sessionTotal = fulfilments.reduce((sum, line) => sum + line.totalCents, 0);
+        const sessionTotal = fulfilments.filter((line) => line.role !== 'equipment').reduce((sum, line) => sum + line.totalCents, 0);
         db.prepare("UPDATE resource_bookings SET saleRef = ?, totalPrice = ?, updatedAt = datetime('now') WHERE id = ?").run(`standalone:${saleId}`, sessionTotal / 100, bookingId);
         core.recordHistory(saleId, `Séance réservée par ${customer.name || 'le client'} (canal : ${CHANNELS[channel] || channel})`, actor);
         if (held) core.recordHistory(saleId, `Créneau retenu de ${held.startTime} à ${held.endTime} le temps du paiement (jusqu’à ${(toParisIso(new Date(held.expiresAt)) || '').slice(11, 16)})`, actor);
@@ -435,10 +470,10 @@ function createOutsideOffer({
   }
 
   return {
-    freeSlots, quote, hold, release, bookOutside, limits, bookingsIn,
+    freeSlots, quote, hold, release, bookOutside, limits, bookingsIn, equipmentFor,
   };
 }
 
 module.exports = {
-  createOutsideOffer, sessionRefOf, extraRefOf, offeredRefOf, SLOT_TAKEN,
+  createOutsideOffer, sessionRefOf, extraRefOf, offeredRefOf, equipmentRefOf, SLOT_TAKEN,
 };

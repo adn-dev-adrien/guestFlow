@@ -55,7 +55,7 @@ function buildPublicSessionController({
     const body = bodyOf(req);
     if (typeof body.start !== 'string') return invalid(req, res);
     return answer(req, res, service.quote({
-      resourceId: body.resourceId, start: body.start, minutes: body.minutes, addOns: body.addOns,
+      resourceId: body.resourceId, start: body.start, minutes: body.minutes, people: body.people, addOns: body.addOns,
     }));
   };
 

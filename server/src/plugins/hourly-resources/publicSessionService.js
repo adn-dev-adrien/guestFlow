@@ -4,7 +4,7 @@
  *
  *   resources()                                         → [{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices }] }]
  *   slots({ resourceId, from, to, minutes })            → { horizonUntil, days: [{ date, slots: [{ start, end, dueCents, evening } | { start, end, taken: true }] }] }, the days with a free start only (rules 5, 6)
- *   quote({ resourceId, start, minutes, addOns? })      → { date, start, end, parts, extras, dueCents, vat }
+ *   quote({ resourceId, start, minutes, people?, addOns? }) → { date, start, end, parts, extras, dueCents, vat }   `people` re-prices the equipment per person (specs/resources/per-person-equipment.md rules 8-9), merged into `parts`
  *   confirm({ resourceId, start, minutes, addOns?, people, firstName, lastName, email, phone, termsVersionId, visitor, returnUrl? }) → { payUrl, heldUntil, dueCents }
  *   paid({ ref, linkId, amountCents })                  the bank confirmed: book the session, or flag the money « à rembourser » (rule 13)
  *   status(ref)                                         → { state, resourceName, date, start, end, people, recap } for the return page (rule 16)
@@ -162,6 +162,19 @@ function createPublicSessionService({
     return { value };
   }
 
+  // Rule 9 — the equipment rides in the session's first part: « Séance · 4 personnes · 86 € », never « Peignoir × 2 » and never « 2 inclus ».
+  const mergedParts = (parts, equipmentCents) => (equipmentCents > 0 && parts.length ? [{ ...parts[0], cents: parts[0].cents + equipmentCents }, ...parts.slice(1)] : parts);
+
+  /** The party of a quote (rule 8): absent for an old connector (the price already includes `included` people), else a whole number from 1 to the resource's maximum. */
+  function partyOf(resource, asked) {
+    if (asked === undefined || asked === null || asked === '') return { value: null };
+    const people = asInt(asked);
+    if (!Number.isInteger(people) || people < 1 || people > maxPeopleOf(resource)) {
+      return { problem: refuse('PEOPLE_INVALID', `Nombre de personnes : de 1 à ${maxPeopleOf(resource)}.`, 400, { field: 'people' }) };
+    }
+    return { value: people };
+  }
+
   const partOf = (component) => {
     const [, band] = component.key.split(':');
     const range = CLOCK_RANGE.exec(component.label);
@@ -183,6 +196,8 @@ function createPublicSessionService({
     const { resource, minutes } = found;
     const added = addOnsOf(resource, request.addOns, { listed: checkSlot });
     if (added.problem) return added.problem;
+    const party = partyOf(resource, request.people);
+    if (party.problem) return party.problem;
     const priced = offer.quote({
       resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0,
     });
@@ -194,7 +209,10 @@ function createPublicSessionService({
       if (date > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) return refuse('SLOT_TAKEN', 'Ce créneau n’est plus libre.', 409);
     }
-    const fulfilments = [{ role: 'session', ...priced.session.line }];
+    // Rules 5, 7, 9 — the equipment the party owes is a line of the sale the engine prices; the visitor reads it inside the session's price, never by name.
+    const owed = offer.equipmentFor({ resourceId: resource.id, people: party.value, fulfilmentRef: 'site:equipment' });
+    if (!owed.ok) return refuse(owed.code, owed.message, 409);
+    const fulfilments = [{ role: 'session', ...priced.session.line }, ...(owed.line ? [{ role: 'equipment', ...owed.line }] : [])];
     const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...(checkSlot ? {} : { confirmed: true }) }));
     const answer = engine.quote({ lines, fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: `site:${role}` })) });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : 'Prix indisponible.', 409);
@@ -202,8 +220,9 @@ function createPublicSessionService({
     const free = answer.document.lines.slice();
     const take = (predicate) => { const index = free.findIndex(predicate); return index < 0 ? null : free.splice(index, 1)[0]; };
     const sessionRow = take((r) => r.fulfilmentRef === 'site:session');
+    const equipmentRow = owed.line ? take((r) => r.fulfilmentRef === 'site:equipment') : null;
     const boughtRows = lines.map((o) => take((r) => r.articleKey === o.articleRef && !r.fulfilmentRef));
-    if (!sessionRow || boughtRows.includes(null)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
+    if (!sessionRow || (owed.line && !equipmentRow) || boughtRows.includes(null)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
     const dueCents = answer.document.totals.totalCents;
     return {
       ok: true,
@@ -221,7 +240,7 @@ function createPublicSessionService({
         date,
         start: time,
         end: priced.endTime,
-        parts: priced.session.line.components.map(partOf),
+        parts: mergedParts(priced.session.line.components.map(partOf), equipmentRow ? equipmentRow.totalCents : 0),
         extras: boughtRows.map((row) => ({
           articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
         })),
@@ -372,7 +391,7 @@ function createPublicSessionService({
     if (order.state === 'booked') return { effect: 'session-already-booked' };
     if (Number(amountCents) !== order.dueCents) return unhonoured(order, 'montant payé différent du prix de la séance');
     const composed = compose({
-      resourceId: order.resourceId, start: `${order.date}T${order.startTime}`, minutes: order.minutes, addOns: JSON.parse(order.addOns || '[]'),
+      resourceId: order.resourceId, start: `${order.date}T${order.startTime}`, minutes: order.minutes, people: order.people, addOns: JSON.parse(order.addOns || '[]'),
     }, { checkSlot: false });
     if (!composed.ok) return unhonoured(order, composed.message);
     if (composed.dueCents !== order.dueCents) return unhonoured(order, 'prix modifié depuis la commande');

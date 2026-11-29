@@ -31,6 +31,7 @@ const { createSessionOrdersModel } = require('./sessionOrdersModel');
 const { createPublicSessionService } = require('./publicSessionService');
 const { isOfferedOnline } = require('./sessionQuote');
 const { validateHourlyRates } = require('./resourceRates');
+const { createEquipment } = require('./equipment');
 const { buildPublicSessionController } = require('./publicSessionController');
 const { buildPublicSessionRouter } = require('./publicSessionRoutes');
 const { CHANNEL: ONLINE_SALES_CHANNEL, CHANNEL_LABEL: ONLINE_SALES_LABEL } = require('./sessionNotices');
@@ -64,6 +65,7 @@ function register(ctx) {
     get.reset = () => { built = null; };
     return get;
   };
+  const equipmentRules = lazy(() => createEquipment({ db: ctx.db }));
   const lineMarks = lazy(() => createLineMarksModel(ctx.db));
   // specs/sas/outside-booking-sas.md — the visit of an outside client: its money is the core's sale document, read and written through the visit model.
   let visits = null;
@@ -72,12 +74,16 @@ function register(ctx) {
   // the visit's mini SAS are booked and invoiced at the same rate.
   const outsideVatRate = () => outsideVatRateOf(ctx.db, standaloneVatRate);
   const bookings = lazy(() => bookingsModel.create(ctx.db, { standaloneVatRate: outsideVatRate, visits: () => visits() }));
-  visits = lazy(() => createVisitModel({ db: ctx.db, bookings, marks: lineMarks }));
+  visits = lazy(() => createVisitModel({
+    db: ctx.db, bookings, marks: lineMarks, equipment: equipmentRules,
+  }));
   const scheduling = lazy(() => schedulingModel.create(ctx.db));
   const planningCards = lazy(() => planningCardsModel.buildModel(ctx.db));
   const reservations = sdk.coreModule('reservationsModel');
   const invoicing = lazy(() => createInvoicing({ bookings, visits }));
-  const controller = lazy(() => createController({ bookings, scheduling, planningCards, reservations, invoicing }));
+  const controller = lazy(() => createController({
+    bookings, scheduling, planningCards, reservations, invoicing, equipment: equipmentRules,
+  }));
   const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
 
@@ -106,12 +112,14 @@ function register(ctx) {
   // specs/options/options-resources-ux.md rule 19 — the evening / external rates and the schedule on the card.
   ctx.resourceCatalogueLines(buildCatalogueLines);
   // gift-voucher-week-weekend-and-print rules 2, 28 — the price grids of an hourly resource are checked here, not by the core.
-  ctx.resourceValidator(validateHourlyRates);
+  ctx.resourceValidator((body, stored) => [...validateHourlyRates(body, stored), ...equipmentRules().validate(body, stored)]);
 
   // Rule 10 — the external bookings, the SAS picker's free slots and the planning cards, at their
   // current URLs.
   ctx.mount('/api/resource-bookings', buildRouter(controller, visitController));
   ctx.route('get', '/api/resources/:id/free-slots', (req, res) => controller().freeSlots(req, res));
+  // Rule 19 of specs/resources/per-person-equipment.md — what a count of the resource's equipment costs a hosted guest, said by the server (« 2 × 8 € = 16 € »).
+  ctx.route('get', '/api/resources/:id/equipment-price', (req, res) => controller().equipmentPrice(req, res));
   ctx.route('get', '/api/planning/resource-cards', (req, res) => controller().resourceCards(req, res));
   ctx.route('post', '/api/planning/resource-cards/done', (req, res) => controller().setResourceCardDone(req, res));
   // The reception prepares the bath: it toggles its cards and reads the external bookings of the day.
@@ -157,6 +165,7 @@ function register(ctx) {
     bookOutside: (args) => outsideOffer().bookOutside(args),
     limits: (args) => outsideOffer().limits(args),
     bookingsIn: (args) => outsideOffer().bookingsIn(args),
+    equipmentFor: (args) => outsideOffer().equipmentFor(args),
   });
   ctx.jobs.every({ name: 'resource-holds-expire', intervalMs: 60 * 1000, bootDelayMs: 90 * 1000, run: () => holds().expire() });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });
@@ -205,7 +214,7 @@ function register(ctx) {
   ctx.jobs.every({ name: 'session-orders-lapse', intervalMs: 60 * 1000, bootDelayMs: 95 * 1000, run: async () => { publicSessions().lapseDue(); } });
 
   // Rule 12 — the « Planifier » step of the arrival SAS.
-  const sasStep = createSasStep({ scheduling, reservations });
+  const sasStep = createSasStep({ db: ctx.db, scheduling, reservations });
   ctx.sasData((reservationId) => sasStep.data(reservationId));
   ctx.sasCommit(sasStep.hook);
 

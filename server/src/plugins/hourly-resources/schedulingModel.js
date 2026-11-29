@@ -20,6 +20,7 @@ const resourceOccupancyModel = require('./occupancyModel');
 const { buildDays, validateBlock, toAbsMinutes } = require('./availability');
 const { eveningSupplement, eveningCreditOf, toMinutes } = require('./hourlyPricing');
 const { rateGridOf } = require('./bookingPricing');
+const { createEquipment } = require('./equipment');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -67,13 +68,24 @@ function createModel(database) {
     try {
       (JSON.parse(raw) || []).forEach((s) => { if (Number(s && s.rankAfterMinutes) > 0) ranks.set(`${String(s.date).slice(0, 10)}|${toMinutes(s.start)}`, Number(s.rankAfterMinutes)); });
     } catch { /* no stored sessions */ }
+    // The count of equipment typed on a session (specs/resources/per-person-equipment.md rule 18), which `parseSessions` leaves out too.
+    const counts = new Map();
+    try {
+      (JSON.parse(raw) || []).forEach((s) => { if (Number(s && s.equipment) > 0) counts.set(`${String(s.date).slice(0, 10)}|${toMinutes(s.start)}`, Number(s.equipment)); });
+    } catch { /* no stored sessions */ }
     const parsed = occupancy.parseSessions(raw).map((s) => {
       const rank = ranks.get(`${s.date}|${toMinutes(s.start)}`);
-      return rank ? { ...s, rankAfterMinutes: rank } : s;
+      const equipment = counts.get(`${s.date}|${toMinutes(s.start)}`);
+      return { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(equipment ? { equipment } : {}) };
     });
     if (!(Number(lineRank) > 0) || parsed.some((s) => s.rankAfterMinutes > 0) || parsed.length === 0) return parsed;
     const earliest = parsed.reduce((best, s, i) => (`${s.date}T${s.start}` < `${parsed[best].date}T${parsed[best].start}` ? i : best), 0);
     return parsed.map((s, i) => (i === earliest ? { ...s, rankAfterMinutes: Number(lineRank) } : s));
+  }
+
+  function equipmentFieldOf(resource) {
+    const found = createEquipment({ db: database }).of(resource);
+    return found ? { label: found.label, max: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : 20 } : null;
   }
 
   function soldSchedulableResources(reservation) {
@@ -271,6 +283,8 @@ function createModel(database) {
       // Re-opening the SAS starts from the hours already placed (§3.4 rule 26), each with its own
       // « +X € » badge, as a freshly placed block shows it.
       sessions: entry.sessions.map(({ rankAfterMinutes, ...session }) => ({ ...session, supplement: eveningOf(entry, [{ ...session, rankAfterMinutes }]) })),
+      // Rule 19 — the equipment per person the picker may count on a session: its name and the most per session, when the resource has one.
+      equipment: equipmentFieldOf(entry.resource),
       // What the stored hours owe now — the recap's line until the operator moves a block (rule 32).
       supplement: supplementOf(entry, entry.sessions),
       supplementLabel: supplementLabel(entry),

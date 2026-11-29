@@ -62,7 +62,7 @@ function buildPublicUseController({
     const body = bodyOf(req);
     if (typeof body.code !== 'string' || body.code.length > 64 || typeof body.start !== 'string') return invalid(req, res);
     return answer(req, res, useService.quote({
-      code: body.code, start: body.start, extraMinutes: body.extraMinutes, addOns: body.addOns, visitor: req.visitor || {},
+      code: body.code, start: body.start, extraMinutes: body.extraMinutes, addOns: body.addOns, people: body.people, visitor: req.visitor || {},
     }));
   };
 
