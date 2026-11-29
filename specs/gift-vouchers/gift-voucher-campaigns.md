@@ -177,7 +177,10 @@ Rules are identities: a rule is never renumbered, new rules are appended
 
 11. Every voucher stores its `campaignId` and a **frozen copy of its contents**: kind, resource,
     band, minutes, options with quantities, add-ons bought. It also stores the amount paid and its
-    VAT lines, and the visual versions it was issued with (rule 48).
+    VAT lines, and the visual versions it was issued with (rule 48). *(Amended 2026-11-29 by
+    [per-person-equipment.md](../resources/per-person-equipment.md) rules 12-14: for a resource with an equipment per person the
+    contents also freeze `people` and the equipment owed (`equipment: { articleRef, label, units }`); « Votre bon comprend » says « pour N personnes » through the shared
+    contents lines, and never names the equipment.)*
     - The existing vouchers belong to the migrated `lodging` campaign.
 12. **A voucher pays only for its kind.**
     - A `lodging` voucher is refused on a bath, and a `resource` voucher is refused on a lodging

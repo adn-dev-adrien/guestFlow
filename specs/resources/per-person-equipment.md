@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/bathrobe-per-person` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
@@ -135,6 +135,7 @@ is used.
 21. When the guest books the bath **from the guest app** (`bathPlan.js`), the same count is offered with
     its price read from the server (Q3, 2026-11-29). It is written on the session like rule 18 and billed
     by rule 20: a stay already started puts it in the end-of-stay complement.
+    > **Sans test** — not delivered in this change: the guest app's order pipeline whitelists `{ date, start, end }` sessions and needs its own plan (§4.5).
 
 ### 3.F Planning card and team screens
 
@@ -155,7 +156,9 @@ is used.
 ### 3.G Not in this spec's engine path
 
 25. Stock: the number of bathrobes owned is not checked. Two sessions can each ask for 8.
+    > **Sans test** — a non-rule: nothing is checked, so there is nothing to assert.
 26. One equipment article per resource. Several (bathrobe + towel) is out of scope.
+    > **Sans test** — a scope limit: the resource holds one article column, there is nothing to assert beyond the schema.
 
 **Edge cases:**
 - `included` > `sessionMaxPeople` → refused at save (« Inclus pour les extérieurs » cannot exceed the maximum of people).
@@ -175,68 +178,75 @@ is used.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin migration | `plugins/hourly-resources/migrations.js` | T | `resources.equipmentArticleRef TEXT`, `resources.equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0` (core table, added by the plugin migration like `sessionMaxPeople`'s neighbours — or `database.js` if the resource columns live there) |
-| models | `models/resourcesModel.js` | T | Read/write the two columns |
-| controllers | `controllers/resourcesController.js` | T | Validate rule 1 (article exists, price does not read the stay, `included` ≤ max) |
-| plugin | `plugins/hourly-resources/equipment.js` | C | Pure: `billedUnits({ customer, people, count, included })`, `equipmentLine(article, units)`; the single place of rules 5-6 |
-| plugin | `plugins/hourly-resources/sessionQuote.js` | T | `quoteSession` adds the equipment line (priced by the engine on the article, `perUnit`/`fixed` × units) to the session's lines; returns `equipment: { units, cents, label }` |
-| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `quote` / `bookOutside` take `people`; `limits()` returns `equipment: { label, included }` |
-| plugin | `plugins/hourly-resources/publicSessionService.js` | T | `compose`/`quote` take `people` (rule 8), merged outside view (rule 9), `resources()` exposes nothing about `included` |
-| plugin | `plugins/hourly-resources/bookingPricing.js` | T | Team bookings priced with `people` (rule 23) |
-| plugin | `plugins/hourly-resources/bookingsModel.js` + `controller.js` | T | `setPeople` re-prices (rule 24) |
-| plugin | `plugins/hourly-resources/` stay hook (sessions save) | T | Write the managed stay line Σ equipment (rule 20) when a reservation's sessions are saved |
-| core | `utils/sasOptionSale.js` / reservation save path | T | Accept a server-managed option line (no hand edit) — reuse the « managed line » pattern if one exists, else a `managedBy: 'resource:<id>'` tag on `reservation_options` |
-| plugin | `plugins/hourly-resources/` planning payload | T | `equipment` count on each card (rule 22) |
-| plugin | `plugins/gift-vouchers/offerService.js` | T | `people` in price/order requests, `contents.people`, `engineRequestOf` passes it |
-| plugin | `plugins/gift-vouchers/useService.js` | T | `open` returns `people`; `compose`/`quote` take `people`; supplement for extra people (rule 16) |
-| plugin | `plugins/gift-vouchers/contentsText.js` | T | « pour N personnes » in `contentLines` (rule 14) |
-| plugin | `plugins/gift-vouchers/voucherPdf.js`, `mailTemplate.js`, `cardBack.js`, `useMail.js` | T | Read `contentLines` (no own wording) |
-| plugin | `plugins/gift-vouchers/routes/public.js` + controllers | T | Pass `people` |
-| plugin | `plugins/guest-app/bathPlan.js` | T | Equipment count on a guest-app bath booking |
-| SDK | `plugins/sdk/version.js`, `coreModules.json` | T | Minor bump if a core entry point is added |
-| manifests | `hourly-resources`, `gift-vouchers` (+ `guest-app` if Q3) | T | Version + French changelog (registry rule 28) |
-| tests | `tests/per-person-equipment.unit.test.js` | C | Rules 5-7, 9, 12-17, 20, edge cases |
+| core schema | `database.js` | T | `resources.equipmentArticleRef TEXT`, `resources.equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0` next to `sessionMaxPeople` (the resource columns live in the core) |
+| plugin migration | `plugins/hourly-resources/migrations.js` | T | `resource_bookings.peopleLocked` (rule 16); the two resource columns join the plugin's erasure list |
+| model | `models/resourcesModel.js` | T | Reads/writes the two columns (same optional group as `sessionMaxPeople`) |
+| plugin | `plugins/hourly-resources/equipment.js` | C | `billedUnits` (rules 5-6, the single place), `createEquipment`: `of(resource)`, `line(resource, units, ref)` (the engine's priced fulfilled line, `confirmed: true` so the article's own « sellable outside a stay » switch is not needed, rule 4), `validate` (rule 1 and edge cases, wired as a resource validator) |
+| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `limits()` answers `equipment: { articleRef, label, included }`; `equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? })` (optional member of the offer, SDK 2.42.0); `bookOutside` takes the `equipment` fulfilment role and `peopleLocked` |
+| plugin | `plugins/hourly-resources/publicSessionService.js`, `publicSessionController.js` | T | `quote`/`confirm`/`paid` take `people` (rule 8), the equipment is a line of the engine's quote folded into `parts` (rule 9); no `people` = the party the price includes |
+| plugin | `plugins/hourly-resources/visitModel.js` | T | The visit's equipment line (`hourly-slot:<id>:equipment`): added at the first write for the declared people, `syncEquipment`/`applyPeople` follow the people (paid units kept, `PEOPLE_PAID`; voucher people `PEOPLE_LOCKED`) — rule 24 |
+| plugin | `plugins/hourly-resources/bookingsModel.js`, `controller.js` | T | Team booking declares `people` (`PEOPLE_REQUIRED`), `preview` returns `equipment`, `PATCH /:id/people` re-prices, bookings carry `equipment: { label, count }` (rule 22), `GET /api/resources/:id/equipment-price?count=N` (rule 19) |
+| plugin | `plugins/hourly-resources/planningCardsModel.js` | T | Stay session cards carry `equipment` (rule 22) |
+| plugin | `plugins/hourly-resources/sasStep.js` | T | A SAS commit keeps the count typed on a session when the picker moves nothing |
+| core | `utils/sessionEquipment.js` | C | Rule 20: `managedLines` rewrites `body.options` from the sessions' counts before the fiche's quote (create and update), `storedTotal` |
+| core | `controllers/reservationsController.js` | T | Calls `sessionEquipment.managedLines` on create and update (`400 EQUIPMENT_INVALID`) |
+| plugin | `plugins/gift-vouchers/offerService.js` | T | `people` in price/order requests, `contents.people` + `contents.equipment`, the equipment line of the price (`kind: 'equipment'`), `foldEquipment` for every outside view, `people: { max }` on the offer view |
+| plugin | `plugins/gift-vouchers/useService.js` | T | `open` returns `people`/`peopleLocked`; `quote`/`confirm` lock the people (`PEOPLE_LOCKED`), the voucher covers its equipment, the overage is a « Supplément personnes » of the recap |
+| plugin | `plugins/gift-vouchers/contentsText.js` | T | « pour N personnes » in `contentLines` (rule 14); `voucherPdf`, `mailTemplate`, `cardBack`, `useMail` read it, no own wording |
+| plugin | `plugins/gift-vouchers/controllers/*` | T | Pass `people` (public price/orders, admin price, use quote) |
+| SDK | `plugins/sdk/version.js`, `createContext.js` | T | 2.42.0: optional `equipmentFor` on the resource booking offer |
+| manifests | `hourly-resources` 1.14.0, `gift-vouchers` 1.11.0 | T | Version + French changelog (registry rule 28) |
+| tests | `plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` | C | Rules 1, 2, 3, 5-9, 12-17, 20, 22-24 and the edge cases |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/hourly-resources/HourlyResourceFields.jsx` (or `ResourceEditorPanel`) | T | « Équipement par personne » (article picker) + « Inclus pour les extérieurs » |
-| plugin | `plugins/hourly-resources/ResourceSessionsPicker.jsx` | T | « Peignoirs » count per session + server price |
-| plugin | `plugins/hourly-resources/SasSchedulingStep.jsx` | T | Same field in the SAS |
-| plugin | `plugins/hourly-resources/ResourceBookingDialog.jsx` | T | « Personnes » field, re-quote |
-| plugin | `plugins/hourly-resources/PlanningResourceCard.jsx`, `ResourcePlanningPage.jsx` | T | « 3 peignoirs » |
-| plugin | `plugins/hourly-resources/OutsideBookingPage.jsx`, `ResourceArrivalDialog.jsx` | T | People moves the price (Q4) |
-| plugin | `plugins/gift-vouchers/NewVoucherPage.jsx`, `GiftVoucherDetail.jsx` | T | People field / display |
-| page | `pages/ReservationPage.jsx` | T | The managed equipment line shown read-only with « Réglé par les séances » |
+| page | `pages/options/ResourceEquipmentFields.jsx`, `ResourceEditorPanel.jsx`, `resourceForm.js` | C/T | « Équipement par personne » (article picker) + « Inclus pour les extérieurs » (`BoundedNumberField`) in « Prix » (rule 1) |
+| plugin | `plugins/hourly-resources/ResourceSessionsPicker.jsx` | T | The count (`QuantityField`, the article's name) per session with the server's price text (rule 19) |
+| component | `components/reservation/OptionRow.jsx` | T | The managed equipment line read-only, « Réglé par les séances » (rule 20) |
+| plugin | `plugins/hourly-resources/PeopleField.jsx` (+ `OutsideBookingPage.jsx`, `ResourceArrivalDialog.jsx`) | C/T | The people of a visit, refusals under the field (rule 24) |
+| plugin | `plugins/hourly-resources/ResourceBookingDialog.jsx`, `ResourceBookingSummary.jsx`, `resourceBookingDraft.js` | T | « Personnes » field, re-quote, the preview's equipment line (rule 23) |
+| plugin | `plugins/hourly-resources/PlanningResourceCard.jsx`, `ResourcePlanningPage.jsx`, `equipmentWords.js` | T/C | « 3 peignoirs » (the label's neutral plural) (rule 22) |
+| plugin | `plugins/gift-vouchers/NewVoucherPage.jsx`, `GiftVoucherDetail.jsx`, `giftVoucherTexts.js` | T | « Personnes » stepper, the distinct equipment line in the fiche |
 
-**Component reuse:** consumed — `QuantityField` (counts), `BoundedNumberField`, existing article picker of
-the suggested-articles settings, `StatusBadge`. Created — none. Specific — none.
+**Component reuse:** consumed — `QuantityField`, `BoundedNumberField`. Created — `PeopleField` (the people of a visit, used by the fiche and the arrival dialog), `ResourceEquipmentFields`.
 
 ### 4.3 WordPress connector (`integrations/wordpress/guestflow-booking`)
 
 | File | Change |
 |---|---|
-| `blocks/session-booking/view.js` | People stepper re-quotes (rule 8); `prefill` sets the voucher's people (rule 15) |
-| `blocks/gift-voucher/view.js` | « Personnes » stepper in the purchase form, sent in `composeRequest`; card back reads « pour N personnes » |
-| `includes/class-gf-rest-proxy.php` | `people` whitelisted on `offer/price`, `voucher order`, `use/quote`, `sessions/quote` |
-| `includes/class-gf-blocks.php` | i18n strings (FR/EN) |
+| `blocks/session-booking/view.js` | People stepper re-quotes (rule 8), default 2; `prefill` sets the voucher's people and locks the stepper (rules 15-16) |
+| `blocks/gift-voucher/view.js` | « Personnes » stepper in the purchase form (only when the offer carries `people`), sent in `composeRequest`; card back reads « pour N personnes » |
+| `includes/class-gf-rest-proxy.php` | `people` whitelisted on `offer/price`, voucher order, `use/quote`, `sessions/quote` |
+| `includes/class-gf-blocks.php`, `languages/` | i18n strings (FR/EN) |
 | version × 3 + readme changelog | 1.28.0 |
 
 ### 4.4 API contract
 
 | Method | Endpoint | Change |
 |---|---|---|
-| POST | `/public/v1/sessions/quote` | + `people` (int); response unchanged in shape, the session line already merged |
+| POST | `/public/v1/sessions/quote` | + `people` (int); the session line already carries the equipment |
 | POST | `/public/v1/gift-vouchers/offer/price`, `…/orders` | + `people` |
-| POST | `/public/v1/gift-vouchers/use` | response + `voucher.people` |
-| POST | `/public/v1/gift-vouchers/use/quote` | + `people` |
+| POST | `/public/v1/gift-vouchers/use` | response + `people`, `peopleLocked` |
+| POST | `/public/v1/gift-vouchers/use/quote`, `…/use/confirm` | + `people` (`PEOPLE_LOCKED` when another than the voucher's) |
 | GET/PUT | `/api/resources/:id` | + `equipmentArticleRef`, `equipmentIncludedExternal` |
-| PUT | `/api/reservations/:id` | sessions carry `equipment` |
-| POST/PUT | `/api/plugins/hourly-resources/bookings` | `people` priced |
+| GET | `/api/resources/:id/equipment-price?count=N` | the server's price text of a count |
+| PUT | `/api/reservations/:id` | sessions carry `equipment`; the stay's option line is written by the server |
+| POST | `/api/resource-bookings`, `/preview` | `people` (`PEOPLE_REQUIRED`), preview + `equipment` |
+| PATCH | `/api/resource-bookings/:id/people` | re-prices the visit (`PEOPLE_PAID`, `PEOPLE_LOCKED`, `PEOPLE_REQUIRED`) |
 
 All additions are backward compatible for the public API (no `X` change): an old connector without
 `people` keeps working (edge cases).
+
+### 4.5 Decisions taken while implementing (2026-11-29)
+
+- **People missing on a public quote.** The edge case « `PEOPLE_REQUIRED` once the resource has an equipment article » and « an old connector sends no `people` » cannot both hold on `sessions/quote`, `offer/price`, `use/quote`. The old connector wins: no `people` prices the party the price includes (no equipment). `PEOPLE_REQUIRED` applies to the team's own surfaces (team booking, visit people).
+- **The equipment of an outside session is a line of its sale document** (`fulfilmentRef = hourly-slot:<id>:equipment`), not of the booking's stored total: `resource_bookings.totalPrice` stays the session's figure; the equipment is due through the visit like any line and invoiced at the article's own VAT.
+- **Equipment article of a stay is an option.** The stay's managed line (rule 20) is written for an `option:<id>` article; a `resource:<id>` equipment is billed for outside customers only (the editor offers options).
+- **A managed line keeps a manual portion.** `managedLines` sets the quantity to Σ of the counts plus what the operator typed above the sessions' previous total (an article bought apart).
+- **A voucher's equipment is frozen as `contents.equipment`** (units owed for its people); the use covers `min(frozen units, units owed)` and the rest is the recipient's, shown as « Supplément personnes ».
+- **Not delivered:** the SAS « Planifier » count field (rule 19, second sentence) and the guest app's bath booking (rule 21): the guest app's order lines whitelist `{ date, start, end }` sessions in several places and price through their own shop pipeline. The SAS commit keeps a count already typed on a session. Both need their own plan.
 
 ---
 
@@ -261,21 +271,25 @@ planning card.
 
 ## 7. Test plan
 
-### Server unit tests (`tests/per-person-equipment.unit.test.js`)
-- [ ] Rule 5: outside, 1..8 people, included 2 → 0,0,1..6 units.
-- [ ] Rule 6: hosted count billed in full.
-- [ ] Rule 2: no article → prices identical to master.
-- [ ] Rule 9: public payloads carry no equipment line and no « inclus ».
-- [ ] Rules 12-17: voucher price by people, frozen `contents.people`, `contentLines`, use refused with another people count (`PEOPLE_LOCKED`), missing people.
-- [ ] Rule 21: guest-app bath booking with a count, routed to the end-of-stay complement.
-- [ ] Rule 24: visit people up → equipment due; down below the paid people → refused.
-- [ ] Rule 20: stay line = Σ sessions; before / after arrival routing; frozen at arrival.
-- [ ] Rule 23-24: team booking and `setPeople` re-price.
-- [ ] Edge cases: archived article, included > max, old connector without people.
+### Server unit tests
+`plugins/hourly-resources/tests/per-person-equipment.unit.test.js` (16) and `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` (8):
+- [x] Rule 5: outside, 1..8 people, included 2 → 0,0,1..6 units.
+- [x] Rule 6: hosted count billed in full.
+- [x] Rule 2: no article → prices identical to before.
+- [x] Rule 9: public payloads carry no equipment line and no « inclus »; the visit shows the distinct line.
+- [x] Rules 12-17: voucher price by people, frozen `contents.people`, `contentLines`, use refused with another people count (`PEOPLE_LOCKED`), missing people.
+- [ ] Rule 21: guest-app bath booking with a count — not delivered (see §4.5).
+- [x] Rule 24: visit people up → equipment due; down below the paid people → refused.
+- [x] Rule 20: stay line = Σ sessions, manual portion kept, lowering removes the managed line.
+- [x] Rules 22-24: planning card, team booking and `setPeople` re-price.
+- [x] Edge cases: archived article, included > max, old connector without people.
+
+### Client tests
+22 tests in 8 `__tests__/<Component>.per-person-equipment.test.jsx` files (`PeopleField`, `ResourceSessionsPicker`, `PlanningResourceCard`, `ResourceBookingDialog`, `OptionRow`, `ResourceEquipmentFields`, `NewVoucherPage`, `GiftVoucherDetail`).
 
 ### Manual UI verification
 - [ ] Resource fiche: pick « Peignoir », included 2.
-- [ ] Fiche of a stay: add a session with 2 bathrobes, see the price, SAS recap « Payé maintenant / En fin de séjour ».
+- [ ] Fiche of a stay: add a session with 2 bathrobes, see the price, the line read-only.
 - [ ] Planning card shows « 2 peignoirs ».
 - [ ] Site: 4 people → price up, no robe named; voucher for 4 → PDF back « pour 4 personnes »; use the code → people = 4.
 - [ ] Mobile (≤ 600 px) on the fiche session editor and the site forms.
@@ -283,6 +297,7 @@ planning card.
 ## 8. Out of scope
 
 - Bathrobe stock (rule 25), several equipment articles (rule 26).
+- The SAS « Planifier » count field and the guest app's bath booking (rules 19-21, second part): see §4.5.
 - A different equipment price for hosted guests and outside customers.
 - Per-person pricing of the session itself (the price per hour does not change with the people).
 
