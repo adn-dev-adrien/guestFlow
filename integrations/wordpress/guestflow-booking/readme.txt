@@ -39,7 +39,7 @@ Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur 
 == Changelog ==
 
 = 1.27.2 =
-* Bon cadeau : sur une page anglaise, la phrase de la plage horaire se lit « Day session, from 11:00 to 20:00. » au lieu de « Session in the day… ».
+* Bon cadeau : sur une page anglaise, la phrase de la plage horaire se lit « Day session, from 11:00 to 20:00. » au lieu de « Session in the day… » (le bloc met la première lettre de la phrase en majuscule).
 
 = 1.27.1 =
 * Licence : l'en-tête du plugin et le fichier readme indiquent désormais « GPLv2 ou ultérieure » avec son adresse officielle. Aucun changement de comportement.
