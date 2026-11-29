@@ -323,6 +323,10 @@
     var period = periods.length ? periods[0].period : '';
     var periodControl = null;
     var addOnQty = {};
+    // Rules 11-12 of specs/resources/per-person-equipment.md — the party the voucher is sold for, only when GuestFlow says the activity has one (`campaign.people`); the price is GuestFlow's.
+    var partyBox = isResource ? campaign.people : null;
+    var people = 2;
+    if (partyBox && partyBox.max) people = Math.min(people, partyBox.max);
     var priced = null;
     var pricedError = '';
     var priceSeq = 0;
@@ -349,6 +353,12 @@
         onAddOn: function (ref, n) { addOnQty[ref] = n; turnToBack(); changed(); },
       });
       recap = GF.el('div', { class: 'gf-gv-recap', 'aria-live': 'polite' });
+      var peopleControl = partyBox ? GF.el('div', { class: 'gf-gv-people' },
+        GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvPeople')),
+        GF.voucherStepper({
+          value: people, min: 1, max: partyBox.max, step: 1, name: GF.t('gvPeople'),
+          onChange: function (n) { people = n; turnToBack(); changed(); },
+        })) : null;
       // Rule 11 — the giver picks the week or the weekend inside the campaign, each with the server's price; a single period is just sent.
       if (periods.length > 1) {
         var periodWord = { week: 'gvPeriodWeek', weekend: 'gvPeriodWeekend' };
@@ -380,6 +390,7 @@
       var periodHint = periods.length ? GF.el('p', { class: 'gf-gv-hint gf-gv-period-hint' }, hintOf(period)) : null;
       composeBlock = GF.el('div', { class: 'gf-gv-compose' },
         GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvIncludes')), includes,
+        peopleControl,
         periodControl ? GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvPeriod')) : null, periodControl, periodHint,
         campaign.band ? GF.el('p', { class: 'gf-gv-hint' }, sentenceCase(GF.t('gvBand', campaign.band.label, campaign.band.from, campaign.band.to))) : null,
         extrasFold, recap);
@@ -388,6 +399,7 @@
     function composeRequest() {
       var req = { slug: campaign.slug, extraMinutes: extraMinutes, addOns: [] };
       if (period) req.period = period;
+      if (partyBox) req.people = people;
       Object.keys(addOnQty).forEach(function (ref) { if (addOnQty[ref] > 0) req.addOns.push({ articleRef: ref, qty: addOnQty[ref] }); });
       return req;
     }
@@ -495,6 +507,8 @@
       }
       // A campaign that sells two periods sends the lines of each (rule 20): the page shows those of the period the giver picked.
       var lines = ((b.linesByPeriod && b.linesByPeriod[period]) || b.lines || []).slice();
+      // Rule 14 — « pour N personnes » ends the session's line, as GuestFlow writes it on the voucher itself.
+      if (partyBox && lines.length) lines[0] += ', ' + GF.t(people > 1 ? 'gvPeopleMany' : 'gvPeopleOne', people);
       if (extraMinutes > 0 && b.extraTime && b.extraTime[extraMinutes]) lines.push(b.extraTime[extraMinutes]);
       (campaign.addOns || []).forEach(function (a) {
         var qty = addOnQty[a.articleRef] || 0;

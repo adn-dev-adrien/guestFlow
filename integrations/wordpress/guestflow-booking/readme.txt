@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.27.2
+Stable tag: 1.28.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,10 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.28.0 =
+* Réserver une séance : le nombre de personnes met à jour le prix de la séance (équipement par personne calculé par GuestFlow, jamais par le site), 2 personnes par défaut ; avec un bon cadeau, le nombre de personnes est celui du bon et ne se change pas.
+* Bon cadeau : un champ « Personnes » (2 par défaut) quand la séance s'achète pour un nombre de personnes ; le verso et le récapitulatif disent « pour N personnes ».
 
 = 1.27.2 =
 * Bon cadeau : sur une page anglaise, la phrase de la plage horaire se lit « Day session, from 11:00 to 20:00. » au lieu de « Session in the day… » (le bloc met la première lettre de la phrase en majuscule).

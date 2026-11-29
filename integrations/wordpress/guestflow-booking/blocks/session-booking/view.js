@@ -324,9 +324,14 @@
         onChange: function (n) { st.minutes = n; st.slot = null; st.quote = null; st.missing = false; loadSlots(); paintAll(); },
       }));
       peopleBox.appendChild(GF.el('div', { class: 'gf-sb-lbl' }, GF.el('b', {}, GF.t('sbPeople')), GF.el('span', {}, GF.t('sbPeopleHint', String(r.maxPeople)))));
+      // Rule 16 — a voucher sold for a party fixes it: read-only text, never a stepper.
+      if (st.voucher && st.voucher.peopleLocked && st.voucher.people) {
+        peopleBox.appendChild(GF.el('span', { class: 'gf-sb-locked' }, GF.t('sbPeopleLocked', st.voucher.people)));
+        return;
+      }
       peopleBox.appendChild(GF.voucherStepper({
         value: st.people, min: 1, max: r.maxPeople, step: 1, name: GF.t('sbPeople'),
-        onChange: function (n) { st.people = n; paintSummary(); },
+        onChange: function (n) { st.people = n; paintSummary(); if (st.day && st.slot) requote(); },
       }));
     }
 
@@ -500,8 +505,8 @@
       st.quote = null;
       paintAll();
       var call = st.voucher
-        ? GF.api('POST', '/gift-vouchers/use/quote', { code: st.code, start: startOf(), extraMinutes: extraMinutes(), addOns: addOnsRequest() })
-        : GF.api('POST', '/sessions/quote', { resourceId: st.res.id, start: startOf(), minutes: st.minutes, addOns: addOnsRequest() });
+        ? GF.api('POST', '/gift-vouchers/use/quote', { code: st.code, start: startOf(), extraMinutes: extraMinutes(), addOns: addOnsRequest(), people: st.people })
+        : GF.api('POST', '/sessions/quote', { resourceId: st.res.id, start: startOf(), minutes: st.minutes, addOns: addOnsRequest(), people: st.people });
       call.then(function (res) {
         if (mine !== quoteSeq) return;
         var data = ok(res);
@@ -556,8 +561,10 @@
     whoSection.appendChild(termsErr);
     whoSection.appendChild(alertBox);
 
-    // The voucher's recipient fills the contact's names, only into empty fields and only when the voucher holds both (rule 31); never the e-mail, the phone or the people.
+    // The voucher's recipient fills the contact's names, only into empty fields and only when the voucher holds both (rule 31); never the e-mail or the phone (the people are the voucher's own, rule 15).
     function prefill(data) {
+      // Rule 15 — entering the code sets the voucher's party (and rule 16 locks it).
+      if (data.people) { st.people = Math.min(data.people, st.res ? st.res.maxPeople : data.people); paintSession(); }
       var names = { firstName: data.recipientFirstName, lastName: data.recipientLastName };
       if (!names.firstName || !names.lastName) return;
       [['firstName', firstInput], ['lastName', lastInput]].forEach(function (pair) {
