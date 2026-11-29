@@ -62,7 +62,8 @@ test('rule 66 — the date guard\'s allow-list holds only the guest app\'s sites
   }
 });
 
-test('rule 66 — a build output under dist is not scanned, the guards judge source code only', () => {
+// specs/pricing/pricing-components.md rule 127
+test('rule 127 — a build output under dist is not scanned, the guards judge source code only', () => {
   const os = require('node:os');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'formula-sources-'));
   try {
