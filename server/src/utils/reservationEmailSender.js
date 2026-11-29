@@ -26,7 +26,7 @@ const { notDepartureCharge } = require('./departureChargeLines');
 // that writes the `sent` history row, once SMTP accepted the message (specs/payments/payment-link-lifecycle.md rule 64); a
 // failure after that acceptance answers `accepted: true` (the guest may have it) and writes no `failed` row; without
 // `onAccepted`, such a failure is logged `failed` as any other. `attachments` are files sent with the message ([{ filename, content, contentType }]).
-async function sendReservationTemplateEmail({ database, templatesModel, logModel, settingsModel, emailServiceFactory, reservationId, stableKey, extraContext, installment = null, occurrenceKey = '', onAccepted = null, attachments = [] }) {
+async function sendReservationTemplateEmail({ database, templatesModel, logModel, settingsModel, emailServiceFactory, reservationId, stableKey, extraContext, installment = null, occurrenceKey = '', onAccepted = null, attachments = [], lang: langOverride = null }) {
   const template = templatesModel.findByStableKey(stableKey);
   if (!template || !template.enabled) return { sent: false, reason: 'no-template' };
 
@@ -58,7 +58,7 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   if (!to) return { sent: false, reason: 'no-email' };
 
   const settings = settingsModel.read();
-  const lang = normaliseLang((client && client.emailLanguage) || reservation.emailLanguage);
+  const lang = normaliseLang(langOverride || (client && client.emailLanguage) || reservation.emailLanguage);
   const termsVersion = loadTermsVersion(database, reservation.id);
   const context = buildContext({
     reservation, client, property, options, resources, customOptions,

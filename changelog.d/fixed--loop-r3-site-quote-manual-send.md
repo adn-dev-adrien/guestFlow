@@ -1,0 +1,1 @@
+- The operator's manual send of the site quote is judged like the automatic one (the preview shows the refusal and disables « Envoyer »: reservation, already handled, taken dates), writes the mail in the language of the request, and mints a payment link only when the text sent carries it; the amount the link charges is written beside it.

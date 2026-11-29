@@ -117,3 +117,13 @@ test('reopening the dialog forgets the override', async () => {
   await screen.findByDisplayValue('See you soon');
   expect(screen.getByText('EN')).toBeInTheDocument();
 });
+
+// specs/emails/site-quote-email.md rule 12 (loop r3, RL3-8) — the site quote's language is the request's, and the badge says so.
+test('a site quote announces the language of the request, not the client’s', async () => {
+  api.previewEmail.mockResolvedValue({
+    to: 'ada@example.com', subject: 'Your quote', body: 'Hello Ada', missingVariables: [], lang: 'en', langFromRequest: true,
+  });
+  render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={20} onClose={() => {}} />);
+  await screen.findByDisplayValue('Your quote');
+  expect(screen.getByLabelText(/langue de la demande/)).toBeInTheDocument();
+});

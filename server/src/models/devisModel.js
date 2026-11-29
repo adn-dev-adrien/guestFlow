@@ -1299,7 +1299,8 @@ function createModel(database) {
                             AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
            AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
            AND NOT EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
-                            AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid'))
+                            AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status IN ('expired', 'cancelled')
+                                     AND p.remoteCancelPendingAt IS NULL AND p.lastLookAt IS NULL))
       `).get(numId);
       if (!row) return { deleted: false };
       const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('reservations') AND name NOT LIKE 'sqlite_%'").all()

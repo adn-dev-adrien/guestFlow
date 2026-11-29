@@ -88,7 +88,7 @@ reservation editor.
    the fiche hides the sessions picker on a devis (`ExtrasSection`). The conversion therefore judges no session, on the
    manual path as on the paid-link path (the conflict logic once proposed for both is moot). Production holds 0 devis with
    placed sessions, which stays true.
-   Tests: `server/src/tests/devis-no-bath-sessions.unit.test.js`, `client/src/components/reservation/__tests__/ExtrasSection.devis-no-sessions.test.jsx`.
+   Tests: `server/src/tests/devis-no-bath-sessions.unit.test.js`, `server/src/tests/devis-no-sas.unit.test.js`, `client/src/components/reservation/__tests__/ExtrasSection.devis-no-sessions.test.jsx`, `client/src/utils/__tests__/devisPrefill.no-sessions.test.js`.
 
 **Edge cases:**
 - Save validation fails (no client/dates/property, conflicts, capacity/min-nights refused) → conversion
