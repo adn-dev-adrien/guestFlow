@@ -21,6 +21,9 @@
 // that path has no extension resolution.
 import { WELCOME_PACK_TAG } from './welcomePackApply.js';
 
+// A line stored before the multi-property stays names no property: it matches a quote line that names none.
+const sameProperty = (a, b) => String(a ?? '') === String(b ?? '');
+
 const typedCountFromEcho = (column, line, prevLine) => {
   if (line[column] != null) return { [column]: Number(line[column]) };
   return prevLine && prevLine[column] != null ? { [column]: Number(prevLine[column]) } : {};
@@ -57,11 +60,14 @@ function applyQuoteToForm(prev, quote, opts = {}) {
     // when the line wasn't in `prev` (initial load).
     // A later sale of an article (rule 85, a line that carries its `lineKey`) is not an option of the form: the form carries it as it is.
     selectedOptions: (quote.optionLines || []).filter((line) => !line.isCustom && !line.lineKey).map((line) => {
+      // specs/reservations/multi-property-stays.md rule 15 — one article can be sold on two properties of a composed stay: a line is its article AND its property.
       const prevLine = (prev.selectedOptions || []).find(
-        (s) => Number(s.optionId) === Number(line.optionId)
+        (s) => Number(s.optionId) === Number(line.optionId) && sameProperty(s.propertyId, line.propertyId)
       );
       return {
         optionId: Number(line.optionId),
+        ...(line.propertyId != null ? { propertyId: Number(line.propertyId) } : {}),
+        ...(line.mandatory ? { mandatory: true } : {}),
         quantity: Number(line.quantity || 0),
         totalPrice: Number(line.totalPrice || 0),
         originalTotalPrice: Number(line.originalTotalPrice ?? line.totalPrice ?? 0),
@@ -147,7 +153,7 @@ function applyQuoteToForm(prev, quote, opts = {}) {
 }
 
 const typedCountIn = (line, column) => (line && line[column] != null ? Number(line[column]) : null);
-const lineOf = (lines, optionId) => (lines || []).find((l) => Number(l.optionId) === Number(optionId));
+const lineOf = (lines, optionId, propertyId) => (lines || []).find((l) => Number(l.optionId) === Number(optionId) && sameProperty(l.propertyId, propertyId));
 
 /**
  * The clean baseline of the unsaved-changes guard after a quote (specs/options/non-card-option-served-persons.md
@@ -167,8 +173,8 @@ function applyQuoteToBaseline(baseline, quote, askedLines, opts = {}) {
   return {
     ...next,
     selectedOptions: next.selectedOptions.map((line) => {
-      const held = lineOf(baseline.selectedOptions, line.optionId);
-      const asked = lineOf(askedLines, line.optionId);
+      const held = lineOf(baseline.selectedOptions, line.optionId, line.propertyId);
+      const asked = lineOf(askedLines, line.optionId, line.propertyId);
       const kept = { ...line };
       ['cardPersons', 'cardNights'].forEach((column) => {
         const value = typedCountIn(held, column);

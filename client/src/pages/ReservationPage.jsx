@@ -49,6 +49,9 @@ import ExtraSalesPanel from '../components/ExtraSalesPanel';
 import FinanceSection from '../components/reservation/FinanceSection';
 import { isLinkAlreadyPaid } from '../constants/paymentLinks';
 import Slot from '../plugins/sdk/Slot';
+import { useSlot } from '../plugins/sdk/useSlot';
+import useDepartureFromMinNights from '../hooks/useDepartureFromMinNights';
+import useComposedOptionDefaults from '../hooks/useComposedOptionDefaults';
 import ReservationHistoryPanel from '../components/reservation/ReservationHistoryPanel';
 import TermsAcceptanceLine, { ActivityTermsAcceptanceLines } from '../components/reservation/TermsAcceptanceLine';
 import usePlatforms from '../hooks/usePlatforms';
@@ -155,6 +158,9 @@ const SAVE_FIRST_REASON = "Enregistrer d'abord les modifications.";
 const SAVE_BLOCKED_REASON = 'Fiche à relire.';
 const COMPOSED_QUOTE_DELAY_MS = 300;
 const STAY_PLACEMENT_ANCHOR_ID = 'stay-composition-placement';
+const EMPTY_GROUPS = [];
+// The property a composed fiche opens on until the server names its lead: the largest one (rule 22).
+const largestProperty = (list) => list.reduce((best, p) => (Number(p.maxGuests || 0) > Number(best.maxGuests || 0) ? p : best), list[0]);
 // specs/reservations/domain-privatization.md §4.3 — the save refusals of a composed stay, each shown on the field it names.
 const STAY_COMPOSITION_REFUSALS = new Set(['OVER_CAPACITY', 'UNPLACED', 'OVER_PLACED', 'NONE_OCCUPIED']);
 // Rule 101 — the sale is stored, the fiche could not read it back: it stays read-only until a retry succeeds.
@@ -330,6 +336,14 @@ export default function ReservationPage() {
   const setPluginDraft = useCallback((pluginId, draft) => {
     setPluginDrafts((prev) => ({ ...prev, [pluginId]: typeof draft === 'function' ? draft(prev[pluginId]) : draft }));
   }, []);
+  // specs/reservations/multi-property-stays.md rule 1 — what the operator chose in « Logement »: a composition of a plugin (`plugin`, `mode`) or a
+  // property (`plugin: null`). `seq` tells the plugin's card a new choice was made; the address's `?composition=` is the choice of a link.
+  const [compositionChoice, setCompositionChoice] = useState(null);
+  const propertyChoices = useSlot('reservation.propertyChoices');
+  // The last caution the composition wrote (an edited caution is never overwritten).
+  const cautionAutoRef = useRef(null);
+  const urlComposition = searchParams.get('composition');
+  const compositionRequest = compositionChoice || (urlComposition ? { plugin: urlComposition, mode: 'privatization', seq: 'url' } : null);
   // A save the composition refused (OVER_CAPACITY, UNPLACED…): shown on the field it names, never only in a dialog.
   const [stayRefusal, setStayRefusal] = useState(null);
   useEffect(() => { setStayRefusal(null); }, [pluginDrafts]);
@@ -669,6 +683,16 @@ export default function ReservationPage() {
   const stayComposition = stayCompositionOf(pluginDrafts);
   // The composition the fiche shows its stay by: the plugin's draft, or the server's quote of a stored one.
   const stayComposed = Boolean(stayComposition || (pricingQuote || heldQuote)?.composition);
+  // The plugin's detail of the quote: its option groups, one per property included, the largest first — the first is the server's lead (rule 22).
+  const composedDetail = (pricingQuote || heldQuote)?.composition || null;
+  const composedGroups = stayComposed && composedDetail && Array.isArray(composedDetail.optionGroups) ? composedDetail.optionGroups : EMPTY_GROUPS;
+  const composedLeadId = composedGroups.length ? Number(composedGroups[0].propertyId) : null;
+  const composedGroupsKey = composedGroups.map((g) => g.propertyId).join(',');
+  const composedDefaultOf = (propertyId, optionId) => {
+    const group = composedGroups.find((g) => Number(g.propertyId) === Number(propertyId));
+    const found = group && (group.defaults || []).find((d) => Number(d.optionId) === Number(optionId));
+    return found ? { offered: Boolean(found.offered) } : null;
+  };
   const formSnapshot = useMemo(() => JSON.stringify({
     selectedProp: selectedProp ? Number(selectedProp) : null,
     // A free line's row id is its identity, never an edit: the save that keeps the fiche open hands the form the ids it wrote (VS16-2).
@@ -741,6 +765,8 @@ export default function ReservationPage() {
       .filter((item) => Number(propertyOptions.find((o) => o.id === Number(item.optionId))?.autoEnabled || 0) !== 1)
       .map((item) => {
         const line = { optionId: Number(item.optionId), quantity: Number(item.quantity || 0), inComplement: item.inComplement == null ? null : (item.inComplement ? 1 : 0) };
+        // specs/reservations/multi-property-stays.md rule 15 — a line of a composed stay names the property it is sold on.
+        if (item.propertyId != null) line.propertyId = Number(item.propertyId);
         // Include the checked occurrences so the live preview re-fetches when the selection changes.
         if (Array.isArray(item.cardOccurrences)) line.cardOccurrences = toWireCardOccurrences(item.cardOccurrences);
         // …and how many covers they serve (specs/options/card-option-served-persons.md §3.2 rule 9).
@@ -750,7 +776,7 @@ export default function ReservationPage() {
         if (item.typedAtNights != null) line.typedAtNights = item.typedAtNights;
         return line;
       })
-      .sort((a, b) => a.optionId - b.optionId)
+      .sort((a, b) => a.optionId - b.optionId || Number(a.propertyId || 0) - Number(b.propertyId || 0))
       // The later lines of an article (rule 85) ride as they are, each naming its own stored line.
       .concat(form.laterOptions || []),
     customOptions: (form.customOptions || [])
@@ -859,6 +885,19 @@ export default function ReservationPage() {
     if (newStart) setMiniCalendarStart(newStart);
   };
 
+  // specs/reservations/multi-property-stays.md rules 24-26 — the properties whose minimum stay counts: the fiche's property; in multi the chosen ones; in a
+  // privatization every property of the establishment. The minimum itself is the server's.
+  const minNightsPropertyIds = () => {
+    if (!stayComposition) return selectedProp ? [Number(selectedProp)] : [];
+    if (stayComposition.mode === 'multi') return (stayComposition.properties || []).filter((row) => row.occupied).map((row) => Number(row.propertyId));
+    return properties.map((p) => Number(p.id));
+  };
+  const { note: departureNote, proposeDeparture, clearNote: clearDepartureNote } = useDepartureFromMinNights({
+    form,
+    setDeparture: (endDate) => setForm((prev) => ({ ...prev, endDate })),
+    propertyIds: minNightsPropertyIds(),
+  });
+
   const handleMiniDateClick = (dateStr) => {
     if (isReservationLocked || formReadOnly) return;
     miniStripDateChangeRef.current = true;
@@ -874,6 +913,8 @@ export default function ReservationPage() {
         checkInTime: defaultCheckIn,
         checkOutTime: defaultCheckOut,
       });
+      clearDepartureNote();
+      proposeDeparture(dateStr);
       return;
     }
 
@@ -885,6 +926,8 @@ export default function ReservationPage() {
         checkInTime: defaultCheckIn,
         checkOutTime: defaultCheckOut,
       });
+      clearDepartureNote();
+      proposeDeparture(dateStr);
       return;
     }
 
@@ -904,6 +947,8 @@ export default function ReservationPage() {
       checkInTime: selectedProperty?.defaultCheckIn || '15:00',
       checkOutTime: selectedProperty?.defaultCheckOut || '10:00',
     });
+    clearDepartureNote();
+    if (changes.startDate) proposeDeparture(changes.startDate);
   };
 
   // Browser back/forward (specs/design-system/ui-review-2026-10-19-operations.md rules 26, 40): the interceptor of
@@ -1041,7 +1086,7 @@ export default function ReservationPage() {
         const endDate = searchParams.get('endDate');
         const initialPropId = reservationId || editingDevisId
           ? null
-          : (urlPropId ? Number(urlPropId) : (props.length > 0 ? props[0].id : ''));
+          : (urlPropId ? Number(urlPropId) : (props.length > 0 ? (searchParams.get('composition') ? largestProperty(props).id : props[0].id) : ''));
         // Rule 101 (reading 2026-11-17, loop t15 UI15-1) — a quiet re-read keeps the lock it had until the stay read back
         // replaces it: a failed or in-flight re-read never shows a started stay as unlocked.
         if (!quiet) {
@@ -1478,7 +1523,8 @@ export default function ReservationPage() {
           current(await loadBabyBedAvailability(startDate, hasStayRange ? endDate : '', initialPropId));
           // §3.7 — pre-populate selectedOptions with the property's defaults (linen options
           // typically). Soft-fail; awaiting so the form is consistent before the user can interact.
-          current(await applyPropertyDefaultsAsync(initialPropId, isCurrentLoad));
+          // A fiche opened to compose the stay takes each property's defaults from the composition, never the first property's (multi-property-stays rule 17).
+          if (!searchParams.get('composition')) current(await applyPropertyDefaultsAsync(initialPropId, isCurrentLoad));
         }
 
         setLoading(false);
@@ -1748,6 +1794,91 @@ export default function ReservationPage() {
   }, [selectedProp, pricingQuoteSignature, shouldLockExistingPricing, applyQuoteToForm, applyQuoteMinNights, useCurrentPricing, offeredOptionIds, refundsVersion, windowToday, pastUnlocked, quoteRetry]);
   const quoteFailed = Boolean(quoteFailure && quoteFailure.over === pricingQuote);
 
+  // ==================== COMPOSED STAY (specs/reservations/multi-property-stays.md) ====================
+  // Rules 24-25 — a change of the properties the minimum stay reads (the fiche's property, a ticked property, the switch to a privatization) asks the
+  // rule again: the departure moves only when the stay has become too short. The first value of a fiche (its load) is no change.
+  const minNightsIdsKey = minNightsPropertyIds().join(',');
+  const lastMinNightsIdsKeyRef = useRef('');
+  useEffect(() => {
+    const previous = lastMinNightsIdsKeyRef.current;
+    lastMinNightsIdsKeyRef.current = minNightsIdsKey;
+    if (loading || !previous || previous === minNightsIdsKey || !form.startDate || isReservationLocked || formReadOnly) return;
+    proposeDeparture(form.startDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minNightsIdsKey, loading]);
+  useEffect(() => { lastMinNightsIdsKeyRef.current = ''; clearDepartureNote(); }, [editingReservationId, editingDevisId]);
+
+  // Rule 22 — the fiche follows the server's lead (the largest property included) once the quote answers: its context, catalogue and caution are the lead's,
+  // never those of the first property of the list.
+  useEffect(() => {
+    if (loading || !composedLeadId || Number(selectedProp) === composedLeadId) return;
+    loadPropertyContext(composedLeadId, properties).catch(() => {});
+  }, [loading, composedLeadId, selectedProp, properties, loadPropertyContext]);
+
+  // Rule 15 — each group lists its own property's catalogue.
+  const [groupCatalogues, setGroupCatalogues] = useState({});
+  useEffect(() => {
+    const missing = composedGroups.map((g) => Number(g.propertyId)).filter((id) => !groupCatalogues[id]);
+    if (missing.length === 0) return undefined;
+    let cancelled = false;
+    Promise.all(missing.map((id) => api.getProperty(id, 'stay').then((detail) => [id, detail]).catch(() => [id, null]))).then((entries) => {
+      if (cancelled) return;
+      setGroupCatalogues((prev) => {
+        const next = { ...prev };
+        entries.forEach(([id, detail]) => {
+          if (!detail) return;
+          const options = Array.isArray(detail.options) ? detail.options : [];
+          next[id] = { options, optionGroups: expandOptionGroups(detail.optionGroups, options) || null };
+        });
+        return next;
+      });
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composedGroupsKey]);
+  // The shared lookups (card config, auto options) read `propertyOptions`: the groups' options join it, whenever the lead's context replaced it.
+  useEffect(() => {
+    if (!stayComposed) return;
+    const known = new Set(propertyOptions.map((o) => Number(o.id)));
+    const extra = composedGroups.flatMap((g) => (groupCatalogues[g.propertyId] ? groupCatalogues[g.propertyId].options : []))
+      .filter((o, index, all) => !known.has(Number(o.id)) && all.findIndex((x) => Number(x.id) === Number(o.id)) === index);
+    if (extra.length) setPropertyOptions((prev) => [...prev, ...extra]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupCatalogues, propertyOptions, composedGroupsKey, stayComposed]);
+
+  // Rule 17 — a group's defaults are its pre-selection when it appears (a new fiche, a ticked property, another mode), and only then.
+  const { reset: resetGroupDefaults } = useComposedOptionDefaults({
+    composed: stayComposed,
+    groups: composedGroups,
+    mode: (composedDetail && composedDetail.mode) || 'privatization',
+    leadId: composedLeadId,
+    freezeFirstGroups: Boolean(editingReservationId || editingDevisId) && !(compositionChoice && compositionChoice.plugin),
+    resetKey: `${editingReservationId || ''}:${editingDevisId || ''}`,
+    setForm,
+    setOfferedOptionIds,
+  });
+
+  // Rule 19 — the caution of a composed fiche is the sum the server answers for the properties included, unless the operator typed another.
+  const composedCaution = composedDetail && composedDetail.cautionAmount != null ? Number(composedDetail.cautionAmount) : null;
+  useEffect(() => {
+    if (!stayComposed || composedCaution == null || loading) return;
+    const ref = cautionAutoRef.current;
+    const write = () => {
+      cautionAutoRef.current = { written: composedCaution, seen: composedCaution };
+      setForm((prev) => ({ ...prev, cautionAmount: composedCaution }));
+    };
+    if (ref === null) {
+      // A stored fiche keeps its caution until the composition changes; a new one starts from the server's sum.
+      if (editingReservationId || editingDevisId) cautionAutoRef.current = { written: Number(form.cautionAmount || 0), seen: composedCaution };
+      else write();
+      return;
+    }
+    if (ref.seen === composedCaution) return;
+    if (Number(form.cautionAmount || 0) !== ref.written) { ref.seen = composedCaution; return; }
+    write();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composedCaution, stayComposed, loading]);
+
 
   // ==================== CAPACITY & PRICING CALCULATIONS ====================
   const maxSingleBeds = selectedProperty ? Number(selectedProperty.singleBeds ?? 0) : null;
@@ -1798,6 +1929,8 @@ export default function ReservationPage() {
   // fiche would force an option onto a booking that predates the default
   // (specs/reservations/reservation-option-immutability.md rules 3-4, unchanged).
   const lockedIncludedOptionIds = (() => {
+    // A composed stay locks per property group (the group's own « Comprise » lines), never by the lead's defaults.
+    if (stayComposed) return new Set();
     const offeredDefaults = propertyOptionDefaults
       .filter((d) => d.offered)
       .map((d) => Number(d.optionId));
@@ -1805,7 +1938,7 @@ export default function ReservationPage() {
     const carried = new Set((form.selectedOptions || []).map((so) => Number(so.optionId)));
     return new Set(offeredDefaults.filter((id) => carried.has(id)));
   })();
-  const bedLinenForcedOptionIds = editingReservationId
+  const bedLinenForcedOptionIds = editingReservationId || stayComposed
     ? new Set()
     : new Set(
         propertyOptions
@@ -1820,6 +1953,8 @@ export default function ReservationPage() {
   // `firstEnabledBedLinenOptionId`. An option that's "forced on" by a property default
   // counts as enabled even if it's not (yet) in `form.selectedOptions`.
   const firstEnabledBedLinenOptionId = (() => {
+    // multi-property-stays rule 4 — a composed fiche asks no single/double bed counts, for any property.
+    if (stayComposed) return null;
     for (const opt of propertyOptions) {
       if (Number(opt.countsAsBedLinen || 0) !== 1) continue;
       const sel = form.selectedOptions.find((so) => so.optionId === opt.id);
@@ -1866,7 +2001,11 @@ export default function ReservationPage() {
   };
 
   // ==================== OPTIONS & RESOURCES ====================
-  const setOptionQuantity = (optionId, quantity) => {
+  // specs/reservations/multi-property-stays.md rule 15 — a line of a composed stay is the line of one article on one property: `propertyId`
+  // undefined means « any » (a one-property fiche); a line stored before the change names no property and belongs to the lead's group.
+  const lineIs = (line, optionId, propertyId) => Number(line.optionId) === Number(optionId)
+    && (propertyId === undefined || Number(line.propertyId ?? composedLeadId) === Number(propertyId));
+  const setOptionQuantity = (optionId, quantity, propertyId) => {
     // Snapshot the transition outcome so we can react to it OUTSIDE of the setForm updater
     // (e.g. mirror the property's `offered` default into offeredOptionIds). React forbids
     // calling another setState inside an updater function — track the side effect here.
@@ -1879,18 +2018,18 @@ export default function ReservationPage() {
       // option: the pack stops managing it (no removal on a platform change, no rebuild).
       const selected = releaseWelcomePackLine(prev.selectedOptions, optionId);
       if (selected !== prev.selectedOptions) didReleasePack = true;
-      const exists = selected.find(so => so.optionId === optionId);
+      const exists = selected.find(so => lineIs(so, optionId, propertyId));
       let newOpts;
       if (normalizedQty <= 0) {
-        newOpts = selected.filter(so => so.optionId !== optionId);
+        newOpts = selected.filter(so => !lineIs(so, optionId, propertyId));
       } else if (exists) {
         newOpts = selected.map(so =>
-          so.optionId === optionId ? { ...so, quantity: normalizedQty } : so
+          lineIs(so, optionId, propertyId) ? { ...so, quantity: normalizedQty } : so
         );
       } else {
         // Absent → present transition. Mark for the offered-mirror side effect below.
         didAdd = true;
-        newOpts = [...selected, { optionId, quantity: normalizedQty, totalPrice: 0 }];
+        newOpts = [...selected, { optionId, quantity: normalizedQty, totalPrice: 0, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
       }
       return { ...prev, selectedOptions: newOpts };
     });
@@ -1901,7 +2040,7 @@ export default function ReservationPage() {
     // default → leave the historical state alone.
     if (didReleasePack) releaseFromWelcomePack(optionId);
     if (didAdd) {
-      const def = propertyOptionDefaultsMap.get(Number(optionId));
+      const def = propertyId !== undefined ? composedDefaultOf(propertyId, optionId) : propertyOptionDefaultsMap.get(Number(optionId));
       if (def) {
         setOfferedOptionIds((prev) => {
           const next = new Set(prev);
@@ -1915,16 +2054,16 @@ export default function ReservationPage() {
 
   // Option-driven planning cards (specs/options/option-planning-card.md §3.2). Set the working occurrence
   // grid ({date,time,slot,checked}[]) on a card-option's selected line. Adds the line if absent.
-  const setOptionCardOccurrences = (optionId, occurrences) => {
+  const setOptionCardOccurrences = (optionId, occurrences, propertyId) => {
     let didReleasePack = false;
     setForm((prev) => {
       // Rule 11 again: editing the occurrences is an operator act, so the line leaves the pack's hands.
       const selected = releaseWelcomePackLine(prev.selectedOptions || [], optionId);
       if (selected !== (prev.selectedOptions || [])) didReleasePack = true;
-      const exists = selected.some((so) => Number(so.optionId) === Number(optionId));
+      const exists = selected.some((so) => lineIs(so, optionId, propertyId));
       const next = exists
-        ? selected.map((so) => (Number(so.optionId) === Number(optionId) ? { ...so, cardOccurrences: occurrences } : so))
-        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, cardOccurrences: occurrences }];
+        ? selected.map((so) => (lineIs(so, optionId, propertyId) ? { ...so, cardOccurrences: occurrences } : so))
+        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, cardOccurrences: occurrences, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
       return { ...prev, selectedOptions: next };
     });
     if (didReleasePack) releaseFromWelcomePack(optionId);
@@ -1939,7 +2078,7 @@ export default function ReservationPage() {
   // option, and for its nights. Equal to the party or the stay, the number is dropped: the line follows
   // them again, which is also what the circular-arrows button does. A line already flagged keeps its
   // reference, so retyping another number leaves it flagged.
-  const setOptionTypedCount = (optionId, kind, count) => {
+  const setOptionTypedCount = (optionId, kind, count, propertyId) => {
     const column = kind === 'nights' ? 'cardNights' : 'cardPersons';
     const tag = kind === 'nights' ? 'typedAtNights' : 'typedAtParty';
     const current = kind === 'nights' ? quantityNights : quantityPersons;
@@ -1951,12 +2090,12 @@ export default function ReservationPage() {
     setForm((prev) => {
       const selected = releaseWelcomePackLine(prev.selectedOptions || [], optionId);
       if (selected !== (prev.selectedOptions || [])) didReleasePack = true;
-      const exists = selected.some((so) => Number(so.optionId) === Number(optionId));
+      const exists = selected.some((so) => lineIs(so, optionId, propertyId));
       const base = exists
         ? selected
-        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0 }];
+        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
       const next = base.map((so) => {
-        if (Number(so.optionId) !== Number(optionId)) return so;
+        if (!lineIs(so, optionId, propertyId)) return so;
         const { [column]: dropped, [tag]: previousTag, servedPersons, servedNights, ...line } = so;
         return {
           ...line,
@@ -1969,7 +2108,7 @@ export default function ReservationPage() {
     });
     if (didReleasePack) releaseFromWelcomePack(optionId);
   };
-  const setOptionCardPersons = (optionId, persons) => setOptionTypedCount(optionId, 'persons', persons);
+  const setOptionCardPersons = (optionId, persons, propertyId) => setOptionTypedCount(optionId, 'persons', persons, propertyId);
 
   // specs/options/non-card-option-served-persons.md rule 31 — what the mid-stay note's « Annuler » puts back, whole:
   // the lines with their grids and typed counts, plus what removing or re-adding a line moves elsewhere
@@ -1989,18 +2128,18 @@ export default function ReservationPage() {
     setWelcomePackOptOut(new Set(state.welcomePackOptOut));
   };
 
-  const setOptionEnabled = (optionId, enabled) => {
-    const existing = form.selectedOptions.find((so) => so.optionId === optionId);
+  const setOptionEnabled = (optionId, enabled, propertyId) => {
+    const existing = form.selectedOptions.find((so) => lineIs(so, optionId, propertyId));
     const catalogOpt = (propertyOptions || []).find((o) => Number(o.id) === Number(optionId));
     if (enabled) {
-      setOptionQuantity(optionId, Math.max(1, Number(existing?.quantity) || 1));
+      setOptionQuantity(optionId, Math.max(1, Number(existing?.quantity) || 1), propertyId);
       // Seed the occurrence grid (all candidates pre-checked, §3.2) on first enable of a card-option.
       if (catalogOpt && catalogOpt.showsPlanningCard && !(existing && Array.isArray(existing.cardOccurrences) && existing.cardOccurrences.length)) {
-        setOptionCardOccurrences(optionId, buildInitialCardGrid(catalogOpt, form.startDate, form.endDate, form.checkInTime, form.checkOutTime));
+        setOptionCardOccurrences(optionId, buildInitialCardGrid(catalogOpt, form.startDate, form.endDate, form.checkInTime, form.checkOutTime), propertyId);
       }
       return;
     }
-    setOptionQuantity(optionId, 0);
+    setOptionQuantity(optionId, 0, propertyId);
     // specs/linen/bed-config-in-linen-card.md §3 rule 3 — disabling a `countsAsBedLinen = 1`
     // option zeroes the single/double bed counters in form state, mirroring the server invariant
     // on save (rule 7). Baby beds are NOT cleared (§10 follow-up 2026-06-08): they are independent
@@ -2037,7 +2176,8 @@ export default function ReservationPage() {
   // take them back out. It is declared AFTER the grid reconcile above so that, on a date change,
   // the pack's single morning wins over the reconcile's « new day ⇒ pre-checked » rule.
   const welcomePackLines = useWelcomePack({
-    enabled: isBlankNewBooking,
+    // A composed stay sells its options property by property (multi-property-stays rule 17): no pack of the lead alone.
+    enabled: isBlankNewBooking && !stayComposed,
     propertyId: selectedProp || null,
     today: windowToday,
     platform: form.platform,
@@ -2127,11 +2267,11 @@ export default function ReservationPage() {
   // Per-item routing toggles (spec force-item-to-complement.md). Each helper mutates the
   // line's `inComplement` flag — the engine then drops the line from the auto deposit/balance
   // split + routes it 100 % into the Complément entry.
-  const setOptionInComplement = (optionId, inComplement) => {
+  const setOptionInComplement = (optionId, inComplement, propertyId) => {
     setForm((prev) => ({
       ...prev,
       selectedOptions: (prev.selectedOptions || []).map((so) => (
-        Number(so.optionId) === Number(optionId)
+        lineIs(so, optionId, propertyId)
           ? { ...so, inComplement: Boolean(inComplement) }
           : so
       )),
@@ -2373,9 +2513,41 @@ export default function ReservationPage() {
   };
 
   // ==================== PROPERTY MANAGEMENT ====================
+  // A change of « Logement » drops the options of the previous choice: the operator confirms it when there are some to lose.
+  const confirmStayChange = async () => {
+    if (!(form.selectedOptions || []).length && !(form.customOptions || []).length) return true;
+    return confirm({
+      title: 'Changer de logement',
+      message: 'Les options choisies seront remplacées par celles du nouveau choix.',
+      confirmLabel: 'Changer',
+      confirmColor: 'warning',
+    });
+  };
+
+  // specs/reservations/multi-property-stays.md rule 1 — « Plusieurs logements » and « Privatisation du domaine » make the fiche composed; the plugin's
+  // card starts the draft of the chosen mode, the party and the dates stay, the options go back to the new mode's defaults.
+  const chooseStayComposition = async (pluginId, mode) => {
+    if (stayComposition && stayComposition.plugin === pluginId && (stayComposition.mode || 'privatization') === mode) return;
+    if (!(await confirmStayChange())) return;
+    resetGroupDefaults();
+    cautionAutoRef.current = null;
+    setWelcomePackOptOut(new Set());
+    setOfferedOptionIds(new Set());
+    setForm((prev) => ({
+      ...prev, selectedOptions: [], customOptions: [], singleBeds: '', doubleBeds: '', babyBeds: '', platform: 'direct',
+    }));
+    setCompositionChoice((prev) => ({ plugin: pluginId, mode, seq: (prev && typeof prev.seq === 'number' ? prev.seq : 0) + 1 }));
+  };
+
   const handleReservationPropertyChange = async (propertyId) => {
     const nextPropertyId = Number(propertyId);
     if (!nextPropertyId) return;
+    if (stayComposed && !(await confirmStayChange())) return;
+    if (stayComposed) {
+      setPluginDrafts({});
+      setCompositionChoice((prev) => ({ plugin: null, mode: null, seq: (prev && typeof prev.seq === 'number' ? prev.seq : 0) + 1 }));
+      resetGroupDefaults();
+    }
     setSwitchingProperty(true);
     try {
       // specs/tech/reservations-backend-mvc.md rule 12 — only a complete, sound stay is quoted (the server refuses
@@ -4017,6 +4189,24 @@ export default function ReservationPage() {
     pluginBlocks, setPluginBlock,
     stayComposed,
     stayPropertyLabel: pricingQuote?.composition?.display?.propertyLabel || heldQuote?.composition?.display?.propertyLabel || null,
+    // specs/reservations/multi-property-stays.md — « Logement » holds a property or a composition; the options of a composed stay are sold property by property.
+    propertyChoices,
+    stayCompositionValue: stayComposition ? `${stayComposition.plugin}:${stayComposition.mode || 'privatization'}` : null,
+    chooseStayComposition,
+    departureNote,
+    composedLeadId,
+    optionPropertyGroups: stayComposed
+      ? composedGroups.map((g) => ({
+        propertyId: Number(g.propertyId),
+        name: g.name,
+        adults: Number(g.adults || 0),
+        children: Number(g.children || 0),
+        babies: Number(g.babies || 0),
+        defaults: g.defaults || [],
+        catalogue: groupCatalogues[Number(g.propertyId)] || null,
+      }))
+      : null,
+    mandatoryOptionLines: stayComposed ? ((pricingQuote || heldQuote)?.optionLines || []).filter((line) => line.mandatory) : [],
     pluginLineContext: {
       reservationId: editingReservationId,
       locked: Boolean(isReservationLocked),
@@ -4259,6 +4449,24 @@ export default function ReservationPage() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <StaySection />
 
+          {/* specs/reservations/multi-property-stays.md rule 2 — the composition of the stay (party, properties, placement) right after « Séjour », in the
+              place of « Voyageurs »; the plugin that composes the stay draws it. */}
+          <Slot
+            name="reservation.compositionCard"
+            cardSx={formSectionCardSx}
+            contentSx={formSectionContentSx}
+            form={form}
+            updateForm={updateForm}
+            pluginDrafts={pluginDrafts}
+            setPluginDraft={setPluginDraft}
+            quote={shownQuote}
+            refusal={stayRefusal}
+            readOnly={Boolean(formReadOnly)}
+            properties={properties}
+            compositionRequest={compositionRequest}
+            placementAnchorId={STAY_PLACEMENT_ANCHOR_ID}
+          />
+
           <Card variant="outlined" sx={formSectionCardSx}>
             <CardContent sx={formSectionContentSx}>
               <Typography variant="sectionHeader" sx={{ mb: 2 }}>Client</Typography>
@@ -4356,6 +4564,8 @@ export default function ReservationPage() {
 
           {!stayComposed && <GuestsBedsSection />}
 
+          {/* multi-property-stays rule 4 — a composed fiche is a direct stay: no channel to choose. */}
+          {!stayComposed && (
           <Card variant="outlined" sx={formSectionCardSx}>
             <CardContent sx={formSectionContentSx}>
               <Typography variant="sectionHeader" sx={{ mb: 2 }}>Plateforme</Typography>
@@ -4367,6 +4577,7 @@ export default function ReservationPage() {
               </FormControl>
             </CardContent>
           </Card>
+          )}
 
           {hasExtrasSection && <ExtrasSection />}
 
@@ -4409,14 +4620,9 @@ export default function ReservationPage() {
             formDirty={isDirty}
             form={form}
             updateForm={updateForm}
-            pluginDrafts={pluginDrafts}
-            setPluginDraft={setPluginDraft}
             quote={shownQuote}
-            refusal={stayRefusal}
             readOnly={Boolean(formReadOnly)}
             properties={properties}
-            compositionRequest={searchParams.get('composition')}
-            placementAnchorId={STAY_PLACEMENT_ANCHOR_ID}
           />
 
           <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>

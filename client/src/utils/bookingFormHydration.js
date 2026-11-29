@@ -29,6 +29,7 @@ export function hydrateSelectedOptions(options, stay, catalogue, buildCardGrid) 
       : undefined;
     return {
       optionId: o.optionId,
+      ...(o.propertyId != null ? { propertyId: Number(o.propertyId) } : {}),
       quantity: o.quantity,
       totalPrice: o.totalPrice,
       originalTotalPrice: o.originalTotalPrice,

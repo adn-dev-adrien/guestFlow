@@ -222,6 +222,17 @@ export default function PricingSummary({
   const touristTaxAddedGuestsAmount = Number(quote?.touristTaxAddedGuestsAmount || 0);
   const touristTaxBrutInconsistent = Boolean(quote?.touristTaxBrutInconsistent);
   const optionsSelected = quote?.optionLines || [];
+  // specs/reservations/multi-property-stays.md rules 15, 18 — on a composed stay each option line names the property it is sold on, and the cleanings of the
+  // properties read as ONE « Ménage » line whose detail lists each property's own amount (the server's `totalPrice` of each line).
+  const propertyNameOf = (propertyId) => {
+    const group = ((quote?.composition?.optionGroups) || []).find((g) => Number(g.propertyId) === Number(propertyId));
+    return group ? group.name : null;
+  };
+  const composedCleaningLines = quote?.composition
+    ? optionsSelected.filter((so) => !so.isCustom && so.propertyId != null && propertyOptions.find((o) => o.id === so.optionId)?.autoOptionType === 'cleaning')
+    : [];
+  const mergedCleaning = composedCleaningLines.length > 1;
+  const shownOptionLines = mergedCleaning ? optionsSelected.filter((so) => !composedCleaningLines.includes(so)) : optionsSelected;
   const resourcesSelected = quote?.resourceLines || [];
   const extraGuestCount = Number(quote?.extraGuestCount || 0);
   const includedGuests = Number(quote?.includedGuests || 0);
@@ -435,7 +446,20 @@ export default function PricingSummary({
               <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 Options
               </Typography>
-              {optionsSelected.map((so, index) => {
+              {mergedCleaning && (
+                <Box data-testid="merged-cleaning" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography variant="body2" color="text.secondary">Ménage</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+                      {composedCleaningLines.map((line) => `${propertyNameOf(line.propertyId) || '—'} ${formatCurrency(line.totalPrice)}`).join(' + ')}
+                    </Typography>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    {formatCurrency(composedCleaningLines.reduce((sum, line) => sum + Number(line.totalPrice || 0), 0))}
+                  </Typography>
+                </Box>
+              )}
+              {shownOptionLines.map((so, index) => {
                 const opt = propertyOptions.find(o => o.id === so.optionId);
                 const isCustom = Boolean(so.isCustom);
                 const isOffered = isCustom
@@ -491,7 +515,8 @@ export default function PricingSummary({
                 const quantitySuffix = countsMornings
                   ? ` · ${quantity} matin${quantity > 1 ? 's' : ''}`
                   : (quantity > 1 ? ` ×${quantity}` : '');
-                const baseLabel = `${so.title || opt?.title || '—'}${quantitySuffix}`;
+                const propertySuffix = quote?.composition && so.propertyId != null && propertyNameOf(so.propertyId) ? ` — ${propertyNameOf(so.propertyId)}` : '';
+                const baseLabel = `${so.title || opt?.title || '—'}${propertySuffix}${quantitySuffix}`;
                 // A later sale of an article (rule 85) is a row of its own, named by its line; « Offert » is changed from « Ventes du séjour » for it.
                 const baseKey = so.lineKey || so.optionId || so.customKey || `custom_${index}`;
 

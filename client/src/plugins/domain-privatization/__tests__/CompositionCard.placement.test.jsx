@@ -1,4 +1,4 @@
-// specs/reservations/domain-privatization.md rules 4-7, 26, 27, §6 — the composition card: one tile per property (Occupé / Bloqué seulement, the
+// specs/reservations/domain-privatization.md rules 4-7, 26, 27, §6; multi-property-stays.md rules 2, 3 — the composition card in privatization mode: one tile per property (Occupé / Bloqué seulement, the
 // server's texts), the placement is the server's (proposed on the party, on demand), every refusal shows on the tile it names, the extra beds are
 // tiles too, the ready suggestion adds a pre-filled extra bed on a click. Nothing is computed by the card.
 import React, { useCallback, useState } from 'react';
@@ -12,7 +12,7 @@ vi.mock('../../../api', () => ({
 }));
 
 import api from '../../../api';
-import PrivatizationCard from '../PrivatizationCard';
+import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
 const ID = 'domain-privatization';
@@ -71,7 +71,7 @@ function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = nu
   seen.drafts = drafts;
   return (
     <ThemeProvider theme={theme}>
-      <PrivatizationCard
+      <CompositionCard
         form={form}
         updateForm={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         pluginDrafts={drafts}
@@ -172,7 +172,7 @@ test('rule 5 — « Répartir automatiquement » hands the occupied set back to 
   expect(seen.drafts[ID].occupiedAuto).toBe(true);
   expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith({
     // date-literal-ok: the harness's dates echoed back to the mocked API
-    startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
+    mode: 'privatization', startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
     properties: DRAFT.properties, extraBeds: [], occupiedFixed: false,
   });
 });
@@ -181,7 +181,7 @@ test('§6 — a new privatization starts a draft the server places (the fewest p
   api.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 4, children: 2, babies: 1 }, { propertyId: 2, occupied: false, adults: 0, children: 0, babies: 0 }],
   });
-  render(<Harness initialDraft={null} compositionRequest={ID} />);
+  render(<Harness initialDraft={null} compositionRequest={{ plugin: ID, mode: 'privatization', seq: 'url' }} />);
 
   await waitFor(() => expect(seen.drafts[ID]).toBeTruthy());
   expect(seen.drafts[ID].plugin).toBe(ID);

@@ -1862,7 +1862,8 @@ function createStay(req, res) {
   // Symmetric with `devisModel.create` so both surfaces respect the contract regardless of which
   // client surface (UI form, raw API, future flow) issued the request.
   const optionsWithDefaults = (() => {
-    if (!propertyId) return rawReservationOptions || [];
+    // Multi-property-stays rule 17 — a composed stay merges no default of its lead property: its option groups are per property.
+    if (!propertyId || composedStay) return rawReservationOptions || [];
     const defaults = propertyOptionDefaultsModel.listForProperty(Number(propertyId));
     if (!defaults || defaults.length === 0) return rawReservationOptions || [];
     const existing = new Set((rawReservationOptions || []).map((o) => Number(o.optionId)));
@@ -1883,7 +1884,7 @@ function createStay(req, res) {
   req.body.babyBeds = effectiveBabyBeds;
 
   // Forward the offered flag of every property default into `offeredOptionIds` (rule 11 in §3.3).
-  const propertyDefaultsOffered = propertyId
+  const propertyDefaultsOffered = propertyId && !composedStay
     ? propertyOptionDefaultsModel.listForProperty(Number(propertyId)).filter((d) => d.offered).map((d) => Number(d.optionId))
     : [];
   const offeredOptionIds = Array.from(new Set([
@@ -2615,7 +2616,7 @@ function applyUpdate(req, res, pastUnlocked, {
   // cannot be dropped. The fiche locks its Switch ON; the server makes that a guarantee rather than
   // a UI convention, so the declared tourist-tax base can never depend on a keystroke. Still bounded
   // by what the reservation already carries — rule 3 above is untouched.
-  const restoredIncludedOptionIds = propertyId
+  const restoredIncludedOptionIds = propertyId && !composedStay
     ? carriedOfferedDefaultsToRestore({
       propertyId,
       carriedOptionIds: model.listCarriedOptionIds(id),

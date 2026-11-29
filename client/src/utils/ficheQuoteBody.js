@@ -28,6 +28,8 @@ export function selectedOptionsPayload(form, catalogue) {
     .filter((item) => Number((catalogue || []).find((o) => o.id === Number(item.optionId))?.autoEnabled || 0) !== 1)
     .map((item) => {
       const line = { optionId: item.optionId, quantity: item.quantity, inComplement: routing(item.inComplement) };
+      // specs/reservations/multi-property-stays.md rule 15 — a line of a composed stay names the property it is sold on.
+      if (item.propertyId != null) line.propertyId = Number(item.propertyId);
       // Option-driven planning cards (specs/options/option-planning-card.md §3.4): the CHECKED occurrences ({date,time}); the server derives
       // billedUnits from them (authoritative).
       if (Array.isArray(item.cardOccurrences)) line.cardOccurrences = toWireOccurrences(item.cardOccurrences);

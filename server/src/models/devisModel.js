@@ -852,6 +852,8 @@ function createModel(database) {
   // updated in place is priced exactly as its creation was (specs/site/public-request-abuse-and-grouping.md
   // rule 13).
   function withCreationDefaults(payload) {
+    // Multi-property-stays rule 17 — a composed stay merges no default of its lead property: its option groups are per property, built from the composition's answer.
+    if (payload.stayComposition) return payload;
     // Server-side enforcement of property option defaults (specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.3
     // rules 11–13). Idempotent: if the client already shipped the default optionId we leave it alone.
     const defaultsModel = propertyOptionDefaultsModel.buildModel(database);
@@ -1064,7 +1066,7 @@ function createModel(database) {
     // cannot be dropped from a devis any more than from a reservation: the fiche locks its Switch ON
     // and the model makes it a guarantee, so the quoted tourist tax never depends on a keystroke.
     // Bounded by what the devis ALREADY carries — nothing is ever added to an existing devis.
-    const restoredIncludedOptionIds = carriedOfferedDefaultsToRestore({
+    const restoredIncludedOptionIds = payload.stayComposition || composes(database, numId) ? [] : carriedOfferedDefaultsToRestore({
       propertyId: Number(payload.propertyId || existing.propertyId),
       carriedOptionIds: database
         .prepare('SELECT optionId FROM reservation_options WHERE reservationId = ?')
