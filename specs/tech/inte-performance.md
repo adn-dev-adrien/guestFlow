@@ -209,11 +209,11 @@ the same kind fails CI instead of reaching Adrien.
     manifest is read by the CI budget (rule 4) and is not served by production.
 20. **The fiche reads its property's stays as occupancy.** (Follow-up lot, 2026-10-28, after the calendar,
     home and Planning rewrites merged.) `GET /api/reservations?propertyId=…&view=occupancy` answers
-    `id, propertyId, startDate, endDate, checkInTime, checkOutTime, platform, firstName, lastName` of each stay
+    `id, propertyId, startDate, endDate, checkInTime, checkOutTime, platform, firstName, lastName, past` of each stay (plus `occupied`, only on a held row, 2026-11-29)
     (what the overlap checks and the mini planning read: its bars are coloured by platform and its tooltips name
     the guest; a test reads the component's own accesses and requires each to be in the list) instead of the
     whole row (128 kB for one property on the shadow). Same rows,
-    same order; reception keeps its own finance-free list; the plain list is unchanged.
+    same order; reception keeps its own finance-free list; the plain list is unchanged. *2026-11-29 (loop r5 R5-13):* the stays a privatization holds on that property are appended (same fields, `heldOccupancyRows`), so the hint sees them like the calendar.
 21. **The stay view names group options by id.** In `GET /api/properties/:id?view=stay` the options of
     `optionGroups` (`ungrouped` and each group) are `{ id }` and the `pinned` / `foldable` slices of each
     group are not sent (`ExtrasSection` recomputes them): the groups repeated every option in full, three

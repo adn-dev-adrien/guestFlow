@@ -1,0 +1,1 @@
+- A privatization's held properties now count in every conflict judgement outside the fiche save: approving an iCal date drift and setting a duplicate aside keep or set the "Conflit de dates" flag, and the fiche's occupancy hint lists the held stays.

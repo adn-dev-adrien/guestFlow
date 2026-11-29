@@ -15,6 +15,7 @@ const { formatEuros } = require('./reservationLedger');
 const { extraLineKey } = require('./midStayExtras');
 
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
+const { saleChannel } = require('./saleChannel');
 const flag = (v) => Number(v || 0) === 1;
 
 const UNLOCKED_PRICE_CODE = 'UNLOCKED_PRICE_CHANGED';
@@ -65,6 +66,8 @@ function unlockedPriceRefusal(stored, quote, lines = {}) {
 
 const PLATFORM_SWITCH_CODE = 'PLATFORM_CHANGE_MOVES_PAID_MONEY';
 const PLATFORM_SWITCH_MESSAGE = 'Séjour payé : changer la plateforme ne change pas son prix. Corriger le relevé ou les encaissements.';
+// A stay that is not a platform sale (direct, Lodgify) has no statement panel to correct: the refusal names no path that does not exist.
+const NOT_A_PLATFORM_STAY_MESSAGE = 'Séjour payé hors plateforme : sa plateforme ne se change plus depuis la fiche.';
 
 // The platform KEY is compared, not its channel class: Lodgify may count as « direct » for the books yet is priced differently.
 // A stored NULL or blank platform is a direct stay, as the controller's normalisePlatform reads it: saving it as 'direct' is no switch.
@@ -85,7 +88,8 @@ function platformSwitchRefusal(stored, quote, nextPlatform) {
   const moves = round2(quote.finalPrice) !== round2(stored.finalPrice)
     || round2(quote.touristTaxTotal) !== round2(stored.touristTaxTotal)
     || paidBuckets.some(([isPaid, next, was]) => isPaid && round2(next) !== round2(was));
-  return moves ? { error: PLATFORM_SWITCH_MESSAGE, code: PLATFORM_SWITCH_CODE } : null;
+  if (!moves) return null;
+  return { error: saleChannel(stored.platform).platformSale ? PLATFORM_SWITCH_MESSAGE : NOT_A_PLATFORM_STAY_MESSAGE, code: PLATFORM_SWITCH_CODE };
 }
 
 module.exports = { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal, UNLOCKED_PRICE_CODE, PLATFORM_SWITCH_CODE };

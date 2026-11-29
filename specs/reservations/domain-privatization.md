@@ -38,6 +38,15 @@ event's dates; the resources stay bookable from the event's guest app.
 1. The feature lives in a new plugin `domain-privatization` (opt-in, not seeded on existing databases). While it
    is off, nothing of this spec shows, and existing privatizations are left untouched: they keep their blocks
    (rule 9) only while the plugin is live — the removal matrix (`plugin-removal-resilience`) records this.
+   **The plugin cannot be switched off while a privatization is to come** (Adrien, 2026-11-29, loop r5 R5-4): the holds are read
+   only while the plugin is live, so turning it off would put every non-lead property of a booked privatization back on sale on
+   every channel (iCal feeds, website, Google). The deactivation (and the uninstall) is refused `409 PRIVATIZATIONS_UPCOMING`
+   « N privatisations à venir : leurs logements seraient remis en vente. » while a non-cancelled privatization reservation has
+   `endDate >= today` (a devis holds nothing; a past or cancelled one does not count) — the same rule-8 blocker as the other
+   plugins (`controllers/pluginsController.js` `blockerFor`, `models/pluginsModel.countUpcomingPrivatizations`).
+   **Accepted limit:** on an operator-managed space the plan or licence can withdraw `allows('domain-privatization')`, which also makes
+   the plugin not live with no deactivate call; the blocker cannot see that path, so those holds lapse until the entitlement returns.
+   A self-managed install has no such path.
    **A stored privatization is never re-priced as a one-property stay.** While the plugin is off (registered, not live) and the
    fiche is one of its privatizations, the fiche keeps its stored figures and any save that would re-price it — devis or
    reservation, a party, a date, a sale — is refused `400 STAY_COMPOSITION_UNAVAILABLE` « Le module Privatisation est désactivé :
@@ -124,6 +133,21 @@ event's dates; the resources stay bookable from the event's guest app.
     held property that keeps the fiche's `id` (the bar opens the fiche) and carries its own `key`
     (`<id>-<propertyId>`) so one fiche's bars never collapse.
 
+12bis. **Every conflict judgement sees the held properties** (loop r5 R5-2, R5-13, 2026-11-29). « The stays a property holds = its
+    rows + `heldStays` »: approving an iCal date drift (`icalDateDriftModel.overlapsTakenNights`) and setting a copy aside
+    (`supersededDuplicates.setAsideOne`, the keeper's flag) judge the held ranges as stays of the property, so a platform stay over
+    a non-lead property is flagged `bookingConflictAt` and keeps its flag while it still sits on the privatization. The fiche's
+    conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) appends the held stays of that property
+    (`utils/heldOccupancyRows.js`), as the calendar draws them. **Accepted:** Google Vacation Rentals pushes availability for the
+    lead property only after a privatization is booked or cancelled (`plugins/google-vacation-rentals/index.js`): the other
+    properties follow at the next `nightly-full-resend` (at most 24 h), with no overbooking since a Google lead lands on the
+    website, which refuses held nights; GVR is not enabled in prod.
+    **The hint and the server agree on the cleaning window (R5-13 follow-up, 2026-11-29).** The held row carries `occupied`
+    (added by `heldOccupancyRows`, outside `OCCUPANCY_FIELDS`, so an ordinary row keeps its exact field list). A « Bloqué seulement » property (`occupied: false`) has no cleaning window
+    (rule 12): the fiche's turnover hint (`client/src/utils/reservationTimeConflict.js`) ignores such a row for the arrival and
+    departure buffers, as `validateAvailability` does (`heldPrev` / `heldNext` read only occupied holds). An occupied hold keeps
+    the buffer.
+
 ### Price
 
 13. The accommodation price is the **sum, per property, of the normal engine price** of the event's dates for
@@ -187,6 +211,10 @@ event's dates; the resources stay bookable from the event's guest app.
 
 20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
+20bis. **Accepted (loop r5 R5-16, 2026-11-29):** a privatization's auto-cancel delay (`cancelAfterBalanceDueDays`) is its lead
+    property's: rule 20 overlays only the deposit percent, the deposit due days and the balance days.
+
+    > **Sans test** — a recorded limit of the schedule overlay, not a behaviour to pin.
 21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
     domaine »; the e-mails use the normal templates with the stay named by the plugin (`display.stayName` « le domaine », `display.stayNameEn` « the estate »): in the mail the lead property is replaced by that name with the article « au », so `propertyWithArticle` reads « au domaine » (« the estate » in English) and the stay paragraphs (`propertyWith`, `propertyFrom`, `propertyName`) follow; the arrival facts (address, access, wifi) stay the lead property's, J-2 mail included (rule 7; Adrien's decision, 2026-11-29). In an English devis PDF (`pdfLanguage` « en ») the composer's words are the plugin's own English ones, supplied in its display and lines, never a map in core (loop r5, 2026-11-29): `display.documentTitleEn` « Estate privatization », `display.propertyLabelEn` « Entire estate », and `labelEn` « Extra bed » on an extra-bed line whose label the operator did not type (a typed label prints as typed); a label still equal to the plugin's default, whatever its apostrophe (the client's new-bed row « Couchage d'appoint », the `addExtraBed` suggestion, the legacy « Chambre d'appoint ») or empty, counts as not typed, and the French default word is the single `DEFAULT_BED_LABEL` of `placement.js`; the core picks the English side by `pdfLanguage` and falls back to the French word when the plugin gives none. The words were confirmed by Adrien on 2026-11-29, `display.stayNameEn` « the estate » included; property names and the detail lines (« Occupé », « Bloqué seulement », « N pers. × N nuits × … · sans taxe ») stay the composer's French words — accepted (2026-11-29). The PDF reads
     `quote.composition` (`lines`: `label`, `detail` or `status`, `nights`, `amount`; `display.documentTitle` as the table title,
@@ -414,6 +442,8 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-save-without-composition.unit.test.js` — rule 31 (stored rows follow a save without composition)
 - [x] `domain-privatization-flip-occupied.unit.test.js` — rule 32 (blocked-only → Occupé judged again)
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
+- [x] `domain-privatization-held-conflict-flags.unit.test.js`, `domain-privatization-occupancy-hint.unit.test.js` — rules 12, 12bis
+- [x] core `plugins-privatization-deactivation-blocker.unit.test.js` — rule 1 (PRIVATIZATIONS_UPCOMING)
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [x] `domain-privatization-mail-naming.unit.test.js` — rule 21 (mail naming FR/EN)
 - [x] `domain-privatization-pdf-english.unit.test.js` — rule 21 (English devis PDF words supplied by the plugin)

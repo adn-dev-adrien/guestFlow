@@ -259,7 +259,10 @@ changed something the price depends on; money collected beyond the total is repo
     bucket (acompte, solde, complement, end-of-stay) is refused 409 `PLATFORM_CHANGE_MOVES_PAID_MONEY` (« Séjour payé : changer la plateforme ne change pas son
     prix. Corriger le relevé ou les encaissements. »), nothing written (`savePriceGuards.platformSwitchRefusal`, judged before the locked-fiche check). A
     switch that leaves the money unchanged passes; a future stay with nothing collected is re-priced as before. Test:
-    `server/src/tests/platform-switch-paid-stay.unit.test.js`.
+    `server/src/tests/platform-switch-paid-stay.unit.test.js`. *Reading of 2026-11-29 (loop r5 platforms-3):* a stay that is not a platform sale
+    (direct, Lodgify — which counts as direct) has no statement panel to correct, so its refusal reads « Séjour payé hors plateforme : sa plateforme
+    ne se change plus depuis la fiche. » and names no path; a paid counts-as-direct stay keeps its platform (no relabel endpoint: one stay in two years
+    does not justify one). Test: `server/src/tests/platform-switch-paid-not-platform.unit.test.js`.
 
 ---
 
