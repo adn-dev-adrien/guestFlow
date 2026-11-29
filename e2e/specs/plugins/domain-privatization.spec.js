@@ -89,7 +89,8 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await page.keyboard.press('Tab');
 
   // Rules 4, 5, 24 — the server occupies the fewest properties and places the party; the strip reads its sentence.
-  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé');
+  // The first answer prices every property of the E2E database (a dozen by now, two engine runs each): slow on a CI runner.
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé', { timeout: 20_000 });
   await expect(tileOf(page, leadName).getByRole('switch', { name: 'Occupé' })).toBeChecked();
   await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
