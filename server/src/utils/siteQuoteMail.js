@@ -9,6 +9,7 @@
  *   textCarriesLink(body, stayLinks, placeholders)   whether the text actually sent holds the link (rule 14f)
  *   pdfOf(devisId)                                { filename, content, contentType } — the app's own PDF (rule 11)
  *   resolveLink(devisId)                          { url, expiresAt, amountCents, type } or null — never throws (rule 14c)
+ *   retireMismatchedLinks(devisId)               retires every open deposit / full link that charges other than the site's « Payer » would now (rule 14d)
  *   canMint(devisId)                              the type a send would mint ('deposit' | 'full'), or null
  *   contextExtras({ devisId, lang, link, placeholder })   { vars, flags } added to the template context (rules 13-14e)
  *   deliver(devisId, deps)                        link + PDF + send, as the auto mode does (rule 8)
@@ -137,6 +138,25 @@ async function resolveLink(devisId) {
   } catch (err) {
     console.warn(`[site-quote] no payment link for devis ${row.id}:`, (err && (err.message || err.error)) || err);
     return null;
+  }
+}
+
+/**
+ * Rule 14d — the open public link of a devis is judged by what the site's « Payer » would charge now (`amountCentsFor`: the
+ * bucket minus the prepaid money held), so a voucher added by an in-place request, which moves no devis amount, still withdraws
+ * the link the mail sent at the un-reduced price, and a link already at that amount stays. The retirement is the model's own
+ * (local at once, remote cancel marked, a link paid meanwhile booked by the poll). Resolves the ids retired; never throws.
+ */
+async function retireMismatchedLinks(devisId) {
+  try {
+    const row = loadRow(devisId);
+    if (!row || row.kind !== 'devis') return [];
+    const pay = require('./publicDevisPaymentLink');
+    const open = require('../database').prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(row.id);
+    return require('../models/devisModel').retireLinks(row.id, pay.mismatchedPublicLinks(row, open)).map((l) => l.id);
+  } catch (err) {
+    console.warn(`[site-quote] links of devis ${devisId} not retired:`, (err && (err.error || err.message)) || err);
+    return [];
   }
 }
 
@@ -304,5 +324,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
 };
