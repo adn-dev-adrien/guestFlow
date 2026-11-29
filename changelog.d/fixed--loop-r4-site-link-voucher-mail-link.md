@@ -1,0 +1,1 @@
+- A voucher added by an in-place website request now withdraws the payment link the quote e-mail sent at the un-reduced amount (website-booking 1.10.2); the guest can no longer overpay from the mail.

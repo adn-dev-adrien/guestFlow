@@ -52,3 +52,43 @@ test('R3-5: a link still at the amount the saved devis asks stays open', async (
   assert.equal(out.body.data.updated, true);
   assert.equal(openMailLinks(id).length, 1);
 });
+
+// Loop r4, R4-4 — a voucher the update holds changes what the link must charge (bucket minus the prepaid reduction) while the
+// devis's own acompte does not move, so devisModel.retireStaleLinks never sees it: the controller judges the open links by
+// what the site's « Payer » would charge (publicDevisPaymentLink.amountCentsFor).
+const prepaid = require('../../../utils/prepaidSources');
+
+async function withHeldVoucher(cents, work) {
+  const held = prepaid.heldCentsFor;
+  const reduction = prepaid.reductionCents;
+  prepaid.heldCentsFor = () => cents;
+  prepaid.reductionCents = (_id, asked) => Math.min(cents, asked);
+  try { return await work(); } finally { prepaid.heldCentsFor = held; prepaid.reductionCents = reduction; }
+}
+
+test('R4-4: an in-place update that only adds a held voucher retires the mail link still at the un-reduced amount', async () => {
+  const { id, token, provider, stay } = await mailedDevis('sl-voucher');
+  const link = openMailLinks(id)[0];
+  const out = await f.withProvider(provider, () => withHeldVoucher(1000, async () => {
+    const r = f.request('sl-voucher@example.fr', { stay, body: { publicToken: token, message: 'Avec un bon cadeau' } });
+    await settle();
+    await settle();
+    return r;
+  }));
+  assert.equal(out.body.data.updated, true);
+  assert.equal(openMailLinks(id).length, 0, 'the link at the old amount is no longer payable');
+  const after = f.db.prepare('SELECT status, cancelReason FROM payment_links WHERE id = ?').get(link.id);
+  assert.equal(after.status, 'cancelled');
+  assert.equal(after.cancelReason, 'amount-changed');
+  assert.equal(f.logRows(id).length, 1, 'one mail only (rule 23)');
+});
+
+test('R4-4: a link already at the amount the plan asks is kept open', async () => {
+  const { id, provider } = await mailedDevis('sl-voucher-kept');
+  const link = openMailLinks(id)[0];
+  await f.withProvider(provider, () => withHeldVoucher(1000, async () => {
+    f.db.prepare('UPDATE payment_links SET amountCents = amountCents - 1000 WHERE id = ?').run(link.id);
+    await f.siteQuote.retireMismatchedLinks(id);
+  }));
+  assert.equal(openMailLinks(id).length, 1, 'the right link stays open');
+});

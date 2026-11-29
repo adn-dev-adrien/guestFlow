@@ -528,7 +528,12 @@ function updateSameStay(req, res, {
   // Rules 3, 23 — a change of the request before the mail left starts its window again; it never sends a second mail, and a
   // message appended to a touched quote changes no devis. The link the mail minted for the old price is retired by the devis
   // model's own re-pricing (devisModel.retireStaleLinks, site-quote-email rule 14d).
-  if (!messageOnly) quoteMail.postpone(sameStay.id);
+  if (!messageOnly) {
+    quoteMail.postpone(sameStay.id);
+    // Site-quote-email rule 14d — a voucher held by this request moves no devis amount, so the model's re-pricing did not
+    // see the mail link at the un-reduced price: judged here by what « Payer » would now charge.
+    sdk.coreModule('siteQuoteMail').retireMismatchedLinks(sameStay.id).catch(() => {});
+  }
   // Rule 30 — past the cap of rule 22 a touched quote gained nothing: neither « mise à jour » nor
   // « message ajouté » would be true. `messageAdded: false` still marks the answer message-only, so the
   // drawer never pays it (rule 27).

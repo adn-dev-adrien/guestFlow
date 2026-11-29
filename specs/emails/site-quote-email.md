@@ -163,7 +163,12 @@ question or extra request.
     changes the devis in place retires the open mail link that no longer charges what the saved devis asks, at once and not at the
     next mail (the old URL stays in the visitor's inbox): the devis model's re-pricing does it for every open link
     (`devisModel.retireStaleLinks`, payment-ledger rule 29), pinned for the mail link by `site-quote-email.stale-link.unit.test.js`;
-    a link still at the right amount stays. Only the clock's own mail and link leave a quote « untouched »:
+    a link still at the right amount stays. *(Amended 2026-11-29, loop r4 R4-4.)* A voucher the request holds moves no devis amount
+    (the link charges the bucket minus the prepaid money held), so after an in-place update the controller also judges every open
+    `deposit` / `full` link by `publicDevisPaymentLink.amountCentsFor(row, planFor(row))` (`siteQuoteMail.retireMismatchedLinks`) and
+    retires the one that differs, reason `amount-changed`; no new mail goes (rule 23). Accepted: a voucher kept unchanged still
+    retires the link through the model's re-pricing (the site's « Payer » mints a fresh one). Test: `site-quote-email.stale-link.unit.test.js`.
+    Only the clock's own mail and link leave a quote « untouched »:
     a quote the operator sent from « Emails à envoyer », marked as sent there (« Marquer comme envoyé ») or dismissed (« Ignorer »)
     stamps `operatorSeenAt` like opening it, so the next request only adds its message and the purge keeps it.
 14e. **Three instalments, on request**: when — and only when — a three-instalment plan would be

@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -179,6 +179,9 @@
       "La purge des demandes non traitées garde la demande tant qu’un lien de paiement du mail peut encore être payé.",
       "Un devis envoyé à la main depuis « Emails à envoyer » n’est plus réécrit par une nouvelle demande ni purgé.",
       "Demande le SDK 2.39.0 de GuestFlow."
+    ],
+    "1.10.2": [
+      "Un bon cadeau ajouté en renvoyant la demande retire le lien de paiement du mail de devis, qui réclamait encore le montant sans le bon."
     ]
   }
 }

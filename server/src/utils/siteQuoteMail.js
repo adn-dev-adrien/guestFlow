@@ -9,6 +9,7 @@
  *   textCarriesLink(body, stayLinks, placeholders)   whether the text actually sent holds the link (rule 14f)
  *   pdfOf(devisId)                                { filename, content, contentType } — the app's own PDF (rule 11)
  *   resolveLink(devisId)                          { url, expiresAt, amountCents, type } or null — never throws (rule 14c)
+ *   retireMismatchedLinks(devisId)               retires every open deposit / full link that charges other than the site's « Payer » would now (rule 14d)
  *   canMint(devisId)                              the type a send would mint ('deposit' | 'full'), or null
  *   contextExtras({ devisId, lang, link, placeholder })   { vars, flags } added to the template context (rules 13-14e)
  *   deliver(devisId, deps)                        link + PDF + send, as the auto mode does (rule 8)
@@ -138,6 +139,35 @@ async function resolveLink(devisId) {
     console.warn(`[site-quote] no payment link for devis ${row.id}:`, (err && (err.message || err.error)) || err);
     return null;
   }
+}
+
+/**
+ * Rule 14d — the open acompte / full link of a devis is judged by what the site's « Payer » would charge now
+ * (`amountCentsFor`: the bucket minus the prepaid money held), so a voucher added by an in-place request, which moves no
+ * devis amount, still withdraws the link the mail sent at the un-reduced price. A refused retirement (link just paid)
+ * is left to the poll, which books it. Resolves the ids retired; never throws.
+ */
+async function retireMismatchedLinks(devisId) {
+  const row = loadRow(devisId);
+  if (!row || row.kind !== 'devis') return [];
+  const pay = require('./publicDevisPaymentLink');
+  const paymentLinksModel = require('../models/paymentLinksModel');
+  const { retireOpenLink } = require('./paymentLinkDeactivation');
+  const { LINK_REASONS } = require('../constants/paymentLinks');
+  const provider = require('./paymentProviders').declared();
+  const expected = pay.amountCentsFor(row, pay.planFor(row));
+  const retired = [];
+  for (const type of ['deposit', 'full']) {
+    const link = paymentLinksModel.findOpenForReservation(row.id, type);
+    if (!link || Number(link.amountCents) === expected) continue;
+    try {
+      await retireOpenLink(link, { paymentLinksModel, provider, reason: LINK_REASONS.AMOUNT_CHANGED });
+      retired.push(link.id);
+    } catch (err) {
+      console.warn(`[site-quote] link ${link.id} of devis ${row.id} not retired:`, (err && (err.error || err.message)) || err);
+    }
+  }
+  return retired;
 }
 
 /** True once a `site_quote` left for this devis: the next one is « Votre devis mis à jour » (rule 4). */
@@ -304,5 +334,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
 };
