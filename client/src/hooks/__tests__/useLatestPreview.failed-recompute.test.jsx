@@ -40,7 +40,7 @@ vi.mock('../../api', () => ({
   __esModule: true,
   default: {
     getSuggestedArticlesCatalogue: vi.fn(),
-    getResources: vi.fn().mockResolvedValue([]),
+    getResources: vi.fn(),
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
     getResourceVisit: vi.fn(),
@@ -361,6 +361,7 @@ const ROWS = {
   },
   NewVoucherPage: {
     async answer(state) {
+      api.getResources.mockResolvedValue([]);
       giftVouchersApi.getOffer.mockResolvedValue(GIFT_OFFER);
       giftVouchersApi.listVisuals.mockResolvedValue({ items: [giftVisual()] });
       giftVouchersApi.catalogue.mockResolvedValue({ elements: GIFT_CATALOGUE });
