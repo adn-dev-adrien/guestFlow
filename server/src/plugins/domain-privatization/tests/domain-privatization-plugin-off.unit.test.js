@@ -64,7 +64,7 @@ if (requirePlugins(['domain-privatization'])) {
     }
   });
 
-  // Rule 29 (2026-11-28, loop r5 schedule-r5-1) — the plan gestures and the SAS commit are saves of the fiche's money: refused while the plugin is off.
+  // Rule 29 (2026-11-28, loop r5 schedule-r5-1; specs/payments/direct-installments.md rule 72) — the plan gestures and the SAS commit are saves of the fiche's money: refused while the plugin is off.
   const installments = require('../../../controllers/installmentsController');
   const reservationsModel = require('../../../models/reservationsModel');
   const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
@@ -109,7 +109,7 @@ if (requirePlugins(['domain-privatization'])) {
   test('rule 29 — a payment received at another amount while the plugin is off is recorded and leaves the stored buckets alone', async () => {
     const id = await privatizationWithPlan(1010);
     const [first, second, third] = db.prepare('SELECT id, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(id);
-    // Every other row pinned: the plan reads closed and the engine would restate the complement (rule 54).
+    // Every other row pinned: the plan reads closed and the engine would restate the complement (specs/payments/direct-installments.md rule 54).
     db.prepare('UPDATE reservation_installments SET amountEdited = 1 WHERE id IN (?, ?)').run(second.id, third.id);
     db.prepare('UPDATE reservations SET complementAmount = 123.45 WHERE id = ?').run(id);
     const before = figures(id).row;
