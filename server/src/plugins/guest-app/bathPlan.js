@@ -1,5 +1,5 @@
 /**
- * The home's bath card and the « à la suite » blocks (specs/guest-app-bath-home-scheduling.md rules 1-5, 10). Pure: the
+ * The home's bath card and the « à la suite » blocks (specs/guest-app/guest-app-bath-home-scheduling.md rules 1-5, 10). Pure: the
  * instant, the stay's lines and the planning's days are arguments.
  *
  * What a guest owns on an hourly resource is what the order places at no charge (ordersController `requestsOf`, rule 82):

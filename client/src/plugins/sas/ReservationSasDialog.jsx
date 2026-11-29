@@ -200,10 +200,7 @@ function PaymentModeButtons({
 // specs/sas-arrival-total-server-side.md rule 21 — the arrival recap could not be priced. Said, never
 // hidden: no reachable server → « Total indisponible » + « Réessayer »; a plugin refusing the draft
 // (409, e.g. a slot taken meanwhile) → its reason + the way back to its step.
-const RECAP_REFUSALS = {
-  SLOT_CONFLICT: 'Ce créneau n’est plus libre.',
-  SESSION_MOVE_LOCKED: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.',
-};
+const RECAP_REFUSALS = { SLOT_CONFLICT: 'Ce créneau n’est plus libre.' };
 // specs/sas-departure-recap-server-side.md rule 29 — the server's ceiling, mirrored on the steppers as a hint.
 const MAX_SAS_COUNT = 999;
 // Refusals whose reason the server words: retrying sends the same draft, so only that reason is said. Rule 29 (a refused

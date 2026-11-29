@@ -134,7 +134,6 @@ séance qui ne peut pas être chauffée le jour même.
 | plugin `hourly-resources` | `plugins/hourly-resources/planningDays.js` | T | Clé de carte `ign-b<bookingId>-<start>` pour une réservation hors séjour. |
 | plugin `hourly-resources` | `plugins/hourly-resources/PlanningResourceCard.jsx` | T | Coche par `bookingId` ; le clic d'une carte hors séjour ouvre la réservation (jamais « ouvrir la fiche null »), inerte sans droit d'ouverture. |
 | `api.js` | `api.js` | T | `setPlanningResourceCardDone` transmet `bookingId`, et désormais `lineId` (règle 85). |
-| plugin `sas` (client) | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | `RECAP_REFUSALS` : la phrase de `SESSION_MOVE_LOCKED`. |
 | appli séjour | `apps/guest/src/pages/HomePage.jsx`, `services/api.js` | T | « Changer une séance » interroge `moveCheck` avant d'ouvrir les contacts ; refus dans `ErrorAlert`. |
 
 ### 4.3 API contract

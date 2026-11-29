@@ -8,7 +8,10 @@ const db = require('../database');
 const { __test } = require('../controllers/reservationsController');
 
 const HEAT = 480;
-const DAY = '2026-12-11'; // date-literal-ok — a fixed winter day the pinned clocks below are built on
+const DAY = '2026-12-11'; // date-literal-ok: a fixed winter day the pinned clocks below are built on
+const NEXT = '2026-12-12'; // date-literal-ok: the day after DAY
+const STAY_FROM = '2026-12-10'; // date-literal-ok: the stay around DAY
+const STAY_TO = '2026-12-14'; // date-literal-ok: the stay around DAY
 const at = (time) => new Date(`${DAY}T${time}:00+01:00`);
 const BATH = db.prepare("INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes) VALUES ('Bain', 30, 'per_hour', 1, ?)").run(HEAT).lastInsertRowid;
 const STORED = { date: DAY, start: '17:00', end: '18:00' };
@@ -17,7 +20,7 @@ const CLIENT = db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('Cl
 let next = 900;
 function stay(sessions) {
   next += 1;
-  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate) VALUES (?, ?, ?, '2026-12-10', '2026-12-14')").run(next, PROPERTY, CLIENT)  // date-literal-ok — the stay around DAY;
+  db.prepare('INSERT INTO reservations (id, propertyId, clientId, startDate, endDate) VALUES (?, ?, ?, ?, ?)').run(next, PROPERTY, CLIENT, STAY_FROM, STAY_TO);
   db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (?, ?, ?)').run(next, BATH, JSON.stringify(sessions));
   return next;
 }
@@ -27,7 +30,7 @@ const attempt = (reservationId, posted, now) => {
   const ok = __test.refuseLockedSessionMove(res, [{ resourceId: BATH, sessions: posted }], reservationId, now);
   return { ok, ...out };
 };
-const MOVED = [{ date: '2026-12-12', start: '17:00', end: '18:00' }]; // date-literal-ok — the day after DAY
+const MOVED = [{ date: NEXT, start: '17:00', end: '18:00' }];
 
 test('rule 9 — the fiche moves a session before its ignition time', () => {
   assert.equal(attempt(stay([STORED]), MOVED, at('08:59')).ok, true);
