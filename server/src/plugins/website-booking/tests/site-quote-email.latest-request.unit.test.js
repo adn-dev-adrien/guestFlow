@@ -25,7 +25,7 @@ test('rule 24: two requests from one address due in the same tick — the newer 
   assert.equal(f.emailManualQueueModel.has(f.templateId(), older), false);
 });
 
-test('rule 24: an older request already due is superseded by a newer one still inside its window — the newer leaves at its time', async () => {
+test('rule 24: an older request already due waits for a newer one still inside its window — superseded once the newer has left', async () => {
   f.resetPending();
   f.setMode('auto');
   const older = f.siteDevis('latest-b').id;
@@ -36,11 +36,12 @@ test('rule 24: an older request already due is superseded by a newer one still i
   const { deps, sent } = f.senderDeps();
   await f.withProvider(null, () => f.flush(deps, now));
   assert.equal(sent.length, 0, 'nothing leaves yet');
-  assert.deepEqual(f.logRows(older).map((r) => r.errorMessage), ['SUPERSEDED']);
-  assert.ok(f.entry(newer), 'the newer request keeps its window');
+  assert.deepEqual(f.logRows(older), [], 'the older one is neither sent nor given up while the newer is pending');
+  assert.ok(f.entry(older) && f.entry(newer), 'both keep their entry');
   await f.withProvider(null, () => f.flush(deps, now + 11 * f.MINUTE));
   assert.equal(sent.filter((m) => m.to === 'latest-b@example.fr').length, 1);
   assert.ok(f.logRows(newer).some((r) => r.status === 'sent'));
+  assert.deepEqual(f.logRows(older).map((r) => r.errorMessage), ['SUPERSEDED']);
 });
 
 test('rule 24: requests from different addresses do not supersede each other', async () => {

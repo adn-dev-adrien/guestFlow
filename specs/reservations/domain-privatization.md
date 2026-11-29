@@ -165,7 +165,7 @@ event's dates; the resources stay bookable from the event's guest app.
 20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
 21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
-    domaine »; the e-mails use the normal templates with the stay name « le domaine » (`propertyName` and `propertyWithArticle`). The PDF reads
+    domaine »; the e-mails use the normal templates with the stay named by the plugin (`display.stayName` « le domaine », `display.stayNameEn` « the estate »): in the mail the lead property is replaced by that name with the article « au », so `propertyWithArticle` reads « au domaine » (« the estate » in English) and the stay paragraphs (`propertyWith`, `propertyFrom`, `propertyName`) follow; the arrival facts (address, access, wifi) stay the lead property's (rule 7). The devis PDF labels stay French (not translated yet). The PDF reads
     `quote.composition` (`lines`: `label`, `detail` or `status`, `nights`, `amount`; `display.documentTitle` as the table title,
     `display.propertyLabel` as the property pill); with a negotiated price one row at that amount carries the per-property detail.
     The tax prints as its total only (no single unit rate across properties), and TOTAL = the printed rows + the tax.
@@ -338,6 +338,7 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
+- [x] `domain-privatization-mail-naming.unit.test.js` — rule 21 (mail naming FR/EN)
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`
 - [x] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, place, accept, website blocked, new fiche refused, cancel (runs in the serial `plugin-toggles` project: it closes every property)

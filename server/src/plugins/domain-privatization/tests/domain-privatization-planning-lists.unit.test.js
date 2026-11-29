@@ -108,7 +108,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(__test.compositionRows({ lines: [{ label: 'A', amount: 1 }] }).map((r) => r.desc), ['A']);
   });
 
-  test('rule 21 — the e-mails name the stay « le domaine »; any other stay keeps its property', () => {
+  test('rule 21 — the e-mails name the stay « au domaine » (the plugin article); any other stay keeps its property', () => {
     const stay = privatization([{ propertyId: NO_ACOMPTE, adults: 6 }]);
     const mail = (id) => buildContext({
       // date-literal-ok: only the stay name is read from this context, nothing compares the dates with today
@@ -116,7 +116,7 @@ if (requirePlugins(['domain-privatization'])) {
       client: { firstName: 'A' }, property: { id: NO_ACOMPTE, name: 'Sans acompte' }, options: [], settings: {}, stayFacts: {},
     }).vars;
     assert.equal(mail(stay.id).propertyName, 'le domaine');
-    assert.equal(mail(stay.id).propertyWithArticle, 'le domaine');
+    assert.equal(mail(stay.id).propertyWithArticle, 'au domaine');
     const plain = fiche(WITH_ACOMPTE, 'direct', {});
     assert.equal(mail(plain.id).propertyName, 'Sans acompte');
   });

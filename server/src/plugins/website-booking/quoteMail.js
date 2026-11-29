@@ -81,25 +81,36 @@ async function flushDue({ now = Date.now(), db, deps } = {}) {
     const siteQuote = sdk.coreModule('siteQuoteMail');
     const senderDeps = deps || siteQuote.defaultDeps();
     siteQuote.pruneQueue(senderDeps);
-    // Rule 23 — of the requests from one address still waiting for their mail, only the most recent leaves: the visitor who
-    // corrected their dates, or asked for the other lodging, gets the quote they want now.
+    // Rule 24 — of the requests from one address still waiting for their mail, the most recent one THAT CAN STILL BE SENT leaves, and the
+    // older ones are given up only once it has: a newer request that is refused (dates taken, converted, expired, handled by the operator)
+    // never makes an older, sendable one be given up, and one still inside its window keeps the older ones pending until it has left.
+    const today = require('../../utils/reservationHelpers').getTodayIsoDate();
     const waiting = handle.prepare(`SELECT * FROM ${TABLE} WHERE sentAt IS NULL ORDER BY dueAt, reservationId`).all();
-    const newest = new Map();
     for (const entry of waiting) {
       entry.address = addressOf(handle, entry.reservationId);
-      if (entry.address) newest.set(entry.address, entry);
+      const row = siteQuote.loadRow(entry.reservationId);
+      entry.sendable = Boolean(row) && !siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), today, { needsAddress: true });
     }
-    const due = waiting.filter((entry) => entry.dueAt <= iso(now));
+    const newerOf = (entry) => (entry.address ? waiting.slice(waiting.indexOf(entry) + 1).filter((other) => other.address === entry.address && other.sendable) : []);
+    const left = new Set();
+    const handled = new Set();
+    // Newest first, so a newer request has its outcome before the older ones of its address are judged.
+    const due = waiting.filter((entry) => entry.dueAt <= iso(now)).reverse();
     for (const entry of due) {
+      const newer = newerOf(entry);
+      // A newer sendable request still inside its window: this one waits for it (rule 24), it is neither sent nor deleted.
+      if (newer.some((other) => !handled.has(other))) continue;
       // `settle` writes only where `dueAt` is still the one read: a visitor who changed the request meanwhile re-armed it, and keeps that.
       let result;
       try {
-        const superseded = Boolean(entry.address) && newest.get(entry.address) !== entry;
+        const superseded = newer.some((other) => left.has(other));
         // eslint-disable-next-line no-await-in-loop
         result = await siteQuote.dispatch(entry.reservationId, senderDeps, { superseded });
       } catch (err) {
         result = { outcome: 'dropped', reason: err && err.message ? err.message : String(err) };
       }
+      handled.add(entry);
+      if (result.outcome === 'sent' || result.outcome === 'queued') left.add(entry);
       settle(handle, entry, result, now, summary);
     }
   } finally {

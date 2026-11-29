@@ -8,7 +8,7 @@ const sdk = require('../sdk');
 const placementRules = require('./placement');
 
 const PLUGIN_ID = 'domain-privatization';
-const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' });
+const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine' });
 
 const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
 const { formatEuros } = sdk.coreModule('reservationLedger');

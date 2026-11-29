@@ -125,7 +125,7 @@ if (requirePlugins(['domain-privatization'])) {
       ['property', 'Estiva', 2], ['property', 'Granja', 2], ['property', 'Lodge', 2], ['extraBed', 'Salon', 2],
     ]);
     assert.equal(quote.composition.accommodationTotal, quote.composition.subtotal);
-    assert.deepEqual(quote.composition.display, { propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' });
+    assert.deepEqual(quote.composition.display, { propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine' });
   });
 
   test('rule 16 — a negotiated price replaces the total and the detail stays', () => {

@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -14,6 +14,9 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.41.0",
   "changelog": {
+    "1.0.2": [
+      "Les mails aux voyageurs nomment une privatisation « au domaine » (« the estate » en anglais) au lieu de « le domaine » brut."
+    ],
     "1.0.1": [
       "Le logement de tête d’une privatisation est le plus grand logement occupé (à égalité, le premier par ordre alphabétique) : c’est lui qui porte la fiche et le lien de l’appli séjour.",
       "Toutes les listes d’une privatisation (plan de couchage, prix, taxe de séjour, PDF, planning) commencent par le logement qui accueille le plus de personnes ; à égalité, par ordre alphabétique.",
