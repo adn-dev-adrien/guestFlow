@@ -254,6 +254,12 @@ changed something the price depends on; money collected beyond the total is repo
     A refusal (4xx other than 408/429: the server will not price what the fiche asks) shows its reason the same way but
     without « Réessayer » — the same request would be refused again; the next edit asks afresh. « Réessayer » is for a
     network or server failure (verification of 2026-11-18).
+22. **A platform change on a closed stay never moves its money** _(Adrien, 2026-11-29, loop r3 prod-data-r3-1)_. On a stay that has started or
+    carries any collected money, a save that changes `platform` and whose quote would move the final price, the tourist tax or the amount of a paid
+    bucket (acompte, solde, complement, end-of-stay) is refused 409 `PLATFORM_CHANGE_MOVES_PAID_MONEY` (« Séjour payé : changer la plateforme ne change pas son
+    prix. Corriger le relevé ou les encaissements. »), nothing written (`savePriceGuards.platformSwitchRefusal`, judged before the locked-fiche check). A
+    switch that leaves the money unchanged passes; a future stay with nothing collected is re-priced as before. Test:
+    `server/src/tests/platform-switch-paid-stay.unit.test.js`.
 
 ---
 

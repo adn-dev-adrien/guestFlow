@@ -1,0 +1,1 @@
+- **« Rétablir » on a duplicate set aside now judges its bath sessions** (409 `RESOURCE_SLOT_TAKEN` when a slot was taken meanwhile), and the « copy longer than its keeper » refusal prints its dates as dd/mm/yyyy (spec `calendar-property-parity` rules 33-34).

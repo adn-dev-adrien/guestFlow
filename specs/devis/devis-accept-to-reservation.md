@@ -88,6 +88,10 @@ reservation editor.
    the fiche hides the sessions picker on a devis (`ExtrasSection`). The conversion therefore judges no session, on the
    manual path as on the paid-link path (the conflict logic once proposed for both is moot). Production holds 0 devis with
    placed sessions, which stays true.
+12. **« Transformer en devis » names the stay's own lock before its sessions** _(loop r3 prod-data-r3-4, 2026-11-29; refines rule 11)_. A stay
+    that holds its own nights (a platform stay, a stay already paid) reads « Séjour de plateforme : devis non créé. » / « Séjour déjà payé : devis non
+    créé. » even when bath sessions are placed on it: removing the sessions would only reveal that lock and invites deleting sold sessions on a closed
+    stay. The sessions reason (rule 11) is told only when nothing else locks the stay. Test: `server/src/tests/devis-lock-reason-order.unit.test.js`.
    Tests: `server/src/tests/devis-no-bath-sessions.unit.test.js`, `client/src/components/reservation/__tests__/ExtrasSection.devis-no-sessions.test.jsx`.
 
 **Edge cases:**

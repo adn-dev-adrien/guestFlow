@@ -2805,6 +2805,11 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     Tests: `tariff-refresh-keeps-line-contribs.unit.test.js` (move), `price-gate.unit.test.js` (4 past stays re-captured 2026-11-28; stay 14's quote total 777.70 → 857.70, options 50.50 → 130.50,
     complement 0 → 50.50, over-collected 29.50 → 0: the production stay stores 807.20 with its 80 € line, so the recomputation now agrees with what was sold), and
     `platform-statement-keeps-sold-lines.unit.test.js`.
+126. **A plan bucket short of its lines does not list an adjustment** _(loop r3 prod-data-r3-3, 2026-11-29; completes rule 91)_. The « Complément d’arrivée »
+    adjustment line is `arrivalBucket − arrivalListed − max(0, planLines − planBucket)`: when the stored plan bucket (`planCents`, acompte + solde) is below
+    the sum of the lines the detail puts in the plan (an earlier decimal-quantity correction: stay 22336 stores a plan of 1 732,20 and an arrival of
+    60,40 on 1 792,60 of lines), the difference is plan lines collected at the arrival, not an extra line, so the detail never lists more than the stay
+    costs. A stay with no plan bucket stored keeps rule 91 as it was. Test: `sale-detail-plan-covers-its-lines.unit.test.js`.
 
 ## 4. Architecture
 

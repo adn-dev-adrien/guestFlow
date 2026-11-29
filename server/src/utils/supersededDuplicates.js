@@ -147,6 +147,8 @@ const OPERATOR_REASON = 'operator-duplicate';
  * money recorded on it stops being counted (superseded stays are outside the books and the finance pages).
  * @returns {{ ok: true, byReservationId: number } | { ok: false, status: number, error: string, code: string }}
  */
+const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
+
 function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   const stay = db.prepare('SELECT id, kind, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(id));
   if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée', code: 'NOT_FOUND' };
@@ -169,7 +171,7 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   if (freesBefore || freesAfter) {
     return {
       ok: false, status: 409, code: 'COPY_LONGER_THAN_KEEPER',
-      error: `Ce séjour occupe des nuits que l’autre n’a pas (du ${stay.startDate} au ${stay.endDate}, contre ${keeper.startDate} au ${keeper.endDate}) : corriger ses dates ou écarter l’autre séjour.`,
+      error: `Ce séjour occupe des nuits que l’autre n’a pas (du ${frDate(stay.startDate)} au ${frDate(stay.endDate)}, contre du ${frDate(keeper.startDate)} au ${frDate(keeper.endDate)}) : corriger ses dates ou écarter l’autre séjour.`,
     };
   }
   db.transaction(() => {

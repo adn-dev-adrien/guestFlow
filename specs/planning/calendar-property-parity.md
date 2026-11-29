@@ -312,8 +312,13 @@ name is always readable or truncated cleanly with the full name on hover.
     outside its keeper's nights that is today or later, the set-aside is refused 409 `COPY_LONGER_THAN_KEEPER` (nothing written): that night
     would go back on sale on every export while a real stay may hold it, as the boot pass (rule 23) already refuses for a longer copy. Nights
     already past are only history, so a copy longer on past nights only is set aside. A set-aside announces `reservation.cancelled` and a
-    restore `reservation.updated` to the plugins (Google Calendar, the guest app's superseded-stay orders), once each, none on a refusal. Test:
+    restore `reservation.updated` to the plugins (Google Calendar, the guest app's superseded-stay orders), once each, none on a refusal. The refusal prints both ranges in French, « (du 11/06/2027 au 14/06/2027, contre du 12/06/2027 au 14/06/2027) » (loop r3 R3-6, reading of 2026-11-29). Test:
     `server/src/tests/platform-duplicate-set-aside-longer.unit.test.js`.
+34. **« Rétablir » judges the copy's placed bath sessions** _(loop r3 RL3-10, 2026-11-29; extends rule 31)_. A set-aside copy keeps its
+    `reservation_resources.sessions`, but they held no slot while it was aside (`occupiedOn` reads `kind = 'reservation'` only). After the dates and the
+    stock (rule 31), `restoreSuperseded` judges them with `refuseSessionConflict(res, lines, id, { judgeStored: true })`, which does not exempt the
+    stay's own stored sessions: a slot another stay, an outside booking or a hold now takes answers 409 `RESOURCE_SLOT_TAKEN`, the row stays set aside
+    and nothing is written. A free slot restores as before. Test: `server/src/tests/restore-superseded-judges-sessions.unit.test.js`.
 
 **Edge cases:**
 - Stay with a disabled iCal source → shown in both calendars (rule 2).

@@ -1552,17 +1552,17 @@ function createModel(database) {
   // with its own reason and is never listed: the operator is on that fiche. `locksStay` marks the refusals the stay
   // itself causes (its nights closed, or held by itself), which the fiche shows before the action is tried.
   function convertRefusalOf(reservation) {
-    if (hasPlacedSessions(reservation.id)) {
-      return { locksStay: true, refusal: { ...NO_SESSIONS_ON_DEVIS, error: 'Des séances de bain sont placées sur la fiche : retirez-les avant de la transformer en devis.' } };
-    }
+    const sessionsRefusal = () => ({ locksStay: true, refusal: { ...NO_SESSIONS_ON_DEVIS, error: 'Des séances de bain sont placées sur la fiche : retirez-les avant de la transformer en devis.' } });
     const range = { propertyId: reservation.propertyId, startDate: reservation.startDate, endDate: reservation.endDate };
     const closed = closedDatesRefusal(range);
     if (closed) return { locksStay: true, refusal: { ...closed, error: 'Logement fermé sur ces dates : devis non créé.' } };
     const { heldOverlaps, stayRefs } = require('../utils/datesTaken');
     const holders = heldOverlaps(database, range);
-    if (holders.length === 0) return null;
     const others = holders.filter((row) => Number(row.id) !== Number(reservation.id));
     const own = others.length < holders.length;
+    // The stay's own lock (platform / already paid) is the reason that stays after the sessions are gone: it is named first (loop r3 prod-data-r3-4).
+    if (!own && hasPlacedSessions(reservation.id)) return sessionsRefusal();
+    if (holders.length === 0) return null;
     const ownReason = isDirectChannel(reservation.platform) ? 'Séjour déjà payé : devis non créé.' : 'Séjour de plateforme : devis non créé.';
     return {
       locksStay: own,
