@@ -43,6 +43,8 @@ function register(ctx) {
     // Rule 20 — the schedule of a privatization fiche is the plugin's, whichever property the fiche is filed under.
     scheduleOf: (db, reservationId) => (lazyModel.isPrivatization(reservationId) ? schedule() : null),
     composes: (db, reservationId) => lazyModel.isPrivatization(reservationId),
+    // Rule 1 — while the plugin is off a saved privatization keeps its stored figures: a save that would re-price it is refused with this sentence.
+    unavailableMessage: 'Le module Privatisation est désactivé : cette fiche ne peut pas être modifiée.',
   });
 
   ctx.mount('/api/privatizations', buildRouter(createController({ db: ctx.db, model: lazyModel, composer })));

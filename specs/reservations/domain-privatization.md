@@ -38,6 +38,12 @@ event's dates; the resources stay bookable from the event's guest app.
 1. The feature lives in a new plugin `domain-privatization` (opt-in, not seeded on existing databases). While it
    is off, nothing of this spec shows, and existing privatizations are left untouched: they keep their blocks
    (rule 9) only while the plugin is live — the removal matrix (`plugin-removal-resilience`) records this.
+   **A stored privatization is never re-priced as a one-property stay.** While the plugin is off (registered, not live) and the
+   fiche is one of its privatizations, the fiche keeps its stored figures and any save that would re-price it — devis or
+   reservation, a party, a date, a sale — is refused `400 STAY_COMPOSITION_UNAVAILABLE` « Le module Privatisation est désactivé :
+   cette fiche ne peut pas être modifiée. » (the sentence is the composer's `unavailableMessage`). Reading the fiche, its PDF and
+   recording a payment are unaffected; turning the plugin back on lifts the refusal. Uninstalled with its data kept, the fiche is
+   an ordinary stay again — the matrix records it.
 2. A privatization is a fiche (devis or reservation) flagged by the plugin. It always **includes every property
    of the establishment** — the price covers them all (rule 13) and all are blocked (rule 9). There is no
    selection of the properties *included*; there is a selection of the properties *occupied* (rule 4).

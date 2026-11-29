@@ -4,7 +4,7 @@
  */
 
 const registry = require('../plugins/sdk/registry');
-const { composes } = require('./stayComposers');
+const { composes, unavailableMessageOf } = require('./stayComposers');
 
 const liveRecord = (field) => registry.all().find((r) => r[field] && registry.isLive(r.id)) || null;
 
@@ -41,6 +41,8 @@ const NOT_AVAILABLE = 'Ce type de séjour n’est pas disponible : le plugin qui
  */
 function judge(body, existing) {
   if (!body) return { body };
+  const off = existing && existing.id ? unavailableMessageOf(require('../database'), existing.id) : null;
+  if (off) return { refusal: { error: off, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
   if (!body.stayComposition) return judgeAgainstStored(body, existing);
   if (refusesComposition(body)) return { refusal: { error: NOT_AVAILABLE, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
   return refusalOf(normalizeAndValidate(body, existing));

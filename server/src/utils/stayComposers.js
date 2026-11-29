@@ -8,7 +8,8 @@
  *   touristTax    { total, perProperty: [{ propertyId, propertyName, adults, children, teens, babies, share }] }
  *   schedule      { depositPercent?, depositEnabled?, depositDueDays?, balanceDaysBefore? } | undefined — replaces the property's schedule settings
  *   composition   what the quote carries under `quote.composition` (the plugin's own detail: lines, info, display…)
- * A composer may also answer `displayOf(db, ids)`, `scheduleOf(db, reservationId)` and `composes(db, reservationId)` (whether a stored fiche is a stay it composes).
+ * A composer may also answer `displayOf(db, ids)`, `scheduleOf(db, reservationId)` and `composes(db, reservationId)` (whether a stored fiche is a stay it composes), and
+ * name `unavailableMessage`, the sentence a save of such a fiche is refused with while the plugin is off.
  * No live composer, or one that answers null (not a composed stay), leaves the stay to the one-property engine. A composer is never asked
  * about the parts it prices itself (`input.stayCompositionPart`): it prices them through the same engine.
  */
@@ -64,6 +65,21 @@ function composes(db, reservationId) {
   return Boolean(composer.composes(db, Number(reservationId)));
 }
 
+// A composer that is registered but not live (its plugin is off): the sentence a save of a fiche it composes is refused with, or null when the fiche is not one.
+// A fiche keeps its stored figures while its plugin is off — nothing may re-price it as a one-property stay.
+function unavailableMessageOf(db, reservationId) {
+  if (!reservationId) return null;
+  const record = registry.all().find((r) => r.stayComposer && !registry.isLive(r.id) && typeof r.stayComposer.composes === 'function');
+  if (!record) return null;
+  try {
+    return record.stayComposer.composes(db, Number(reservationId))
+      ? record.stayComposer.unavailableMessage || 'Le module qui gère ce séjour est désactivé : cette fiche ne peut pas être modifiée.'
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The `property` a schedule is read from (`depositPercent`, `depositEnabled`, `depositDueDays`, `balanceDaysBefore`), with the schedule of a composed
  * stay laid over it (rule 20): the property itself for a plain stay. `row` is the fiche's row (`id` is what is asked); `db` may be null where the caller
@@ -74,4 +90,4 @@ function stayScheduleSettings(db, row, property) {
   return schedule ? { ...property, ...schedule } : property;
 }
 
-module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, stayScheduleSettings };
+module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings };
