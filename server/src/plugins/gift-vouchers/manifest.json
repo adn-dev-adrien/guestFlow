@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.39.0",
+  "sdk": "^2.46.0",
   "changelog": {
+    "1.12.0": [
+      "Les personnes en plus d’un bon du bain sont une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance : dans le récapitulatif du site, le mail d’achat, la fiche du bon et « Nouveau bon ».",
+      "Les prix par période restent ceux de la séance seule ; le lien de paiement d’un achat et d’une utilisation liste une ligne par article.",
+      "À l’utilisation, les personnes que le bon couvre sont « compris dans le bon » et celles qui restent dues sont une ligne du montant à payer, à part du supplément de créneau.",
+      "Demande le SDK 2.46.0 de GuestFlow."
+    ],
     "1.11.0": [
       "Un bon du bain se vend pour un nombre de personnes : le prix suit les personnes, le nombre est figé dans le bon et imprimé partout où son contenu est listé (dos de la carte, mail, fiche, page d’utilisation).",
       "À l’utilisation du bon, les personnes du bon sont reprises et ne se changent pas ; un bon sans nombre de personnes donne l’équipement des personnes incluses et rien de plus.",

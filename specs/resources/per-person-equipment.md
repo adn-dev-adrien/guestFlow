@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved — amendment « Personne supplémentaire » (§3.H, 2026-11-29); rules 1-26 Implemented |
+| **Status** | Implemented — amendment « Personne supplémentaire » (§3.H, 2026-11-29) delivered with SDK 2.46.0; rules 1-34 |
 | **Branch** | `feature/bathrobe-per-person` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
@@ -319,6 +319,8 @@ No schema change, no new endpoint, no connector release (the connector already d
 | core | `utils/basketPayments.js` | `saleLink` accepts a list of items (title, quantity, unit cents, VAT) besides the single total |
 | client | `plugins/gift-vouchers/GiftVoucherDetail.jsx`, `NewVoucherPage.jsx`, `plugins/hourly-resources/ResourceBookingSummary.jsx` | render the server's label; nothing computed |
 
+Delivered (2026-11-29): the table above, plus `core payments.saleLink` `items` (SDK 2.46.0 — `{ title, quantity, totalCents, vatRatePercent, description? }`, refused with `SALE_ITEMS_INVALID` when they do not sum to `amountCents`; a plugin falls back to the single item when its lines do not sum), `outsideOffer.equipmentFor` answering the label of the customer (`EXTRA_PERSON_LABEL` for an outside party, the article's name for `customer: 'hosted'`), `publicTextsEn` saying « Extra person » for an `equipment` line, `hourly-resources` 1.15.0 and `gift-vouchers` 1.12.0. The use page's covered extra people are an `included` entry (« compris dans le bon »), the owed ones the first `extras` entry; `supplement` is the slot's alone. No client file changed: the screens render the server's label.
+
 Tests: the fold tests of `per-person-equipment.unit.test.js` (hourly-resources l.75, l.141; gift-vouchers l.55, l.86, l.123) are rewritten to assert the distinct line; a new `extra-person-line.unit.test.js` per plugin covers rules 27-33; the client tests reading « Peignoir » on an outside line follow the label.
 
 ---
@@ -349,7 +351,8 @@ planning card.
 - [x] Rule 5: outside, 1..8 people, included 2 → 0,0,1..6 units.
 - [x] Rule 6: hosted count billed in full.
 - [x] Rule 2: no article → prices identical to before.
-- [x] Rule 9: public payloads carry no equipment line and no « inclus »; the visit shows the distinct line.
+- [x] Rule 9 (replaced by §3.H): public payloads never say « inclus »; the visit shows the distinct line.
+- [x] Rules 27-33 (§3.H): `plugins/hourly-resources/tests/extra-person-line.unit.test.js` (6) and `plugins/gift-vouchers/tests/extra-person-line.unit.test.js` (7) — label, no detail, order, zero units → no line, one payment-link item per line summing to the total, slot / « Période » price = session alone, use page covered vs owed, sale line label, English sentence, hosted keeps the article's name, stored lines never rewritten; `src/tests/basket-payment-items.unit.test.js` (3) — `saleLink` items.
 - [x] Rules 12-17: voucher price by people, frozen `contents.people`, `contentLines`, use refused with another people count (`PEOPLE_LOCKED`), missing people.
 - [x] Rule 21: guest-app order lines carry the count; the stay's line = Σ, re-synced by every writer (`per-person-equipment.stay.unit.test.js`, guest-app `per-person-equipment.unit.test.js`).
 - [x] Rule 24: visit people up → equipment due; down below the paid people → refused.
@@ -365,7 +368,7 @@ planning card.
 - [ ] Resource fiche: pick « Peignoir », included 2.
 - [ ] Fiche of a stay: add a session with 2 bathrobes, see the price, the line read-only.
 - [ ] Planning card shows « 2 peignoirs ».
-- [ ] Site: 4 people → price up, no robe named; voucher for 4 → PDF back « pour 4 personnes »; use the code → people = 4.
+- [ ] Site: 4 people → a line « Personne supplémentaire × 2 » after the session, no robe named; voucher for 4 → PDF back « pour 4 personnes »; use the code → people = 4.
 - [ ] Mobile (≤ 600 px) on the fiche session editor and the site forms.
 
 ## 8. Out of scope

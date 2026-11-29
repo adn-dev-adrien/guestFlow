@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -16,8 +16,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.44.0",
+  "sdk": "^2.46.0",
   "changelog": {
+    "1.15.0": [
+      "Un client extérieur lit l’équipement par personne comme une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance et avant les options, au lieu de le voir absorbé par le prix de la séance.",
+      "Le récapitulatif du site, la page de retour, le mail de confirmation, la ligne de vente de la visite et la facture disent la même chose ; le lien de paiement liste une ligne par article.",
+      "Les créneaux proposés sur le site montrent le prix de la séance seule. Le décompte des invités hébergés et la carte du planning gardent le nom de l’article.",
+      "Demande le SDK 2.46.0 de GuestFlow."
+    ],
     "1.14.0": [
       "Une ressource à l’heure peut avoir un équipement par personne (un peignoir, par exemple) : un article du catalogue au prix fixe par unité, et le nombre de personnes pour lesquelles le prix extérieur l’inclut déjà.",
       "Un client extérieur paie un équipement par personne au-delà des personnes incluses ; la séance affichée sur le site absorbe ce montant dans son prix, sans nommer l’équipement.",
