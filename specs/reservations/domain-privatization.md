@@ -63,7 +63,7 @@ event's dates; the resources stay bookable from the event's guest app.
    server fills the occupied properties largest capacity first — adults and children up to each property's `maxGuests` (one bed each), babies up to its `maxBabies`
    (baby beds) — after the people the operator already put on extra beds. The placement is re-proposed whenever
    the party, the dates or the occupied set change. The operator may adjust one property (« Ajuster »: the number
-   of people there, children first); the server re-places the others around it, inside the same occupied set — what they cannot
+   of people there, children first); the server re-places the others around it, inside the same occupied set (an adjustment pins it: the server stops choosing the set, as a switch does, until « Répartir automatiquement ») — what they cannot
    hold is a gap that rule 26 answers. A property never receives more adults + children than `maxGuests` nor more babies
    than `maxBabies` (the steppers stop there).
 6. **Extra beds** (« Couchages d'appoint ») are free lines added on the fiche, for rooms the domain does not

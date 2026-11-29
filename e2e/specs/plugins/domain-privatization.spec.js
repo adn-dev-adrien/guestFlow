@@ -20,8 +20,16 @@ const iso = (offset) => {
   d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const START = iso(331);
-const END = iso(334);
+// The default tariff recipe closes every property from mid-October to the end of March: the event sits in the first June, at least 60 days ahead, so no closure judges it.
+const EVENT_OFFSET = (() => {
+  const from = new Date();
+  from.setDate(from.getDate() + 60);
+  const june = new Date(from.getFullYear(), 5, 20);
+  if (june < from) june.setFullYear(june.getFullYear() + 1);
+  return Math.round((june - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+})();
+const START = iso(EVENT_OFFSET);
+const END = iso(EVENT_OFFSET + 3);
 
 const tileOf = (page, name) => page.getByTestId('privatization-property-tile').filter({ hasText: name });
 const counter = (page) => page.getByTestId('sleeping-counter');
@@ -41,7 +49,7 @@ async function createLodging(request, name, maxGuests) {
 async function blockedNights(request, key, propertyId) {
   const ctx = await pwRequest.newContext({ baseURL: BACKEND, timeout: API_TIMEOUT });
   try {
-    const res = await ctx.get(`/public/v1/properties/${propertyId}/availability?from=${iso(329)}&to=${iso(336)}`, { headers: { 'X-API-Key': key } });
+    const res = await ctx.get(`/public/v1/properties/${propertyId}/availability?from=${iso(EVENT_OFFSET - 2)}&to=${iso(EVENT_OFFSET + 5)}`, { headers: { 'X-API-Key': key } });
     expect(res.status()).toBe(200);
     return (await res.json()).data.blockedDates;
   } finally {
@@ -60,7 +68,7 @@ test('a privatization: placed band by band, accepted, it closes every property t
   const blockedId = await createLodging(request, blockedName, 4);
   const client = await createClient({ firstName: 'Camille', lastName: `Privat${run}` });
   const key = (await (await request.get('/api/settings/website-connection')).json()).apiKey;
-  const nights = [START, iso(332), iso(333)];
+  const nights = [START, iso(EVENT_OFFSET + 1), iso(EVENT_OFFSET + 2)];
 
   expect((await request.post('/api/plugins/domain-privatization/activate')).status()).toBe(200);
   expect(await blockedNights(request, key, blockedId)).toEqual([]);
@@ -85,9 +93,9 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await expect(tileOf(page, leadName).getByRole('switch', { name: 'Occupé' })).toBeChecked();
   await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
-  // Rules 5, 26 — « Ajuster » takes one person off the lead: the strip names the gap, the suggestion comes ready; « Répartir automatiquement » fills it.
+  // Rules 5, 26 — « Ajuster » takes one person off the lead (« Personnes ici » counts adults and children, not the baby: 4 → 3): the strip names the gap, the suggestion comes ready; « Répartir automatiquement » fills it.
   await tileOf(page, leadName).getByRole('button', { name: 'Ajuster' }).click();
-  await tileOf(page, leadName).getByLabel('Personnes ici').fill('4');
+  await tileOf(page, leadName).getByLabel('Personnes ici').fill('3');
   await page.keyboard.press('Tab');
   await expect(counter(page)).toContainText('1 personne sans couchage');
   await expect(page.getByText('Il manque 1 couchage.')).toBeVisible();

@@ -34,6 +34,11 @@ import { BANDS, BLOCKED_LABEL, OCCUPIED_LABEL, PLUGIN_ID, STEPPER_ROW_SX } from 
 import { publishPreview, resetPreview } from './previewStore';
 import useCompositionPreview from './useCompositionPreview';
 
+const signatureOf = (form, draft) => JSON.stringify([
+  form.adults, form.children, form.babies, form.startDate, form.endDate,
+  draft.occupiedAuto === true ? 'auto' : draft.properties.map((p) => [p.propertyId, p.occupied]),
+]);
+
 const PLACEMENT_DELAY_MS = 300;
 const NEW_BED_LABEL = 'Couchage d\'appoint';
 const TILES_SX = { display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, mb: 3 };
@@ -168,13 +173,14 @@ export default function PrivatizationCard({
   const latestRef = useRef({});
   latestRef.current = { draft, form };
   // `options.auto` hands the choice of the occupied set back to the server; `options.override` is « Ajuster » (`{ propertyId, people }`).
+  const lastSignatureRef = useRef(undefined);
   const place = useCallback(async (options = {}) => {
     const { draft: current, form: currentForm } = latestRef.current;
     if (!current) return;
     setPlacing(true);
     setPlacementError('');
     try {
-      const auto = options.auto === true || current.occupiedAuto === true;
+      const auto = !options.override && (options.auto === true || current.occupiedAuto === true);
       const answer = await api.proposePrivatizationPlacement({
         startDate: currentForm.startDate,
         endDate: currentForm.endDate,
@@ -187,17 +193,20 @@ export default function PrivatizationCard({
         ...(options.override ? { override: options.override } : {}),
       });
       const proposed = (answer && answer.placed) || [];
-      setDraft((prev) => (prev ? {
-        ...prev,
+      const applied = {
+        ...current,
         occupiedAuto: auto,
-        properties: prev.properties.map((row) => {
+        properties: current.properties.map((row) => {
           const next = proposed.find((p) => Number(p.propertyId) === Number(row.propertyId));
           if (!next) return row;
           return {
             ...row, occupied: typeof next.occupied === 'boolean' ? next.occupied : row.occupied, adults: next.adults, children: next.children, babies: next.babies,
           };
         }),
-      } : prev));
+      };
+      // An adjustment pins the set; the signature it leaves behind is already answered, a second placement would undo the adjustment.
+      if (options.override) lastSignatureRef.current = signatureOf(currentForm, applied);
+      setDraft((prev) => (prev ? { ...prev, occupiedAuto: applied.occupiedAuto, properties: applied.properties } : prev));
     } catch (err) {
       setPlacementError(err.message || 'La répartition n\'a pas pu être proposée.');
     } finally {
@@ -207,11 +216,7 @@ export default function PrivatizationCard({
 
   // The server re-proposes the placement when the party, the dates or the set of occupied properties moves — not for a fiche that was just opened. While
   // the server chooses the set, its own answer changing `occupied` is not a reason to ask again.
-  const partySignature = draft ? JSON.stringify([
-    form.adults, form.children, form.babies, form.startDate, form.endDate,
-    draft.occupiedAuto === true ? 'auto' : draft.properties.map((p) => [p.propertyId, p.occupied]),
-  ]) : null;
-  const lastSignatureRef = useRef(undefined);
+  const partySignature = draft ? signatureOf(form, draft) : null;
   const bedKeysRef = useRef([]);
   const bedKeyCounterRef = useRef(0);
   const hasDraft = Boolean(draft);

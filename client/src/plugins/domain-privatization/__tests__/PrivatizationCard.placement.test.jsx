@@ -145,6 +145,21 @@ test('rule 5 — « Ajuster » opens one stepper and asks the server to place th
   expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith(expect.objectContaining({ override: { propertyId: 1, people: 3 }, occupiedFixed: true }));
 });
 
+test('rule 5 — « Ajuster » while the server still chooses the set pins that set (occupiedFixed, occupiedAuto off)', async () => {
+  api.proposePrivatizationPlacement.mockResolvedValue({
+    placed: [{ propertyId: 1, occupied: true, adults: 3, children: 1, babies: 0 }, { propertyId: 2, occupied: true, adults: 0, children: 0, babies: 0 }],
+  });
+  render(<Harness initialDraft={{ ...DRAFT, occupiedAuto: true }} />);
+  await screen.findAllByTestId('privatization-property-tile');
+  fireEvent.click(within(tileOf('Granja')).getByRole('button', { name: 'Ajuster' }));
+  const field = within(tileOf('Granja')).getByLabelText('Personnes ici');
+  fireEvent.change(field, { target: { value: '4' } });
+  fireEvent.blur(field);
+
+  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith(expect.objectContaining({ override: { propertyId: 1, people: 4 }, occupiedFixed: true })));
+  await waitFor(() => expect(seen.drafts[ID].occupiedAuto).toBe(false));
+});
+
 test('rule 5 — « Répartir automatiquement » hands the occupied set back to the server and applies its placement, occupied included', async () => {
   api.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 3, children: 2, babies: 1 }, { propertyId: 2, occupied: false, adults: 0, children: 0, babies: 0 }],
