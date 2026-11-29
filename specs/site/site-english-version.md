@@ -798,6 +798,7 @@ must still pass.
 - **The 19 `activite` drafts and the 4 page drafts.** They are not published in French; translating
   unpublished content is premature.
 - **Automated E2E coverage of the public website.** None exists today; this spec does not create it.
+- **Accepted gaps (loop round 3, 2026-11-29).** (1) The back of a gift voucher stays French on `/offer?lang=en`: the PDF is French, the back is the PDF's, and `back` is byte-identical between FR and EN by design (`specs/gift-vouchers/gift-voucher-campaigns.md` rule 66). (2) The two add-on refusals `ADDON_QTY_INVALID` and `ADDON_DUPLICATE` of `hourly-resources/publicSessionService.js` quote the option's French name in English: only a crafted request reaches them, since the drawer caps the quantity and sends each option once.
 
 ## 9. Open questions
 

@@ -92,8 +92,10 @@ test('rules 1, 4, 12: it mounts one public tree and one admin tree, declares its
 test('rule 1: registering draws no secret — a plugin nobody installed leaves .env.local alone', () => {
   const envFile = path.join(__dirname, '..', '..', '..', '..', '.env.local');
   const before = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : null;
-  withPepper(undefined, () => bootDb({ install: false }));
-  assert.equal(process.env[gv.PEPPER_NAME], undefined);
+  withPepper(undefined, () => {
+    bootDb({ install: false });
+    assert.equal(process.env[gv.PEPPER_NAME], undefined);
+  });
   assert.equal(fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : null, before);
 });
 
