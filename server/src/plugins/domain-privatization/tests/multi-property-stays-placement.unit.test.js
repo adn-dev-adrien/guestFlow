@@ -73,7 +73,7 @@ test('rule 3 — a tile reads « 8 / 10 personnes · 1 / 2 bébé », its invent
 
 test('rule 7 — a tile carries what takes its property over the dates', () => {
   const rows = [row(1, 'Granja', { adults: 2 })];
-  const availability = [{ propertyId: 1, taken: { label: 'Martin', startDate: '2027-05-14', endDate: '2027-05-17' } }];
+  const availability = [{ propertyId: 1, taken: { label: 'Martin', startDate: '2027-05-14', endDate: '2027-05-17' } }]; // date-literal-ok: a date shown or shifted, nothing compares it with today
   const { tiles } = view.describe({ party: party(2), rows, mode: 'multi', availability });
   assert.deepEqual(tiles.properties[0].takenBy, availability[0].taken);
 });

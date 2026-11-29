@@ -49,28 +49,28 @@ beforeEach(() => {
 test('rule 24 — an empty departure is set to arrival + the minimum, and the helper says why', async () => {
   render(<Fiche />);
   arrive();
-  await waitFor(() => expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-13'));
+  await waitFor(() => expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-13')); // date-literal-ok: a date shown or shifted, nothing compares it with today
   expect(api.getMinNights).toHaveBeenCalledWith(ARRIVAL, [1]);
   expect(screen.getByTestId('departure-note')).toHaveTextContent('Départ posé à 3 nuits : minimum La Granja en haute saison.');
 });
 
 test('rule 24 — a departure shorter than the minimum is pushed to it', async () => {
-  render(<Fiche initial={{ endDate: '2027-07-11' }} />);
+  render(<Fiche initial={{ endDate: '2027-07-11' }} />); // date-literal-ok: a date shown or shifted, nothing compares it with today
   arrive();
-  await waitFor(() => expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-13'));
+  await waitFor(() => expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-13')); // date-literal-ok: a date shown or shifted, nothing compares it with today
 });
 
 test('rule 24 — a longer stay already entered is kept, with no helper line', async () => {
-  render(<Fiche initial={{ endDate: '2027-07-20' }} />);
+  render(<Fiche initial={{ endDate: '2027-07-20' }} />); // date-literal-ok: a date shown or shifted, nothing compares it with today
   arrive();
   await waitFor(() => expect(api.getMinNights).toHaveBeenCalled());
-  expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-20');
+  expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-20'); // date-literal-ok: a date shown or shifted, nothing compares it with today
   expect(screen.queryByTestId('departure-note')).toBeNull();
 });
 
 test('rule 24 — the season is left out of the sentence when the server names none; one night reads « nuit »', async () => {
   api.getMinNights.mockResolvedValue({ minNights: 1, propertyName: 'Estiva', seasonLabel: null });
-  render(<Fiche initial={{ endDate: '2027-07-10' }} />);
+  render(<Fiche initial={{ endDate: '2027-07-10' }} />); // date-literal-ok: a date shown or shifted, nothing compares it with today
   arrive();
   await waitFor(() => expect(screen.getByTestId('departure-note')).toHaveTextContent('Départ posé à 1 nuit : minimum Estiva.'));
 });
@@ -82,21 +82,21 @@ test('rule 25 — a multi fiche asks for its chosen properties, a privatization 
   first.unmount();
 
   render(<Fiche propertyIds={[1, 2, 3]} />);
-  arrive('2027-08-01');
-  await waitFor(() => expect(api.getMinNights).toHaveBeenLastCalledWith('2027-08-01', [1, 2, 3]));
+  arrive('2027-08-01'); // date-literal-ok: a date shown or shifted, nothing compares it with today
+  await waitFor(() => expect(api.getMinNights).toHaveBeenLastCalledWith('2027-08-01', [1, 2, 3])); // date-literal-ok: a date shown or shifted, nothing compares it with today
 });
 
 test('rule 24 — editing the departure by hand clears the helper line; a failed read leaves the dates alone', async () => {
   render(<Fiche />);
   arrive();
   await screen.findByTestId('departure-note');
-  fireEvent.change(screen.getByLabelText('Date de départ'), { target: { value: '2027-07-15' } });
-  expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-15');
+  fireEvent.change(screen.getByLabelText('Date de départ'), { target: { value: '2027-07-15' } }); // date-literal-ok: a date shown or shifted, nothing compares it with today
+  expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-15'); // date-literal-ok: a date shown or shifted, nothing compares it with today
 
   api.getMinNights.mockRejectedValue(new Error('down'));
-  arrive('2027-09-01');
+  arrive('2027-09-01'); // date-literal-ok: a date shown or shifted, nothing compares it with today
   await waitFor(() => expect(api.getMinNights).toHaveBeenCalledTimes(2));
-  expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-15');
+  expect(screen.getByLabelText('Date de départ')).toHaveValue('2027-07-15'); // date-literal-ok: a date shown or shifted, nothing compares it with today
 });
 
 test('rule 1 — « Logement » lists the properties, then « Plusieurs logements » and « Privatisation du domaine »; picking one names its plugin and mode', async () => {

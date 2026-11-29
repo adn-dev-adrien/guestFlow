@@ -41,7 +41,7 @@ const TILES = {
     tile({ propertyId: 2, name: 'Aventura Lodge', occupied: true, beds: 5, taken: 0, capacityText: '0 / 5 personnes · 0 / 1 bébé', inventoryText: '1 double · 3 simples · 1 lit bébé' }),
     tile({
       propertyId: 3, name: 'Estiva', occupied: false, beds: 4, taken: 0, capacityText: 'Non choisi', inventoryText: '1 double · 2 simples · 1 lit bébé',
-      takenBy: { label: 'Martin', startDate: '2027-05-14', endDate: '2027-05-17' },
+      takenBy: { label: 'Martin', startDate: '2027-05-14', endDate: '2027-05-17' }, // date-literal-ok: a date shown or shifted, nothing compares it with today
     }),
   ],
   extraBeds: [],
