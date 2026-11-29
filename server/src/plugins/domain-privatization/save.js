@@ -83,8 +83,11 @@ function createStaySave({ model, composer, availability }) {
     let judged = rows.map((row) => row.propertyId);
     if (datesKept) {
       const stored = existing.id ? model.stored(existing.id) : null;
-      const wasOccupied = new Set((stored ? stored.properties : []).filter((row) => row.occupied).map((row) => Number(row.propertyId)));
-      judged = rows.filter((row) => row.occupied && !wasOccupied.has(Number(row.propertyId))).map((row) => row.propertyId);
+      const storedRows = stored ? stored.properties : [];
+      const wasOccupied = new Set(storedRows.filter((row) => row.occupied).map((row) => Number(row.propertyId)));
+      const wasStored = new Set(storedRows.map((row) => Number(row.propertyId)));
+      // A row the stored composition does not hold (no composition at all: a plain stay turned into a privatization) is new whatever its state.
+      judged = rows.filter((row) => (row.occupied && !wasOccupied.has(Number(row.propertyId))) || !wasStored.has(Number(row.propertyId))).map((row) => row.propertyId);
       if (!judged.length) return null;
     }
     return availability.judge(

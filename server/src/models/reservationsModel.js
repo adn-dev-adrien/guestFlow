@@ -2281,7 +2281,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // would take by becoming a stay: its cots and its lines that hold stock (hourly ones do not, rule 4 of
     // specs/plugins/plugins-phase-3c-hourly-resources.md). Returns the refusal, or null.
     heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds }) {
-      const cotsLeft = model.getBabyBedAvailability(propertyId, startDate, endDate, null);
+      // Domain-privatization rule 30 — a composed stay draws on the stock of every property it occupies, not the lead's alone.
+      const composed = id ? require('../utils/staySeams').stockPropertyIdsOf({ id }) : null;
+      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, null);
       if (Number(babyBeds || 0) > cotsLeft) return cotsRefusal(cotsLeft);
       const lines = database.prepare(`
         SELECT rr.resourceId, rr.quantity, res.name, res.quantity AS stock

@@ -221,6 +221,12 @@ event's dates; the resources stay bookable from the event's guest app.
     the dates is refused `400` (the cots message) at creation and when an update raises them or moves the dates.
     The stock is judged over the **composition**: the global « Lit bébé » stock plus the scoped stock of every occupied property of it
     (amended 2026-11-29, loop r5 pass 2: it was the lead property's alone, which refused one cot per property placed on two scoped stocks).
+    The same composition judges the two paths that bring a stored row to a stay: **converting a devis** and **« Rétablir » of a copy set
+    aside** (`reservationsModel.heldStockRefusal`, which asks the plugin for the stored composition's occupied properties through the
+    `devisConversion.stockProperties` seam; loop r5 pass 3). The stock is pooled over the composition: 1 + 1 babies on two scoped stocks
+    of 1 are accepted, 1 + 2 (three beds for two) are refused, and so is 0 + 2.
+    Known limit: the « lits bébé restants » hint of the fiche (`resourcesModel.getBabyBedAvailability`) is still computed for the lead
+    property only; the save and the conversion are the authority.
 31. **Stored rows follow every save** (loop r5, 2026-11-29; completes rules 3, 17). A save of a stored privatization that carries no
     `stayComposition` (see the edge case below) re-prices the fiche against the stored composition and re-stores its per-property rows,
     nights and tax with it, so they never stay on the dates or party the stay no longer has.
@@ -230,7 +236,9 @@ event's dates; the resources stay bookable from the event's guest app.
     plus the cleaning leaves no room for the arrival. Properties whose state did not change are still not re-judged.
     A property the stored composition does not hold (it joined the establishment after the booking) is not a state change: a save that
     names it has it stripped (the « Ajouté après la réservation : non inclus » edge case) — it is never stored, blocked or judged
-    (loop r5 pass 2, 2026-11-29).
+    (loop r5 pass 2, 2026-11-29). That holds only when a composition is stored: a stay that never was a privatization stores none, so
+    every property a save names (occupied or blocked-only) is new and is judged, even with the dates kept: a plain stay turned into a
+    privatization over another stay of a second property is `409 PRIVATIZATION_CONFLICTS` (loop r5 pass 3, 2026-11-29).
 
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked

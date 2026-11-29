@@ -92,7 +92,14 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     );
   }
 
-  return { refuse, judge, carry: (fromId, toId) => model.carry(fromId, toId) };
+  // Rule 30 — the properties a stored composed stay occupies (the « Lit bébé » stock a conversion or a « Rétablir » takes is judged over them), or null.
+  function stockProperties(row) {
+    const stored = model.stored(row.id);
+    const ids = stored ? stored.properties.filter((p) => p.occupied).map((p) => Number(p.propertyId)) : [];
+    return ids.length ? ids : null;
+  }
+
+  return { refuse, judge, carry: (fromId, toId) => model.carry(fromId, toId), stockProperties };
 }
 
 module.exports = { createConversion };
