@@ -1,4 +1,4 @@
-// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 41 (loop r4 R4-2) — the rank origin column holds the line's OWN (or carried) value only:
+// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 42 (loop r4 R4-2; reads rule 41) — the rank origin column holds the line's OWN (or carried) value only:
 // the held line, onto which the SAS merges every session of the resource, never inherits the rest line's rank from the session it holds.
 const fx = require('./guestOrderFixtures');
 
