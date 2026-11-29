@@ -84,7 +84,11 @@ séance qui ne peut pas être chauffée le jour même.
      enregistrée dont le couple (jour, début) n'est plus dans la liste postée est un déplacement quand la sauvegarde apporte aussi une séance qui n'était
      pas enregistrée ; une nouvelle séance est d'abord comptée comme le déplacement d'une séance enregistrée **libre** : une séance verrouillée n'est refusée
      que si la sauvegarde apporte plus de séances nouvelles que de séances libres qui disparaissent. Retirer seule une séance verrouillée passe.
-   - *Sas* : une séance que le sas laisse à sa place garde ses coches « préparé » et « Démarrer » (avant, le sas les réécrivait sans coche, ce qui levait le
+   **Indice d'appariement** : une séance postée qui porte la coche « Démarrer » ne peut venir que d'une séance enregistrée cochée qui a bougé ; elle est donc
+   appariée d'abord à une séance cochée qui disparaît (déplacement refusé), même si une séance libre disparaît aussi. L'indice ne fait que durcir, jamais lever un verrou.
+   **Limite connue, acceptée à valider par Adrien** : un verrou par l'heure seule (séance non cochée) n'a pas cette marque : une même sauvegarde qui retire une séance
+   libre et déplace une séance verrouillée par l'heure passe (elle est comptée comme le déplacement de la libre).
+   - *Sas* : une séance que le sas laisse à sa place (ou rallonge à début égal) garde ses coches « préparé » et « Démarrer » (avant, le sas les réécrivait sans coche, ce qui levait le
      verrou sans que personne ne l'ait demandé).
    - *Appli séjour* : l'appli ne propose aujourd'hui aucun déplacement (règle 21 de `guest-app-bath-home-scheduling.md`). Avant d'ouvrir le changement d'une
      séance, elle demande au serveur si une séance peut encore l'être (`GET /shop/resources/:id/move-check`, règle 23 de `guest-app-bath-home-scheduling.md`) et montre sa phrase dans son
@@ -182,7 +186,7 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 ### Other tests
 - `resource-ignition-outside-booking.unit.test.js` (7 tests) : migration, carte hors séjour, voisines dans les deux sens, no-show, coche.
 - `resource-ignition-outside-booking.controller.unit.test.js` (4 tests) : 200, 400 `INVALID_PAYLOAD`, 404 `NOT_FOUND`.
-- Règle 9 : `session-move-lock.unit.test.js` (9 tests : la règle, Paris été/hiver, appariement des séances), `session-move-lock-fiche.unit.test.js` (6), `session-move-lock-sas.unit.test.js` (6), `session-move-lock-booking.unit.test.js` (7), `guest-bath-move-check.unit.test.js` (5) ; client appli séjour `HomePage.change-session-lock.test.jsx` (3).
+- Règle 9 : `session-move-lock.unit.test.js` (10 tests : la règle, Paris été/hiver, appariement des séances), `session-move-lock-fiche.unit.test.js` (6), `session-move-lock-sas.unit.test.js` (7), `session-move-lock-booking.unit.test.js` (8), `guest-bath-move-check.unit.test.js` (5) ; client appli séjour `HomePage.change-session-lock.test.jsx` (3).
 - Client : `planningDays.outside-ignition.test.js` (1 test), `PlanningResourceCard.outside-ignition.test.jsx` (4 tests : corps `{ bookingId, done, kind }`, clic ouvre la réservation, inerte sans droit, `lineId` transmis), `api.resource-card-done.test.js` (2 tests).
 
 ### Manual UI verification

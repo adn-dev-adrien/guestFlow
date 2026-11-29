@@ -61,3 +61,12 @@ test('rule 9 — the commit keeps the ticks of a session it leaves where it is',
     { date: D13, start: '17:00', end: '18:00' },
   ]);
 });
+
+test('rule 9 — lengthening a ticked session keeps its ticks, so the lock stays: a later move is refused', () => {
+  const ctx = seed({ hoursSold: 2, sessions: stored({ ignitionDone: true }), resource: { heatUpMinutes: HEAT } });
+  stepAt(ctx, at(D02, '09:00')).write(ctx.db, ctx.reservation, { blocks: [block(ctx, D12, '17:00', '19:00')], resourceIds: [ctx.resourceId] });
+  assert.deepEqual(sessionsOf(ctx), [{ date: D12, start: '17:00', end: '19:00', ignitionDone: true }]);
+  const verdict = stepAt(ctx, at(D02, '09:00')).validate(ctx.reservation, { blocks: [block(ctx, D13, '17:00', '19:00')], resourceIds: [ctx.resourceId] });
+  assert.equal(verdict.status, 409);
+  assert.equal(verdict.body.error, 'SESSION_MOVE_LOCKED');
+});

@@ -502,7 +502,7 @@ function refuseSessionConflict(res, resources, reservationId = null, { judgeStor
 
 // specs/resources/resource-ignition-task.md rule 9 — a stay's bath session cannot be moved once its ignition time has passed or its « Démarrer »
 // is ticked (409 `SESSION_MOVE_LOCKED`). The stored sessions and their ticks are the database's, never the posted ones. Answers and returns false.
-function refuseLockedSessionMove(res, resources, reservationId, now = new Date()) {
+function refuseLockedSessionMove(res, resources, reservationId, now = stayClockModel.gestureNow()) {
   const moved = sessionMoveLock.firstLockedMoveOfLines(resources, {
     storedOf: (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId, resourceId }),
     heatUpOf: (resourceId) => {

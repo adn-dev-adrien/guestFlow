@@ -1,0 +1,1 @@
+- A session lengthened in the arrival SAS keeps its « Démarrer » tick (the move lock stays), a save that removes a free session no longer hides the move of a ticked one, and the SAS recap says why a lit bath cannot be moved.

@@ -92,7 +92,7 @@ function createSasStep({ scheduling, reservations, now = () => new Date() }) {
       try {
         for (const row of db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
           (JSON.parse(row.sessions) || []).forEach((s) => {
-            if (s && (s.done || s.ignitionDone)) storedTicks.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, { ...(s.done ? { done: true } : {}), ...(s.ignitionDone ? { ignitionDone: true } : {}) });
+            if (s && (s.done || s.ignitionDone)) storedTicks.set(`${row.resourceId}|${s.date}|${s.start}`, { ...(s.done ? { done: true } : {}), ...(s.ignitionDone ? { ignitionDone: true } : {}) });
           });
         }
       } catch { /* no stored sessions to carry the ticks of */ }
@@ -100,7 +100,7 @@ function createSasStep({ scheduling, reservations, now = () => new Date() }) {
         sessions.forEach((s, i) => {
           const at = `${resourceId}|${s.date}|${s.start}|${s.end}`;
           const rank = storedRanks.get(at);
-          sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(storedTicks.get(at) || {}) };
+          sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(storedTicks.get(`${resourceId}|${s.date}|${s.start}`) || {}) };
         });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);

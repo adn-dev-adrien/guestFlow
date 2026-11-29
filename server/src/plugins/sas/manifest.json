@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -220,6 +220,9 @@
     ],
     "1.11.2": [
       "Plein écran sur iPhone : les marges de sécurité (encoche, barre d’accueil) sont gérées une seule fois, par la fenêtre (SDK 2.34.0)."
+    ],
+    "1.11.3": [
+      "Le récapitulatif dit pourquoi un bain déjà en chauffe ne peut plus changer d’heure, au lieu d’un simple refus."
     ]
   }
 }

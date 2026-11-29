@@ -43,17 +43,24 @@ const keyOf = (s) => `${dayOf(s && s.date)}|${formatTimeShort(s && s.start)}`;
  */
 function firstLockedMove({ stored = [], next = [], heatUpMinutes = 0, now = new Date() }) {
   const left = new Map();
-  next.forEach((s) => left.set(keyOf(s), (left.get(keyOf(s)) || 0) + 1));
+  next.forEach((s) => left.set(keyOf(s), [...(left.get(keyOf(s)) || []), s]));
   const removed = [];
   stored.forEach((s) => {
-    const count = left.get(keyOf(s)) || 0;
-    if (count > 0) left.set(keyOf(s), count - 1);
+    const kept = left.get(keyOf(s)) || [];
+    if (kept.length > 0) kept.pop();
     else removed.push(s);
   });
-  const added = [...left.values()].reduce((sum, n) => sum + n, 0);
+  const added = [...left.values()].flat();
   const lockedOf = (s) => isLocked({ date: s.date, start: s.start, ignited: Boolean(s.ignitionDone), heatUpMinutes, now });
   const locked = removed.filter(lockedOf);
-  return added > removed.length - locked.length && locked.length ? locked[0] : null;
+  if (!locked.length) return null;
+  // A posted session that carries the tick can only be a ticked stored one that moved: it pairs with a ticked removed session first.
+  // Only ever stricter — the hint never lifts a lock. A time-only lock has no such mark (known limit, rule 9).
+  if (added.some((s) => s && s.ignitionDone)) {
+    const ticked = locked.find((s) => s.ignitionDone);
+    if (ticked) return ticked;
+  }
+  return added.length > removed.length - locked.length ? locked[0] : null;
 }
 
 /**
