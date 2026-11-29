@@ -42,6 +42,8 @@ function createStaySave({ model, composer, availability }) {
       teens: 0,
       babies: party.babies,
       babyBeds: occupied.reduce((sum, row) => sum + row.babies, 0),
+      // Rule 30 — the properties whose « Lit bébé » stock the placed beds draw on (the core judges the stock over them, not over the lead alone).
+      stockPropertyIds: occupied.map((row) => Number(row.propertyId || row.id)),
       checkInTime: body.checkInTime || times.checkInTime,
       checkOutTime: body.checkOutTime || times.checkOutTime,
     };

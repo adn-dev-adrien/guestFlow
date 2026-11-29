@@ -22,7 +22,10 @@ function peakPerNight(rows, startDate, endDate) {
 function peakCotsHeld(database, { startDate, endDate, propertyId = null, excludeId = null }) {
   let sql = "SELECT startDate, endDate, babyBeds AS count FROM reservations WHERE kind = 'reservation' AND startDate < ? AND endDate > ? AND COALESCE(babyBeds, 0) > 0";
   const params = [endDate, startDate];
-  if (propertyId) { sql += ' AND propertyId = ?'; params.push(propertyId); }
+  if (Array.isArray(propertyId)) {
+    sql += ` AND propertyId IN (${propertyId.map(() => '?').join(',') || 'NULL'})`;
+    params.push(...propertyId.map(Number));
+  } else if (propertyId) { sql += ' AND propertyId = ?'; params.push(propertyId); }
   if (excludeId) { sql += ' AND id != ?'; params.push(Number(excludeId)); }
   return peakPerNight(database.prepare(sql).all(...params), startDate, endDate);
 }

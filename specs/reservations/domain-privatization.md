@@ -219,6 +219,8 @@ event's dates; the resources stay bookable from the event's guest app.
 30. **The baby-bed stock is the establishment's** (loop r5, 2026-11-29; completes rule 25). A composed stay skips the lead property's
     capacity check (rule 4's placement is its own), not the « Lit bébé » stock: more baby beds placed than the stock leaves free over
     the dates is refused `400` (the cots message) at creation and when an update raises them or moves the dates.
+    The stock is judged over the **composition**: the global « Lit bébé » stock plus the scoped stock of every occupied property of it
+    (amended 2026-11-29, loop r5 pass 2: it was the lead property's alone, which refused one cot per property placed on two scoped stocks).
 31. **Stored rows follow every save** (loop r5, 2026-11-29; completes rules 3, 17). A save of a stored privatization that carries no
     `stayComposition` (see the edge case below) re-prices the fiche against the stored composition and re-stores its per-property rows,
     nights and tax with it, so they never stay on the dates or party the stay no longer has.
@@ -226,6 +228,9 @@ event's dates; the resources stay bookable from the event's guest app.
     hold has no cleaning window and an occupied one does, so a save that keeps its dates and times but turns a property from « Bloqué
     seulement » to « Occupé » judges that property (rule 10) like a new one: `409 PRIVATIZATION_CONFLICTS` when a neighbour's check-out
     plus the cleaning leaves no room for the arrival. Properties whose state did not change are still not re-judged.
+    A property the stored composition does not hold (it joined the establishment after the booking) is not a state change: a save that
+    names it has it stripped (the « Ajouté après la réservation : non inclus » edge case) — it is never stored, blocked or judged
+    (loop r5 pass 2, 2026-11-29).
 
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
@@ -358,6 +363,8 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
 - [x] `domain-privatization-stored-conflict.unit.test.js` — rule 29 (paid conversion and « Rétablir » judge every property)
 - [x] `domain-privatization-cot-stock.unit.test.js` — rule 30 (baby-bed stock)
+- [x] `domain-privatization-scoped-cots.unit.test.js` — rule 30 (stock judged over the composition's scoped stocks)
+- [x] `domain-privatization-added-property.unit.test.js` — rule 32 (a property absent from the stored composition is stripped, not judged)
 - [x] `domain-privatization-save-without-composition.unit.test.js` — rule 31 (stored rows follow a save without composition)
 - [x] `domain-privatization-flip-occupied.unit.test.js` — rule 32 (blocked-only → Occupé judged again)
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25

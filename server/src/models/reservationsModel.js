@@ -2249,7 +2249,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         SELECT * FROM resources
         WHERE lower(name) = lower('Lit bébé') OR lower(name) = lower('Lit bebe')
       `).all();
-      const propertyIdNum = propertyId != null ? Number(propertyId) : null;
+      // An array: a stay a plugin composes over several properties (domain-privatization rule 30) — the global stock plus the scoped stock of any of them.
+      const propertyIdNums = Array.isArray(propertyId) ? propertyId.map(Number) : null;
+      const propertyIdNum = propertyId != null && !propertyIdNums ? Number(propertyId) : null;
       // Applicability from the resource_properties pivot (no rows = global). Robust if the table is absent.
       let scopeStmt = null;
       try { scopeStmt = database.prepare('SELECT propertyId FROM resource_properties WHERE resourceId = ?'); } catch { scopeStmt = null; }
@@ -2259,7 +2261,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       };
       const babyResources = allBabyBeds
         .map((r) => ({ ...r, scopedIds: scopedIdsFor(r.id) }))
-        .filter((r) => r.scopedIds.length === 0 || (propertyIdNum != null && r.scopedIds.includes(propertyIdNum)));
+        .filter((r) => r.scopedIds.length === 0
+          || (propertyIdNums ? r.scopedIds.some((id) => propertyIdNums.includes(id)) : propertyIdNum != null && r.scopedIds.includes(propertyIdNum)));
       const babyTotal = babyResources.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
       const babyHasGlobal = babyResources.some((r) => r.scopedIds.length === 0);
       const babyReserved = peakCotsHeld(database, { startDate, endDate, propertyId: babyHasGlobal ? null : propertyId, excludeId });

@@ -446,14 +446,14 @@ function guestCapacityBreachOf(propertyId, { adults, children, teens, babies }) 
 }
 
 // Baby-bed count + availability check. Returns an error string or null.
-function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds, excludeId }) {
+function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds, excludeId, stockPropertyIds = null }) {
   const childrenCount = Number(children || 0);
   const babiesCount = Number(babies || 0);
   const babyBedsCount = Number(babyBeds || 0);
   if (babyBedsCount > babiesCount + childrenCount) {
     return `Le nombre de lits bébé (${babyBedsCount}) ne peut pas dépasser le nombre total de bébés et d'enfants (${babiesCount + childrenCount}).`;
   }
-  const babyAvailable = model.getBabyBedAvailability(propertyId, startDate, endDate, excludeId);
+  const babyAvailable = model.getBabyBedAvailability(stockPropertyIds && stockPropertyIds.length ? stockPropertyIds : propertyId, startDate, endDate, excludeId);
   if (babyBedsCount > babyAvailable) {
     return cotsRefusal(babyAvailable);
   }
@@ -2008,7 +2008,7 @@ function createStay(req, res) {
   });
   if (capacityError) return res.status(400).json({ error: capacityError });
 
-  const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null });
+  const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null, stockPropertyIds: composedStay ? req.body.stockPropertyIds : null });
   if (babyError) return res.status(400).json({ error: babyError });
 
   // specs/reservations/reservation-number-and-search.md rule 13 — the row, its number and its lines are written as
@@ -3058,7 +3058,7 @@ function applyUpdate(req, res, pastUnlocked, {
       && sameNum(prev.propertyId, propertyId)
       && sameStr(prev.startDate, startDate) && sameStr(prev.endDate, endDate);
     if (!occupancyUnchanged || !cotRangeUnchanged) {
-      const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id });
+      const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id, stockPropertyIds: composedStay ? req.body.stockPropertyIds : null });
       if (babyError) return res.status(400).json({ error: babyError });
     }
   }
