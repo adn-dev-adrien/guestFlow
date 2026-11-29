@@ -21,6 +21,7 @@ const { platformStayRefusal } = require('../utils/platformStayRefusal');
 const { takenByOf } = require('../utils/datesTaken');
 const { sendFailureMessage } = require('../utils/sendFailure');
 const { parisDateTimeLabel } = require('../utils/parisDateTime');
+const { withComposedPropertyLabel } = require('../utils/stayComposers');
 
 const {
   normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING, ENGLISH_VERSION_MISSING_MESSAGE, ENGLISH_VERSION_MISSING_ACTION,
@@ -595,7 +596,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     ];
     merged.sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))
       || Number(a.dayOffset) - Number(b.dayOffset));
-    return res.json(withDisplayNames(merged));
+    return res.json(withComposedPropertyLabel(database, withDisplayNames(merged), 'reservationId'));
   }
 
   function acknowledge(req, res) {
@@ -732,7 +733,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     });
     // specs/emails/email-history-rolling-window.md rule 8 — the time as the operator lives it (Europe/Paris);
     // specs/emails/email-automation.md rule 15 — a failure in French, not the transport's own words.
-    const rows = withDisplayNames(result.rows || []).map((row) => ({
+    const rows = withComposedPropertyLabel(database, withDisplayNames(result.rows || []), 'reservationId').map((row) => ({
       ...row,
       sentAtLabel: parisDateTimeLabel(row.sentAt),
       errorLabel: row.status === 'failed' ? failureLabel(row.errorMessage) : '',

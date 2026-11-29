@@ -1158,6 +1158,7 @@
     "createAddOnPricing"
   ],
   "siteQuoteMail": [
+    "autoSends",
     "defaultDeps",
     "dispatch",
     "pruneQueue",

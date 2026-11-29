@@ -15,7 +15,8 @@
   "sdk": "^2.41.0",
   "changelog": {
     "1.0.2": [
-      "Les mails aux voyageurs nomment une privatisation « au domaine » (« the estate » en anglais) au lieu de « le domaine » brut."
+      "Les mails aux voyageurs nomment une privatisation « au domaine » (« the estate » en anglais) au lieu de « le domaine » brut.",
+      "Demande le SDK 2.41.0 de GuestFlow."
     ],
     "1.0.1": [
       "Le logement de tête d’une privatisation est le plus grand logement occupé (à égalité, le premier par ordre alphabétique) : c’est lui qui porte la fiche et le lien de l’appli séjour.",

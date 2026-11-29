@@ -35,12 +35,12 @@ function displayOf(db, ids) {
   return composer.displayOf(db, ids) || new Map();
 }
 
-// Rule 23 — the rows of a list (`{ id, propertyName }`) with a composed stay's property named as its composer does (« Domaine entier »).
-function withComposedPropertyLabel(db, rows) {
+// Rule 23 — the rows of a list (`{ id, propertyName }`, or `{ <idKey>, propertyName }`) with a composed stay's property named as its composer does (« Domaine entier »).
+function withComposedPropertyLabel(db, rows, idKey = 'id') {
   if (!liveComposer() || !Array.isArray(rows) || rows.length === 0) return rows;
-  const labels = displayOf(db, rows.map((row) => row.id));
+  const labels = displayOf(db, rows.map((row) => row[idKey]));
   if (labels.size === 0) return rows;
-  return rows.map((row) => (labels.has(Number(row.id)) ? { ...row, propertyName: labels.get(Number(row.id)).propertyLabel } : row));
+  return rows.map((row) => (labels.has(Number(row[idKey])) ? { ...row, propertyName: labels.get(Number(row[idKey])).propertyLabel } : row));
 }
 
 // The display of ONE composed stay, for the readers that hold no database (the e-mail context): null when the stay is a plain one or no composer is live.

@@ -26,6 +26,8 @@ const FR = Object.freeze({
   date:            'Date du devis',
   validUntil:      'Valable jusqu\'au',
   property:        'Logement',
+  // specs/reservations/domain-privatization.md rule 21 — the words a composing plugin prints (title, property pill, default extra bed) read in the PDF's language.
+  composed:        (text) => text,
 
   // ── Stay block ────────────────────────────────────────────────────────────
   stayHeading:     'DÉTAIL DU SÉJOUR',
@@ -136,6 +138,11 @@ const EN = Object.freeze({
   date:            'Quote date',
   validUntil:      'Valid until',
   property:        'Property',
+  composed:        (text) => ({
+    'Privatisation du domaine': 'Estate privatization',
+    'Domaine entier': 'Entire estate',
+    'Couchage d’appoint': 'Extra bed',
+  }[text] || text),
 
   // ── Stay block ────────────────────────────────────────────────────────────
   stayHeading:     'STAY DETAILS',

@@ -187,6 +187,7 @@
     ],
     "1.10.3": [
       "Le devis du site : une demande plus récente qui ne peut plus partir (dates prises, devis converti ou expiré) ne fait plus abandonner la demande précédente, qui part à sa place.",
+      "Le devis du site en mode manuel : chaque demande arrive dans « Emails à envoyer » à son heure, sans attendre une demande plus récente de la même adresse.",
       "Demande le SDK 2.44.0 de GuestFlow."
     ]
   }

@@ -91,7 +91,9 @@ async function flushDue({ now = Date.now(), db, deps } = {}) {
       // A throw on one row (malformed, refusal error) makes that entry not sendable; it never aborts the tick.
       try { entry.sendable = siteQuote.sendable(entry.reservationId, today); } catch (_) { entry.sendable = false; }
     }
-    const newerOf = (entry) => (entry.address ? waiting.slice(waiting.indexOf(entry) + 1).filter((other) => other.address === entry.address && other.sendable) : []);
+    // Manual mode (rule 24): nothing is superseded and nothing waits for a newer request, each devis is queued at its own due time.
+    const auto = siteQuote.autoSends(senderDeps);
+    const newerOf = (entry) => (auto && entry.address ? waiting.slice(waiting.indexOf(entry) + 1).filter((other) => other.address === entry.address && other.sendable) : []);
     const left = new Set();
     const handled = new Set();
     // Newest first, so a newer request has its outcome before the older ones of its address are judged.

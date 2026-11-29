@@ -424,6 +424,7 @@
       "modules": [],
       "names": {
         "siteQuoteMail": [
+          "autoSends",
           "sendable"
         ]
       }

@@ -312,6 +312,11 @@ function sendable(devisId, todayIso) {
   return Boolean(row) && !siteQuoteRefusal(row, loadClient(row), todayIso, { needsAddress: true });
 }
 
+// Rule 24 — does the site-quote template send by itself? In `manual` mode nothing waits for a newer request: every devis is queued at its own due time.
+function autoSends(deps = defaultDeps()) {
+  return require('./autoSendPolicy').stableKeyAutoSends(deps.templatesModel, STABLE_KEY);
+}
+
 // A queued quote waits on its devis: once converted, deleted (the foreign key) or expired, its row goes (rule 5, last edge case).
 function pruneQueue(deps = {}) {
   const templatesModel = deps.templatesModel || require('../models/emailTemplatesModel');
@@ -332,5 +337,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
 };
