@@ -24,6 +24,7 @@ function restore(id) {
   return res;
 }
 
+const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 const kindOf = (id) => db.prepare('SELECT kind FROM reservations WHERE id = ?').get(id).kind;
 
 function scenario(copySession) {
@@ -70,6 +71,8 @@ test('R4-3: a set-aside copy whose keeper holds the same bath slot comes back, t
   assert.equal(res.statusCode, 200);
   assert.equal(kindOf(copy), 'reservation');
   assert.equal(kindOf(keeper), 'reservation');
+  assert.ok(row(copy).bookingConflictAt);
+  assert.ok(row(keeper).bookingConflictAt);
 });
 
 test('R4-3: a third stay holding the slot still refuses the comeback of a copy that has a keeper', () => {

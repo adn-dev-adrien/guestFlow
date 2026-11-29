@@ -1,1 +1,1 @@
-Fixed: restoring a set-aside duplicate no longer refuses a bath slot its keeper holds too.
+- **« Rétablir » beside its keeper forgives the keeper's bath slot** (calendar-property-parity.md rule 34): a set-aside copy holding the same bath session as its keeper comes back with the pair flagged « Conflit de dates »; a third stay on the slot still refuses (409 RESOURCE_SLOT_TAKEN).
