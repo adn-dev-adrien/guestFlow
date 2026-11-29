@@ -1,1 +1,0 @@
-- With the site-quote template in manual mode, a website quote request is queued in « Emails à envoyer » at its own due time instead of waiting for a newer request of the same address.

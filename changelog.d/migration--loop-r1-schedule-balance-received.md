@@ -1,2 +1,0 @@
-- `balance_received_amount_v1`: the shipped « Solde reçu » bodies (FR/EN) are rewritten to the new `balanceReceivedAmount` token only when still exactly the previous default; a reworded body is left as it is.
-- `reservations.installmentsClosed` (new column, default 0): whether the installment plan is closed, backfilled once from the stored installments; no amount changes.

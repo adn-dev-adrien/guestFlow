@@ -1,1 +1,0 @@
-- J-7 reminder: a stored template that still says « séance de bain nordique offerte » is rewritten to « votre séance de bain nordique » at startup (idempotent, that exact phrase only).

@@ -1,1 +1,0 @@
-- Un paiement reçu au montant d'un lien retiré ne laisse plus ouvert le lien d'une autre échéance dont le montant vient de changer.

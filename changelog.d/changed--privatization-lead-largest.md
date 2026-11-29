@@ -1,2 +1,0 @@
-- **Privatisation du domaine — logement de tête.** The lead property of a privatization fiche (the one it is filed under, whose guest-app link the event uses) is now the largest occupied property, ties by name, instead of the first occupied by name.
-- **Privatisation du domaine — ordre des logements.** Every list of a privatization's properties (sleeping-plan tiles, price lines, tourist-tax rows, PDF table, planning cards and rows) comes the most people first, ties by name.

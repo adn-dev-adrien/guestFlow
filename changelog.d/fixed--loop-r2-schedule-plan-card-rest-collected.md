@@ -1,1 +1,0 @@
-- The installment plan card no longer prints « Reste à régler à l'arrivée » once the closed plan's rest has been collected.

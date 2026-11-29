@@ -1,1 +1,0 @@
-- « Écarter comme doublon » on a stay flagged « Conflit de dates » (admin): the stay becomes the copy of the one other stay on its nights, money included; « Rétablir » undoes it while its keeper is the only stay on those nights. A commission far above the platform's rate is told (never refused) on the payout mark.

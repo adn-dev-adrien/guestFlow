@@ -1,1 +1,0 @@
-- A privatization's default arrival and departure times no longer bill an early arrival or a late departure; a real early arrival or late departure is priced from the lead property's night, and neither inflates the base of a percentage tourist tax.

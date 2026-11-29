@@ -1,1 +1,0 @@
-- Guest app: an offered bath hour already placed on a stored session, or taken by an earlier session of the same order, no longer counts as a rank skipped, so a bath ordered after held hours is no longer billed 10 € too much (loop r2, R2-10, R2-2).

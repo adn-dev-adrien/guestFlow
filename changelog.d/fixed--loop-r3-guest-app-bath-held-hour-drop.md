@@ -1,1 +1,0 @@
-- Bath page: when a held hour is lost under the page (e.g. 2 h to 1 h after a refusal), the count and both picks hold and the stale refusal banner clears.

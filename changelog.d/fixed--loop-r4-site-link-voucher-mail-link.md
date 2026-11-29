@@ -1,2 +1,0 @@
-- A voucher added by an in-place website request now withdraws the payment link the quote e-mail sent at the un-reduced amount (website-booking 1.10.2); the guest can no longer overpay from the mail.
-- The quote e-mail link is judged by what « Payer » charges for every re-pricing (website request or operator save): a link already at the voucher-reduced amount stays valid, a retirement the provider cannot confirm still cancels it locally and is retried by the poll, and the other link type is retired explicitly. SDK 2.41.0 (`siteQuoteMail.retireMismatchedLinks`).

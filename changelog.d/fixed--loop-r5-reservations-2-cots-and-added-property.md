@@ -1,2 +1,0 @@
-- Domain privatization: the baby-bed stock of a privatization is judged over the global stock plus the scoped stock of every occupied property of the event (it was the lead property's only); a property added to the establishment after the booking stays out of a save that names it.
-- Domain privatization: converting a devis and « Rétablir » of a set-aside copy now judge the baby-bed stock over every property of the composition; a plain stay turned into a privatization is judged on the other properties it names, blocked-only included.

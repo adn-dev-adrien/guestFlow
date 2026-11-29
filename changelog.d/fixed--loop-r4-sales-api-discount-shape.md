@@ -1,1 +1,0 @@
-- A line discount sent in an unknown shape is now refused (400 `INVALID_DISCOUNT`) instead of silently removing the existing discount (`pricing-components.md` rule 127).

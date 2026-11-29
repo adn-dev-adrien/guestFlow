@@ -1,1 +1,0 @@
-- « Écarter comme doublon » now refuses a copy that holds a present or future night its keeper does not (409 `COPY_LONGER_THAN_KEEPER`), so no night goes back on sale; set-aside and restore also notify the plugins (Google Calendar, guest app).

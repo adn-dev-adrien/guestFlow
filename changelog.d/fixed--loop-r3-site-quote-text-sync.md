@@ -1,1 +1,0 @@
-- Spec and text sync: the English site-quote recap labels, the auto-send exception count, site-quote-email rule 18, devis-accept-to-reservation rule 11 tests, and the SDK rule 59 version.

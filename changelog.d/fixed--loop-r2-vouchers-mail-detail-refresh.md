@@ -1,1 +1,0 @@
-- Gift vouchers: the voucher detail is read again after « Télécharger le bon » and after a print, so the new « Code affiché » row shows without a reload.

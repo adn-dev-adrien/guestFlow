@@ -1,1 +1,0 @@
-- A sale, an offer or a removal of a line on a stay with an instalment plan no longer rewrites the plan's target to 0 (nor zeroes unpaid instalments): the plan bucket is read as the plan's target plus the collected acompte.

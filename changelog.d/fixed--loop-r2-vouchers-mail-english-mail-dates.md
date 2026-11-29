@@ -1,1 +1,0 @@
-- Gift vouchers: the English voucher mail writes the validity and the recap date in words (« 15 February 2027 ») instead of raw ISO.

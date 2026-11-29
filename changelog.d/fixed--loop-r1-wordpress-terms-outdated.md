@@ -1,3 +1,0 @@
-- **Site tunnels: « Les conditions ont changé » is no longer a dead end** (`site-outside-resource-booking.md` rule 39). The refusal of the session confirmation, of « Mon bain » and of the voucher order names the terms version in force (`details[0].currentVersionId` / `currentVersion`); the connector adopts it, unticks the box and keeps the server's sentence, so the second attempt carries the new id instead of the outdated one forever. +4 server tests, +2 client tests. Connector 1.27.1.
-- plugin:hourly-resources The session confirmation names the current terms version when the visitor's is outdated.
-- plugin:gift-vouchers The voucher order and « Mon bain » confirmation name the current terms version when the visitor's is outdated.

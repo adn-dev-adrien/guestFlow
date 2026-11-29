@@ -1,1 +1,0 @@
-- A payment mark taken or undone on the fiche (acompte, solde, complément, fin de séjour, caution) is traced in the history.

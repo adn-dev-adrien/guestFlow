@@ -1,1 +1,0 @@
-- Saving a stay with more single or double beds than the property has is refused even when the party is unchanged; a platform stay over capacity switched to direct, and a PUT that omits the channel, are judged like the preview says; a devis with too many beds is no longer converted.

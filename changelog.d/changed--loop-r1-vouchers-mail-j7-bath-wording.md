@@ -1,1 +1,0 @@
-- **J-7 e-mail: the bath line no longer says « offerte »** in the spec (rule 39), since the line also shows for paid, unplaced bath hours. The stored wording in production is corrected by a data script after a dry run.

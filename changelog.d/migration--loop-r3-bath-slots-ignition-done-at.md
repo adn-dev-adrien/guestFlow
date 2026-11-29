@@ -1,1 +1,0 @@
-- **Outside-booking ignition task**: the hourly-resources plugin adds the nullable `resource_bookings.ignitionDoneAt` column (migration `resource_bookings_ignition_done_v15`). No data is written: existing bookings start unticked.

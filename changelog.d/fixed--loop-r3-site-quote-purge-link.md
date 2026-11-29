@@ -1,1 +1,0 @@
-- The 30-day purge of untouched site requests no longer deletes a request whose quote-mail payment link is still open, withdrawn with its deactivation owed, or expired and not yet read after its end; a quote the operator sent by hand is no longer rewritten by a new request nor purged.

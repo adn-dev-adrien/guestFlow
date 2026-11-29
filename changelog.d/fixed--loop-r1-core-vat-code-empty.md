@@ -1,1 +1,0 @@
-- The accounting export's account plan now lets a « Code TVA » be emptied: an empty code means « no code » on the matching CSV lines instead of falling back to the shipped code.

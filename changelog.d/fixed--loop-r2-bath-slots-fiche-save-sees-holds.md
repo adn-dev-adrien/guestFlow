@@ -1,1 +1,0 @@
-- The fiche save now sees the bath slot a site visitor or a « Mon bain » recipient holds for 15 minutes while paying: placing a session on it is refused, so the visitor who paid is no longer refunded for a slot taken meanwhile.

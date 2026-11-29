@@ -1,1 +1,0 @@
-- **E-mail templates: « Automatique » names the real moment.** An event-triggered template (« Solde reçu », « Confirmation de réservation ») reads « envoyé quand le solde est payé en ligne » instead of « part seul à 08:00, à sa date ».

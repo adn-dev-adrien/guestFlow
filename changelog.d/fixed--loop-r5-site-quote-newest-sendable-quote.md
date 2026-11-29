@@ -1,1 +1,0 @@
-- Site quote mails: a newer request from the same address that can no longer be sent (dates taken, converted, expired, deleted) no longer makes the older, still bookable quote be given up; the older one is sent instead.
