@@ -167,7 +167,7 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
 | `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
 | `plugins/sdk/createContext.js`, `registry.js`, `coreServices.js`, `version.js` | — | T | SDK 2.40.0 (additive): `stayComposer` (composes a stay before the pure pricing pipeline), `stayHolds` (per-property held ranges), `staySave` (normalize/validate/persist inside the core fiche save), `touristTaxSplit` (per-property tax rows), `devisConversion` (refuse + carry plugin rows); resource holds gain `exemptReservationId` |
-| `utils/stayComposers.js`, `utils/stayHolds.js` | — | C | Core side of `stayComposer` / `stayHolds`, asked by the engine input and the availability consumers |
+| `utils/stayComposers.js`, `utils/stayHolds.js`, `utils/staySeams.js` | — | C | Core side of `stayComposer` / `stayHolds` (asked by the engine input and the availability consumers) and of `staySave`, `touristTaxSplit`, `devisConversion` |
 | `models/pricingInputModel.js`, `utils/pricing/steps/{loadStay,nights,extraGuests,touristTax}.js`, `utils/pricing/compose.js` | — | T | A composed stay replaces nights, extra-guest surcharge and tourist tax; the quote gains a `composition` key only when composed |
 | `models/propertyIcalModel.js`, `models/icalExportRangesModel.js` | — | T | Held ranges are known to the iCal import (no phantom stay from a platform's echo) and to the export tombstones |
 | `utils/paymentLinkLifecycle.js`, `utils/paymentEffectDeps.js` | — | T | A privatization's link withdrawn/refused on conflict (rule 10bis) |
@@ -209,8 +209,8 @@ event's dates; the resources stay bookable from the event's guest app.
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
 | POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[…] }` | the usual answer | One Save (PageActionBar); `staySave` refusals 400 with field codes (`OVER_CAPACITY`, `UNPLACED`, `OVER_PLACED`, `NONE_OCCUPIED`) |
-| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, touristTax[], total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter |
-| POST | `/api/privatizations/placement` | `{ party, properties }` | `{ placed[] }` | Server-proposed placement |
+| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter. `lines` are `{ kind:'property', propertyId, label, nights, amount, occupied, status }` or `{ kind:'extraBed', id, label, propertyId, propertyName, people, nights, pricePerPersonNight, amount }`; `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share }`; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }` |
+| POST | `/api/privatizations/placement` | `{ adults, children, babies, properties:[{ propertyId, occupied?, adults?, children?, babies? }], extraBeds }` | `{ placed:[{ propertyId, name, occupied, adults, children, babies, maxGuests, maxBabies }], placement, refusals[] }` | Server-proposed placement over every property (a property left out is occupied); the numbers already on the rows stay unless the party changed |
 | — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ properties[], resourceBookings[] }` | Rule 10 |
 
 ## 5. Data model

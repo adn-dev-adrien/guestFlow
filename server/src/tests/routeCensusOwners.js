@@ -22,6 +22,10 @@ const PLUGIN_ROUTES = {
     'POST /api/booking-intake/secret/regenerate',
     'POST /public/booking-intake/page',
   ],
+  'domain-privatization': [
+    'POST /api/privatizations/placement',
+    'POST /api/privatizations/quote',
+  ],
   'gate-access': [
     'POST /public/v1/gate/results',
     'POST /public/v1/home/commands/results',
