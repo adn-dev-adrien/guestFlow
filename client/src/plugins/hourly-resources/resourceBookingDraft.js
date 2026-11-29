@@ -1,8 +1,8 @@
 /**
  * resourceBookingDraft — the price-relevant part of the booking dialog, as the server prices it
- * (specs/resource-supplements-total-server-side.md rule 9).
+ * (specs/resources/resource-supplements-total-server-side.md rule 9).
  *
- * Pure. The offered minutes are in it (specs/resource-booking-pricing-and-invoicing.md rule 7); the client's name, phone, notes and payment are NOT, so typing them sends no request.
+ * Pure. The offered minutes are in it (specs/resources/resource-booking-pricing-and-invoicing.md rule 7); the client's name, phone, notes and payment are NOT, so typing them sends no request.
  * Returns `null` while the range is incomplete or not chronological: nothing to price yet.
  */
 export default function resourceBookingDraft({
@@ -17,7 +17,7 @@ export default function resourceBookingDraft({
     endTime,
     propertyId: propertyId ? Number(propertyId) : null,
     offeredMinutes: Number(offeredMinutes) || 0,
-    // Specs/resources/per-person-equipment.md rule 23 — the party re-quotes the equipment; sent only when the dialog asks for it.
+    // specs/resources/per-person-equipment.md rule 23 — the party re-quotes the equipment; sent only when the dialog asks for it.
     ...(people ? { people: Number(people) } : {}),
   };
 }

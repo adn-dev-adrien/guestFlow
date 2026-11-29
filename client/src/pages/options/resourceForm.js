@@ -50,7 +50,7 @@ function hourlySettings(form) {
     heatRetentionMinutes: Math.max(0, Number(form.heatRetentionMinutes) || 0),
     bookingHorizonMonths: slotted ? (Number(form.bookingHorizonMonths) || 3) : 3,
     sessionMaxPeople: card && !isBlank(form.sessionMaxPeople) ? Number(form.sessionMaxPeople) : null,
-    // Specs/resources/per-person-equipment.md rule 1 — the equipment per person of a resource on the planning, and the units an outside price includes.
+    // specs/resources/per-person-equipment.md rule 1 — the equipment per person of a resource on the planning, and the units an outside price includes.
     equipmentArticleRef: card && form.equipmentArticleRef ? form.equipmentArticleRef : null,
     equipmentIncludedExternal: card && form.equipmentArticleRef ? (Number(form.equipmentIncludedExternal) || 0) : 0,
   };

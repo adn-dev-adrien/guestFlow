@@ -70,7 +70,7 @@ function createSasStep({ scheduling, reservations }) {
             AND lineId <> (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)`) : null;
       // Loop r3 R3-2 — a block placed where a stored session of a continued bath lay keeps that session's rank origin; the picker never sends it back.
       const storedRanks = new Map();
-      // Specs/resources/per-person-equipment.md rule 18 — the count typed on a session stays on it when the picker moves nothing: the picker never sends it back.
+      // specs/resources/per-person-equipment.md rule 18 — the count typed on a session stays on it when the picker moves nothing: the picker never sends it back.
       const storedEquipment = new Map();
       try {
         for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {

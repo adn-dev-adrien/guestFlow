@@ -65,7 +65,7 @@ export default function ResourceBookingDialog({
   onCommitted = () => {},
 }) {
   // The booking as last answered by the server: a payment taken back or an invoice made here updates it in place,
-  // without resetting what is being typed (specs/resource-booking-pricing-and-invoicing.md rule 44).
+  // without resetting what is being typed (specs/resources/resource-booking-pricing-and-invoicing.md rule 44).
   const [stored, setStored] = useState(bookingProp);
   // A booking created by this dialog whose payment step was refused: the next click edits it, never creates it again.
   const [createdId, setCreatedId] = useState(null);
@@ -84,7 +84,7 @@ export default function ResourceBookingDialog({
     BOOKING_STEP_MINUTES,
   );
 
-  // Full screen on a phone, like every dialog (specs/ds-components.md rule 22).
+  // Full screen on a phone, like every dialog (specs/design-system/ds-components.md rule 22).
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const [date, setDate] = useState('');
@@ -166,7 +166,7 @@ export default function ResourceBookingDialog({
   }
 
   // The price is the server's: the draft below is all the dialog sends, and the answer is rendered as is
-  // (specs/resource-supplements-total-server-side.md rules 8-14).
+  // (specs/resources/resource-supplements-total-server-side.md rules 8-14).
   const hasEquipment = Boolean(resource?.equipmentArticleRef);
   const maxPeople = Number(resource?.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : 20;
   const draft = useMemo(() => resourceBookingDraft({
@@ -199,7 +199,7 @@ export default function ResourceBookingDialog({
     if (open) api.getProperties().then(setProperties).catch(() => {});
   }, [open]);
 
-  // specs/resource-booking-client-picker.md rules 1-2 — the server orders the clients against the
+  // specs/resources/resource-booking-client-picker.md rules 1-2 — the server orders the clients against the
   // session's day (today when the field is empty); a new day asks again, the previous day's groups are
   // not shown meanwhile, and the latest answer wins.
   useEffect(() => {
@@ -352,7 +352,7 @@ export default function ResourceBookingDialog({
     }
   }
   const takeBackPayment = () => act(() => api.clearResourceBookingPayment(booking.id));
-  // specs/outside-booking-sas.md rule 27 — « Client absent »: the visit closes without arrival; the server judges the day and the role, and answers the
+  // specs/sas/outside-booking-sas.md rule 27 — « Client absent »: the visit closes without arrival; the server judges the day and the role, and answers the
   // booking with its `actions` (loop t2 UI2-6).
   const markNoShow = () => act(() => api.markResourceNoShow(booking.id).then((out) => out && out.booking));
   const issueLater = () => act(() => api.issueResourceBookingInvoice(booking.id, booking.external && !booking.clientId ? { billing } : {}));
@@ -761,7 +761,7 @@ export default function ResourceBookingDialog({
         </Box>
         )}
       </DialogContent>
-      {/* specs/plugins-phase-1-sdk.md rule 58 (I4) — the save goes busy on its click: the focus stays in the row. */}
+      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the save goes busy on its click: the focus stays in the row. */}
       <MoneyActions>
         {savedWarning ? (
           <Button variant="contained" onClick={onClose} sx={{ minHeight: 44 }}>Fermer</Button>

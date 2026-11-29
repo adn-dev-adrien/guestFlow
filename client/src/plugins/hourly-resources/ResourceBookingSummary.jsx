@@ -1,6 +1,6 @@
 /**
  * ResourceBookingSummary — the price of a resource booking, line by line, as the server built it
- * (specs/resource-booking-pricing-and-invoicing.md rules 3-6). Renders, never computes: every amount, the total and the
+ * (specs/resources/resource-booking-pricing-and-invoicing.md rules 3-6). Renders, never computes: every amount, the total and the
  * VAT are fields of the preview.
  *
  * Specific to the booking payload (`lines`, `vat`, `rateGrid`); the fiche's summary renders a reservation quote.

@@ -1,5 +1,5 @@
 /**
- * OutsideBookingPage — « Passage », the fiche of a booking made outside a stay (specs/gift-voucher-campaigns.md rule 53), at `/passages/:bookingId`.
+ * OutsideBookingPage — « Passage », the fiche of a booking made outside a stay (specs/gift-vouchers/gift-voucher-campaigns.md rule 53), at `/passages/:bookingId`.
  *
  * It renders `GET /api/resource-bookings/:id/fiche` and computes nothing: the client, the session(s), the sale's lines with what paid each (the words their payer gave,
  * « Réglé par … »), the payments and the lines to refund, the terms accepted, the arrival or the absence, and the journal newest first. The page bar's « Arrivée »
