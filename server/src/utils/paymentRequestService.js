@@ -164,7 +164,9 @@ async function mintBasketLink(deps, id, basket) {
 
 // SDK 2.33.0 — a basket with no stay: one link at the exact amount, labelled by the plugin, billed to its own `saleRef` (`<source>:<ref>`) so no stay-orphan
 // rule withdraws it. An open link of the same amount with time left is handed back; any other is retired first, so only the newest can be paid.
-// `deps`: { paymentLinksModel, provider, redirectUrl?, now? } — `sale`: { source, ref, title, amountCents, validityMinutes? }.
+// `deps`: { paymentLinksModel, provider, redirectUrl?, now? } — `sale`: { source, ref, title, amountCents, validityMinutes?, items? }.
+// `items` (per-person-equipment.md rule 29) lists the basket's lines as the payer reads them — `{ title, quantity, totalCents (TTC), vatRatePercent, description? }`, one provider item each —
+// and must sum to `amountCents`: the total is inviolable, so a basket whose lines do not add up is refused.
 // `validityMinutes` (1 to 1440) is the sale's own life for its link, 30 minutes when absent; a sale that states it holds the end as a hard bound: its open
 // link is handed back until it lapses (never replaced by a longer one), where the default hands back a link only while 5 minutes remain.
 const SALE_LINK_REUSE_MINUTES = 5;
@@ -175,11 +177,23 @@ function ensureSaleLink(deps, sale) {
   return withLinkLock(`sale:${sale.source}:${sale.ref}`, () => mintSaleLink(deps, sale));
 }
 
+const SALE_ITEMS_MISMATCH = { httpStatus: 400, error: 'SALE_ITEMS_INVALID', message: 'Les lignes du panier ne correspondent pas au montant à payer.' };
+
+function saleItemsSound(sale) {
+  if (sale.items === undefined) return true;
+  if (!Array.isArray(sale.items) || sale.items.length === 0) return false;
+  const lines = sale.items.every((i) => i && typeof i.title === 'string' && i.title.trim()
+    && Number.isInteger(i.quantity) && i.quantity >= 1 && Number.isInteger(i.totalCents) && i.totalCents > 0
+    && typeof i.vatRatePercent === 'number' && i.vatRatePercent >= 0);
+  return lines && sale.items.reduce((sum, i) => sum + i.totalCents, 0) === sale.amountCents;
+}
+
 function saleRefusal(sale) {
   const sound = sale && typeof sale.source === 'string' && sale.source && sale.ref != null && String(sale.ref) !== ''
     && typeof sale.title === 'string' && sale.title.trim() && Number.isInteger(sale.amountCents) && sale.amountCents > 0
     && (sale.validityMinutes === undefined || (Number.isInteger(sale.validityMinutes) && sale.validityMinutes >= 1 && sale.validityMinutes <= SALE_LINK_MAX_MINUTES));
-  return sound ? null : { ...BASKET_REQUIRED };
+  if (!sound) return { ...BASKET_REQUIRED };
+  return saleItemsSound(sale) ? null : { ...SALE_ITEMS_MISMATCH };
 }
 
 async function mintSaleLink(deps, sale) {
@@ -201,6 +215,16 @@ async function mintSaleLink(deps, sale) {
     });
   }
   const linkArgs = { title: sale.title.trim(), amountCents: sale.amountCents };
+  if (sale.items) {
+    const built = buildVatItems({
+      components: sale.items.map((i) => ({
+        title: i.quantity > 1 ? `${i.title.trim()} × ${i.quantity}` : i.title.trim(), grossCents: i.totalCents, taxable: i.vatRatePercent > 0, vatRatePercent: i.vatRatePercent, description: i.description,
+      })),
+      vatRatePercent: 0,
+    });
+    linkArgs.items = built.items;
+    linkArgs.expectedTotalCents = built.expectedTotalCents;
+  }
   if (deps.redirectUrl) linkArgs.redirectUrl = deps.redirectUrl;
   const link = await provider.createLink(linkArgs, { origin: deps.origin || 'basket' });
   const row = paymentLinksModel.create({

@@ -68,18 +68,17 @@ test('rule 2 — a resource with no equipment article prices exactly as before, 
 test('rules 3, 7 — the unit price is the article\'s, the engine bills it as a quantity on its own family: no NEEDS_STAY, the article\'s VAT class', () => {
   const owed = fx.offer.equipmentFor({ resourceId: bath, people: 5, fulfilmentRef: 'x' });
   assert.equal(owed.ok, true);
-  assert.deepEqual([owed.units, owed.label, owed.line.quantity, owed.line.unitCents, owed.line.totalCents, owed.line.vatClass], [3, 'Peignoir', 3, ROBE_PRICE * 100, 3 * ROBE_PRICE * 100, 'catering']);
+  assert.deepEqual([owed.units, owed.label, owed.line.quantity, owed.line.unitCents, owed.line.totalCents, owed.line.vatClass], [3, 'Personne supplémentaire', 3, ROBE_PRICE * 100, 3 * ROBE_PRICE * 100, 'catering']);
   assert.deepEqual(fx.offer.limits({ resourceId: bath }).equipment, { articleRef: `option:${robe}`, label: 'Peignoir', included: 2 });
 });
 
-test('rules 8, 9 — the site re-quotes with the people and folds the equipment into the session: the total moves, no line names it, no « inclus »', () => {
+test('rules 8, 27 — the site re-quotes with the people: the total moves by the equipment, which is its own « Personne supplémentaire » line (never « Peignoir », never « inclus »)', () => {
   const included = quoteFor(bath, 2).data;
   const four = quoteFor(bath, 4).data;
   assert.equal(four.dueCents - included.dueCents, 2 * ROBE_PRICE * 100);
   assert.equal(four.parts.reduce((sum, part) => sum + part.cents, 0) + four.extras.reduce((sum, e) => sum + e.cents, 0), four.dueCents);
-  const text = JSON.stringify(four);
-  assert.doesNotMatch(text, /Peignoir|inclus|equipment|included/i);
-  assert.deepEqual(four.extras, []);
+  assert.doesNotMatch(JSON.stringify(four), /Peignoir|inclus|equipment|included/i);
+  assert.deepEqual(four.extras.map((e) => [e.label, e.qty, e.cents, e.detail]), [['Personne supplémentaire', 2, 2 * ROBE_PRICE * 100, null]]);
 });
 
 test('rule 8, edge cases — an old connector sends no people: the price already includes them, no equipment; a party out of 1..max is refused', () => {
@@ -136,12 +135,12 @@ function bookFor(people, { locked = false, name = 'Léa Martin' } = {}) {
   return Number(answer.bookingId);
 }
 
-const equipmentLinesOf = (id) => fx.visits.view(fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id)).body.lines.filter((l) => l.label === 'Peignoir' && l.status !== 'cancelled');
+const equipmentLinesOf = (id) => fx.visits.view(fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id)).body.lines.filter((l) => l.label === 'Personne supplémentaire' && l.status !== 'cancelled');
 
-test('rule 9 — the team sees the distinct line « Peignoir × 2 » on the visit, with the article\'s own VAT; the booking\'s stored total stays the session\'s', () => {
+test('rules 27, 32 — the team sees the distinct line « Personne supplémentaire × 2 » on the visit, with the article\'s own VAT; the booking\'s stored total stays the session\'s', () => {
   const id = bookFor(4);
   const lines = equipmentLinesOf(id);
-  assert.deepEqual(lines.map((l) => [l.label, l.quantity, l.totalCents]), [['Peignoir', 2, 2 * ROBE_PRICE * 100]]);
+  assert.deepEqual(lines.map((l) => [l.label, l.quantity, l.totalCents]), [['Personne supplémentaire', 2, 2 * ROBE_PRICE * 100]]);
   const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
   assert.equal(row.totalPrice, fx.offer.quote({
     resourceId: bath, date: row.date, start: '10:00', coveredBand: 'day', coveredMinutes: 120, coveredPeriod: null, extraMinutes: 0,
@@ -195,13 +194,13 @@ test('rule 5, 23 — a team booking from the planning declares its people (PEOPL
   const missing = await call('create', draft);
   assert.deepEqual([missing.code, missing.body.code], [400, 'PEOPLE_REQUIRED']);
   const preview = await call('preview', { ...draft, people: 5 });
-  assert.deepEqual([preview.body.equipment.label, preview.body.equipment.units, preview.body.equipment.cents], ['Peignoir', 3, 3 * ROBE_PRICE * 100]);
+  assert.deepEqual([preview.body.equipment.label, preview.body.equipment.units, preview.body.equipment.cents], ['Personne supplémentaire', 3, 3 * ROBE_PRICE * 100]);
   const created = await call('create', { ...draft, people: 5 });
   assert.equal(created.code, 200);
   assert.equal(fx.db.prepare('SELECT people FROM resource_bookings WHERE id = ?').get(created.body.id).people, 5);
   // The first write of the visit (« Valider l'arrivée ») brings the equipment of the people already declared.
   const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(created.body.id);
-  const seen = fx.visits.view(row, { draft: {} }).body.lines.filter((l) => l.label === 'Peignoir');
+  const seen = fx.visits.view(row, { draft: {} }).body.lines.filter((l) => l.label === 'Personne supplémentaire');
   assert.deepEqual(seen.map((l) => l.quantity), [3]);
 });
 
@@ -278,7 +277,7 @@ test('rule 24 — a visit booked before the article was configured is never bill
   fx.db.prepare('UPDATE resources SET equipmentArticleRef = ? WHERE id = ?').run(`option:${robe}`, bath);
   const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
   assert.deepEqual(equipmentLinesOf(id), [], 'reading the visit adds nothing');
-  assert.equal(fx.visits.view(row).body.lines.some((l) => l.label === 'Peignoir'), false);
+  assert.equal(fx.visits.view(row).body.lines.some((l) => l.label === 'Personne supplémentaire'), false);
   assert.equal(fx.bookings.setPeople(id, 6).ok, true);
   assert.deepEqual(equipmentLinesOf(id).map((l) => l.quantity), [4], 'a change of the people bills the equipment the party now owes');
 });

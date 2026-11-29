@@ -49,18 +49,17 @@ test('rule 13 — the people and their equipment are frozen in the voucher\'s co
   const { voucher } = issue({ slug: 'bain-jour', people: 5 });
   const contents = rules.contentsOf(voucher);
   assert.equal(contents.people, 5);
-  assert.deepEqual(contents.equipment, { articleRef: `option:${robe}`, label: 'Peignoir', units: 3 });
+  assert.deepEqual(contents.equipment, { articleRef: `option:${robe}`, label: 'Personne supplémentaire', units: 3 });
 });
 
-test('rule 9 — the outside views fold the equipment into the session line (public price, frozen mail lines); the team\'s price keeps its distinct line and VAT', () => {
+test('rules 27, 32 — the equipment is its own « Personne supplémentaire » line, after the session and before the add-ons, in the price and in the frozen mail lines', () => {
   const answered = api.offerService.price({ slug: 'bain-jour', people: 4 }, { admin: true });
-  assert.deepEqual(answered.lines.filter((l) => l.kind === 'equipment').map((l) => [l.label, l.qty, l.totalCents]), [['Peignoir', 2, 2 * ROBE * 100]]);
-  const folded = api.offerService.foldEquipment(answered.lines);
-  assert.equal(folded.some((l) => l.kind === 'equipment'), false);
-  assert.equal(folded.reduce((sum, l) => sum + l.totalCents, 0), answered.totalCents);
+  assert.deepEqual(answered.lines.filter((l) => l.kind === 'equipment').map((l) => [l.label, l.qty, l.detail, l.totalCents]), [['Personne supplémentaire', 2, null, 2 * ROBE * 100]]);
+  assert.equal(answered.lines.reduce((sum, l) => sum + l.totalCents, 0), answered.totalCents);
   const { voucher } = issue({ slug: 'bain-jour', people: 4 });
   const frozen = rules.contentsOf(voucher).lines;
-  assert.doesNotMatch(JSON.stringify(frozen), /Peignoir|equipment/);
+  assert.deepEqual(frozen.filter((l) => l.label === 'Personne supplémentaire').map((l) => [l.qty, l.totalCents]), [[2, 2 * ROBE * 100]]);
+  assert.doesNotMatch(JSON.stringify(frozen), /Peignoir/);
   assert.equal(frozen.reduce((sum, l) => sum + l.totalCents, 0), voucher.amountCents);
 });
 
@@ -83,7 +82,7 @@ test('rule 14 — the card of a campaign sells the « pour N personnes » ending
   assert.equal(Object.keys(back.people).length, view.people.max);
 });
 
-test('rules 15, 16 — the use page opens with the voucher\'s people, and any other number is refused (PEOPLE_LOCKED); the recap folds the equipment into the included session', () => {
+test('rules 15, 16 — the use page opens with the voucher\'s people, and any other number is refused (PEOPLE_LOCKED); the covered extra people read as their own line « compris dans le bon » (rule 31)', () => {
   const { code } = issue({ slug: 'bain-jour', people: 4 });
   const opened = api.useService.open({ code, visitor: VISITOR });
   assert.deepEqual([opened.data.people, opened.data.peopleLocked, opened.data.contents[0].peopleText], [4, true, 'pour 4 personnes']);
@@ -94,7 +93,8 @@ test('rules 15, 16 — the use page opens with the voucher\'s people, and any ot
   const quoted = api.useService.quote({ code, start: `${DAY}T10:00`, visitor: VISITOR });
   assert.equal(quoted.ok, true, JSON.stringify(quoted));
   assert.equal(quoted.data.dueCents, 0, 'what the voucher holds of the equipment is covered');
-  assert.doesNotMatch(JSON.stringify(quoted.data), /Peignoir|equipment|included":\s*2/);
+  assert.doesNotMatch(JSON.stringify(quoted.data), /Peignoir|equipment/);
+  assert.deepEqual(quoted.data.included.filter((l) => l.label === 'Personne supplémentaire').map((l) => [l.qty, l.detail]), [[2, null]]);
   const same = api.useService.quote({
     code, start: `${DAY}T10:00`, people: 4, visitor: VISITOR,
   });
@@ -117,10 +117,10 @@ test('rule 16 — the booking of a voucher carries the people (locked) and the c
   const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(booked.data.bookingId);
   assert.deepEqual([row.people, row.peopleLocked], [4, 1]);
   const lines = fx.db.prepare("SELECT label, quantity, totalCents, fulfilmentRef FROM standalone_sale_lines WHERE fulfilmentRef LIKE '%:equipment'").all();
-  assert.deepEqual(lines.map((l) => [l.label, l.quantity, l.totalCents]).slice(-1), [['Peignoir', 2, 2 * ROBE * 100]]);
+  assert.deepEqual(lines.map((l) => [l.label, l.quantity, l.totalCents]).slice(-1), [['Personne supplémentaire', 2, 2 * ROBE * 100]]);
 });
 
-test('rule 17 — a voucher with no people gives the included equipment and nothing more: more people typed owe their equipment, said as a supplement of the recap', () => {
+test('rule 17 — a voucher with no people gives the included equipment and nothing more: more people typed owe their equipment, as their own line apart from the slot supplement (rule 31)', () => {
   const { code } = issue({ slug: 'bain-jour' });
   const opened = api.useService.open({ code, visitor: VISITOR });
   assert.deepEqual([opened.data.people, opened.data.peopleLocked], [null, false]);
@@ -129,7 +129,8 @@ test('rule 17 — a voucher with no people gives the included equipment and noth
   const more = api.useService.quote({ code, start: `${DAY}T12:00`, people: 5, visitor: VISITOR });
   assert.equal(more.ok, true, JSON.stringify(more));
   assert.equal(more.data.dueCents, 3 * ROBE * 100);
-  assert.deepEqual(more.data.supplement, { label: 'Supplément personnes', cents: 3 * ROBE * 100 });
+  assert.equal(more.data.supplement, null);
+  assert.deepEqual(more.data.extras.map((e) => [e.label, e.qty, e.cents]), [['Personne supplémentaire', 3, 3 * ROBE * 100]]);
   assert.doesNotMatch(JSON.stringify(more.data), /Peignoir/);
 });
 

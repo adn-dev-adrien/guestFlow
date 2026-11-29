@@ -39,7 +39,7 @@ const { rateGridOf } = require('./bookingPricing');
 const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
 const { bookedNotice } = require('./sessionNotices');
-const { createEquipment, billedUnits } = require('./equipment');
+const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 
 const { toParisIso } = sdk.coreModule('stayWindow');
 
@@ -160,11 +160,12 @@ function createOutsideOffer({
     const units = billedUnits({
       customer, people: people === null || people === undefined ? found.included : people, count, included: found.included,
     });
-    if (units === 0) return { ok: true, units: 0, label: found.label, line: null };
-    const priced = equipment.line(resource, units, fulfilmentRef);
+    const label = customer === 'hosted' ? found.label : EXTRA_PERSON_LABEL;
+    if (units === 0) return { ok: true, units: 0, label, line: null };
+    const priced = equipment.line(resource, units, fulfilmentRef, customer === 'hosted' ? null : label);
     if (priced.refusal) return refuse(priced.refusal.code, priced.refusal.message);
     return {
-      ok: true, units, label: found.label, line: priced.line,
+      ok: true, units, label, line: priced.line,
     };
   }
 
