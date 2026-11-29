@@ -50,7 +50,49 @@ function createModel(db) {
     return { properties, extraBeds };
   }
 
-  return { establishmentProperties, isPrivatization, stored };
+  // Rule 3 — what the save stores for a privatization: each property's price, tax, frozen nights and tariff, and the extra beds. `handle` is the
+  // connection the fiche is being saved on, so the rows land in the same transaction.
+  function replace(handle, reservationId, { parts, extraBeds }) {
+    const id = Number(reservationId);
+    handle.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(id);
+    ['privatization_properties', 'privatization_property_nights', 'privatization_extra_beds']
+      .forEach((table) => handle.prepare(`DELETE FROM ${table} WHERE reservationId = ?`).run(id));
+    const insertProperty = handle.prepare(`INSERT INTO privatization_properties
+      (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const insertNight = handle.prepare(`INSERT INTO privatization_property_nights
+      (reservationId, propertyId, date, seasonLabel, pricingMode, price) VALUES (?, ?, ?, ?, ?, ?)`);
+    parts.forEach((part) => {
+      insertProperty.run(id, part.propertyId, part.occupied ? 1 : 0, part.adults, part.children, part.babies, part.price, part.touristTax,
+        part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null);
+      part.nights.forEach((n) => insertNight.run(id, part.propertyId, n.date, n.seasonLabel || null, n.pricingMode || null, n.price));
+    });
+    const taken = handle.prepare('SELECT 1 FROM privatization_extra_beds WHERE id = ?');
+    const insertBed = handle.prepare(`INSERT INTO privatization_extra_beds
+      (id, reservationId, propertyId, label, beds, adults, children, pricePerPersonNight) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    extraBeds.forEach((bed) => {
+      const keepId = bed.id != null && !taken.get(Number(bed.id)) ? Number(bed.id) : null;
+      insertBed.run(keepId, id, bed.propertyId, bed.label, bed.beds, bed.adults, bed.children, bed.pricePerPersonNight);
+    });
+  }
+
+  // The rows follow the fiche when a conversion writes a NEW reservation id (devis → reservation and back): copied, the source keeps its own.
+  function carry(fromId, toId) {
+    const from = Number(fromId);
+    const to = Number(toId);
+    if (!isPrivatization(from)) return;
+    db.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(to);
+    db.prepare(`INSERT INTO privatization_properties
+      (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot)
+      SELECT ?, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot FROM privatization_properties WHERE reservationId = ?`).run(to, from);
+    db.prepare(`INSERT INTO privatization_property_nights (reservationId, propertyId, date, seasonLabel, pricingMode, price)
+      SELECT ?, propertyId, date, seasonLabel, pricingMode, price FROM privatization_property_nights WHERE reservationId = ?`).run(to, from);
+    db.prepare(`INSERT INTO privatization_extra_beds (reservationId, propertyId, label, beds, adults, children, pricePerPersonNight)
+      SELECT ?, propertyId, label, beds, adults, children, pricePerPersonNight FROM privatization_extra_beds WHERE reservationId = ? ORDER BY id`).run(to, from);
+  }
+
+  return {
+    establishmentProperties, isPrivatization, stored, replace, carry,
+  };
 }
 
 module.exports = { createModel };

@@ -107,7 +107,8 @@ event's dates; the resources stay bookable from the event's guest app.
 10bis. A privatization devis's online payment link is refused while rule 10 would refuse the conversion: the
     link is withdrawn when a conflicting stay or outside resource booking appears, and a payment attempt on it
     answers that the dates are no longer free. Unlike an ordinary paid devis, the money is never taken over a
-    conflict.
+    conflict. The withdrawal runs when a stay appears (as for any held dates) and at every pass of the link
+    lifecycle, which is where an outside resource booking is noticed; a link already paid still converts (the money is in).
 
 ### Tourist tax
 
@@ -162,7 +163,9 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/` | `manifest.json`, `index.js` | C | Plugin declaration; registers settings, migrations, routes, the stay and resource holds, quote post-processor, reservation block |
 | `plugins/domain-privatization/` | `migrations.js` | C | Tables `privatizations`, `privatization_properties`, `privatization_extra_beds` |
 | `plugins/domain-privatization/` | `privatizationModel.js` | C | Reads/writes composition, placement and extra beds |
-| `plugins/domain-privatization/` | `privatizationController.js` | C | Create/update/validate a privatization fiche (rules 4–8, 10), conversion checks |
+| `plugins/domain-privatization/` | `privatizationController.js` | C | The two reads the fiche asks while edited: the live quote and the placement proposal |
+| `plugins/domain-privatization/` | `save.js` | C | `staySave`: normalize (lead property, party, times, baby beds placed — rules 3, 5, 8, 25), validate (rules 4–7), persist the composition the quote was built from (rules 3, 17); the `stayComposition` block of every fiche payload |
+| `plugins/domain-privatization/` | `conversion.js` | C | `devisConversion`: refuse (taken properties, outside resource bookings — rule 10) and carry the composition to the new fiche id |
 | `plugins/domain-privatization/` | `placement.js` | C | Pure: proposes and validates a placement (rules 5, 7) |
 | `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
 | `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
@@ -170,9 +173,11 @@ event's dates; the resources stay bookable from the event's guest app.
 | `utils/stayComposers.js`, `utils/stayHolds.js`, `utils/staySeams.js` | — | C | Core side of `stayComposer` / `stayHolds` (asked by the engine input and the availability consumers) and of `staySave`, `touristTaxSplit`, `devisConversion` |
 | `models/pricingInputModel.js`, `utils/pricing/steps/{loadStay,nights,extraGuests,touristTax}.js`, `utils/pricing/compose.js` | — | T | A composed stay replaces nights, extra-guest surcharge and tourist tax; the quote gains a `composition` key only when composed |
 | `models/propertyIcalModel.js`, `models/icalExportRangesModel.js` | — | T | Held ranges are known to the iCal import (no phantom stay from a platform's echo) and to the export tombstones |
-| `utils/paymentLinkLifecycle.js`, `utils/paymentEffectDeps.js` | — | T | A privatization's link withdrawn/refused on conflict (rule 10bis) |
-| `models/devisModel.js`, `controllers/reservationsController.js` | — | T | Run `staySave` and `devisConversion`; payment schedule through a `stayScheduleSettings` helper (rule 20) |
+| `models/devisModel.js`, `controllers/reservationsController.js`, `controllers/devisController.js` | — | T | Run `staySave` (`staySeams.judge` before anything reads the body, `persist` inside the write transaction) and `devisConversion`; the lead property's capacity and cots are not judged for a composed stay; every fiche payload carries `pluginBlocks` |
+| `utils/stayComposers.js`, `controllers/installmentsController.js`, `utils/emailContextBuilder.js` | — | T | `stayScheduleSettings(db, row, property)`: the payment schedule of a composed stay is its plugin's (rule 20), read by the devis schedule, its conversion, the instalment plan and the quote mail |
+| `utils/datesTaken.js`, `utils/publicDevisPaymentLink.js`, `utils/paymentLinkLifecycle.js` | — | T | Rule 10bis: a link is not minted nor paid over a conflict the plugin would refuse at the conversion, and the lifecycle pass withdraws the link of a devis in conflict |
 | `plugins/hourly-resources/scheduler.js`, `schedulingModel.js` | — | T | Pass `forReservationId` so the event's guest app and fiche are exempt (plugin version bump) |
+| `plugins/hourly-resources/outsideOffer.js`, `index.js` | — | T | `resourceBookingOffer.bookingsIn({ from, to })`: the outside bookings (no stay) of the event's days, which refuse the conversion (rule 10) |
 | `models/reservationsModel.js` | — | T | `validateAvailability` and occupied dates consult stay holds |
 | `utils/blockedDates.js`, `utils/datesTaken.js` | — | T | Website/GVR blocked dates include stay holds |
 | `models/icalModel.js` | — | T | `exportProperty` exports stay holds as busy events |
@@ -208,10 +213,12 @@ event's dates; the resources stay bookable from the event's guest app.
 
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
-| POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[…] }` | the usual answer | One Save (PageActionBar); `staySave` refusals 400 with field codes (`OVER_CAPACITY`, `UNPLACED`, `OVER_PLACED`, `NONE_OCCUPIED`) |
-| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter. `lines` are `{ kind:'property', propertyId, label, nights, amount, occupied, status }` or `{ kind:'extraBed', id, label, propertyId, propertyName, people, nights, pricePerPersonNight, amount }`; `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share }`; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }` |
+| POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[{ id?, propertyId, label, beds, adults, children, pricePerPersonNight }] }` | the usual answer | One Save (PageActionBar). The plugin sets `propertyId` (first occupied by name), the party columns, `teens` 0, the default times and `babyBeds` (the babies placed). A refusal is a 400 `{ error, code, field, refusals:[{ field, code, message }] }` with `code ∈ OVER_CAPACITY, UNPLACED, OVER_PLACED, NONE_OCCUPIED, INVALID_EXTRA_BED`; a body naming a plugin that is not live is a 400 `STAY_COMPOSITION_UNAVAILABLE`. A save with no `stayComposition` leaves the stored composition as it is |
+| GET | core `/api/devis/:id`, `/api/reservations/:id` | — | the usual fiche + `pluginBlocks['domain-privatization'] = { stayComposition }` (null on any other fiche) | `stayComposition` has the draft's shape above, extra beds with their `id`: the client starts its draft from it |
+| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter. Everything is ready to print. `lines` are `{ key, label, detail, amount, tag }` (`tag ∈ Occupé, Bloqué seulement, Appoint`; `detail` « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » / « 3 pers. × 2 nuits × 35,00 € · sans taxe ») plus `kind`, `propertyId` (and for a property `nights`, `occupied`, `status`; for an extra bed `id`, `people`, `pricePerPersonNight`); `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share, label, detail, amount }` (`label` « Taxe de séjour — Granja », `detail` « 10 adultes × 2 nuits × 1,20 € » or the percentage reading; `amount` = `share`); the same rows are `quote.composition.touristTax.perProperty` of the core quote; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }`, `field` ∈ `adults|children|babies` (party), `properties`, `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` |
 | POST | `/api/privatizations/placement` | `{ adults, children, babies, properties:[{ propertyId, occupied?, adults?, children?, babies? }], extraBeds }` | `{ placed:[{ propertyId, name, occupied, adults, children, babies, maxGuests, maxBabies }], placement, refusals[] }` | Server-proposed placement over every property (a property left out is occupied); the numbers already on the rows stay unless the party changed |
-| — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ properties[], resourceBookings[] }` | Rule 10 |
+| — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ error, code, properties:[{ propertyId, propertyName, reservationId, label, startDate, endDate }], resourceBookings:[{ bookingId, resourceId, resourceName, date, start, end, clientName }] }` | Rule 10: refused before the lead property is judged; skipped on the paid-link path (the money is in). Rule 10bis: while it would be refused, the devis' link is not minted (`DATES_UNAVAILABLE`), the public payment is refused, and the lifecycle pass withdraws an open link |
+| PUT | `/api/plugins/domain-privatization/settings` | `{ depositPercent, depositDueDays, balanceDaysBefore }` | the settings | Rule 20; defaults 30, 7, 30 |
 
 ## 5. Data model
 
@@ -245,8 +252,9 @@ See the interactive mock-up. Summary:
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
 - [ ] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal, resource exemption)
 - [ ] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
-- [ ] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
-- [ ] `domain-privatization-schedule.unit.test.js` — rules 20, 25
+- [x] `domain-privatization-save.unit.test.js` — rules 3, 5–8, 17, 25 (columns, refusals per field, stored composition, fiche block)
+- [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
+- [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
 - [ ] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.chips.test.jsx`

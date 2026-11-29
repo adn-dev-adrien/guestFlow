@@ -269,7 +269,8 @@
       "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0)."
     ],
     "1.13.3": [
-      "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0)."
+      "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0).",
+      "Les séances réservées hors séjour sur les dates d’une privatisation peuvent être listées : une privatisation ne peut être acceptée tant qu’elles n’ont pas été déplacées."
     ]
   }
 }

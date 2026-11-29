@@ -65,7 +65,7 @@ if (requirePlugins(['domain-privatization'])) {
   test('rule 5 — a property never takes more than maxGuests people or maxBabies baby beds', () => {
     const rows = [property(1, 'Lodge', 2, 0, { adults: 2, children: 1, babies: 1 })];
     const { refusals } = placement.check({ party: { adults: 2, children: 1, babies: 1 }, properties: rows });
-    assert.deepEqual(refusals.map((r) => [r.field, r.code]), [['properties[0].adults', 'OVER_CAPACITY'], ['properties[0].babies', 'OVER_CAPACITY']]);
+    assert.deepEqual(refusals.map((r) => [r.field, r.code]), [['properties.1.adults', 'OVER_CAPACITY'], ['properties.1.babies', 'OVER_CAPACITY']]);
     assert.equal(refusals[0].message, 'Lodge : 2 personnes au plus');
     assert.equal(refusals[1].message, 'Lodge : 0 lit bébé au plus');
   });
@@ -79,7 +79,7 @@ if (requirePlugins(['domain-privatization'])) {
   test('rule 6 — an extra bed holds no more adults and children than beds, and no baby', () => {
     const bed = { label: 'Chambre du haut', beds: 2, adults: 2, children: 1 };
     const { refusals } = placement.check({ party: { adults: 6, children: 1, babies: 0 }, properties: [property(1, 'Estiva', 6, 1, { adults: 4 })], extraBeds: [bed] });
-    assert.deepEqual(refusals.map((r) => [r.field, r.code, r.message]), [['extraBeds[0].adults', 'OVER_CAPACITY', 'Chambre du haut : plus de personnes que de lits']]);
+    assert.deepEqual(refusals.map((r) => [r.field, r.code, r.message]), [['extraBeds.0', 'OVER_CAPACITY', 'Chambre du haut : plus de personnes que de lits']]);
     assert.equal(placement.extraBedPlaced([bed]).babies, 0);
   });
 

@@ -6,10 +6,11 @@
  * value is normalised to a string. Missing source columns default to the empty string so
  * the renderer never emits `undefined`.
  *
- * Pure: no DB access. The caller passes raw rows; this module just shapes them.
+ * Pure: no DB access of its own (the schedule of a composed stay is the one thing asked of its plugin). The caller passes raw rows; this module just shapes them.
  */
 
 const { ADDED_GUESTS_TAX_LABEL } = require('./platformPaidGuests');
+const { stayScheduleSettings } = require('./stayComposers');
 const propertyArticle = require('./propertyArticle');
 const { pendingFactsOf } = require('./propertyFacts');
 const { formatDateLong, formatTimeShort } = require('./dateFr');
@@ -426,8 +427,10 @@ function buildContext({ reservation, client, property, options = [], resources =
   // (one acompte or the single payment), and whether a three-instalment plan would have room. Only a devis asks.
   const isQuote = r.kind === 'devis';
   const isSinglePayment = isQuote && publicPaymentModeOf(p.depositEnabled, Math.round(Number(r.depositAmount || 0) * 100)) === 'full';
+  // Rule 20 of domain-privatization — a composed stay owes its plugin's schedule (a composer reads its own database: this builder has none to give).
+  const scheduled = stayScheduleSettings(null, r, p);
   const canOfferInstallments = isQuote && !isSinglePayment && installmentsPossible(
-    { startDate: r.startDate, balanceDaysBefore: Number.isFinite(Number(p.balanceDaysBefore)) ? Number(p.balanceDaysBefore) : 30 },
+    { startDate: r.startDate, balanceDaysBefore: Number.isFinite(Number(scheduled.balanceDaysBefore)) ? Number(scheduled.balanceDaysBefore) : 30 },
     { today: today || reservationHelpers.getTodayIsoDate() },
   );
 

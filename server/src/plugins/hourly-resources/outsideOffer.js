@@ -12,6 +12,7 @@
  *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `coveredPeriod: null` is a session with no reference period (the website's): no supplement, judged by its own placed price; `judgeHeat: false` is a payment's reading, which does not refuse the hour for the heating delay; `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
  *   hold({ resourceId, date, start, end, ref, minutes?, now? }) → { ok: true, expiresAt } | { ok: false, code: 'SLOT_TAKEN', message }
  *   release(ref)
+ *   bookingsIn({ from, to }) → [{ bookingId, resourceId, resourceName, date, start, end, clientName }]   the outside bookings (no stay) whose day is in [from, to], both included (optional member of the offer)
  *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set)
  *   bookOutside({ resourceId, date, start, end, customer, people?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, now? })
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
@@ -415,8 +416,20 @@ function createOutsideOffer({
     return outcome;
   }
 
+  // Rule 10 of specs/reservations/domain-privatization.md — the bookings made outside any stay (no reservation) whose day falls in [from, to], the days
+  // of an event included: what a plugin that closes the resources for it has to see moved first.
+  function bookingsIn({ from, to }) {
+    if (!ISO_DATE.test(String(from)) || !ISO_DATE.test(String(to))) return [];
+    return db.prepare(`
+      SELECT b.id AS bookingId, b.resourceId, r.name AS resourceName, b.date, b.startTime AS start, b.endTime AS end, b.clientName
+        FROM resource_bookings b JOIN resources r ON r.id = b.resourceId
+       WHERE b.reservationId IS NULL AND b.date >= ? AND b.date <= ?
+       ORDER BY b.date, b.startTime, b.id
+    `).all(String(from), String(to));
+  }
+
   return {
-    freeSlots, quote, hold, release, bookOutside, limits,
+    freeSlots, quote, hold, release, bookOutside, limits, bookingsIn,
   };
 }
 

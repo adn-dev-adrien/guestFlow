@@ -65,8 +65,9 @@ function takenByOf(database, rowId) {
   return first || null;
 }
 
+// Rule 10bis of domain-privatization: the dates a plugin's stay needs are taken when its own conversion would be refused.
 function datesTakenRefusal(database, rowId) {
-  return takenByOf(database, rowId) ? { ...DATES_UNAVAILABLE } : null;
+  return takenByOf(database, rowId) || require('./staySeams').conversionConflictOf(database, rowId) ? { ...DATES_UNAVAILABLE } : null;
 }
 
 function stayRefs(database, rows, year = null) {

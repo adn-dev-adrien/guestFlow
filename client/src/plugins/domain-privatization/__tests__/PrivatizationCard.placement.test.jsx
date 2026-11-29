@@ -67,7 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
   api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ properties: [] });
+  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 const rowOf = (name) => screen.getAllByTestId('privatization-property-row').find((row) => within(row).queryByText(name));
@@ -103,7 +103,7 @@ test('rule 5 — the steppers stop at the property capacity: adults + children n
 
 test('rule 5 — « Répartir automatiquement » sends the party and the draft, and applies the server\'s placement as it is', async () => {
   api.proposePrivatizationPlacement.mockResolvedValue({
-    properties: [{ propertyId: 1, adults: 3, children: 2, babies: 1 }, { propertyId: 2, adults: 1, children: 0, babies: 0 }],
+    placed: [{ propertyId: 1, adults: 3, children: 2, babies: 1 }, { propertyId: 2, adults: 1, children: 0, babies: 0 }],
   });
   render(<Harness />);
   fireEvent.click(await screen.findByRole('button', { name: 'Répartir automatiquement' }));
@@ -118,7 +118,7 @@ test('rule 5 — « Répartir automatiquement » sends the party and the draft, 
 
 test('§6 — a new privatization starts a draft with every property occupied, and asks the server for the first placement', async () => {
   api.proposePrivatizationPlacement.mockResolvedValue({
-    properties: [{ propertyId: 1, adults: 4, children: 2, babies: 1 }, { propertyId: 2, adults: 0, children: 0, babies: 0 }],
+    placed: [{ propertyId: 1, adults: 4, children: 2, babies: 1 }, { propertyId: 2, adults: 0, children: 0, babies: 0 }],
   });
   render(<Harness initialDraft={null} compositionRequest={ID} />);
 

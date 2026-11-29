@@ -1,0 +1,97 @@
+/**
+ * The save of a privatization fiche (specs/reservations/domain-privatization.md rules 3, 5-8, 25), run by the core inside the devis and reservation
+ * saves when the body carries `stayComposition`: `normalize` sets the columns the core needs, `validate` refuses what cannot be saved, `persist` writes
+ * the composition the quote was built from. And the `stayComposition` block every fiche payload carries (the client's starting draft).
+ */
+
+const placementRules = require('./placement');
+const { PLUGIN_ID, detailOf } = require('./pricing');
+
+const refusal = (field, code, message) => ({ field, code, message });
+const number = (value) => Number(value);
+
+function createStaySave({ model, composer }) {
+  const compositionOfBody = (body, existing) => composer.compositionOf({
+    stayComposition: body.stayComposition,
+    bookingId: existing && existing.id ? existing.id : null,
+  });
+
+  // Rule 8 — one arrival and one departure for the event: the earliest default check-in and the latest default check-out of the domain.
+  function defaultTimes(properties) {
+    const ins = properties.map((p) => p.defaultCheckIn).sort();
+    const outs = properties.map((p) => p.defaultCheckOut).sort();
+    return { checkInTime: ins[0] || '15:00', checkOutTime: outs[outs.length - 1] || '10:00' };
+  }
+
+  // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the first occupied property by name, the party, no teen, the times, the baby beds placed.
+  function normalize(body, existing) {
+    const composition = compositionOfBody(body, existing);
+    const properties = model.establishmentProperties();
+    const { rows } = composition ? composer.rowsOf(composition) : { rows: [] };
+    const occupied = rows.filter((row) => row.occupied);
+    const lead = occupied[0] || rows[0] || properties[0] || null;
+    const times = defaultTimes(properties);
+    const party = placementRules.partyOf(body);
+    return {
+      ...body,
+      propertyId: lead ? lead.propertyId || lead.id : body.propertyId,
+      adults: party.adults,
+      children: party.children,
+      teens: 0,
+      babies: party.babies,
+      babyBeds: occupied.reduce((sum, row) => sum + row.babies, 0),
+      checkInTime: body.checkInTime || times.checkInTime,
+      checkOutTime: body.checkOutTime || times.checkOutTime,
+    };
+  }
+
+  // Rules 4-7 — placement refusals, plus an extra bed with no property, no bed or a negative price (rule 6).
+  function validate(body, existing) {
+    const composition = compositionOfBody(body, existing);
+    if (!composition) return [refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé')];
+    const { rows } = composer.rowsOf(composition);
+    const extraBeds = composer.extraBedsOf(composition, rows);
+    const checked = placementRules.check({ party: placementRules.partyOf(body), properties: rows, extraBeds });
+    const known = new Set(rows.map((row) => row.propertyId));
+    const problems = [];
+    extraBeds.forEach((bed, index) => {
+      const given = (composition.body ? composition.body.extraBeds || [] : [])[index] || bed;
+      const label = bed.label || 'Couchage d’appoint';
+      if (!known.has(bed.propertyId)) problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : logement inconnu`));
+      else if (bed.beds < 1) problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : au moins un couchage`));
+      else if (Number.isFinite(number(given.pricePerPersonNight)) && number(given.pricePerPersonNight) < 0) {
+        problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : prix par personne et par nuit positif ou nul`));
+      }
+    });
+    return [...checked.refusals, ...problems];
+  }
+
+  // Rules 3, 17 — what the quote was composed of is stored; the lock replays it on the next save.
+  function persist(reservationId, body, quote, tx) {
+    const detail = detailOf(quote && quote.composition);
+    if (detail) model.replace(tx, reservationId, detail);
+  }
+
+  // The block of the fiche payload (`pluginBlocks['domain-privatization']`): the composition as the client's draft holds it, extra beds with their `id`.
+  function block(reservation) {
+    const stored = model.stored(reservation && reservation.id);
+    if (!stored) return null;
+    return {
+      stayComposition: {
+        plugin: PLUGIN_ID,
+        properties: stored.properties.map((row) => ({
+          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies,
+        })),
+        extraBeds: stored.extraBeds.map((bed) => ({
+          id: bed.id, propertyId: bed.propertyId, label: bed.label, beds: bed.beds, adults: bed.adults, children: bed.children, pricePerPersonNight: bed.pricePerPersonNight,
+        })),
+      },
+    };
+  }
+
+  return {
+    normalize, validate, persist, block,
+  };
+}
+
+module.exports = { createStaySave };

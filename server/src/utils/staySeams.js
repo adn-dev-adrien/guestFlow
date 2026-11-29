@@ -29,6 +29,31 @@ function normalizeAndValidate(body, existing) {
   return refusals.length ? { refusals } : { body: normalized };
 }
 
+const NOT_AVAILABLE = 'Ce type de séjour n’est pas disponible : le plugin qui le gère est désactivé.';
+
+/**
+ * What a fiche save does first with a body that carries a `stayComposition`: → `{ body }` (the plugin's columns set), or `{ refusal }` shaped as the saves
+ * answer a refusal — `{ error, status: 400, code, field, refusals }`, the first refusal named and all of them listed.
+ */
+function judge(body, existing) {
+  if (!body || !body.stayComposition) return { body };
+  if (refusesComposition(body)) return { refusal: { error: NOT_AVAILABLE, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
+  const judged = normalizeAndValidate(body, existing);
+  if (!judged.refusals) return { body: judged.body };
+  const [first] = judged.refusals;
+  return {
+    refusal: {
+      error: first.message, status: 400, code: first.code, field: first.field, refusals: judged.refusals,
+    },
+  };
+}
+
+// → the body with the plugin's own columns set, without judging it: what a live preview prices before the save refuses anything.
+function normalized(body, existing) {
+  const hooks = saveHooksFor(body);
+  return hooks ? hooks.normalize(body, existing) || body : body;
+}
+
 function persist(reservationId, body, quote, tx) {
   const hooks = saveHooksFor(body);
   if (hooks) hooks.persist(Number(reservationId), body, quote, tx);
@@ -48,6 +73,13 @@ function conversionRefusal(devisRow) {
   return record ? record.devisConversion.refuse(devisRow) || null : null;
 }
 
+// Rule 10bis of domain-privatization — a devis whose plugin would refuse the conversion cannot be paid either: → that refusal, or null.
+function conversionConflictOf(database, rowId) {
+  if (!liveRecord('devisConversion')) return null;
+  const row = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis' AND convertedReservationId IS NULL").get(Number(rowId));
+  return row ? conversionRefusal(row) : null;
+}
+
 // The plugin's rows follow the fiche when a conversion inserts a NEW reservation id (inside the caller's transaction).
 function carryOnConversion(fromId, toId) {
   const record = liveRecord('devisConversion');
@@ -55,5 +87,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  saveHooksFor, refusesComposition, normalizeAndValidate, persist, touristTaxSplitOf, conversionRefusal, carryOnConversion,
+  saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };

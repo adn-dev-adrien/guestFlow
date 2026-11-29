@@ -8,6 +8,7 @@
 
 const { positiveId, scalarQuery } = require('../utils/bodyText');
 const { stayShapeRefusal } = require('../utils/stayInputShape');
+const { reservationBlocks } = require('../utils/pluginReservationBlocks');
 const { validateStayFinance, financeErrorBody } = require('../utils/financeValidation');
 const settingsModel = require('../models/settingsModel');
 const { generateDevisPdf } = require('../utils/devisPdf');
@@ -24,7 +25,7 @@ function createController(model, {
   sendConfirmation = (reservationId) => require('../utils/paymentEffectDeps').buildPaymentEffectDeps().sendConfirmation(reservationId),
 } = {}) {
   // A refusal's body: its code, and the stays or closures it names (specs/payments/payment-link-lifecycle.md rules 46, 55).
-  const errorBody = (result) => ({ error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.field ? { field: result.field } : {}), ...(result.stays ? { stays: result.stays } : {}), ...(result.closures ? { closures: result.closures } : {}), ...(result.lines ? { lines: result.lines } : {}) });
+  const errorBody = (result) => ({ error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.field ? { field: result.field } : {}), ...(result.stays ? { stays: result.stays } : {}), ...(result.closures ? { closures: result.closures } : {}), ...(result.lines ? { lines: result.lines } : {}), ...(result.refusals ? { refusals: result.refusals } : {}), ...(result.details || {}) });
 
   // Maps a model result ({ ok, status?, data } | { error, status }) to an HTTP response.
   function respond(res, result) {
@@ -55,6 +56,8 @@ function createController(model, {
       onlinePayment: onlinePayment(),
       frozenOptions: frozenOptions(devis.id),
       frozenResources: frozenResources(devis.id),
+      // What live plugins show on this devis, as on a reservation's fiche (specs/plugins/plugins-phase-3b-neat.md rule 12).
+      pluginBlocks: reservationBlocks(devis),
     });
   }
 

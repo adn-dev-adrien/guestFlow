@@ -126,7 +126,7 @@ export default function PrivatizationCard({
         properties: current.properties,
         extraBeds: current.extraBeds,
       });
-      const proposed = (answer && answer.properties) || [];
+      const proposed = (answer && answer.placed) || [];
       setDraft((prev) => (prev ? {
         ...prev,
         properties: prev.properties.map((row) => {

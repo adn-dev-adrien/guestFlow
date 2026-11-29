@@ -187,7 +187,8 @@ function createContext(id, {
     //   hold({ resourceId, date, start, end, ref, minutes? }) / release(ref)  a slot held for a few minutes, blocking every availability read;
     //   bookOutside({ ..., atPayment? }) (`atPayment: true` judges the hour by what is booked and by the past, never by the heating delay; a line `{ articleRef, quantity, confirmed: true }` stays sellable outside a stay) → `{ ok: true, bookingId, saleId, announce? }` | `{ ok: false, code, message }`, in one transaction; called inside the caller's own transaction it sends nothing
     //   (the operator's notice would leave before the commit) and returns `announce()` for the caller to run once its outermost transaction has committed (SDK 2.35.0);
-    //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0).
+    //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0);
+    //   bookingsIn({ from, to }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] — an optional member (SDK 2.41.0).
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {
         if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} resource booking offer lacks "${m}"`);
@@ -372,7 +373,8 @@ function createContext(id, {
     // SDK 2.41.0 (specs/reservations/domain-privatization.md) — a stay that spans several properties. One declarer per seam and per instance.
     // `stayComposer({ compose, displayOf?, scheduleOf? })`: `compose({ db, input })` → the composed stay | null, asked before the pure pricing pipeline
     //   (the engine input names the fiche by `bookingId` and/or carries `stayComposition`); it replaces the nights, the extra-guest surcharge and the tourist tax
-    //   of the quote. `displayOf(ids)` → Map(reservationId → { propertyLabel }) for the lists; `scheduleOf(reservationId)` → the payment-schedule settings.
+    //   of the quote. `displayOf(ids)` → Map(reservationId → { propertyLabel }) for the lists; `scheduleOf(db, reservationId)` → the payment-schedule settings;
+    //   `composes(db, reservationId)` → whether a stored fiche is a stay it composes (its guests are placed per property, not judged against the lead property).
     stayComposer(provider) {
       STAY_COMPOSER_MEMBERS.forEach((m) => {
         if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} stay composer lacks "${m}"`);
