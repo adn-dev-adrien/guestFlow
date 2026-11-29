@@ -409,6 +409,12 @@
       "names": {
         "extraSale": [
           "restateStay"
+        ],
+        "money": [
+          "frenchEuros"
+        ],
+        "sasCommitHooks": [
+          "after"
         ]
       }
     }

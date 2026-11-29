@@ -143,7 +143,8 @@
   ],
   "sasCommitHooks": [
     "liveHooks",
-    "prepare"
+    "prepare",
+    "after"
   ],
   "sasOptionSale": [
     "BREAKFAST_COMPOSITION_PER_PERSON",
@@ -1093,6 +1094,7 @@
   ],
   "money": [
     "eurosWithSpaces",
+    "frenchEuros",
     "fromCentsStrict",
     "parseFrenchCents",
     "parseFrenchEuros",

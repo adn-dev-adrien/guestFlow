@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.33.0",
+  "sdk": "^2.42.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."

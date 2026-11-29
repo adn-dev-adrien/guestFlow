@@ -199,7 +199,7 @@ function commitArrival(ctx, body, t) {
   // The SAS reaches the core through `sdk.coreModule`, whose requires are relative to the SDK.
   const mocks = {
     '../../models/reservationsModel': reservationsModelMock,
-    '../../utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }) },
+    '../../utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }), after: (reservation) => hooks.after(reservation) },
     '../../models/linenItemsModel': { list: () => [] },
     '../../models/settingsModel': { read: () => ({}) },
     '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
