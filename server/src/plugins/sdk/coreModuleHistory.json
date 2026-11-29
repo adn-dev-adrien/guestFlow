@@ -438,6 +438,20 @@
           "after"
         ]
       }
+    },
+    {
+      "version": "2.45.0",
+      "modules": [],
+      "names": {
+        "pricing": [
+          "allocateDiscount",
+          "fixedDiscountEuros"
+        ],
+        "siteQuoteMail": [
+          "autoSends",
+          "sendable"
+        ]
+      }
     }
   ]
 }

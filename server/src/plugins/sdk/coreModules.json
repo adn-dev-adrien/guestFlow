@@ -410,6 +410,7 @@
   "pricing": [
     "__test",
     "addDaysToIsoDate",
+    "allocateDiscount",
     "applyFreeUnitsToLine",
     "buildDefaultProgressiveTiers",
     "buildProgressivePreview",
@@ -420,6 +421,7 @@
     "computePercentOfStayAmount",
     "computeTouristTaxBreakdown",
     "effectiveMinNightsForDate",
+    "fixedDiscountEuros",
     "getApplicableOptions",
     "getApplicableResources",
     "getBoundsFromDateRanges",
@@ -1162,10 +1164,12 @@
     "createAddOnPricing"
   ],
   "siteQuoteMail": [
+    "autoSends",
     "defaultDeps",
     "dispatch",
     "pruneQueue",
-    "retireMismatchedLinks"
+    "retireMismatchedLinks",
+    "sendable"
   ],
   "sessionEquipment": [
     "arrivalFloorUnits",

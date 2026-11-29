@@ -10,7 +10,7 @@
 | **Amends** | [`specs/emails/guest-email-texts-made-simple.md`](../emails/guest-email-texts-made-simple.md) rules 50–52 (the email texts page) |
 | **Summary for review** | [`docs/specs/2026-10-28-inte-performance.html`](../../docs/specs/2026-10-28-inte-performance.html) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Rule 4: the budget is now 314 336 bytes gzip (313 336 + 1 000 deliberate raise of 2026-11-23, `scripts/check-bundle-budget.mjs` `DELIBERATE_RAISES`).
+> **Reviewed 2026-11-26 (spec reorganization).** Rule 4: the budget is now 314 336 bytes gzip (313 336 + 1 000 deliberate raise of 2026-11-23; 315 336 since the 2026-11-29 reading of rule 4, `scripts/check-bundle-budget.mjs` `DELIBERATE_RAISES`).
 
 ---
 
@@ -128,6 +128,10 @@ the same kind fails CI instead of reaching Adrien.
    _Reading of 2026-11-18 (loops t19 A19-1, t20 UI20-1):_ the SDK's four sale blocks (`components/LazySaleComponents.jsx`) are
    fetched apart from the first page and started when a dialog that renders them opens (specs/plugins/plugins-phase-1-sdk.md rule 54):
    309.4 kB gzip measured, under the budget.
+   _Reading of 2026-11-29 (loop r5 suites-ci-16):_ the CI build of a tree weighs about 0.7 kB more than the same tree built locally
+   (master b6bfe24e5: 314.3 kB on CI, 313.6 kB local), so a local check cannot predict the CI verdict and the margin on CI had shrunk to
+   under 90 bytes. The budget is raised by a further 1 000 bytes to **315 336** (`DELIBERATE_RAISES` = 2 000), for that measurement gap
+   and not for new weight: a PR that adds weight still raises it deliberately, by what it adds.
 5. **The heavy endpoints do not grow with the data.** On a fixture of 2 000 reservations and 1 500
    clients, `GET /api/email-texts`, `POST /api/emails/preview`, `GET /api/dashboard/attention`,
    `GET /api/platforms/settings`, `GET /api/email-templates?view=timeline` and `GET /api/emails/pending`
@@ -205,11 +209,11 @@ the same kind fails CI instead of reaching Adrien.
     manifest is read by the CI budget (rule 4) and is not served by production.
 20. **The fiche reads its property's stays as occupancy.** (Follow-up lot, 2026-10-28, after the calendar,
     home and Planning rewrites merged.) `GET /api/reservations?propertyId=…&view=occupancy` answers
-    `id, propertyId, startDate, endDate, checkInTime, checkOutTime, platform, firstName, lastName` of each stay
+    `id, propertyId, startDate, endDate, checkInTime, checkOutTime, platform, firstName, lastName, past` of each stay (plus `occupied`, only on a held row, 2026-11-29)
     (what the overlap checks and the mini planning read: its bars are coloured by platform and its tooltips name
     the guest; a test reads the component's own accesses and requires each to be in the list) instead of the
     whole row (128 kB for one property on the shadow). Same rows,
-    same order; reception keeps its own finance-free list; the plain list is unchanged.
+    same order; reception keeps its own finance-free list; the plain list is unchanged. *2026-11-29 (loop r5 R5-13):* the stays a privatization holds on that property are appended (same fields, `heldOccupancyRows`), so the hint sees them like the calendar.
 21. **The stay view names group options by id.** In `GET /api/properties/:id?view=stay` the options of
     `optionGroups` (`ungrouped` and each group) are `{ id }` and the `pinned` / `foldable` slices of each
     group are not sent (`ExtrasSection` recomputes them): the groups repeated every option in full, three

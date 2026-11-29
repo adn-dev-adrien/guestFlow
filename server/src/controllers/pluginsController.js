@@ -11,7 +11,7 @@ const defaultModel = require('../models/pluginsModel');
 const registry = require('../plugins/sdk/registry');
 const { forgetPluginMigrations } = require('../plugins/sdk/pluginMigrations');
 const {
-  PLUGIN_CATALOG, PLUGIN_DISPLAY_NAMES, PLUGIN_SETTINGS_PLACES, findPlugin, pluginsOfPage, ONLINE_PAYMENT, SAS, ACCOUNTING_EXPORT,
+  PLUGIN_CATALOG, PLUGIN_DISPLAY_NAMES, PLUGIN_SETTINGS_PLACES, findPlugin, pluginsOfPage, ONLINE_PAYMENT, SAS, ACCOUNTING_EXPORT, DOMAIN_PRIVATIZATION,
 } = require('../constants/plugins');
 const { RECEPTION, ACCOUNTANT } = require('../constants/roles');
 const { compare, satisfies, rangeNeed } = require('../utils/semverRange');
@@ -72,6 +72,17 @@ function blockerFor(id, model) {
     // (rule 64), is still owed.
     const looks = model.countPendingLastLooks ? model.countPendingLastLooks() : 0;
     if (looks > 0) return lastLookBlocker(looks);
+  }
+  if (id === DOMAIN_PRIVATIZATION) {
+    const n = model.countUpcomingPrivatizations ? model.countUpcomingPrivatizations() : 0;
+    if (n > 0) {
+      return {
+        code: 'PRIVATIZATIONS_UPCOMING',
+        message: n > 1
+          ? `${n} privatisations à venir : leurs logements seraient remis en vente.`
+          : '1 privatisation à venir : ses logements seraient remis en vente.',
+      };
+    }
   }
   if (id === SAS) {
     const n = model.countOnlyRoleUsers(RECEPTION);

@@ -8,9 +8,10 @@ const sdk = require('../sdk');
 const placementRules = require('./placement');
 
 const PLUGIN_ID = 'domain-privatization';
-const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' });
+const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate' });
 
 const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
+const { allocateDiscount } = sdk.coreModule('pricing');
 const { formatEuros } = sdk.coreModule('reservationLedger');
 
 const hasNegotiatedPrice = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -80,6 +81,26 @@ function taxDetail(quote, share) {
   return quote.touristTaxLabel || '';
 }
 
+// Rule 16ter — the composed accommodation after the fiche's discount, through the engine's own allocation (« Remise % » or « Remise € », on the nights or on
+// everything; aimed at the extras it leaves the accommodation whole): the figure the card and the quote route total is what the save stores. The composed
+// quote knows no sold line, so a discount on everything is shown on the accommodation alone.
+function discountedSubtotal(subtotal, input) {
+  const target = ['extras', 'all'].includes(input.discountTarget) ? input.discountTarget : 'nights';
+  const amount = input.discountFixedAmount === undefined || input.discountFixedAmount === null || input.discountFixedAmount === '' ? null : Number(input.discountFixedAmount);
+  return allocateDiscount({
+    discount: { percent: input.discountPercent, amount: Number.isFinite(amount) ? amount : null, target },
+    accommodation: subtotal,
+    lines: [],
+  }).accommodation;
+}
+
+// Rule 8 — one arrival and one departure for the event: the earliest default check-in and the latest default check-out of the domain.
+function defaultTimesOf(properties) {
+  const ins = properties.map((p) => p.defaultCheckIn).sort();
+  const outs = properties.map((p) => p.defaultCheckOut).sort();
+  return { checkInTime: ins[0] || '15:00', checkOutTime: outs[outs.length - 1] || '10:00' };
+}
+
 const EMPTY = Object.freeze({ nightly: [], touristTax: { total: 0, perProperty: [] }, composition: null });
 
 function createComposer({ db, model, schedule }) {
@@ -98,8 +119,10 @@ function createComposer({ db, model, schedule }) {
       propertyId: property.propertyId,
       startDate: input.startDate,
       endDate: input.endDate,
-      checkInTime: input.checkInTime || null,
-      checkOutTime: input.checkOutTime || null,
+      // Rule 8bis — a part is quoted at its own default times: the event's arrival and departure are the composed stay's to judge, so a part never carries
+      // an early-arrival / late-departure line that would swell the base of its percentage tax.
+      checkInTime: null,
+      checkOutTime: null,
       adults: party.adults,
       children: party.children,
       teens: 0,
@@ -207,7 +230,8 @@ function createComposer({ db, model, schedule }) {
         kind: 'extraBed',
         key: bed.id != null ? `extra-bed-${bed.id}` : `extra-bed-new-${index}`,
         id: bed.id,
-        label: bed.label || 'Couchage d’appoint',
+        label: placementRules.isUntypedBedLabel(bed.label) ? placementRules.DEFAULT_BED_LABEL : bed.label,
+        ...(placementRules.isUntypedBedLabel(bed.label) ? { labelEn: placementRules.DEFAULT_BED_LABEL_EN } : {}),
         detail: `${people} pers. × ${nightsWord(nightCount)} × ${formatEuros(bed.pricePerPersonNight)} · sans taxe`,
         tag: 'Appoint',
         propertyId: bed.propertyId,
@@ -270,7 +294,7 @@ function createComposer({ db, model, schedule }) {
       lines: [...propertyLines, ...bedLines],
       subtotal,
       customPrice: negotiated,
-      accommodationTotal: negotiated === null ? subtotal : roundMoney(negotiated),
+      accommodationTotal: negotiated === null ? discountedSubtotal(subtotal, input) : roundMoney(negotiated),
       touristTax: { total: taxTotal, perProperty },
       info,
       display: DISPLAY,
@@ -291,7 +315,13 @@ function createComposer({ db, model, schedule }) {
       })),
     }));
     savedDetail.set(detail, { parts, extraBeds });
+    // Rules 8, 8bis — the event's clock is the domain's: its default times are the earliest check-in and the latest check-out, so the defaults bill nothing; an
+    // early arrival or a late departure is read against the lead property's own night (the first night, the night after the stay), like a one-property stay.
+    const times = defaultTimesOf(model.establishmentProperties());
+    const lead = priced.find((p) => p.row.occupied) || priced[0];
     return {
+      stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },
+      leadNightlyBreakdown: lead.quote.nightlyBreakdown.map((n) => ({ date: n.date, price: Number(n.price || 0) })),
       nightly: nightly.map((night) => ({
         date: night.date, price: fromCentsStrict(night.cents), seasonLabel: night.seasonLabel, pricingMode: night.pricingMode,
       })),
@@ -307,4 +337,4 @@ function createComposer({ db, model, schedule }) {
     compose, compositionOf, rowsOf, extraBedsOf,
   };
 }
-module.exports = { createComposer, negotiatedShares, detailOf, PLUGIN_ID, DISPLAY };
+module.exports = { createComposer, negotiatedShares, defaultTimesOf, detailOf, PLUGIN_ID, DISPLAY };

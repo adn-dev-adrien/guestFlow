@@ -132,8 +132,14 @@ function buildContext({ reservation, client, property, options = [], resources =
   // specs/platforms/airbnb-no-checkout-chores.md rule 6 — a free « Frais de ménage » line is a cleaning
   // the guest paid for, exactly as the SAS reads it (isCleaningSoldForReservation).
   const customCleaningBooked = (customOptions || []).some((co) => isCleaningOption({ title: co.description }));
+  // specs/reservations/domain-privatization.md rule 21 — a stay a plugin composed over several properties is named by its composer, in the
+  // language of the mail, through the same article contraction as any property (« au domaine » / « the estate »), everywhere the mail names it.
+  const composedDisplay = displayOfStay((reservation || {}).id);
+  const named = composedDisplay
+    ? { ...(property || {}), name: normaliseLang(lang) === 'en' && composedDisplay.stayNameEn ? composedDisplay.stayNameEn : composedDisplay.stayName, nameArticle: 'au' }
+    : property;
   const stayContent = buildStayContent({
-    reservation, client, property, options, facts: { ...(stayFacts || {}), customCleaningBooked }, settings, lang, sequence: sequence || {},
+    reservation, client, property: named, options, facts: { ...(stayFacts || {}), customCleaningBooked }, settings, lang, sequence: sequence || {},
     // specs/emails/guest-email-texts-made-simple.md rule 5 — the gate key already says how to get in.
     gateAccess: Boolean(pluginContext && pluginContext.flags && pluginContext.flags.hasGateAccess),
   });
@@ -142,7 +148,7 @@ function buildContext({ reservation, client, property, options = [], resources =
   options = (options || []).filter(isClientVisibleOption);
   const r = reservation || {};
   const c = client || {};
-  const p = property || {};
+  const p = named || {};
   const linenByDefault = Boolean(bedLinenProvidedByDefault);
   // specs/emails/email-language-fr-en.md §3 rule 4 — every composed string below is emitted in `lang`.
   const L = normaliseLang(lang);
@@ -435,8 +441,6 @@ function buildContext({ reservation, client, property, options = [], resources =
     { today: today || reservationHelpers.getTodayIsoDate() },
   );
 
-  const composedDisplay = displayOfStay(r.id);
-
   return {
     vars: {
       // specs/emails/guest-email-sequence.md §3.5 — composed per-property paragraphs of the sequence. Spread
@@ -462,9 +466,8 @@ function buildContext({ reservation, client, property, options = [], resources =
       babiesCount:  String(Number(r.babies || 0)),
       totalGuests:  String(totalGuests),
       // Property
-      // specs/reservations/domain-privatization.md rule 21 — a stay a plugin composed over several properties is named by its composer (« le domaine »).
-      propertyName:        safeStr(composedDisplay ? composedDisplay.stayName : p.name),
-      propertyWithArticle: composedDisplay ? safeStr(composedDisplay.stayName) : formatPropertyWithArticle(p.name, p.nameArticle, L),
+      propertyName:        safeStr(p.name),
+      propertyWithArticle: formatPropertyWithArticle(p.name, p.nameArticle, L),
       // The arrival address, else the company's (specs/emails/guest-email-texts-made-simple.md rule 3).
       propertyAddress:     stayContent.vars.propertyAddress,
       // Financial

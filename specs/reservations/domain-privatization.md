@@ -38,6 +38,15 @@ event's dates; the resources stay bookable from the event's guest app.
 1. The feature lives in a new plugin `domain-privatization` (opt-in, not seeded on existing databases). While it
    is off, nothing of this spec shows, and existing privatizations are left untouched: they keep their blocks
    (rule 9) only while the plugin is live — the removal matrix (`plugin-removal-resilience`) records this.
+   **The plugin cannot be switched off while a privatization is to come** (Adrien, 2026-11-29, loop r5 R5-4): the holds are read
+   only while the plugin is live, so turning it off would put every non-lead property of a booked privatization back on sale on
+   every channel (iCal feeds, website, Google). The deactivation (and the uninstall) is refused `409 PRIVATIZATIONS_UPCOMING`
+   « N privatisations à venir : leurs logements seraient remis en vente. » while a non-cancelled privatization reservation has
+   `endDate >= today` (a devis holds nothing; a past or cancelled one does not count) — the same rule-8 blocker as the other
+   plugins (`controllers/pluginsController.js` `blockerFor`, `models/pluginsModel.countUpcomingPrivatizations`).
+   **Accepted limit:** on an operator-managed space the plan or licence can withdraw `allows('domain-privatization')`, which also makes
+   the plugin not live with no deactivate call; the blocker cannot see that path, so those holds lapse until the entitlement returns.
+   A self-managed install has no such path.
    **A stored privatization is never re-priced as a one-property stay.** While the plugin is off (registered, not live) and the
    fiche is one of its privatizations, the fiche keeps its stored figures and any save that would re-price it — devis or
    reservation, a party, a date, a sale — is refused `400 STAY_COMPOSITION_UNAVAILABLE` « Le module Privatisation est désactivé :
@@ -81,6 +90,13 @@ event's dates; the resources stay bookable from the event's guest app.
    many are placed.
 8. Dates and times: one arrival and one departure for the whole event (default times = earliest default
    check-in / latest default check-out among the properties, editable).
+8bis. (2026-11-29, R5-5 / R5-6) **The event's clock is the domain's, and the timed options read the lead property's night.** The composed stay
+   carries a `stayClock` of its own (`defaultCheckIn` = the earliest default check-in of the establishment, `defaultCheckOut` = the latest default
+   check-out, rule 8), overlaid on the lead property's in `pricingInputModel` like the schedule: the event's default times bill nothing, whatever the
+   lead property's own defaults. A real early arrival or late departure is billed from the **lead property's** night — the first night for the
+   arrival, the night after the stay for the departure (Adrien, 2026-11-29: both, not the composed domain night) — through the option's own mode.
+   Each part is quoted at its own default times, so no part carries a timed option into the base of its percentage tourist tax (rule 18).
+   The fiche's price preview and the save read the same lead: the core normalizes the body's `propertyId` to the composer's lead (rule 3) before it prices.
 
 ### Blocking
 
@@ -117,6 +133,21 @@ event's dates; the resources stay bookable from the event's guest app.
     held property that keeps the fiche's `id` (the bar opens the fiche) and carries its own `key`
     (`<id>-<propertyId>`) so one fiche's bars never collapse.
 
+12bis. **Every conflict judgement sees the held properties** (loop r5 R5-2, R5-13, 2026-11-29). « The stays a property holds = its
+    rows + `heldStays` »: approving an iCal date drift (`icalDateDriftModel.overlapsTakenNights`) and setting a copy aside
+    (`supersededDuplicates.setAsideOne`, the keeper's flag) judge the held ranges as stays of the property, so a platform stay over
+    a non-lead property is flagged `bookingConflictAt` and keeps its flag while it still sits on the privatization. The fiche's
+    conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) appends the held stays of that property
+    (`utils/heldOccupancyRows.js`), as the calendar draws them. **Accepted:** Google Vacation Rentals pushes availability for the
+    lead property only after a privatization is booked or cancelled (`plugins/google-vacation-rentals/index.js`): the other
+    properties follow at the next `nightly-full-resend` (at most 24 h), with no overbooking since a Google lead lands on the
+    website, which refuses held nights; GVR is not enabled in prod.
+    **The hint and the server agree on the cleaning window (R5-13 follow-up, 2026-11-29).** The held row carries `occupied`
+    (added by `heldOccupancyRows`, outside `OCCUPANCY_FIELDS`, so an ordinary row keeps its exact field list). A « Bloqué seulement » property (`occupied: false`) has no cleaning window
+    (rule 12): the fiche's turnover hint (`client/src/utils/reservationTimeConflict.js`) ignores such a row for the arrival and
+    departure buffers, as `validateAvailability` does (`heldPrev` / `heldNext` read only occupied holds). An occupied hold keeps
+    the buffer.
+
 ### Price
 
 13. The accommodation price is the **sum, per property, of the normal engine price** of the event's dates for
@@ -135,8 +166,24 @@ event's dates; the resources stay bookable from the event's guest app.
     on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
     property is the price it is billed at (maxGuests, surcharge included, discount applied), never the price
     of the party placed in it.
+16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
+    row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
+    devis, the rounding remainder on the last row: rows + tax = TOTAL = the stored price. The composer's `accommodationTotal` (and the quote route's
+    `total`) is the accommodation after the fiche's discount, whatever its form for a reservation (2026-11-29, loop r5; a devis stores only a « Remise % » on the nights — `devisModel` keeps no target nor amount — so the quote of a `kind: 'devis'` body reads that percentage on the nights alone and ignores `discountTarget` / `discountAmountCents`): « Remise % » or « Remise € » (the quote route now
+    receives `discountAmountCents`, as the composer receives `discountFixedAmount`), on the nights or on everything (the engine's own `allocateDiscount`,
+    exposed to plugins as `coreModule('pricing').allocateDiscount`); aimed at the extras it leaves the accommodation whole. A negotiated price is not
+    discounted again. The quote knows no sold line, so a discount on everything is shown on the accommodation alone (the save also shares it over the
+    options); for a stay without options the quote's total is exactly the stored price. The devis PDF's rows follow the « Remise % » only, like a
+    one-property devis.
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
     each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
+17bis. (2026-11-29, R5-3) **The lead property is only the filing of the fiche.** Switching the largest property to « Bloqué seulement » changes the
+    lead (rule 3), not what was sold: the price lock of rule 17 holds whatever the lead, for the devis (same dates) and for the reservation (the
+    nights it already had), in the core's save, in the fiche's price preview and in `POST /api/privatizations/quote`, which reads the same lock
+    as the save (a reservation: whatever the dates; a devis: its validity and same dates; « Actualiser les tarifs » drops it).
+    The sold articles follow: a line of an article only the former lead offers is kept at its sold price after the flip (the options catalogue is the
+    new lead's, but a composed stay restores the lines it sold, whatever the lead). The same holds for a composed **devis** (2026-11-29, loop r5): a plain
+    devis follows its lodging's catalogue, a privatization devis keeps the lines it sold.
 
 10bis. A privatization devis's online payment link is refused while rule 10 would refuse the conversion: the
     link is withdrawn when a conflicting stay or outside resource booking appears, and a payment attempt on it
@@ -164,8 +211,12 @@ event's dates; the resources stay bookable from the event's guest app.
 
 20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
+20bis. **Accepted (loop r5 R5-16, 2026-11-29):** a privatization's auto-cancel delay (`cancelAfterBalanceDueDays`) is its lead
+    property's: rule 20 overlays only the deposit percent, the deposit due days and the balance days.
+
+    > **Sans test** — a recorded limit of the schedule overlay, not a behaviour to pin.
 21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
-    domaine »; the e-mails use the normal templates with the stay name « le domaine » (`propertyName` and `propertyWithArticle`). The PDF reads
+    domaine »; the e-mails use the normal templates with the stay named by the plugin (`display.stayName` « le domaine », `display.stayNameEn` « the estate »): in the mail the lead property is replaced by that name with the article « au », so `propertyWithArticle` reads « au domaine » (« the estate » in English) and the stay paragraphs (`propertyWith`, `propertyFrom`, `propertyName`) follow; the arrival facts (address, access, wifi) stay the lead property's, J-2 mail included (rule 7; Adrien's decision, 2026-11-29). In an English devis PDF (`pdfLanguage` « en ») the composer's words are the plugin's own English ones, supplied in its display and lines, never a map in core (loop r5, 2026-11-29): `display.documentTitleEn` « Estate privatization », `display.propertyLabelEn` « Entire estate », and `labelEn` « Extra bed » on an extra-bed line whose label the operator did not type (a typed label prints as typed); a label still equal to the plugin's default, whatever its apostrophe (the client's new-bed row « Couchage d'appoint », the `addExtraBed` suggestion, the legacy « Chambre d'appoint ») or empty, counts as not typed, and the French default word is the single `DEFAULT_BED_LABEL` of `placement.js`; the core picks the English side by `pdfLanguage` and falls back to the French word when the plugin gives none. The words were confirmed by Adrien on 2026-11-29, `display.stayNameEn` « the estate » included; property names and the detail lines (« Occupé », « Bloqué seulement », « N pers. × N nuits × … · sans taxe ») stay the composer's French words — accepted (2026-11-29). The PDF reads
     `quote.composition` (`lines`: `label`, `detail` or `status`, `nights`, `amount`; `display.documentTitle` as the table title,
     `display.propertyLabel` as the property pill); with a negotiated price one row at that amount carries the per-property detail.
     The tax prints as its total only (no single unit rate across properties), and TOTAL = the printed rows + the tax.
@@ -178,7 +229,8 @@ event's dates; the resources stay bookable from the event's guest app.
     closed-only rows come as `days[].blocked` (arrival day, `GET /api/planning/days` only — the home's `today` lists the cards). The
     cleaning alerts read every occupied property with its own hours. The planning reads the event through the composer's
     `displayOf` entry (`properties[]`), never the plugin's tables.
-23. Devis and reservation lists show the fiche once, with « Domaine entier » as its property.
+23. Devis and reservation lists show the fiche once, with « Domaine entier » as its property; so do the « Emails à envoyer » list, the e-mail history, the guest-sequence simulation (« Envois à venir », `simulate()`) and the reservation picker of the manual-compose dialog and the « Quand ? » example of the template editor (`emailTemplatesModel.nextStay`)
+    (`withComposedPropertyLabel`, keyed on `reservationId`, `id` for the picker and the example; `domain-privatization-upcoming-sends.unit.test.js`).
 24. **Sleeping counter.** While a privatization fiche is edited, a counter stays visible in a thin strip stuck
     under the `PageActionBar` (at `var(--gf-page-bar-bottom)`), at every width: **one sentence** (V4) — « 14
     personnes, toutes couchées · 2 logements occupés (+ 1 appoint) » with a success mark, or the first gap with an
@@ -192,8 +244,8 @@ event's dates; the resources stay bookable from the event's guest app.
     any reservation.
 26. **Ready suggestion when beds are missing** (V4 arbitrage B2): when people are unplaced, the card shows one
     suggestion — « Il manque N couchages » — with up to two actions: « Ouvrir <logement> » (the largest blocked-only
-    property, when one exists) and « Chambre d'appoint (N lits) », which adds an extra bed pre-filled by the server:
-    label « Chambre d'appoint », property = the largest occupied one, beds = N, people placed = N, price per person
+    property, when one exists) and « Couchage d’appoint (N lits) », which adds an extra bed pre-filled by the server:
+    label « Couchage d’appoint », property = the largest occupied one, beds = N, people placed = N, price per person
     per night = the plugin setting `extraBedPricePerPersonNight` (default 35 €, arbitrage B4). Nothing is added
     without the operator's click. Every pre-filled value stays editable on the line. Babies without a baby bed get
     « N bébé(s) sans lit bébé » with « Ouvrir <logement> » when a blocked-only property has one.
@@ -207,6 +259,49 @@ event's dates; the resources stay bookable from the event's guest app.
     stored composition — they come **the most people first** (`maxGuests`), ties by name. Extra beds follow their
     property's position, then their order of creation. The lead property (rule 3) is the first occupied one of
     that order.
+29. **Every road to `kind='reservation'` judges every property** (loop r5, 2026-11-29). The fiche save (rules 9, 10) is not the only
+    way a privatization becomes a reservation: a paid devis converted with `allowConflict` (rule 10bis — a link already paid still
+    converts) and « Rétablir » of a copy set aside as a duplicate bring a stored composition to `kind='reservation'` without it. The
+    core's own check there reads the lead property only, so the plugin's judgement (`devisConversion.refuse(row, { alsoExcludeId })`,
+    reached through `staySeams.storedConflictOf`) also runs on the stored composition: a paid conversion over a stay of a non-lead
+    property is flagged (`bookingConflictAt`, the operator notified, the guest's confirmation withheld) exactly as a core paid devis is,
+    and « Rétablir » is refused `409 PRIVATIZATION_CONFLICTS` until that stay is moved or cancelled. The keeper a copy returns to
+    (calendar-property-parity rule 32) is not a conflict. Known limit: for a privatization flagged only through a non-lead property, the
+    « dates déjà prises » alert is sent (conflict) but does not name `takenBy`, since the held-overlap search reads the lead property only.
+30. **The baby-bed stock is the establishment's** (loop r5, 2026-11-29; completes rule 25). A composed stay skips the lead property's
+    capacity check (rule 4's placement is its own), not the « Lit bébé » stock: more baby beds placed than the stock leaves free over
+    the dates is refused `400` (the cots message) at creation and when an update raises them or moves the dates.
+    The stock is judged over the **composition**: the global « Lit bébé » stock plus the scoped stock of every occupied property of it
+    (amended 2026-11-29, loop r5 pass 2: it was the lead property's alone, which refused one cot per property placed on two scoped stocks).
+    The same composition judges the two paths that bring a stored row to a stay: **converting a devis** and **« Rétablir » of a copy set
+    aside** (`reservationsModel.heldStockRefusal`, which asks the plugin for the stored composition's occupied properties through the
+    `devisConversion.stockProperties` seam; loop r5 pass 3). The stock is pooled over the composition: 1 + 1 babies on two scoped stocks
+    of 1 are accepted, 1 + 2 (three beds for two) are refused, and 0 + 2 is accepted too: the pool is shared by the composition, a
+    cot is not tied to the property whose babies it holds (decided 2026-11-28, loop r5 pass 4; locked by `domain-privatization-pooled-cots.unit.test.js`).
+    Known limit: the « lits bébé restants » hint of the fiche (`resourcesModel.getBabyBedAvailability`) is still computed for the lead
+    property only; the save and the conversion are the authority.
+31. **Stored rows follow every save** (loop r5, 2026-11-29; completes rules 3, 17). A save of a stored privatization that carries no
+    `stayComposition` (see the edge case below) re-prices the fiche against the stored composition and re-stores its per-property rows,
+    nights and tax with it, so they never stay on the dates or party the stay no longer has.
+32. **Switching a property to Occupé is judged again** (loop r5, 2026-11-29; completes the « Event dates moved » edge case). A blocked-only
+    hold has no cleaning window and an occupied one does, so a save that keeps its dates and times but turns a property from « Bloqué
+    seulement » to « Occupé » judges that property (rule 10) like a new one: `409 PRIVATIZATION_CONFLICTS` when a neighbour's check-out
+    plus the cleaning leaves no room for the arrival. Properties whose state did not change are still not re-judged.
+    A property the stored composition does not hold (it joined the establishment after the booking) is not a state change: a save that
+    names it has it stripped (the « Ajouté après la réservation : non inclus » edge case) — it is never stored, blocked or judged
+    (loop r5 pass 2, 2026-11-29). That holds only when a composition is stored: a stay that never was a privatization stores none, so
+    every property a save names (occupied or blocked-only) is new and is judged, even with the dates kept: a plain stay turned into a
+    privatization over another stay of a second property is `409 PRIVATIZATION_CONFLICTS` (loop r5 pass 3, 2026-11-29).
+33. **While the plugin is off, the plan gestures and the arrival SAS commit are refused too** (loop r5, schedule-r5-1, 2026-11-28).
+    Rule 1's refusal covers every write that stores a figure quoted from the fiche, not only the fiche's own saves: creating,
+    resizing or removing the installment plan, typing its dates or amounts or releasing an amount (`PUT` / `DELETE
+    /api/reservations/:id/installments`), and the arrival SAS commit (which restates the complement) answer
+    `400 STAY_COMPOSITION_UNAVAILABLE` before anything is written (`staySeams.writeRefusal`). Reads stay open, and a payment
+    received (an installment ticked or a link paid) is still recorded — but it no longer restates the stored arrival complement
+    from a one-property quote while the plugin is off. The SAS plan (the recap) still reads, showing the stored arithmetic.
+34. **Deleting a converted devis judges its single-payment promise with the schedule of the stay it became** (loop r5,
+    schedule-r5-3): the delay compared with the promise is the plugin's `balanceDaysBefore` (rule 20), the one the engine reads,
+    never the lead property's.
 
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
@@ -222,7 +317,7 @@ event's dates; the resources stay bookable from the event's guest app.
 - Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow: creating a privatization reservation
   and moving the dates or times of a saved one answer `409 PRIVATIZATION_CONFLICTS` (the same body as the conversion) when any
   non-lead property is taken; a save that keeps its dates and times is not re-judged, so a conflict that appeared after the
-  booking never locks the fiche. The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
+  booking never locks the fiche (except for a property newly switched to Occupé, rule 32). The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
 - Zero properties occupied → refused: « Au moins un logement occupé ».
 
 ---
@@ -239,16 +334,17 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/` | `privatizationController.js` | C | The two reads the fiche asks while edited: the live quote and the placement proposal; both answer `summary`, `suggestion`, `tiles` |
 | `plugins/domain-privatization/` | `settings.js` | C | Plugin settings: the payment schedule (rule 20) and `extraBedPricePerPersonNight` (rule 26, default 35, ≥ 0) |
 | `plugins/domain-privatization/` | `save.js` | C | `staySave`: normalize (lead property, party, times, baby beds placed — rules 3, 5, 8, 25), validate (rules 4–7), persist the composition the quote was built from (rules 3, 17); the `stayComposition` block of every fiche payload |
-| `plugins/domain-privatization/` | `conversion.js` | C | `devisConversion`: refuse (taken properties, outside resource bookings — rule 10) and carry the composition to the new fiche id |
+| `plugins/domain-privatization/` | `conversion.js` | C | `devisConversion`: refuse (taken properties, outside resource bookings — rule 10; `refuse(row, { alsoExcludeId })` and the `holdersOn` keeper exclusion, rule 29) and carry the composition to the new fiche id |
 | `plugins/domain-privatization/` | `placement.js` | C | Pure: chooses the fewest properties, proposes (with one adjustment) and validates a placement (rules 4, 5, 7) |
 | `plugins/domain-privatization/` | `placementView.js` | C | Pure: the strip sentence, the ready extra-bed suggestion and the tile data the fiche prints (rules 24, 26, 27) |
 | `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
 | `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
 | `plugins/sdk/createContext.js`, `registry.js`, `coreServices.js`, `version.js` | — | T | SDK 2.41.0 (additive): `stayComposer` (composes a stay before the pure pricing pipeline), `stayHolds` (per-property held ranges), `staySave` (normalize/validate/persist inside the core fiche save), `touristTaxSplit` (per-property tax rows), `devisConversion` (refuse + carry plugin rows); resource holds gain `exemptReservationId` |
-| `utils/stayComposers.js`, `utils/stayHolds.js`, `utils/staySeams.js` | — | C | Core side of `stayComposer` / `stayHolds` (asked by the engine input and the availability consumers) and of `staySave`, `touristTaxSplit`, `devisConversion` |
+| `utils/stayComposers.js`, `utils/stayHolds.js`, `utils/staySeams.js` | — | C | Core side of `stayComposer` / `stayHolds` (asked by the engine input and the availability consumers) and of `staySave`, `touristTaxSplit`, `devisConversion`; `staySeams.storedConflictOf` judges a stored composition (rule 29) |
+| `utils/paymentEffectDeps.js` | — | T | `conflictCheckerFor` ORs in `staySeams.storedConflictOf`, so a paid conversion over a non-lead property's stay is flagged (rule 29) |
 | `models/pricingInputModel.js`, `utils/pricing/steps/{loadStay,nights,extraGuests,touristTax}.js`, `utils/pricing/compose.js` | — | T | A composed stay replaces nights, extra-guest surcharge and tourist tax; the quote gains a `composition` key only when composed |
 | `models/propertyIcalModel.js`, `models/icalExportRangesModel.js` | — | T | Held ranges are known to the iCal import (no phantom stay from a platform's echo) and to the export tombstones |
-| `models/devisModel.js`, `controllers/reservationsController.js`, `controllers/devisController.js` | — | T | Run `staySave` (`staySeams.judge` before anything reads the body, `persist` inside the write transaction) and `devisConversion`; the lead property's capacity and cots are not judged for a composed stay; every fiche payload carries `pluginBlocks` |
+| `models/devisModel.js`, `controllers/reservationsController.js`, `controllers/devisController.js` | — | T | Run `staySave` (`staySeams.judge` before anything reads the body, `persist` inside the write transaction) and `devisConversion`; only the lead property's capacity is waived for a composed stay, the « Lit bébé » stock is still judged (rule 30); `restoreSuperseded` (« Rétablir ») also calls `staySeams.storedConflictOf` (rule 29); every fiche payload carries `pluginBlocks` |
 | `utils/stayComposers.js`, `controllers/installmentsController.js`, `utils/emailContextBuilder.js` | — | T | `stayScheduleSettings(db, row, property)`: the payment schedule of a composed stay is its plugin's (rule 20), read by the devis schedule, its conversion, the instalment plan and the quote mail |
 | `utils/datesTaken.js`, `utils/publicDevisPaymentLink.js`, `utils/paymentLinkLifecycle.js` | — | T | Rule 10bis: a link is not minted nor paid over a conflict the plugin would refuse at the conversion, and the lifecycle pass withdraws the link of a devis in conflict |
 | `plugins/hourly-resources/scheduler.js`, `schedulingModel.js` | — | T | Pass `forReservationId` so the event's guest app and fiche are exempt (plugin version bump) |
@@ -329,6 +425,9 @@ See the interactive mock-up. Summary:
 ## 7. Test plan
 
 ### Server unit tests
+- [x] `domain-privatization-pdf-discount.unit.test.js` — rule 16ter (R5-1: PDF rows and TOTAL after « Remise % », the quote route's total)
+- [x] `domain-privatization-lead-flip-lock.unit.test.js` — rule 17bis (R5-3: lead flip keeps the lock on a devis and a reservation, preview = save)
+- [x] `domain-privatization-timed-options.unit.test.js` — rule 8bis (R5-5, R5-6: event clock, the lead property's night, tax base)
 - [x] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
 - [x] `domain-privatization-simple-entry.unit.test.js` — rules 4, 5, 24, 26, 27 (fewest properties, babies forcing a property, adjustment, strip sentence, suggestion priced from the setting, tiles)
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
@@ -336,8 +435,22 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
 - [x] `domain-privatization-save.unit.test.js` — rules 3, 5–8, 17, 25 (columns, refusals per field, stored composition, fiche block)
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
+- [x] `domain-privatization-stored-conflict.unit.test.js` — rule 29 (paid conversion and « Rétablir » judge every property)
+- [x] `domain-privatization-cot-stock.unit.test.js` — rule 30 (baby-bed stock)
+- [x] `domain-privatization-scoped-cots.unit.test.js` — rule 30 (stock judged over the composition's scoped stocks)
+- [x] `domain-privatization-pooled-cots.unit.test.js` — rule 30 (the cot stock is pooled over the composition: 0 + 2 babies on two stocks of 1)
+- [x] `domain-privatization-held-stock.unit.test.js` — rule 30 (devis conversion and « Rétablir » judge the composition's cot stock)
+- [x] `domain-privatization-plain-to-privatization.unit.test.js` — rule 32 (a plain stay turned into a privatization is judged on every property)
+- [x] `domain-privatization-added-property.unit.test.js` — rule 32 (a property absent from the stored composition is stripped, not judged)
+- [x] `domain-privatization-save-without-composition.unit.test.js` — rule 31 (stored rows follow a save without composition)
+- [x] `domain-privatization-flip-occupied.unit.test.js` — rule 32 (blocked-only → Occupé judged again)
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
+- [x] `domain-privatization-held-conflict-flags.unit.test.js`, `domain-privatization-occupancy-hint.unit.test.js` — rules 12, 12bis
+- [x] core `plugins-privatization-deactivation-blocker.unit.test.js` — rule 1 (PRIVATIZATIONS_UPCOMING)
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
+- [x] `domain-privatization-mail-naming.unit.test.js` — rule 21 (mail naming FR/EN)
+- [x] `domain-privatization-pdf-english.unit.test.js` — rule 21 (English devis PDF words supplied by the plugin)
+- [x] `domain-privatization-upcoming-sends.unit.test.js` — rule 23 (« Emails à envoyer », history, guest-sequence simulation, manual-compose picker, « Quand ? » example)
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`
 - [x] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, place, accept, website blocked, new fiche refused, cancel (runs in the serial `plugin-toggles` project: it closes every property)

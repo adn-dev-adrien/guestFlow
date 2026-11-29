@@ -143,6 +143,12 @@ size already filled in — with no channel manager in between.
     `google-vacation-rentals/tests/settings-unknown-logement.unit.test.js`,
     `server/src/tests/plugin-settings-unknown-logement.unit.test.js`. google-vacation-rentals 1.0.5. *Reading of 2026-11-10 (audit R43-DB-L1):* the key is the logement's id as the page writes it — a key with leading zeros (« 01 », « 002 ») is refused « Logement inconnu. », nothing stored, where it used to pass as logement 1 through its number while the readers that look a key up as written saw no logement at all; a stored key is exempt exactly as stored. Test: `server/src/tests/plugin-settings-canonical-logement-key.unit.test.js`. Envoi never counts such an entry (`google-vacation-rentals/tests/settings-canonical-key.unit.test.js`); google-vacation-rentals 1.0.6.
 
+21. **Added 2026-11-29 (loop r5 platforms-4) — a privatization reaches Google through its lead property only.** `reservation.created/updated/cancelled`
+    schedules an availability push for the fiche's own (lead) property; the other properties of a `domain-privatization` event follow at the next
+    `nightly-full-resend` (at most 24 h). Accepted: no overbooking (a Google lead lands on the website, which refuses held nights) and GVR is not enabled
+    in prod. See `domain-privatization` rule 12bis.
+
+    > **Sans test** — an accepted gap in the availability push, not a behaviour to pin.
 **Edge cases**
 - A property with no pricing rule on a date → no price sent for itineraries touching it, the date is
   closed, and the check (rule 17) lists it.

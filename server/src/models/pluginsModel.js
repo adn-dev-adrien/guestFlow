@@ -25,7 +25,7 @@
  *   uninstall(id)           → deletes the row (the plugin's data is kept, rule 6)
  *   isActive(id)            → boolean
  *   listActiveIds()         → [id]
- *   countOpenPaymentLinks() / countPendingDeactivations() / countPendingLastLooks() / countOnlyRoleUsers(role) → blocker counts (rule 8)
+ *   countOpenPaymentLinks() / countPendingDeactivations() / countPendingLastLooks() / countUpcomingPrivatizations() / countOnlyRoleUsers(role) → blocker counts (rule 8)
  */
 
 function buildModel(database) {
@@ -76,6 +76,18 @@ function buildModel(database) {
          WHERE (status = 'expired' OR (status = 'cancelled' AND cancelReason = 'dates-taken'))
            AND lastLookAt IS NOT NULL AND remoteCancelPendingAt IS NULL
       `).get().n;
+    } catch {
+      return 0;
+    }
+  };
+  // specs/reservations/domain-privatization.md rule 1 — the privatizations that still hold their properties (a reservation, not
+  // ended): the plugin's table is absent on a database that never installed it, so nothing to count.
+  const countUpcomingPrivatizations = () => {
+    try {
+      return database.prepare(`
+        SELECT COUNT(*) AS n FROM privatizations pr JOIN reservations r ON r.id = pr.reservationId
+         WHERE r.kind = 'reservation' AND r.endDate >= ?
+      `).get(require('../utils/localDate').todayIso()).n;
     } catch {
       return 0;
     }
@@ -132,6 +144,7 @@ function buildModel(database) {
     countOpenPaymentLinks: () => openLinksStmt.get().n,
     countPendingDeactivations,
     countPendingLastLooks,
+    countUpcomingPrivatizations,
     countOnlyRoleUsers: (role) => onlyRoleStmt.get(role).n,
   };
 }

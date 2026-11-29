@@ -282,7 +282,7 @@ test('rule 6 — an extra bed\'s refusal from the server shows on its own tile',
 test('rule 6 — « Ajouter un couchage » adds a free line with no price invented', async () => {
   render(<Harness />);
   fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un couchage' }));
-  expect(seen.drafts[ID].extraBeds).toEqual([{ propertyId: 1, label: 'Couchage d\'appoint', beds: 2, adults: 0, children: 0, pricePerPersonNight: 0 }]);
+  expect(seen.drafts[ID].extraBeds).toEqual([{ propertyId: 1, label: 'Couchage d’appoint', beds: 2, adults: 0, children: 0, pricePerPersonNight: 0 }]);
 });
 
 test('the live preview is asked once for a burst of edits, with the draft as it ended (debounced)', async () => {

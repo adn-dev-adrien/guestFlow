@@ -109,6 +109,18 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(free.composition.subtotal, base, 'a price of 0 is allowed');
   });
 
+  test('rule 21 — a bed with no typed label carries the English default for the English PDF, a typed one does not', () => {
+    const db = seed();
+    register(db);
+    const bed = { propertyId: 1, beds: 1, adults: 1, children: 0, pricePerPersonNight: 10 };
+    const lineOf = (extra) => quoteOf(db, { stayComposition: composition(ALL.properties, [{ ...bed, ...extra }]) }).composition.lines.find((l) => l.kind === 'extraBed');
+    assert.equal(lineOf({}).labelEn, 'Extra bed');
+    assert.equal(lineOf({}).label, 'Couchage d’appoint');
+    assert.equal(lineOf({ label: 'Lit bébé' }).labelEn, undefined);
+    assert.equal(quoteOf(db).composition.display.documentTitleEn, 'Estate privatization');
+    assert.equal(quoteOf(db).composition.display.propertyLabelEn, 'Entire estate');
+  });
+
   test('rule 15 — a property\'s minimum stay is information, never a refusal', () => {
     const db = seed();
     register(db);
@@ -125,7 +137,7 @@ if (requirePlugins(['domain-privatization'])) {
       ['property', 'Estiva', 2], ['property', 'Granja', 2], ['property', 'Lodge', 2], ['extraBed', 'Salon', 2],
     ]);
     assert.equal(quote.composition.accommodationTotal, quote.composition.subtotal);
-    assert.deepEqual(quote.composition.display, { propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' });
+    assert.deepEqual(quote.composition.display, { propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate' });
   });
 
   test('rule 16 — a negotiated price replaces the total and the detail stays', () => {

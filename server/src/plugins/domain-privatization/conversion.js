@@ -12,12 +12,13 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
 
   // The stays that stand in the way of the event on one property, each with what the operator needs to find it: the ones overlapping its dates, and the
   // neighbours whose hours leave no room for the arrival or the departure (a check-out at 14:00 + the cleaning against a 15:00 arrival).
-  function holdersOn(propertyId, { startDate, endDate, excludeId }) {
+  function holdersOn(propertyId, { startDate, endDate, excludeId, alsoExcludeId }) {
     const found = new Map();
     stays().getOccupiedReservations(propertyId, startDate, endDate, excludeId).forEach((stay) => found.set(Number(stay.id), stay));
     db.prepare(`SELECT id, startDate, endDate FROM reservations
       WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND (endDate = ? OR startDate = ?)`)
       .all(propertyId, Number(excludeId) || 0, startDate, endDate).forEach((stay) => found.set(Number(stay.id), stay));
+    if (alsoExcludeId) found.delete(Number(alsoExcludeId));
     return [...found.values()];
   }
 
@@ -28,7 +29,8 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     const taken = [];
     propertyIds.forEach((propertyId) => {
       const refusal = stays().validateAvailability(
-        propertyId, event.startDate, event.endDate, event.checkInTime, event.checkOutTime, event.excludeId || null, undefined, { allowPastDates: true },
+        propertyId, event.startDate, event.endDate, event.checkInTime, event.checkOutTime, event.excludeId || null, undefined,
+        { allowPastDates: true, alsoExcludeId: event.alsoExcludeId || null },
       );
       if (!refusal) return;
       const propertyName = names.get(propertyId) || '';
@@ -79,17 +81,25 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     };
   }
 
-  // The devis conversion: the stored composition's properties over the devis's own dates.
-  function refuse(devisRow) {
+  // The stored composition's properties over the row's own dates: the devis conversion, and (rule 29) a reservation a path other than the fiche save brings
+  // to `kind='reservation'`. `alsoExcludeId` is a stay the row may legitimately stand beside (the keeper a set-aside copy returns to).
+  function refuse(devisRow, { alsoExcludeId = null } = {}) {
     const stored = model.stored(devisRow.id);
     if (!stored) return null;
     return judge(
-      { ...devisRow, excludeId: devisRow.id },
+      { ...devisRow, excludeId: devisRow.id, alsoExcludeId },
       stored.properties.map((row) => row.propertyId),
     );
   }
 
-  return { refuse, judge, carry: (fromId, toId) => model.carry(fromId, toId) };
+  // Rule 30 — the properties a stored composed stay occupies (the « Lit bébé » stock a conversion or a « Rétablir » takes is judged over them), or null.
+  function stockProperties(row) {
+    const stored = model.stored(row.id);
+    const ids = stored ? stored.properties.filter((p) => p.occupied).map((p) => Number(p.propertyId)) : [];
+    return ids.length ? ids : null;
+  }
+
+  return { refuse, judge, carry: (fromId, toId) => model.carry(fromId, toId), stockProperties };
 }
 
 module.exports = { createConversion };

@@ -69,6 +69,8 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 25 — the baby beds placed are the fiche\'s baby beds, billed as on any reservation, past the lead property\'s own cots', () => {
     const babyBed = db.prepare("SELECT id FROM options WHERE autoOptionType = 'baby_bed'").get();
+    // The « Lit bébé » stock is the establishment's (rule 30): it holds the two cots placed.
+    db.prepare("UPDATE resources SET quantity = 2 WHERE lower(name) = 'lit bébé'").run();
     db.prepare('UPDATE options SET price = 12, priceType = \'per_stay\' WHERE id = ?').run(babyBed.id);
     db.prepare('INSERT OR IGNORE INTO property_options (propertyId, optionId) VALUES (1, ?), (2, ?)').run(babyBed.id, babyBed.id);
     const composition = {

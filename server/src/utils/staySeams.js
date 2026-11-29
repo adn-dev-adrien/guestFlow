@@ -48,6 +48,15 @@ function judge(body, existing) {
   return refusalOf(normalizeAndValidate(body, existing));
 }
 
+/**
+ * Rule 33 — a write that stores a figure of the fiche outside its save (a plan gesture, the SAS commit) is refused while the plugin that composes the stay is off:
+ * → `{ status: 400, code, error }`, or null. Reads are never refused.
+ */
+function writeRefusal(database, reservationId) {
+  const error = unavailableMessageOf(database, reservationId);
+  return error ? { status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE', error } : null;
+}
+
 function refusalOf(judged) {
   if (!judged.refusals) return { body: judged.body };
   const [first] = judged.refusals;
@@ -89,8 +98,10 @@ function availabilityRefusal(body, existing) {
   return hooks && typeof hooks.availability === 'function' ? hooks.availability(body, existing) || null : null;
 }
 
+// Rules 3, 17 — the composition a quote was built from is stored with the fiche, also when the save carries no `stayComposition` (a stored privatization
+// re-priced against its stored composition): its per-property rows then follow the new dates instead of staying stale.
 function persist(reservationId, body, quote, tx) {
-  const hooks = saveHooksFor(body);
+  const hooks = saveHooksFor(body) || (quote && quote.composition ? composedHooksOf({ id: reservationId }) : null);
   if (hooks) hooks.persist(Number(reservationId), body, quote, tx);
 }
 
@@ -115,6 +126,20 @@ function conversionRefusal(devisRow) {
   return record ? record.devisConversion.refuse(devisRow) || null : null;
 }
 
+// Rule 29 of domain-privatization — a stored composed stay that a path other than the fiche save brings to `kind='reservation'` (a paid devis converted with
+// `allowConflict`, « Rétablir » of a copy set aside) is judged on EVERY property of its composition, which the core's lead-property check does not see.
+// → null | the plugin's 409 PRIVATIZATION_CONFLICTS refusal. `alsoExcludeId`: a stay the row may stand beside.
+function storedConflictOf(row, { alsoExcludeId = null } = {}) {
+  const record = liveRecord('devisConversion');
+  return record ? record.devisConversion.refuse(row, { alsoExcludeId }) || null : null;
+}
+
+// Rule 30 of domain-privatization — the properties whose « Lit bébé » stock a stored composed row draws on when it becomes a stay: → [propertyId] | null.
+function stockPropertyIdsOf(row) {
+  const record = liveRecord('devisConversion');
+  return record && typeof record.devisConversion.stockProperties === 'function' ? record.devisConversion.stockProperties(row) || null : null;
+}
+
 // Rule 10bis of domain-privatization — a devis whose plugin would refuse the conversion cannot be paid either: → that refusal, or null.
 function conversionConflictOf(database, rowId) {
   if (!liveRecord('devisConversion')) return null;
@@ -129,5 +154,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
+  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, writeRefusal, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, storedConflictOf, stockPropertyIdsOf, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };

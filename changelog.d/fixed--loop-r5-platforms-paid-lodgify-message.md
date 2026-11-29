@@ -1,0 +1,1 @@
+- The refusal of a platform switch on a paid stay that is not a platform sale (direct, Lodgify) no longer points to a correction path that does not exist.

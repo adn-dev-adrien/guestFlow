@@ -41,7 +41,7 @@ const signatureOf = (form, draft) => JSON.stringify([
 ]);
 
 const PLACEMENT_DELAY_MS = 300;
-const NEW_BED_LABEL = 'Couchage d\'appoint';
+const NEW_BED_LABEL = 'Couchage d’appoint';
 const TILES_SX = { display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, mb: 3 };
 
 const startsDraft = (properties) => ({

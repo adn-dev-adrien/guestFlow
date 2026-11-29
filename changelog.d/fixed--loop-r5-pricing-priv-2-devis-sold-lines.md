@@ -1,0 +1,1 @@
+- A privatization devis keeps the lines of an article only the former lead offers when the lead flips (rule 17bis now holds for a devis too).

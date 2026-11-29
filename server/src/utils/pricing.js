@@ -22,6 +22,7 @@ const {
 const { grossFromNet } = require('./pricing/platformPrice');
 const articles = require('./pricing/articles');
 const { applyFreeUnitsToLine } = require('./pricing/allowances');
+const { allocateDiscount, fixedDiscountEuros } = require('./pricing/discounts');
 const { computeExtraGuestSurcharge, splitExtraGuestCount } = require('./pricing/extraGuests');
 const { getApplicableOptions, getApplicableResources } = require('../models/ports/catalogueProvider');
 const { compose, touristTaxFigure } = require('./pricing/compose');
@@ -88,6 +89,9 @@ module.exports = {
   // The engine's own reading of a lodging's catalogue and of the free units, for the guest app's shop
   // (specs/guest-app/guest-app.md rules 24-25): it shows what the fiche will price.
   applyFreeUnitsToLine,
+  // The stay discount's own allocation and the reading of the stored « Remise € » (domain-privatization rule 16ter: its quote shows what the save stores).
+  allocateDiscount,
+  fixedDiscountEuros,
   getApplicableOptions,
   getApplicableResources,
 };

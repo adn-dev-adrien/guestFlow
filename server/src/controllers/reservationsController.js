@@ -134,6 +134,7 @@ const stayClockModel = require('../models/stayClockModel');
 const { fixedDiscountEuros } = require('../utils/pricing/discounts');
 const { isDevisExpired } = require('../utils/devisValidity');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
+const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
 const { toReceptionReservationView, toReceptionReservationList, toReceptionPaymentPatch } = require('../utils/receptionView');
 const {
   midStayExtrasWindow, arrivalLineFloors, arrivalExtrasViolations, extrasContentChanged,
@@ -447,14 +448,14 @@ function guestCapacityBreachOf(propertyId, { adults, children, teens, babies }) 
 }
 
 // Baby-bed count + availability check. Returns an error string or null.
-function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds, excludeId }) {
+function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds, excludeId, stockPropertyIds = null }) {
   const childrenCount = Number(children || 0);
   const babiesCount = Number(babies || 0);
   const babyBedsCount = Number(babyBeds || 0);
   if (babyBedsCount > babiesCount + childrenCount) {
     return `Le nombre de lits bébé (${babyBedsCount}) ne peut pas dépasser le nombre total de bébés et d'enfants (${babiesCount + childrenCount}).`;
   }
-  const babyAvailable = model.getBabyBedAvailability(propertyId, startDate, endDate, excludeId);
+  const babyAvailable = model.getBabyBedAvailability(stockPropertyIds && stockPropertyIds.length ? stockPropertyIds : propertyId, startDate, endDate, excludeId);
   if (babyBedsCount > babyAvailable) {
     return cotsRefusal(babyAvailable);
   }
@@ -845,7 +846,8 @@ function list(req, res) {
   if (isReceptionOnly(req.user)) return res.json(toReceptionReservationList(rows));
   // `?view=occupancy` — the fiche's conflict checks and mini planning read nine fields of each stay of
   // the property, not the whole row (specs/tech/inte-performance.md rule 20).
-  if (req.query.view === 'occupancy') return res.json(rows.map(toOccupancyRow));
+  // A privatization's non-lead properties are held for its nights (domain-privatization rule 12): the hint sees them.
+  if (req.query.view === 'occupancy') return res.json([...rows.map(toOccupancyRow), ...heldOccupancyRows(db, { propertyId, from, to })]);
   return res.json(rows);
 }
 
@@ -1461,7 +1463,7 @@ async function calculatePrice(req, res) {
   const lockedBookingId = reservationId > 0 ? reservationId : (devisId > 0 && !isDevisPricingExpired(devisId) ? devisId : 0);
   if (lockedBookingId > 0 && !forceCurrentPricing) {
     const existingBooking = model.getPropertyIdOf(lockedBookingId);
-    if (existingBooking && Number(existingBooking.propertyId) === Number(req.body.propertyId)) {
+    if (existingBooking && (Number(existingBooking.propertyId) === Number(req.body.propertyId) || composesStay(db, lockedBookingId))) {
       lockedPricing = model.getPricingSnapshot(lockedBookingId);
     }
   }
@@ -2003,7 +2005,8 @@ function createStay(req, res) {
   );
   if (validationError) return res.status(409).json(validationError);
 
-  // A stay a plugin composes places its guests property by property (the plugin judged it above): the lead property's capacity and cots are not its own.
+  // A stay a plugin composes places its guests property by property (the plugin judged it above): the lead property's capacity is not its own. The cot
+  // STOCK is the establishment's (domain-privatization rule 30), so it is judged below like any stay's.
   const capacityError = composedStay ? null : checkCapacity({
     propertyId, adults, children, teens, babies,
     singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
@@ -2011,7 +2014,7 @@ function createStay(req, res) {
   });
   if (capacityError) return res.status(400).json({ error: capacityError });
 
-  const babyError = composedStay ? null : checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null });
+  const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null, stockPropertyIds: composedStay ? req.body.stockPropertyIds : null });
   if (babyError) return res.status(400).json({ error: babyError });
 
   // specs/reservations/reservation-number-and-search.md rule 13 — the row, its number and its lines are written as
@@ -2643,7 +2646,8 @@ function applyUpdate(req, res, pastUnlocked, {
   const existingReservation = model.getForUpdate(id);
   const canReuseLockedPricing = !refreshPricingToCurrent
     && existingReservation
-    && Number(existingReservation.propertyId) === Number(propertyId);
+    // Rule 17bis of the privatization — the lead property is only where the fiche is filed: flipping it is no change of what was sold.
+    && (Number(existingReservation.propertyId) === Number(propertyId) || composesStay(db, id));
   const lockedPricing = canReuseLockedPricing
     ? model.getPricingSnapshot(id)
     : { lockedNightlyBreakdown: [], lockedOptionLines: [], lockedResourceLines: [], lockedTariff: null };
@@ -3063,8 +3067,8 @@ function applyUpdate(req, res, pastUnlocked, {
     const cotRangeUnchanged = existingReservation
       && sameNum(prev.propertyId, propertyId)
       && sameStr(prev.startDate, startDate) && sameStr(prev.endDate, endDate);
-    if (!composedStay && (!occupancyUnchanged || !cotRangeUnchanged)) {
-      const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id });
+    if (!occupancyUnchanged || !cotRangeUnchanged) {
+      const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id, stockPropertyIds: composedStay ? req.body.stockPropertyIds : null });
       if (babyError) return res.status(400).json({ error: babyError });
     }
   }
@@ -3882,6 +3886,9 @@ function restoreSuperseded(req, res) {
     { allowPastDates: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null },
   );
   if (taken) return res.status(409).json({ error: 'Ces dates sont déjà prises.' });
+  // Domain-privatization rule 29 — a composed stay comes back holding every property of its composition, not only the lead one.
+  const privatizationTaken = staySeams.storedConflictOf(row, { alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null });
+  if (privatizationTaken) return res.status(409).json({ error: privatizationTaken.error, code: privatizationTaken.code, details: privatizationTaken.details });
   // Rule 31 — set aside it held no stock, so coming back takes some.
   const noStock = model.heldStockRefusal(row);
   if (noStock) return res.status(409).json({ error: noStock, code: 'STOCK_UNAVAILABLE' });

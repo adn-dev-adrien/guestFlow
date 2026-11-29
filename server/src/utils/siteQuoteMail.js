@@ -293,7 +293,7 @@ async function dispatch(devisId, deps = defaultDeps(), { superseded = false } = 
     return { outcome: 'dropped', reason };
   };
   if (alreadySent(devisId, deps)) return { outcome: 'dropped', reason: 'already-sent' };
-  // Rule 23 (2026-11-29) — a later request from the same address replaces this one: its automatic mail is given up.
+  // Rule 24 — a newer SENDABLE request of the same address has left: its automatic mail replaces this one, which is given up.
   if (superseded) return failed('SUPERSEDED');
   if (sentToAddressLastDay(deps, client.email) >= AUTO_MAILS_PER_ADDRESS_PER_DAY) return failed('RECIPIENT_CAP');
   if (!deps.settingsModel.smtpConfigured()) return failed('EMAIL_NOT_CONFIGURED');
@@ -304,6 +304,17 @@ async function dispatch(devisId, deps = defaultDeps(), { superseded = false } = 
     return failed(String((err && err.message) || 'unknown'));
   }
   return result.sent ? { outcome: 'sent' } : { outcome: 'dropped', reason: result.reason };
+}
+
+// Rule 24 — can this devis's quote mail still go out today? (not converted, not handled, not expired, dates bookable, an address.) A missing devis cannot.
+function sendable(devisId, todayIso) {
+  const row = loadRow(devisId);
+  return Boolean(row) && !siteQuoteRefusal(row, loadClient(row), todayIso, { needsAddress: true });
+}
+
+// Rule 24 — does the site-quote template send by itself? In `manual` mode nothing waits for a newer request: every devis is queued at its own due time.
+function autoSends(deps = defaultDeps()) {
+  return require('./autoSendPolicy').stableKeyAutoSends(deps.templatesModel, STABLE_KEY);
 }
 
 // A queued quote waits on its devis: once converted, deleted (the foreign key) or expired, its row goes (rule 5, last edge case).
@@ -326,5 +337,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
 };

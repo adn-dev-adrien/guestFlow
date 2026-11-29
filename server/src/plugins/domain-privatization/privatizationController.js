@@ -24,14 +24,17 @@ function createController({
   // A devis holds its prices through its `validUntil` day included; a devis nobody dated holds none.
   const validToday = (validUntil) => Boolean(validUntil) && String(validUntil).slice(0, 10) >= db.prepare("SELECT date('now', 'localtime') AS today").get().today;
 
-  // Rule 17 — a saved fiche whose prices still hold (a devis within its validity, or a reservation, on the same dates, unless the operator refreshes)
+  // Rule 17 — a saved fiche whose prices still hold (a devis within its validity on the same dates, or a reservation, unless the operator refreshes)
   // is quoted on its stored nights: the quote the card reads must match the one the save would store.
   function storedFiche(body) {
     if (!model.isPrivatization(body.bookingId)) return { stored: null, lockedNights: [] };
     const stored = db.prepare('SELECT id, kind, startDate, endDate, validUntil FROM reservations WHERE id = ?').get(Number(body.bookingId)) || null;
     if (!stored) return { stored: null, lockedNights: [] };
-    const holds = !body.refreshPricingToCurrent && stored.startDate === body.startDate && stored.endDate === body.endDate
-      && (stored.kind !== 'devis' || validToday(stored.validUntil));
+    // Rule 17bis — what the save does: a reservation keeps the nights it already had whatever the dates (the engine prices the new ones fresh); a devis keeps
+    // its prices on the same dates only. The lead property plays no part in either.
+    const sameDates = stored.startDate === body.startDate && stored.endDate === body.endDate;
+    const holds = !body.refreshPricingToCurrent
+      && (stored.kind === 'devis' ? sameDates && validToday(stored.validUntil) : true);
     return {
       stored,
       lockedNights: holds ? db.prepare('SELECT date, seasonLabel, pricingMode, price FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(stored.id) : [],
@@ -44,6 +47,9 @@ function createController({
     const { stored, lockedNights } = storedFiche(body);
     const refusal = stayDatesRefusal(body.startDate, body.endDate, { stored });
     if (refusal) return res.status(400).json(stayDatesRefusalBody(refusal));
+    const kind = body.kind === 'reservation' ? 'reservation' : 'devis';
+    // Rule 16ter — a devis stores only a « Remise % » on the nights (`devisModel` keeps no target nor amount), so its quote reads the same.
+    const reservationDiscount = kind === 'reservation';
     const composed = composer.compose({
       input: {
         db,
@@ -56,10 +62,11 @@ function createController({
         babies: body.babies,
         customPrice: body.customPrice,
         discountPercent: body.discountPercent,
-        discountTarget: body.discountTarget,
+        discountTarget: reservationDiscount ? body.discountTarget : undefined,
+        discountFixedAmount: reservationDiscount ? sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents) : null,
         bookingId: body.bookingId || null,
         lockedNightlyBreakdown: lockedNights,
-        kind: body.kind === 'reservation' ? 'reservation' : 'devis',
+        kind,
         stayComposition: compositionOf(body.stayComposition || {}),
       },
     });

@@ -11,7 +11,7 @@ function createDisplay({ db, model }) {
     return row ? row.name : `#${id}`;
   };
 
-  // `(db, ids) → Map(reservationId → { propertyLabel, stayName, documentTitle, properties })` for the ids that are privatizations.
+  // `(db, ids) → Map(reservationId → { propertyLabel, stayName, stayNameEn, documentTitle, properties })` for the ids that are privatizations.
   // `properties` is what the planning draws: each property of the event, whether it is occupied, who sleeps there and its extra beds.
   function displayOf(_db, ids) {
     const out = new Map();

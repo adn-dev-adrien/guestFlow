@@ -236,15 +236,23 @@ question or extra request.
     - The operator's manual send (« Emails à envoyer ») is not capped: it is a deliberate act. It is counted, though: a quote
       the operator sent from GuestFlow uses the address's daily automatic mail up (a « marked as sent » row is no mail and does not).
       The history shows the dropped one as « Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h. ».
+    - Which request of an address goes when several wait is rule 24 (the most recent one that can still be sent).
 
-24. *(Added 2026-11-29, loop r4 emails-r4-1 / wordpress-site-8, Adrien.)* **When several requests from the same address are
-    waiting for their quote mail, only the MOST RECENT is sent.** A visitor who corrects their dates, or asks for the other
-    lodging, gets the quote they want now, not the superseded one. The tick looks at every unsent `site_quote_mails` row, not
-    only the due ones: an entry is superseded when another unsent entry of the same address (lower-cased, trimmed) has a later
-    `dueAt` (ties: the higher devis id). A superseded entry is deleted, its devis logs `failed` / `SUPERSEDED` (« Non envoyé : une
-    demande plus récente de cette adresse a remplacé celle-ci. »), nothing is minted, nothing is queued — the operator still
-    answers it by hand from the fiche if needed. The newest keeps its own window and leaves at its time. In `manual` mode nothing
-    is superseded: every devis is queued for the operator. The 24 h cap and once-per-request (rule 23) are unchanged.
+24. *(Added 2026-11-29, loop r4 emails-r4-1 / wordpress-site-8, Adrien; rewritten 2026-11-29, loop r5 emails-r5-2 / wordpress-site-10, Adrien.)*
+    **When several requests from the same address are waiting for their quote mail, only the MOST RECENT ONE THAT CAN STILL BE SENT
+    is sent.** A visitor who corrects their dates, or asks for the other lodging, gets the quote they want now, not the superseded
+    one. The tick looks at every unsent `site_quote_mails` row of an address (lower-cased, trimmed), not only the due ones.
+    - A request counts as newer only when its devis can still be sent (`sendable`: not converted, not handled by the operator, not
+      expired, dates still bookable, an address): a refused newest request never makes an older, sendable one be given up. Newer =
+      later `dueAt` (ties: the higher devis id). A throw while judging one row makes that row not sendable; it never aborts the tick.
+    - The due entries of an address are judged newest first. An older one is given up (deleted, its devis logs `failed` /
+      `SUPERSEDED`, « Non envoyé : une demande plus récente de cette adresse a remplacé celle-ci. », nothing minted or queued; the
+      operator still answers it by hand from the fiche) only once a newer sendable one has LEFT (sent or queued).
+    - While a newer sendable request is still inside its window, the older due ones stay pending, neither sent nor deleted; if the
+      newer one then drops out (refused, deleted, failed delivery), the older becomes the newest and leaves in the same tick.
+    - In `manual` mode nothing is superseded and nothing waits: every devis is queued for the operator at its own due time, whatever
+      newer request of its address is still inside its window (`siteQuoteMail.autoSends`).
+    The 24 h cap and once-per-request (rule 23) are unchanged.
 25. *(Added 2026-11-29, loop r4 wordpress-site-9, decided by the dev, no owner call needed.)* **The cap and the grouping of rule 24
     are per literal address** (lower-cased, trimmed). `visitor+1@…` and `visitor+2@…`, or two addresses of a catch-all domain,
     are separate addresses although they reach one inbox. Accepted: normalising a `+tag` is a partial answer (it does nothing
@@ -361,7 +369,7 @@ Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.
 - preview and send share one refusal (rule 5: `site-quote-email.refusal-symmetry.unit.test.js`); the language of the request
   (rule 12: `site-quote-email.language.unit.test.js`); a link only when the text carries it, and its amount beside it (rules 14f,
   14g: `site-quote-email.link-text.unit.test.js`); the stale mail link retired (rule 14d: `site-quote-email.stale-link.unit.test.js`);
-  a manual send is an operator act (rule 14d: `site-quote-email.operator-sent.unit.test.js`; the other acts, « marked as sent » and « Ignorer »: `site-quote-email.operator-acts.unit.test.js`); the most recent request of an address wins (rule 24: `site-quote-email.latest-request.unit.test.js`); the purge of an abandoned request and its mail link (`public-request-purge.mail-link*.unit.test.js`, rules of the abuse spec);
+  a manual send is an operator act (rule 14d: `site-quote-email.operator-sent.unit.test.js`; the other acts, « marked as sent » and « Ignorer »: `site-quote-email.operator-acts.unit.test.js`); the most recent request of an address wins (rule 24: `site-quote-email.latest-request.unit.test.js`, `site-quote-email.latest-sendable.unit.test.js`, which also pins the manual mode); the purge of an abandoned request and its mail link (`public-request-purge.mail-link*.unit.test.js`, rules of the abuse spec);
 - deposit devis → `deposit` link at the acompte amount; acompte off / last-minute → `full` link;
   open link with ≥ 24 h reused, younger than that retired and re-minted; no provider → fallback
   sentence, mail still sent; `manual` mode mints nothing at queue time (rules 14–14f);

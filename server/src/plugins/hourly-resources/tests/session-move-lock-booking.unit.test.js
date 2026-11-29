@@ -4,12 +4,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, book, DAY } = require('./standaloneBookingFixture');
+const { farDay } = require('../../../tests/farYearFixture');
 const { migrationsFor } = require('../migrations');
 const { buildModel } = require('../planningCardsModel');
 const { createController } = require('../controller');
 
 const HEAT = 480; // 8 h: the booking at 18:00 is lit from 10:00
-const NEXT_DAY = DAY.replace(/-13$/, '-14');
+const NEXT_DAY = farDay(1);
 const parisAt = (time) => new Date(`${DAY}T${time}:00+01:00`); // February: UTC+1
 
 function fixture(clock) {

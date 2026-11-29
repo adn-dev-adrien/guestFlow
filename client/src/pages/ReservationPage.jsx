@@ -58,6 +58,7 @@ import PluginGate from '../components/PluginGate';
 import { WEBSITE_BOOKING } from '../constants/plugins';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { holdGuardSlot } from '../utils/backGuard';
+import { computeTimeConflict } from '../utils/reservationTimeConflict';
 import ReservationCancelDialog from '../components/ReservationCancelDialog';
 import api from '../api';
 import { expandOptionGroups } from '../utils/optionGroups';
@@ -140,12 +141,6 @@ function addDays(dateStr, days) {
   if (!date) return '';
   date.setDate(date.getDate() + days);
   return formatDate(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function timeToHour(timeStr) {
-  if (!timeStr) return 0;
-  const [h, m] = timeStr.split(':').map(Number);
-  return h + (m || 0) / 60;
 }
 
 function parseCustomPrice(value) {
@@ -2453,44 +2448,11 @@ export default function ReservationPage() {
   };
 
   // ==================== CONFLICT CHECKING ====================
-  const getTimeConflictState = (reservationForm) => {
-    if (!reservationForm.startDate || !reservationForm.endDate) {
-      return { arrivalMessage: '', departureMessage: '', message: '' };
-    }
-
-    const cleaning = selectedProperty ? (selectedProperty.cleaningHours ?? 3) : 3;
-    const newCheckInHour = timeToHour(reservationForm.checkInTime || '15:00');
-    const newCheckOutHour = timeToHour(reservationForm.checkOutTime || '10:00');
-    const otherReservations = editingReservationId
-      ? reservations.filter(r => r.id !== editingReservationId)
-      : reservations;
-
-    const prevRes = otherReservations.find(r => r.endDate === reservationForm.startDate);
-    if (prevRes) {
-      const prevCheckOutHour = timeToHour(prevRes.checkOutTime || '10:00');
-      const availableFrom = prevCheckOutHour + cleaning;
-      if (newCheckInHour < availableFrom) {
-        const availH = String(Math.floor(availableFrom)).padStart(2, '0');
-        const availM = availableFrom % 1 >= 0.5 ? '30' : '00';
-        const message = `Impossible : le logement n'est disponible qu'à partir de ${availH}:${availM} (départ ${prevRes.checkOutTime || '10:00'} + ${cleaning}h de ménage). Heure d'arrivée possible à partir de ${availH}:${availM}.`;
-        return { arrivalMessage: message, departureMessage: '', message };
-      }
-    }
-
-    const nextRes = otherReservations.find(r => r.startDate === reservationForm.endDate);
-    if (nextRes) {
-      const nextCheckInHour = timeToHour(nextRes.checkInTime || '15:00');
-      if (newCheckOutHour + cleaning > nextCheckInHour) {
-        const maxCheckOutHour = nextCheckInHour - cleaning;
-        const maxH = String(Math.floor(maxCheckOutHour)).padStart(2, '0');
-        const maxM = maxCheckOutHour % 1 >= 0.5 ? '30' : '00';
-        const message = `Impossible : le départ à ${reservationForm.checkOutTime || '10:00'} + ${cleaning}h de ménage empêche l'arrivée du client suivant à ${nextRes.checkInTime || '15:00'}. L'heure de départ maximale pour cette réservation est ${maxH}:${maxM}.`;
-        return { arrivalMessage: '', departureMessage: message, message };
-      }
-    }
-
-    return { arrivalMessage: '', departureMessage: '', message: '' };
-  };
+  const getTimeConflictState = (reservationForm) => computeTimeConflict({
+    form: reservationForm,
+    cleaning: selectedProperty ? (selectedProperty.cleaningHours ?? 3) : 3,
+    others: editingReservationId ? reservations.filter(r => r.id !== editingReservationId) : reservations,
+  });
 
   const getDateRangeConflictInfo = useCallback((startDate, endDate) => {
     if (!selectedProp || !startDate || !endDate || isClosedFiche) return null;

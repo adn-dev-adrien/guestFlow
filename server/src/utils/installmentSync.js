@@ -65,6 +65,8 @@ function restampComplementFromEngine(db, reservationId) {
   try {
     const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
     if (!row) return;
+    // Rule 33 of domain-privatization — the plugin that composes the stay is off: the engine would price it as a one-property stay, the stored figure stands.
+    if (require('./staySeams').writeRefusal(db, reservationId)) return;
     if (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return;
     // Loop r1 C6 — money received leaves a closed plan with a rest: a hand-set complement cannot carry it, the rest wins.
     if (require('./installmentOverrideGuard').clearOverrideBesideRest(db, reservationId)) row.complementAmountOverride = null;
