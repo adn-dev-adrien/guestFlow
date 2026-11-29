@@ -43,4 +43,38 @@ if (requirePlugins(['domain-privatization'])) {
     db.prepare('UPDATE reservations SET checkOutTime = ? WHERE id = ?').run('10:00', holder);
     assert.equal(devisModel.convertToReservation(id).ok, true, 'a 10:00 check-out leaves the cleaning window before the 15:00 arrival');
   });
+
+  test('rule 9 — creating a privatization reservation judges every property, not only the lead one: 409 PRIVATIZATION_CONFLICTS, nothing written', () => {
+    const range = nextRange();
+    const holder = stayOn(2, range);
+    const before = db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n;
+    const res = createReservation(range);
+    assert.equal(res.statusCode, 409, JSON.stringify(res.body));
+    assert.equal(res.body.code, 'PRIVATIZATION_CONFLICTS');
+    assert.deepEqual(res.body.details.properties.map((p) => [p.propertyId, p.reservationId]), [[2, holder]]);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n, before);
+    db.prepare("UPDATE reservations SET kind = 'cancelled' WHERE id = ?").run(holder);
+    assert.equal(createReservation(range).statusCode, 200, 'the stay moved away: the event is saved');
+  });
+
+  test('edge case — moving a privatization reservation onto dates another property holds is refused; a save that keeps its dates is not re-judged', async () => {
+    const mine = nextRange();
+    const created = createReservation(mine);
+    assert.equal(created.statusCode, 200, JSON.stringify(created.body));
+    const id = created.body.id;
+    const target = nextRange();
+    const holder = stayOn(2, target);
+
+    const moved = await updateReservation(id, { ...target });
+    assert.equal(moved.statusCode, 409, JSON.stringify(moved.body));
+    assert.equal(moved.body.code, 'PRIVATIZATION_CONFLICTS');
+    assert.deepEqual(moved.body.details.properties.map((p) => p.reservationId), [holder]);
+    assert.equal(db.prepare('SELECT startDate FROM reservations WHERE id = ?').get(id).startDate, mine.startDate, 'nothing moved');
+
+    const lateHolder = stayOn(2, mine);
+    const kept = await updateReservation(id, { ...mine, notes: 'unrelated edit' });
+    assert.equal(kept.statusCode, 200, `a conflict that appeared after the booking does not lock the fiche: ${JSON.stringify(kept.body)}`);
+    db.prepare("UPDATE reservations SET kind = 'cancelled' WHERE id IN (?, ?)").run(holder, lateHolder);
+    assert.equal((await updateReservation(id, { ...target })).statusCode, 200, 'free dates: the move goes through');
+  });
 }

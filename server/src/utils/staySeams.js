@@ -4,6 +4,7 @@
  */
 
 const registry = require('../plugins/sdk/registry');
+const { composes } = require('./stayComposers');
 
 const liveRecord = (field) => registry.all().find((r) => r[field] && registry.isLive(r.id)) || null;
 
@@ -54,6 +55,19 @@ function normalized(body, existing) {
   return hooks ? hooks.normalize(body, existing) || body : body;
 }
 
+// The save hooks of the live plugin that composes a STORED fiche: a save that carries no composition still concerns the placement it keeps.
+function composedHooksOf(existing) {
+  if (!existing || !existing.id) return null;
+  const record = liveRecord('staySave');
+  return record && composes(require('../database'), existing.id) ? record.staySave : null;
+}
+
+// → null | the plugin's refusal (status 409) of the dates of a composed reservation, asked of the plugin whose composition the body carries or the fiche stores.
+function availabilityRefusal(body, existing) {
+  const hooks = saveHooksFor(body) || composedHooksOf(existing);
+  return hooks && typeof hooks.availability === 'function' ? hooks.availability(body, existing) || null : null;
+}
+
 function persist(reservationId, body, quote, tx) {
   const hooks = saveHooksFor(body);
   if (hooks) hooks.persist(Number(reservationId), body, quote, tx);
@@ -94,5 +108,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
+  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };

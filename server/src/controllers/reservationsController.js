@@ -414,6 +414,9 @@ const compositionRefusalBody = ({ error, code, field, refusals }) => ({
   error, code, ...(field ? { field } : {}), ...(refusals ? { refusals } : {}),
 });
 
+// specs/reservations/domain-privatization.md rules 9, 10 — the plugin's refusal of the dates of a composed reservation (every property judged), as the saves answer it.
+const availabilityRefusalBody = ({ error, code, details }) => ({ error, code, details });
+
 // Shared capacity/bed validation for create & update. Returns an error string or null.
 // The guest rule itself lives in utils/capacity.js — ONE total (adults + children + teens ≤
 // maxGuests) plus a separate baby allowance (specs/reservations/property-capacity-single-total.md §3).
@@ -1776,6 +1779,8 @@ function createStay(req, res) {
   const judged = staySeams.judge(req.body, null);
   if (judged.refusal) return res.status(judged.refusal.status).json(compositionRefusalBody(judged.refusal));
   req.body = judged.body;
+  const unavailable = staySeams.availabilityRefusal(req.body, null);
+  if (unavailable) return res.status(unavailable.status).json(availabilityRefusalBody(unavailable));
   const composedStay = Boolean(req.body.stayComposition);
   const financeError = validateStayFinance(req.body);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
@@ -2499,6 +2504,8 @@ function applyUpdate(req, res, pastUnlocked, {
   const judged = staySeams.judge(req.body, storedBefore);
   if (judged.refusal) return res.status(judged.refusal.status).json(compositionRefusalBody(judged.refusal));
   req.body = judged.body;
+  const unavailable = storedBefore.kind === 'reservation' ? staySeams.availabilityRefusal(req.body, storedBefore) : null;
+  if (unavailable) return res.status(unavailable.status).json(availabilityRefusalBody(unavailable));
   const composedStay = Boolean(req.body.stayComposition) || composesStay(db, Number(req.params.id));
 
   // specs/tech/reservations-backend-mvc.md rule 11 — sound dates before any pricing or availability check; rule 13 —

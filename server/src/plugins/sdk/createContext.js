@@ -392,11 +392,13 @@ function createContext(id, {
       record.stayHolds = source;
     },
     // `{ normalize(body, existing) → body, validate(body, existing) → [{ field, code, message }], persist(reservationId, body, quote, tx) }` run inside the
-    // core fiche save when `body.stayComposition` names this plugin.
+    // core fiche save when `body.stayComposition` names this plugin. Optional `availability(body, existing) → null | { status, code, error, details }`: the plugin's
+    // judgement of the dates of a composed reservation, asked on its creation and whenever its dates or times move.
     staySave(hooks) {
       STAY_SAVE_MEMBERS.forEach((m) => {
         if (hooks == null || typeof hooks[m] !== 'function') throw new Error(`${prefix} stay save lacks "${m}"`);
       });
+      if (hooks.availability != null && typeof hooks.availability !== 'function') throw new Error(`${prefix} stay save availability needs a function`);
       const other = registry.all().find((r) => r.id !== id && r.staySave);
       if (other) throw new Error(`${prefix} a stay save is already declared by ${other.id}`);
       record.staySave = hooks;

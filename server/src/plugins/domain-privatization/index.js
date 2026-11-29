@@ -53,9 +53,12 @@ function register(ctx) {
   ctx.resourceHolds(holds.resourceHolds);
 
   // Phase 4 — the save, the conversion and the fiche payload (rules 3, 5-8, 10, 17, 25).
-  const staySave = createStaySave({ model: lazyModel, composer });
-  ctx.staySave({ normalize: staySave.normalize, validate: staySave.validate, persist: staySave.persist });
-  ctx.devisConversion(createConversion({ db: ctx.db, model: lazyModel }));
+  const conversion = createConversion({ db: ctx.db, model: lazyModel });
+  const staySave = createStaySave({ model: lazyModel, composer, availability: conversion });
+  ctx.staySave({
+    normalize: staySave.normalize, validate: staySave.validate, persist: staySave.persist, availability: staySave.availabilityRefusal,
+  });
+  ctx.devisConversion(conversion);
   ctx.reservationBlock(id, staySave.block);
 
   // Phase 5 — rules 19, 19bis: the tourist-tax report lists one row per property, « Déclaré » kept per property row.

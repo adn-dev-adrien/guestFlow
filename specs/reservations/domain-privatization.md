@@ -174,7 +174,10 @@ event's dates; the resources stay bookable from the event's guest app.
 - Party edited after the placement → the server re-proposes a placement only for the difference; unplaced or
   over-placed people block the save (rule 7).
 - Cancellation → every block lifts at once (properties, iCal, resources); refunds as any fiche.
-- Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow.
+- Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow: creating a privatization reservation
+  and moving the dates or times of a saved one answer `409 PRIVATIZATION_CONFLICTS` (the same body as the conversion) when any
+  non-lead property is taken; a save that keeps its dates and times is not re-judged, so a conflict that appeared after the
+  booking never locks the fiche. The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
 - Zero properties occupied → refused: « Au moins un logement occupé ».
 
 ---
