@@ -4,11 +4,12 @@
  * A property row is `{ propertyId, name, occupied, maxGuests, maxBabies, adults, children, babies }`; an extra bed `{ id?, propertyId, propertyName, label, beds, adults, children, pricePerPersonNight }`.
  */
 
+const sdk = require('../sdk');
 const placementRules = require('./placement');
 
 const { count, fillOrder } = placementRules;
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-const euros = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
+const { formatEuros: euros } = sdk.coreModule('reservationLedger');
 const EXTRA_BED_LABEL = 'Chambre d\'appoint';
 
 const missingOf = (band) => Math.max(0, band.party - band.placed);
