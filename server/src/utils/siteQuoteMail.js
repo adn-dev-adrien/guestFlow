@@ -60,12 +60,13 @@ function siteQuoteRefusal(row, client, todayIso, { needsAddress = false } = {}) 
   return reason ? { reason, httpStatus: 409, error: 'SITE_QUOTE_CLOSED', message: REFUSAL_MESSAGES[reason] } : null;
 }
 
-const LINK_VARIABLE = '{{paymentLink}}';
+// The renderer's own reading of a variable (`{{ paymentLink }}` counts as `{{paymentLink}}`).
+const LINK_VARIABLE_RE = /\{\{\s*paymentLink\s*\}\}/;
 
 /** Rule 14f — the text that leaves holds the link: its variable, the preview's placeholder, or a link of the stay already written in. */
 function textCarriesLink(body, stayLinks = [], placeholders = []) {
   const text = String(body == null ? '' : body);
-  return text.includes(LINK_VARIABLE) || placeholders.some((p) => text.includes(p)) || stayLinks.some((l) => l.url && text.includes(l.url));
+  return LINK_VARIABLE_RE.test(text) || placeholders.some((p) => text.includes(p)) || stayLinks.some((l) => l.url && text.includes(l.url));
 }
 
 const database = () => require('../database');
@@ -231,13 +232,14 @@ async function deliver(devisId, deps = defaultDeps()) {
 }
 
 // Rule 23 — what the establishment's automatic quote mail sends to one address in 24 h: one, whatever the number of requests.
+// A quote the operator sent from GuestFlow uses the address's allowance up too; a « marked as sent » row is no mail and does not.
 const AUTO_MAILS_PER_ADDRESS_PER_DAY = 1;
 
 function sentToAddressLastDay(deps, email) {
   const address = String(email || '').trim().toLowerCase();
   return Number(deps.database.prepare(`
     SELECT COUNT(*) AS n FROM email_log l JOIN email_templates t ON t.id = l.templateId
-     WHERE t.stableKey = ? AND l.status = 'sent' AND lower(trim(l.recipientEmail)) = ? AND l.sentAt >= datetime('now', '-1 day')
+     WHERE t.stableKey = ? AND l.status = 'sent' AND l.channel = 'smtp' AND lower(trim(l.recipientEmail)) = ? AND l.sentAt >= datetime('now', '-1 day')
   `).get(STABLE_KEY, address).n);
 }
 
@@ -266,7 +268,7 @@ async function dispatch(devisId, deps = defaultDeps()) {
   const failed = (reason) => {
     deps.logModel.insert({
       templateId: template.id, reservationId: Number(devisId), status: 'failed', errorMessage: reason,
-      renderedSubject: template.subject || '', renderedBody: '', recipientEmail: String(client.email || '').trim(), occurrenceKey: '',
+      renderedSubject: '', renderedBody: '', recipientEmail: String(client.email || '').trim(), occurrenceKey: '',
     });
     return { outcome: 'dropped', reason };
   };

@@ -32,6 +32,7 @@ const FAILURE_CODES = {
   CLIENT_NO_EMAIL: 'Pas d’adresse email.',
   DATES_UNAVAILABLE: 'Relance refusée : dates prises par une autre réservation.',
   NO_TEMPLATE: 'Modèle manquant.',
+  RECIPIENT_CAP: 'Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h.',
   [ENGLISH_VERSION_MISSING]: ENGLISH_VERSION_MISSING_MESSAGE,
 };
 function failureLabel(stored) {
@@ -324,6 +325,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       mail,
       missingVariables,
       lang: useLang,
+      // specs/emails/site-quote-email.md rule 12 — the quote's language comes from the request, not the client's record.
+      langFromRequest: template.stableKey === SITE_QUOTE_KEY && !lang,
       // specs/emails/email-language-fr-en.md rule 9 — shown, never sent.
       englishMissing: englishMissing(template, useLang),
       refusal: (refusal || receiptRefusal || siteQuoteRefusal) ? { error: (refusal || receiptRefusal || siteQuoteRefusal).error, message: (refusal || receiptRefusal || siteQuoteRefusal).message } : null,
@@ -373,6 +376,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       html: result.html,
       missingVariables: result.missingVariables,
       lang: result.lang,
+      langFromRequest: result.langFromRequest,
       englishMissing: result.englishMissing,
       refusal: result.refusal,
       attachments: result.attachmentNames,
@@ -610,6 +614,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // A skipped sequence email is closed in the ledger: the sequence never sends it afterwards.
     const skipPlan = sequencePlanFor(template, graph);
     if (skipPlan) ledger.recordOutsideSend({ ...skipPlan, status: 'skipped', note: 'ignoré par l\'opérateur' });
+    if (template.stableKey === SITE_QUOTE_KEY) require('../models/devisModel').markOperatorSeen(Number(reservationId));
 
     // Idempotent: a second acknowledge for the same pair is a no-op (the pending list
     // already filters out any pair with an existing 'sent' or 'acknowledged-skip' row).
@@ -667,6 +672,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
     // Always dequeue, even if already handled (a re-queued pair must still leave the list).
     if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), occurrenceKey);
+    // Rule 14d — a quote the operator says they sent outside GuestFlow is an operator act too.
+    if (template.stableKey === SITE_QUOTE_KEY) require('../models/devisModel').markOperatorSeen(Number(reservationId));
     // An installment asked for outside GuestFlow counts as requested: the row says so, no link behind it.
     if (occurrenceKey && installmentRequests) {
       const target = installmentRequests.resolve(Number(reservationId), occurrenceKey);

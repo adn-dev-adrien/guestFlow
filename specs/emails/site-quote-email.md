@@ -112,7 +112,8 @@ question or extra request.
     client's language, the devis value as fallback). The site already stores the visitor's language
     on the devis and the client. *(Amended 2026-11-29, loop r3 RL3-8: for this mail the language is the one of the request —
     the devis's `pdfLanguage`, which the attached PDF reads too — then the client's. Nothing is stored back, so a client's own
-    language is never rewritten; the manual path (preview, English-text check, send) reads the same value.)*
+    language is never rewritten; the manual path (preview, English-text check, send) reads the same value, and the dialog's language
+    badge then says « langue de la demande ».)*
 13. **Body** (French; the English version says the same), in this order:
     1. Greeting with the first name, thanks for the request.
     2. « Vous trouverez votre devis en pièce jointe » + reference.
@@ -155,14 +156,16 @@ question or extra request.
     no sign that the visitor acted: it does not make the request « touched », so a later request for the same stay still updates the
     quote in place. A link the visitor opened on the site (reused) stays theirs.
     *(Amended 2026-11-29, loop r3 R3-4, R3-5, RL3-7.)* The 30-day purge ignores such a link only once it is dead and settled — expired
-    and read after its end, or cancelled with its deactivation at the provider done; an open one, a withdrawn one still owed its
-    deactivation and an expired one not yet read keep the request, so no payment is left without its stay. A request that
+    or cancelled, its deactivation at the provider done and no last look owed (`remoteCancelPendingAt` and `lastLookAt` both empty,
+    the marker of `paymentLinksModel.liveLinkReasonForStay`; payment-link-lifecycle rules 18-19, 63); an open one, one still owed its
+    deactivation and one still owed its last look keep the request, so no payment is left without its stay. Whether the link was
+    ever read after its end does not matter: the poll's own lifecycle settles a lapsed link by itself. A request that
     changes the devis in place retires the open mail link that no longer charges what the saved devis asks, at once and not at the
     next mail (the old URL stays in the visitor's inbox): the devis model's re-pricing does it for every open link
     (`devisModel.retireStaleLinks`, payment-ledger rule 29), pinned for the mail link by `site-quote-email.stale-link.unit.test.js`;
     a link still at the right amount stays. Only the clock's own mail and link leave a quote « untouched »:
-    a quote the operator sent from « Emails à envoyer » stamps `operatorSeenAt` like opening it, so the next request only adds its message
-    and the purge keeps it.
+    a quote the operator sent from « Emails à envoyer », marked as sent there (« Marquer comme envoyé ») or dismissed (« Ignorer »)
+    stamps `operatorSeenAt` like opening it, so the next request only adds its message and the purge keeps it.
 14e. **Three instalments, on request**: when — and only when — a three-instalment plan would be
     possible for this stay, the mail adds « Vous préférez régler en trois fois ? Contactez-nous,
     nous mettons en place un échéancier. » « Possible » is decided by the server with the rules of
@@ -222,7 +225,9 @@ question or extra request.
     - An address receives **at most one automatic quote mail per 24 h**; the next is dropped (logged `failed`, `RECIPIENT_CAP`),
       not queued, and mints no link. The address is not verified, and that is accepted: the cost of a stranger using the form is one
       mail a day to an address of their choice, under the establishment's brand, with the visitor's own first name in the greeting.
-    - The operator's manual send (« Emails à envoyer ») is not capped: it is a deliberate act.
+    - The operator's manual send (« Emails à envoyer ») is not capped: it is a deliberate act. It is counted, though: a quote
+      the operator sent from GuestFlow uses the address's daily automatic mail up (a « marked as sent » row is no mail and does not).
+      The history shows the dropped one as « Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h. ».
 
 **Edge cases:**
 - A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
