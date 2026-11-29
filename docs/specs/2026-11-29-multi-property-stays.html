@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privatisation et location multiple dans la fiche — résumé et maquette</title>
+<style>
+:root{--fir:#2F5D46;--fird:#214131;--firs:rgba(47,93,70,.08);--honey:#C99038;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--oks:#E4EFE7;--okt:#2C5E3D;--errs:#F6E3E0;--errt:#86342C;--err:#A8433A;--warns:#F5ECD8;--warnt:#6E5114;--infos:#E2EAF0;--infot:#264456;--card:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.serif{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--div);padding:max(10px,env(safe-area-inset-top)) 12px 0}
+header h1{font-size:1.2rem;margin:0 0 6px}
+nav{display:flex;gap:4px;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;font:inherit;font-size:.9rem;color:var(--muted);padding:10px 12px;min-height:44px;border-bottom:2px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:var(--fir);font-weight:600;border-bottom-color:var(--fir)}
+.strip{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--div);margin:0 -12px;padding:6px 12px;font-size:.9rem;width:calc(100% + 24px);background:#fff;border-left:0;border-right:0;border-bottom:0;font-family:inherit;color:inherit;text-align:left;cursor:pointer}
+.strip[hidden]{display:none}
+.strip .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:.8rem;font-weight:700}
+.stripbody{display:flex;flex-direction:column;gap:2px;min-width:0}
+.beds{display:flex;flex-wrap:wrap;gap:4px 6px}.beds .badge{font-variant-numeric:tabular-nums}
+@media(min-width:900px){.stripbody{flex-direction:row;align-items:center;gap:12px}}
+.strip.ok .dot{background:var(--oks);color:var(--okt)}.strip.bad .dot{background:var(--errs);color:var(--errt)}
+main{max-width:1240px;margin:0 auto;padding:14px 12px calc(90px + env(safe-area-inset-bottom))}
+section.tab[hidden]{display:none}
+.card{background:#fff;border-radius:14px;box-shadow:var(--card);padding:14px;margin-bottom:12px}
+@media(min-width:600px){.card{padding:16px}}
+.lbl{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h2.sec{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.05rem;margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:.85rem}.num{font-variant-numeric:tabular-nums}
+.layout{display:grid;gap:12px}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.side{position:sticky;top:150px}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:block;font-size:.78rem;color:var(--muted);margin:8px 0 3px}
+input[type=date],input[type=number],input[type=text],select{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid rgba(60,54,36,.25);border-radius:10px;background:#fff;min-height:44px;color:var(--ink)}
+input.bad{border-color:var(--err)}
+input:focus-visible,button:focus-visible,select:focus-visible,label:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+.help{font-size:.8rem;color:var(--muted);margin-top:4px}.help.err{color:var(--errt)}.help.ok{color:var(--okt)}
+.party{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:600px){.party{grid-template-columns:repeat(3,1fr)}}
+.minirow{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--paper);border-radius:12px;padding:4px 4px 4px 12px}
+.minirow .t{font-size:.92rem}.minirow .t small{display:block;color:var(--muted);font-size:.75rem}
+.ministep{display:inline-flex;align-items:center}
+.ministep button{width:44px;height:44px;border:0;background:none;font-size:1.25rem;cursor:pointer;color:var(--ink);border-radius:10px}
+.ministep button:disabled{color:#c9c4b8;cursor:default}
+.ministep output{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.tiles{display:grid;gap:10px;grid-template-columns:1fr;margin-top:12px}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:1px solid var(--div);border-radius:14px;padding:10px 12px;background:#fff;transition:border-color .15s ease-out,background-color .15s ease-out}
+.tile.on{border-color:var(--fir);background:var(--firs)}
+.tile.off{background:#fff}
+.tile.taken{background:var(--paper);color:var(--muted)}
+.tile.extra{border-style:dashed;border-color:var(--honey)}
+.tile .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile .name{font-weight:600}
+.tile .cap{font-size:.86rem;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.switch{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer;min-height:44px;border-radius:10px}
+.switch input{appearance:none;width:42px;height:24px;border-radius:12px;background:#d6d1c4;position:relative;cursor:pointer;transition:background-color .15s ease-out;margin:0;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s cubic-bezier(.2,0,0,1)}
+.switch input:checked{background:var(--fir)}.switch input:checked::after{transform:translateX(18px)}
+.switch input:disabled{opacity:.45;cursor:default}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:.9rem;border-radius:10px}
+.check input{width:22px;height:22px;accent-color:var(--fir);margin:0}
+.adjust{margin-top:6px;border-top:1px solid var(--div);padding-top:6px}
+.suggest{border-radius:14px;padding:12px;background:var(--warns);color:var(--warnt);margin-top:12px}
+.suggest b{color:var(--ink)}
+.suggest .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.btn{font:inherit;font-weight:500;min-height:44px;border-radius:10px;padding:0 16px;border:1px solid rgba(60,54,36,.25);background:#fff;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--fir);color:#fff;border-color:var(--fir)}
+.btn.text{border:0;background:none;color:var(--fir);padding:0 8px}
+.grp{border-top:1px solid var(--div);padding-top:10px;margin-top:10px}
+.grp:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.grp h3{font-size:.95rem;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid var(--div)}
+.opt:last-child{border-bottom:0}
+.opt .t{font-size:.92rem}.opt .t small{display:block;color:var(--muted);font-size:.78rem}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.b-ok{background:var(--oks);color:var(--okt)}.b-mut{background:#EEEAE1;color:#4f4b41}.b-hon{background:var(--warns);color:var(--warnt)}.b-err{background:var(--errs);color:var(--errt)}.b-info{background:var(--infos);color:var(--infot)}
+.lines .l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--div);font-size:.92rem}
+.lines .l>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.lines .l:last-child{border:0}.lines .s{display:block;color:var(--muted);font-size:.8rem}
+.lines .h{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:10px 0 2px;border:0}
+.lines .tot{font-weight:700;font-size:1.05rem;border-top:2px solid var(--ink);margin-top:4px;padding-top:8px;border-bottom:0}
+.totalbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--div);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;z-index:6}
+@media(min-width:900px){.totalbar{display:none}}
+.ph{border:1px dashed rgba(60,54,36,.25);border-radius:14px;padding:12px;color:var(--muted);font-size:.9rem;margin-bottom:12px;background:#fff}
+.q{margin-bottom:16px}.q legend{font-weight:600;padding:0;margin-bottom:2px}.q fieldset{border:0;padding:0;margin:0}
+.q .why{font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.choice{display:flex;gap:10px;padding:10px;border:1px solid var(--div);border-radius:12px;margin-top:6px;cursor:pointer;min-height:44px}
+.choice input{width:20px;height:20px;accent-color:var(--fir);flex:none;margin-top:2px}
+.choice:has(input:checked){border-color:var(--fir);background:var(--firs)}
+.choice b{display:block;font-weight:600}
+pre{white-space:pre-wrap;background:var(--paper);border-radius:12px;padding:12px;font-size:.82rem}
+ul.k{padding-left:18px;margin:6px 0}ul.k li{margin:5px 0}
+.cmp{border-collapse:collapse;width:100%}.cmp td,.cmp th{padding:8px;border-bottom:1px solid var(--div);text-align:left;vertical-align:top;font-size:.9rem}
+.tablewrap{overflow-x:auto}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:var(--oks);color:var(--okt);border-radius:12px;padding:12px;opacity:0;transform:translateY(8px);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none;z-index:8}
+.toast.on{opacity:1;transform:none}
+.note{font-size:.8rem;color:var(--muted);margin:4px 0 12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="serif">Privatisation et location multiple dans la fiche</h1>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="resume">Résumé</button>
+    <button role="tab" aria-selected="false" data-tab="maquette">Maquette</button>
+    <button role="tab" aria-selected="false" data-tab="arbitrages">Arbitrages</button>
+  </nav>
+  <button class="strip ok" id="strip" hidden type="button"><span class="dot" id="stripDot">✓</span><span class="stripbody"><span id="stripText"></span><span class="beds" id="stripBeds"></span></span></button>
+</header>
+
+<main>
+<!-- ============ RÉSUMÉ ============ -->
+<section class="tab" id="tab-resume">
+  <div class="card">
+    <h2 class="sec">Le constat</h2>
+    <ul class="k">
+      <li>La privatisation a sa propre entrée, un bouton « Nouvelle privatisation » dans la liste des devis, au lieu de passer par le choix du logement.</li>
+      <li>Sa carte s'affiche <b>en bas</b> de la fiche, après Finance. Les blocs habituels Voyageurs et lits du linge restent affichés à côté, alors qu'ils n'ont pas de sens pour une privatisation.</li>
+      <li>Les points et rectangles verts du plan de couchage ne disent rien de plus que « 8 / 10 personnes ».</li>
+      <li>Le prix ne contient pas de prix propre à la privatisation : c'est seulement la somme des logements.</li>
+      <li>Il est impossible de louer <b>quelques</b> logements sur une seule fiche.</li>
+      <li>La date de départ n'est jamais proposée. On ne découvre le minimum de nuits qu'après le calcul, quand le champ passe en rouge.</li>
+      <li><b>Oublis trouvés dans le code :</b>
+        <ul class="k">
+          <li>Seul le catalogue du logement principal sert. Une option liée uniquement à un autre logement ne peut pas être vendue, et il n'y a qu'<b>une ligne de ménage</b>, celle du logement principal.</li>
+          <li>La fiche charge le premier logement par ordre alphabétique alors que le serveur prend le plus grand. Les options par défaut et la caution affichées sont donc celles d'un autre logement que celui qui est enregistré.</li>
+          <li>Les champs « lits simples / doubles » de la carte linge s'affichent pour tout le domaine.</li>
+          <li>Le lit bébé est facturé au prix du logement principal.</li>
+          <li>La caution est celle d'un seul logement.</li>
+        </ul></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="sec">Ce qu'on propose</h2>
+    <ul class="k">
+      <li><b>Une seule entrée : le champ Logement.</b> Après les logements viennent « Plusieurs logements » et « Privatisation du domaine », sur un devis comme sur une réservation. Le bouton à part dans la liste des devis disparaît.</li>
+      <li><b>Un bandeau en haut</b>, sous la barre de la page et toujours visible, en multi comme en privatisation. Il dit si tout le monde est couché, puis récapitule <b>les lits des logements occupés ou choisis</b> : « 5 doubles · 8 simples · 3 lits bébé », avec les couchages d'appoint à part.</li>
+      <li><b>La composition s'affiche en haut</b>, juste sous les dates, à la place du bloc Voyageurs : le groupe (adultes, enfants, bébés), puis une tuile par logement. La tuile n'affiche plus le dessin des lits, seulement le texte « 8 / 10 personnes · 1 bébé ».</li>
+      <li><b>Privatisation du domaine</b>
+        <ul class="k">
+          <li>Tous les logements sont bloqués, chacun est « Occupé » ou « Bloqué seulement », comme aujourd'hui.</li>
+          <li><b>« Forfait privatisation » est une option obligatoire.</b> Le module la crée à son installation. Son prix par nuit se règle dans la page Options. Elle est ajoutée d'office à toute privatisation, son interrupteur est verrouillé et son prix ne se modifie pas sur la fiche.</li>
+          <li><b>Rien n'est offert ni coché d'office.</b></li>
+          <li>Le ménage est <b>la somme des ménages</b> des logements occupés.</li>
+        </ul></li>
+      <li><b>Plusieurs logements</b> (nouveau) : on coche les logements voulus. Ceux qui sont pris aux dates sont grisés et la tuile dit pourquoi.
+        <ul class="k">
+          <li>Chaque logement est une location normale : son tarif pour les personnes qui y dorment, ses options offertes ou comprises, son ménage, sa caution, sa taxe de séjour.</li>
+          <li>Les options sont <b>rangées par logement</b>. Une option n'est jamais appliquée à un logement qui ne la propose pas.</li>
+          <li>Seuls les logements choisis sont bloqués. Le bain et les autres logements restent en vente.</li>
+        </ul></li>
+      <li><b>Date de départ proposée</b>, sur toutes les fiches : une fois l'arrivée posée, le départ devient arrivée + nuits minimum de la saison, quand il est vide ou trop court. En privatisation ou en multi, c'est le logement le plus exigeant qui compte.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="sec">Ce qu'on ne fait pas</h2>
+    <ul class="k">
+      <li>Pas de couchage d'appoint en multi : il reste propre à la privatisation.</li>
+      <li>Pas d'horaires différents par logement : une arrivée et un départ pour toute la fiche.</li>
+      <li>Pas de multi venant d'une plateforme (iCal) : une réservation de plateforme reste sur un seul logement.</li>
+      <li>Pas de publication du multi ni de la privatisation sur le site.</li>
+      <li>Le comptage du linge par logement pour la blanchisserie reste hors périmètre, comme dans la spec d'origine.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="sec">Le risque</h2>
+    <ul class="k">
+      <li><b>Passer les options au logement</b> touche le moteur de prix, la sauvegarde, le PDF et les lignes « Offert / Comprise ». C'est le gros morceau.</li>
+      <li>Les privatisations déjà enregistrées gardent leurs options, au prix vendu, rattachées au logement principal. Rien n'est recalculé.</li>
+      <li>La date de départ proposée touche toutes les fiches. Elle ne raccourcit jamais un séjour déjà saisi.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="sec">Arbitrages en attente</h2>
+    <p class="small">Les arbitrages sont tranchés (onglet « Arbitrages »). La maquette applique vos réponses en direct. Le bouton « Copier » donne le texte à coller dans le dialogue.</p>
+    <button class="btn primary" type="button" data-goto="maquette">Ouvrir la maquette</button>
+  </div>
+</section>
+
+<!-- ============ MAQUETTE ============ -->
+<section class="tab" id="tab-maquette" hidden>
+  <p class="note">Les logements, les prix et les dates sont des exemples. Estiva est prise du 14 au 17 mai 2027 pour montrer un logement indisponible.</p>
+  <div class="layout">
+    <div>
+      <div class="card" id="secSejour">
+        <h2 class="sec">Séjour</h2>
+        <label class="f" for="prop">Logement</label>
+        <select id="prop">
+          <option value="granja">La Granja</option>
+          <option value="lodge">Aventura Lodge</option>
+          <option value="estiva">Estiva</option>
+          <optgroup label="──────────">
+            <option value="multi">Plusieurs logements</option>
+            <option value="privat">Privatisation du domaine</option>
+          </optgroup>
+        </select>
+        <div class="row2">
+          <div><label class="f" for="arr">Arrivée</label><input type="date" id="arr" value=""></div>
+          <div><label class="f" for="dep">Départ</label><input type="date" id="dep" value=""></div>
+        </div>
+        <div class="help" id="dateHelp">Choisir l'arrivée : le départ se pose au minimum de nuits de la saison.</div>
+      </div>
+
+      <div class="card" id="secCompo" hidden>
+        <h2 class="sec" id="compoTitle">Composition</h2>
+        <div class="party" id="party"></div>
+        <div id="suggest"></div>
+        <div class="tiles" id="tiles"></div>
+        <div id="compoFoot"></div>
+      </div>
+
+      <div class="card" id="secVoy">
+        <h2 class="sec">Voyageurs</h2>
+        <div class="party" id="partySingle"></div>
+      </div>
+
+      <div class="ph">Client · inchangé</div>
+
+      <div class="card" id="secOpts">
+        <h2 class="sec">Options et ressources</h2>
+        <div id="opts"></div>
+      </div>
+      <div class="ph">Finance · Notes · inchangés</div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <p class="lbl">Résumé tarifaire</p>
+        <div class="lines" id="sum"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ ARBITRAGES ============ -->
+<section class="tab" id="tab-arbitrages" hidden>
+  <div class="card" id="qs"></div>
+  <div class="card">
+    <p class="lbl">Résumé des choix</p>
+    <pre id="choices"></pre>
+    <button class="btn primary" type="button" id="copy">Copier</button>
+  </div>
+</section>
+</main>
+
+<div class="totalbar" id="totalbar"><span>Total du séjour</span><b class="num" id="totalbarAmt">—</b></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const fmtD=iso=>{const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});};
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+const diff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const season=iso=>{const m=+iso.slice(5,7);return (m===7||m===8)?'T':(m===6||m===9)?'H':'B';};
+const SEASON={B:'basse saison',H:'haute saison',T:'très haute saison'};
+
+const PROPS=[
+ {id:'granja',name:'La Granja',max:10,maxB:2,dbl:4,sgl:5,incl:6,extra:25,base:{B:220,H:260,T:320},min:{B:2,H:3,T:7},caution:800,tax:1.20,
+  opts:[{id:'men',label:'Ménage',price:90,unit:'stay',clean:true,def:true},{id:'lit',label:'Linge de lit',price:15,unit:'person',def:true},{id:'ser',label:'Serviettes de toilette',price:6,unit:'person',def:true,offered:true},{id:'bb',label:'Lit bébé',price:15,unit:'baby'}]},
+ {id:'lodge',name:'Aventura Lodge',max:5,maxB:1,dbl:1,sgl:3,incl:2,extra:20,base:{B:140,H:165,T:210},min:{B:2,H:2,T:5},caution:500,tax:1.00,
+  opts:[{id:'men',label:'Ménage',price:60,unit:'stay',clean:true,def:true},{id:'lit',label:'Linge de lit',price:15,unit:'person',def:true,offered:true},{id:'ser',label:'Serviettes de toilette',price:6,unit:'person'},{id:'pdj',label:'Petit-déjeuner',price:12,unit:'pn'},{id:'bb',label:'Lit bébé',price:10,unit:'baby'}]},
+ {id:'estiva',name:'Estiva',max:4,maxB:1,dbl:1,sgl:2,incl:2,extra:15,base:{B:95,H:110,T:140},min:{B:2,H:2,T:4},caution:300,tax:0.80,
+  opts:[{id:'men',label:'Ménage',price:40,unit:'stay',clean:true,def:true},{id:'lit',label:'Linge de lit',price:12,unit:'person'},{id:'pla',label:'Plancha',price:15,unit:'stay'}]}
+];
+const P=id=>PROPS.find(p=>p.id===id);
+const TAKEN={estiva:{from:'2027-05-14',to:'2027-05-17',who:'Martin'}};
+const EXTRA_BED_PRICE=35;
+
+const Q=[
+ {id:'clean',t:'Ménage en privatisation',why:'« Rien n\'est offert ni coché » vaut pour les options. Le ménage, lui, est une charge de chaque logement occupé.',
+  o:[['auto','Coché d\'office, un ménage par logement occupé (Recommandé)','La somme apparaît en une ligne « Ménage » détaillée par logement. On peut le décocher sur un logement.'],
+     ['off','Décoché comme le reste','L\'opérateur coche lui-même le ménage de chaque logement.']]},
+ {id:'blocked',t:'Logements « Bloqué seulement » en privatisation',why:'Personne n\'y dort.',
+  o:[['none','Ni ménage ni options (Recommandé)','Leur groupe d\'options n\'apparaît pas. On passe le logement en « Occupé » pour lui vendre quelque chose.'],
+     ['opts','Options possibles, ménage compris','Leur groupe s\'affiche, tout décoché.']]},
+ {id:'caution',t:'Caution d\'une fiche multi ou privatisation',why:'Aujourd\'hui c\'est celle d\'un seul logement.',
+  o:[['sumOcc','Somme des logements choisis ou occupés (Recommandé)','Multi : les logements cochés. Privatisation : les logements occupés.'],
+     ['sumAll','Privatisation : somme de tous les logements','Multi : les logements cochés.'],
+     ['max','La plus haute des cautions','Une seule caution, celle du logement le plus exigeant.']]},
+ {id:'minmulti',t:'Séjour sous le minimum de nuits, en multi',why:'La privatisation l\'accepte déjà (simple information). Une fiche d\'un seul logement demande « Forcer ».',
+  o:[['force','Comme une fiche normale : refus avec « Forcer » (Recommandé)','Le message nomme le logement le plus exigeant.'],
+     ['info','Comme la privatisation : simple information','Une ligne « Granja : 3 nuits minimum », la sauvegarde passe.']]},
+ {id:'timed',t:'Arrivée anticipée ou départ tardif, en multi',why:'Une arrivée et un départ pour toute la fiche.',
+  o:[['lead','Facturés une fois, sur le logement principal (Recommandé)','Comme la privatisation aujourd\'hui.'],
+     ['each','Facturés sur chaque logement qui propose l\'option','Chaque logement suit son propre tarif horaire.']]},
+ {id:'naming',t:'Nom du séjour dans les mails et le PDF, en multi',why:'La privatisation dit « le domaine ».',
+  o:[['list','Les noms des logements : « La Granja et Aventura Lodge » (Recommandé)','L\'adresse, l\'accès et le wifi restent ceux du logement principal, comme pour la privatisation.'],
+     ['lead','Le logement principal seulement','Les autres logements n\'apparaissent que dans le tableau du PDF.']]}
+];
+const ans={};Q.forEach(q=>ans[q.id]=q.o[0][0]);
+
+const S={mode:'granja',arr:'',dep:'',party:{a:6,c:2,b:1},
+ privat:{occ:{},auto:true,adj:{},extraBeds:[],forfait:150},
+ multi:{sel:{granja:true,lodge:true},adj:{}},
+ optsOn:{}, depNote:''};
+
+function nights(){return S.arr&&S.dep&&diff(S.arr,S.dep)>0?diff(S.arr,S.dep):0;}
+function nightList(){const n=nights(),r=[];for(let i=0;i<n;i++)r.push(addDays(S.arr,i));return r;}
+function isTaken(id){const t=TAKEN[id];if(!t||!S.arr)return null;const dep=S.dep||addDays(S.arr,1);return (S.arr<t.to&&dep>t.from)?t:null;}
+function relevant(){
+ if(S.mode==='privat')return PROPS.map(p=>p.id);
+ if(S.mode==='multi')return PROPS.filter(p=>S.multi.sel[p.id]&&!isTaken(p.id)).map(p=>p.id);
+ return [S.mode];
+}
+function minInfo(ids){
+ if(!S.arr||!ids.length)return {n:1,who:null};
+ let best={n:1,who:null};const s=season(S.arr);
+ ids.forEach(id=>{const p=P(id);if(p.min[s]>best.n)best={n:p.min[s],who:p.name};});
+ return {...best,season:SEASON[s]};
+}
+function applyMin(reason){
+ if(!S.arr)return;
+ const m=minInfo(relevant());const n=nights();
+ if(!S.dep||n<m.n){S.dep=addDays(S.arr,m.n);S.depNote=`Départ posé à ${m.n} nuit${m.n>1?'s':''} : minimum ${m.who?m.who+' en '+m.season:''}.`;}
+ else S.depNote='';
+}
+
+/* ---------- placement ---------- */
+function place(ids,adj,cap){ // returns {rows:{id:{ac,b}},left:{ac,b}}
+ let ac=S.party.a+S.party.c,b=S.party.b;const rows={};
+ if(S.mode==='privat')S.privat.extraBeds.forEach(e=>{ac-=e.people;});
+ ids.forEach(id=>{if(adj[id]!=null){const v=Math.min(adj[id],P(id).max,Math.max(ac,0));rows[id]={ac:v,b:0};ac-=v;}});
+ const order=[...ids].sort((x,y)=>P(y).max-P(x).max||P(x).name.localeCompare(P(y).name));
+ order.forEach(id=>{if(!rows[id]){const v=Math.max(0,Math.min(P(id).max,ac));rows[id]={ac:v,b:0};ac-=v;}});
+ order.forEach(id=>{const v=Math.min(P(id).maxB,b);rows[id].b=v;b-=v;});
+ return {rows,left:{ac:Math.max(ac,0),over:Math.max(-ac,0),b}};
+}
+function privatOccupied(){
+ if(!S.privat.auto)return PROPS.filter(p=>S.privat.occ[p.id]).map(p=>p.id);
+ const order=[...PROPS].sort((x,y)=>y.max-x.max);let need=S.party.a+S.party.c-S.privat.extraBeds.reduce((s,e)=>s+e.people,0),nb=S.party.b;const out=[];
+ for(const p of order){if(need<=0&&nb<=0)break;out.push(p.id);need-=p.max;nb-=p.maxB;}
+ if(!out.length)out.push(order[0].id);
+ out.forEach(id=>S.privat.occ[id]=true);PROPS.forEach(p=>{if(!out.includes(p.id))S.privat.occ[p.id]=false;});
+ return out;
+}
+function composition(){
+ if(S.mode==='privat'){const occ=privatOccupied();return {occ,...place(occ,S.privat.adj)};}
+ if(S.mode==='multi'){const sel=relevant();const r=place(sel,S.multi.adj);r.empty=sel.filter(id=>!r.rows[id].ac);return {occ:sel,...r};}
+ return null;
+}
+
+/* ---------- options ---------- */
+function optKey(pid,oid){return S.mode+'|'+pid+'|'+oid;}
+function optState(pid,o){
+ const k=optKey(pid,o.id);
+ if(S.optsOn[k]!=null)return S.optsOn[k];
+ if(S.mode==='privat')return (o.clean&&ans.clean==='auto');
+ return !!o.def;
+}
+function offered(pid,o){return S.mode!=='privat'&&o.offered&&o.def;}
+function qty(o,ppl,babies,n){return o.unit==='stay'?1:o.unit==='person'?ppl:o.unit==='pn'?ppl*n:o.unit==='baby'?babies:1;}
+
+/* ---------- price ---------- */
+function nightly(p,d,guests){return p.base[season(d)]+Math.max(0,guests-p.incl)*p.extra;}
+function quote(){
+ const n=nights(),list=nightList(),out={acc:[],extra:[],forfait:null,opts:[],tax:[],caution:0,total:0};
+ if(!n)return out;
+ const c=composition();
+ const groups=[]; // {pid,ppl,b,occupied}
+ if(S.mode==='privat'){
+  PROPS.forEach(p=>{const occ=c.occ.includes(p.id);const r=c.rows[p.id]||{ac:0,b:0};
+   const amt=list.reduce((s,d)=>s+nightly(p,d,p.max),0);
+   out.acc.push({label:p.name,detail:`${n} nuit${n>1?'s':''} · logement plein (${p.max} pers.)`,tag:occ?'Occupé':'Bloqué seulement',amt});
+   groups.push({pid:p.id,ppl:r.ac,b:r.b,occupied:occ});});
+  S.privat.extraBeds.forEach(e=>{const amt=e.people*n*e.price;out.extra.push({label:e.label,detail:`${e.people} pers. × ${n} nuits × ${eur(e.price)} · sans taxe`,amt});});
+  out.forfait={label:'Forfait privatisation',detail:`${n} nuits × ${eur(S.privat.forfait)} · option obligatoire`,amt:n*S.privat.forfait};
+ } else {
+  const ids=S.mode==='multi'?c.occ:[S.mode];
+  ids.forEach(id=>{const p=P(id);const r=S.mode==='multi'?c.rows[id]:{ac:Math.min(S.party.a+S.party.c,p.max),b:S.party.b};
+   const amt=list.reduce((s,d)=>s+nightly(p,d,r.ac),0);const sup=Math.max(0,r.ac-p.incl);
+   out.acc.push({label:p.name,detail:`${n} nuit${n>1?'s':''} · ${r.ac} pers.${sup?` · dont ${sup} pers. sup.`:''}`,tag:S.mode==='multi'?'Choisi':null,amt});
+   groups.push({pid:id,ppl:r.ac,b:r.b,occupied:true});});
+ }
+ groups.forEach(g=>{
+  if(!g.occupied&&ans.blocked==='none')return;
+  const p=P(g.pid);
+  p.opts.forEach(o=>{if(!optState(g.pid,o))return;const q=qty(o,g.ppl,g.b,n);if(!q)return;
+   const amt=offered(g.pid,o)?0:q*o.price;
+   out.opts.push({pid:g.pid,pname:p.name,label:o.label,clean:!!o.clean,detail:`${q} × ${eur(o.price)}`,amt,offered:offered(g.pid,o),full:q*o.price});});
+  if(g.occupied&&g.ppl){const adults=Math.min(S.party.a,g.ppl);// adults first
+   const amt=Math.round(adults*n*p.tax*100)/100;out.tax.push({label:`Taxe de séjour — ${p.name}`,detail:adults?`${adults} adulte${adults>1?'s':''} × ${n} nuits × ${eur(p.tax)}`:'Aucun adulte',amt});}
+ });
+ const cIds=S.mode==='privat'?(ans.caution==='sumAll'?PROPS.map(p=>p.id):c.occ):(S.mode==='multi'?c.occ:[S.mode]);
+ out.caution=(S.mode!=='multi'&&S.mode!=='privat')?P(S.mode).caution:ans.caution==='max'?Math.max(0,...cIds.map(id=>P(id).caution)):cIds.reduce((s,id)=>s+P(id).caution,0);
+ out.total=[...out.acc,...out.extra,...(out.forfait?[out.forfait]:[]),...out.opts,...out.tax].reduce((s,l)=>s+l.amt,0);
+ return out;
+}
+
+/* ---------- render ---------- */
+function stepper(label,sub,key,min,max,onchg){
+ const v=S.party[key];
+ return `<div class="minirow"><span class="t">${label}${sub?`<small>${sub}</small>`:''}</span><span class="ministep">
+ <button type="button" aria-label="Retirer un ${label.toLowerCase()}" data-step="${key}" data-d="-1" ${v<=min?'disabled':''}>−</button><output>${v}</output>
+ <button type="button" aria-label="Ajouter un ${label.toLowerCase()}" data-step="${key}" data-d="1" ${v>=max?'disabled':''}>+</button></span></div>`;
+}
+function partyHtml(){return stepper('Adultes','','a',1,60)+stepper('Enfants','2–17 ans','c',0,40)+stepper('Bébés','moins de 2 ans','b',0,10);}
+
+function render(){
+ const composed=S.mode==='multi'||S.mode==='privat';
+ $('#prop').value=S.mode;$('#arr').value=S.arr;$('#dep').value=S.dep;
+ // dates help
+ const m=minInfo(relevant()),n=nights();const dh=$('#dateHelp');$('#dep').classList.remove('bad');
+ if(!S.arr){dh.className='help';dh.textContent='Choisir l\'arrivée : le départ se pose au minimum de nuits de la saison.';}
+ else if(n<=0){dh.className='help err';dh.textContent='Le départ doit suivre l\'arrivée.';$('#dep').classList.add('bad');}
+ else if(n<m.n){
+  if(S.mode==='privat'||(S.mode==='multi'&&ans.minmulti==='info')){dh.className='help';dh.textContent=`${m.who} : ${m.n} nuits minimum en ${m.season}. Information seulement, la sauvegarde passe.`;}
+  else{dh.className='help err';dh.textContent=`Séjour trop court : ${m.n} nuits minimum (${m.who}, ${m.season}). L'enregistrement demandera « Forcer ».`;$('#dep').classList.add('bad');}
+ } else {dh.className=S.depNote?'help ok':'help';dh.textContent=S.depNote||`${n} nuit${n>1?'s':''}${m.who?` · minimum ${m.n} (${m.who})`:''}.`;}
+
+ $('#secVoy').hidden=composed;$('#secCompo').hidden=!composed;
+ if(!composed){$('#partySingle').innerHTML=partyHtml();}
+ const c=composition();
+ if(composed){
+  $('#compoTitle').textContent=S.mode==='privat'?'Privatisation du domaine':'Logements de la fiche';
+  $('#party').innerHTML=partyHtml();
+  renderTiles(c);
+ }
+ renderOpts(c);renderSum();renderStrip(c);
+}
+function renderTiles(c){
+ const order=[...PROPS].sort((x,y)=>y.max-x.max||x.name.localeCompare(y.name));
+ let h='';
+ order.forEach(p=>{
+  const taken=isTaken(p.id);
+  if(S.mode==='privat'){
+   const occ=c.occ.includes(p.id);const r=c.rows[p.id];
+   h+=`<div class="tile ${occ?'on':'off'}"><div class="top"><span class="name">${p.name}</span>
+   <label class="switch"><input type="checkbox" data-occ="${p.id}" ${occ?'checked':''} aria-label="${p.name} occupé">${occ?'Occupé':'Bloqué seulement'}</label></div>
+   <div class="cap muted">${occ?`<b style="color:var(--ink)">${r.ac} / ${p.max}</b> personnes${p.maxB?` · ${r.b} / ${p.maxB} bébé`:''}<br>${bedsTxt(p)}`:'Bloqué · personne, pas de ménage'}</div>
+   ${taken?`<div class="help err">Pris par ${taken.who} du ${fmtD(taken.from)} au ${fmtD(taken.to)} : le devis ne pourra pas être accepté.</div>`:''}
+   ${occ?adjustHtml(p,r,S.privat.adj):''}</div>`;
+  } else {
+   const sel=!!S.multi.sel[p.id]&&!taken;const r=c.rows[p.id];
+   h+=`<div class="tile ${taken?'taken':sel?'on':'off'}"><div class="top"><span class="name">${p.name}</span>
+   <label class="check"><input type="checkbox" data-sel="${p.id}" ${sel?'checked':''} ${taken?'disabled':''} aria-label="Inclure ${p.name}">${taken?'Indisponible':'Inclure'}</label></div>
+   <div class="cap muted">${taken?`Pris par ${taken.who} du ${fmtD(taken.from)} au ${fmtD(taken.to)}`:sel?`<b style="color:var(--ink)">${r.ac} / ${p.max}</b> personnes${p.maxB?` · ${r.b} / ${p.maxB} bébé`:''}<br>${bedsTxt(p)}`:`${p.max} personnes · ${bedsTxt(p)}`}</div>
+   ${sel&&!r.ac?'<div class="help err">Personne n\'y dort : retirer le logement ou y placer quelqu\'un. L\'enregistrement est refusé.</div>':''}
+   ${sel?adjustHtml(p,r,S.multi.adj):''}</div>`;
+  }
+ });
+ if(S.mode==='privat')S.privat.extraBeds.forEach((e,i)=>{h+=`<div class="tile extra"><div class="top"><span class="name">${e.label}</span><span class="badge b-hon">Appoint</span></div>
+  <div class="cap muted"><b style="color:var(--ink)">${e.people} / ${e.beds}</b> personnes · ${eur(e.price)} / pers. / nuit</div>
+  <div class="acts"><button class="btn text" type="button" data-rmbed="${i}">Retirer</button></div></div>`;});
+ $('#tiles').innerHTML=h;
+ // suggestion
+ const L=c.left;let s='';
+ if(L.ac>0||L.b>0){
+  const free=S.mode==='privat'?order.find(p=>!c.occ.includes(p.id)):order.find(p=>!S.multi.sel[p.id]&&!isTaken(p.id));
+  const what=L.ac>0?`${L.ac} personne${L.ac>1?'s':''} sans couchage`:`${L.b} bébé${L.b>1?'s':''} sans lit bébé`;
+  s=`<div class="suggest" id="sugg"><b>${what}</b><div class="small">${L.ac>0?'Placer dans un logement ou un couchage d\'appoint.':'Ajouter un logement avec lit bébé.'}</div><div class="acts">
+  ${free?`<button class="btn" type="button" data-open="${free.id}">${S.mode==='privat'?'Ouvrir':'Ajouter'} ${free.name}</button>`:''}
+  ${S.mode==='privat'&&L.ac>0?`<button class="btn" type="button" data-addbed="${L.ac}">Couchage d'appoint (${L.ac} lit${L.ac>1?'s':''})</button>`:''}</div></div>`;
+ } else if(L.over>0){s=`<div class="suggest"><b>${L.over} couchage${L.over>1?'s':''} de trop</b><div class="small">Retirer d'un logement ou d'un couchage d'appoint.</div></div>`;}
+ $('#suggest').innerHTML=s;
+ $('#compoFoot').innerHTML=S.mode==='privat'?
+  (S.privat.auto?'':'<button class="btn text" type="button" id="reauto">Répartir automatiquement</button>')
+  :(Object.keys(S.multi.adj).length?'<button class="btn text" type="button" id="reauto">Répartir automatiquement</button>':'');
+}
+function bedsTxt(p){return `${p.dbl} double${p.dbl>1?'s':''} · ${p.sgl} simple${p.sgl>1?'s':''} · ${p.maxB} lit${p.maxB>1?'s':''} bébé`;}
+function adjustHtml(p,r,adj){
+ return `<div class="acts">${adj[p.id]!=null?`<span class="ministep" aria-label="Personnes à ${p.name}"><button type="button" data-adj="${p.id}" data-d="-1" ${r.ac<=0?'disabled':''} aria-label="Une personne de moins">−</button><output>${r.ac}</output><button type="button" data-adj="${p.id}" data-d="1" ${r.ac>=p.max?'disabled':''} aria-label="Une personne de plus">+</button></span>`:`<button class="btn text" type="button" data-adjopen="${p.id}">Ajuster</button>`}</div>`;
+}
+function renderOpts(c){
+ const composed=S.mode==='multi'||S.mode==='privat';let h='';
+ let groups;
+ if(!composed)groups=[{pid:S.mode,occupied:true}];
+ else if(S.mode==='multi')groups=c.occ.map(id=>({pid:id,occupied:true}));
+ else groups=[...PROPS].sort((x,y)=>y.max-x.max).map(p=>({pid:p.id,occupied:c.occ.includes(p.id)}));
+ if(S.mode==='privat')h+=`<p class="small muted" style="margin-top:0">Privatisation : rien n'est offert ni coché d'office${ans.clean==='auto'?', sauf le ménage de chaque logement occupé':''}.</p>`;
+ if(S.mode==='multi')h+=`<p class="small muted" style="margin-top:0">Chaque logement garde ses propres options, offertes ou comprises comme sur sa fiche habituelle.</p>`;
+ if(!groups.length)h+='<p class="muted small">Inclure un logement pour voir ses options.</p>';
+ groups.forEach(g=>{
+  const p=P(g.pid);
+  if(!g.occupied&&ans.blocked==='none'){h+=`<div class="grp"><h3>${p.name}<span class="badge b-mut">Bloqué seulement</span></h3><p class="small muted" style="margin:0 0 4px">Pas d'options : personne n'y dort.</p></div>`;return;}
+  h+=`<div class="grp">${composed?`<h3>${p.name}<span class="small muted">${g.occupied?'':'Bloqué seulement'}</span></h3>`:''}`;
+  p.opts.forEach(o=>{const on=optState(g.pid,o);const off=offered(g.pid,o);
+   const unit={stay:'par séjour',person:'par personne',pn:'par personne et par nuit',baby:'par lit bébé'}[o.unit];
+   h+=`<div class="opt"><span class="t">${o.label}<small>${eur(o.price)} ${unit}${off?' · comprise dans le tarif de '+p.name:''}</small></span>
+   ${off?'<span class="badge b-ok">Comprise</span>':`<label class="switch"><input type="checkbox" data-opt="${g.pid}|${o.id}" ${on?'checked':''} aria-label="${o.label} — ${p.name}"></label>`}</div>`;});
+  h+='</div>';
+ });
+ if(S.mode==='privat')h+=`<div class="grp"><h3>Séjour</h3><div class="opt"><span class="t">Forfait privatisation<small>${eur(S.privat.forfait)} par nuit · prix réglé dans la page Options</small></span><span class="badge b-info">Obligatoire</span></div></div>`;
+ h+=`<div class="grp"><h3>Ressources<span class="small muted">${S.mode==='privat'?'fermées aux autres pendant l\'événement':'inchangé'}</span></h3><p class="small muted" style="margin:0">Bain nordique · séances comme aujourd'hui.</p></div>`;
+ $('#opts').innerHTML=h;
+}
+function lineHtml(l){return `<div class="l"><span>${l.label}${l.tag?` <span class="badge ${l.tag==='Occupé'||l.tag==='Choisi'?'b-ok':'b-mut'}">${l.tag}</span>`:''}${l.detail?`<span class="s">${l.detail}</span>`:''}</span><span>${l.offered?`<s class="muted">${eur(l.full)}</s> Comprise`:eur(l.amt)}</span></div>`;}
+function renderSum(){
+ const q=quote();let h='';
+ if(!nights()){h='<p class="muted small">Les dates donnent le prix.</p>';$('#sum').innerHTML=h;$('#totalbarAmt').textContent='—';return;}
+ h+='<div class="l h">Hébergement</div>'+q.acc.map(lineHtml).join('')+q.extra.map(l=>lineHtml({...l,tag:null})).join('');
+ if(q.opts.length||q.forfait){h+='<div class="l h">Options</div>';
+  if(q.forfait)h+=lineHtml(q.forfait);
+  const cl=q.opts.filter(o=>o.clean);
+  if(cl.length>1)h+=lineHtml({label:'Ménage',detail:cl.map(o=>`${o.pname} ${eur(o.amt)}`).join(' + '),amt:cl.reduce((s,o)=>s+o.amt,0)});
+  const rest=cl.length>1?q.opts.filter(o=>!o.clean):q.opts;
+  const composed=S.mode==='multi'||S.mode==='privat';
+  h+=rest.map(o=>lineHtml({...o,label:o.label+(composed?' — '+o.pname:'')})).join('');}
+ if(q.tax.length)h+='<div class="l h">Taxe de séjour</div>'+q.tax.map(lineHtml).join('');
+ h+=`<div class="l tot"><span>Total</span><span>${eur(q.total)}</span></div>`;
+ h+=`<div class="l"><span>Caution<span class="s">${S.mode==='multi'||S.mode==='privat'?({sumOcc:'somme des logements '+(S.mode==='privat'?'occupés':'choisis'),sumAll:S.mode==='privat'?'somme de tous les logements':'somme des logements choisis',max:'la plus haute'})[ans.caution]:'du logement'}</span></span><span>${eur(q.caution)}</span></div>`;
+ $('#sum').innerHTML=h;$('#totalbarAmt').textContent=eur(q.total);
+}
+function renderStrip(c){
+ const st=$('#strip');if(!c||$('#tab-maquette').hidden){st.hidden=true;return;}
+ st.hidden=false;
+ const bi=c.occ.reduce((a,id)=>({d:a.d+P(id).dbl,s:a.s+P(id).sgl,b:a.b+P(id).maxB}),{d:0,s:0,b:0});
+ const app=S.mode==='privat'?S.privat.extraBeds.reduce((t,e)=>t+e.beds,0):0;
+ const pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+ $('#stripBeds').innerHTML=`<span class="small muted">Lits ${S.mode==='privat'?'des logements occupés':'des logements choisis'} :</span><span class="badge b-mut">${pl(bi.d,'double')}</span><span class="badge b-mut">${pl(bi.s,'simple')}</span><span class="badge b-mut">${bi.b} lit${bi.b>1?'s':''} bébé</span>${app?`<span class="badge b-hon">${pl(app,'couchage')} d'appoint</span>`:''}`;const L=c.left;const tot=S.party.a+S.party.c+S.party.b;
+ const emp=(c.empty||[]).map(id=>P(id).name);
+ if(emp.length){st.className='strip bad';$('#stripDot').textContent='!';$('#stripText').textContent=`${emp.join(', ')} : personne n'y dort · retirer le logement ou y placer quelqu'un`;return;}
+ if(L.ac>0||L.b>0||L.over>0){st.className='strip bad';$('#stripDot').textContent='!';
+  $('#stripText').textContent=L.ac>0?`${L.ac} personne${L.ac>1?'s':''} sans couchage · toucher pour régler`:L.b>0?`${L.b} bébé${L.b>1?'s':''} sans lit bébé · toucher pour régler`:`${L.over} couchage${L.over>1?'s':''} de trop`;}
+ else{st.className='strip ok';$('#stripDot').textContent='✓';const nb=S.privat.extraBeds.length;
+  $('#stripText').textContent=`${tot} personnes, toutes couchées · ${c.occ.length} logement${c.occ.length>1?'s':''} ${S.mode==='privat'?'occupé':'choisi'}${c.occ.length>1?'s':''}${S.mode==='privat'&&nb?` (+ ${nb} appoint)`:''}`;}
+}
+
+/* ---------- arbitrages ---------- */
+function renderQs(){
+ $('#qs').innerHTML='<p class="lbl">Arbitrages</p>'+Q.map((q,i)=>`<div class="q"><fieldset><legend>${i+1}. ${q.t}</legend><p class="why">${q.why}</p>
+ ${q.o.map(([v,l,d])=>`<label class="choice"><input type="radio" name="q-${q.id}" value="${v}" ${ans[q.id]===v?'checked':''}><span><b>${l}</b><span class="small muted">${d}</span></span></label>`).join('')}</fieldset></div>`).join('');
+ renderChoices();
+}
+function renderChoices(){$('#choices').textContent='Arbitrages — privatisation et location multiple\n'+Q.map((q,i)=>`${i+1}. ${q.t} : ${q.o.find(o=>o[0]===ans[q.id])[1].replace(' (Recommandé)','')}`).join('\n');}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tab||t.dataset.goto){const id=t.dataset.tab||t.dataset.goto;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));
+  document.querySelectorAll('section.tab').forEach(s=>s.hidden=s.id!=='tab-'+id);window.scrollTo(0,0);
+  render();return;}
+ if(t.id==='strip'){$('#secCompo').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return;}
+ if(t.dataset.step){const k=t.dataset.step;S.party[k]=Math.max(0,S.party[k]+ +t.dataset.d);S.privat.adj={};S.multi.adj={};}
+ if(t.dataset.adjopen){const adj=S.mode==='privat'?S.privat.adj:S.multi.adj;const c=composition();adj[t.dataset.adjopen]=c.rows[t.dataset.adjopen].ac;if(S.mode==='privat')S.privat.auto=false;}
+ if(t.dataset.adj){const adj=S.mode==='privat'?S.privat.adj:S.multi.adj;const p=P(t.dataset.adj);adj[p.id]=Math.max(0,Math.min(p.max,(adj[p.id]||0)+ +t.dataset.d));}
+ if(t.dataset.open){if(S.mode==='privat'){S.privat.auto=false;S.privat.occ[t.dataset.open]=true;}else S.multi.sel[t.dataset.open]=true;applyMinIfShort();}
+ if(t.dataset.addbed){const n=+t.dataset.addbed;S.privat.extraBeds.push({label:'Couchage d\'appoint',beds:n,people:n,price:EXTRA_BED_PRICE});}
+ if(t.dataset.rmbed!=null){S.privat.extraBeds.splice(+t.dataset.rmbed,1);}
+ if(t.id==='reauto'){S.privat.auto=true;S.privat.adj={};S.multi.adj={};}
+ if(t.id==='copy'){navigator.clipboard?.writeText($('#choices').textContent).then(()=>toast('Résumé copié : à coller dans le dialogue.'),()=>toast('Copie impossible : sélectionner le texte.'));return;}
+ render();
+});
+function applyMinIfShort(){if(S.arr&&S.dep){const m=minInfo(relevant());if(nights()<m.n){S.dep=addDays(S.arr,m.n);S.depNote=`Départ repoussé à ${m.n} nuits : minimum ${m.who} en ${m.season}.`;}}}
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='prop'){S.mode=t.value;S.privat.adj={};S.multi.adj={};applyMinIfShort();}
+ else if(t.id==='arr'){S.arr=t.value;applyMin();}
+ else if(t.id==='dep'){S.dep=t.value;S.depNote='';}
+ else if(t.dataset.occ){S.privat.auto=false;S.privat.occ[t.dataset.occ]=t.checked;if(!privatOccupied().length){S.privat.occ[t.dataset.occ]=true;toast('Au moins un logement occupé.');}S.privat.adj={};}
+ else if(t.dataset.sel){S.multi.sel[t.dataset.sel]=t.checked;S.multi.adj={};applyMinIfShort();}
+ else if(t.dataset.opt){const[pid,oid]=t.dataset.opt.split('|');S.optsOn[optKey(pid,oid)]=t.checked;}
+ else if(t.name&&t.name.startsWith('q-')){ans[t.name.slice(2)]=t.value;S.optsOn={};renderChoices();}
+ render();
+});
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),4000);}
+
+renderQs();render();
+})();
+</script>
+</body>
+</html>
