@@ -197,6 +197,7 @@ controller's queue / pending-merge / dequeue / eligibleReservations:
   (compact) with optional `q`; an indexed/paged search is a later optimisation if the list grows large.
 - Bulk-queuing (multiple reservations at once).
 - Any change to the automatic (cron) `auto`-template path.
+- **Accepted gap (loop round 3, 2026-11-29):** the English preview of a payment or quote mail shows the French placeholders « (lien de paiement créé à l'envoi) ». They predate v4.5.0, are replaced at send, and the hard guard prevents any placeholder from reaching a guest.
 
 ## 9. Open questions
 
