@@ -155,11 +155,16 @@ function BookingCard({ booking, openable }) {
 export default function PlanningResourceCard({ entry, reload, onOpenReservation }) {
   const { showError } = useToast();
   const [done, setDone] = useState(Boolean(entry.item.done));
+  const navigate = useNavigate();
   // The reception role has no Calendrier › Ressources: its card stays inert, like its reservation cards.
   if (entry.kind === 'booking') return <BookingCard booking={entry.item} openable={Boolean(onOpenReservation)} />;
 
   const item = entry.item;
   const isIgnition = entry.kind === 'ignition';
+  // An outside booking's card carries no reservation: it opens the booking itself (nothing to open → not presented as clickable).
+  const openItem = item.bookingId != null
+    ? (onOpenReservation ? () => navigate(resourceBookingPath({ id: item.bookingId, resourceId: item.resourceId, date: item.sessionDate })) : undefined)
+    : onOpenReservation;
   // Ticking « préparé » (or « démarré ») — optimistic, reverted on failure; the day's counter follows
   // once the cards are reloaded.
   const toggle = async (_, nextDone) => {
@@ -189,7 +194,7 @@ export default function PlanningResourceCard({ entry, reload, onOpenReservation 
           time: isIgnition ? ignitionLabel(item) : (item.end ? `${item.start}–${item.end}` : item.start),
         }],
       }}
-      onItemClick={onOpenReservation}
+      onItemClick={openItem}
       onToggleDone={toggle}
     />
   );

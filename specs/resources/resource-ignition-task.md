@@ -94,12 +94,18 @@ séance qui ne peut pas être chauffée le jour même.
 | `models/` | `models/planningResourceCardsModel.js` | T | Lit `heatUpMinutes` / `heatRetentionMinutes` (colonnes gardées) ; émet, en plus de la carte de séance, une carte `kind: 'ignition'` sur le jour d'allumage quand il est antérieur et que la ressource est froide ; `setSessionDone` accepte la coche `ignitionDone`. |
 | `controllers/` | `controllers/planningController.js` | T | Le toggle transporte le `kind` pour viser la bonne coche. |
 | `routes/` | — | — | (aucune — même endpoint) |
+| plugin `hourly-resources` | `plugins/hourly-resources/planningCardsModel.js` | T | `bookingRows` ; cartes d'allumage et voisines des réservations hors séjour ; `setBookingIgnitionDone` (règle 8). |
+| plugin `hourly-resources` | `plugins/hourly-resources/controller.js` | T | Branche `bookingId` de `setResourceCardDone` (validation, 404). |
+| plugin `hourly-resources` | `plugins/hourly-resources/migrations.js` | T | v15 : colonne `resource_bookings.ignitionDoneAt`. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `pages/` | `pages/PlanningPage.jsx` | T | Rend la carte d'allumage dans le fil du jour (thème ressource, libellé « Démarrer … »), et transmet le `kind` au toggle. |
+| plugin `hourly-resources` | `plugins/hourly-resources/planningDays.js` | T | Clé de carte `ign-b<bookingId>-<start>` pour une réservation hors séjour. |
+| plugin `hourly-resources` | `plugins/hourly-resources/PlanningResourceCard.jsx` | T | Coche par `bookingId` ; le clic d'une carte hors séjour ouvre la réservation (jamais « ouvrir la fiche null »), inerte sans droit d'ouverture. |
+| `api.js` | `api.js` | T | `setPlanningResourceCardDone` transmet `bookingId`, et désormais `lineId` (règle 85). |
 
 ### 4.3 API contract
 
@@ -107,7 +113,11 @@ séance qui ne peut pas être chauffée le jour même.
 d'ignition porte en plus `cardDate` (le jour où elle s'affiche), `ignitionAt` (l'heure d'allumage
 calculée), `dayOffset` (combien de jours la séparent de la séance), `sessionDate` / `sessionStart`, et
 sa propre coche. `time` est `null` quand l'allumage tombe dans la nuit : la carte va en fin de journée.
-`POST …/done` accepte `kind` (défaut `session`).
+Pour une réservation hors séjour, l'item porte `bookingId`, avec `reservationId: null` et `lineId: null`.
+`POST …/done` accepte `kind` (défaut `session`) et `lineId` (transmis par le client : une coche tombait
+toujours sur la première ligne de la ressource, règle 85). Pour une réservation hors séjour :
+`{ bookingId, done, kind: 'ignition' }` ; un `kind` autre que `ignition` donne 400 `INVALID_PAYLOAD`, une
+réservation inconnue 404 `NOT_FOUND`, un `done` absent décoche.
 
 ---
 
@@ -133,6 +143,11 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 - [x] Chauffe > 24 h → la carte tombe deux jours avant, à son heure.
 - [x] La carte n'apparaît que si son jour est dans la fenêtre demandée.
 - [x] `setSessionDone({ kind: 'ignition' })` coche `ignitionDone` sans toucher `done`.
+
+### Other tests
+- `resource-ignition-outside-booking.unit.test.js` (7 tests) : migration, carte hors séjour, voisines dans les deux sens, no-show, coche.
+- `resource-ignition-outside-booking.controller.unit.test.js` (4 tests) : 200, 400 `INVALID_PAYLOAD`, 404 `NOT_FOUND`.
+- Client : `planningDays.outside-ignition.test.js` (1 test), `PlanningResourceCard.outside-ignition.test.jsx` (4 tests : corps `{ bookingId, done, kind }`, clic ouvre la réservation, inerte sans droit, `lineId` transmis), `api.resource-card-done.test.js` (2 tests).
 
 ### Manual UI verification
 - [x] Séance du bain nordique planifiée un matin : la tâche « Démarrer » apparaît la veille dans le
