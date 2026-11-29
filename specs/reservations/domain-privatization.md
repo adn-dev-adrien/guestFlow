@@ -193,8 +193,8 @@ event's dates; the resources stay bookable from the event's guest app.
     any reservation.
 26. **Ready suggestion when beds are missing** (V4 arbitrage B2): when people are unplaced, the card shows one
     suggestion — « Il manque N couchages » — with up to two actions: « Ouvrir <logement> » (the largest blocked-only
-    property, when one exists) and « Chambre d'appoint (N lits) », which adds an extra bed pre-filled by the server:
-    label « Chambre d'appoint », property = the largest occupied one, beds = N, people placed = N, price per person
+    property, when one exists) and « Couchage d’appoint (N lits) », which adds an extra bed pre-filled by the server:
+    label « Couchage d’appoint », property = the largest occupied one, beds = N, people placed = N, price per person
     per night = the plugin setting `extraBedPricePerPersonNight` (default 35 €, arbitrage B4). Nothing is added
     without the operator's click. Every pre-filled value stays editable on the line. Babies without a baby bed get
     « N bébé(s) sans lit bébé » with « Ouvrir <logement> » when a blocked-only property has one.
