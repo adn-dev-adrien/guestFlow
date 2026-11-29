@@ -21,6 +21,6 @@ test('a booking ignition posts { bookingId, done, kind }', async () => {
 test('a stay session posts its lineId', async () => {
   const api = (await import('../api')).default;
   // date-literal-ok: payload shape only
-  await api.setPlanningResourceCardDone({ reservationId: 7, resourceId: 2, lineId: 41, date: '2026-10-10', start: '15:00', done: true });
-  expect(sent()).toEqual({ reservationId: 7, resourceId: 2, lineId: 41, date: '2026-10-10', start: '15:00', done: true });
+  await api.setPlanningResourceCardDone({ reservationId: 7, resourceId: 2, lineId: 41, date: '2026-10-10', start: '15:00', done: true }); // date-literal-ok: payload shape only
+  expect(sent()).toEqual({ reservationId: 7, resourceId: 2, lineId: 41, date: '2026-10-10', start: '15:00', done: true }); // date-literal-ok: payload shape only
 });

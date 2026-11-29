@@ -14,7 +14,7 @@ vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showEr
 const IGNITION = {
   // date-literal-ok: an address to follow, never compared with today
   bookingId: 12, reservationId: null, lineId: null, resourceId: 3, name: 'Bain nordique', kind: 'ignition',
-  sessionDate: '2026-11-20', sessionStart: '13:00', dayOffset: 1, time: null, done: false,
+  sessionDate: '2026-11-20', sessionStart: '13:00', dayOffset: 1, time: null, done: false, // date-literal-ok: an address to follow
 };
 const STAY = {
   // date-literal-ok: pure payload shape
