@@ -652,6 +652,8 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   });
   const rrcols = db.prepare('PRAGMA table_info(reservation_resources)').all().map((c) => c.name);
   if (!rrcols.includes('sessions')) db.exec('ALTER TABLE reservation_resources ADD COLUMN sessions TEXT');
+  // Loop r3 R3-2 — the paid minutes of a bath the line continues (an app order's « rest »): its ranks start after them. NULL = a bath of its own.
+  if (!rrcols.includes('rankAfterMinutes')) db.exec('ALTER TABLE reservation_resources ADD COLUMN rankAfterMinutes INTEGER');
 }
 
 // Thermal model of an hourly resource (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3).

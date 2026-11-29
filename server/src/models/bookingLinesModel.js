@@ -125,6 +125,7 @@ function createBookingLinesModel(database) {
       ? JSON.stringify(line.cardOccurrences)
       : null
   );
+  const rankOriginOf = (line) => Math.max(0, Number(line.rankAfterMinutes) || 0, ...(Array.isArray(line.sessions) ? line.sessions : []).map((s) => Number(s && s.rankAfterMinutes) || 0));
   const serializeSessions = (line) => (
     Array.isArray(line.sessions) && line.sessions.length > 0 ? JSON.stringify(line.sessions) : null
   );
@@ -301,6 +302,8 @@ function createBookingLinesModel(database) {
         acompteContribTtc: forced ? null : (rr.acompteContribTtc != null ? Number(rr.acompteContribTtc) : null),
         soldeContribTtc: forced ? null : (rr.soldeContribTtc != null ? Number(rr.soldeContribTtc) : null),
         ...(HAS_RESOURCE_SESSIONS ? { sessions: serializeSessions(rr) } : {}),
+        // Loop r3 R3-2 — a line the engine priced as the continuation of a bath keeps that rank origin on its row; a save of a line that has none carries the stored one (CarriedLines).
+        ...(rankOriginOf(rr) > 0 ? { rankAfterMinutes: rankOriginOf(rr) } : {}),
       });
     },
 
