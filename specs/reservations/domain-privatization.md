@@ -224,7 +224,8 @@ event's dates; the resources stay bookable from the event's guest app.
     The same composition judges the two paths that bring a stored row to a stay: **converting a devis** and **« Rétablir » of a copy set
     aside** (`reservationsModel.heldStockRefusal`, which asks the plugin for the stored composition's occupied properties through the
     `devisConversion.stockProperties` seam; loop r5 pass 3). The stock is pooled over the composition: 1 + 1 babies on two scoped stocks
-    of 1 are accepted, 1 + 2 (three beds for two) are refused, and so is 0 + 2.
+    of 1 are accepted, 1 + 2 (three beds for two) are refused, and 0 + 2 is accepted too: the pool is shared by the composition, a
+    cot is not tied to the property whose babies it holds (decided 2026-11-28, loop r5 pass 4; locked by `domain-privatization-pooled-cots.unit.test.js`).
     Known limit: the « lits bébé restants » hint of the fiche (`resourcesModel.getBabyBedAvailability`) is still computed for the lead
     property only; the save and the conversion are the authority.
 31. **Stored rows follow every save** (loop r5, 2026-11-29; completes rules 3, 17). A save of a stored privatization that carries no
