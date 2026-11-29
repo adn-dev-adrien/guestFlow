@@ -243,6 +243,7 @@ function createModel(database) {
       endDate: reservation.endDate,
       // This reservation's own hours are replaced by what the SAS commits, so they must not block it.
       excludeReservationId: Number(reservation.id),
+      forReservationId: Number(reservation.id),
     });
     return buildDays({
       resource: entry.resource,
@@ -324,6 +325,7 @@ function createModel(database) {
         startDate: reservation.startDate,
         endDate: reservation.endDate,
         excludeReservationId: Number(reservation.id),
+        forReservationId: Number(reservation.id),
       });
 
       const verdict = validateBlock({

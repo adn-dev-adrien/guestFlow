@@ -181,7 +181,7 @@ export default function Dashboard() {
     const cautionOk = Number(r.cautionAmount || 0) <= 0 || !!r.cautionReceived;
     return (
       <TableRow
-        key={r.id}
+        key={r.cardKey || r.id}
         hover
         sx={(t) => ({ ...statusBgSx(t, r.checkInDone, r.checkInReady), cursor: 'pointer' })}
         onClick={(e) => { if (e.target.closest('input[type="checkbox"]') || e.target.closest('.MuiCheckbox-root')) return; openArrival(r); }}
@@ -264,7 +264,7 @@ export default function Dashboard() {
 
   const renderDepartureRow = (r) => (
     <TableRow
-      key={r.id}
+      key={r.cardKey || r.id}
       hover
       sx={(t) => ({ ...statusBgSx(t, r.checkOutDone), cursor: 'pointer' })}
       onClick={(e) => { if (e.target.closest('input[type="checkbox"]') || e.target.closest('.MuiCheckbox-root')) return; openDeparture(r); }}
@@ -336,7 +336,7 @@ export default function Dashboard() {
             <FoldedDayList title={DEPARTURES_TITLE} empty={departuresToday.length === 0} emptyText={NO_DEPARTURE_TODAY}>
               <ResponsiveTable
                 items={departuresToday}
-                getKey={(r) => r.id}
+                getKey={(r) => r.cardKey || r.id}
                 minWidth={DEPARTURES_TABLE_WIDTH}
                 cardsBelowWidth={DAY_LISTS_CARDS_BELOW}
                 head={departuresHead}
@@ -360,7 +360,7 @@ export default function Dashboard() {
             >
               <ResponsiveTable
                 items={arrivalsToday}
-                getKey={(r) => r.id}
+                getKey={(r) => r.cardKey || r.id}
                 minWidth={ARRIVALS_TABLE_WIDTH}
                 cardsBelowWidth={DAY_LISTS_CARDS_BELOW}
                 head={arrivalsHead}

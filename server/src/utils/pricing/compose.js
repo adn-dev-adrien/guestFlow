@@ -47,7 +47,7 @@ function shape(ctx) {
     totalPrice, totalStayPrice, totalVatAmount, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount,
     touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxIncludedInRateDeduction,
     touristTaxReversedByPlatform, touristTaxTotal, vatPercentageAccommodation, vatPercentageOptions,
-    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut,
+    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay,
   } = ctx;
 
   const quote = {
@@ -273,6 +273,9 @@ function shape(ctx) {
     totalVatAmount,
   };
   // specs/design-system/ui-review-2026-10-19-operations.md rule 10 — the figure the fiche's total bar leads with.
+  // specs/reservations/domain-privatization.md rule 16 — the composition detail rides the quote only when a plugin composed the stay: every other quote
+  // keeps exactly its keys.
+  if (composedStay) quote.composition = composedStay.composition;
   quote.headline = quoteHeadline(quote, { isPlatform: channel.platformSale });
   quote.summaryCascade = summaryCascade(quote);
   return quote;

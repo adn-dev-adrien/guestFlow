@@ -21,6 +21,7 @@ export default function StaySection() {
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange, isReservationLocked, formReadOnly,
     arrivalMin, arrivalMax, departureMin, departureMax, handleManualDateInputChange,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
+    stayComposed = false, stayPropertyLabel = null,
     stayRuleNotes = [], liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,
   } = useReservationForm();
 
@@ -34,17 +35,29 @@ export default function StaySection() {
           {/* minmax(0, …) + minWidth 0: a long property name ellipsises instead of widening the page
               (specs/design-system/review-2026-10-18-reservations.md rule 7). */}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: isDevisMode ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-            <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
-              <InputLabel id="stay-property-label">Logement</InputLabel>
-              <Select
-                labelId="stay-property-label"
-                value={selectedProp}
+            {stayComposed ? (
+              // specs/reservations/domain-privatization.md rule 23 — a composed stay has no single logement: the server names it.
+              <TextField
                 label="Logement"
-                onChange={(e) => handleReservationPropertyChange(e.target.value)}
-              >
-                {properties.map(p => <MenuItem key={p.id} value={p.id}>{p.label || p.name}</MenuItem>)}
-              </Select>
-            </FormControl>
+                value={stayPropertyLabel || 'Domaine entier'}
+                fullWidth
+                disabled
+                sx={{ minWidth: 0 }}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+            ) : (
+              <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
+                <InputLabel id="stay-property-label">Logement</InputLabel>
+                <Select
+                  labelId="stay-property-label"
+                  value={selectedProp}
+                  label="Logement"
+                  onChange={(e) => handleReservationPropertyChange(e.target.value)}
+                >
+                  {properties.map(p => <MenuItem key={p.id} value={p.id}>{p.label || p.name}</MenuItem>)}
+                </Select>
+              </FormControl>
+            )}
 
             {/* Reservation number (specs/reservations/reservation-number-and-search.md): generated server-side on first
                 save, editable/overridable. Hidden for devis (they carry devisNumber instead). Once set it

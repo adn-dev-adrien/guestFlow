@@ -17,6 +17,7 @@
  */
 
 const plan = require('../utils/installmentPlan');
+const { stayScheduleSettings } = require('../utils/stayComposers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { syncAfterTotalChange } = require('../utils/installmentSync');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
@@ -52,7 +53,8 @@ function buildController({
   const stay = (reservationId) => database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
 
   const balanceDaysOf = (row) => {
-    const property = database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(Number(row.propertyId));
+    // Rule 20 of domain-privatization — a composed stay owes its plugin's schedule, not its lead property's.
+    const property = stayScheduleSettings(database, row, database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(Number(row.propertyId)));
     return property && property.balanceDaysBefore != null ? Number(property.balanceDaysBefore) : 30;
   };
 

@@ -156,6 +156,7 @@ function register(ctx) {
     release: (ref) => outsideOffer().release(ref),
     bookOutside: (args) => outsideOffer().bookOutside(args),
     limits: (args) => outsideOffer().limits(args),
+    bookingsIn: (args) => outsideOffer().bookingsIn(args),
   });
   ctx.jobs.every({ name: 'resource-holds-expire', intervalMs: 60 * 1000, bootDelayMs: 90 * 1000, run: () => holds().expire() });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });

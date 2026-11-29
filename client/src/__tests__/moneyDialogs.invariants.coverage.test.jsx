@@ -15,6 +15,7 @@ const NOT_MONEY = {
   'pages/settings/TermsSettingsPage.jsx': 'previews the terms text',
   'pages/PropertyPricingSeasonsPage.jsx': 'previews a price configuration (seasons, degressivity); nothing is collected or sold',
   'plugins/tariff-recipes/TariffRecipeCard.jsx': 'previews a tariff recipe before it is applied; nothing is collected or sold',
+  'plugins/domain-privatization/useCompositionPreview.js': 'previews the placement of a privatization devis being composed (specs/reservations/domain-privatization.md rule 24); no amount is drawn or collected',
   'plugins/linen/LaundryExtraTripDialog.jsx': 'previews laundry trip dates; no amount',
   'plugins/linen/LaundryScheduleSection.jsx': 'previews laundry dates; no amount',
 };

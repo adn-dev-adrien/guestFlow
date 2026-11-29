@@ -1,0 +1,60 @@
+/**
+ * What the core asks the plugin about a saved privatization without ever reading its tables: how the lists, the e-mails and the planning name it
+ * (`displayOf`, rules 21–23), its tourist tax split per property and the per-property « Déclaré » (rules 19, 19bis).
+ */
+
+const { DISPLAY } = require('./pricing');
+
+function createDisplay({ db, model }) {
+  const propertyName = (id) => {
+    const row = db.prepare('SELECT name FROM properties WHERE id = ?').get(Number(id));
+    return row ? row.name : `#${id}`;
+  };
+
+  // `(db, ids) → Map(reservationId → { propertyLabel, stayName, documentTitle, properties })` for the ids that are privatizations.
+  // `properties` is what the planning draws: each property of the event, whether it is occupied, who sleeps there and its extra beds.
+  function displayOf(_db, ids) {
+    const out = new Map();
+    (ids || []).forEach((rawId) => {
+      const id = Number(rawId);
+      const stored = model.stored(id);
+      if (!stored) return;
+      out.set(id, {
+        ...DISPLAY,
+        properties: stored.properties.map((p) => ({
+          propertyId: p.propertyId,
+          occupied: p.occupied,
+          adults: p.adults,
+          children: p.children,
+          babies: p.babies,
+          extraBeds: stored.extraBeds.filter((b) => b.propertyId === p.propertyId).map((b) => ({ adults: b.adults, children: b.children })),
+        })),
+      });
+    });
+    return out;
+  }
+
+  // Rule 19 — one entry per occupied property: its people and its stored share of the tax.
+  function touristTaxSplit(reservationId) {
+    const stored = model.stored(reservationId);
+    if (!stored) return null;
+    const ticks = model.ticks(reservationId);
+    const rows = stored.properties.filter((p) => p.occupied).map((p) => ({
+      propertyId: p.propertyId,
+      propertyName: propertyName(p.propertyId),
+      adults: p.adults,
+      children: p.children,
+      teens: 0,
+      babies: p.babies,
+      share: p.touristTax,
+      declaredAt: ticks.get(p.propertyId) || null,
+    }));
+    return rows.length ? rows : null;
+  }
+
+  const markDeclared = (reservationId, propertyId, declared) => model.setDeclared(reservationId, propertyId, declared);
+
+  return { displayOf, touristTaxSplit, markDeclared };
+}
+
+module.exports = { createDisplay };

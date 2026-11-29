@@ -107,7 +107,7 @@ function SideNote({ side, title, caption, onClick }) {
 
 function stayEntry(stay, role) {
   return {
-    kind: 'stay', key: `r${stay.id}-${role}`, stay,
+    kind: 'stay', key: `r${stay.key ?? stay.id}-${role}`, stay,
     tooltip: `${stay.label} — ${platformOf(stay)}, ${frRange(stay.startDate, stay.endDate)}`,
   };
 }

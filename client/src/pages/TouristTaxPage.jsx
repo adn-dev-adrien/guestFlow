@@ -200,7 +200,7 @@ export default function TouristTaxPage() {
     pendingTicks.current += 1;
     patchDeclared(row, declared ? '__pending__' : null);
     try {
-      const res = await api.setTouristTaxDeclared(row.reservationId, declared, { addedGuests: Boolean(row.addedGuestsRow) });
+      const res = await api.setTouristTaxDeclared(row.reservationId, declared, { addedGuests: Boolean(row.addedGuestsRow), propertyId: row.splitPropertyId });
       if (sameQuery(forQuery, shownQuery())) patchDeclared(row, res.declaredAt);
     } catch (e) {
       if (sameQuery(forQuery, shownQuery())) patchDeclared(row, row.touristTaxDeclaredAt);

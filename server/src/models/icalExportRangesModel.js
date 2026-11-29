@@ -14,6 +14,7 @@
  */
 const db = require('../database');
 const { effectiveRange, timeColumnsOf } = require('../utils/occupancy');
+const { heldStays, EVER } = require('../utils/stayHolds');
 
 const TOMBSTONE_COVER_HOURS = 72;
 const TOMBSTONE_PURGE_DAYS = 7;
@@ -29,7 +30,8 @@ function createModel(database) {
   // included); a range held by stays of several origins has no single owner.
   const listPublished = (propertyId) => {
     const byRange = new Map();
-    listStays.all(propertyId).forEach((stay) => {
+    // specs/reservations/domain-privatization.md rule 9 — a held range is published, so it leaves a tombstone like a stay (an imported stay has no source: owner null).
+    [...listStays.all(propertyId), ...heldStays({ propertyId, ...EVER })].forEach((stay) => {
       const range = effectiveRange(stay);
       const k = key(range);
       const owner = stay.sourceIcalSourceId ?? null;

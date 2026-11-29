@@ -21,6 +21,7 @@ const {
   PAYMENT_LINK_VALIDITY_HOURS, PAYMENT_LINK_MIN_REMAINING_HOURS, LAST_LOOK_DELAY_MINUTES, LINK_REASONS, PRE_ARRIVAL_TYPES,
 } = require('../constants/paymentLinks');
 const { localIsoDate } = require('./localDate');
+const staySeams = require('./staySeams');
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -113,10 +114,10 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
       JOIN reservations r ON r.id = l.reservationId
       LEFT JOIN reservations c ON c.id = r.convertedReservationId
      WHERE l.status = 'open' AND COALESCE(c.kind, r.kind) IN ('devis', 'reservation')
-       ${windowed ? `AND COALESCE(c.propertyId, r.propertyId) = ? AND COALESCE(c.startDate, r.startDate) < ?
+       ${windowed ? `AND (COALESCE(c.propertyId, r.propertyId) = ? OR (? = 1 AND r.kind = 'devis' AND r.convertedReservationId IS NULL)) AND COALESCE(c.startDate, r.startDate) < ?
        AND COALESCE(c.endDate, r.endDate) > ?` : ''}
      ORDER BY l.id
-  `).all(...(windowed ? [Number(propertyId), addIsoDays(endDate, 1), addIsoDays(startDate, -1)] : []));
+  `).all(...(windowed ? [Number(propertyId), staySeams.hasConversionRefusal() ? 1 : 0, addIsoDays(endDate, 1), addIsoDays(startDate, -1)] : []));
   if (candidates.length === 0) return [];
   const byRow = new Map();
   for (const { linkId, rowId } of candidates) byRow.set(rowId, [...(byRow.get(rowId) || []), linkId]);
@@ -136,15 +137,19 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
     const found = answeringStay(database, rowId);
     if (!found || carriesMoney(database, found.stay.id)) continue;
     const holders = heldOverlaps(database, { ...found.stay, excludeIds: [found.row.id, found.stay.id] });
-    if (holders.length === 0) continue;
-    const takenBy = (holders.find((h) => causeId != null && Number(h.id) === Number(causeId)) || holders[0]).id;
+    // Rule 10bis of domain-privatization — a devis a plugin would refuse to convert (a property of the event taken, an outside booking) loses its links too.
+    const conflict = holders.length === 0 && found.row.kind === 'devis' && !found.row.convertedReservationId ? staySeams.conversionRefusal(found.row) : null;
+    if (holders.length === 0 && !conflict) continue;
+    const takenBy = conflict
+      ? ((conflict.details && conflict.details.properties && conflict.details.properties[0]) || {}).reservationId ?? null
+      : (holders.find((h) => causeId != null && Number(h.id) === Number(causeId)) || holders[0]).id;
     const moved = linkIds.filter((id) => Number(withdraw.run(LINK_REASONS.DATES_TAKEN, now.toISOString(), id).changes) > 0);
     if (moved.length === 0) continue;
-    if (recordTaker) moved.forEach((id) => recordTaker.run(Number(takenBy), now.toISOString(), id));
+    if (recordTaker) moved.forEach((id) => recordTaker.run(takenBy == null ? null : Number(takenBy), now.toISOString(), id));
     if (history) history.run(Number(rowId), JSON.stringify([{
-      field: 'paymentLinkRetired', label: 'Lien de paiement', from: null, to: `retiré : dates prises par la réservation ${numberOf(takenBy)}`,
+      field: 'paymentLinkRetired', label: 'Lien de paiement', from: null, to: takenBy == null ? 'retiré : dates plus libres' : `retiré : dates prises par la réservation ${numberOf(takenBy)}`,
     }]));
-    withdrawn.push(...moved.map((id) => ({ ...linkRow(database, id), stayId: Number(found.stay.id), takenByReservationId: Number(takenBy) })));
+    withdrawn.push(...moved.map((id) => ({ ...linkRow(database, id), stayId: Number(found.stay.id), takenByReservationId: takenBy == null ? null : Number(takenBy) })));
   }
   return withdrawn;
 }

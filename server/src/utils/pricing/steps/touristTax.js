@@ -17,7 +17,7 @@ const { getTypeMultiplier } = articles;
 const step = {
   id: 'touristTax',
   requires: [
-    'adults', 'baseAccommodationPrice', 'channel', 'children', 'complementPaid', 'customFinalPrice',
+    'adults', 'baseAccommodationPrice', 'channel', 'composedStay', 'children', 'complementPaid', 'customFinalPrice',
     'extraGuestInBrutSurcharge', 'finalOptionLines', 'freezeTouristTax', 'frozenTouristTaxBaseHt',
     'frozenTouristTaxOccupants', 'frozenTouristTaxRate', 'frozenTouristTaxTotal', 'includedGuests', 'nights',
     'normalizedDiscountPercent', 'persons', 'platform', 'platformGrossPin', 'platformPaidAdults',
@@ -34,6 +34,7 @@ const step = {
   ],
   apply(ctx) {
     const {
+      composedStay,
       adults, baseAccommodationPrice, channel, children, complementPaid, customFinalPrice,
       extraGuestInBrutSurcharge, finalOptionLines, freezeTouristTax, frozenTouristTaxBaseHt,
       frozenTouristTaxOccupants, frozenTouristTaxRate, frozenTouristTaxTotal, includedGuests, nights,
@@ -147,6 +148,14 @@ const step = {
       if (frozenTouristTaxBaseHt == null || !Number.isFinite(Number(frozenTouristTaxBaseHt))) {
         touristTaxBreakdown.touristTaxUnitAmount = Number(frozenTouristTaxRate || 0);
       }
+    }
+    // specs/reservations/domain-privatization.md rule 18 — the tax of a composed stay is the sum of its occupied properties', each with its own mode and
+    // rate, computed by the composer: the one-property arithmetic above has no meaning across mixed rates. A frozen stay keeps its frozen total.
+    if (composedStay && !freezeTouristTax) {
+      touristTaxBreakdown.touristTaxTotal = roundMoney(Number(composedStay.touristTax.total || 0));
+      touristTaxBreakdown.touristTaxRate = 0;
+      touristTaxBreakdown.touristTaxUnitAmount = 0;
+      touristTaxBreakdown.touristTaxLabel = 'Taxe de séjour par logement occupé';
     }
     // specs/tourist-tax/platform-added-guests-tourist-tax.md — on a platform that reverses the tax to us, it reversed
     // the tax of the party it sold: what the added guests owe is collected in the complement. Reads the

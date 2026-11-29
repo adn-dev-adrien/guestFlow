@@ -1,0 +1,95 @@
+/**
+ * The conversion of a privatization devis (specs/reservations/domain-privatization.md rules 10, 10bis): « Accepté » is refused while a property of the
+ * event is taken by another stay or an outside resource booking falls in its dates, and the composition follows the fiche to its new id.
+ */
+
+const sdk = require('../sdk');
+
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+function createConversion({ db, model, resourceBookings = () => sdk.core.resourceBookingOffer() }) {
+  const stays = () => sdk.coreModule('reservationsModel').create(db);
+
+  // The stays that stand in the way of the event on one property, each with what the operator needs to find it: the ones overlapping its dates, and the
+  // neighbours whose hours leave no room for the arrival or the departure (a check-out at 14:00 + the cleaning against a 15:00 arrival).
+  function holdersOn(propertyId, { startDate, endDate, excludeId }) {
+    const found = new Map();
+    stays().getOccupiedReservations(propertyId, startDate, endDate, excludeId).forEach((stay) => found.set(Number(stay.id), stay));
+    db.prepare(`SELECT id, startDate, endDate FROM reservations
+      WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND (endDate = ? OR startDate = ?)`)
+      .all(propertyId, Number(excludeId) || 0, startDate, endDate).forEach((stay) => found.set(Number(stay.id), stay));
+    return [...found.values()];
+  }
+
+  // Rules 9, 10 — each property judged as the core judges a stay of its own (overlap, hours and cleaning, closures): → the entries to list, [] when free.
+  function takenProperties(event, propertyIds) {
+    const names = new Map(model.establishmentProperties().map((p) => [p.id, p.name]));
+    const label = db.prepare(`SELECT r.reservationNumber, c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?`);
+    const taken = [];
+    propertyIds.forEach((propertyId) => {
+      const refusal = stays().validateAvailability(
+        propertyId, event.startDate, event.endDate, event.checkInTime, event.checkOutTime, event.excludeId || null, undefined, { allowPastDates: true },
+      );
+      if (!refusal) return;
+      const propertyName = names.get(propertyId) || '';
+      const holders = holdersOn(propertyId, event);
+      if (!holders.length) taken.push({ propertyId, propertyName, reservationId: null, label: refusal.error, startDate: event.startDate, endDate: event.endDate });
+      holders.forEach((stay) => {
+        const found = label.get(Number(stay.id)) || {};
+        const guest = [found.firstName, found.lastName].filter(Boolean).join(' ');
+        taken.push({
+          propertyId,
+          propertyName,
+          reservationId: Number(stay.id),
+          label: [found.reservationNumber || `#${stay.id}`, guest].filter(Boolean).join(' · '),
+          startDate: stay.startDate,
+          endDate: stay.endDate,
+        });
+      });
+    });
+    return taken;
+  }
+
+  // Rule 10 — the outside bookings of the resources, asked of the plugin that owns them (never read from its tables).
+  function outsideBookings(event) {
+    const offer = resourceBookings();
+    if (!offer || typeof offer.bookingsIn !== 'function') return [];
+    return offer.bookingsIn({
+      from: event.startDate, to: event.endDate, fromTime: event.checkInTime || null, toTime: event.checkOutTime || null,
+    });
+  }
+
+  /**
+   * THE availability judgement of an event, at conversion, creation and update (rules 9, 10): `{ startDate, endDate, checkInTime, checkOutTime, excludeId? }` over
+   * `propertyIds` (those the core already judged are left out by the caller).
+   * → null | { status: 409, code: 'PRIVATIZATION_CONFLICTS', error, details: { properties[], resourceBookings[] } }
+   */
+  function judge(event, propertyIds) {
+    const properties = takenProperties(event, propertyIds);
+    const sessions = outsideBookings(event);
+    if (!properties.length && !sessions.length) return null;
+    const parts = [];
+    if (properties.length) parts.push(`${plural(new Set(properties.map((p) => p.propertyId)).size, 'logement pris', 'logements pris')} par une autre réservation`);
+    if (sessions.length) parts.push(`${plural(sessions.length, 'séance extérieure', 'séances extérieures')} pendant l’événement`);
+    return {
+      status: 409,
+      code: 'PRIVATIZATION_CONFLICTS',
+      error: `Privatisation impossible : ${parts.join(' et ')}. Déplacez-les d’abord.`,
+      details: { properties, resourceBookings: sessions },
+    };
+  }
+
+  // The devis conversion: the stored composition's properties over the devis's own dates.
+  function refuse(devisRow) {
+    const stored = model.stored(devisRow.id);
+    if (!stored) return null;
+    return judge(
+      { ...devisRow, excludeId: devisRow.id },
+      stored.properties.map((row) => row.propertyId),
+    );
+  }
+
+  return { refuse, judge, carry: (fromId, toId) => model.carry(fromId, toId) };
+}
+
+module.exports = { createConversion };

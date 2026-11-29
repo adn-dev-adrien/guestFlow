@@ -1,0 +1,129 @@
+/**
+ * Reads of the privatization tables (specs/reservations/domain-privatization.md §5), and the per-property « Déclaré » stamp (rule 19bis). Plugin tables are queried here and nowhere else.
+ */
+
+const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'fr', { sensitivity: 'base' }) || a.id - b.id;
+
+function createModel(db) {
+  const prepared = new Map();
+  const stmt = (sql) => {
+    if (!prepared.has(sql)) prepared.set(sql, db.prepare(sql));
+    return prepared.get(sql);
+  };
+
+  // Every property of the establishment, in name order (rules 2, 5).
+  function establishmentProperties() {
+    return stmt('SELECT id, name, maxGuests, maxBabies, defaultCheckIn, defaultCheckOut FROM properties')
+      .all()
+      .sort(byName)
+      .map((p) => ({
+        id: Number(p.id), name: p.name, maxGuests: Number(p.maxGuests) || 2, maxBabies: Number(p.maxBabies) || 0,
+        defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00',
+      }));
+  }
+
+  const isPrivatization = (reservationId) => Boolean(reservationId)
+    && Boolean(stmt('SELECT 1 FROM privatizations WHERE reservationId = ?').get(Number(reservationId)));
+
+  // The composition a saved privatization holds: its property rows (with their frozen nights and tariff) and its extra beds.
+  function stored(reservationId) {
+    if (!isPrivatization(reservationId)) return null;
+    const id = Number(reservationId);
+    const nights = stmt('SELECT propertyId, date, seasonLabel, pricingMode, price FROM privatization_property_nights WHERE reservationId = ? ORDER BY date').all(id);
+    const properties = stmt('SELECT * FROM privatization_properties WHERE reservationId = ?').all(id).map((row) => ({
+      propertyId: Number(row.propertyId),
+      occupied: Number(row.occupied) === 1,
+      adults: Number(row.adults),
+      children: Number(row.children),
+      babies: Number(row.babies),
+      price: Number(row.price),
+      touristTax: Number(row.touristTax),
+      tariffSnapshot: row.tariffSnapshot ? JSON.parse(row.tariffSnapshot) : null,
+      nights: nights.filter((n) => Number(n.propertyId) === Number(row.propertyId)).map((n) => ({
+        date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: Number(n.price),
+      })),
+    }));
+    const extraBeds = stmt('SELECT * FROM privatization_extra_beds WHERE reservationId = ? ORDER BY id').all(id).map((b) => ({
+      id: Number(b.id), propertyId: Number(b.propertyId), label: b.label, beds: Number(b.beds),
+      adults: Number(b.adults), children: Number(b.children), pricePerPersonNight: Number(b.pricePerPersonNight),
+    }));
+    return { properties, extraBeds };
+  }
+
+  // The privatizations that are reservations (a devis blocks nothing, rule 10) and overlap [from, to], each with the properties it covers.
+  function eventsIn(from, to) {
+    return stmt(`
+      SELECT r.id, r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, c.firstName, c.lastName
+        FROM privatizations pr
+        JOIN reservations r ON r.id = pr.reservationId
+        LEFT JOIN clients c ON c.id = r.clientId
+       WHERE r.kind = 'reservation' AND r.endDate >= ? AND r.startDate <= ?
+       ORDER BY r.startDate, r.id
+    `).all(from, to).map((event) => ({
+      ...event,
+      properties: stmt('SELECT propertyId, occupied FROM privatization_properties WHERE reservationId = ?').all(event.id)
+        .map((row) => ({ propertyId: Number(row.propertyId), occupied: Number(row.occupied) === 1 })),
+    }));
+  }
+
+  const ticks = (reservationId) => new Map(stmt('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
+    .all(Number(reservationId)).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
+
+  // Rule 19bis — « Déclaré » of one property row: the stamp is kept once (a repeated tick changes nothing), cleared on untick. → the stamp now stored.
+  function setDeclared(reservationId, propertyId, declared) {
+    stmt(`UPDATE privatization_properties
+      SET touristTaxDeclaredAt = ${declared ? "COALESCE(touristTaxDeclaredAt, datetime('now'))" : 'NULL'}
+      WHERE reservationId = ? AND propertyId = ?`).run(Number(reservationId), Number(propertyId));
+    return ticks(reservationId).get(Number(propertyId)) || null;
+  }
+
+
+  // Rule 3 — what the save stores for a privatization: each property's price, tax, frozen nights and tariff, and the extra beds. `handle` is the
+  // connection the fiche is being saved on, so the rows land in the same transaction.
+  function replace(handle, reservationId, { parts, extraBeds }) {
+    const id = Number(reservationId);
+    handle.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(id);
+    // Rule 19bis — the « Déclaré » stamps outlive the rewrite: read before the rows go, put back on the rows that come back.
+    const declared = new Map(handle.prepare('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
+      .all(id).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
+    ['privatization_properties', 'privatization_property_nights', 'privatization_extra_beds']
+      .forEach((table) => handle.prepare(`DELETE FROM ${table} WHERE reservationId = ?`).run(id));
+    const insertProperty = handle.prepare(`INSERT INTO privatization_properties
+      (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot, touristTaxDeclaredAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const insertNight = handle.prepare(`INSERT INTO privatization_property_nights
+      (reservationId, propertyId, date, seasonLabel, pricingMode, price) VALUES (?, ?, ?, ?, ?, ?)`);
+    parts.forEach((part) => {
+      insertProperty.run(id, part.propertyId, part.occupied ? 1 : 0, part.adults, part.children, part.babies, part.price, part.touristTax,
+        part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null, declared.get(Number(part.propertyId)) || null);
+      part.nights.forEach((n) => insertNight.run(id, part.propertyId, n.date, n.seasonLabel || null, n.pricingMode || null, n.price));
+    });
+    const taken = handle.prepare('SELECT 1 FROM privatization_extra_beds WHERE id = ?');
+    const insertBed = handle.prepare(`INSERT INTO privatization_extra_beds
+      (id, reservationId, propertyId, label, beds, adults, children, pricePerPersonNight) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    extraBeds.forEach((bed) => {
+      const keepId = bed.id != null && !taken.get(Number(bed.id)) ? Number(bed.id) : null;
+      insertBed.run(keepId, id, bed.propertyId, bed.label, bed.beds, bed.adults, bed.children, bed.pricePerPersonNight);
+    });
+  }
+
+  // The rows follow the fiche when a conversion writes a NEW reservation id (devis → reservation and back): copied, the source keeps its own.
+  function carry(fromId, toId) {
+    const from = Number(fromId);
+    const to = Number(toId);
+    if (!isPrivatization(from)) return;
+    db.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(to);
+    db.prepare(`INSERT INTO privatization_properties
+      (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot)
+      SELECT ?, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot FROM privatization_properties WHERE reservationId = ?`).run(to, from);
+    db.prepare(`INSERT INTO privatization_property_nights (reservationId, propertyId, date, seasonLabel, pricingMode, price)
+      SELECT ?, propertyId, date, seasonLabel, pricingMode, price FROM privatization_property_nights WHERE reservationId = ?`).run(to, from);
+    db.prepare(`INSERT INTO privatization_extra_beds (reservationId, propertyId, label, beds, adults, children, pricePerPersonNight)
+      SELECT ?, propertyId, label, beds, adults, children, pricePerPersonNight FROM privatization_extra_beds WHERE reservationId = ? ORDER BY id`).run(to, from);
+  }
+
+  return {
+    establishmentProperties, isPrivatization, stored, eventsIn, ticks, setDeclared, replace, carry,
+  };
+}
+
+module.exports = { createModel };

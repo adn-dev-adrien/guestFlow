@@ -9,7 +9,8 @@ const { toArrivalCard, CARD_FIELDS } = require('../utils/upcomingArrivals');
 // come back; a field it reads must not be lost.
 
 const FICHE = {
-  id: 7, startDate: '2026-11-06', endDate: '2026-11-08', clientId: 150, firstName: 'Camille', lastName: 'Martin', propertyName: 'Le Gîte',
+  // date-literal-ok: the card picks fields; nothing compares these dates with today
+  id: 7, startDate: '2026-11-06', endDate: '2026-11-08', clientId: 150, firstName: 'Camille', lastName: 'Martin', propertyId: 3, propertyName: 'Le Gîte',
   platform: 'Booking', checkInTime: '20:00', checkInReady: 0, adults: 2, children: 1, teens: 0, babies: 0,
   doubleBeds: 1, singleBeds: 1, babyBeds: null, notes: 'RAS', complementAmount: 40, complementPaid: 0, complementDeferredToCheckout: 0,
   cautionAmount: 500, cautionReceived: 0, bedLinenAlert: { type: 'no_linen' }, arrivalSasDoneAt: null,
@@ -21,9 +22,10 @@ const FICHE = {
   resources: [{ resourceId: 4, name: 'Bain nordique', billedUnits: 1.5, quantity: 1, unitPrice: 30, totalPrice: 45 }],
 };
 
+// `cardKey` exists only on the per-property cards of a composed stay (specs/reservations/domain-privatization.md rule 22).
 test('rule 12: a card carries exactly the fields it reads, options and resources by name and quantity', () => {
   const card = toArrivalCard(FICHE);
-  assert.deepEqual(Object.keys(card).sort(), [...CARD_FIELDS.filter((f) => !['arrivalSasLock', 'checkInStatusEditable'].includes(f)), 'options', 'resources'].sort());
+  assert.deepEqual(Object.keys(card).sort(), [...CARD_FIELDS.filter((f) => !['arrivalSasLock', 'checkInStatusEditable', 'cardKey'].includes(f)), 'options', 'resources'].sort());
   assert.deepEqual(card.options, [{ title: 'Linge', billedUnits: 2, quantity: 2 }]);
   assert.deepEqual(card.resources, [{ name: 'Bain nordique', billedUnits: 1.5, quantity: 1 }]);
   for (const field of ['email', 'phone', 'totalPrice', 'finalPrice', 'depositAmount', 'sourceIcalEventUid', 'propertyPhoto', 'checkoutComplement', 'touristTaxTotal']) {

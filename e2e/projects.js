@@ -10,8 +10,8 @@ const BANK_RECONCILIATION_SPEC = /reconciliation-assisted-matching\.spec\.js$/;
 // places an extra trip on a « free » Thursday (laundry-extra-trip) would be refused if it ran meanwhile.
 const LAUNDRY_SCHEDULE_SPEC = /laundry-days\.spec\.js$/;
 // Specs that switch a plugin off and on again (global state: its routes answer 404 and its pages show their empty state meanwhile). Run beside the
-// specs that use the plugin, hourly-resources.spec.js made outside-visit and hourly-resources-client-picker fail in every parallel run (loop t2).
-const PLUGIN_TOGGLE_SPECS = [/(^|\/)hourly-resources\.spec\.js$/, /(^|\/)neat\.spec\.js$/, /(^|\/)online-payment\.spec\.js$/, /(^|\/)plugins-page\.spec\.js$/, /(^|\/)booking-intake\.spec\.js$/];
+// specs that use the plugin (domain-privatization.spec.js closes every property for its dates), hourly-resources.spec.js made outside-visit and hourly-resources-client-picker fail in every parallel run (loop t2).
+const PLUGIN_TOGGLE_SPECS = [/(^|\/)hourly-resources\.spec\.js$/, /(^|\/)neat\.spec\.js$/, /(^|\/)online-payment\.spec\.js$/, /(^|\/)plugins-page\.spec\.js$/, /(^|\/)booking-intake\.spec\.js$/, /(^|\/)domain-privatization\.spec\.js$/];
 // The support access request is a banner of the whole app until it is answered: beside the main project it pushed the layout of
 // mobile/page-tabs 238 px down mid-measure (loop t3 P3-4).
 const SUPPORT_ACCESS_SPEC = /(^|\/)support-access\.spec\.js$/;

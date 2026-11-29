@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { Box, Card, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import StatusBadge from './StatusBadge';
+import CompositionLines from './reservation/CompositionLines';
 import { formatCurrency, displayDate } from '../utils/formatters';
 import { touchHitArea } from '../utils/touchHitArea';
 import { COMPLEMENT_LABELS, COMPLEMENT_BREAKDOWN_LABELS } from '../constants/complements';
@@ -305,7 +306,7 @@ export default function PricingSummary({
           Résumé tarifaire
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
-          {selectedProperty?.label || selectedProperty?.name || 'Logement non sélectionné'}
+          {quote?.composition?.display?.propertyLabel || selectedProperty?.label || selectedProperty?.name || 'Logement non sélectionné'}
         </Typography>
         {held && (
           <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mt: -1.5, mb: 2 }}>
@@ -390,6 +391,11 @@ export default function PricingSummary({
                 </Box>
               ))}
             </Box>
+          )}
+
+          {/* specs/reservations/domain-privatization.md rule 16 — a composed stay: one line per part, struck under a negotiated price. */}
+          {quote?.composition && (
+            <CompositionLines composition={quote.composition} struck={form.customPrice !== '' && form.customPrice != null} />
           )}
 
           {hasExtraGuestSurcharge && extraGuestInBrutCount > 0 && extraGuestInBrutAmount > 0 && (

@@ -25,6 +25,7 @@ const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents 
 const { calculateReservationQuote, calculateBaseStayPrice } = require('./pricing');
 const { checkChangeover } = require('./changeover');
 const { computeBlockedDates, rangeHasBlockedNight, stayTimesRefused } = require('./blockedDates');
+const staySeams = require('./staySeams');
 
 // Build the site success URL from the configured site origin + a caller-supplied path. Allowlisted to
 // the origin to prevent open redirects; returns '' (no redirect) when unset/invalid.
@@ -64,6 +65,8 @@ function stayRuleRefusal(row) {
 function payRefusal(row) {
   const blocked = computeBlockedDates(row.propertyId, row.startDate, row.endDate);
   if (rangeHasBlockedNight(row.startDate, row.endDate, blocked)) return ['DATES_UNAVAILABLE', 'datesUnavailable'];
+  // Rule 10bis of domain-privatization — the money is never taken over a conflict the plugin would refuse at the conversion.
+  if (staySeams.conversionRefusal(row)) return ['DATES_UNAVAILABLE', 'datesUnavailable'];
   // Rule 17 — the devis's own times against the stays booked since (public-api.md rule 24).
   if (stayTimesRefused(row)) return ['STAY_TIMES_UNAVAILABLE', 'stayTimesUnavailable'];
   return stayRuleRefusal(row);

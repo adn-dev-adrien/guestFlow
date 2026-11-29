@@ -25,6 +25,7 @@ const settingsProvider = require('./ports/settingsProvider');
 const articles = require('../utils/pricing/articles');
 const { isNamedChannel } = require('../utils/saleChannel');
 const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
+const { composeStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 
 function load(input) {
@@ -101,8 +102,14 @@ function load(input) {
     database: db, bookingId, option: babyBedOption, babyBeds,
   });
 
+  // specs/reservations/domain-privatization.md — a plugin composes a stay that spans several properties (null for every other stay); its schedule
+  // settings replace the lead property's (rule 20).
+  const composedStay = composeStay(db, input);
+  if (composedStay && composedStay.schedule) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
+
   return {
     ...input,
+    composedStay,
     ...(lockedResourceLines !== input.lockedResourceLines ? { lockedResourceLines } : {}),
     property,
     vatRegime,

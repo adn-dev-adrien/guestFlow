@@ -17,6 +17,7 @@ const db = require('../database');
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const icalExportRangesModel = require('./icalExportRangesModel');
 const { effectiveRange, timeColumnsOf } = require('../utils/occupancy');
+const { heldStays, EVER } = require('../utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
 // specs/platforms/ical-export-guest-privacy.md rule 1 — the same word for every stay, whoever the guest is.
@@ -166,6 +167,9 @@ function createIcalModel(database) {
         WHERE propertyId = ? AND kind = 'reservation'
         ORDER BY startDate
       `).all(propertyId).map((r) => ({ id: r.id, ...effectiveRange(r) }));
+      // specs/reservations/domain-privatization.md rule 9 — what a stay of another property holds here is published as busy too.
+      heldStays({ propertyId, ...EVER }).forEach((r) => reservations.push({ id: r.id, ...effectiveRange(r) }));
+      reservations.sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
 
       const lines = [
         'BEGIN:VCALENDAR',

@@ -74,7 +74,9 @@ function createScheduler(database) {
       .find((r) => Number(r.id) === Number(resourceId) && r.priceType === HOURLY) || null;
   }
 
-  const occupancyOf = (resource, stay) => occupancy.listForStay({ resourceId: resource.id, startDate: stay.startDate, endDate: stay.endDate });
+  const occupancyOf = (resource, stay) => occupancy.listForStay({
+    resourceId: resource.id, startDate: stay.startDate, endDate: stay.endDate, forReservationId: stay.id ?? null,
+  });
 
   /**
    * → `{ resourceId, days: [{ date, closed, slots: [{ start, end, state, price }] }] }`, or null when the

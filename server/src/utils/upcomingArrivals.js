@@ -51,7 +51,7 @@ function groupArrivalsByDay(reservations, today) {
 // fiche behind a card is fetched by the fiche itself; the SAS opens by id and loads its own data.
 const CARD_FIELDS = [
   'id', 'startDate', 'clientId', 'firstName', 'lastName', 'propertyName', 'platform', 'checkInTime', 'checkInReady',
-  'adults', 'children', 'teens', 'babies', 'doubleBeds', 'singleBeds', 'babyBeds', 'notes',
+  'cardKey', 'propertyId', 'adults', 'children', 'teens', 'babies', 'doubleBeds', 'singleBeds', 'babyBeds', 'notes',
   'complementAmount', 'complementPaid', 'complementDeferredToCheckout', 'cautionAmount', 'cautionReceived',
   'bedLinenAlert', 'arrivalSasDoneAt', 'arrivalSasLock', 'checkInStatusEditable',
 ];
@@ -67,7 +67,7 @@ function toArrivalCard(reservation) {
 }
 
 const DEPARTURE_FIELDS = [
-  'id', 'startDate', 'endDate', 'clientId', 'firstName', 'lastName', 'propertyName', 'platform', 'checkOutTime', 'checkOutDone',
+  'id', 'cardKey', 'startDate', 'endDate', 'clientId', 'firstName', 'lastName', 'propertyName', 'platform', 'checkOutTime', 'checkOutDone',
   'departureHandoverNote', 'departureSasDoneAt', 'departureSasLock', 'checkOutStatusEditable',
 ];
 

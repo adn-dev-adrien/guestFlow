@@ -12,6 +12,7 @@
  */
 
 const db = require('../database');
+const { withComposedPropertyLabel } = require('../utils/stayComposers');
 const vatRegimeModel = require('./vatRegimeModel');
 const { calculateReservationQuote } = require('../utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../utils/stayDates');
@@ -51,6 +52,8 @@ const settingsModel = require('./settingsModel');
 const quotePostProcessors = require('../utils/quotePostProcessors');
 const insuranceOffer = require('../utils/insuranceOffer');
 const resourceOffer = require('../utils/resourceOffer');
+const staySeams = require('../utils/staySeams');
+const { stayScheduleSettings } = require('../utils/stayComposers');
 const { provenComplementAmount } = require('../utils/createdComplementRepair');
 const { roundMoneyStrict } = require('../utils/pricing/money');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
@@ -154,7 +157,9 @@ function createModel(database) {
     } catch { return undefined; }
   }
 
-  function resolvePaymentSchedule(row, property) {
+  function resolvePaymentSchedule(row, stayProperty) {
+    // Rule 20 — a composed stay (a privatization) owes its plugin's schedule, not its lead property's.
+    const property = stayScheduleSettings(database, row, stayProperty);
     const totalStayPrice = roundMoney(Number(row.finalPrice || 0) + Number(row.touristTaxTotal || 0));
     // specs/payments/property-deposit-switch.md rule 8 — a logement whose « Acompte » switch is OFF derives no
     // acompte at all. Undefined (a property read without the column) counts as ON, like the engine.
@@ -488,6 +493,8 @@ function createModel(database) {
       extraGuestSurchargeOffered: Boolean(body.extraGuestSurchargeOffered),
       customPrice: body.customPrice != null && body.customPrice !== '' ? Number(body.customPrice) : undefined,
       offeredOptionIds: body.offeredOptionIds, lockedResourceLines,
+      // A stay a plugin composes (rule 13): the composition the body carries, or the stored one named by `bookingId`.
+      stayComposition: body.stayComposition,
       lockedOptionLines: locked.lockedOptionLines,
       lockedNightlyBreakdown: locked.lockedNightlyBreakdown,
       // The tariff the devis was quoted under (tariff-recipes rule 12bis) — replayed while the quote
@@ -765,7 +772,8 @@ function createModel(database) {
     }));
     // Rule 12 (a): the « TTC » wording stays while one quote of the list is under VAT — decided here, not in the page.
     const showTtc = listed.length === 0 || listed.some((row) => row.vatRegimeKind === 'subject');
-    return listed.map((row) => ({ ...row, vatShowTtc: showTtc }));
+    // specs/reservations/domain-privatization.md rule 23 — a privatization lists « Domaine entier » as its property.
+    return withComposedPropertyLabel(database, listed).map((row) => ({ ...row, vatShowTtc: showTtc }));
   }
 
   function findById(id) {
@@ -871,7 +879,11 @@ function createModel(database) {
     return error ? { error, status: 400, code: 'INVALID_STAY_DATES', field: 'validUntil' } : null;
   }
 
-  function create(payload) {
+  function create(rawPayload) {
+    // specs/reservations/domain-privatization.md rules 3, 5-8 — a body that composes a stay is normalized and judged by its plugin before anything reads it.
+    const judged = staySeams.judge(rawPayload, null);
+    if (judged.refusal) return judged.refusal;
+    const payload = judged.body;
     if (!payload.propertyId || !payload.clientId || !payload.startDate || !payload.endDate) {
       return { error: 'propertyId, clientId, startDate et endDate sont requis', status: 400 };
     }
@@ -973,6 +985,7 @@ function createModel(database) {
         .run(...names.map((name) => columns[name]));
       const devisId = info.lastInsertRowid;
       persistLines(devisId, quote);
+      staySeams.persist(devisId, payload, quote, database);
       const afterSnapshot = snapshotFromDb(devisId);
       addHistoryEntry(devisId, 'create', computeAuditChanges({}, afterSnapshot));
       return devisId;
@@ -1000,10 +1013,13 @@ function createModel(database) {
     } catch { return false; }
   }
 
-  function update(id, payload, { source = 'operator', flagAfterSend = false } = {}) {
+  function update(id, rawPayload, { source = 'operator', flagAfterSend = false } = {}) {
     const numId = Number(id);
     const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
+    const judged = staySeams.judge(rawPayload, existing);
+    if (judged.refusal) return judged.refusal;
+    const payload = judged.body;
     // specs/design-system/ui-review-2026-10-19-operations.md rule 20 — a converted quote is a reservation now: saving
     // it would re-date it and, once expired, re-price it at today's tariffs. Its reservation is edited
     // instead.
@@ -1150,6 +1166,7 @@ function createModel(database) {
         .prepare(`UPDATE reservations SET ${names.map((n) => `${n} = ?`).join(', ')}, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'`)
         .run(...names.map((name) => columns[name]), numId);
       persistLines(numId, quote);
+      staySeams.persist(numId, payload, quote, database);
       const afterSnapshot = snapshotFromDb(numId);
       const changes = computeAuditChanges(beforeSnapshot, afterSnapshot);
       if (source === 'public') addHistoryEntry(numId, 'public_update', changes);
@@ -1420,7 +1437,8 @@ function createModel(database) {
   // columns as they were (rule 5 reading R33: the conversion keeps the devis's promise). An acompte link paid on
   // columns that still hold that acompte (not re-stored yet, specs/payments/deposit-blocks-the-dates.md rule 20) is the money
   // those columns asked for: the stay keeps them, never a 0 € acompte under a paid link.
-  function convertedSchedule(devisRow, property, { paidLinkType = null } = {}) {
+  function convertedSchedule(devisRow, leadProperty, { paidLinkType = null } = {}) {
+    const property = stayScheduleSettings(database, devisRow, leadProperty);
     const stored = {
       depositAmount: devisRow.depositAmount, depositDueDate: devisRow.depositDueDate,
       balanceAmount: devisRow.balanceAmount, balanceDueDate: devisRow.balanceDueDate,
@@ -1455,6 +1473,9 @@ function createModel(database) {
     if (!property) return { error: 'Logement introuvable', status: 404 };
 
     if (!options.allowConflict) {
+      // Rule 10 — a plugin that composes the stay may refuse its conversion (taken properties, outside bookings) before the lead property is judged.
+      const pluginRefusal = staySeams.conversionRefusal(devisRow);
+      if (pluginRefusal) return pluginRefusal;
       const { getNightBlocksFromTimes } = require('../utils/occupancy');
       const reservations = require('./reservationsModel').create(database);
       const unavailable = reservations.validateAvailability(
@@ -1501,6 +1522,7 @@ function createModel(database) {
       );
       const reservationId = info.lastInsertRowid;
       copyLineGraph(numId, reservationId);
+      staySeams.carryOnConversion(numId, reservationId);
       // The guest already told us how they read and when they want breakfast — the reservation must
       // not ask again (§3 rule 19). `pdfLanguage` becomes the reservation's `emailLanguage`: the
       // operator picked EN for the quote, the automatic emails follow.
@@ -1621,6 +1643,7 @@ function createModel(database) {
       );
       const devisId = info.lastInsertRowid;
       copyLineGraph(numId, devisId);
+      staySeams.carryOnConversion(numId, devisId);
       // Symmetric to the devis → réservation direction: the quote inherits what the fiche holds,
       // including the tariff the stay is priced under.
       carryOverColumns(reservation, devisId, {

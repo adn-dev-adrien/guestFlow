@@ -16,7 +16,8 @@ const { formatPlatformName, registerDirectChannelSql, isChoreFreeChannel, isDire
 const { createFreeUnitsLedger } = require('../utils/pricing/allowances');
 const { originDisplay, platformDisplayName } = require('../utils/attributionChannel');
 const { formatTimeShort, formatDateNumeric } = require('../utils/dateFr');
-const { timeToHour, addIsoDays, EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('../utils/occupancy');
+const { timeToHour, addIsoDays, getNightBlocksFromTimes, EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('../utils/occupancy');
+const { heldStays } = require('../utils/stayHolds');
 const { peakCotsHeld, peakResourceHeld, cotsRefusal, resourceRefusal } = require('../utils/stockPeak');
 const { CUSTOM_OPTION_SIGNATURE_BASE, getOptionsSignature, getResourcesSignature, buildHistoryRows } = require('../utils/reservationAudit');
 const { computeBedLinenAlert } = require('../utils/bedLinenAdequacy');
@@ -1488,7 +1489,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       `;
       const params = [propertyId, from, to];
       if (excludeReservationId) { sql += ' AND id != ?'; params.push(excludeReservationId); }
-      return database.prepare(sql).all(...params);
+      // specs/reservations/domain-privatization.md rule 9 — what a stay of another property holds here is occupied too.
+      const held = heldStays({ propertyId, from, to, excludeIds: [excludeReservationId] })
+        .filter((stay) => stay.endDate > from && stay.startDate < to)
+        .map(({ id, startDate, endDate, checkInTime, checkOutTime }) => ({ id, startDate, endDate, checkInTime, checkOutTime }));
+      return [...database.prepare(sql).all(...params), ...held];
     },
 
     // Reservations whose check-in time on `todayIso` has been reached (≤ nowHHMM) and whose arrival
@@ -2116,7 +2121,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // overlap/conflict/capacity/closure rules below are untouched — they remain correctness
     // checks even when the admin has flipped the past-reservation unlock in Paramètres.
     // See specs/reservations/admin-unlock-past-reservations.md §3.5 + §3.6.
-    validateAvailability(propertyId, startDate, endDate, checkInTime, checkOutTime, excludeId, nightBlocks = {}, options = {}) {
+    validateAvailability(propertyId, startDate, endDate, checkInTime, checkOutTime, excludeId, nightBlocks = getNightBlocksFromTimes(checkInTime, checkOutTime), options = {}) {
       // `options.alsoExcludeId`: a stay set aside as a duplicate comes back beside its keeper (calendar-property-parity rule 32); every other stay is still judged.
       const excluded = [excludeId, options.alsoExcludeId].filter(Boolean);
       const property = database.prepare('SELECT cleaningHours FROM properties WHERE id = ?').get(propertyId);
@@ -2155,6 +2160,21 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         return { error: 'Ce logement est déjà réservé pour ces dates.' };
       }
 
+      // specs/reservations/domain-privatization.md rule 9 — the stays other properties hold here (a privatization) are judged as the property's own.
+      const held = heldStays({ propertyId, from: addIsoDays(startDate, -2), to: addIsoDays(endDate, 2), excludeIds: excluded });
+      const heldName = (stay) => `${stay.label.charAt(0).toLowerCase()}${stay.label.slice(1)}`;
+      const heldRange = (stay) => {
+        const blocks = getNightBlocksFromTimes(stay.checkInTime, stay.checkOutTime);
+        return {
+          start: blocks.blocksPreviousNight ? addIsoDays(stay.startDate, -1) : stay.startDate,
+          end: blocks.blocksNextNight ? addIsoDays(stay.endDate, 1) : stay.endDate,
+        };
+      };
+      const heldOverlap = held.find((stay) => heldRange(stay).start < newEffEnd && heldRange(stay).end > newEffStart);
+      if (heldOverlap) {
+        return { error: `Ce logement est pris par la ${heldName(heldOverlap)} sur ces dates.`, code: 'DATES_UNAVAILABLE' };
+      }
+
       let prevSql = "SELECT checkOutTime FROM reservations WHERE kind = 'reservation' AND propertyId = ? AND endDate = ?";
       const prevParams = [propertyId, startDate];
       if (excluded.length) { prevSql += ` AND id NOT IN (${excluded.map(() => '?').join(',')})`; prevParams.push(...excluded); }
@@ -2167,6 +2187,18 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           const availM = (prevCheckOut + cleaning) % 1 >= 0.5 ? '30' : '00';
           return {
             error: `Arrivée impossible à ${checkInTime || '15:00'}. Le logement n'est disponible qu'à partir de ${availH}:${availM} (départ ${prevRes.checkOutTime || '10:00'} + ${cleaning}h ménage).`,
+          };
+        }
+      }
+
+      const heldPrev = held.find((stay) => stay.occupied && stay.endDate === startDate);
+      if (heldPrev) {
+        const prevCheckOut = timeToHour(heldPrev.checkOutTime || '10:00');
+        const newCheckIn = timeToHour(checkInTime || '15:00');
+        if (newCheckIn < prevCheckOut + cleaning) {
+          return {
+            error: `Arrivée impossible à ${checkInTime || '15:00'} : la ${heldName(heldPrev)} quitte le logement à ${heldPrev.checkOutTime || '10:00'} (+ ${cleaning}h ménage).`,
+            code: 'DATES_UNAVAILABLE',
           };
         }
       }
@@ -2184,6 +2216,18 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           const maxM = maxCheckOut % 1 >= 0.5 ? '30' : '00';
           return {
             error: `Départ à ${checkOutTime || '10:00'} + ${cleaning}h de ménage empêche l'arrivée du client suivant à ${nextRes.checkInTime || '15:00'}. L'heure de départ maximale est ${maxH}:${maxM}.`,
+          };
+        }
+      }
+
+      const heldNext = held.find((stay) => stay.occupied && stay.startDate === endDate);
+      if (heldNext) {
+        const newCheckOut = timeToHour(checkOutTime || '10:00');
+        const nextCheckIn = timeToHour(heldNext.checkInTime || '15:00');
+        if (newCheckOut + cleaning > nextCheckIn) {
+          return {
+            error: `Départ à ${checkOutTime || '10:00'} + ${cleaning}h de ménage empêche l'arrivée de la ${heldName(heldNext)} à ${heldNext.checkInTime || '15:00'}.`,
+            code: 'DATES_UNAVAILABLE',
           };
         }
       }

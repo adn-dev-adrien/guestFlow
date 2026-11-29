@@ -22,4 +22,5 @@ module.exports = [
   require('./google-vacation-rentals'),
   require('./guest-app'),
   require('./gift-vouchers'),
+  require('./domain-privatization'),
 ];

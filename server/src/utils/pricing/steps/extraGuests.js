@@ -13,7 +13,7 @@ const { computeExtraGuestSurcharge, splitExtraGuestCount } = require('../extraGu
 const step = {
   id: 'extraGuests',
   requires: [
-    'extraGuestSurchargeOffered', 'isDirectBooking', 'lockedTariff', 'mergedNightly', 'nightlyBreakdown',
+    'composedStay', 'extraGuestSurchargeOffered', 'isDirectBooking', 'lockedTariff', 'mergedNightly', 'nightlyBreakdown',
     'persons', 'platform', 'platformGrossAmountInput', 'platformPaidGuests', 'rules', 'settings',
   ],
   provides: [
@@ -24,9 +24,28 @@ const step = {
   ],
   apply(ctx) {
     const {
-      extraGuestSurchargeOffered, isDirectBooking, lockedTariff, mergedNightly, nightlyBreakdown,
+      composedStay, extraGuestSurchargeOffered, isDirectBooking, lockedTariff, mergedNightly, nightlyBreakdown,
       persons, platform, platformGrossAmountInput, platformPaidGuests, rules, settings,
     } = ctx;
+    // specs/reservations/domain-privatization.md rule 13 — each property's own extra-guest surcharge is already inside the composed nights.
+    if (composedStay) {
+      return {
+        ...ctx,
+        extraGuestCalc: { total: 0, ratioTotal: null, unit: 'per_stay', tiers: [] },
+        extraGuestComplementCount: 0,
+        extraGuestComplementOriginal: 0,
+        extraGuestComplementSurcharge: 0,
+        extraGuestCount: 0,
+        extraGuestInBrutSurcharge: 0,
+        extraGuestPriceUnit: 'per_stay',
+        extraGuestSurcharge: 0,
+        extraGuestSurchargeOriginal: 0,
+        extraGuestUnitPrice: 0,
+        includedGuests: 0,
+        isExtraGuestSurchargeOffered: false,
+        resolvedPlatformPaidGuests: null,
+      };
+    }
     const guestSettings = settings.extraGuests;
 
     // specs/pricing/tariff-recipes.md §3.2 rule 12bis — a reservation is priced by the tariff in force

@@ -73,6 +73,7 @@ function setTouristTaxDeclared(req, res) {
     reservationId: req.params.reservationId,
     declared: body.declared,
     addedGuests: Boolean(body.addedGuests),
+    propertyId: body.propertyId == null ? null : body.propertyId,
   });
   if (!result.ok) return res.status(result.status || 400).json({ error: result.error, ...(result.code ? { code: result.code } : {}) });
   return res.json({ ok: true, declaredAt: result.data.declaredAt });

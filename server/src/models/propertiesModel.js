@@ -5,6 +5,7 @@ const db = require('../database');
 const optionsModel = require('./optionsModel');
 const resourcesModel = require('./resourcesModel');
 const { sentenceCase } = require('../utils/textFormatters');
+const { heldStays, EVER } = require('../utils/stayHolds');
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
 const { isClientVisibleOption } = require('../utils/optionVisibility');
 const {
@@ -715,6 +716,9 @@ function createPropertiesModel(database) {
     deletionBlocker(id) {
       const ids = idsOfOwner(database, 'propertyId', id);
       if (carriesMoney(database, ids)) return PROPERTY_MONEY_MESSAGE;
+      // specs/reservations/domain-privatization.md edge case — a property another fiche holds (a privatization's) is not deletable either.
+      const [held] = heldStays({ propertyId: id, ...EVER });
+      if (held) return `Ce logement est bloqué par une réservation (${held.label}) : l’annuler ou la déplacer avant de le supprimer.`;
       return cautionBlocker(database, ids, 'property') || bookingMoneyBlocker(database, 'propertyId', id) || historyBlocker(database, ids, 'property');
     },
 

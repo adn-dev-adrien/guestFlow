@@ -204,6 +204,10 @@ const EXEMPT = {
     'POST /api/resource-bookings/:id/visit/payment-link/:linkId/email',
     'POST /api/resource-bookings/:id/visit/quote',
   ],
+  'Judged by domain-privatization-quote-routes (specs/reservations/domain-privatization.md §4.3): two reads that write nothing — the dates refused with a code, a stay with no night, every refusal of the placement answered together.': [
+    'POST /api/privatizations/placement',
+    'POST /api/privatizations/quote',
+  ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',
     'POST /api/accounting/platform-accounts/refresh',

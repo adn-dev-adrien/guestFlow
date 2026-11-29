@@ -1,0 +1,21 @@
+{
+  "id": "domain-privatization",
+  "name": "Privatisation du domaine",
+  "version": "1.0.0",
+  "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
+  "icon": "domain",
+  "surfaces": [
+    "Devis › Nouvelle privatisation",
+    "La carte « Privatisation » de la fiche",
+    "Le compteur des couchages sous la barre de la fiche",
+    "Réglages › Plugins › Privatisation du domaine"
+  ],
+  "requires": [],
+  "guestflow": ">=3.18.0",
+  "sdk": "^2.41.0",
+  "changelog": {
+    "1.0.0": [
+      "Première version : un devis et une réservation pour tout le domaine, le groupe réparti par logement (adultes, enfants, bébés), des couchages d’appoint et une taxe de séjour calculée logement par logement (SDK 2.41.0)."
+    ]
+  }
+}

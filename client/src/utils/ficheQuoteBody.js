@@ -15,7 +15,8 @@
  *   selectedResourcesPayload(form)           the resource lines (with hourly sessions) + the later lines
  *   ficheQuoteBody(input, overrides)         the quote request; `input` = { form, propertyId, offeredOptionIds, lockedOptionUnits,
  *                                            lockedResourceUnits, forceCurrentPricing, refreshTouristTax, reservationId, devisId,
- *                                            newDevisQuoteMarker, unlockPast, catalogue, savedCustomKeys }
+ *                                            newDevisQuoteMarker, unlockPast, catalogue, savedCustomKeys,
+ *                                            stayComposition (a plugin's composition draft, sent as it is) }
  */
 import { toWireOccurrences } from './cardOccurrences.js';
 
@@ -75,7 +76,7 @@ export function selectedResourcesPayload(form) {
 export function ficheQuoteBody(input, overrides = {}) {
   const {
     form, propertyId, catalogue, offeredOptionIds, lockedOptionUnits, lockedResourceUnits, forceCurrentPricing, refreshTouristTax,
-    reservationId, devisId, newDevisQuoteMarker, unlockPast, savedCustomKeys,
+    reservationId, devisId, newDevisQuoteMarker, unlockPast, savedCustomKeys, stayComposition,
   } = input;
   return {
     propertyId: Number(propertyId),
@@ -128,6 +129,8 @@ export function ficheQuoteBody(input, overrides = {}) {
     // Rule 94 reading (loop t15 S15-1, t16 S16-2) — an admin-unlocked fiche is quoted as its save prices it: without the locked fiche's
     // routing, on every quote of the fiche.
     ...(unlockPast ? { unlockPast: true } : {}),
+    // specs/reservations/domain-privatization.md §4.3 — a composed stay is priced from its composition, on every quote of the fiche.
+    ...(stayComposition ? { stayComposition } : {}),
     ...overrides,
   };
 }

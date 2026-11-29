@@ -1,6 +1,6 @@
 /**
  * Unified resource occupancy — the single answer to « what is using this resource, and when? »
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.5).
+ * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.5).
  *
  * A resource is occupied by two different things, stored in two different places:
  *   - **standalone bookings** (`resource_bookings`) — the « extérieurs » a host books directly;
@@ -16,10 +16,10 @@
  * (§3.4 rule 19), and no consumer needs it to decide whether a slot is free.
  *
  * A third kind, `hold`, is a slot another plugin holds before it reaches the planning — a guest order
- * awaiting its card payment (specs/guest-app.md rule 35), read through `ctx.core.resourceHolds`. It blocks
+ * awaiting its card payment (specs/guest-app/guest-app.md rule 35), read through `ctx.core.resourceHolds`. It blocks
  * the slot for every consumer, and no `excludeReservationId` lifts it: it is not the stay's sessions yet.
  *
- * The plugin's own holds (`resource_booking_holds`, specs/gift-voucher-campaigns.md rule 29) are read the same way, for every consumer. Only the owner of a
+ * The plugin's own holds (`resource_booking_holds`, specs/gift-vouchers/gift-voucher-campaigns.md rule 29) are read the same way, for every consumer. Only the owner of a
  * hold lifts it from its own checks, with `excludeHoldRef` — the booking that consumes the hold must not be blocked by it.
  */
 
@@ -61,7 +61,7 @@ function createModel(database, { now = () => new Date() } = {}) {
   }
 
   /** The slots the live plugins hold on `resourceId` between `from` and `to` (inclusive ISO dates). */
-  function listHolds({ resourceId, from, to, excludeHoldRef = null }) {
+  function listHolds({ resourceId, from, to, excludeHoldRef = null, forReservationId = null }) {
     const rid = Number(resourceId);
     if (!rid || !ISO_DATE.test(String(from)) || !ISO_DATE.test(String(to))) return [];
     const own = ownHolds.activeIn({ resourceId: rid, from, to, excludeRef: excludeHoldRef })
@@ -78,7 +78,10 @@ function createModel(database, { now = () => new Date() } = {}) {
         reservationId: h?.reservationId ? Number(h.reservationId) : null,
         // The holding plugin's own words for the slot (« Commande client en attente de paiement »), else neutral.
         label: typeof h?.label === 'string' && h.label.trim() ? h.label.trim().slice(0, 80) : null,
+        exemptReservationId: h?.exemptReservationId ? Number(h.exemptReservationId) : null,
       }))
+      // specs/reservations/domain-privatization.md rule 11 — a hold that closes the resource to everybody but one stay lets that stay through.
+      .filter((h) => !h.exemptReservationId || !forReservationId || Number(h.exemptReservationId) !== Number(forReservationId))
       .filter((h) => ISO_DATE.test(h.date) && h.date >= from && h.date <= to && h.start && h.end);
   }
 
@@ -86,9 +89,12 @@ function createModel(database, { now = () => new Date() } = {}) {
    * Every occupancy of `resourceId` between `from` and `to` (inclusive ISO dates).
    *
    * `excludeReservationId` drops the booking being edited — its own hours must not block themselves,
-   * exactly like `excludeBookingId` does for a standalone slot.
+   * exactly like `excludeBookingId` does for a standalone slot. `forReservationId` is the stay asking: the holds that exempt it (a privatization's
+   * closure of the resource) do not block it — distinct from `excludeReservationId`, which drops the stay's own bookings.
    */
-  function listRange({ resourceId, from, to, excludeBookingId = null, excludeReservationId = null, excludeHoldRef = null }) {
+  function listRange({
+    resourceId, from, to, excludeBookingId = null, excludeReservationId = null, excludeHoldRef = null, forReservationId = null,
+  }) {
     const rid = Number(resourceId);
     if (!rid || !ISO_DATE.test(String(from)) || !ISO_DATE.test(String(to))) return [];
 
@@ -110,7 +116,9 @@ function createModel(database, { now = () => new Date() } = {}) {
       }))
       .filter((b) => b.start && b.end);
 
-    const holds = listHolds({ resourceId: rid, from, to, excludeHoldRef });
+    const holds = listHolds({
+      resourceId: rid, from, to, excludeHoldRef, forReservationId,
+    });
     const byTime = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
     if (!HAS_SESSIONS) return [...bookings, ...holds].sort(byTime);
 
@@ -150,7 +158,9 @@ function createModel(database, { now = () => new Date() } = {}) {
    * use that ended late the previous evening and is still keeping the resource warm
    * (§3.3 rule 12, cross-midnight look-back).
    */
-  function listForStay({ resourceId, startDate, endDate, excludeReservationId = null, excludeHoldRef = null }) {
+  function listForStay({
+    resourceId, startDate, endDate, excludeReservationId = null, excludeHoldRef = null, forReservationId = null,
+  }) {
     if (!ISO_DATE.test(String(startDate))) return [];
     return listRange({
       resourceId,
@@ -158,6 +168,7 @@ function createModel(database, { now = () => new Date() } = {}) {
       to: ISO_DATE.test(String(endDate)) ? endDate : startDate,
       excludeReservationId,
       excludeHoldRef,
+      forReservationId,
     });
   }
 
@@ -165,7 +176,9 @@ function createModel(database, { now = () => new Date() } = {}) {
    * Turnover-aware overlap count on one date — the check that decides whether a slot is bookable.
    * Same predicate as the SQL `countConflicts` has always used, now applied to bookings AND sessions.
    */
-  function countConflicts({ resourceId, date, startTime, endTime, turnover = 0, excludeBookingId = null, excludeReservationId = null, excludeHoldRef = null }) {
+  function countConflicts({
+    resourceId, date, startTime, endTime, turnover = 0, excludeBookingId = null, excludeReservationId = null, excludeHoldRef = null, forReservationId = null,
+  }) {
     const buffer = Math.max(0, Number(turnover) || 0);
     const toMin = (t) => {
       const [h, m] = String(t || '').split(':').map(Number);
@@ -173,7 +186,9 @@ function createModel(database, { now = () => new Date() } = {}) {
     };
     const start = toMin(startTime);
     const end = toMin(endTime);
-    return listRange({ resourceId, from: date, to: date, excludeBookingId, excludeReservationId, excludeHoldRef })
+    return listRange({
+      resourceId, from: date, to: date, excludeBookingId, excludeReservationId, excludeHoldRef, forReservationId,
+    })
       .filter((item) => toMin(item.start) < end + buffer && toMin(item.end) + buffer > start)
       .length;
   }

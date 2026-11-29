@@ -81,6 +81,7 @@ import {
 import {
   ficheQuoteBody, selectedOptionsPayload, customOptionsPayload, selectedResourcesPayload,
 } from '../utils/ficheQuoteBody';
+import { stayCompositionOf, draftsFromBlocks } from '../utils/stayComposition';
 import {
   buildInitialGrid as buildInitialCardGrid,
   buildGridFromStored as buildCardGridFromStored,
@@ -157,6 +158,10 @@ function parseCustomPrice(value) {
 const SAVE_FIRST_REASON = "Enregistrer d'abord les modifications.";
 // Pricing-components rule 101 (reading 2026-11-17, loop t14) — why a save-first action of the bar is disabled while the fiche re-reads.
 const SAVE_BLOCKED_REASON = 'Fiche à relire.';
+const COMPOSED_QUOTE_DELAY_MS = 300;
+const STAY_PLACEMENT_ANCHOR_ID = 'stay-composition-placement';
+// specs/reservations/domain-privatization.md §4.3 — the save refusals of a composed stay, each shown on the field it names.
+const STAY_COMPOSITION_REFUSALS = new Set(['OVER_CAPACITY', 'UNPLACED', 'OVER_PLACED', 'NONE_OCCUPIED']);
 // Rule 101 — the sale is stored, the fiche could not read it back: it stays read-only until a retry succeeds.
 const REREAD_FAILED_MESSAGE = 'Fiche non relue après la vente.';
 // Loop t24 S24-3 — the live quote failed: the figures below are the older quote's, not this fiche's.
@@ -323,6 +328,16 @@ export default function ReservationPage() {
   const setPluginBlock = useCallback((pluginId, block) => {
     setPluginBlocks((prev) => ({ ...prev, [pluginId]: block }));
   }, []);
+  // specs/reservations/domain-privatization.md §4.3 — what a plugin that composes the stay keeps while the fiche is edited, by plugin
+  // id (the privatization's properties and extra beds). The draft rides every quote and save as `stayComposition`; the server
+  // owns what it means. `setPluginDraft` takes a value or an updater.
+  const [pluginDrafts, setPluginDrafts] = useState({});
+  const setPluginDraft = useCallback((pluginId, draft) => {
+    setPluginDrafts((prev) => ({ ...prev, [pluginId]: typeof draft === 'function' ? draft(prev[pluginId]) : draft }));
+  }, []);
+  // A save the composition refused (OVER_CAPACITY, UNPLACED…): shown on the field it names, never only in a dialog.
+  const [stayRefusal, setStayRefusal] = useState(null);
+  useEffect(() => { setStayRefusal(null); }, [pluginDrafts]);
   // specs/reservations/terms-acceptance-record.md rules 21-22 — the CGV acceptance block, shaped by the server.
   const [cgvBlock, setCgvBlock] = useState(null);
   // specs/plugins/plugins-phase-3a-online-payment.md rule 18 — the payment buttons follow the server: null
@@ -656,12 +671,16 @@ export default function ReservationPage() {
   // `typedAtParty` / `typedAtNights` only say what a number was typed against during this edit: they
   // are not a change of their own (specs/options/non-card-option-served-persons.md rule 23). A client typed for a stay not
   // saved yet lives outside the form and is an edit too (specs/design-system/ui-review-2026-10-19-operations.md rule 40, R24-1).
+  const stayComposition = stayCompositionOf(pluginDrafts);
+  // The composition the fiche shows its stay by: the plugin's draft, or the server's quote of a stored one.
+  const stayComposed = Boolean(stayComposition || (pricingQuote || heldQuote)?.composition);
   const formSnapshot = useMemo(() => JSON.stringify({
     selectedProp: selectedProp ? Number(selectedProp) : null,
     // A free line's row id is its identity, never an edit: the save that keeps the fiche open hands the form the ids it wrote (VS16-2).
     form: { ...form, selectedOptions: withoutTypedAtTags(form.selectedOptions), customOptions: withoutRowIds(form.customOptions) },
     pendingClient,
-  }), [selectedProp, form, pendingClient]);
+    pluginDrafts,
+  }), [selectedProp, form, pendingClient, pluginDrafts]);
   // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 10-12 — the freeze is the SERVER's
   // decision (has the instalment carrying the tax been collected? has the line been declared?), so the
   // page no longer derives it from the dates. It only ever asks for the opposite, through
@@ -674,6 +693,7 @@ export default function ReservationPage() {
   const pricingQuoteSignature = useMemo(() => JSON.stringify({
     propertyId: selectedProp ? Number(selectedProp) : null,
     refreshTouristTax,
+    stayComposition,
     startDate: form.startDate,
     endDate: form.endDate,
     checkInTime: form.checkInTime,
@@ -761,7 +781,7 @@ export default function ReservationPage() {
     // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md — `refreshTouristTax` MUST be a dependency:
     // « Recalculer » flips it (via `touristTaxRefreshRequested`), and without it here the memo
     // stays stale, the live-preview effect never re-fires, and the tax only recomputes after a save.
-  }), [selectedProp, form.startDate, form.endDate, form.checkInTime, form.checkOutTime, form.adults, form.children, form.teens, form.babies, form.babyBeds, form.extraGuestSurchargeOffered, form.discountPercent, form.discountTarget, form.customPrice, form.depositPaid, form.balancePaid, form.depositAmount, form.balanceAmount, form.depositAmountOverride, form.complementAmountOverride, form.selectedOptions, form.laterOptions, form.laterResources, form.customOptions, form.selectedResources, propertyOptions, offeredOptionIds, form.platform, form.depositDisabled, form.touristTaxInComplement, form.autoOptionsInComplement, form.platformCommissionAmount, form.acompteCommissionAmount, form.platformGrossAmount, form.platformOptionsAmount, form.platformTouristTaxAmount, refreshTouristTax]);
+  }), [selectedProp, form.startDate, form.endDate, form.checkInTime, form.checkOutTime, form.adults, form.children, form.teens, form.babies, form.babyBeds, form.extraGuestSurchargeOffered, form.discountPercent, form.discountTarget, form.customPrice, form.depositPaid, form.balancePaid, form.depositAmount, form.balanceAmount, form.depositAmountOverride, form.complementAmountOverride, form.selectedOptions, form.laterOptions, form.laterResources, form.customOptions, form.selectedResources, propertyOptions, offeredOptionIds, form.platform, form.depositDisabled, form.touristTaxInComplement, form.autoOptionsInComplement, form.platformCommissionAmount, form.acompteCommissionAmount, form.platformGrossAmount, form.platformOptionsAmount, form.platformTouristTaxAmount, refreshTouristTax, pluginDrafts]);
   // The clean baseline of the unsaved-changes guard, derived in the render that needs it — never in an effect,
   // which would leave a render comparing the quoted form with no baseline (a flash of « modified »).
   // For an existing record it is the form AS LOADED, with what the quote writes into it once the quote is
@@ -1014,6 +1034,7 @@ export default function ReservationPage() {
         setLoadedSnapshot(null);
         setPendingClient(null);
         setPricingQuote(null);
+        if (!quiet) { setPluginDrafts({}); setStayRefusal(null); }
         resnapshotAfterQuoteRef.current = null;
         setNotFound(false);
         const props = current(await api.getProperties());
@@ -1195,6 +1216,7 @@ export default function ReservationPage() {
             collectedTtc: Number(res.collectedTtc || 0),
           });
           setPluginBlocks(res.pluginBlocks || {});
+          setPluginDrafts(draftsFromBlocks(res.pluginBlocks));
           setCgvBlock(res.cgv || null);
           setOnlinePayment(res.onlinePayment || null);
           setStoredLedger(res.ledger || null);
@@ -1324,6 +1346,8 @@ export default function ReservationPage() {
           });
 
           setOfferedOptionIds(hydrateOfferedOptionIds(devis.options));
+          setPluginBlocks(devis.pluginBlocks || {});
+          setPluginDrafts(draftsFromBlocks(devis.pluginBlocks));
           // A devis carries no money movement, so it can carry no refund either.
           setRefundRegister(EMPTY_REFUND_REGISTER);
           setPricingQuote(null);
@@ -1674,6 +1698,11 @@ export default function ReservationPage() {
 
     const refreshBasePrice = async () => {
       try {
+        // A composed stay costs the engine 2N+1 runs (one per property, then the tax): typing waits for a quiet moment.
+        if (stayComposition) {
+          await new Promise((resolve) => { setTimeout(resolve, COMPOSED_QUOTE_DELAY_MS); });
+          if (requestId !== pricingQuoteRequestRef.current) return;
+        }
         const reference = manualPriceReferenceFor(form.customPrice);
         const quoteBody = buildFicheQuoteBody(reference ? { customPriceReference: reference } : {});
         lastQuoteAskedLinesRef.current = quoteBody.selectedOptions;
@@ -1740,8 +1769,9 @@ export default function ReservationPage() {
   // Mirrors server/src/utils/capacity.js for the inline warning only — the server decides.
   const guestsCount = adultsCount + childrenCount + teensCount;
   // maxGuests 0 = capacity not configured (guard off); maxBabies 0 = no babies accepted (enforced).
-  const exceedsGuestsCapacity = Boolean(maxGuestsAllowed) && guestsCount > maxGuestsAllowed;
-  const exceedsBabiesCapacity = maxBabiesAllowed !== null && babiesCount > maxBabiesAllowed;
+  // A composed stay is placed property by property by the server, never against the fiche's one logement.
+  const exceedsGuestsCapacity = !stayComposed && Boolean(maxGuestsAllowed) && guestsCount > maxGuestsAllowed;
+  const exceedsBabiesCapacity = !stayComposed && maxBabiesAllowed !== null && babiesCount > maxBabiesAllowed;
   const reservationBedCapacity = (Number(form.singleBeds) || 0) + (Number(form.doubleBeds) || 0) * 2;
   const exceedsSingleBedsLimit = maxSingleBeds !== null && form.singleBeds !== '' && Number(form.singleBeds) > maxSingleBeds;
   const exceedsDoubleBedsLimit = maxDoubleBeds !== null && form.doubleBeds !== '' && Number(form.doubleBeds) > maxDoubleBeds;
@@ -2251,6 +2281,7 @@ export default function ReservationPage() {
     newDevisQuoteMarker,
     unlockPast: pastUnlocked,
     savedCustomKeys: savedCustomKeysRef.current,
+    stayComposition,
   }, overrides);
 
   // ==================== CLIENT CREATE / EDIT ====================
@@ -2679,6 +2710,7 @@ export default function ReservationPage() {
       if (isDevisMode) {
         const devisPayload = {
           propertyId: Number(selectedProp),
+          ...(stayComposition ? { stayComposition } : {}),
           clientId: form.clientId,
           ...(!form.clientId && pendingClient && !editingDevisId ? { newClient: pendingClient } : {}),
           startDate: form.startDate,
@@ -2777,6 +2809,7 @@ export default function ReservationPage() {
           ...unlockPayload,
           loadedUpdatedAt: overwriteOnceRef.current ? undefined : (loadedUpdatedAtRef.current || undefined),
           propertyId: Number(selectedProp),
+          ...(stayComposition ? { stayComposition } : {}),
           clientId: form.clientId,
           // '' = keep the existing number; a non-empty value is an override (unique-checked server-side).
           reservationNumber: form.reservationNumber || '',
@@ -2869,6 +2902,7 @@ export default function ReservationPage() {
         await api.createReservation({
           ...unlockPayload,
           propertyId: Number(selectedProp),
+          ...(stayComposition ? { stayComposition } : {}),
           clientId: form.clientId,
           ...(!form.clientId && pendingClient ? { newClient: pendingClient } : {}),
           // Optional override; blank → the server generates the AAAA-MM-### number.
@@ -3010,6 +3044,10 @@ export default function ReservationPage() {
         return false;
       }
       if (await alertDevisDatesRefusal(err)) return false;
+      if (STAY_COMPOSITION_REFUSALS.has(err?.code)) {
+        setStayRefusal({ code: err.code, field: err.field || null, message: err.message });
+        return false;
+      }
       await alert({ title: 'Erreur', message: err.message });
       // The end-of-stay complement was collected elsewhere while this fiche was open: reload it so the
       // extras card shows its locked state (specs/sas/mid-stay-extras-on-locked-fiche.md).
@@ -4015,6 +4053,8 @@ export default function ReservationPage() {
     // specs/plugins/plugins-phase-3b-neat.md rule 16 — what plugins draw under an option line: their block,
     // its setter, and what they may need to know about the stay.
     pluginBlocks, setPluginBlock,
+    stayComposed,
+    stayPropertyLabel: pricingQuote?.composition?.display?.propertyLabel || heldQuote?.composition?.display?.propertyLabel || null,
     pluginLineContext: {
       reservationId: editingReservationId,
       locked: Boolean(isReservationLocked),
@@ -4125,6 +4165,19 @@ export default function ReservationPage() {
         onCancel={goBackToOrigin}
         actionsAfter={actionBarAfter}
       />
+
+      {/* specs/reservations/domain-privatization.md rule 24 — a thin strip stuck under the page bar, drawn by the plugin that
+          composes the stay (the sleeping counter); nothing is drawn, nor reserved, without one. */}
+      <Box sx={{ position: 'sticky', top: 'var(--gf-page-bar-bottom, 64px)', zIndex: (t) => t.zIndex.appBar - 2 }}>
+        <Slot
+          name="reservation.stickyStrip"
+          pluginDrafts={pluginDrafts}
+          quote={shownQuote}
+          form={form}
+          refusal={stayRefusal}
+          placementAnchorId={STAY_PLACEMENT_ANCHOR_ID}
+        />
+      </Box>
 
       <Box
         sx={{
@@ -4339,7 +4392,7 @@ export default function ReservationPage() {
             </CardContent>
           </Card>
 
-          <GuestsBedsSection />
+          {!stayComposed && <GuestsBedsSection />}
 
           <Card variant="outlined" sx={formSectionCardSx}>
             <CardContent sx={formSectionContentSx}>
@@ -4392,6 +4445,16 @@ export default function ReservationPage() {
             pluginBlocks={pluginBlocks}
             reloadFinance={reloadReservationFinance}
             formDirty={isDirty}
+            form={form}
+            updateForm={updateForm}
+            pluginDrafts={pluginDrafts}
+            setPluginDraft={setPluginDraft}
+            quote={shownQuote}
+            refusal={stayRefusal}
+            readOnly={Boolean(formReadOnly)}
+            properties={properties}
+            compositionRequest={searchParams.get('composition')}
+            placementAnchorId={STAY_PLACEMENT_ANCHOR_ID}
           />
 
           <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>
@@ -4502,7 +4565,7 @@ export default function ReservationPage() {
           reservationNumber: form.reservationNumber || '',
           clientName: `${selectedClient?.firstName || ''} ${selectedClient?.lastName || ''}`.trim(),
           clientEmail: selectedClient?.email || '',
-          propertyName: properties.find((p) => p.id === Number(form.propertyId))?.name || '',
+          propertyName: pricingQuote?.composition?.display?.propertyLabel || heldQuote?.composition?.display?.propertyLabel || properties.find((p) => p.id === Number(form.propertyId))?.name || '',
           startDate: form.startDate,
           endDate: form.endDate,
         }}

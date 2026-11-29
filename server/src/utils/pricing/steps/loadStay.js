@@ -31,7 +31,7 @@ const step = {
     'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
-    'complementCreditPhantom',
+    'complementCreditPhantom', 'composedStay',
   ],
   apply(ctx) {
     const {
@@ -226,6 +226,8 @@ const step = {
     const refundedComplementCredit = Math.max(0, Number(ctx.input.refundedComplementCredit) || 0);
     // Rule 122 (loop t9 S9-2) — the part of the open arrival complement the engine gives a sale that the stay does not store (a stay priced
     // before 4.2.0 the engine of today prices otherwise): no note credit lands on it. 0 outside a sale.
+    // specs/reservations/domain-privatization.md rule 13 — what a plugin's stay composer made of this stay (utils/stayComposers.js), or null.
+    const composedStay = ctx.input.composedStay || null;
     const complementCreditPhantom = Math.max(0, Number(ctx.input.complementCreditPhantom) || 0);
 
     const persons = (Number(adults || 1) || 1) + (Number(children || 0) || 0) + (Number(teens || 0) || 0);
@@ -256,6 +258,7 @@ const step = {
       families, settings, startDate, storedTouristTaxAddedGuests, storedTouristTaxAddedGuestsAdults, teens,
       touristTaxInComplement, validUntil, vatRate, vatRegime, discountTarget, discountFixedAmount, lineFacts,
       refundedNoteCredit, refundedStayCredit, complementClaims, refundedComplementCredit, complementCreditPhantom,
+      composedStay,
     };
   },
 };
