@@ -473,12 +473,13 @@ function insertResourceLines(reservationId, quote, { propertyId, startDate, endD
 // times at once than it exists are refused (409 `SESSIONS_OVERLAP`); so is a new session on a slot an
 // external booking or another stay already holds (specs/resources/hourly-resource-quantity-and-sas-scheduling.md
 // rule 28, 409 `RESOURCE_SLOT_TAKEN`). Answers and returns false.
-// `judgeStored` judges the stay's own stored sessions too (a stay coming back from the set-aside, whose sessions held no slot).
-function refuseSessionConflict(res, resources, reservationId = null, { judgeStored = false } = {}) {
+// `judgeStored` judges the stay's own stored sessions too (a stay coming back from the set-aside, whose sessions held no slot);
+// `alsoExcludeId` forgives one more stay's slots — its keeper (calendar-property-parity rule 34).
+function refuseSessionConflict(res, resources, reservationId = null, { judgeStored = false, alsoExcludeId = null } = {}) {
   const conflict = firstSessionConflict(resources, (resourceId) => {
     try { return (db.prepare('SELECT quantity FROM resources WHERE id = ?').get(resourceId) || {}).quantity; } catch { return 1; }
   }, {
-    occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: reservationId }),
+    occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: alsoExcludeId ? [reservationId, alsoExcludeId] : reservationId }),
     turnoverOf: (resourceId) => resourceOtherUsesModel.turnoverOf(resourceId),
     storedOf: (resourceId) => (judgeStored ? new Set() : new Set(resourceOtherUsesModel.storedSessions({ reservationId, resourceId })
       .map((s) => sessionKey(String(s.date).slice(0, 10), s.start, s.end)))),
@@ -3828,7 +3829,7 @@ function restoreSuperseded(req, res) {
   // Rule 31 — the copy's placed bath sessions held no slot either: a slot another stay or booking took since refuses the comeback.
   const storedLines = db.prepare("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''").all(id)
     .map((l) => ({ resourceId: l.resourceId, sessions: (() => { try { return JSON.parse(l.sessions); } catch { return []; } })() }));
-  if (!refuseSessionConflict(res, storedLines, id, { judgeStored: true })) return;
+  if (!refuseSessionConflict(res, storedLines, id, { judgeStored: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null })) return;
   db.transaction(() => {
     model.restoreSuperseded(id);
     withdrawForStay(db, id);

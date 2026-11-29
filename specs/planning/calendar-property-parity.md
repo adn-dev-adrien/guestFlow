@@ -319,6 +319,9 @@ name is always readable or truncated cleanly with the full name on hover.
     stock (rule 31), `restoreSuperseded` judges them with `refuseSessionConflict(res, lines, id, { judgeStored: true })`, which does not exempt the
     stay's own stored sessions: a slot another stay, an outside booking or a hold now takes answers 409 `RESOURCE_SLOT_TAKEN`, the row stays set aside
     and nothing is written. A free slot restores as before. Test: `server/src/tests/restore-superseded-judges-sessions.unit.test.js`.
+    _(loop r4 R4-3, 2026-11-29)_ When the copy comes back beside its keeper (rule 32, `backToItsKeeper`), the keeper's own sessions are forgiven like its
+    nights: `refuseSessionConflict(..., { judgeStored: true, alsoExcludeId: keeper })` → `occupiedOn` takes a list of excluded stays. The pair is flagged
+    again (rule 32); a third stay holding the slot still refuses.
 
 **Edge cases:**
 - Stay with a disabled iCal source → shown in both calendars (rule 2).

@@ -49,3 +49,35 @@ test('RL3-10: a set-aside copy whose session slot is free is restored', () => {
   assert.equal(res.statusCode, 200);
   assert.equal(kindOf(copy), 'reservation');
 });
+
+// Loop r4 R4-3 — the keeper's own bath slot is forgiven like its nights (rule 32): the pair is flagged again, a third stay still refuses.
+function keeperPair(keeperSession, copySession) {
+  const resourceId = bath();
+  const propertyId = freshProperty();
+  const keeper = addStay({ propertyId, start: inDays(120), end: inDays(123) });
+  holdSessions(keeper, resourceId, [keeperSession]);
+  const copy = addStay({
+    propertyId, kind: 'superseded', start: inDays(120), end: inDays(123),
+    extra: { supersededReason: 'operator-duplicate', supersededByReservationId: keeper },
+  });
+  holdSessions(copy, resourceId, [copySession]);
+  return { copy, keeper, resourceId };
+}
+
+test('R4-3: a set-aside copy whose keeper holds the same bath slot comes back, the pair is flagged again', () => {
+  const { copy, keeper } = keeperPair(SLOT, SLOT);
+  const res = restore(copy);
+  assert.equal(res.statusCode, 200);
+  assert.equal(kindOf(copy), 'reservation');
+  assert.equal(kindOf(keeper), 'reservation');
+});
+
+test('R4-3: a third stay holding the slot still refuses the comeback of a copy that has a keeper', () => {
+  const { copy, resourceId } = keeperPair(SLOT, SLOT);
+  const third = addStay({ propertyId: freshProperty(), start: inDays(80), end: inDays(83) });
+  holdSessions(third, resourceId, [SLOT]);
+  const res = restore(copy);
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, 'RESOURCE_SLOT_TAKEN');
+  assert.equal(kindOf(copy), 'superseded');
+});
