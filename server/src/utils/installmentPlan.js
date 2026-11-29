@@ -185,16 +185,18 @@ function rebalance({ installments, targetCents }) {
     });
     return { amounts, clearPins, unpin, gapCents: 0, added, frozen };
   }
-  // Rule 8 (reading of 2026-11-29) — a drop is absorbed by the unpaid floating installments the way a rise is: the last one
-  // first, none below MIN_SHARE_CENTS, a pinned one never touched. Only what they cannot give stays as the gap.
+  // Rule 71 (R5-8, 2026-11-29) — a drop is spread over the unpaid floating installments exactly as a rise is, none below
+  // MIN_SHARE_CENTS, a pinned one never touched, so a drop then an equal rise restores the rows. What a floor refuses
+  // goes to the other rows, the last first; only what nothing can give stays as the gap.
   let toTake = -delta;
   const floating = floatingOf(installments);
-  for (let k = floating.length - 1; k >= 0 && toTake > 0; k -= 1) {
-    const { number } = floating[k];
-    const take = Math.min(toTake, Math.max(0, amounts.get(number) - MIN_SHARE_CENTS));
-    amounts.set(number, amounts.get(number) - take);
-    toTake -= take;
-  }
+  const take = (number, cents) => {
+    const given = Math.min(cents, Math.max(0, amounts.get(number) - MIN_SHARE_CENTS));
+    amounts.set(number, amounts.get(number) - given);
+    toTake -= given;
+  };
+  spreadCents(toTake, floating.length).forEach((cents, k) => take(floating[k].number, cents));
+  for (let k = floating.length - 1; k >= 0 && toTake > 0; k -= 1) take(floating[k].number, toTake);
   return { amounts, clearPins, unpin, gapCents: toTake, added, frozen };
 }
 
