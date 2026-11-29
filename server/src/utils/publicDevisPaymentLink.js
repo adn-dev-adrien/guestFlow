@@ -8,6 +8,7 @@
  *   returnUrlFor(path)               the site's own URL for a same-origin path, or ''
  *   payRefusal(row)                  [code, messageKey, ...args] when the stay can no longer be paid, else null
  *   planFor(row)                     { mode, linkType, prepaidReduction, covered }
+ *   amountCentsFor(row, plan)        what a link of that plan charges for the saved devis, in cents
  *   retireOtherPublicLink(id, type)  retires an open link of the other public type (the mode flipped)
  *   ensureLink({ row, plan, provider, redirectUrl }) → the stay's link (reused while it has 24 h left)
  */
@@ -94,6 +95,12 @@ async function retireOtherPublicLink(id, linkType, provider) {
   if (stale && stale.url) await retireOpenLink(stale, { paymentLinksModel, provider });
 }
 
+// What a link of this plan charges for the saved devis, in cents (the amount ensureLink resolves).
+function amountCentsFor(row, plan) {
+  const id = Number(row.id);
+  return (plan.mode === 'deposit' ? depositPaymentCents(db, id, row) : fullCents(id, row)) - plan.prepaidReduction;
+}
+
 function ensureLink({ row, plan, provider, redirectUrl }) {
   const id = Number(row.id);
   const { mode, linkType, prepaidReduction } = plan;
@@ -102,7 +109,7 @@ function ensureLink({ row, plan, provider, redirectUrl }) {
     paymentLinksModel,
     // Amount re-derived from the SAVED devis (never the client). Deposit = stored acompte column;
     // full = tax-inclusive stay total (unless the tax is collected on arrival).
-    resolveAmountCents: (_id, _type, r) => (mode === 'deposit' ? depositPaymentCents(db, id, r) : fullCents(id, r)) - prepaidReduction,
+    resolveAmountCents: (_id, _type, r) => amountCentsFor(r, plan),
     // VAT basket so the Qonto/Mollie page shows the real TVA while charging exactly the resolved total
     // (specs/payments/payment-links-vat.md). Deposit is accommodation-only (single taxable line).
     resolveItems: (_id, _type, r) => prepaidSources.reduceComponents(mode === 'deposit'
@@ -114,4 +121,4 @@ function ensureLink({ row, plan, provider, redirectUrl }) {
   }, id, linkType);
 }
 
-module.exports = { returnUrlFor, payRefusal, planFor, retireOtherPublicLink, ensureLink };
+module.exports = { returnUrlFor, payRefusal, planFor, amountCentsFor, retireOtherPublicLink, ensureLink };

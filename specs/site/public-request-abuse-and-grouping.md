@@ -267,6 +267,15 @@ someone else is attacking. One guest asking twice for the same stay gets one quo
     `AFTER DELETE` trigger on `reservations` (`devis_number_retire_on_delete`, kind `devis`, number `YYYY-MM-N`) now
     records it in `devis_number_retired`, whatever deleted the row; the purge's own call is gone. Test:
     `server/src/tests/devis-number-never-reused.unit.test.js`.
+36. **What an unhandled request may mail, and what keeps it** (loop r3, 2026-11-29, Adrien). Rule 4 of the quote-mail spec's
+    claim that the request caps bound the number of quote mails was false; the bound is now its own, in
+    [site-quote-email.md](../emails/site-quote-email.md) rule 23: the automatic « Votre devis » mail leaves once per request,
+    and at most once per address per 24 h, whatever the number of updates (rule 16: an update never counts against rule 7, and
+    never arms a mail). Rules 10 and 21 gain one exception to « untouched »: only the clock's own mail and link leave a quote
+    untouched — a quote the operator sent from « Emails à envoyer » is an operator act (it stamps `operatorSeenAt`), so a later
+    request only adds its message and the purge keeps it; a mail link that is still open, withdrawn with its deactivation owed,
+    or expired and not yet read after its end also keeps the request (site-quote-email rule 14d). Tests:
+    `site-quote-email.once.unit.test.js`, `site-quote-email.operator-sent.unit.test.js`, `public-request-purge.mail-link.unit.test.js`.
 
 ## 4. Architecture
 

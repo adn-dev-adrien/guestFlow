@@ -59,6 +59,7 @@ through the existing flow.
 - Client without an email on file → queuing still works; the missing-email is handled at **send** time by
   the existing "fix missing email" flow (unchanged).
 - SMTP not configured → unchanged; surfaces at send time.
+- English mail in the preview: the placeholders of a link minted at the send (`(lien de paiement créé à l'envoi)`) are written in French (loop r3 RL3-20, accepted — they predate v4.5.0). They are replaced at the send, and a hard guard refuses any send whose text still holds one, so no placeholder reaches a guest.
 - A manually-queued email that is never sent **stays** in the queue until sent or skipped (intended).
 
 ---

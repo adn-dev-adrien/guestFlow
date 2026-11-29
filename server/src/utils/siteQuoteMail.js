@@ -5,24 +5,28 @@
  * The plugin only decides WHEN (utils never schedules).
  *
  *   ineligibleReason({ row, client, todayIso })   why the mail must not leave (rule 5), else null
+ *   siteQuoteRefusal(row, client, todayIso, opts)  the one refusal of preview, manual send and automatic dispatch (rule 5)
+ *   textCarriesLink(body, stayLinks, placeholders)   whether the text actually sent holds the link (rule 14f)
  *   pdfOf(devisId)                                { filename, content, contentType } — the app's own PDF (rule 11)
  *   resolveLink(devisId)                          { url, expiresAt, amountCents, type } or null — never throws (rule 14c)
  *   canMint(devisId)                              the type a send would mint ('deposit' | 'full'), or null
  *   contextExtras({ devisId, lang, link, placeholder })   { vars, flags } added to the template context (rules 13-14e)
  *   deliver(devisId, deps)                        link + PDF + send, as the auto mode does (rule 8)
- *   dispatch(devisId, deps)                       what the end of the window does for this devis: send, queue or drop (rules 5, 8, 20)
+ *   dispatch(devisId, deps)                       what the end of the window does for this devis: send, queue or drop (rules 5, 8, 20, 23)
  *   pruneQueue()                                  drops the queued quotes of devis that were converted or expired (rule 5)
  */
 
 const { isDevisExpired } = require('./devisValidity');
 const { normaliseLang } = require('./emailTemplateLanguage');
 const { formatMomentLong } = require('./dateFr');
+const { emailAmount } = require('./emailMoney');
 
 const STABLE_KEY = 'site_quote';
 
 // The open states of a devis a visitor can still act on: a converted one is a stay now (rule 5).
 function ineligibleReason({ row, client, todayIso }) {
-  if (!row || row.kind !== 'devis') return 'missing';
+  if (!row) return 'missing';
+  if (row.kind !== 'devis') return 'not-devis';
   if (row.requestOrigin !== 'public') return 'not-public';
   if (row.convertedReservationId || row.devisStatus === 'converted') return 'converted';
   // Rule 5 — the operator already handled it (sent or accepted it by hand): the visitor is no longer waiting for this mail.
@@ -30,6 +34,38 @@ function ineligibleReason({ row, client, todayIso }) {
   if (isDevisExpired(row.validUntil, todayIso)) return 'expired';
   if (!client || !String(client.email || '').trim()) return 'no-email';
   return null;
+}
+
+// Rule 5 — what the operator reads when the mail cannot leave (preview and send), by the reason `ineligibleReason` gives.
+const REFUSAL_MESSAGES = {
+  missing: 'Ce devis n\'existe plus.',
+  'not-devis': 'Ce mail ne part que pour un devis du site.',
+  'not-public': 'Ce devis ne vient pas du site.',
+  converted: 'Ce devis est devenu une réservation : le mail n\'est pas envoyé.',
+  handled: 'Ce devis a déjà été envoyé ou accepté : le mail n\'est pas envoyé.',
+  expired: 'Ce devis est périmé : le mail n\'est pas envoyé.',
+  'dates-unavailable': 'Ces dates ne sont plus disponibles : le mail n\'est pas envoyé.',
+  'no-email': 'Ce client n\'a pas d\'adresse e-mail : le mail n\'est pas envoyé.',
+};
+
+/**
+ * Rule 5 — the ONE judgement of preview, manual send and automatic dispatch: the reasons of `ineligibleReason`, plus nights
+ * another stay took. `needsAddress` is the automatic mode's (the manual send lets the operator type an address).
+ * → { reason, httpStatus: 409, error: 'SITE_QUOTE_CLOSED', message } or null.
+ */
+function siteQuoteRefusal(row, client, todayIso, { needsAddress = false } = {}) {
+  let reason = ineligibleReason({ row, client, todayIso });
+  if (reason === 'no-email' && !needsAddress) reason = null;
+  if (!reason && require('./publicDevisPaymentLink').payRefusal(row)) reason = 'dates-unavailable';
+  return reason ? { reason, httpStatus: 409, error: 'SITE_QUOTE_CLOSED', message: REFUSAL_MESSAGES[reason] } : null;
+}
+
+const LINK_VARIABLE = '{{paymentLink}}';
+
+/** Rule 14f — the text that leaves holds the link: its variable, the preview's placeholder, or a link of the stay already written in. */
+function textCarriesLink(body, stayLinks = [], placeholders = []) {
+  const text = String(body == null ? '' : body);
+  return text.includes(LINK_VARIABLE) || placeholders.some((p) => text.includes(p)) || stayLinks.some((l) => l.url && text.includes(l.url));
 }
 
 const database = () => require('../database');
@@ -42,11 +78,15 @@ function loadClient(row) {
   return row && row.clientId ? database().prepare('SELECT * FROM clients WHERE id = ?').get(row.clientId) : null;
 }
 
-// The language the mail is written in: the client's, as every guest mail (email-client-language-and-fiche-polish.md rule 2).
+// Rule 12 — the language the mail is written in is the one of the request, as the PDF it carries (the devis's `pdfLanguage`);
+// the client's language only when the devis states none. Nothing is stored, so a client's own language is never rewritten.
+function languageOf(row, client) {
+  return normaliseLang((row && row.pdfLanguage) || (client && client.emailLanguage) || (row && row.emailLanguage));
+}
+
 function langOf(devisId) {
   const row = loadRow(devisId);
-  const client = loadClient(row);
-  return normaliseLang((client && client.emailLanguage) || (row && row.emailLanguage));
+  return languageOf(row, loadClient(row));
 }
 
 /** Rule 11 — the PDF « Télécharger le PDF » gives for this devis right now (same loader as GET /api/devis/:id/pdf). */
@@ -118,14 +158,26 @@ function coveredByPrepaid(devisId) {
   return Boolean(row && row.kind === 'devis' && require('./publicDevisPaymentLink').planFor(row).covered);
 }
 
+// What the link the mail shows charges, in euros: the minted one's, else what the send would mint (a preview's placeholder).
+function shownAmount(devisId, link, placeholder) {
+  if (link && link.amountCents != null) return Number(link.amountCents) / 100;
+  if (!placeholder) return null;
+  const row = loadRow(devisId);
+  const found = planOf(row);
+  return found ? found.pay.amountCentsFor(row, found.plan) / 100 : null;
+}
+
 function contextExtras({ devisId, lang, link = null, placeholder = null, isUpdate = null }) {
   const shown = link || placeholder;
   const type = shown ? shown.type : null;
   const until = link ? formatMomentLong(link.expiresAt, lang) : (placeholder ? placeholder.validUntil : '');
+  // Rule 14g — the amount of the link is written beside it: the recap's total leaves the tourist tax out where the link may not.
+  const amount = shown ? shownAmount(devisId, link, placeholder) : null;
   return {
     vars: {
       paymentLink: shown ? (link ? link.url : placeholder.url) : '',
       paymentLinkValidUntil: shown ? until : '',
+      paymentLinkAmount: amount == null ? '' : emailAmount(amount, lang),
     },
     flags: {
       hasPaymentLink: Boolean(shown),
@@ -150,13 +202,15 @@ function defaultDeps() {
 
 /**
  * The auto mode's send: the link first (so a failure to mint never blocks the quote), the PDF, then the template.
+ * A link is minted only when the text that leaves carries it (rule 14f).
  * → the sender's `{ sent, reason?, emailLogId? }`; never throws on a missing PDF (the reason says so).
  */
 async function deliver(devisId, deps = defaultDeps()) {
   const { sendReservationTemplateEmail } = require('./reservationEmailSender');
   const template = deps.templatesModel.findByStableKey(STABLE_KEY);
-  const { englishMissing, ENGLISH_VERSION_MISSING } = require('./emailTemplateLanguage');
-  if (template && englishMissing(template, langOf(devisId))) {
+  const { englishMissing, ENGLISH_VERSION_MISSING, pickTemplateSide } = require('./emailTemplateLanguage');
+  const lang = langOf(devisId);
+  if (template && englishMissing(template, lang)) {
     // Before any link is minted for a mail that cannot leave (email-language-fr-en.md rule 9).
     const client = loadClient(loadRow(devisId));
     deps.logModel.insert({
@@ -167,45 +221,65 @@ async function deliver(devisId, deps = defaultDeps()) {
   }
   const pdf = await pdfOf(devisId);
   if (!pdf) return { sent: false, reason: 'no-reservation' };
-  const link = await resolveLink(devisId);
+  const link = template && !textCarriesLink(pickTemplateSide(template, lang).body) ? null : await resolveLink(devisId);
   const extraContext = contextExtras({
-    devisId, lang: langOf(devisId), link, isUpdate: alreadySent(devisId, deps),
+    devisId, lang, link, isUpdate: alreadySent(devisId, deps),
   });
   return sendReservationTemplateEmail({
-    ...deps, reservationId: Number(devisId), stableKey: STABLE_KEY, extraContext, attachments: [pdf],
+    ...deps, reservationId: Number(devisId), stableKey: STABLE_KEY, extraContext, attachments: [pdf], lang,
   });
 }
 
-// What a send that did not leave says about the next try: these never heal by themselves, so the entry is dropped (rule 20: a
-// missing English text is logged and no mail goes, email-language-fr-en.md rule 9).
-const PERMANENT = new Set(['no-template', 'no-email', 'no-reservation', 'ENGLISH_VERSION_MISSING']);
+// Rule 23 — what the establishment's automatic quote mail sends to one address in 24 h: one, whatever the number of requests.
+const AUTO_MAILS_PER_ADDRESS_PER_DAY = 1;
+
+function sentToAddressLastDay(deps, email) {
+  const address = String(email || '').trim().toLowerCase();
+  return Number(deps.database.prepare(`
+    SELECT COUNT(*) AS n FROM email_log l JOIN email_templates t ON t.id = l.templateId
+     WHERE t.stableKey = ? AND l.status = 'sent' AND lower(trim(l.recipientEmail)) = ? AND l.sentAt >= datetime('now', '-1 day')
+  `).get(STABLE_KEY, address).n);
+}
 
 /**
- * Rules 5, 8, 20 — at the end of the window: nothing for a devis that is no longer open or whose template is off; the
- * « Emails à envoyer » queue when the template is `manual`; the mail itself when it is `auto`. The link and the PDF are made
- * only by the send (rule 14f).
- * → { outcome: 'sent' | 'queued' | 'dropped' | 'retry', reason? }
+ * Rules 5, 8, 20, 23 — at the end of the window: nothing for a devis that is no longer open or whose template is off; the
+ * « Emails à envoyer » queue when the template is `manual`; the mail itself when it is `auto`, ONCE per devis, at most one per
+ * address in 24 h, and never retried: a delivery that fails is logged `failed` and given up (rule 23). The link and the PDF are
+ * made only by the send (rule 14f).
+ * → { outcome: 'sent' | 'queued' | 'dropped', reason? }
  */
 async function dispatch(devisId, deps = defaultDeps()) {
   const { stableKeyAutoSends } = require('./autoSendPolicy');
   const queueModel = deps.queueModel || require('../models/emailManualQueueModel');
   const template = deps.templatesModel.findByStableKey(STABLE_KEY);
   const row = loadRow(devisId);
-  let closed = ineligibleReason({ row, client: loadClient(row), todayIso: require('./reservationHelpers').getTodayIsoDate() });
-  // Rule 5 — dates that can no longer be booked: no mail, and no link to mint for them.
-  if (!closed && require('./publicDevisPaymentLink').payRefusal(row)) closed = 'dates-unavailable';
-  if (closed || !template || !template.enabled) {
+  const client = loadClient(row);
+  const refusal = siteQuoteRefusal(row, client, require('./reservationHelpers').getTodayIsoDate(), { needsAddress: true });
+  if (refusal || !template || !template.enabled) {
     if (template) queueModel.remove(template.id, Number(devisId));
-    return { outcome: 'dropped', reason: closed || 'disabled' };
+    return { outcome: 'dropped', reason: refusal ? refusal.reason : 'disabled' };
   }
   if (!stableKeyAutoSends(deps.templatesModel, STABLE_KEY)) {
     queueModel.add(template.id, Number(devisId));
     return { outcome: 'queued' };
   }
-  if (!deps.settingsModel.smtpConfigured()) return { outcome: 'retry', reason: 'EMAIL_NOT_CONFIGURED' };
-  const result = await deliver(devisId, deps);
-  if (result.sent) return { outcome: 'sent' };
-  return { outcome: PERMANENT.has(result.reason) ? 'dropped' : 'retry', reason: result.reason };
+  const failed = (reason) => {
+    deps.logModel.insert({
+      templateId: template.id, reservationId: Number(devisId), status: 'failed', errorMessage: reason,
+      renderedSubject: template.subject || '', renderedBody: '', recipientEmail: String(client.email || '').trim(), occurrenceKey: '',
+    });
+    return { outcome: 'dropped', reason };
+  };
+  if (alreadySent(devisId, deps)) return { outcome: 'dropped', reason: 'already-sent' };
+  if (sentToAddressLastDay(deps, client.email) >= AUTO_MAILS_PER_ADDRESS_PER_DAY) return failed('RECIPIENT_CAP');
+  if (!deps.settingsModel.smtpConfigured()) return failed('EMAIL_NOT_CONFIGURED');
+  let result;
+  try {
+    result = await deliver(devisId, deps);
+  } catch (err) {
+    return failed(String((err && err.message) || 'unknown'));
+  }
+  return result.sent ? { outcome: 'sent' } : { outcome: 'dropped', reason: result.reason };
 }
 
 // A queued quote waits on its devis: once converted, deleted (the foreign key) or expired, its row goes (rule 5, last edge case).
@@ -228,5 +302,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, ineligibleReason, loadRow, loadClient, langOf, pdfOf, canMint, resolveLink, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue,
 };

@@ -508,8 +508,8 @@ const SITE_QUOTE_BODY = [
   '',
   'Vos dates ne sont pas encore bloquées : elles le seront {{#if isSinglePayment}}au règlement du séjour{{else}}au règlement de l\'acompte{{/if}}.',
   '',
-  '{{#if hasDepositLink}}Pour confirmer, réglez l\'acompte en ligne : {{paymentLink}}{{/if}}'
-    + '{{#if hasFullLink}}Pour confirmer, réglez votre séjour en ligne : {{paymentLink}}{{/if}}'
+  '{{#if hasDepositLink}}Pour confirmer, réglez l\'acompte en ligne ({{paymentLinkAmount}}) : {{paymentLink}}{{/if}}'
+    + '{{#if hasFullLink}}Pour confirmer, réglez votre séjour en ligne ({{paymentLinkAmount}}) : {{paymentLink}}{{/if}}'
     + '{{#if asksToReply}}Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement.{{/if}}'
     + '{{#if hasPaymentLinkValidUntil}}\nCe lien est valable jusqu\'au {{paymentLinkValidUntil}}. Passé ce délai, répondez simplement à ce mail : nous vous en envoyons un nouveau.{{/if}}',
   '{{#if canOfferInstallments}}',
@@ -527,8 +527,8 @@ const SITE_QUOTE_BODY_EN = [
   'Thank you for your request for a stay at {{propertyWithArticle}}. Your quote (reference {{quoteNumber}}) is attached.',
   '',
   'Summary:',
-  '- Property : {{propertyName}}',
-  '- Arrival  : {{startDate}} from {{checkInTime}}',
+  '- Property: {{propertyName}}',
+  '- Arrival: {{startDate}} from {{checkInTime}}',
   '- Departure: {{endDate}} before {{checkOutTime}}',
   '- Guests: {{partyLabel}}',
   '{{#if hasReservedOptions}}- Option(s): {{reservedOptionsList}}',
@@ -539,8 +539,8 @@ const SITE_QUOTE_BODY_EN = [
   '',
   'Your dates are not held yet: they will be once {{#if isSinglePayment}}the stay is paid{{else}}the deposit is paid{{/if}}.',
   '',
-  '{{#if hasDepositLink}}To confirm, pay the deposit online: {{paymentLink}}{{/if}}'
-    + '{{#if hasFullLink}}To confirm, pay for your stay online: {{paymentLink}}{{/if}}'
+  '{{#if hasDepositLink}}To confirm, pay the deposit online ({{paymentLinkAmount}}): {{paymentLink}}{{/if}}'
+    + '{{#if hasFullLink}}To confirm, pay for your stay online ({{paymentLinkAmount}}): {{paymentLink}}{{/if}}'
     + '{{#if asksToReply}}To confirm, simply reply to this email: we will send you the payment link.{{/if}}'
     + '{{#if hasPaymentLinkValidUntil}}\nThis link is valid until {{paymentLinkValidUntil}}. After that, simply reply to this email: we will send you a new one.{{/if}}',
   '{{#if canOfferInstallments}}',

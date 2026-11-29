@@ -60,12 +60,13 @@ question or extra request.
    operator's grouped notification — not at the instant of the request. One reason: most visitors
    who pay do it within minutes, and a paid request is already answered by the « Confirmation de
    réservation ». _(Arbitrage A1 — the alternative is « immediately ».)_
-3. **A request updated in place** (« demande mise à jour », same stay, same e-mail) re-arms the
-   window: the mail leaves 15 minutes after the last update and carries the devis as it stands then.
-   A visitor who changes their request three times receives one mail, not three.
-4. An update that arrives **after** the mail left arms a new mail (« Votre devis mis à jour »),
-   under the same 15-minute rule. The request caps of the abuse spec (per e-mail, per day) bound
-   how many there can be.
+3. **A request updated in place** (« demande mise à jour », same stay, same e-mail) *before the mail left* starts
+   the window again: the mail leaves 15 minutes after the last update and carries the devis as it stands then.
+   A visitor who changes their request three times receives one mail, not three. *(Reread 2026-11-29, rule 23: it
+   postpones, it never arms — nothing once the mail left or was given up.)*
+4. ~~An update that arrives after the mail left arms a new mail.~~ **Superseded 2026-11-29 (Adrien, rule 23):** an update
+   after the mail left sends nothing more. « Votre devis mis à jour » remains the subject of an operator's manual send
+   once a first mail left (`isQuoteUpdate`).
 5. **No mail** when, at sending time, the devis:
    - was converted into a reservation (paid online, or accepted by the operator);
    - was deleted;
@@ -74,6 +75,11 @@ question or extra request.
    - was already handled by the operator (`devisStatus` `sent` or `accepted`);
    - can no longer be booked: the site's pay checks refuse it (dates taken, stay times, stay rules) — nothing is sent and no link is minted.
    The pending entry is dropped and nothing is logged as sent.
+   *(2026-11-29, loop r3 RL3-5)* The operator's manual send is judged by the very same rule as the automatic one
+   (`siteQuoteMail.siteQuoteRefusal`): the preview carries the refusal (« Envoyer » is off) and the send answers it, `409
+   SITE_QUOTE_CLOSED`, with the message of the reason — a reservation « Ce mail ne part que pour un devis du site. », a handled
+   devis « Ce devis a déjà été envoyé ou accepté… », taken dates « Ces dates ne sont plus disponibles… », besides the converted,
+   expired, missing and not-from-the-site ones. The manual send alone may type an address when the client has none.
 6. The devis status is **not** changed by the mail: a site devis stays `draft`, so the dashboard
    alert « Demandes du site » keeps listing it until the operator handles it
    ([site-booking-notifications.md](../site/site-booking-notifications.md) rule 5).
@@ -104,7 +110,9 @@ question or extra request.
 12. **Language**: the e-mail language rules of
     [email-client-language-and-fiche-polish.md](email-client-language-and-fiche-polish.md) (the
     client's language, the devis value as fallback). The site already stores the visitor's language
-    on the devis and the client.
+    on the devis and the client. *(Amended 2026-11-29, loop r3 RL3-8: for this mail the language is the one of the request —
+    the devis's `pdfLanguage`, which the attached PDF reads too — then the client's. Nothing is stored back, so a client's own
+    language is never rewritten; the manual path (preview, English-text check, send) reads the same value.)*
 13. **Body** (French; the English version says the same), in this order:
     1. Greeting with the first name, thanks for the request.
     2. « Vous trouverez votre devis en pièce jointe » + reference.
@@ -145,7 +153,16 @@ question or extra request.
     confirmation, per the existing rules). "Sent" is read over the whole stay: the reservation and the devis it came from (the log and the
     links stay on the devis at conversion). A link this mail minted is stored with `origin = 'site-quote-mail'` and, while unpaid, is
     no sign that the visitor acted: it does not make the request « touched », so a later request for the same stay still updates the
-    quote in place and the 30-day purge of untouched requests still takes it. A link the visitor opened on the site (reused) stays theirs.
+    quote in place. A link the visitor opened on the site (reused) stays theirs.
+    *(Amended 2026-11-29, loop r3 R3-4, R3-5, RL3-7.)* The 30-day purge ignores such a link only once it is dead and settled — expired
+    and read after its end, or cancelled with its deactivation at the provider done; an open one, a withdrawn one still owed its
+    deactivation and an expired one not yet read keep the request, so no payment is left without its stay. A request that
+    changes the devis in place retires the open mail link that no longer charges what the saved devis asks, at once and not at the
+    next mail (the old URL stays in the visitor's inbox): the devis model's re-pricing does it for every open link
+    (`devisModel.retireStaleLinks`, payment-ledger rule 29), pinned for the mail link by `site-quote-email.stale-link.unit.test.js`;
+    a link still at the right amount stays. Only the clock's own mail and link leave a quote « untouched »:
+    a quote the operator sent from « Emails à envoyer » stamps `operatorSeenAt` like opening it, so the next request only adds its message
+    and the purge keeps it.
 14e. **Three instalments, on request**: when — and only when — a three-instalment plan would be
     possible for this stay, the mail adds « Vous préférez régler en trois fois ? Contactez-nous,
     nous mettons en place un échéancier. » « Possible » is decided by the server with the rules of
@@ -161,6 +178,14 @@ question or extra request.
     `manual` mode (rule 8) the link is minted only when the operator sends, never at queue time, and only if the text that leaves carries
     it: a link taken out of the text is neither minted nor recorded. When no link can be minted at the click, the unedited preview is
     written again with the fallback sentence of rule 14c; a text the operator edited is refused with a clear message.
+    *(Amended 2026-11-29, loop r3 RL3-6)* The same holds in `auto` mode, and for the text as stored: a link is minted only when the
+    text actually sent — the operator's override, else the template side for the send language — carries `{{paymentLink}}` (or the
+    preview's placeholder). A template edited to drop the variable mints no link and the request is not counted as sent.
+14g. **The amount of the link is written beside it** (2026-11-29, loop r3 RL3-17): « réglez l'acompte en ligne ({{paymentLinkAmount}}) :
+    … » / « réglez votre séjour en ligne ({{paymentLinkAmount}}) : … » (and the English equivalents). The recap's « Montant total du
+    séjour » is the stay's price without the tourist tax, while a `full` link charges what the stay owes with it, so the visitor
+    reads the figure they will pay next to the link. `paymentLinkAmount` is the minted link's amount, or in a preview what the send
+    would mint; empty without a link.
 15. Wording follows the guest-mail tone: warm, short, no sales push, no option offered; every URL
     written in full with `https://`.
 16. The mail is the branded guest mail (logo, Solio colours) with its plain-text part, like every
@@ -171,12 +196,12 @@ question or extra request.
 ### Delivery, trace, failures
 
 18. A sent mail writes an `email_log` row on the devis (template, recipient, date) and shows in the
-    devis e-mail history; a converted devis keeps that history on the reservation.
+    devis e-mail history. *(Reread 2026-11-29, loop r3: the row keeps the devis id, so the history is listed under the devis and
+    does not follow the converted reservation.)*
 19. Best effort, never in the way: the booking-request response never waits for the mail and never
-    fails because of it. A send that fails (SMTP down, refused) is retried by the same tick, at most
-    3 attempts over the next hour, then given up and logged server-side; the operator is not mailed
-    about it.
-20. No mail without SMTP configured: the entry waits (rule 19's attempts), then is dropped.
+    fails because of it. ~~A send that fails is retried by the same tick, at most 3 attempts.~~ **Superseded 2026-11-29 (Adrien,
+    rule 23):** a send that fails (SMTP down, refused) is logged `failed` and given up; the operator is not mailed about it.
+20. No mail without SMTP configured: ~~the entry waits~~ the attempt is logged `failed` (`EMAIL_NOT_CONFIGURED`) and the entry is dropped (rule 23).
 21. The guest's e-mail preferences (marketing opt-out of the season mails) do not apply: this is a
     transactional answer to their own request.
     > **Sans test** — a negative: the send path (`sendReservationTemplateEmail`) reads no e-mail preference, as for every transactional guest mail.
@@ -186,6 +211,18 @@ question or extra request.
 22. **The site is unchanged** (decided 2026-11-28, A4): the acknowledgement keeps « Demande envoyée !
     Référence : %s. Nous vous recontactons rapidement. » No change to the WordPress connector nor to
     the public API.
+
+### Once per devis
+
+23. *(Added 2026-11-29, loop r3 RL3-1 / RL3-2, Adrien.)* **The automatic quote mail goes out ONCE per site request.**
+    - It is armed by the request that creates the devis and by nothing else: a later request for the stay (a message, a change of
+      party, a message past the cap of the abuse spec) never sends another — it only postpones a mail that has not left yet
+      (rule 3). The `site_quote_mails` row stays after the send, so nothing re-arms it.
+    - A failed delivery (SMTP down or refused, SMTP not configured) is logged `failed` and given up: no retry, nothing queued.
+    - An address receives **at most one automatic quote mail per 24 h**; the next is dropped (logged `failed`, `RECIPIENT_CAP`),
+      not queued, and mints no link. The address is not verified, and that is accepted: the cost of a stranger using the form is one
+      mail a day to an address of their choice, under the establishment's brand, with the visitor's own first name in the greeting.
+    - The operator's manual send (« Emails à envoyer ») is not capped: it is a deliberate act.
 
 **Edge cases:**
 - A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
@@ -205,6 +242,9 @@ question or extra request.
   sentence.
 - Template in `manual` and the operator never clicks → the queue row stays until the devis is
   converted, deleted or expired, then disappears (rule 5 applies to the queue too).
+- *(2026-11-29, loop r3 RL3-20)* The preview of the manual send shows the placeholders of the link and its validity in French on an
+  English mail (`(lien de paiement créé à l'envoi)`): they are replaced at the send, and a hard guard refuses any send that still
+  holds one. Accepted, as for every manual e-mail.
 - Server restart inside the window → the pending entry is in the database; the next tick sends it.
 - English visitor, template without English text (operator emptied it) → no mail, per
   [email-language-fr-en.md](email-language-fr-en.md); logged.
@@ -282,13 +322,17 @@ created before the release get no mail (no back-fill).
 
 Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.unit.test.js` (the plugin's own folder: the suite runs only while the plugin ships):
 - arm at creation sets `dueAt = createdAt + 15 min`; an in-place update moves it; an update after
-  sending re-arms (rules 2–4);
+  sending arms nothing (rules 2–4, 23: `site-quote-email.once.unit.test.js`);
 - no send when converted / deleted / expired / no e-mail (rule 5);
 - `auto` → sent with one PDF attachment named after the devis, in the devis language; `manual` →
   queued, not sent; disabled → neither (rules 8, 11, 12);
 - the devis status stays `draft` (rule 6); an `email_log` row is written (rule 18);
-- SMTP failure → retried, 3 attempts max, then dropped; the booking-request response unaffected
-  (rules 19–20);
+- SMTP failure → logged `failed` and dropped, never retried; the booking-request response unaffected
+  (rules 19–20, 23); one mail per address per 24 h (rule 23);
+- preview and send share one refusal (rule 5: `site-quote-email.refusal-symmetry.unit.test.js`); the language of the request
+  (rule 12: `site-quote-email.language.unit.test.js`); a link only when the text carries it, and its amount beside it (rules 14f,
+  14g: `site-quote-email.link-text.unit.test.js`); the stale mail link retired (rule 14d: `site-quote-email.stale-link.unit.test.js`);
+  a manual send is an operator act (rule 14d: `site-quote-email.operator-sent.unit.test.js`);
 - deposit devis → `deposit` link at the acompte amount; acompte off / last-minute → `full` link;
   open link with ≥ 24 h reused, younger than that retired and re-minted; no provider → fallback
   sentence, mail still sent; `manual` mode mints nothing at queue time (rules 14–14f);
