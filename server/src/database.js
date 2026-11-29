@@ -644,6 +644,9 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   if (!rcols.includes('hourlyDegressiveTiers')) db.exec("ALTER TABLE resources ADD COLUMN hourlyDegressiveTiers TEXT NOT NULL DEFAULT '[]'");
   if (!rcols.includes('bookingHorizonMonths')) db.exec('ALTER TABLE resources ADD COLUMN bookingHorizonMonths INTEGER NOT NULL DEFAULT 3');
   if (!rcols.includes('sessionMaxPeople')) db.exec('ALTER TABLE resources ADD COLUMN sessionMaxPeople INTEGER');
+  // specs/resources/per-person-equipment.md rule 1 — the equipment per person of an hourly resource (a catalogue article) and how many units an outside price already includes.
+  if (!rcols.includes('equipmentArticleRef')) db.exec('ALTER TABLE resources ADD COLUMN equipmentArticleRef TEXT');
+  if (!rcols.includes('equipmentIncludedExternal')) db.exec('ALTER TABLE resources ADD COLUMN equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0');
   ['hourlyNextDayRate', 'hourlyNextEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate',
     // The outside customer's weekend grid (specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 1); filled by the hourly-resources migration.
     'hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate', 'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate',

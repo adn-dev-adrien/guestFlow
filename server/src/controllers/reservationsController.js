@@ -7,6 +7,7 @@ const { platformDisplay } = require('../utils/platformDisplay');
 
 const { todayIso: localTodayIso, localNow } = require('../utils/localDate');
 const db = require('../database');
+const sessionEquipment = require('../utils/sessionEquipment');
 const { withComposedPropertyLabel } = require('../utils/stayComposers');
 const stayRepository = require('../models/ports/stayRepository').create(db);
 const { nextLineId } = require('../utils/lineRowTarget');
@@ -1826,6 +1827,9 @@ function createStay(req, res) {
 
   // Rule 2 of specs/platforms/platform-host-statement-and-commission-vat.md may add a free line: it needs an array to land in.
   if (hasStatementOptions(req.body) && !Array.isArray(req.body.customOptions)) req.body.customOptions = [];
+  // specs/resources/per-person-equipment.md rule 20 — the equipment of the stay's sessions is one option line, written by the server from the counts typed on them.
+  const equipmentLines = sessionEquipment.managedLines(db, req.body, { reservationId: null });
+  if (equipmentLines.error) return res.status(400).json({ error: equipmentLines.error, code: 'EQUIPMENT_INVALID' });
   const {
     propertyId, clientId, startDate, endDate, adults, children, teens, babies,
     singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime,
@@ -2569,6 +2573,9 @@ function applyUpdate(req, res, pastUnlocked, {
 
   // Rule 2 of specs/platforms/platform-host-statement-and-commission-vat.md may add a free line: it needs an array to land in.
   if (hasStatementOptions(req.body) && !Array.isArray(req.body.customOptions)) req.body.customOptions = [];
+  // specs/resources/per-person-equipment.md rule 20 — the equipment of the stay's sessions is one option line, written by the server from the counts typed on them.
+  const equipmentLines = sessionEquipment.managedLines(db, req.body, { reservationId: id });
+  if (equipmentLines.error) return res.status(400).json({ error: equipmentLines.error, code: 'EQUIPMENT_INVALID' });
   const {
     propertyId, clientId, startDate, endDate, adults, children, teens, babies,
     singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime,

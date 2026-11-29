@@ -67,6 +67,14 @@ function createModel(database) {
 
   // The most people in one session booked from the website (specs/site/site-outside-resource-booking.md rule 25); NULL = no limit set. Its own group, guarded like the others.
   const PEOPLE_COLUMNS = ['sessionMaxPeople'];
+  // specs/resources/per-person-equipment.md rule 1 — the equipment per person of an hourly resource, its own group guarded like the others.
+  const EQUIPMENT_COLUMNS = ['equipmentArticleRef', 'equipmentIncludedExternal'];
+  const HAS_EQUIPMENT_COLUMNS = (() => {
+    try {
+      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
+      return EQUIPMENT_COLUMNS.every((c) => cols.includes(c));
+    } catch { return false; }
+  })();
   const HAS_PEOPLE_COLUMNS = (() => {
     try {
       const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
@@ -148,6 +156,7 @@ function createModel(database) {
       ...Object.fromEntries([...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS].filter((c) => resource[c] !== undefined).map((c) => [c, nextRateOf(resource[c])])),
       ...(resource.bookingHorizonMonths === undefined ? {} : { bookingHorizonMonths: Number(resource.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS }),
       ...(resource.sessionMaxPeople === undefined ? {} : { sessionMaxPeople: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : null }),
+      ...(resource.equipmentArticleRef === undefined ? {} : { equipmentArticleRef: resource.equipmentArticleRef || null, equipmentIncludedExternal: Math.max(0, Number(resource.equipmentIncludedExternal) || 0) }),
     };
   }
 
@@ -314,6 +323,8 @@ function createModel(database) {
       heatRetentionMinutes: Math.max(0, Number(payload.heatRetentionMinutes) || 0),
       bookingHorizonMonths: Number(payload.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS,
       sessionMaxPeople: Number(payload.sessionMaxPeople) > 0 ? Math.trunc(Number(payload.sessionMaxPeople)) : null,
+      equipmentArticleRef: payload.priceType === 'per_hour' && typeof payload.equipmentArticleRef === 'string' && payload.equipmentArticleRef ? payload.equipmentArticleRef : null,
+      equipmentIncludedExternal: payload.priceType === 'per_hour' && payload.equipmentArticleRef ? Math.max(0, Math.trunc(Number(payload.equipmentIncludedExternal) || 0)) : 0,
       emailBookedText: String(payload.emailBookedText || '').trim(),
       emailBookedTextEn: String(payload.emailBookedTextEn || '').trim(),
     };
@@ -328,6 +339,7 @@ function createModel(database) {
   const SENTENCE_SET = optionalSet(HAS_SENTENCE_COLUMNS, SENTENCE_COLUMNS);
   const HORIZON_SET = optionalSet(HAS_HORIZON_COLUMNS, HORIZON_COLUMNS);
   const PEOPLE_SET = optionalSet(HAS_PEOPLE_COLUMNS, PEOPLE_COLUMNS);
+  const EQUIPMENT_SET = optionalSet(HAS_EQUIPMENT_COLUMNS, EQUIPMENT_COLUMNS);
   const OPTIONAL_COLUMNS = [
     ...(HAS_HOURLY_COLUMNS ? HOURLY_COLUMNS : []),
     ...(HAS_NEXT_RATE_COLUMNS ? NEXT_RATE_COLUMNS : []),
@@ -336,6 +348,7 @@ function createModel(database) {
     ...(HAS_SENTENCE_COLUMNS ? SENTENCE_COLUMNS : []),
     ...(HAS_HORIZON_COLUMNS ? HORIZON_COLUMNS : []),
     ...(HAS_PEOPLE_COLUMNS ? PEOPLE_COLUMNS : []),
+    ...(HAS_EQUIPMENT_COLUMNS ? EQUIPMENT_COLUMNS : []),
   ];
   const HOURLY_INSERT_COLS = OPTIONAL_COLUMNS.length ? `, ${OPTIONAL_COLUMNS.join(', ')}` : '';
   const HOURLY_INSERT_VALS = OPTIONAL_COLUMNS.length ? `, ${OPTIONAL_COLUMNS.map((c) => `@${c}`).join(', ')}` : '';
@@ -365,7 +378,7 @@ function createModel(database) {
     const propertyIds = payload.propertyIds === undefined ? null : normalizePropertyIds(payload);
     const pricing = payload.propertyPricing === undefined && payload.propertyPrices === undefined ? null : normalizePricing(payload);
     const tx = database.transaction(() => {
-      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, THERMAL_SET, SENTENCE_SET, HORIZON_SET, PEOPLE_SET].filter(Boolean).map((s) => `, ${s}`).join('');
+      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, THERMAL_SET, SENTENCE_SET, HORIZON_SET, PEOPLE_SET, EQUIPMENT_SET].filter(Boolean).map((s) => `, ${s}`).join('');
       const updateSql = `UPDATE resources
            SET name=@name, quantity=@quantity, price=@price, priceType=@priceType, note=@note,
                isComplex=@isComplex, slotDuration=@slotDuration, minimumUsageMinutes=@minimumUsageMinutes,

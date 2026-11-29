@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const sdk = require('../sdk');
 const resourceOccupancyModel = require('./occupancyModel');
 const { priceBookingLines, offeredRefusal, vatOf } = require('./bookingPricing');
+const { createEquipment } = require('./equipment');
 const { bookingCardState } = require('./planningCardsModel');
 
 // A slot a plugin holds before it reaches the planning, when its source names it in no words of its own.
@@ -194,7 +195,16 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     b.noShow = Boolean(b.noShowAt);
     b.cardState = bookingCardState(b);
     Object.assign(b, preparationOf(b, money));
+    b.equipment = equipmentToPrepare(b);
     return b;
+  }
+
+  /** Rule 22 — the equipment to hand out for an outside session: the whole party (the included units are handed out too), shown only when the resource has an equipment and the party is known. */
+  function equipmentToPrepare(b) {
+    if (b.reservationId || !(Number(b.people) > 0)) return null;
+    const resource = database.prepare('SELECT equipmentArticleRef, equipmentIncludedExternal FROM resources WHERE id = ?').get(b.resourceId);
+    const found = resource ? createEquipment({ db: database }).of(resource) : null;
+    return found ? { label: found.label, count: Number(b.people) } : null;
   }
 
   /**
@@ -561,9 +571,13 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     if (priced.refusal) return notSold(priced);
     const totalPrice = priced.total;
     const billing = billingOf(payload.billing);
+    // Rule 5 of specs/resources/per-person-equipment.md — a booking made with no stay declares its people: they price its equipment.
+    const people = reservationId || notSent(payload.people) ? null : peopleOf(payload.people);
+    if (!reservationId && !notSent(payload.people) && people === null) return { ...refused('Nombre de personnes invalide.'), code: 'PEOPLE_INVALID' };
     const result = database.prepare(
       'INSERT INTO resource_bookings (resourceId, reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes, totalPrice, paid, offeredMinutes, billingStreet, billingPostcode, billingCity, freeHourAtDayRate, engineRated) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,1,1)'
     ).run(resource.id, reservationId || null, clientId || null, clientName || null, clientPhone || null, propertyId || null, date, startTime, endTime, notes || '', totalPrice, offeredMinutes, billing.street, billing.postcode, billing.city);
+    if (people !== null) database.prepare('UPDATE resource_bookings SET people = ? WHERE id = ?').run(people, result.lastInsertRowid);
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
@@ -682,11 +696,22 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { ok: true, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
-  /** Rule 26 — the people of a session, for information: a whole number from 1 to 100, or none. Moves no price and no invoice, so an invoiced booking takes it too. */
-  function setPeople(id, people) {
-    if (!database.prepare('SELECT 1 FROM resource_bookings WHERE id = ?').get(id)) return { error: 'Non trouvée', status: 404 };
+  /**
+   * Rule 26 — the people of a session: a whole number from 1 to 100, or none. For a resource with no equipment per person it moves no price and no invoice, so an invoiced booking
+   * takes it too. With one (specs/resources/per-person-equipment.md rule 24) it re-prices the visit's equipment, never below the people already paid for, and a voucher's are locked.
+   */
+  function setPeople(id, people, { actor = null } = {}) {
+    const row = database.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
+    if (!row) return { error: 'Non trouvée', status: 404 };
     const value = notSent(people) ? null : peopleOf(people);
     if (value === null && !notSent(people)) return refused('Nombre de personnes invalide.');
+    const visit = visits && !row.reservationId ? visits() : null;
+    if (visit && visit.equipmentOwed(row)) {
+      if (value === null) return { ...refused('Nombre de personnes à préciser.'), code: 'PEOPLE_REQUIRED' };
+      if (isFrozen(row)) return { error: FROZEN_MESSAGE, status: 409, code: 'BOOKING_INVOICED' };
+      const applied = visit.applyPeople(row, value, { actor });
+      return applied.ok ? { ok: true, people: value } : { error: applied.error, status: applied.status, code: applied.code };
+    }
     database.prepare("UPDATE resource_bookings SET people = ?, updatedAt = datetime('now') WHERE id = ?").run(value, id);
     return { ok: true, people: value };
   }
@@ -893,6 +918,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     listReservationSessions,
     findById,
     createBooking,
+    getResourceForBooking,
     setPeople,
     update,
     remove,

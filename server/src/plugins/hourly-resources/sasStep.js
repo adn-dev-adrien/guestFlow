@@ -70,9 +70,12 @@ function createSasStep({ scheduling, reservations }) {
             AND lineId <> (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)`) : null;
       // Loop r3 R3-2 — a block placed where a stored session of a continued bath lay keeps that session's rank origin; the picker never sends it back.
       const storedRanks = new Map();
+      // Specs/resources/per-person-equipment.md rule 18 — the count typed on a session stays on it when the picker moves nothing: the picker never sends it back.
+      const storedEquipment = new Map();
       try {
         for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
           const held = JSON.parse(row.sessions) || [];
+          held.filter((s) => Number(s && s.equipment) > 0).forEach((s) => storedEquipment.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, Number(s.equipment)));
           const own = held.filter((s) => Number(s && s.rankAfterMinutes) > 0);
           own.forEach((s) => storedRanks.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, Number(s.rankAfterMinutes)));
           if (own.length === 0 && Number(row.rankAfterMinutes) > 0 && held.length > 0) {
@@ -82,7 +85,11 @@ function createSasStep({ scheduling, reservations }) {
         }
       } catch { /* no stored ranks, or a schema without the column */ }
       for (const [resourceId, sessions] of byResource) {
-        sessions.forEach((s, i) => { const rank = storedRanks.get(`${resourceId}|${s.date}|${s.start}|${s.end}`); if (rank) sessions[i] = { ...s, rankAfterMinutes: rank }; });
+        sessions.forEach((s, i) => {
+          const rank = storedRanks.get(`${resourceId}|${s.date}|${s.start}|${s.end}`);
+          const equipment = storedEquipment.get(`${resourceId}|${s.date}|${s.start}|${s.end}`);
+          if (rank || equipment) sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(equipment ? { equipment } : {}) };
+        });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);
         if (emptyOthers) emptyOthers.run(Number(reservation.id), resourceId, Number(reservation.id), resourceId);

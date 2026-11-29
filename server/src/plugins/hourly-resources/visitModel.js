@@ -31,10 +31,12 @@
 
 const sdk = require('../sdk');
 const { createLineMarksModel } = require('./lineMarksModel');
+const { createEquipment, billedUnits } = require('./equipment');
 
 const SALE_REF = /^standalone:([1-9]\d*)$/;
 const sessionRefOf = (bookingId) => `hourly-slot:${Number(bookingId)}`;
 const originRefOf = (bookingId) => `resource-booking:${Number(bookingId)}`;
+const equipmentRefOf = (bookingId) => `${sessionRefOf(bookingId)}:equipment`;
 const saleIdOf = (row) => {
   const match = SALE_REF.exec(String((row && row.saleRef) || ''));
   return match ? Number(match[1]) : null;
@@ -49,7 +51,7 @@ const links = () => sdk.coreModule('standaloneSaleLinks');
 const { toCents } = sdk.coreModule('money');
 
 function createVisitModel({
-  db, bookings, marks = () => createLineMarksModel(db), now = () => new Date(),
+  db, bookings, marks = () => createLineMarksModel(db), now = () => new Date(), equipment = () => createEquipment({ db }),
 }) {
   const resourceName = (row) => (db.prepare('SELECT name FROM resources WHERE id = ?').get(row.resourceId) || {}).name || 'Ressource';
 
@@ -157,6 +159,76 @@ function createVisitModel({
     return sessionDraft(row, { offeredMinutes: draft && draft.offeredMinutes, offered: draft && draft.sessionOffered === true });
   }
 
+  // ── the equipment per person (specs/resources/per-person-equipment.md rules 5, 7, 9, 24) ────────────────────────────────────────────────────
+
+  const resourceRow = (row) => db.prepare('SELECT * FROM resources WHERE id = ?').get(row.resourceId) || null;
+
+  /** The units of equipment the booking's people owe, with the article's own words; null when the resource has no equipment (rule 2). */
+  function equipmentOwed(row) {
+    const resource = resourceRow(row);
+    const found = resource ? equipment().of(resource) : null;
+    if (!found) return null;
+    const units = Number(row.people) > 0 ? billedUnits({ customer: 'external', people: Number(row.people), included: found.included }) : 0;
+    return { resource, found, units };
+  }
+
+  const equipmentLinesOf = (document, row) => (document
+    ? document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && line.fulfilmentRef === equipmentRefOf(row.id)) : []);
+
+  /** The equipment line a first write of the document adds (the people were declared before it existed); none once the document holds one, even retired. */
+  function pendingEquipment(row, document) {
+    if (row.noShowAt) return null;
+    if (document && document.lines.some((line) => line.fulfilmentRef === equipmentRefOf(row.id) && line.id != null)) return null;
+    const owed = equipmentOwed(row);
+    if (!owed || owed.units === 0) return null;
+    const priced = equipment().line(owed.resource, owed.units, equipmentRefOf(row.id));
+    return priced.line || null;
+  }
+
+  /**
+   * Rule 24 — the visit's equipment follows its people. Paid units are kept (the people never go below what was paid for: 409 `PEOPLE_PAID`), the unpaid lines are retired and
+   * the remainder is appended, journaled on the document like a moved session. A visit with no document yet takes the line at its first write (`pendingEquipment`).
+   */
+  function syncEquipment(row, { actor = null } = {}) {
+    const owed = equipmentOwed(row);
+    const saleId = saleIdOf(row);
+    if (!owed || !saleId) return { ok: true };
+    const lines = equipmentLinesOf(documentOf(row), row);
+    const paidUnits = lines.filter((line) => line.settledCents > 0).reduce((sum, line) => sum + Number(line.quantity), 0);
+    if (owed.units < paidUnits) {
+      return refuse(409, 'PEOPLE_PAID', `Déjà réglé pour ${paidUnits + owed.found.included} personnes.`, { field: 'people' });
+    }
+    const open = lines.filter((line) => !(line.settledCents > 0));
+    const missing = owed.units - paidUnits;
+    if (open.reduce((sum, line) => sum + Number(line.quantity), 0) === missing && open.length <= 1) return { ok: true };
+    const offered = open.some((line) => line.offered);
+    for (const line of open) {
+      const removed = core().removeLine(saleId, line.id, {});
+      if (removed.status !== 200) return fromCore(removed);
+    }
+    if (missing === 0) return { ok: true };
+    const priced = equipment().line(owed.resource, missing, equipmentRefOf(row.id));
+    if (priced.refusal) return refuse(409, priced.refusal.code, priced.refusal.message);
+    const line = offered ? {
+      ...priced.line, offered: true, unitCents: 0, totalCents: 0, catalogueCents: priced.line.totalCents,
+    } : priced.line;
+    const sold = core().sell({ saleId, lines: [], fulfilments: [line], originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
+    return sold.status === 200 ? { ok: true } : fromCore(sold);
+  }
+
+  /** Rule 24 — the people of a booking changed on its fiche, in one transaction with the equipment they owe. `locked`: a voucher fixed them (rule 16, `PEOPLE_LOCKED`). */
+  function applyPeople(row, people, { actor = null } = {}) {
+    if (Number(row.peopleLocked) === 1 && Number(row.people) > 0 && Number(people) !== Number(row.people)) {
+      return refuse(409, 'PEOPLE_LOCKED', `Fixé par le bon : ${row.people} personne${Number(row.people) > 1 ? 's' : ''}.`, { field: 'people' });
+    }
+    return inTransaction((stop) => {
+      db.prepare("UPDATE resource_bookings SET people = ?, updatedAt = datetime('now') WHERE id = ?").run(people, row.id);
+      const synced = syncEquipment({ ...row, people }, { actor });
+      if (!synced.ok && synced.status) stop(synced);
+      return { ok: true, people };
+    });
+  }
+
   // Rule 8 — the client of the visit: the booking's registered client, else the typed e-mail (exact match) or « Passage »; the typed name kept for the receipt.
   function customerOf(row, draft = {}) {
     const typed = draft.customer && typeof draft.customer === 'object' ? draft.customer : {};
@@ -230,11 +302,13 @@ function createVisitModel({
   // The core's quote of the visit for `draft` (nothing written): the stored document, the session still to sell, the extras typed.
   function quoteOf(row, draft) {
     const saleId = saleIdOf(row);
-    const session = pendingSession(row, documentOf(row), draft);
+    const stored = documentOf(row);
+    const session = pendingSession(row, stored, draft);
+    const equipmentLine = pendingEquipment(row, stored);
     const quoted = core().quote({
       saleId: saleId || undefined,
       lines: extrasOf(draft),
-      fulfilments: session.line ? [session.line] : [],
+      fulfilments: [...(session.line ? [session.line] : []), ...(equipmentLine ? [equipmentLine] : [])],
       paidElsewhere: legacySession(row),
       customer: saleId ? undefined : customerOf(row, draft || {}),
     });
@@ -333,8 +407,9 @@ function createVisitModel({
     if (paidOnBooking(row)) return null;
     const session = sessionDraft(row, { offeredMinutes: draft.offeredMinutes, offered: draft.sessionOffered === true });
     if (session.refusal) return stop(session.refusal);
+    const equipmentLine = pendingEquipment(row, null);
     const sold = core().sell({
-      fulfilments: [session.line], customer: customerOf(row, draft), originRef: originRefOf(row.id), source: 'visit',
+      fulfilments: [session.line, ...(equipmentLine ? [equipmentLine] : [])], customer: customerOf(row, draft), originRef: originRefOf(row.id), source: 'visit',
     }, { actor, now: now() });
     if (sold.status !== 200) return stop(fromCore(sold));
     setSaleRef(row, sold.document.document.id);
@@ -377,13 +452,14 @@ function createVisitModel({
         stop(refuse(409, 'SESSION_SOLD', 'Séance déjà enregistrée : l’offrir en entier si besoin.', { field: 'offeredMinutes' }));
       }
       const extras = extrasOf(body);
-      if (body.payment && !saleId && !session.line && !extras.length) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
-      const sells = saleId || session.line || extras.length;
+      if (body.payment && !saleId && !session.line && !extras.length && !pendingEquipment(row, stored)) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
+      const equipmentLine = pendingEquipment(row, stored);
+      const sells = saleId || session.line || extras.length || equipmentLine;
       if (sells) {
         const sold = core().sell({
           saleId: saleId || undefined,
           lines: extras,
-          fulfilments: session.line ? [session.line] : [],
+          fulfilments: [...(session.line ? [session.line] : []), ...(equipmentLine ? [equipmentLine] : [])],
           paidElsewhere: legacySession(row),
           customer: saleId ? undefined : customerOf(row, body),
           acceptedTotalCents: body.acceptedTotalCents,
@@ -584,10 +660,10 @@ function createVisitModel({
   }
 
   return {
-    view, commit, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, inTransaction, saleIdOf, paidOnBooking,
+    view, commit, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, inTransaction, saleIdOf, paidOnBooking,
   };
 }
 
 module.exports = {
-  createVisitModel, saleIdOf, sessionRefOf, originRefOf,
+  createVisitModel, saleIdOf, sessionRefOf, originRefOf, equipmentRefOf,
 };
