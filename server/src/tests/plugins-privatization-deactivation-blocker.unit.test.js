@@ -47,7 +47,7 @@ test('rule 1 — a privatization to come refuses the deactivation (and the unins
   priv(1, 'reservation', inDays(40), inDays(43));
   priv(2, 'reservation', inDays(-9), inDays(-6));
   priv(3, 'cancelled', inDays(50), inDays(52));
-  const refused = call('deactivate'); console.log('DBG', JSON.stringify(refused));
+  const refused = call('deactivate');
   assert.equal(refused.statusCode, 409);
   assert.equal(refused.body.code, 'PRIVATIZATIONS_UPCOMING');
   assert.equal(refused.body.message, '1 privatisation à venir : ses logements seraient remis en vente.');

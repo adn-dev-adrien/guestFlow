@@ -134,7 +134,6 @@ const { fixedDiscountEuros } = require('../utils/pricing/discounts');
 const { isDevisExpired } = require('../utils/devisValidity');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
 const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
-const { keepStoredSessions } = require('../utils/keepStoredSessions');
 const { toReceptionReservationView, toReceptionReservationList, toReceptionPaymentPatch } = require('../utils/receptionView');
 const {
   midStayExtrasWindow, arrivalLineFloors, arrivalExtrasViolations, extrasContentChanged,
@@ -3158,8 +3157,7 @@ function applyUpdate(req, res, pastUnlocked, {
     if (writesExtras) model.refreshTariffSnapshot(id, quote.tariffSnapshot);
 
     if (writesExtras && reservationResources) {
-      const postedResources = keepStoredSessions(withPostedLineIds(quote.resourceLines, reservationResources, 'resourceId'), reservationResources,
-        (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId: id, resourceId }));
+      const postedResources = withPostedLineIds(quote.resourceLines, reservationResources, 'resourceId');
       const carried = model.deleteResources(id, postedResources);
       const resourceError = insertResourceLines(id, { ...quote, resourceLines: postedResources }, { propertyId, startDate, endDate, excludeId: id, carried });
       if (resourceError) throw new CreationRefused(resourceError);

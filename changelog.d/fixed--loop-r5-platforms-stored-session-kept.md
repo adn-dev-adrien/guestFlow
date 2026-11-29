@@ -1,1 +1,0 @@
-- A bath session already booked on a stay survives a fiche save even when the resource's opening hours or grid changed since, ticks included.

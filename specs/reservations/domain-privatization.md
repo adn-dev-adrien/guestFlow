@@ -44,6 +44,9 @@ event's dates; the resources stay bookable from the event's guest app.
    « N privatisations à venir : leurs logements seraient remis en vente. » while a non-cancelled privatization reservation has
    `endDate >= today` (a devis holds nothing; a past or cancelled one does not count) — the same rule-8 blocker as the other
    plugins (`controllers/pluginsController.js` `blockerFor`, `models/pluginsModel.countUpcomingPrivatizations`).
+   **Accepted limit:** on an operator-managed space the plan or licence can withdraw `allows('domain-privatization')`, which also makes
+   the plugin not live with no deactivate call; the blocker cannot see that path, so those holds lapse until the entitlement returns.
+   A self-managed install has no such path.
    **A stored privatization is never re-priced as a one-property stay.** While the plugin is off (registered, not live) and the
    fiche is one of its privatizations, the fiche keeps its stored figures and any save that would re-price it — devis or
    reservation, a party, a date, a sale — is refused `400 STAY_COMPOSITION_UNAVAILABLE` « Le module Privatisation est désactivé :
