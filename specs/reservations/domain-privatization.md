@@ -85,6 +85,16 @@ event's dates; the resources stay bookable from the event's guest app.
     schedules sessions on the privatization fiche.
 12. Platform reservations imported by iCal that overlap a privatization are not refused (they come from outside):
     they get the existing `bookingConflictAt` flag and the dashboard's conflict alert, like any double booking.
+    The held ranges join the stays the import judges (`bookingCover`, `otherStays`) and the iCal export's
+    tombstones, so a platform stay over them is created **once** and flagged — never dropped (iCal rule 18 of
+    `platforms/lodgify-decommission.md`) — and nothing ever imports the held range itself as a stay.
+    *Implementation notes (phase 3):* a hold sits on every property of the privatization except the fiche's own
+    lead property (the core already reads the fiche there); a blocked-only property keeps no cleaning window,
+    an occupied one has its own `cleaningHours` on both sides. A resource hold runs from the fiche's check-in on
+    the arrival day to its check-out on the departure day, one row per unit of the resource's `quantity`, for
+    hourly (`per_hour`) resources only — a stock resource has no slot to close. The calendar draws a bar per
+    held property that keeps the fiche's `id` (the bar opens the fiche) and carries its own `key`
+    (`<id>-<propertyId>`) so one fiche's bars never collapse.
 
 ### Price
 
@@ -243,7 +253,7 @@ See the interactive mock-up. Summary:
 ### Server unit tests
 - [ ] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
-- [ ] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal, resource exemption)
+- [x] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal export and import, calendar, resource exemption; 16 tests)
 - [ ] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
 - [ ] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
 - [ ] `domain-privatization-schedule.unit.test.js` — rules 20, 25

@@ -34,6 +34,7 @@ const icalExportRangesModel = require('./icalExportRangesModel');
 const { withdrawForStay } = require('../utils/datesTaken');
 const { classifyBookingEvent } = require('../utils/icalBookingEcho');
 const { effectiveRange, timeColumnsOf } = require('../utils/occupancy');
+const { heldStays, EVER } = require('../utils/stayHolds');
 const notificationService = require('../utils/notificationService');
 const { emit: emitPluginEvent } = require('../plugins/sdk/eventBus');
 const { fetchPublic, readCapped, MAX_FEED_BYTES, FeedFetchError } = require('../utils/safeFeedFetch');
@@ -686,6 +687,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
               SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM reservations
               WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
             `).all(source.propertyId, source.id).map((r) => effectiveRange(r)),
+            // specs/reservations/domain-privatization.md rules 9, 12 — what a stay of another property holds here is held like a stay of the property.
+            ...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => effectiveRange(r)),
             ...closuresModel.list({ propertyId: source.propertyId }),
             // Rule 14 — its own cancelled stay's tombstone never hides that stay re-booked.
             ...exportRanges.listActiveTombstones(source.propertyId, undefined, { excludeSourceId: source.id }),
@@ -708,6 +711,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
               SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM reservations
               WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
             `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
+            otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));
             markConflict = database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ?');
             clearConflict = database.prepare('UPDATE reservations SET bookingConflictAt = NULL WHERE id = ?');
             isFlagged = database.prepare("SELECT 1 FROM reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");

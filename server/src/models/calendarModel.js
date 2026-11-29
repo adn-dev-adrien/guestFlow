@@ -16,6 +16,7 @@ const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { textColorFor } = require('../utils/colorContrast');
 const { todayIso, localHourMinute, stayHasEnded } = require('../utils/localDate');
+const { heldStays } = require('../utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
 
@@ -75,6 +76,40 @@ function createModel(database) {
           bookingConflictAt: row.bookingConflictAt || null,
         };
       });
+
+      // specs/reservations/domain-privatization.md rule 9 — a stay held on another property is drawn there too. It keeps the fiche's `id`
+      // (the bar opens it) and gets its own `key`, since one fiche now has a bar per property.
+      const holderOf = database.prepare(`
+        SELECT r.platform, r.icalOriginalSummary, c.firstName, c.lastName FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?
+      `);
+      const propertyName = database.prepare('SELECT name FROM properties WHERE id = ?');
+      heldStays({ propertyId, from, to }).filter((stay) => stay.endDate >= from && stay.startDate <= to).forEach((stay) => {
+        const holder = holderOf.get(stay.id);
+        const property = propertyName.get(stay.propertyId);
+        if (!holder || !property) return;
+        const color = colorOf(holder.platform);
+        stays.push({
+          id: stay.id,
+          key: `${stay.id}-${stay.propertyId}`,
+          propertyId: stay.propertyId,
+          propertyName: property.name,
+          startDate: stay.startDate,
+          endDate: stay.endDate,
+          checkInTime: stay.checkInTime,
+          checkOutTime: stay.checkOutTime,
+          firstName: holder.firstName,
+          lastName: holder.lastName,
+          label: stay.label,
+          platform: holder.platform,
+          platformDisplay: platformDisplay(holder.platform),
+          color,
+          textColor: textColorFor(color),
+          past: stayHasEnded(stay, today, nowTime),
+          bookingConflictAt: null,
+          held: true,
+        });
+      });
+      stays.sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id - b.id);
 
       // A closure ends on its reopening day, drawn to mid-day like a departure: it still touches `from`.
       const closureRows = closures
