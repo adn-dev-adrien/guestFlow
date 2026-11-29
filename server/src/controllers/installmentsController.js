@@ -25,6 +25,7 @@ const { validateCollectionDate } = require('../utils/arrivalPaymentDate');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
 const overrideGuard = require('../utils/installmentOverrideGuard');
+const staySeams = require('../utils/staySeams');
 
 const MANUAL_METHODS = ['transfer', 'cash', 'cheque', 'card', 'other'];
 const BUCKET_LINK_TYPES = ['deposit', 'balance', 'full'];
@@ -327,10 +328,18 @@ function buildController({
     return null;
   }
 
+  // Rule 29 of domain-privatization — a plan gesture stores figures quoted from the fiche: refused while the plugin that composes the stay is off.
+  function composerRefusal(res, id) {
+    const refused = staySeams.writeRefusal(database, id);
+    if (!refused) return null;
+    return res.status(refused.status).json({ error: refused.error, code: refused.code, message: refused.error });
+  }
+
   async function put(req, res) {
     const id = Number(req.params.id);
     const row = stay(id);
     if (!row) return res.status(404).json({ error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' });
+    if (composerRefusal(res, id)) return res;
     const rows = installmentsModel.listFor(id);
     const body = req.body || {};
     let refusal;
@@ -362,6 +371,7 @@ function buildController({
     const id = Number(req.params.id);
     const row = stay(id);
     if (!row) return res.status(404).json({ error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' });
+    if (composerRefusal(res, id)) return res;
     const rows = installmentsModel.listFor(id);
     if (rows.length === 0) return res.json({ installmentPlan: planFor(id) });
     if (rows.some((r) => Number(r.paid) === 1)) {

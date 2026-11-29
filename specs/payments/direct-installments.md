@@ -455,6 +455,10 @@ installment is no longer the one that always adjusts.
     the open payment link (retired by `retireChangedLinks`, rule 17), the SAS and « Reste à percevoir » follow. `planClaimOf` never goes below 0. Stay #22306
     (603 + 603 paid, 628,20 due) offering « Ménage » (80 €) now asks 548,20. A later rise is spread evenly over the unpaid floating ones (rule 8), so drop-then-rise is
     not guaranteed to restore the earlier split.
+72. **A plan gesture on a stay its composer no longer prices is refused** (loop r5 schedule-r5-1, 2026-11-28). While the plugin that composes the stay is off (a
+    privatization, `domain-privatization` rule 29), creating, resizing or removing the plan, typing its dates or amounts and releasing an amount answer
+    `400 STAY_COMPOSITION_UNAVAILABLE` before anything is deleted or stored; recording a payment still works but leaves the stored arrival complement alone
+    (rule 54's restamp is skipped). Test: `domain-privatization-plugin-off.unit.test.js`.
 
 *Choices of 2026-11-26* (summary page [2026-11-26-installment-last-amount-to-arrival-complement.html](../../docs/specs/2026-11-26-installment-last-amount-to-arrival-complement.html)):
 the line is « Reste de l'échéancier »; a rise on a closed plan goes to the arrival complement; an amount above the

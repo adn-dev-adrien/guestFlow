@@ -1346,6 +1346,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   const writeArrivalComplement = (reservationId, {
     items, hosted = [], sales, upsells, offeredExtras, cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, arithmetic,
   }) => {
+    // Rule 29 of domain-privatization — the engine would price a stay composed by a plugin that is off as a one-property stay: the commit is refused (the plan only shows the arithmetic).
+    const unavailable = arrivalComplementEngine ? require('../utils/staySeams').writeRefusal(database, reservationId) : null;
+    if (unavailable) {
+      throw Object.assign(new Error(unavailable.error), { stayUnavailable: true, refusal: { status: unavailable.status, body: { error: unavailable.code, message: unavailable.error } } });
+    }
     // Rule 109 (loop t7 S7-1) — a paid line whose « Offert » the recap unticks is billed again: the note money it had freed comes back the way
     // the fiche's save takes it (obligation closed, credit given back to the plan), in the plan and the commit alike. Engine-backed models only.
     // Rule 118 (loop t8 S8-2) — and a paid line the recap offers frees its note money the way the line API does: credited to what the stay still
@@ -3461,7 +3466,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
             throw ROLLBACK;
           })();
         } catch (err) {
-          if (err !== ROLLBACK) throw err;
+          if (err !== ROLLBACK && !(err && err.stayUnavailable)) throw err;
         }
       }
       return {

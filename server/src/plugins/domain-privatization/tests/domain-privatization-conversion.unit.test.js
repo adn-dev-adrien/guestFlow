@@ -184,4 +184,23 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
     add(range.endDate, '10:00', '12:00');
     assert.equal(conversion.refuse(devis).details.resourceBookings.length, 1, 'a session still running at check-out is a conflict');
   });
+
+  // Rule 30 (2026-11-28, loop r5 schedule-r5-3) — the delay the devis-delete refusal compares is the plugin's, the one the engine reads (rule 20).
+  test('rule 30 — deleting a converted privatization devis judges its single-payment promise with the plugin delay, not the lead property\'s', () => {
+    db.prepare('UPDATE properties SET balanceDaysBefore = 30').run();
+    fx.setSetting('balanceDaysBefore', 30);
+    const devisId = createDevis({ startDate: fx.inDays(70), endDate: fx.inDays(72) });
+    const devis = db.prepare('SELECT validUntil, depositAmount FROM reservations WHERE id = ?').get(devisId);
+    assert.ok(devis.depositAmount > 0, 'made with an acompte: the solde (arrival − 30) falls after its validity date');
+    // The operator then lengthens the plugin delay: the solde now falls inside the validity, the engine reads the one-payment promise.
+    fx.setSetting('balanceDaysBefore', 60);
+    const converted = devisModel.convertToReservation(devisId);
+    assert.ok(converted.ok, JSON.stringify(converted));
+    const stay = db.prepare('SELECT depositAmount, balanceDueDate FROM reservations WHERE id = ?').get(converted.data.reservationId);
+    assert.equal(stay.balanceDueDate, devis.validUntil, 'the engine reads the single payment promise');
+    const refused = devisModel.remove(devisId);
+    assert.equal(refused.status, 409, JSON.stringify(refused));
+    assert.equal(refused.code, 'DEVIS_HOLDS_PROMISE');
+    fx.setSetting('balanceDaysBefore', 30);
+  });
 }

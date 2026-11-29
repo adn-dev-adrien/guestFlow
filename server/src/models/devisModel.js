@@ -1348,8 +1348,10 @@ function createModel(database) {
   }
 
   // The engine's own condition (rule 26 reading R36b L1): the delay of the logement the converted stay is on now.
-  function holdsPromise(devisRow, stayPropertyId) {
-    const property = database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(stayPropertyId) || {};
+  // Rule 30 of domain-privatization — a composed stay's delay is its plugin's, as everywhere the schedule is read.
+  function holdsPromise(devisRow, stay) {
+    const lead = database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(stay.propertyId) || {};
+    const property = stayScheduleSettings(database, { id: devisRow.convertedReservationId }, lead);
     return devisPromiseHeld({ devisPromise: devisRow, balanceDaysBefore: property.balanceDaysBefore });
   }
 
@@ -1372,7 +1374,7 @@ function createModel(database) {
     const stay = existing.convertedReservationId
       ? database.prepare("SELECT propertyId FROM reservations WHERE id = ? AND kind NOT IN ('devis', 'cancelled')").get(existing.convertedReservationId)
       : null;
-    if (stay && holdsPromise(existing, stay.propertyId)) {
+    if (stay && holdsPromise(existing, stay)) {
       return { error: "Ce devis porte l'échéance de la réservation qui en est issue : il ne peut pas être supprimé.", status: 409, code: 'DEVIS_HOLDS_PROMISE' };
     }
     // Rule 27 (R37-RES-L2) — a link minted on the devis keeps its id and the stay reads it as its own: deleting the
