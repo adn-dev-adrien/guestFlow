@@ -46,6 +46,7 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
   };
   // A session the stay already holds, booked before the hours or grid changed, keeps showing its stored start (specs/resources/resource-hourly-scheduling.md rule 19).
   const outOfHours = (s) => Boolean(s.start) && !times.includes(s.start);
+  const endOutOfHours = (s) => Boolean(s.end) && !times.includes(s.end);
   const isInvalid = (s) => {
     const dur = toMinutes(s.end) - toMinutes(s.start);
     return dur <= 0 || (minMinutes > 0 && dur < minMinutes);
@@ -92,13 +93,13 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
             <TextField
               select size="small" label="Fin" value={s.end || ''}
               onChange={(e) => updateSession(idx, { end: e.target.value })}
-              error={isInvalid(s)}
-              helperText={isInvalid(s) ? `min. ${Math.round(minMinutes / 60 * 10) / 10} h` : ''}
-              disabled={disabled} sx={{ width: 110 }}
+              error={isInvalid(s) || endOutOfHours(s)}
+              helperText={isInvalid(s) ? `min. ${Math.round(minMinutes / 60 * 10) / 10} h` : (endOutOfHours(s) ? 'hors des horaires actuels' : '')}
+              disabled={disabled} sx={{ width: endOutOfHours(s) ? 150 : 110 }}
             >
               {/* End options before « début + 1 h » are greyed out; the Select opens centred on the
                   current value (MUI scrolls the selected item into view). */}
-              {s.end && !times.includes(s.end) && <MenuItem value={s.end} disabled>{s.end}</MenuItem>}
+              {endOutOfHours(s) && <MenuItem value={s.end} disabled>{s.end}</MenuItem>}
               {times.map((t) => (
                 <MenuItem key={t} value={t} disabled={toMinutes(t) < toMinutes(s.start) + firstDur || toMinutes(t) > windowOf(s.date).hi}>
                   {t}

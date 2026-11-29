@@ -40,8 +40,8 @@ function rankAfterMinutesOf(selected, sessions) {
   return Math.max(0, Number(selected && selected.rankAfterMinutes) || 0, ...sessions.map((s) => Number(s && s.rankAfterMinutes) || 0));
 }
 
-// Loop r5 bath-slots-9 — a session the stay already holds is kept as it was booked, whatever today's opening hours, grid or minimum say: it is not priced
-// (the sold hours are the money) but it still holds its slot and its ticks. `selected.storedSessions` is what the save found stored for the resource.
+// Loop r5 bath-slots-9 — a session the stay already holds is kept as it was booked, whatever today's opening hours, grid or minimum say: it holds its slot and its
+// ticks, and (unsold) is priced with the valid sessions so ranks and free minutes are taken once. `selected.storedSessions` is what the save found stored for the resource.
 const sessionKeyOf = (s) => `${String((s && s.date) || '').slice(0, 10)}|${String((s && s.start) || '').slice(0, 5)}|${String((s && s.end) || '').slice(0, 5)}`;
 // Lengthening a stored session on the same start is allowed (resource-ignition-task rule 9) as long as the part it adds is itself in today's hours and on the grid.
 function lengthenedStored(s, stored, resource) {
@@ -50,10 +50,13 @@ function lengthenedStored(s, stored, resource) {
   const slot = Math.max(1, Number(resource.slotDuration) || 30);
   const addedFrom = toMinutes(from.end);
   const addedTo = toMinutes(s.end);
+  // Shortening on the same start adds no out-of-hours part (rule 9 « durée à début égal »): it is kept as asked.
+  if (addedTo < addedFrom && addedTo > toMinutes(s.start)) return { ...from, end: s.end };
   if (!(addedTo > addedFrom)) return null;
   if (resource.openTime && addedFrom < toMinutes(resource.openTime)) return null;
   if (resource.closeTime && addedTo > toMinutes(resource.closeTime)) return null;
-  if (addedFrom % slot !== 0 || addedTo % slot !== 0) return null;
+  // Only the added part must sit on today's grid: an off-grid stored session keeps its own start and end.
+  if ((addedTo - addedFrom) % slot !== 0) return null;
   return { ...from, end: s.end };
 }
 function keptStoredSessions(selected, sessions, valid, resource) {
@@ -87,15 +90,16 @@ function createHourlyContributor() {
       if (!schedulable(resource)) return null;
       const sessions = Array.isArray(selected && selected.sessions) ? selected.sessions : [];
       const declared = Math.max(0, Number(selected && selected.quantity) || 0);
+      const pricingCfg = {
+        ...rateGridOf(resource, { external: false }),
+        eveningStart: resource.hourlyEveningStart,
+        slotMinutes: resource.slotDuration,
+        openTime: resource.openTime,
+        closeTime: resource.closeTime,
+        minMinutes: resource.minimumUsageMinutes,
+      };
       const priced = sessions.length > 0
-        ? priceSessions(sessions, {
-          ...rateGridOf(resource, { external: false }),
-          eveningStart: resource.hourlyEveningStart,
-          slotMinutes: resource.slotDuration,
-          openTime: resource.openTime,
-          closeTime: resource.closeTime,
-          minMinutes: resource.minimumUsageMinutes,
-        }, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions) })
+        ? priceSessions(sessions, pricingCfg, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions) })
         : null;
 
       const kept = priced ? keptStoredSessions(selected, sessions, priced.validSessions, resource) : [];
@@ -109,9 +113,9 @@ function createHourlyContributor() {
         if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
         // The evening supplement of the offered minutes is not the line's (rule 37): a saved line replays its free minutes at 0, so that supplement is billed on
         // its own — by the arrival SAS's evening component, or by the charge of an app order (rule 38).
-        const keptRate = keptHours > 0 ? normalizeConfig(rateGridOf(resource, { external: false })).dayNextRate : 0;
-        const totalPrice = Math.max(0, round2(priced.totalPrice - priced.freeSupplement + keptHours * keptRate));
-        const billedUnits = round2(priced.billedHours + keptHours);
+        const all = kept.length > 0 ? priceSessions([...priced.validSessions, ...kept], pricingCfg, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions), exempt: new Set(kept) }) : priced;
+        const totalPrice = Math.max(0, round2(all.totalPrice - all.freeSupplement));
+        const billedUnits = round2(all.billedHours);
         return {
           quantity,
           unitPrice: billedUnits > 0 ? round2(totalPrice / billedUnits) : 0,

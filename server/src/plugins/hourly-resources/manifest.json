@@ -20,7 +20,7 @@
   "changelog": {
     "1.13.6": [
       "Une séance déjà réservée n’est plus supprimée en silence quand les horaires, le pas ou la durée minimale du bain ont changé depuis : elle reste telle qu’elle a été réservée, coches comprises. Une nouvelle séance hors des horaires est refusée au lieu d’être ignorée.",
-      "Les heures d’une séance conservée hors des horaires comptent dans les heures facturées : ajouter une séance valide à côté ajoute toujours ses heures. Une séance conservée peut être allongée à début égal, pour la partie qui reste dans les horaires ; la fiche l’affiche avec son heure et la mention « hors des horaires actuels »."
+      "Les heures d’une séance conservée hors des horaires comptent dans les heures facturées : ajouter une séance valide à côté ajoute toujours ses heures. Une séance conservée peut être allongée à début égal, pour la partie qui reste dans les horaires ; la fiche l’affiche avec son heure et la mention « hors des horaires actuels » (début ou fin). Une séance conservée est tarifée avec les autres (première heure puis heures suivantes), et peut être raccourcie à début égal."
     ],
     "1.13.5": [
       "Une séance de bain ne peut plus changer de jour ni d’heure de début dès que l’heure d’allumage est passée, ou que sa tâche « Démarrer » est cochée, même bien avant : la fiche, le sas d’arrivée et le planning répondent « Le bain est déjà en chauffe : l’heure ne peut plus être changée. » Retirer ou annuler une séance reste possible.",

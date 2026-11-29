@@ -16,3 +16,9 @@ test('a session inside the hours carries no hint', () => {
   render(<ResourceSessionsPicker resource={BATH} sessions={[{ date: '2026-11-14', start: '12:00', end: '13:00' }]} stay={STAY} onSessionsChange={() => {}} />); // date-literal-ok: inside the fixed stay
   expect(screen.queryByText('hors des horaires actuels')).toBeNull();
 });
+
+test('a stored session whose END is outside today\'s hours is flagged on « Fin »', () => {
+  render(<ResourceSessionsPicker resource={BATH} sessions={[{ date: '2026-11-14', start: '21:00', end: '23:00' }]} stay={STAY} onSessionsChange={() => {}} />); // date-literal-ok: inside the fixed stay
+  expect(screen.getAllByText('hors des horaires actuels')).toHaveLength(1);
+  expect(screen.getAllByText('23:00').length).toBeGreaterThan(0);
+});

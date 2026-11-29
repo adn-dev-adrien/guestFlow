@@ -250,10 +250,12 @@ function isValidSession(session, cfg = {}) {
  * `billedHours` are what is charged, i.e. `totalHours` minus the free allowance
  * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.1 rule 7).
  */
-function priceSessions(sessions, cfg = {}, freeMinutes = 0, { firstRankAfterMinutes = 0 } = {}) {
+function priceSessions(sessions, cfg = {}, freeMinutes = 0, { firstRankAfterMinutes = 0, exempt = null } = {}) {
   const norm = normalizeConfig(cfg);
+  // `exempt` (loop r5 bath-slots-2): sessions the stay already holds, priced with the others (ranks and free minutes taken once) but with the opening, grid and minimum checks lifted.
+  const lifted = { ...cfg, anyStart: true, openTime: undefined, closeTime: undefined, minMinutes: 0 };
   const valid = (Array.isArray(sessions) ? sessions : [])
-    .filter((s) => isValidSession(s, cfg))
+    .filter((s) => isValidSession(s, cfg) || (exempt && exempt.has(s) && isValidSession(s, lifted)))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || (toMinutes(a.start) - toMinutes(b.start)));
 
   if (valid.length === 0) {
