@@ -281,8 +281,8 @@ function buildController({
       const current = installmentsModel.listFor(row.id);
       const index = current.findIndex((r) => r.id === Number(item.id));
       if (index < 0) return fail(404, 'INSTALLMENT_NOT_FOUND', 'Échéance introuvable.');
-      // A frozen plan may sit above the stay (rule 8, drop): what is typed is shared out of what the plan
-      // holds, never out of the lower total.
+      // A frozen plan may sit above the stay (rule 71: only when the unpaid rows cannot absorb a drop): what is
+      // typed is shared out of what the plan holds, never out of the lower total.
       const frozen = current.some((r) => Number(r.paid) === 1);
       const basis = frozen
         ? current.reduce((sum, r) => sum + r.amountCents, 0)
@@ -454,7 +454,7 @@ function buildController({
     const { amounts } = plan.rebalance({ installments: rows, targetCents: targetOf(stay(reservationId), quote) });
     const cents = rows.filter((r) => Number(r.paid) !== 1)
       .reduce((sum, r) => sum + amounts.get(r.number) - Number(r.amountCents), 0);
-    return cents / 100;
+    return Math.max(0, cents) / 100;
   }
 
   // Rule 1 — money already collected through the plan keeps the reservation on the own channels.

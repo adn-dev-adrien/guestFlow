@@ -67,11 +67,11 @@ test('rule 8 — a rise after the first payment is spread over the unpaid instal
   assert.equal(result.frozen, true);
 });
 
-test('rule 8 — a drop after the first payment changes nothing and is reported as a gap', () => {
+test('rule 8 — a drop after the first payment is taken off the unpaid installments, the last first (reading of 2026-11-29)', () => {
   const rows = [row(1, 33400, { paid: 1 }), row(2, 33400), row(3, 33350)];
   const result = plan.rebalance({ installments: rows, targetCents: 97650 });
-  assert.deepEqual(amountsOf(result), [33400, 33400, 33350]);
-  assert.equal(result.gapCents, 2500);
+  assert.deepEqual(amountsOf(result), [33400, 33400, 33350 - 2500]);
+  assert.equal(result.gapCents, 0);
 });
 
 test('rule 8 — a rise after a drop first absorbs the gap: only the excess is added', () => {
@@ -329,8 +329,8 @@ test('rules 7, 8 — a save that changes the total rebalances before the first p
 
   h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1000 });
   const payload = h.controller.planFor(h.reservationId);
-  assert.deepEqual(payload.installments.map((i) => i.amount), [364, 389, 388.5]);
-  assert.equal(payload.gap, 141.5);
+  assert.deepEqual(payload.installments.map((i) => i.amount), [364, 389, 247]);
+  assert.equal(payload.gap, 0);
   assert.equal(payload.frozen, true);
 });
 
