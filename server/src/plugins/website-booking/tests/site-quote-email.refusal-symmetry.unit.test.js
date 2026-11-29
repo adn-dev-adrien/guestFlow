@@ -20,6 +20,7 @@ function closedCases() {
   f.db.prepare("UPDATE reservations SET devisStatus = 'sent' WHERE id = ?").run(handled);
   const operator = f.siteDevis('sym-operator').id;
   f.db.prepare('UPDATE reservations SET requestOrigin = NULL WHERE id = ?').run(operator);
+  // date-literal-ok: a stay far in the future, nothing compares it with today
   const reservation = Number(f.db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, platform) VALUES ('reservation', ?, ?, '2029-05-01', '2029-05-03', 2, 300, 'direct')")
     .run(f.pid, other).lastInsertRowid);
   return [

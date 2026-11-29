@@ -5,6 +5,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
 require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
@@ -14,12 +15,15 @@ const devisModel = require('../../../models/devisModel');
 
 const pid = db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid;
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, 'An', 100, ?, 1)")
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   .run(pid, JSON.stringify([{ startDate: '2027-01-01', endDate: '2027-12-31' }]));
 
 let day = 0;
 function request(email) {
   day += 3;
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   const start = new Date(Date.UTC(2027, 6, day)).toISOString().slice(0, 10);
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   const end = new Date(Date.UTC(2027, 6, day + 2)).toISOString().slice(0, 10);
   const r = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   bookingCtl.create({ body: { propertyId: pid, startDate: start, endDate: end, adults: 2,
@@ -32,12 +36,14 @@ const mailLink = (id, fields) => db.prepare(`INSERT INTO payment_links (reservat
 
 test('R3-4: an open mail link keeps the request', () => {
   const id = request('r34-open@example.fr');
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   mailLink(id, { status: 'open', expiresAt: '2027-02-01T10:00:00.000Z' });
   assert.equal(devisModel.purgePublicRequest(id).deleted, false);
 });
 
 test('R3-4: a cancelled mail link still owed its deactivation keeps the request; once deactivated it goes', () => {
   const id = request('r34-cancelled@example.fr');
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   const link = mailLink(id, { status: 'cancelled', pending: '2027-01-01T10:00:00.000Z' }).lastInsertRowid;
   assert.equal(devisModel.purgePublicRequest(id).deleted, false);
   db.prepare('UPDATE payment_links SET remoteCancelPendingAt = NULL WHERE id = ?').run(link);
@@ -46,10 +52,13 @@ test('R3-4: a cancelled mail link still owed its deactivation keeps the request;
 
 test('R3-4: an expired mail link keeps the request until it was read after its end', () => {
   const id = request('r34-expired@example.fr');
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   const link = mailLink(id, { status: 'expired', expiresAt: '2027-01-01T10:00:00.000Z' }).lastInsertRowid;
   assert.equal(devisModel.purgePublicRequest(id).deleted, false, 'never polled');
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   db.prepare("UPDATE payment_links SET lastPolledAt = '2027-01-01T09:00:00.000Z' WHERE id = ?").run(link);
   assert.equal(devisModel.purgePublicRequest(id).deleted, false, 'polled before its end');
+  // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
   db.prepare("UPDATE payment_links SET lastPolledAt = '2027-01-01T11:00:00.000Z' WHERE id = ?").run(link);
   assert.equal(devisModel.purgePublicRequest(id).deleted, true, 'polled after its end');
 });

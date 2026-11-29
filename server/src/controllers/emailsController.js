@@ -140,7 +140,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     return normaliseLang(lang || graph.client?.emailLanguage || graph.reservation.emailLanguage);
   }
 
-  // Specs/emails/site-quote-email.md rule 12 — the quote of a website request is written in the language of the request, as
+  // specs/emails/site-quote-email.md rule 12 — the quote of a website request is written in the language of the request, as
   // the PDF it carries; an explicit choice of the dialog still wins.
   function mailLangOf(template, graph, lang) {
     return template && template.stableKey === SITE_QUOTE_KEY && !lang
