@@ -44,6 +44,7 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
           propertyName,
           reservationId: Number(stay.id),
           label: [found.reservationNumber || `#${stay.id}`, guest].filter(Boolean).join(' · '),
+          guestName: guest || found.reservationNumber || `#${stay.id}`,
           startDate: stay.startDate,
           endDate: stay.endDate,
         });
@@ -68,7 +69,8 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
    */
   function judge(event, propertyIds) {
     const properties = takenProperties(event, propertyIds);
-    const sessions = outsideBookings(event);
+    // Multi-property-stays rule 11 — a multi stay blocks no resource: an outside booking never refuses it.
+    const sessions = event.mode === 'multi' ? [] : outsideBookings(event);
     if (!properties.length && !sessions.length) return null;
     const parts = [];
     if (properties.length) parts.push(`${plural(new Set(properties.map((p) => p.propertyId)).size, 'logement pris', 'logements pris')} par une autre réservation`);
@@ -76,7 +78,7 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     return {
       status: 409,
       code: 'PRIVATIZATION_CONFLICTS',
-      error: `Privatisation impossible : ${parts.join(' et ')}. Déplacez-les d’abord.`,
+      error: `${event.mode === 'multi' ? 'Séjour impossible' : 'Privatisation impossible'} : ${parts.join(' et ')}. Déplacez-les d’abord.`,
       details: { properties, resourceBookings: sessions },
     };
   }
@@ -87,7 +89,7 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     const stored = model.stored(devisRow.id);
     if (!stored) return null;
     return judge(
-      { ...devisRow, excludeId: devisRow.id, alsoExcludeId },
+      { ...devisRow, mode: stored.mode, excludeId: devisRow.id, alsoExcludeId },
       stored.properties.map((row) => row.propertyId),
     );
   }
@@ -99,7 +101,7 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     return ids.length ? ids : null;
   }
 
-  return { refuse, judge, carry: (fromId, toId) => model.carry(fromId, toId), stockProperties };
+  return { refuse, judge, takenProperties, carry: (fromId, toId) => model.carry(fromId, toId), stockProperties };
 }
 
 module.exports = { createConversion };

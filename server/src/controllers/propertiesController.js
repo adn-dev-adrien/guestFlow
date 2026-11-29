@@ -13,6 +13,8 @@ const { isUnreadablePhoto, PHOTO_UNREADABLE } = require('../utils/propertyUpload
 const { PROPERTY_LIMITS } = require('../utils/inputLimits');
 const { quotaRefusal } = require('../utils/planQuota');
 const propertyArticle = require('../utils/propertyArticle');
+const { strictestMinNights } = require('../utils/strictestMinNights');
+const db = require('../database');
 const { emitPricingChanged, priceBearingRow, priceBearingChanged } = require('../utils/pricingChanged');
 
 // Map a model result ({ data } | { error, status, conflictingRule?, code? }) to an HTTP response.
@@ -72,6 +74,17 @@ function limits(req, res) {
 // (specs/emails/guest-email-texts-made-simple.md rule 30, 2026-10-18).
 function articleLabels(req, res) {
   res.json({ labels: propertyArticle.choices(String((req.query && req.query.name) || '').slice(0, 200)) });
+}
+
+// GET /api/properties/min-nights?arrival=YYYY-MM-DD&propertyIds=1,2 — the strictest minimum stay of those properties on that arrival
+// (specs/reservations/multi-property-stays.md rules 25-26). The client never reads pricing rules.
+function minNights(req, res) {
+  const arrival = String((req.query && req.query.arrival) || '');
+  const ids = String((req.query && req.query.propertyIds) || '').split(',').map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(arrival) || ids.length === 0) return res.status(400).json({ error: 'Date d’arrivée et logements requis.', code: 'INVALID_FIELD' });
+  const strictest = strictestMinNights(db, arrival, ids);
+  if (!strictest) return res.status(404).json({ error: 'Logement non trouvé', code: 'NOT_FOUND' });
+  return res.json(strictest);
 }
 
 function platformColors(req, res) {
@@ -232,7 +245,7 @@ function setOptions(req, res) {
 }
 
 module.exports = {
-  list, getOne, limits, articleLabels, platformColors, emailHooks, saveEmailHooks, progressivePreview,
+  list, getOne, limits, minNights, articleLabels, platformColors, emailHooks, saveEmailHooks, progressivePreview,
   create, update, remove,
   addPricing, updatePricing, deletePricing, applyPricing, assignPricingDateRange, platformPrices,
   addDocument, deleteDocument, downloadDocument, setOptions,

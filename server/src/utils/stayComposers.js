@@ -81,6 +81,17 @@ function unavailableMessageOf(db, reservationId) {
 }
 
 /**
+ * Multi-property-stays rule 19 — the caution a composed stay asks, live from its properties (the sum of the chosen or occupied ones): → a number, or null when the
+ * stay is a plain one (the property's own `defaultCautionAmount` applies).
+ */
+function cautionDefaultOf(db, reservationId) {
+  const composer = liveComposer();
+  if (!composer || typeof composer.cautionOf !== 'function' || !Number(reservationId)) return null;
+  const amount = composer.cautionOf(db, Number(reservationId));
+  return Number.isFinite(amount) ? amount : null;
+}
+
+/**
  * The `property` a schedule is read from (`depositPercent`, `depositEnabled`, `depositDueDays`, `balanceDaysBefore`), with the schedule of a composed
  * stay laid over it (rule 20): the property itself for a plain stay. `row` is the fiche's row (`id` is what is asked); `db` may be null where the caller
  * has none — a composer reads its own database.
@@ -90,4 +101,4 @@ function stayScheduleSettings(db, row, property) {
   return schedule ? { ...property, ...schedule } : property;
 }
 
-module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings };
+module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings, cautionDefaultOf };

@@ -7,10 +7,32 @@
 const placementRules = require('./placement');
 const { PLUGIN_ID, detailOf, defaultTimesOf } = require('./pricing');
 
+const { FEE_TAG } = require('./feeOption');
+
 const refusal = (field, code, message) => ({ field, code, message });
 const number = (value) => Number(value);
 
-function createStaySave({ model, composer, availability }) {
+function createStaySave({
+  db, model, composer, availability, availabilityPreview,
+}) {
+  // Multi-property-stays rules 13, 15 — a line sold on a property the stay does not include, and the « Forfait privatisation » on a stay that is not a privatization,
+  // cannot be saved.
+  function optionRefusals(body, rows, mode) {
+    const lines = [...(Array.isArray(body.options) ? body.options : []), ...(Array.isArray(body.selectedOptions) ? body.selectedOptions : [])];
+    const included = new Set(rows.filter((row) => row.occupied).map((row) => Number(row.propertyId)));
+    const feeIds = new Set(db.prepare('SELECT id FROM options WHERE autoOptionType = ?').all(FEE_TAG).map((row) => Number(row.id)));
+    const problems = [];
+    lines.forEach((line, index) => {
+      if (line.propertyId != null && line.propertyId !== '' && !included.has(Number(line.propertyId))) {
+        problems.push(refusal(`options.${index}`, 'OPTION_PROPERTY', 'Une option est vendue sur un logement qui n’est pas dans le séjour.'));
+      }
+      if (mode === 'multi' && feeIds.has(Number(line.optionId))) {
+        problems.push(refusal(`options.${index}`, 'FEE_NOT_OFFERED', 'Le forfait privatisation ne se vend que sur une privatisation.'));
+      }
+    });
+    return problems;
+  }
+
   const compositionOfBody = (body, existing) => composer.compositionOf({
     stayComposition: body.stayComposition,
     bookingId: existing && existing.id ? existing.id : null,
@@ -21,14 +43,19 @@ function createStaySave({ model, composer, availability }) {
   function normalize(body, existing) {
     const composition = compositionOfBody(body, existing);
     const properties = model.establishmentProperties();
-    const { rows } = composition ? composer.rowsOf(composition) : { rows: [] };
+    const { rows, mode } = composition ? composer.rowsOf(composition) : { rows: [], mode: 'privatization' };
     // `rows` come the largest first, ties by name (rule 28): the first occupied one leads.
     const occupied = rows.filter((row) => row.occupied);
     const lead = occupied[0] || rows[0] || properties[0] || null;
-    const times = defaultTimesOf(properties);
+    // Multi rule 21 — the clock of a multi fiche is its chosen properties' (the composer's own), not the whole domain's.
+    const chosen = mode === 'multi' ? properties.filter((property) => occupied.some((row) => Number(row.propertyId) === Number(property.id))) : properties;
+    const times = defaultTimesOf(chosen.length ? chosen : properties);
     const party = placementRules.partyOf(body);
+    // Multi rule 19 — the caution the fiche asks is the sum of the cautions of the chosen or occupied properties, unless the body carries one.
+    const caution = occupied.reduce((sum, row) => sum + (Number(row.cautionAmount) || 0), 0);
     return {
       ...body,
+      ...(body.cautionAmount == null || body.cautionAmount === '' ? { cautionAmount: caution } : {}),
       propertyId: lead ? lead.propertyId || lead.id : body.propertyId,
       adults: party.adults,
       children: party.children,
@@ -39,6 +66,7 @@ function createStaySave({ model, composer, availability }) {
       stockPropertyIds: occupied.map((row) => Number(row.propertyId || row.id)),
       checkInTime: body.checkInTime || times.checkInTime,
       checkOutTime: body.checkOutTime || times.checkOutTime,
+      ...(mode === 'multi' ? { stayCompositionMode: 'multi' } : {}),
     };
   }
 
@@ -46,10 +74,13 @@ function createStaySave({ model, composer, availability }) {
   function validate(body, existing) {
     const composition = compositionOfBody(body, existing);
     if (!composition) return [refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé')];
-    const { rows } = composer.rowsOf(composition);
+    const { rows, all, mode } = composer.rowsOf(composition);
     const extraBeds = composer.extraBedsOf(composition, rows);
-    const checked = placementRules.check({ party: placementRules.partyOf(body), properties: rows, extraBeds });
+    const checked = placementRules.check({
+      party: placementRules.partyOf(body), properties: mode === 'multi' ? all : rows, extraBeds, mode,
+    });
     const known = new Set(rows.map((row) => row.propertyId));
+    const optionProblems = mode === 'multi' || mode === 'privatization' ? optionRefusals(body, rows, mode) : [];
     const problems = [];
     extraBeds.forEach((bed, index) => {
       const given = (composition.body ? composition.body.extraBeds || [] : [])[index] || bed;
@@ -60,7 +91,7 @@ function createStaySave({ model, composer, availability }) {
         problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : prix par personne et par nuit positif ou nul`));
       }
     });
-    return [...checked.refusals, ...problems];
+    return [...checked.refusals, ...problems, ...optionProblems];
   }
 
   // Rules 9, 10, 32 and the « dates moved » edge case — a privatization reservation is judged on every property of its composition, at creation and whenever its
@@ -85,7 +116,7 @@ function createStaySave({ model, composer, availability }) {
     }
     return availability.judge(
       {
-        startDate: body.startDate, endDate: body.endDate, checkInTime: body.checkInTime, checkOutTime: body.checkOutTime, excludeId: existing && existing.id,
+        startDate: body.startDate, endDate: body.endDate, checkInTime: body.checkInTime, checkOutTime: body.checkOutTime, excludeId: existing && existing.id, mode: composer.modeOf(composition),
       },
       judged.filter((propertyId) => Number(propertyId) !== Number(body.propertyId)),
     );
@@ -104,6 +135,7 @@ function createStaySave({ model, composer, availability }) {
     return {
       stayComposition: {
         plugin: PLUGIN_ID,
+        mode: stored.mode || 'privatization',
         properties: stored.properties.map((row) => ({
           propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies,
         })),
@@ -115,7 +147,7 @@ function createStaySave({ model, composer, availability }) {
   }
 
   return {
-    normalize, validate, persist, block, availabilityRefusal,
+    normalize, validate, persist, block, availabilityRefusal, availabilityPreview,
   };
 }
 

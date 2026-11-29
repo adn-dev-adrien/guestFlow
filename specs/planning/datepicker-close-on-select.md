@@ -37,6 +37,12 @@ date and dismisses the picker.
     stay after the typed end): without the freeze the second digit of the year emptied the field. A
     pointer press on the field lifts the freeze too (amended 2026-11-02, review of PR #936): the calendar
     it opens shows the live bounds, after a blur or not. The next key press freezes them again.
+  - **Reading of 2026-11-29 (Safari on macOS).** Clicking the departure (or arrival) field focuses one of its
+    segments, the month for instance, and opens Safari's calendar. Safari applies a day picked there one
+    segment at a time, the focused one first, firing a change for each. The blur ran inside that first change,
+    so the calendar closed with only the month changed. `DateField` now blurs `PICK_SETTLE_MS` (100 ms) after
+    the last change of the pick: every segment lands, then the calendar closes. A key press or a blur
+    before the delay ends cancels the pending blur.
 - The selected value is applied exactly as before (no behaviour change beyond closing).
 
 ## 4. Architecture
@@ -81,6 +87,13 @@ No server / API / data-model change.
 - [x] a pointer press in the field after typing lifts the frozen bounds (review of PR #936; red before
   the fix).
 
+### Client — `client/src/components/__tests__/DateField.safari-pick.test.jsx` (3 tests, green; 2026-11-29)
+- [x] a pick applied segment by segment keeps the focus until it has settled: the full picked date lands,
+  then the field blurs once;
+- [x] a key press, or a blur, before the delay ends cancels the pending blur.
+- The two blur tests of `DateField.test.jsx` and the two of `DateField.keyboard.test.jsx` now advance the
+  fake clock by `PICK_SETTLE_MS` before checking the blur.
+
 ### Manual UI verification
 - [ ] On the reservation page, picking a day in the acompte / solde / arrivée / départ calendars closes it
   immediately. (Native picker close is browser UI, not automatable via Playwright — covered by the blur
@@ -90,6 +103,10 @@ No server / API / data-model change.
   22/03/2028, the focus staying in the field (before: 0002, then an empty field). A change after a pointer
   press on the field, the way the calendar sets it, still blurs. The native popup itself stays outside
   Playwright's reach.
+
+- [ ] 2026-11-29, Safari on macOS: on a fiche, set the arrival, click the departure field (a segment gets
+  the focus), pick a day of another month in the calendar: the whole date changes, then the calendar
+  closes. Same on the arrival.
 
 ## 7. Out of scope
 

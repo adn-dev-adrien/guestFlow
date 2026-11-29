@@ -54,6 +54,7 @@ event's dates; the resources stay bookable from the event's guest app.
    recording a payment are unaffected; turning the plugin back on lifts the refusal. Uninstalled with its data kept, the fiche is
    an ordinary stay again — the matrix records it.
 2. A privatization is a fiche (devis or reservation) flagged by the plugin. It always **includes every property
+   > **Amended 2026-11-29** by [`multi-property-stays.md`](multi-property-stays.md) rule 1: the privatization is entered from the « Logement » field of the fiche, no longer from the devis list.
    of the establishment** — the price covers them all (rule 13) and all are blocked (rule 9). There is no
    selection of the properties *included*; there is a selection of the properties *occupied* (rule 4).
 3. The fiche's `propertyId` is the **largest occupied property** (`maxGuests`, ties by name — changed 2026-11-29 from « first
@@ -151,6 +152,7 @@ event's dates; the resources stay bookable from the event's guest app.
 ### Price
 
 13. The accommodation price is the **sum, per property, of the normal engine price** of the event's dates for
+   > **Amended 2026-11-29** by [`multi-property-stays.md`](multi-property-stays.md) rules 13 and 14: the sum of the properties is unchanged, and the mandatory « Forfait privatisation » option is added to it.
     that property — seasons, degressivity, night rules, the property's extra-guest surcharge — computed for
     its `maxGuests` (the domain is rented full), whatever the number placed there. Occupied and blocked-only
     properties are priced the same way: the domain is rented whole.
@@ -158,6 +160,7 @@ event's dates; the resources stay bookable from the event's guest app.
 15. The property's minimum/maximum nights and changeover days are **not refused** on a privatization: they are
     shown as an information line per property (« Granja : 3 nuits minimum »); the save goes through.
 16. The fiche shows one line per property (name, nights, amount, « Occupé » / « Bloqué seulement »), one per
+   > **Amended 2026-11-29** by [`multi-property-stays.md`](multi-property-stays.md) rules 2, 3 and 15: the card sits under « Séjour », tiles draw no bed, and options are listed per property.
     extra bed, the accommodation subtotal, options and resources as on any fiche, the tourist tax, the total.
     The operator may set a negotiated accommodation price, like any fiche's manual price; the per-property
     detail stays visible, struck through, under the negotiated amount.
@@ -403,6 +406,8 @@ Plugin-owned tables (plugin migrations, nothing in `database.js`):
 **Data impact:** none on existing rows. No existing reservation changes.
 
 ## 6. UI / UX
+
+> **Amended 2026-11-29**: the composition card, the tiles, the strip and the option groups are described in [`multi-property-stays.md`](multi-property-stays.md) §6; this section keeps the history.
 
 See the interactive mock-up. Summary:
 - Devis page: « Nouvelle privatisation » opens the normal fiche in devis mode with the property field set to

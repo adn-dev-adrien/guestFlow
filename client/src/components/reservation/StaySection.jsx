@@ -11,6 +11,11 @@ import { useReservationForm } from './ReservationFormContext';
 /**
  * Séjour card: property select + mini planning strip + dates + check-in/out times + conflict/min-nights hints.
  * Reads everything from the reservation form context — no props.
+ *
+ * « Logement » lists the properties, then what plugins contribute to the slot `reservation.propertyChoices` (« Plusieurs logements »,
+ * « Privatisation du domaine » — multi-property-stays rule 1; the page hands them over as `propertyChoices`): `{ key, pluginId, mode, label }`,
+ * held as `<pluginId>:<mode>`. Under the dates, the
+ * server's reason for the departure it proposed (rule 24).
  */
 export default function StaySection() {
   const {
@@ -21,9 +26,19 @@ export default function StaySection() {
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange, isReservationLocked, formReadOnly,
     arrivalMin, arrivalMax, departureMin, departureMax, handleManualDateInputChange,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
-    stayComposed = false, stayPropertyLabel = null,
+    stayComposed = false, stayPropertyLabel = null, stayCompositionValue = null, chooseStayComposition, departureNote = null, propertyChoices: compositionChoices = [],
     stayRuleNotes = [], liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,
   } = useReservationForm();
+  const choiceValueOf = (choice) => `${choice.pluginId}:${choice.mode}`;
+  const selectValue = stayComposed ? (stayCompositionValue || 'composed') : selectedProp;
+  const onPropertyChoice = (value) => {
+    const choice = compositionChoices.find((c) => choiceValueOf(c) === value);
+    if (choice) chooseStayComposition(choice.pluginId, choice.mode);
+    else handleReservationPropertyChange(value);
+  };
+  const departureNoteText = departureNote
+    ? `Départ posé à ${departureNote.minNights} nuit${departureNote.minNights > 1 ? 's' : ''} : minimum${departureNote.propertyName ? ` ${departureNote.propertyName}` : ''}${departureNote.seasonLabel ? ` en ${departureNote.seasonLabel}` : ''}.`
+    : null;
 
   return (
     <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>
@@ -35,29 +50,24 @@ export default function StaySection() {
           {/* minmax(0, …) + minWidth 0: a long property name ellipsises instead of widening the page
               (specs/design-system/review-2026-10-18-reservations.md rule 7). */}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: isDevisMode ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-            {stayComposed ? (
-              // specs/reservations/domain-privatization.md rule 23 — a composed stay has no single logement: the server names it.
-              <TextField
+            <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
+              <InputLabel id="stay-property-label">Logement</InputLabel>
+              <Select
+                labelId="stay-property-label"
+                value={selectValue}
                 label="Logement"
-                value={stayPropertyLabel || 'Domaine entier'}
-                fullWidth
-                disabled
-                sx={{ minWidth: 0 }}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-            ) : (
-              <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
-                <InputLabel id="stay-property-label">Logement</InputLabel>
-                <Select
-                  labelId="stay-property-label"
-                  value={selectedProp}
-                  label="Logement"
-                  onChange={(e) => handleReservationPropertyChange(e.target.value)}
-                >
-                  {properties.map(p => <MenuItem key={p.id} value={p.id}>{p.label || p.name}</MenuItem>)}
-                </Select>
-              </FormControl>
-            )}
+                onChange={(e) => onPropertyChoice(e.target.value)}
+              >
+                {properties.map((p, index) => (
+                  <MenuItem key={p.id} value={p.id} divider={compositionChoices.length > 0 && index === properties.length - 1}>{p.label || p.name}</MenuItem>
+                ))}
+                {compositionChoices.map((choice) => <MenuItem key={choiceValueOf(choice)} value={choiceValueOf(choice)}>{choice.label}</MenuItem>)}
+                {/* A composed fiche whose composition is not on offer (its plugin is off) still names its stay: the server's label. */}
+                {stayComposed && !compositionChoices.some((choice) => choiceValueOf(choice) === selectValue) && (
+                  <MenuItem value={selectValue} sx={{ display: 'none' }}>{stayPropertyLabel || 'Domaine entier'}</MenuItem>
+                )}
+              </Select>
+            </FormControl>
 
             {/* Reservation number (specs/reservations/reservation-number-and-search.md): generated server-side on first
                 save, editable/overridable. Hidden for devis (they carry devisNumber instead). Once set it
@@ -119,6 +129,10 @@ export default function StaySection() {
                 }} />
             </Box>
           </Box>
+
+          {departureNoteText && (
+            <FormHelperText data-testid="departure-note" sx={{ mt: '-8px !important', mx: 0 }}>{departureNoteText}</FormHelperText>
+          )}
 
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
             <Box>

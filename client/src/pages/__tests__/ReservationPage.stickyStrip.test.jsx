@@ -1,6 +1,6 @@
 // specs/reservations/domain-privatization.md rule 24, §4.2-4.3 — what the fiche does for a plugin that composes the stay, whichever plugin it
 // is: a `reservation.stickyStrip` slot stuck under the page bar; the plugin's draft rides every quote and save as `stayComposition`; a composed
-// stay shows « Domaine entier » instead of the Logement select, hides the single-property guest block, draws the server's composition lines
+// stay shows its composition in « Logement » (the server's name when no choice names it), hides the single-property guest block, draws the server's composition lines
 // in the price summary, and a save the composition refuses shows on the screen, never only in a dialog.
 import React, { useEffect } from 'react';
 import { vi } from 'vitest';
@@ -42,7 +42,7 @@ const DRAFT = { plugin: 'fake-composer', properties: [{ propertyId: 1, occupied:
 vi.mock('../../plugins/index', () => {
   const Card = ({ pluginDrafts, setPluginDraft, compositionRequest }) => {
     useEffect(() => {
-      if (!pluginDrafts['fake-composer'] && compositionRequest === 'fake-composer') setPluginDraft('fake-composer', DRAFT);
+      if (!pluginDrafts['fake-composer'] && compositionRequest && compositionRequest.plugin === 'fake-composer') setPluginDraft('fake-composer', DRAFT);
     }, [pluginDrafts, setPluginDraft, compositionRequest]);
     return <div data-testid="fake-card">{pluginDrafts['fake-composer'] ? 'composition' : 'none'}</div>;
   };
@@ -58,7 +58,7 @@ vi.mock('../../plugins/index', () => {
     default: [{
       id: 'fake-composer',
       contributes: {
-        'reservation.cards': [{ key: 'card', order: 1, Component: Card }],
+        'reservation.compositionCard': [{ key: 'card', order: 1, Component: Card }],
         'reservation.stickyStrip': [{ key: 'strip', order: 1, Component: Strip }],
       },
     }],
@@ -133,12 +133,12 @@ test('§4.3 — the plugin\'s draft rides every quote of the fiche as stayCompos
   }, { timeout: 4000 });
 });
 
-test('rule 23 — a composed stay shows the server\'s name instead of the Logement select, and hides the single-property guest block', async () => {
+test('rule 23 — a composed stay shows the server\'s name in « Logement », and hides the single-property guest block and the platform card', async () => {
   open(NEW_DEVIS);
   const field = await screen.findByLabelText('Logement');
-  await waitFor(() => expect(field).toHaveValue('Domaine entier'));
-  expect(field).toBeDisabled();
+  await waitFor(() => expect(field).toHaveTextContent('Domaine entier'));
   expect(screen.queryByText('Voyageurs')).toBeNull();
+  expect(screen.queryByText('Plateforme')).toBeNull();
 });
 
 test('rule 16 — the price summary draws the server\'s composition lines, struck through under a negotiated price', async () => {

@@ -222,6 +222,20 @@ export default function PricingSummary({
   const touristTaxAddedGuestsAmount = Number(quote?.touristTaxAddedGuestsAmount || 0);
   const touristTaxBrutInconsistent = Boolean(quote?.touristTaxBrutInconsistent);
   const optionsSelected = quote?.optionLines || [];
+  // specs/reservations/multi-property-stays.md rules 15, 18 — on a composed stay each option line names the property it is sold on, and the cleanings of the
+  // properties read as ONE « Ménage » line whose detail lists each property's own amount (the server's `totalPrice` of each line).
+  const propertyNameOf = (propertyId) => {
+    const group = ((quote?.composition?.optionGroups) || []).find((g) => Number(g.propertyId) === Number(propertyId));
+    return group ? group.name : null;
+  };
+  // The merged « Ménage » line is the server's (`quote.composedCleaning`: total and per-property detail, cleaning judged by `isCleaningOption`); the lines it
+  // merges are left out of the list.
+  const composedCleaning = quote?.composedCleaning || null;
+  const mergedCleaning = Boolean(composedCleaning);
+  const isMergedCleaningLine = (so) => mergedCleaning && !so.isCustom && composedCleaning.lines.some(
+    (line) => Number(line.optionId) === Number(so.optionId) && Number(line.propertyId) === Number(so.propertyId),
+  );
+  const shownOptionLines = mergedCleaning ? optionsSelected.filter((so) => !isMergedCleaningLine(so)) : optionsSelected;
   const resourcesSelected = quote?.resourceLines || [];
   const extraGuestCount = Number(quote?.extraGuestCount || 0);
   const includedGuests = Number(quote?.includedGuests || 0);
@@ -435,9 +449,27 @@ export default function PricingSummary({
               <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 Options
               </Typography>
-              {optionsSelected.map((so, index) => {
+              {mergedCleaning && (
+                <Box data-testid="merged-cleaning" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography variant="body2" color="text.secondary">Ménage</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+                      {composedCleaning.lines.map((line) => `${line.propertyName || '—'} ${formatCurrency(line.totalPrice)}`).join(' + ')}
+                    </Typography>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    {formatCurrency(composedCleaning.total)}
+                  </Typography>
+                </Box>
+              )}
+              {shownOptionLines.map((so, index) => {
                 const opt = propertyOptions.find(o => o.id === so.optionId);
                 const isCustom = Boolean(so.isCustom);
+                // « Offrir » acts on a line the form holds: the mandatory forfait is never offered (rule 13), and a composed line the engine derives (a cot)
+                // has no line of the form to carry the flag, so it follows its property's default (rule 17).
+                const offerable = (line) => !line.mandatory && !(quote?.composition && line.propertyId != null && !(form.selectedOptions || []).some(
+                  (held) => Number(held.optionId) === Number(line.optionId) && Number(held.propertyId) === Number(line.propertyId),
+                ));
                 const isOffered = isCustom
                   ? Boolean(so.offered)
                   : Boolean(so.offered ?? offeredOptionIds.has(Number(so.optionId)));
@@ -491,9 +523,10 @@ export default function PricingSummary({
                 const quantitySuffix = countsMornings
                   ? ` · ${quantity} matin${quantity > 1 ? 's' : ''}`
                   : (quantity > 1 ? ` ×${quantity}` : '');
-                const baseLabel = `${so.title || opt?.title || '—'}${quantitySuffix}`;
+                const propertySuffix = quote?.composition && so.propertyId != null && propertyNameOf(so.propertyId) ? ` — ${propertyNameOf(so.propertyId)}` : '';
+                const baseLabel = `${so.title || opt?.title || '—'}${propertySuffix}${quantitySuffix}`;
                 // A later sale of an article (rule 85) is a row of its own, named by its line; « Offert » is changed from « Ventes du séjour » for it.
-                const baseKey = so.lineKey || so.optionId || so.customKey || `custom_${index}`;
+                const baseKey = so.lineKey || (so.optionId && so.propertyId != null ? `${so.propertyId}:${so.optionId}` : so.optionId) || so.customKey || `custom_${index}`;
 
                 // Single callback unifies regular / auto / custom — the page knows which channel
                 // to update; the summary just signals "the user clicked compl. on THIS line".
@@ -570,7 +603,8 @@ export default function PricingSummary({
                               onToggleCustomOptionOffered(targetKey, !isOffered);
                               return;
                             }
-                            onToggleOptionOffered(so.optionId, !isOffered);
+                            if (so.propertyId != null) onToggleOptionOffered(so.optionId, !isOffered, so.propertyId);
+                            else onToggleOptionOffered(so.optionId, !isOffered);
                           }}
                           disabled={held}
                           sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
@@ -613,21 +647,21 @@ export default function PricingSummary({
                 if (split.kind === 'forced') {
                   return (
                     <Box key={baseKey}>
-                      {renderRow({ label: baseLabel, amount: split.delta, chip: hideChipForPlatform ? null : 'on', withOfferedToggle: !so.lineKey })}
+                      {renderRow({ label: baseLabel, amount: split.delta, chip: hideChipForPlatform ? null : 'on', withOfferedToggle: !so.lineKey && offerable(so) })}
                     </Box>
                   );
                 }
                 if (split.kind === 'split') {
                   return (
                     <Stack key={baseKey} spacing={0.5}>
-                      {renderRow({ label: baseLabel, amount: split.snapshot, chip: null, withOfferedToggle: !so.lineKey })}
+                      {renderRow({ label: baseLabel, amount: split.snapshot, chip: null, withOfferedToggle: !so.lineKey && offerable(so) })}
                       {renderRow({ label: baseLabel, amount: split.delta, chip: hideChipForPlatform ? null : 'readonly', withOfferedToggle: false })}
                     </Stack>
                   );
                 }
                 return (
                   <Box key={baseKey}>
-                    {renderRow({ label: baseLabel, amount: total, chip: (isOffered || hideChipForPlatform) ? null : 'off', withOfferedToggle: !so.lineKey })}
+                    {renderRow({ label: baseLabel, amount: total, chip: (isOffered || hideChipForPlatform) ? null : 'off', withOfferedToggle: !so.lineKey && offerable(so) })}
                   </Box>
                 );
               })}

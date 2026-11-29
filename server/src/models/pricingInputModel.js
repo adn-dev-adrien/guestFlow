@@ -28,6 +28,67 @@ const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
 const { composeStay, composes: composesStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 
+/**
+ * What a composed stay hands the extras step (multi-property-stays rules 13, 15-17): `composedStay.optionProperties` names the properties that sell options, each
+ * with the people placed there; `composedStay.mandatoryOptionIds` the stay-level options every such stay carries (added to the lines when the body left them out).
+ * A property's catalogue keeps the articles a stored stay SOLD on it even when it no longer offers them (rules 13, 74: sold lines are kept). The mandatory lines are
+ * the server's, whatever the body says: never offered, never a typed quantity — their count follows the option's own price type.
+ * → null for any other stay.
+ */
+function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
+  bookingId = null, keepSold = false, leadId = null, babyBeds = 0,
+} = {}) {
+  if (!composedStay || !Array.isArray(composedStay.optionProperties)) return null;
+  const optionsByProperty = new Map();
+  const defaultOfferedByProperty = new Map();
+  const optionProperties = composedStay.optionProperties.map((entry) => {
+    const pid = Number(entry.propertyId);
+    const withFreeUnits = (option) => (entry.freeUnits === false ? { ...option, freeUnits: 0 } : option);
+    const catalogue = new Map(getApplicableOptions(db, pid).map((option) => [Number(option.id), withFreeUnits(option)]));
+    if (keepSold && Number(bookingId) > 0) {
+      soldOptionIdsOn(db, Number(bookingId), pid, Number(leadId) === pid).forEach((optionId) => {
+        if (catalogue.has(optionId)) return;
+        const sold = getApplicableOptions(db, pid, { keep: new Set([optionId]) }).find((option) => Number(option.id) === optionId);
+        if (sold) catalogue.set(optionId, withFreeUnits(sold));
+      });
+    }
+    optionsByProperty.set(pid, catalogue);
+    defaultOfferedByProperty.set(pid, new Set(entry.defaultOfferedOptionIds || []));
+    // Rule 16 — each property gates its cots on its own cot option (a booking stored with cots and no line for it predates the supplement).
+    const cotOption = findBabyBedOption(Array.from(catalogue.values()));
+    return { ...entry, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds }) };
+  });
+  const mandatory = (composedStay.mandatoryOptionIds || []).map(Number);
+  const stayOptions = mandatory.length
+    ? db.prepare(`SELECT * FROM options WHERE id IN (${mandatory.map(() => '?').join(',')})`).all(...mandatory).map((option) => ({ ...option, price: Number(option.price) || 0, freeUnits: 0, propertyIds: [] }))
+    : [];
+  const asked = Array.isArray(selectedOptions) ? selectedOptions : [];
+  const present = new Set(asked.map((line) => Number(line.optionId)));
+  const added = mandatory.filter((id) => !present.has(id)).map((optionId) => ({ optionId, quantity: 1, mandatory: true, offered: false }));
+  // Rule 13 — the forfait is the stay's, not a property's: one unit of the option, never offered, no typed count, whatever the body carries.
+  const forced = (line) => {
+    const { propertyId: _p, cardNights: _n, cardPersons: _c, cardOccurrences: _o, ...kept } = line;
+    return {
+      ...kept, quantity: 1, mandatory: true, offered: false,
+    };
+  };
+  return {
+    optionsByProperty,
+    defaultOfferedByProperty,
+    stayOptions,
+    optionProperties,
+    selectedOptions: [...asked.map((line) => (mandatory.includes(Number(line.optionId)) ? forced(line) : line)), ...added],
+  };
+}
+
+// The articles a stored stay sold on one property (a line naming none belongs to the fiche's own property: the lead).
+function soldOptionIdsOn(db, reservationId, propertyId, isLead) {
+  try {
+    return db.prepare('SELECT DISTINCT optionId FROM reservation_options WHERE reservationId = ? AND (propertyId = ? OR (? = 1 AND propertyId IS NULL))')
+      .all(reservationId, propertyId, isLead ? 1 : 0).map((row) => Number(row.optionId));
+  } catch { return []; }
+}
+
 function load(input) {
   const {
     db,
@@ -109,10 +170,17 @@ function load(input) {
   const composedStay = composeStay(db, input);
   if (composedStay && composedStay.schedule) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
   if (composedStay && composedStay.stayClock) settings.stayClock = { ...settings.stayClock, ...composedStay.stayClock };
+  // specs/reservations/multi-property-stays.md rules 13, 15-17 — a composed stay sells its options property by property: each property's own catalogue, its own
+  // defaults, and the stay-level articles (the mandatory « Forfait privatisation ») that no property offers.
+  const composedOptions = composedStayOptions(db, composedStay, optionsById, input.selectedOptions, {
+    bookingId, keepSold: Boolean(storedLodging), leadId: propertyId, babyBeds,
+  });
+  if (composedOptions) composedOptions.stayOptions.forEach((option) => optionsById.set(Number(option.id), option));
 
   return {
     ...input,
-    composedStay,
+    ...(composedOptions ? { selectedOptions: composedOptions.selectedOptions, optionsByProperty: composedOptions.optionsByProperty, defaultOfferedByProperty: composedOptions.defaultOfferedByProperty } : {}),
+    composedStay: composedOptions ? { ...composedStay, optionProperties: composedOptions.optionProperties } : composedStay,
     ...(lockedResourceLines !== input.lockedResourceLines ? { lockedResourceLines } : {}),
     property,
     vatRegime,

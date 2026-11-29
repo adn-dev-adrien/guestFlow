@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Box, Card, CardContent, Typography, Stack, Divider, Button, TextField, Chip,
   FormControlLabel, Switch, Tooltip
@@ -6,7 +6,8 @@ import {
 import { alpha } from '@mui/material/styles';
 import ArithmeticTextField from '../ArithmeticTextField';
 import QuantityField from '../QuantityField';
-import { useReservationForm } from './ReservationFormContext';
+import { useReservationForm, ReservationFormProvider } from './ReservationFormContext';
+import StatusBadge from '../StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 import OptionRow from './OptionRow';
 import OptionCategorySection from './OptionCategorySection';
@@ -18,6 +19,150 @@ import { resourceLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 
 const NO_ARRIVAL_LINES = {};
 
+// specs/options/baby-bed-supplement.md §6 — the cot supplement is engine-derived and read-only, so the only
+// honest reason to show its row is that the engine actually billed it. Keying on the quote rather
+// than on the « Lits bébé » counter keeps the row and the récapitulatif in lockstep in every case
+// the SERVER decides alone: no cot, a logement that doesn't charge for cots, and above all a
+// booking taken before the supplement existed (§3.3) — announcing a price it will never bill.
+const dormantBabyBedTest = (propertyOptions, pricingQuote) => {
+  const babyBedOptionId = (propertyOptions || []).find((o) => o.autoOptionType === 'baby_bed')?.id;
+  const babyBedBilled = babyBedOptionId != null
+    && (pricingQuote?.optionLines || []).some((l) => !l.isCustom && Number(l.optionId) === Number(babyBedOptionId));
+  return (o) => o?.autoOptionType === 'baby_bed' && !babyBedBilled;
+};
+const visibleOptionsOf = (propertyOptions, pricingQuote) => {
+  const isDormant = dormantBabyBedTest(propertyOptions, pricingQuote);
+  return (propertyOptions || [])
+    .filter((o) => Number(o.displayToClient == null ? 1 : o.displayToClient) !== 0)
+    .filter((o) => !isDormant(o));
+};
+
+/**
+ * The « Options » list of one catalogue — the fiche's property, or (inside a property group) that property's own catalogue: the flat list, then the
+ * server's category sections. Reads `propertyOptions`, `propertyOptionGroups`, `form` and the quote from the form context it stands in.
+ */
+function OptionsBlock() {
+  const {
+    form, propertyOptions, propertyOptionGroups, pricingQuote, bedLinenForcedOptionIds, lockedIncludedOptionIds,
+  } = useReservationForm();
+  const isDormantBabyBedOption = dormantBabyBedTest(propertyOptions, pricingQuote);
+  const visiblePropertyOptions = visibleOptionsOf(propertyOptions, pricingQuote);
+  if (visiblePropertyOptions.length === 0) return null;
+  // Server-computed grouping (specs/options/option-categories.md §3 rule 4). Falls back to the flat list
+  // when the payload predates the feature, so an older cached property detail still renders.
+  const ungroupedOptions = (propertyOptionGroups?.ungrouped || visiblePropertyOptions)
+    .filter((o) => !isDormantBabyBedOption(o));
+  const optionGroups = (propertyOptionGroups?.groups || [])
+    .map((group) => ({ ...group, options: (group.options || []).filter((o) => !isDormantBabyBedOption(o)) }))
+    .filter((group) => group.options.length > 0);
+  // "Enabled" here mirrors OptionRow's own rule: an explicit quantity, a bed-linen option forced on
+  // by a property default (specs/linen/bed-config-in-linen-card.md §3 rule 4.bis), or a service included in
+  // the rate (specs/tourist-tax/tourist-tax-included-services-deduction.md rule 4).
+  const isOptionEnabled = (opt) => {
+    const selected = form.selectedOptions.find((so) => so.optionId === opt.id);
+    return Boolean(selected && Number(selected.quantity) > 0)
+      || Boolean(bedLinenForcedOptionIds?.has(opt.id))
+      || Boolean(lockedIncludedOptionIds?.has(opt.id));
+  };
+  // Rendered outside the collapse: what's selected, plus the options flagged `alwaysVisible`
+  // (specs/options/option-categories.md §3 rule 9bis) — that's how « Petit déjeuner » keeps showing on every
+  // fiche now that it lives under « Restauration ». Mirrors `isPinnedOption` server-side.
+  const isOptionPinned = (opt) => Boolean(opt.alwaysVisible) || isOptionEnabled(opt);
+  return (
+    <Box>
+      <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', mb: 1.5 }}>Options</Typography>
+      <Stack spacing={1.25}>
+        {ungroupedOptions.map((opt) => <OptionRow key={opt.id} opt={opt} />)}
+      </Stack>
+      {/* Categories (specs/options/option-categories.md §3 rules 7-11): collapsed sections after the
+          flat list. The enabled/remaining split is the only client-side derivation here —
+          it reads the operator's CURRENT, unsaved selection, which by definition can't come
+          from the server. Membership and order do come from the server (`optionGroups`). */}
+      {optionGroups.length > 0 && (
+        <Stack spacing={2} sx={{ mt: 2 }}>
+          {optionGroups.map((group) => (
+            <OptionCategorySection
+              key={group.category}
+              category={group.category}
+              pinned={group.options.filter((o) => isOptionPinned(o))}
+              foldable={group.options.filter((o) => !isOptionPinned(o))}
+              enabledCount={group.options.filter((o) => isOptionEnabled(o)).length}
+            />
+          ))}
+        </Stack>
+      )}
+    </Box>
+  );
+}
+
+/**
+ * One property's options on a composed fiche (specs/reservations/multi-property-stays.md rules 15-17): that property's catalogue only, its lines
+ * (each tagged with the property), its own « Comprise » defaults, the people placed there. The rows are the ordinary ones: they read a form context
+ * scoped to the group, so the bed inputs of the linen card never show and every toggle names the property it acts on.
+ *
+ * Props: group { propertyId, name, adults, children, catalogue: { options, optionGroups } | null, defaults }
+ */
+function PropertyOptionGroup({ group }) {
+  const ctx = useReservationForm();
+  const scoped = useMemo(() => {
+    const { form, composedLeadId, pricingQuote } = ctx;
+    const inGroup = (line) => !line.mandatory && Number(line.propertyId ?? composedLeadId) === group.propertyId;
+    const carried = new Set(form.selectedOptions.filter(inGroup).map((so) => Number(so.optionId)));
+    const offeredDefaults = group.defaults.filter((d) => d.offered).map((d) => Number(d.optionId));
+    return {
+      ...ctx,
+      form: { ...form, selectedOptions: form.selectedOptions.filter(inGroup) },
+      propertyOptions: group.catalogue ? group.catalogue.options : [],
+      propertyOptionGroups: group.catalogue ? group.catalogue.optionGroups : null,
+      pricingQuote: pricingQuote ? { ...pricingQuote, optionLines: (pricingQuote.optionLines || []).filter((line) => line.isCustom || Number(line.propertyId ?? composedLeadId) === group.propertyId) } : pricingQuote,
+      quantityPersons: group.adults + group.children,
+      lockedIncludedOptionIds: new Set(ctx.reservationId ? offeredDefaults.filter((id) => carried.has(id)) : offeredDefaults),
+      bedLinenForcedOptionIds: new Set(),
+      firstEnabledBedLinenOptionId: null,
+      bedLinenOptionEnabled: false,
+      setOptionEnabled: (optionId, enabled) => ctx.setOptionEnabled(optionId, enabled, group.propertyId),
+      setOptionQuantity: (optionId, quantity) => ctx.setOptionQuantity(optionId, quantity, group.propertyId),
+      setOptionInComplement: (optionId, value) => ctx.setOptionInComplement(optionId, value, group.propertyId),
+      setOptionCardOccurrences: (optionId, occurrences) => ctx.setOptionCardOccurrences(optionId, occurrences, group.propertyId),
+      setOptionCardPersons: (optionId, persons) => ctx.setOptionCardPersons(optionId, persons, group.propertyId),
+      setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, group.propertyId),
+    };
+  }, [ctx, group]);
+  return (
+    <Box data-testid="option-property-group" role="group" aria-label={group.name}>
+      <Typography variant="sectionHeader" component="h3" sx={{ fontSize: '1.05rem', mb: 1.5, overflowWrap: 'anywhere' }}>{group.name}</Typography>
+      <ReservationFormProvider value={scoped}>
+        {group.catalogue ? <OptionsBlock /> : <Typography variant="body2" color="text.secondary">Chargement des options…</Typography>}
+      </ReservationFormProvider>
+    </Box>
+  );
+}
+
+/**
+ * A stay-level article every composed stay of this kind carries — the « Forfait privatisation » (rule 13): its switch is locked ON with the badge
+ * « Obligatoire »; no « Offrir », no price field, no quantity. What it costs is the server's line.
+ *
+ * Props: line { optionId, title, totalPrice }
+ */
+function MandatoryOptionRow({ line }) {
+  return (
+    <Card variant="outlined" data-testid="mandatory-option" sx={{ bgcolor: 'background.paper', borderColor: 'success.main' }}>
+      <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <Typography sx={{ fontWeight: 600 }}>{line.title}</Typography>
+              <StatusBadge status="info" label="Obligatoire" />
+            </Stack>
+            <Typography variant="body2" color="text.secondary">{formatCurrency(line.totalPrice)}</Typography>
+          </Box>
+          <Switch checked disabled slotProps={{ input: { 'aria-label': line.title } }} />
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
  * Options et ressources card: catalog options (incl. auto-timed), custom options, and resource pickers.
  * Reads everything from the reservation form context — no props.
@@ -25,7 +170,7 @@ const NO_ARRIVAL_LINES = {};
 export default function ExtrasSection() {
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx,
-    form, propertyOptions, propertyOptionGroups, displayableResources, pricingQuote, storedSummary,
+    form, propertyOptions, displayableResources, pricingQuote, storedSummary,
     quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity, getQuantityMultiplier,
     setResourceEnabled, setResourceQuantity, setResourceSessions,
     addCustomOption, updateCustomOption, removeCustomOption, isReservationLocked,
@@ -33,9 +178,12 @@ export default function ExtrasSection() {
     // sold at arrival; absent (older context) → the card behaves as before.
     extrasWindowOpen, arrivalLines: rawArrivalLines, frozenCustomOptionIds, paidCustomOptionIds,
     setResourceInComplement,
-    bedLinenForcedOptionIds, lockedIncludedOptionIds,
     isDevisMode, isPlatformSale,
+    optionPropertyGroups, mandatoryOptionLines,
   } = useReservationForm();
+  // multi-property-stays rule 15 — a composed fiche sells its options property by property, then the stay's own articles in a « Séjour » group.
+  const composed = Array.isArray(optionPropertyGroups);
+  const hasOptions = composed || visibleOptionsOf(propertyOptions, pricingQuote).length > 0;
   // The server lists only what is offered; a resource the stay carries but the catalogue hides comes
   // back from `frozenResources`, read-only (specs/plugins/plugins-phase-3c-hourly-resources.md rule 18).
   const offerableResources = displayableResources;
@@ -60,39 +208,6 @@ export default function ExtrasSection() {
   // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11, e.g. the bath-mat option) are
   // never shown as selectable extras on the fiche — they're managed globally and counted in the
   // laundry/stock only. `displayToClient` absent → visible (back-compat).
-  // specs/options/baby-bed-supplement.md §6 — the cot supplement is engine-derived and read-only, so the only
-  // honest reason to show its row is that the engine actually billed it. Keying on the quote rather
-  // than on the « Lits bébé » counter keeps the row and the récapitulatif in lockstep in every case
-  // the SERVER decides alone: no cot, a logement that doesn't charge for cots, and above all a
-  // booking taken before the supplement existed (§3.3) — announcing a price it will never bill.
-  const babyBedOptionId = (propertyOptions || []).find((o) => o.autoOptionType === 'baby_bed')?.id;
-  const babyBedBilled = babyBedOptionId != null
-    && (pricingQuote?.optionLines || []).some((l) => !l.isCustom && Number(l.optionId) === Number(babyBedOptionId));
-  const isDormantBabyBedOption = (o) => o?.autoOptionType === 'baby_bed' && !babyBedBilled;
-  const visiblePropertyOptions = (propertyOptions || [])
-    .filter((o) => Number(o.displayToClient == null ? 1 : o.displayToClient) !== 0)
-    .filter((o) => !isDormantBabyBedOption(o));
-  // Server-computed grouping (specs/options/option-categories.md §3 rule 4). Falls back to the flat list
-  // when the payload predates the feature, so an older cached property detail still renders.
-  const ungroupedOptions = (propertyOptionGroups?.ungrouped || visiblePropertyOptions)
-    .filter((o) => !isDormantBabyBedOption(o));
-  const optionGroups = (propertyOptionGroups?.groups || [])
-    .map((group) => ({ ...group, options: (group.options || []).filter((o) => !isDormantBabyBedOption(o)) }))
-    .filter((group) => group.options.length > 0);
-  // "Enabled" here mirrors OptionRow's own rule: an explicit quantity, a bed-linen option forced on
-  // by a property default (specs/linen/bed-config-in-linen-card.md §3 rule 4.bis), or a service included in
-  // the rate (specs/tourist-tax/tourist-tax-included-services-deduction.md rule 4).
-  const isOptionEnabled = (opt) => {
-    const selected = form.selectedOptions.find((so) => so.optionId === opt.id);
-    return Boolean(selected && Number(selected.quantity) > 0)
-      || Boolean(bedLinenForcedOptionIds?.has(opt.id))
-      || Boolean(lockedIncludedOptionIds?.has(opt.id));
-  };
-  // Rendered outside the collapse: what's selected, plus the options flagged `alwaysVisible`
-  // (specs/options/option-categories.md §3 rule 9bis) — that's how « Petit déjeuner » keeps showing on every
-  // fiche now that it lives under « Restauration ». Mirrors `isPinnedOption` server-side.
-  const isOptionPinned = (opt) => Boolean(opt.alwaysVisible) || isOptionEnabled(opt);
-
   return (
     <Card variant="outlined" sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
@@ -103,34 +218,26 @@ export default function ExtrasSection() {
           </Typography>
         )}
         <Stack spacing={2}>
-          {visiblePropertyOptions.length > 0 && (
-            <Box>
-              <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', mb: 1.5 }}>Options</Typography>
-              <Stack spacing={1.25}>
-                {ungroupedOptions.map((opt) => <OptionRow key={opt.id} opt={opt} />)}
-              </Stack>
-              {/* Categories (specs/options/option-categories.md §3 rules 7-11): collapsed sections after the
-                  flat list. The enabled/remaining split is the only client-side derivation here —
-                  it reads the operator's CURRENT, unsaved selection, which by definition can't come
-                  from the server. Membership and order do come from the server (`optionGroups`). */}
-              {optionGroups.length > 0 && (
-                <Stack spacing={2} sx={{ mt: 2 }}>
-                  {optionGroups.map((group) => (
-                    <OptionCategorySection
-                      key={group.category}
-                      category={group.category}
-                      pinned={group.options.filter((o) => isOptionPinned(o))}
-                      foldable={group.options.filter((o) => !isOptionPinned(o))}
-                      enabledCount={group.options.filter((o) => isOptionEnabled(o)).length}
-                    />
-                  ))}
-                </Stack>
+          {composed ? (
+            <>
+              {optionPropertyGroups.map((group) => <PropertyOptionGroup key={group.propertyId} group={group} />)}
+              {optionPropertyGroups.length === 0 && (
+                <Typography variant="body2" color="text.secondary">Les logements du séjour donnent leurs options.</Typography>
               )}
-            </Box>
-          )}
+              <Divider />
+              <Box data-testid="option-stay-group">
+                <Typography variant="sectionHeader" component="h3" sx={{ fontSize: '1.05rem', mb: 1.5 }}>Séjour</Typography>
+                {(mandatoryOptionLines || []).length > 0 && (
+                  <Stack spacing={1.25} sx={{ mb: 2 }}>
+                    {mandatoryOptionLines.map((line) => <MandatoryOptionRow key={`${line.optionId}`} line={line} />)}
+                  </Stack>
+                )}
+              </Box>
+            </>
+          ) : <OptionsBlock />}
 
           <>
-            {visiblePropertyOptions.length > 0 && <Divider />}
+            {hasOptions && !composed && <Divider />}
             <Box>
               <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem' }}>Options personnalisées</Typography>
@@ -219,7 +326,7 @@ export default function ExtrasSection() {
 
           {offerableResources.length > 0 && (
             <>
-              {visiblePropertyOptions.length > 0 && <Divider />}
+              {hasOptions && !composed && <Divider />}
               <Box>
                 <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem' }} gutterBottom>Ressources</Typography>
                 <Stack spacing={1.25}>

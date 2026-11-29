@@ -15,18 +15,26 @@ function createModel(db) {
 
   // Every property of the establishment, the largest first, ties by name (rules 2, 5, 28).
   function establishmentProperties() {
-    return stmt('SELECT id, name, maxGuests, maxBabies, defaultCheckIn, defaultCheckOut FROM properties')
+    return stmt('SELECT id, name, maxGuests, maxBabies, singleBeds, doubleBeds, defaultCautionAmount, defaultCheckIn, defaultCheckOut FROM properties')
       .all()
       .map((p) => ({ ...p, maxGuests: Number(p.maxGuests) || 2 }))
       .sort(byCapacity)
       .map((p) => ({
         id: Number(p.id), name: p.name, maxGuests: p.maxGuests, maxBabies: Number(p.maxBabies) || 0,
+        singleBeds: Number(p.singleBeds) || 0, doubleBeds: Number(p.doubleBeds) || 0, defaultCautionAmount: Number(p.defaultCautionAmount) || 0,
         defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00',
       }));
   }
 
   const isPrivatization = (reservationId) => Boolean(reservationId)
     && Boolean(stmt('SELECT 1 FROM privatizations WHERE reservationId = ?').get(Number(reservationId)));
+
+  // The mode of a stored fiche: `'privatization'` (the whole domain) or `'multi'` (several chosen properties, multi-property-stays rule 6); null when it is neither.
+  const modeOf = (reservationId) => {
+    if (!reservationId) return null;
+    const row = stmt('SELECT mode FROM privatizations WHERE reservationId = ?').get(Number(reservationId));
+    return row ? (row.mode === 'multi' ? 'multi' : 'privatization') : null;
+  };
 
   // The composition a saved privatization holds: its property rows (with their frozen nights and tariff) and its extra beds.
   function stored(reservationId) {
@@ -54,13 +62,13 @@ function createModel(db) {
       id: Number(b.id), propertyId: Number(b.propertyId), label: b.label, beds: Number(b.beds),
       adults: Number(b.adults), children: Number(b.children), pricePerPersonNight: Number(b.pricePerPersonNight),
     }));
-    return { properties, extraBeds };
+    return { mode: modeOf(id), properties, extraBeds };
   }
 
   // The privatizations that are reservations (a devis blocks nothing, rule 10) and overlap [from, to], each with the properties it covers.
   function eventsIn(from, to) {
     return stmt(`
-      SELECT r.id, r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, c.firstName, c.lastName
+      SELECT r.id, r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, c.firstName, c.lastName, pr.mode
         FROM privatizations pr
         JOIN reservations r ON r.id = pr.reservationId
         LEFT JOIN clients c ON c.id = r.clientId
@@ -68,6 +76,7 @@ function createModel(db) {
        ORDER BY r.startDate, r.id
     `).all(from, to).map((event) => ({
       ...event,
+      mode: event.mode === 'multi' ? 'multi' : 'privatization',
       properties: stmt('SELECT propertyId, occupied FROM privatization_properties WHERE reservationId = ?').all(event.id)
         .map((row) => ({ propertyId: Number(row.propertyId), occupied: Number(row.occupied) === 1 })),
     }));
@@ -87,9 +96,10 @@ function createModel(db) {
 
   // Rule 3 — what the save stores for a privatization: each property's price, tax, frozen nights and tariff, and the extra beds. `handle` is the
   // connection the fiche is being saved on, so the rows land in the same transaction.
-  function replace(handle, reservationId, { parts, extraBeds }) {
+  function replace(handle, reservationId, { parts, extraBeds, mode = 'privatization' }) {
     const id = Number(reservationId);
     handle.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(id);
+    handle.prepare('UPDATE privatizations SET mode = ? WHERE reservationId = ?').run(mode === 'multi' ? 'multi' : 'privatization', id);
     // Rule 19bis — the « Déclaré » stamps outlive the rewrite: read before the rows go, put back on the rows that come back.
     const declared = new Map(handle.prepare('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
       .all(id).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
@@ -118,7 +128,7 @@ function createModel(db) {
     const from = Number(fromId);
     const to = Number(toId);
     if (!isPrivatization(from)) return;
-    db.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(to);
+    db.prepare('INSERT OR IGNORE INTO privatizations (reservationId, mode) VALUES (?, ?)').run(to, modeOf(from));
     db.prepare(`INSERT INTO privatization_properties
       (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot)
       SELECT ?, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot FROM privatization_properties WHERE reservationId = ?`).run(to, from);
@@ -129,7 +139,7 @@ function createModel(db) {
   }
 
   return {
-    establishmentProperties, isPrivatization, stored, eventsIn, ticks, setDeclared, replace, carry,
+    establishmentProperties, isPrivatization, modeOf, stored, eventsIn, ticks, setDeclared, replace, carry,
   };
 }
 

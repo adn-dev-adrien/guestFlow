@@ -31,7 +31,7 @@ const step = {
     'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
-    'complementCreditPhantom', 'composedStay',
+    'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty',
   ],
   apply(ctx) {
     const {
@@ -259,6 +259,9 @@ const step = {
       touristTaxInComplement, validUntil, vatRate, vatRegime, discountTarget, discountFixedAmount, lineFacts,
       refundedNoteCredit, refundedStayCredit, complementClaims, refundedComplementCredit, complementCreditPhantom,
       composedStay,
+      // Multi-property-stays rules 15, 17 — the catalogue and the included defaults of each property of a composed stay (null elsewhere).
+      optionsByProperty: ctx.input.optionsByProperty || null,
+      defaultOfferedByProperty: ctx.input.defaultOfferedByProperty || null,
     };
   },
 };

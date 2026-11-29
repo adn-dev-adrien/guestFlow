@@ -23,6 +23,7 @@ const DEFAULT_TRANSLATIONS = Object.freeze([
   { kind: 'option.title', fr: 'Petit déjeuner', en: 'Breakfast' },
   { kind: 'option.title', fr: 'Lit bébé', en: 'Baby cot' },
   { kind: 'option.title', fr: 'Assurance annulation', en: 'Cancellation insurance' },
+  { kind: 'option.title', fr: 'Forfait privatisation', en: 'Privatization fee' },
   // The resource of the same French name is a cot you sleep in, not the supplement you pay for it.
   { kind: 'resource.name', fr: 'Lit bébé', en: 'Baby bed' },
 ]);

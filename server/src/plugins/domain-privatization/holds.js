@@ -34,7 +34,7 @@ function createHolds({ db, model }) {
         checkInTime: event.checkInTime || null,
         checkOutTime: event.checkOutTime || null,
         occupied: row.occupied,
-        label: `Privatisation ${nameOf(event)}`,
+        label: `${event.mode === 'multi' ? 'Séjour multi-logements' : 'Privatisation'} ${nameOf(event)}`,
       })));
   }
 
@@ -45,7 +45,8 @@ function createHolds({ db, model }) {
     if (!resource || resource.priceType !== 'per_hour') return [];
     const units = Math.max(1, Number(resource.quantity) || 1);
     const rows = [];
-    for (const event of model.eventsIn(from, to)) {
+    // Multi-property-stays rule 11 — a multi stay holds its chosen properties only: every resource stays on sale.
+    for (const event of model.eventsIn(from, to).filter((e) => e.mode !== 'multi')) {
       const label = `Privatisation ${nameOf(event)}`;
       for (let date = event.startDate; date <= event.endDate; date = addDays(date, 1)) {
         if (date < from || date > to) continue;

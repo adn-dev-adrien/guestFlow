@@ -368,6 +368,8 @@ const api = {
   // former PropertyDetail "Options incluses" card was removed, so no per-property write endpoint is
   // exposed here anymore.
   getPropertyOptionDefaults: (propId) => request(`/properties/${propId}/option-defaults`),
+  // specs/reservations/multi-property-stays.md rules 25-26 — the strictest minimum stay of the given properties on an arrival date, from the server.
+  getMinNights: (arrival, propertyIds) => request(`/properties/min-nights?arrival=${encodeURIComponent(arrival)}&propertyIds=${(propertyIds || []).join(',')}`),
   // specs/options/welcome-pack-auto-options.md §4.3 — the option lines a brand-new own-channel reservation
   // may apply as-is. The server decides eligibility and quantities; `params` is the form's context
   // (platform, dates, check-in/out, guests).
@@ -512,7 +514,7 @@ const api = {
   // domain-privatization (specs/reservations/domain-privatization.md §4.3): the live preview of the composition (feeds the sleeping
   // counter) and the server's proposed placement. Both write nothing.
   // The quote reads the composition under `stayComposition`, like the fiche's own body; the placement endpoint takes it flat.
-  previewPrivatizationQuote: ({ properties, extraBeds, ...fiche }, options = {}) => request('/privatizations/quote', { method: 'POST', body: { ...fiche, stayComposition: { properties, extraBeds } }, readOnly: true, ...options }),
+  previewPrivatizationQuote: ({ mode, properties, extraBeds, ...fiche }, options = {}) => request('/privatizations/quote', { method: 'POST', body: { ...fiche, stayComposition: { mode, properties, extraBeds } }, readOnly: true, ...options }),
   proposePrivatizationPlacement: (body) => request('/privatizations/placement', { method: 'POST', body, readOnly: true }),
   // Admin-only: the address and the key the WordPress plugin is given (specs/plugins/plugins-phase-2-hosts.md
   // rules 30-31).

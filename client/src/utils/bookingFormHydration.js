@@ -29,6 +29,7 @@ export function hydrateSelectedOptions(options, stay, catalogue, buildCardGrid) 
       : undefined;
     return {
       optionId: o.optionId,
+      ...(o.propertyId != null ? { propertyId: Number(o.propertyId), offered: Boolean(o.offered) } : {}),
       quantity: o.quantity,
       totalPrice: o.totalPrice,
       originalTotalPrice: o.originalTotalPrice,
@@ -109,7 +110,8 @@ export function hydrateSelectedResources(resources) {
 
 /** The offered catalogue options, as the `Set` the form keeps beside `selectedOptions`. */
 export function hydrateOfferedOptionIds(options) {
-  return new Set((options || []).filter((o) => !o.isCustom && !o.laterLine && Boolean(o.offered)).map((o) => o.optionId));
+  // A line sold on a property of a composed stay carries its own `offered` (multi-property-stays rule 17): it never joins the page-wide set.
+  return new Set((options || []).filter((o) => !o.isCustom && !o.laterLine && o.propertyId == null && Boolean(o.offered)).map((o) => o.optionId));
 }
 
 /**

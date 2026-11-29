@@ -60,7 +60,7 @@ function createBookingLinesModel(database) {
   // `lineId`, and the sale columns of rule 74. Read before the DELETE, by article.
   const WRITTEN = {
     reservation_options: ['reservationId', 'optionId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
-      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'sasArrivalOrigin', 'allowanceUsed'],
+      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId'],
     reservation_resources: ['reservationId', 'resourceId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
       'acompteContribTtc', 'soldeContribTtc', 'sessions'],
   };
@@ -175,6 +175,8 @@ function createBookingLinesModel(database) {
           acompteContribTtc: forced ? null : (opt.acompteContribTtc != null ? Number(opt.acompteContribTtc) : null),
           soldeContribTtc: forced ? null : (opt.soldeContribTtc != null ? Number(opt.soldeContribTtc) : null),
           allowanceUsed: allowanceUsedOf(opt),
+          // The property the line is sold on (multi-property-stays rule 15); NULL = the fiche's own property.
+          propertyId: opt.propertyId != null ? Number(opt.propertyId) : null,
           ...(HAS_CARD_OCCURRENCES ? { cardOccurrences: serializeCardOccurrences(opt) } : {}),
           // How many covers each moment of a per-person card option serves
           // (specs/options/card-option-served-persons.md §3.1). NULL = the whole party; the engine resolves it
@@ -418,7 +420,7 @@ function createBookingLinesModel(database) {
         present.has('soldeContribTtc') ? 'soldeContribTtc' : 'NULL as soldeContribTtc',
       ].join(', ');
       const lockedOptionLines = database.prepare(`
-        SELECT ${OPTION_COLUMNS.has('lineId') ? 'lineId, ' : ''}optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
+        SELECT ${OPTION_COLUMNS.has('lineId') ? 'lineId, ' : ''}${OPTION_COLUMNS.has('propertyId') ? 'propertyId, ' : ''}optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
           ${routingSelect(OPTION_COLUMNS)}${OPTION_COLUMNS.has('allowanceUsed') ? ', allowanceUsed' : ''}
         FROM reservation_options WHERE reservationId = ?
       `).all(bookingId)

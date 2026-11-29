@@ -39,6 +39,8 @@ const CORE_MODULES = Object.freeze({
   // website-booking — the public API prices, checks and records with the core's own models (rule 23)
   propertiesModel: '../../models/propertiesModel', // the catalogue the site lists
   resourcesModel: '../../models/resourcesModel', // resources offered and checked on a quote
+  strictestMinNights: '../../utils/strictestMinNights', // the strictest minimum stay of a set of properties on an arrival date (SDK 2.47.0, multi-property-stays rule 25)
+  cleaningOption: '../../utils/cleaningOption', // « is this option the end-of-stay cleaning? » (SDK 2.47.0)
   propertyOptionDefaultsModel: '../../models/propertyOptionDefaultsModel', // defaults merged into a quote
   propertyDefaultOptions: '../../utils/propertyDefaultOptions', // the merge of those defaults
   clientsModel: '../../models/clientsModel', // find or create the guest of a booking request

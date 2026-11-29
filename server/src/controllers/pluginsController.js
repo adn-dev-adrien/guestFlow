@@ -79,8 +79,8 @@ function blockerFor(id, model) {
       return {
         code: 'PRIVATIZATIONS_UPCOMING',
         message: n > 1
-          ? `${n} privatisations à venir : leurs logements seraient remis en vente.`
-          : '1 privatisation à venir : ses logements seraient remis en vente.',
+          ? `${n} séjours multi-logements ou privatisations à venir : leurs logements seraient remis en vente.`
+          : '1 séjour multi-logements ou privatisation à venir : ses logements seraient remis en vente.',
       };
     }
   }

@@ -729,9 +729,14 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     }
   }
 
-  // Options
-  for (const opt of full.options || []) {
+  // Options — on a composed stay (specs/reservations/multi-property-stays.md rule 15) grouped per property in the order of its property lines, each named after its
+  // property, the stay-level lines (« Forfait privatisation ») last.
+  const propertyRank = new Map(((composition && composition.lines) || []).filter((line) => line.kind === 'property').map((line, index) => [Number(line.propertyId), { index, name: line.label }]));
+  const groupRankOf = (opt) => (opt.propertyId != null && propertyRank.has(Number(opt.propertyId)) ? propertyRank.get(Number(opt.propertyId)).index : propertyRank.size);
+  const orderedOptions = composition ? [...(full.options || [])].sort((a, b) => groupRankOf(a) - groupRankOf(b)) : (full.options || []);
+  for (const opt of orderedOptions) {
     let optionLabelText = optionTitle(opt);
+    if (composition && opt.propertyId != null && propertyRank.has(Number(opt.propertyId))) optionLabelText = `${optionLabelText} — ${propertyRank.get(Number(opt.propertyId)).name}`;
     if (opt.autoOptionType === 'early_check_in' || opt.autoOptionType === 'late_check_out') {
       const isEarly = opt.autoOptionType === 'early_check_in';
       const defaultHour = isEarly

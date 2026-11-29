@@ -1,19 +1,28 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
-    "Devis › Nouvelle privatisation",
-    "La carte « Privatisation » de la fiche",
-    "Le compteur des couchages sous la barre de la fiche",
+    "Réservation › Logement › Privatisation du domaine / Plusieurs logements",
+    "La carte de composition sous « Séjour »",
+    "Le bandeau des couchages sous la barre de la fiche",
+    "Options › Forfait privatisation",
     "Réglages › Plugins › Privatisation du domaine"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.45.0",
+  "sdk": "^2.47.0",
   "changelog": {
+    "1.1.0": [
+      "La privatisation et les séjours sur plusieurs logements se choisissent dans le champ « Logement » de la fiche ; la carte de composition est en haut, sous « Séjour », et ne dessine plus de lits.",
+      "Nouveau mode « Plusieurs logements » : des locations ordinaires réunies sur une fiche, chacune au tarif normal pour les personnes qui y dorment ; seuls les logements choisis sont bloqués.",
+      "Les options, le ménage, la caution et les défauts se gèrent logement par logement ; une privatisation ne propose ni n’offre rien, hormis le ménage de chaque logement occupé.",
+      "« Forfait privatisation » : option obligatoire créée à l’installation, au prix par nuit réglé sur la page Options, ajoutée à chaque privatisation.",
+      "Le bandeau du haut récapitule les lits des logements occupés ou choisis (doubles, simples, lits bébé) et les couchages d’appoint.",
+      "Demande le SDK 2.47.0 de GuestFlow."
+    ],
     "1.0.2": [
       "Une privatisation payée puis acceptée malgré un autre séjour sur un logement autre que celui de tête est maintenant signalée comme un conflit, et « Rétablir » une privatisation écartée est refusé tant qu’un logement de l’événement est pris.",
       "Les lits bébé placés sont comptés dans le stock de lits bébé, une sauvegarde sans composition remet à jour les lignes par logement, et passer un logement de « Bloqué seulement » à « Occupé » est de nouveau vérifié.",

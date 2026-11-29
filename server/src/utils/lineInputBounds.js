@@ -100,14 +100,14 @@ const LINE_IDS = { options: 'optionId', selectedOptions: 'optionId', resources: 
 const sent = (value) => value !== undefined && value !== null;
 
 // Rule 85: an article may be sold on several lines, each named by its own `lineId`; the same line twice, or two lines of one article that
-// name none, say nothing about which is which.
+// name none, say nothing about which is which. On a composed stay an article is also sold once PER PROPERTY (multi-property-stays rule 15): the property is part of the line.
 function repeatedLineList(body) {
   for (const [field, key] of Object.entries(LINE_IDS)) {
     const seen = new Set();
     for (const line of body[field] || []) {
       const id = readNumber(line[key]);
       if (!id) continue;
-      const slot = `${id}:${readNumber(line.lineId) || ''}`;
+      const slot = `${id}:${readNumber(line.lineId) || ''}:${readNumber(line.propertyId) || ''}`;
       if (seen.has(slot)) return field;
       seen.add(slot);
     }

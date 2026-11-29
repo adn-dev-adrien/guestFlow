@@ -66,7 +66,12 @@ function releaseAllowance(line) {
   return { returned, amount: roundMoney(returned * (Number(line && line.unitPrice) || 0)) };
 }
 
-function createFreeUnitsLedger({ lockedTariff, optionsById, lockedOptionsById, isDirectBooking }) {
+// `scope` (a property id, multi-property-stays rule 17): the ledger of ONE property of a composed stay. Its grants and its consumption live under
+// `<scope>:<optionId>` in the tariff snapshot and in the units taken, so one article sold on two properties is two allowances, never one.
+function createFreeUnitsLedger({
+  lockedTariff, optionsById, lockedOptionsById, isDirectBooking, scope = null,
+}) {
+  const keyOf = (optionId) => (scope == null ? String(optionId) : `${scope}:${optionId}`);
   // specs/pricing/tariff-recipes.md §3 rules 12bis + 66 — the free units of an option are read from two
   // maps of the tariff snapshot, never one:
   //   - `grantedFreeUnitsByOption`: what the stay was GRANTED per option (0 included). It survives
@@ -85,7 +90,7 @@ function createFreeUnitsLedger({ lockedTariff, optionsById, lockedOptionsById, i
     ? lockedTariff.freeUnitsByOption
     : {};
   const grantedFreeUnitsFor = (optionId) => {
-    const key = String(optionId);
+    const key = keyOf(optionId);
     const live = Math.max(0, Number(optionsById.get(Number(optionId))?.freeUnits || 0));
     if (!lockedTariff) return live;                       // no snapshot → sold now, at the catalogue
     if (soldGrantMap) return Object.prototype.hasOwnProperty.call(soldGrantMap, key)
@@ -98,7 +103,7 @@ function createFreeUnitsLedger({ lockedTariff, optionsById, lockedOptionsById, i
   // sale: on a platform save it has nothing to add back.
   const consumedFreeUnitsFor = (optionId) => {
     if (!lockedTariff) return 0;
-    const consumed = Math.max(0, Number(consumedMap[String(optionId)] || 0));
+    const consumed = Math.max(0, Number(consumedMap[keyOf(optionId)] || 0));
     return soldGrantMap || isDirectBooking ? consumed : 0;
   };
   // Rule 85: the allowance belongs to the article, not to a line. The lines of an article are priced in order and each takes what the
@@ -109,6 +114,7 @@ function createFreeUnitsLedger({ lockedTariff, optionsById, lockedOptionsById, i
   return {
     soldGrantMap,
     consumedMap,
+    scope,
     grantedFreeUnitsFor,
     consumedFreeUnitsFor,
     remainingFreeUnitsFor: (optionId) => left('grant', optionId, grantedFreeUnitsFor(optionId)),

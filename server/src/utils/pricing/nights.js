@@ -354,6 +354,14 @@ function effectiveMinNightsForDate(rules, dateStr) {
   return matchedRule ? effectiveMinNightsOf(matchedRule, matchedRange) : null;
 }
 
+// The minimum stay a property asks for an arrival date, with the season that sets it (specs/reservations/multi-property-stays.md rule 26).
+// A date no rule covers asks for 1 night.
+function minNightsAt(rules, dateStr) {
+  const { matchedRule, matchedRange } = matchNightRule(rules, dateStr);
+  if (!matchedRule) return { minNights: 1, seasonLabel: null };
+  return { minNights: effectiveMinNightsOf(matchedRule, matchedRange), seasonLabel: matchedRule.label || null };
+}
+
 function calculateBaseStayPrice(rules, startDate, endDate) {
   const nights = diffIsoDatesInDays(startDate, endDate);
   if (nights <= 0) {
@@ -488,6 +496,7 @@ module.exports = {
   getBoundsFromDateRanges,
   parseRuleDateRanges,
   calculateStayPrice,
+  minNightsAt,
   getWeekPriceEquivalent,
   getTotalFromWeeklyModel,
   buildDefaultProgressiveTiers,

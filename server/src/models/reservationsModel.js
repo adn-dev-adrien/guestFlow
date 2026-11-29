@@ -12,6 +12,7 @@ const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync')
 const { usableNumber } = require('../utils/lineInputBounds');
 const db = require('../database');
 const { capitalizeFirst } = require('../utils/textFormatters');
+const { cautionDefaultOf } = require('../utils/stayComposers');
 const { formatPlatformName, registerDirectChannelSql, isChoreFreeChannel, isDirectChannel } = require('../utils/platformNameFormat');
 const { createFreeUnitsLedger } = require('../utils/pricing/allowances');
 const { originDisplay, platformDisplayName } = require('../utils/attributionChannel');
@@ -1403,7 +1404,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // still yesterday (specs/planning/upcoming-reservations-cards.md rule 7).
       const today = localTodayIso();
       const nowTime = localHourMinute(new Date());
-      return database.prepare(sql).all(...params).map((row) => {
+      return database.prepare(sql).all(...params).map((rawRow) => {
+        const composedCaution = cautionDefaultOf(database, rawRow.id);
+        const row = composedCaution == null ? rawRow : { ...rawRow, propertyDefaultCautionAmount: composedCaution };
         // optionsTotal/resourcesTotal are only used by the SQL aggregation; they are not part of the
         // response (preserves the former route behavior, which stripped them).
         const { optionsTotal: _o, resourcesTotal: _r, propertyDefaultCautionAmount: _c, ...reservation } = row;
@@ -1561,6 +1564,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         WHERE r.id = ? AND r.kind IN ('reservation', 'cancelled', 'superseded')
       `).get(id);
       if (!reservation) return null;
+      const composedCaution = cautionDefaultOf(database, reservation.id);
+      if (composedCaution != null) reservation.propertyDefaultCautionAmount = composedCaution;
       if (reservation.kind === 'superseded' && reservation.supersededByReservationId) {
         const keeper = database.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(reservation.supersededByReservationId);
         reservation.supersededByReservationNumber = (keeper && keeper.reservationNumber) || null;

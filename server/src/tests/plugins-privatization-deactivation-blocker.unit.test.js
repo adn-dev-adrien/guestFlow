@@ -50,10 +50,10 @@ test('rule 1 — a privatization to come refuses the deactivation (and the unins
   const refused = call('deactivate');
   assert.equal(refused.statusCode, 409);
   assert.equal(refused.body.code, 'PRIVATIZATIONS_UPCOMING');
-  assert.equal(refused.body.message, '1 privatisation à venir : ses logements seraient remis en vente.');
+  assert.equal(refused.body.message, '1 séjour multi-logements ou privatisation à venir : ses logements seraient remis en vente.');
   assert.equal(call('uninstall').statusCode, 409);
   priv(4, 'reservation', inDays(0), inDays(2));
-  assert.equal(call('deactivate').body.message, '2 privatisations à venir : leurs logements seraient remis en vente.');
+  assert.equal(call('deactivate').body.message, '2 séjours multi-logements ou privatisations à venir : leurs logements seraient remis en vente.');
   db.prepare("UPDATE reservations SET kind = 'cancelled' WHERE id IN (1, 4)").run();
   assert.equal(call('deactivate').body.state, 'inactive');
 });

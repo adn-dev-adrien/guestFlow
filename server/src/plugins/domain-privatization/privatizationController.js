@@ -13,10 +13,11 @@ const { stayDatesRefusal, stayDatesRefusalBody } = sdk.coreModule('stayDates');
 const invalid = (res, error, code) => res.status(400).json({ error, code });
 
 function createController({
-  db, model, composer, extraBedPrice,
+  db, model, composer, extraBedPrice, availabilityPreview,
 }) {
   const compositionOf = (body) => ({
     plugin: PLUGIN_ID,
+    mode: body.mode === 'multi' ? 'multi' : 'privatization',
     properties: Array.isArray(body.properties) ? body.properties : [],
     extraBeds: Array.isArray(body.extraBeds) ? body.extraBeds : [],
   });
@@ -38,6 +39,16 @@ function createController({
     return {
       stored,
       lockedNights: holds ? db.prepare('SELECT date, seasonLabel, pricingMode, price FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(stored.id) : [],
+    };
+  }
+
+  // The answer of a multi fiche that has no chosen property yet: tiles and refusals, no price.
+  function emptyDetail(mode, all, body) {
+    const checked = placementRules.check({
+      party: placementRules.partyOf(body), properties: all, extraBeds: [], mode,
+    });
+    return {
+      lines: [], subtotal: 0, customPrice: null, accommodationTotal: 0, touristTax: { total: 0, perProperty: [] }, info: [], placement: checked.placement, refusals: checked.refusals, optionGroups: [], fee: null, cautionAmount: 0, minNights: null,
     };
   }
 
@@ -70,14 +81,28 @@ function createController({
         stayComposition: compositionOf(body.stayComposition || {}),
       },
     });
-    if (!composed || !composed.composition) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
-    const detail = composed.composition;
     const composition = composer.compositionOf({ stayComposition: compositionOf(body.stayComposition || {}), bookingId: body.bookingId || null });
-    const { rows } = composer.rowsOf(composition);
+    const { rows, all, mode } = composer.rowsOf(composition);
+    // Multi rule 7 — a multi fiche with nothing ticked yet still answers its tiles (and « Choisir au moins un logement »), with no price.
+    const nothingChosen = mode === 'multi' && rows.length === 0;
+    if (!nothingChosen && (!composed || !composed.composition)) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
+    const detail = nothingChosen ? emptyDetail(mode, all, body) : composed.composition;
+    const extraBeds = composer.extraBedsOf(composition, all);
+    // Multi rule 7 — what the dates leave of each property, judged as for a one-property stay; a chosen property that is taken is refused on its tile.
+    const availability = mode === 'multi' ? availabilityPreview.availabilityOf({
+      startDate: body.startDate, endDate: body.endDate, checkInTime: body.checkInTime || null, checkOutTime: body.checkOutTime || null, excludeId: body.bookingId || null,
+    }) : null;
     const view = placementView.describe({
-      party: placementRules.partyOf(body), rows, extraBeds: composer.extraBedsOf(composition, rows), extraBedPrice: extraBedPrice(),
+      party: placementRules.partyOf(body), rows: all, extraBeds, extraBedPrice: extraBedPrice(), mode, availability,
     });
+    const takenRefusals = (availability || []).filter((entry) => entry.taken && all.some((row) => row.occupied && row.propertyId === entry.propertyId))
+      .map((entry) => ({
+        field: `properties.${entry.propertyId}`,
+        code: 'PROPERTY_TAKEN',
+        message: `${(all.find((row) => row.propertyId === entry.propertyId) || {}).name} : pris par ${entry.taken.label}`,
+      }));
     return res.json({
+      mode,
       lines: detail.lines,
       subtotal: detail.subtotal,
       customPrice: detail.customPrice,
@@ -88,7 +113,11 @@ function createController({
       info: detail.info,
       placement: detail.placement,
       ...view,
-      refusals: detail.refusals,
+      refusals: [...detail.refusals, ...takenRefusals],
+      optionGroups: detail.optionGroups,
+      fee: detail.fee,
+      cautionAmount: detail.cautionAmount,
+      minNights: detail.minNights,
     });
   }
 
@@ -99,7 +128,9 @@ function createController({
   function placement(req, res) {
     const body = req.body || {};
     const given = new Map((Array.isArray(body.properties) ? body.properties : []).map((r) => [Number(r.propertyId), r]));
-    const extraBeds = (Array.isArray(body.extraBeds) ? body.extraBeds : []).map((bed) => ({
+    const multi = body.mode === 'multi';
+    // Multi rule 9 — no extra bed in multi.
+    const extraBeds = (multi || !Array.isArray(body.extraBeds) ? [] : body.extraBeds).map((bed) => ({
       ...bed, adults: placementRules.count(bed.adults), children: placementRules.count(bed.children), beds: placementRules.count(bed.beds),
     }));
     const properties = model.establishmentProperties().map((property) => {
@@ -109,7 +140,9 @@ function createController({
         name: property.name,
         maxGuests: property.maxGuests,
         maxBabies: property.maxBabies,
-        occupied: row.occupied === undefined ? true : Boolean(row.occupied),
+        singleBeds: property.singleBeds,
+        doubleBeds: property.doubleBeds,
+        occupied: multi ? Boolean(row.occupied) : (row.occupied === undefined ? true : Boolean(row.occupied)),
         adults: row.adults,
         children: row.children,
         babies: row.babies,
@@ -119,14 +152,20 @@ function createController({
     const override = body.override && Number.isFinite(Number(body.override.propertyId))
       ? { propertyId: Number(body.override.propertyId), people: body.override.people } : null;
     const placed = placementRules.propose({
-      party, properties, extraBeds, auto: !body.occupiedFixed, override,
+      // Multi: the operator chooses the properties, the server only places the party inside them.
+      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, override, spread: multi,
     });
+    const mode = multi ? 'multi' : 'privatization';
     const rows = properties.map((property, index) => ({
-      ...placed[index], name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies,
+      ...placed[index], name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies, singleBeds: property.singleBeds, doubleBeds: property.doubleBeds,
     }));
-    const checked = placementRules.check({ party, properties: rows, extraBeds });
+    const checked = placementRules.check({
+      party, properties: rows, extraBeds, mode,
+    });
     const beds = extraBeds.map((bed) => ({ ...bed, propertyName: (rows.find((r) => r.propertyId === Number(bed.propertyId)) || {}).name || '' }));
-    const view = placementView.describe({ party, rows, extraBeds: beds, extraBedPrice: extraBedPrice() });
+    const view = placementView.describe({
+      party, rows, extraBeds: beds, extraBedPrice: extraBedPrice(), mode,
+    });
     return res.json({
       placed: rows, placement: checked.placement, ...view, refusals: checked.refusals,
     });

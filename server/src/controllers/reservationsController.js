@@ -8,7 +8,7 @@ const { platformDisplay } = require('../utils/platformDisplay');
 const { todayIso: localTodayIso, localNow } = require('../utils/localDate');
 const db = require('../database');
 const sessionEquipment = require('../utils/sessionEquipment');
-const { withComposedPropertyLabel } = require('../utils/stayComposers');
+const { withComposedPropertyLabel, cautionDefaultOf } = require('../utils/stayComposers');
 const stayRepository = require('../models/ports/stayRepository').create(db);
 const { nextLineId } = require('../utils/lineRowTarget');
 const { keyLines } = require('../utils/pricing/lineKeys');
@@ -127,6 +127,7 @@ const { formatCurrency } = require('../utils/devisHelpers');
 const refundsController = require('./refundsController');
 const propertyOptionDefaultsModel = require('../models/propertyOptionDefaultsModel');
 const { carriedOfferedDefaultsToRestore } = require('../utils/propertyDefaultOptions');
+const { carriedIncludedServicesToRestore } = require('../utils/composedIncludedServices');
 const { isReceptionOnly, userHasRole, ADMIN } = require('../constants/roles');
 const { readOnlyRefusal, cautionReturnOnCancelled } = require('../utils/reservationReadOnly');
 const { isWithinSasWindow, sasLockReason } = require('../utils/sasEditWindow');
@@ -191,7 +192,8 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
   if (!(row && Number(row.cautionReceived || 0) === 1)) {
     const pid = Number(propertyId || (row && row.propertyId) || 0);
     const prop = pid ? db.prepare('SELECT defaultCautionAmount FROM properties WHERE id = ?').get(pid) : null;
-    cautionAmount = Number(row && row.cautionWaived) === 1 ? 0 : (Number(prop && prop.defaultCautionAmount) || 0);
+    const composedCaution = id ? cautionDefaultOf(db, id) : null;
+    cautionAmount = Number(row && row.cautionWaived) === 1 ? 0 : (composedCaution != null ? composedCaution : (Number(prop && prop.defaultCautionAmount) || 0));
   }
   const ledger = buildLedger({
     row,
@@ -1861,7 +1863,8 @@ function createStay(req, res) {
   // Symmetric with `devisModel.create` so both surfaces respect the contract regardless of which
   // client surface (UI form, raw API, future flow) issued the request.
   const optionsWithDefaults = (() => {
-    if (!propertyId) return rawReservationOptions || [];
+    // Multi-property-stays rule 17 — a composed stay merges no default of its lead property: its option groups are per property.
+    if (!propertyId || composedStay) return rawReservationOptions || [];
     const defaults = propertyOptionDefaultsModel.listForProperty(Number(propertyId));
     if (!defaults || defaults.length === 0) return rawReservationOptions || [];
     const existing = new Set((rawReservationOptions || []).map((o) => Number(o.optionId)));
@@ -1882,7 +1885,7 @@ function createStay(req, res) {
   req.body.babyBeds = effectiveBabyBeds;
 
   // Forward the offered flag of every property default into `offeredOptionIds` (rule 11 in §3.3).
-  const propertyDefaultsOffered = propertyId
+  const propertyDefaultsOffered = propertyId && !composedStay
     ? propertyOptionDefaultsModel.listForProperty(Number(propertyId)).filter((d) => d.offered).map((d) => Number(d.optionId))
     : [];
   const offeredOptionIds = Array.from(new Set([
@@ -2614,7 +2617,16 @@ function applyUpdate(req, res, pastUnlocked, {
   // cannot be dropped. The fiche locks its Switch ON; the server makes that a guarantee rather than
   // a UI convention, so the declared tourist-tax base can never depend on a keystroke. Still bounded
   // by what the reservation already carries — rule 3 above is untouched.
-  const restoredIncludedOptionIds = propertyId
+  // Multi-property-stays rule 17 — on a « several properties » stay the guard is per property: each line's own property decides what it includes.
+  const restoredIncludedLines = composedStay && req.body.stayCompositionMode === 'multi'
+    ? carriedIncludedServicesToRestore({
+      leadPropertyId: propertyId,
+      carriedLines: db.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(id),
+      submittedLines: rawUpdateOptions || [],
+      defaultsModel: propertyOptionDefaultsModel,
+    })
+    : [];
+  const restoredIncludedOptionIds = propertyId && !composedStay
     ? carriedOfferedDefaultsToRestore({
       propertyId,
       carriedOptionIds: model.listCarriedOptionIds(id),
@@ -2622,8 +2634,12 @@ function applyUpdate(req, res, pastUnlocked, {
       defaultsModel: propertyOptionDefaultsModel,
     })
     : [];
-  const reservationOptions = restoredIncludedOptionIds.length > 0
-    ? [...(rawUpdateOptions || []), ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 }))]
+  const reservationOptions = restoredIncludedOptionIds.length + restoredIncludedLines.length > 0
+    ? [
+      ...(rawUpdateOptions || []),
+      ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
+      ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
+    ]
     : (rawUpdateOptions || []);
   const updateOfferedOptionIds = Array.from(new Set([
     ...((req.body.offeredOptionIds || []).map((optId) => Number(optId))),
@@ -3797,7 +3813,9 @@ function updatePaymentCore(req, res) {
     const date = cautionReceivedDate || (cautionReceived ? localTodayIso() : null);
     if (cautionReceived) {
       // specs/payments/caution-live-from-property.md §3 rule 2 — freeze the live property caution on receipt.
-      model.updatePaymentField('UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = ?, cautionAmount = (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId), cautionWaived = 0, updatedAt = datetime(\'now\') WHERE id = ?', date, id);
+      // Multi-property-stays rule 19 — a composed stay freezes the sum of its properties' cautions.
+      const composedCaution = cautionDefaultOf(db, id);
+      model.updatePaymentField('UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = ?, cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime(\'now\') WHERE id = ?', date, composedCaution, id);
     } else {
       // specs/payments/reservation-payment-ledger.md rule 14 — undoing the receipt undoes the return too: a
       // caution never received cannot have been given back.

@@ -199,6 +199,13 @@
     "isReceptionOnly",
     "userHasRole"
   ],
+  "strictestMinNights": [
+    "strictestMinNights"
+  ],
+  "cleaningOption": [
+    "isCleaningOption",
+    "normalizeOptionName"
+  ],
   "sessionMoveLock": [
     "CODE",
     "MESSAGE",

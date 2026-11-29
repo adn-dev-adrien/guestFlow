@@ -45,6 +45,13 @@ const MIGRATIONS = [{
       CREATE INDEX IF NOT EXISTS idx_privatization_extra_beds_reservation ON privatization_extra_beds (reservationId);
     `);
   },
+}, {
+  // specs/reservations/multi-property-stays.md §5 — `'multi'`: several ordinary rentals gathered on one fiche (its rows are the chosen properties only).
+  name: 'mode_v1',
+  up: (db) => {
+    const columns = db.prepare('PRAGMA table_info(privatizations)').all().map((c) => c.name);
+    if (!columns.includes('mode')) db.exec("ALTER TABLE privatizations ADD COLUMN mode TEXT NOT NULL DEFAULT 'privatization'");
+  },
 }];
 
 const TABLES = Object.freeze([

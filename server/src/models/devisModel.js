@@ -47,6 +47,7 @@ const { PRE_ARRIVAL_TYPES } = require('../constants/paymentLinks');
 // Property default-options merge — shared with the public live quote so preview == devis (the function
 // moved to utils/propertyDefaultOptions; re-exported via __test for the existing devis tests).
 const { mergePropertyDefaultsIntoPayload, carriedOfferedDefaultsToRestore } = require('../utils/propertyDefaultOptions');
+const { carriedIncludedServicesToRestore } = require('../utils/composedIncludedServices');
 const { isPerPersonCardOption } = require('../utils/mealPortions');
 const settingsModel = require('./settingsModel');
 const quotePostProcessors = require('../utils/quotePostProcessors');
@@ -441,6 +442,8 @@ function createModel(database) {
     const selectedOptions = (body.selectedOptions || []).map((o) => ({
       optionId: Number(o.optionId), quantity: Number(o.quantity || 1),
       unitPrice: o.unitPrice != null ? Number(o.unitPrice) : undefined,
+      // The property a line of a composed stay is sold on (specs/reservations/multi-property-stays.md rule 15).
+      ...(o.propertyId != null && o.propertyId !== '' ? { propertyId: Number(o.propertyId) } : {}),
       ...(o.cardOccurrences !== undefined ? { cardOccurrences: o.cardOccurrences } : {}),
       // Served persons of a card option (specs/options/card-option-served-persons.md §3.2 rule 10): same
       // reason as the moments — dropping it would re-bill the whole party on every recompute.
@@ -850,6 +853,8 @@ function createModel(database) {
   // updated in place is priced exactly as its creation was (specs/site/public-request-abuse-and-grouping.md
   // rule 13).
   function withCreationDefaults(payload) {
+    // Multi-property-stays rule 17 — a composed stay merges no default of its lead property: its option groups are per property, built from the composition's answer.
+    if (payload.stayComposition) return payload;
     // Server-side enforcement of property option defaults (specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.3
     // rules 11–13). Idempotent: if the client already shipped the default optionId we leave it alone.
     const defaultsModel = propertyOptionDefaultsModel.buildModel(database);
@@ -1062,7 +1067,7 @@ function createModel(database) {
     // cannot be dropped from a devis any more than from a reservation: the fiche locks its Switch ON
     // and the model makes it a guarantee, so the quoted tourist tax never depends on a keystroke.
     // Bounded by what the devis ALREADY carries — nothing is ever added to an existing devis.
-    const restoredIncludedOptionIds = carriedOfferedDefaultsToRestore({
+    const restoredIncludedOptionIds = payload.stayComposition || composes(database, numId) ? [] : carriedOfferedDefaultsToRestore({
       propertyId: Number(payload.propertyId || existing.propertyId),
       carriedOptionIds: database
         .prepare('SELECT optionId FROM reservation_options WHERE reservationId = ?')
@@ -1071,11 +1076,21 @@ function createModel(database) {
       submittedOptionIds: (payload.selectedOptions || []).map((o) => Number(o.optionId)),
       defaultsModel: propertyOptionDefaultsModel.buildModel(database),
     });
-    const payloadWithIncluded = restoredIncludedOptionIds.length === 0 ? payload : {
+    // Multi-property-stays rule 17 — on a « several properties » devis the guard is per property: each line's own property decides what it includes.
+    const restoredIncludedLines = payload.stayComposition && payload.stayCompositionMode === 'multi'
+      ? carriedIncludedServicesToRestore({
+        leadPropertyId: Number(payload.propertyId || existing.propertyId),
+        carriedLines: database.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(numId),
+        submittedLines: payload.selectedOptions || [],
+        defaultsModel: propertyOptionDefaultsModel.buildModel(database),
+      })
+      : [];
+    const payloadWithIncluded = restoredIncludedOptionIds.length + restoredIncludedLines.length === 0 ? payload : {
       ...payload,
       selectedOptions: [
         ...(payload.selectedOptions || []),
         ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
+        ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
       ],
       offeredOptionIds: Array.from(new Set([
         ...((payload.offeredOptionIds || []).map((optId) => Number(optId))),
