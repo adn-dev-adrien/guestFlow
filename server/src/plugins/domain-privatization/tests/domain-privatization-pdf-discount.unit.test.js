@@ -1,5 +1,5 @@
 // specs/reservations/domain-privatization.md rule 16ter (R5-1) — the devis PDF of a privatization with « Remise % » prints the discounted rows,
-// so rows + tax equal the stored total; the composer's accommodation total (the quote route's `total`) is the discounted one too.
+// so rows + tax equal the stored total; the composer's accommodation total (the quote route's `total`) follows it for a « Remise % » on the nights target.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

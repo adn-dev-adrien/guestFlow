@@ -25,7 +25,7 @@ const settingsProvider = require('./ports/settingsProvider');
 const articles = require('../utils/pricing/articles');
 const { isNamedChannel } = require('../utils/saleChannel');
 const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
-const { composeStay } = require('../utils/stayComposers');
+const { composeStay, composes: composesStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 
 function load(input) {
@@ -72,7 +72,8 @@ function load(input) {
   if (quoteKind === 'reservation' && Number(bookingId) > 0) {
     try { storedLodging = db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(Number(bookingId)); } catch { storedLodging = null; }
   }
-  if (storedLodging && Number(storedLodging.propertyId) === Number(propertyId)) {
+  // A composed stay is filed under its lead property only (domain-privatization rule 17bis): a lead flip changes the filing, not what was sold.
+  if (storedLodging && (Number(storedLodging.propertyId) === Number(propertyId) || composesStay(db, Number(bookingId)))) {
     const sold = soldArticles(db, propertyId, bookingId);
     sold.options.forEach((option) => { if (!optionsById.has(Number(option.id))) optionsById.set(Number(option.id), option); });
     sold.resources.forEach((resource) => { if (!resourcesById.has(Number(resource.id))) resourcesById.set(Number(resource.id), resource); });

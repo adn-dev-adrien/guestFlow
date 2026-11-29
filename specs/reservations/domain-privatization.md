@@ -144,13 +144,17 @@ event's dates; the resources stay bookable from the event's guest app.
 16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
     row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
     devis, the rounding remainder on the last row: rows + tax = TOTAL = the stored price. The composer's `accommodationTotal` (and the quote route's
-    `total`) is the discounted subtotal, the engine's own formula; a negotiated price is not discounted again.
+    `total`) is the discounted subtotal for a « Remise % » on the nights target only; a negotiated price is not discounted again. Known limit
+    (Adrien, accepted 2026-11-29): the quote route does not receive « Remise € » nor the `all` target, so for those two its total is the
+    undiscounted subtotal while the save stores the discounted price; no client screen reads that total (the card uses tiles, refusals and suggestion).
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
     each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
 17bis. (2026-11-29, R5-3) **The lead property is only the filing of the fiche.** Switching the largest property to « Bloqué seulement » changes the
     lead (rule 3), not what was sold: the price lock of rule 17 holds whatever the lead, for the devis (same dates) and for the reservation (the
     nights it already had), in the core's save, in the fiche's price preview and in `POST /api/privatizations/quote`, which reads the same lock
     as the save (a reservation: whatever the dates; a devis: its validity and same dates; « Actualiser les tarifs » drops it).
+    The sold articles follow: a line of an article only the former lead offers is kept at its sold price after the flip (the options catalogue is the
+    new lead's, but a composed stay restores the lines it sold, whatever the lead).
 
 10bis. A privatization devis's online payment link is refused while rule 10 would refuse the conversion: the
     link is withdrawn when a conflicting stay or outside resource booking appears, and a payment attempt on it

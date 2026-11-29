@@ -319,8 +319,8 @@ const step = {
             checkOutTime,
             defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
             defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',
-            // A composed stay reads an early arrival against its lead property's first night, not against the night of the whole domain.
-            nightlyBreakdown: composedStay && composedStay.arrivalReferenceNight ? [composedStay.arrivalReferenceNight] : nightlyBreakdown,
+            // A composed stay reads an early arrival (first night) and a late departure fallback (last night) against its lead property's nights, not the whole domain's.
+            nightlyBreakdown: composedStay && composedStay.leadNightlyBreakdown && composedStay.leadNightlyBreakdown.length ? composedStay.leadNightlyBreakdown : nightlyBreakdown,
             lateCheckoutNextNightPrice: getLateCheckoutNextNightReferencePrice({
               rules,
               endDate,

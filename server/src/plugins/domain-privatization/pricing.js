@@ -314,7 +314,7 @@ function createComposer({ db, model, schedule }) {
     const lead = priced.find((p) => p.row.occupied) || priced[0];
     return {
       stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },
-      arrivalReferenceNight: { price: lead.quote.nightlyBreakdown.length ? Number(lead.quote.nightlyBreakdown[0].price || 0) : 0 },
+      leadNightlyBreakdown: lead.quote.nightlyBreakdown.map((n) => ({ date: n.date, price: Number(n.price || 0) })),
       nightly: nightly.map((night) => ({
         date: night.date, price: fromCentsStrict(night.cents), seasonLabel: night.seasonLabel, pricingMode: night.pricingMode,
       })),

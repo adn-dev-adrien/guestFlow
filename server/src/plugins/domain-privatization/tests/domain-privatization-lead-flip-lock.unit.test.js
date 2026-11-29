@@ -71,4 +71,33 @@ if (requirePlugins(['domain-privatization'])) {
       assert.equal(previewLonger.accommodationTotal, row(id).finalPrice);
     });
   });
+
+  test('rule 17bis: an article only the former lead offers survives a lead flip at its sold price', async () => {
+    const only = db.prepare("INSERT INTO options (title, priceType, price) VALUES ('Panier Estiva', 'per_stay', 40)").run().lastInsertRowid;
+    db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, ?)').run(only);
+    const dates = { startDate: fx.inDays(130), endDate: fx.inDays(132) };
+    const options = [{ optionId: only, quantity: 1 }];
+    const created = await call(rc.create, { body: fx.body({ ...ESTIVA_LEADS, ...dates, options }) });
+    const id = created.body.id || created.body.data.id;
+    const lines = () => db.prepare('SELECT optionId, totalPrice FROM reservation_options WHERE reservationId = ?').all(id);
+    assert.deepEqual(lines().map((l) => [l.optionId, l.totalPrice]), [[only, 40]]);
+    db.prepare('UPDATE options SET price = price * 2').run();
+    try {
+      const flip = await call(rc.update, { params: { id: String(id) }, body: fx.body({ ...GRANJA_LEADS, ...dates, options }) });
+      assert.equal(flip.statusCode, 200);
+      assert.deepEqual(lines().map((l) => [l.optionId, l.totalPrice]), [[only, 40]]);
+    } finally { db.prepare('UPDATE options SET price = price / 2').run(); }
+  });
+
+  test('rule 17bis: the fiche preview (calculatePrice) of a stored privatization keeps the stored price when asked with the new lead', async () => {
+    const dates = { startDate: fx.inDays(140), endDate: fx.inDays(142) };
+    const created = await call(rc.create, { body: fx.body({ ...ESTIVA_LEADS, ...dates }) });
+    const id = created.body.id || created.body.data.id;
+    const stored = row(id).finalPrice;
+    await doubled(async () => {
+      const preview = await call(rc.calculatePrice, { body: { ...fx.body({ ...GRANJA_LEADS, ...dates }), reservationId: id, propertyId: 2 } });
+      assert.equal(preview.body.error, undefined, JSON.stringify(preview.body));
+      assert.equal(preview.body.finalPrice, stored);
+    });
+  });
 }
