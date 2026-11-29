@@ -16,20 +16,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { GUARDS, plugin } = require('./helpers/formulaGuards');
+const { sources } = require('./helpers/formulaSources');
 const { hitsOfFiles, judge, keyOf } = require('./helpers/formulaScan');
 
 const SRC = path.join(__dirname, '..');
 const LISTS = path.join(__dirname, 'fixtures', 'no-duplicate-formulas');
-
-function sources(dir = SRC, out = {}) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'tests' && entry.name !== 'node_modules' && entry.name !== '__tests__') sources(full, out);
-    } else if (entry.name.endsWith('.js')) out[path.relative(SRC, full).split(path.sep).join('/')] = fs.readFileSync(full, 'utf8');
-  }
-  return out;
-}
 
 const tree = sources();
 
@@ -69,4 +60,15 @@ test('rule 66 — the date guard\'s allow-list holds only the guest app\'s sites
     assert.equal(entry.removedBy, 'PR C');
     assert.ok(entry.file.startsWith(`${plugin('guest-app')}/`), `${entry.file} still compares dates outside the stay clock`);
   }
+});
+
+test('rule 66 — a build output under dist is not scanned, the guards judge source code only', () => {
+  const os = require('node:os');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'formula-sources-'));
+  try {
+    fs.mkdirSync(path.join(root, 'apps', 'x', 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'apps', 'x', 'dist', 'a.js'), 'const l=(t+.055)/1.055;');
+    fs.writeFileSync(path.join(root, 'apps', 'x', 'b.js'), 'const ok = 1;');
+    assert.deepEqual(Object.keys(sources(root)), ['apps/x/b.js']);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

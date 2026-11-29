@@ -123,7 +123,7 @@ function routesOf(root, id) {
 
 const COPY_SKIP = new Set(['node_modules', '.git', 'dist', 'plugins-dist', '.auth', 'playwright-report', 'playwright-report-removal', 'test-results']);
 
-function copyTree(from, to) {
+export function copyTree(from, to) {
   fs.mkdirSync(to, { recursive: true });
   fs.cpSync(from, to, {
     recursive: true,
@@ -134,7 +134,11 @@ function copyTree(from, to) {
     if (!fs.existsSync(target)) fs.symlinkSync(path.join(from, dir, 'node_modules'), target);
   });
   const gitFile = path.join(from, '.git');
-  if (fs.existsSync(gitFile) && fs.statSync(gitFile).isFile()) fs.copyFileSync(gitFile, path.join(to, '.git'));
+  if (!fs.existsSync(gitFile)) return;
+  // A worktree's `.git` is a file already pointing at the repository; a clone's is a directory: point the sandbox at it, so git-reading
+  // tests (`check-plugin-versions --base HEAD`) work in a cell run from a clone too.
+  if (fs.statSync(gitFile).isFile()) fs.copyFileSync(gitFile, path.join(to, '.git'));
+  else fs.writeFileSync(path.join(to, '.git'), `gitdir: ${gitFile}\n`);
 }
 
 function runStep(name, command, cmdArgs, { cwd, env = {}, logDir }) {

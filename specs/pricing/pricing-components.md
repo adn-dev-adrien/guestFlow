@@ -2810,6 +2810,10 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     the sum of the lines the detail puts in the plan (an earlier decimal-quantity correction: stay 22336 stores a plan of 1 732,20 and an arrival of
     60,40 on 1 792,60 of lines), the difference is plan lines collected at the arrival, not an extra line, so the detail never lists more than the stay
     costs. A stay with no plan bucket stored keeps rule 91 as it was. Test: `sale-detail-plan-covers-its-lines.unit.test.js`.
+127. **The formula guards judge source code, never a build output** _(loop r4 suites-ci-11, 2026-11-29; completes rule 66)_. The guards' `sources()` walked
+    every `.js` under `server/src`, including the minified guest-app bundles in `plugins/guest-app/apps/*/dist` that a checkout keeps after a release
+    build; their sRGB `/1.055` matched the VAT guard and the server suite went red locally. `helpers/formulaSources.js` (shared by the suite and
+    `regenerateFormulaAllowLists.js`) skips `dist` as it skips `tests` and `node_modules`. Test: `no-duplicate-formulas.unit.test.js`.
 
 ## 4. Architecture
 
