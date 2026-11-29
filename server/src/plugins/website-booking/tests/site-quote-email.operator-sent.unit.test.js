@@ -1,5 +1,5 @@
 require('./isolatedDb');
-// specs/emails/site-quote-email.md rule 14d and specs/site/public-request-abuse-and-grouping.md rules 10, 21 (loop r3, RL3-7) —
+// specs/emails/site-quote-email.md rule 14d and specs/site/public-request-abuse-and-grouping.md rule 36 (rules 10, 21 amended; loop r3, RL3-7) —
 // a quote the operator sent by hand is an operator act: the request is no longer « untouched » (the next request only adds its
 // message; the 30-day purge keeps it).
 const test = require('node:test');

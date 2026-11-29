@@ -1,5 +1,5 @@
 require('./isolatedDb');
-// specs/emails/site-quote-email.md rule 14d (loop r3, R3-4) — the purge of untouched website requests ignores a quote-mail
+// specs/emails/site-quote-email.md rule 14d and specs/site/public-request-abuse-and-grouping.md rule 36 (loop r3, R3-4) — the purge of untouched website requests ignores a quote-mail
 // link only once it is dead and settled: an open link, a cancelled one still owed its deactivation at the provider and an
 // expired one not yet read after its end keep the request, so no payment is left without its stay.
 const test = require('node:test');
