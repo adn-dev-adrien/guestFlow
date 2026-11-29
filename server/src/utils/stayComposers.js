@@ -1,0 +1,43 @@
+/**
+ * The stay composer a live plugin declared with `ctx.stayComposer(...)` (specs/reservations/domain-privatization.md, SDK 2.41.0): a stay
+ * that spans several properties is composed BEFORE the pure pricing pipeline, which then prices its nights, its extra-guest surcharge and
+ * its tourist tax from what the composer answered instead of from one property's tariff.
+ *
+ * A composed stay is `{ nightly, touristTax, schedule?, composition }`:
+ *   nightly       [{ date, price, seasonLabel?, pricingMode? }] — one entry per night, the sum of the stay (properties, extra beds)
+ *   touristTax    { total, perProperty: [{ propertyId, propertyName, adults, children, teens, babies, share }] }
+ *   schedule      { depositPercent?, depositEnabled?, depositDueDays?, balanceDaysBefore? } | undefined — replaces the property's schedule settings
+ *   composition   what the quote carries under `quote.composition` (the plugin's own detail: lines, info, display…)
+ * No live composer, or one that answers null (not a composed stay), leaves the stay to the one-property engine. A composer is never asked
+ * about the parts it prices itself (`input.stayCompositionPart`): it prices them through the same engine.
+ */
+
+const registry = require('../plugins/sdk/registry');
+
+function liveComposer() {
+  const record = registry.all().find((r) => r.stayComposer && registry.isLive(r.id));
+  return record ? record.stayComposer : null;
+}
+
+function composeStay(db, input) {
+  if (!input || input.stayCompositionPart) return null;
+  const composer = liveComposer();
+  if (!composer) return null;
+  return composer.compose({ db, input }) || null;
+}
+
+// `(db, ids) → Map(reservationId → { propertyLabel })` — what the lists print as the property of a composed stay (rule 23).
+function displayOf(db, ids) {
+  const composer = liveComposer();
+  if (!composer || typeof composer.displayOf !== 'function') return new Map();
+  return composer.displayOf(db, ids) || new Map();
+}
+
+// The payment-schedule settings a composed stay owns (rule 20), or null when the stay is a plain one.
+function scheduleOf(db, reservationId) {
+  const composer = liveComposer();
+  if (!composer || typeof composer.scheduleOf !== 'function') return null;
+  return composer.scheduleOf(db, Number(reservationId)) || null;
+}
+
+module.exports = { composeStay, displayOf, scheduleOf };

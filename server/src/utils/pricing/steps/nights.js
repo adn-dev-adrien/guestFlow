@@ -12,14 +12,44 @@ const { checkChangeover } = require('../../changeover');
 
 const step = {
   id: 'nights',
-  requires: ['endDate', 'lockedNightlyBreakdown', 'rules', 'startDate'],
+  requires: ['composedStay', 'endDate', 'lockedNightlyBreakdown', 'rules', 'startDate'],
   provides: [
     'baseAccommodationPrice', 'changeover', 'freshUnpricedNights', 'maxNightsBreached', 'maxNightsRules',
     'mergedNightly', 'minNightsBreached', 'minNightsRules', 'nightlyBreakdown', 'nights', 'requiredMaxNights',
     'requiredMinNights', 'totalPrice',
   ],
   apply(ctx) {
-    const { endDate, lockedNightlyBreakdown, rules, startDate } = ctx;
+    const { composedStay, endDate, lockedNightlyBreakdown, rules, startDate } = ctx;
+
+    // specs/reservations/domain-privatization.md rules 13, 15 — a composed stay brings its own nights (the sum of its properties and
+    // extra beds); the minimum, maximum and changeover of one property are information on it, never a refusal.
+    if (composedStay) {
+      if (!composedStay.nightly.length) return { ...ctx, halt: true };
+      const composedNightly = composedStay.nightly.map((night, index) => ({
+        date: String(night.date),
+        nightNumber: index + 1,
+        pricingMode: night.pricingMode || 'fixed',
+        seasonLabel: night.seasonLabel || 'Standard',
+        price: roundMoney(night.price),
+      }));
+      const composedTotal = roundMoney(composedNightly.reduce((sum, night) => sum + night.price, 0));
+      return {
+        ...ctx,
+        baseAccommodationPrice: composedTotal,
+        changeover: { breached: false, arrivalBreached: false, departureBreached: false, requiredArrivalWeekday: null, requiredDepartureWeekday: null, requiredArrivalDayLabel: null, requiredDepartureDayLabel: null },
+        freshUnpricedNights: [],
+        maxNightsBreached: false,
+        maxNightsRules: [],
+        mergedNightly: { nightlyBreakdown: composedNightly, totalPrice: composedTotal, lockedDates: new Set() },
+        minNightsBreached: false,
+        minNightsRules: [],
+        nightlyBreakdown: composedNightly,
+        nights: composedNightly.length,
+        requiredMaxNights: null,
+        requiredMinNights: 1,
+        totalPrice: composedTotal,
+      };
+    }
 
     const calculatedBase = calculateBaseStayPrice(rules, startDate, endDate);
     const {

@@ -22,6 +22,9 @@ const SLOT_AVAILABILITY_MEMBERS = ['slots', 'validate'];
 const RESOURCE_BOOKING_OFFER_MEMBERS = ['freeSlots', 'quote', 'hold', 'release', 'bookOutside', 'limits'];
 const HOME_DATA_MEMBERS = ['channel', 'catalog', 'readings', 'series', 'queueCommand', 'command', 'confirmed'];
 const ISSUER_MEMBERS = ['id', 'isReady', 'issue', 'findCardBatch', 'attach', 'invoiceStatus'];
+const STAY_COMPOSER_MEMBERS = ['compose'];
+const STAY_SAVE_MEMBERS = ['normalize', 'validate', 'persist'];
+const DEVIS_CONVERSION_MEMBERS = ['refuse', 'carry'];
 const PUSH_CHANNEL_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 
 // The web apps of plugins never shadow the core's trees (rule 47).
@@ -365,6 +368,52 @@ function createContext(id, {
       if (typeof build !== 'function') throw new Error(`${prefix} reservation block "${key}" needs a builder`);
       if (key !== id) throw new Error(`${prefix} a reservation block is keyed by the plugin id ("${id}"), not "${key}"`);
       record.reservationBlocks.push({ key, build });
+    },
+    // SDK 2.41.0 (specs/reservations/domain-privatization.md) — a stay that spans several properties. One declarer per seam and per instance.
+    // `stayComposer({ compose, displayOf?, scheduleOf? })`: `compose({ db, input })` → the composed stay | null, asked before the pure pricing pipeline
+    //   (the engine input names the fiche by `bookingId` and/or carries `stayComposition`); it replaces the nights, the extra-guest surcharge and the tourist tax
+    //   of the quote. `displayOf(ids)` → Map(reservationId → { propertyLabel }) for the lists; `scheduleOf(reservationId)` → the payment-schedule settings.
+    stayComposer(provider) {
+      STAY_COMPOSER_MEMBERS.forEach((m) => {
+        if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} stay composer lacks "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.stayComposer);
+      if (other) throw new Error(`${prefix} a stay composer is already declared by ${other.id}`);
+      record.stayComposer = provider;
+    },
+    // `({ propertyId | null, from, to }) → [{ propertyId, reservationId, startDate, endDate, checkInTime, checkOutTime, occupied, label, exemptReservationId? }]`:
+    // the ranges a live reservation holds on properties other than the fiche's own. Synchronous.
+    stayHolds(source) {
+      if (typeof source !== 'function') throw new Error(`${prefix} stayHolds needs a function`);
+      const other = registry.all().find((r) => r.id !== id && r.stayHolds);
+      if (other) throw new Error(`${prefix} stay holds are already declared by ${other.id}`);
+      record.stayHolds = source;
+    },
+    // `{ normalize(body, existing) → body, validate(body, existing) → [{ field, code, message }], persist(reservationId, body, quote, tx) }` run inside the
+    // core fiche save when `body.stayComposition` names this plugin.
+    staySave(hooks) {
+      STAY_SAVE_MEMBERS.forEach((m) => {
+        if (hooks == null || typeof hooks[m] !== 'function') throw new Error(`${prefix} stay save lacks "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.staySave);
+      if (other) throw new Error(`${prefix} a stay save is already declared by ${other.id}`);
+      record.staySave = hooks;
+    },
+    // `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share }] | null`: the tourist tax of a stay split per property.
+    touristTaxSplit(split) {
+      if (typeof split !== 'function') throw new Error(`${prefix} touristTaxSplit needs a function`);
+      const other = registry.all().find((r) => r.id !== id && r.touristTaxSplit);
+      if (other) throw new Error(`${prefix} a tourist-tax split is already declared by ${other.id}`);
+      record.touristTaxSplit = split;
+    },
+    // `{ refuse(devisRow) → null | { status, code, error, details }, carry(fromId, toId) }`: the devis conversion.
+    devisConversion(hooks) {
+      DEVIS_CONVERSION_MEMBERS.forEach((m) => {
+        if (hooks == null || typeof hooks[m] !== 'function') throw new Error(`${prefix} devis conversion lacks "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.devisConversion);
+      if (other) throw new Error(`${prefix} a devis conversion is already declared by ${other.id}`);
+      record.devisConversion = hooks;
     },
     // A subject of the home's « À traiter » (specs/planning/shell-and-home-day-first.md rule 9): `handler` is the
     // plugin's own handler of the card's list, `summarize(payload)` → { count, title, detail, severity }

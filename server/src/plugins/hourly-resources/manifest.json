@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.2",
+  "version": "1.13.3",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -267,6 +267,9 @@
     ],
     "1.13.1": [
       "Les commentaires du code citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.38.0)."
+    ],
+    "1.13.3": [
+      "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0)."
     ]
   }
 }

@@ -89,6 +89,12 @@ function emptyRecord(id) {
     ledgerBankTranches: null,
     incomingPayments: null,
     journalEntries: null,
+    // specs/reservations/domain-privatization.md (SDK 2.41.0) — the seams of a stay that spans several properties.
+    stayComposer: null,
+    stayHolds: null,
+    staySave: null,
+    touristTaxSplit: null,
+    devisConversion: null,
   };
 }
 
