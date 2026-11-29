@@ -109,8 +109,12 @@ function withResource(body, line, nextLineId) {
       return { ...body, resources };
     }
   }
+  // Loop r3 R3-2 — the rank origin travels on the line's earliest session, the one the engine ranks from, so the stored row (and every re-read of it: fiche re-save, arrival SAS) prices the evening as the order did.
+  const rankAfterMinutes = Number(line.rankAfterMinutes) > 0 ? Number(line.rankAfterMinutes) : 0;
+  const first = rankAfterMinutes > 0 ? sessions.reduce((best, s, i) => (best < 0 || `${s.date}T${s.start}` < `${sessions[best].date}T${sessions[best].start}` ? i : best), -1) : -1;
+  const ranked = sessions.map((s, i) => (i === first ? { ...s, rankAfterMinutes } : s));
   return { ...body, resources: [...body.resources, appendedLine(nextLineId, {
-    resourceId: Number(line.id), quantity: added, offered: false, inComplement: 0, sessions, ...(Number(line.rankAfterMinutes) > 0 ? { rankAfterMinutes: Number(line.rankAfterMinutes) } : {}),
+    resourceId: Number(line.id), quantity: added, offered: false, inComplement: 0, sessions: ranked, ...(rankAfterMinutes > 0 ? { rankAfterMinutes } : {}),
   })] };
 }
 

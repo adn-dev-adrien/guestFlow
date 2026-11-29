@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.2",
+  "version": "1.13.3",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -18,6 +18,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.40.0",
   "changelog": {
+    "1.13.3": [
+      "Le sas d’arrivée ne refacture plus la soirée d’un bain commandé dans l’application à la suite des heures du séjour : la soirée déjà comprise dans la commande est comptée une seule fois.",
+      "Une heure offerte d’un ancien séjour, placée en soirée, doit de nouveau son supplément soirée au sas."
+    ],
     "1.13.2": [
       "Une heure ajoutée à une séance déjà vendue se facture au tarif des heures suivantes, comme la même durée sur un nouveau séjour ; une heure retirée rembourse ce qu’elle coûterait neuve, non plus la moyenne.",
       "Le supplément soirée du sas et des commandes de l’application tient compte des tarifs des heures suivantes et de l’heure offerte : une soirée déjà comprise dans la séance n’est plus facturée une seconde fois, et l’heure offerte placée en soirée la doit une fois.",
