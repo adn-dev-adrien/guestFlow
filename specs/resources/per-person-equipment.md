@@ -352,7 +352,7 @@ planning card.
 - [x] Rule 6: hosted count billed in full.
 - [x] Rule 2: no article → prices identical to before.
 - [x] Rule 9 (replaced by §3.H): public payloads never say « inclus »; the visit shows the distinct line.
-- [x] Rules 27-33 (§3.H): `plugins/hourly-resources/tests/extra-person-line.unit.test.js` (6) and `plugins/gift-vouchers/tests/extra-person-line.unit.test.js` (7) — label, no detail, order, zero units → no line, one payment-link item per line summing to the total, slot / « Période » price = session alone, use page covered vs owed, sale line label, English sentence, hosted keeps the article's name, stored lines never rewritten; `src/tests/basket-payment-items.unit.test.js` (3) — `saleLink` items.
+- [x] Rules 27-34 (§3.H): `plugins/hourly-resources/tests/extra-person-line.unit.test.js` (6) and `plugins/gift-vouchers/tests/extra-person-line.unit.test.js` (8) — label, no detail, order, zero units → no line, one payment-link item per line summing to the total, slot / « Période » price = session alone, use page covered vs owed, sale line label, English sentence, hosted keeps the article's name, stored lines never rewritten; `src/tests/basket-payment-items.unit.test.js` (3) — `saleLink` items.
 - [x] Rules 12-17: voucher price by people, frozen `contents.people`, `contentLines`, use refused with another people count (`PEOPLE_LOCKED`), missing people.
 - [x] Rule 21: guest-app order lines carry the count; the stay's line = Σ, re-synced by every writer (`per-person-equipment.stay.unit.test.js`, guest-app `per-person-equipment.unit.test.js`).
 - [x] Rule 24: visit people up → equipment due; down below the paid people → refused.
