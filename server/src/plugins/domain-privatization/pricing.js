@@ -68,11 +68,13 @@ function propertyDetail(nights, count, surcharge) {
   return parts.join(' · ');
 }
 
-// « 10 adultes × 2 nuits × 1,20 € » when the tax is per person and night; otherwise the engine's own reading of the percentage.
-function taxDetail(quote, adults, nights, share) {
-  const unit = Number(quote.touristTaxUnitAmount || 0);
-  if (String(quote.touristTaxMode || '').startsWith('per_day') && toCents(unit * adults * nights) === toCents(share)) {
-    return `${peopleWord(adults, 'adulte', 'adultes')} × ${nightsWord(nights)} × ${formatEuros(unit)}`;
+// « 10 adultes × 2 nuits × 1,20 € » when the tax is per person and night — the engine's own counts, read back, never recomputed; otherwise the
+// engine's own reading of the percentage.
+function taxDetail(quote, share) {
+  const adults = Number(quote.touristTaxAdultsCount || 0);
+  const nights = Number(quote.touristTaxNights || 0);
+  if (String(quote.touristTaxMode || '').startsWith('per_day') && adults > 0 && nights > 0 && toCents(quote.touristTaxTotal) === toCents(share)) {
+    return `${peopleWord(adults, 'adulte', 'adultes')} × ${nightsWord(nights)} × ${formatEuros(Number(quote.touristTaxUnitAmount || 0))}`;
   }
   return quote.touristTaxLabel || '';
 }
@@ -251,7 +253,7 @@ function createComposer({ db, model, schedule }) {
         babies: p.row.babies,
         share,
         label: `Taxe de séjour — ${p.row.name}`,
-        detail: quote && !quote.error ? taxDetail(quote, p.row.adults, nightCount, share) : '',
+        detail: quote && !quote.error ? taxDetail(quote, share) : '',
         amount: share,
       });
     });
