@@ -78,6 +78,10 @@ event's dates; the resources stay bookable from the event's guest app.
 10. A privatization **devis** blocks nothing, like any devis. Its conversion (« Accepté ») is refused when any
     property is taken over the event (409 listing each taken property and the fiche holding it) or when any
     outside resource booking exists during the event (409 listing them) — the operator moves them first.
+    « Taken » is judged for each property as the core judges a stay of its own (`validateAvailability`: overlap,
+    check-in/check-out hours with the property's cleaning window, closures) — a departure on the arrival day whose
+    check-out plus cleaning leaves no room for the arrival is a conflict. The same judgement (one function of the
+    plugin) runs when a privatization **reservation** is created and when its dates or times move (rule 9).
 11. During a privatization reservation, every resource (rule 9's window, opening hours unchanged) is **closed to
     everybody but the event**: the website's sessions, gift-voucher redemption, outside bookings from the back
     office and the guest app of any other stay show those slots as taken. The event's own guest app books them

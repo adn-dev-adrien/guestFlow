@@ -2121,7 +2121,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // overlap/conflict/capacity/closure rules below are untouched — they remain correctness
     // checks even when the admin has flipped the past-reservation unlock in Paramètres.
     // See specs/reservations/admin-unlock-past-reservations.md §3.5 + §3.6.
-    validateAvailability(propertyId, startDate, endDate, checkInTime, checkOutTime, excludeId, nightBlocks = {}, options = {}) {
+    validateAvailability(propertyId, startDate, endDate, checkInTime, checkOutTime, excludeId, nightBlocks = getNightBlocksFromTimes(checkInTime, checkOutTime), options = {}) {
       // `options.alsoExcludeId`: a stay set aside as a duplicate comes back beside its keeper (calendar-property-parity rule 32); every other stay is still judged.
       const excluded = [excludeId, options.alsoExcludeId].filter(Boolean);
       const property = database.prepare('SELECT cleaningHours FROM properties WHERE id = ?').get(propertyId);
