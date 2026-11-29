@@ -15,6 +15,8 @@ for (const [id, kind] of [[1, 'superseded'], [2, 'cancelled']]) {
   db.prepare(`INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate, platform, adults, finalPrice, totalPrice, reservationNumber)
     VALUES (?, ?, 1, 1, '2099-04-13', '2099-04-17', 'direct', 2, 300, 300, ?)`).run(id, kind, `2099${id}`);
 }
+db.prepare("INSERT INTO reservation_refunds (id, reservationId, totalTtc, refundDate, method) VALUES (1, 1, 10, '2099-01-01', 'transfer')").run();
+db.prepare("INSERT INTO reservation_refunds (id, reservationId, totalTtc, refundDate, method) VALUES (2, 2, 10, '2099-01-01', 'transfer')").run();
 const app = express();
 app.use(express.json());
 app.use((req, _res, next) => { req.user = { id: 1, roles: ['admin'] }; next(); });
@@ -29,20 +31,24 @@ const del = async (path) => {
 };
 
 test('rule 35 — DELETE refund on a superseded copy is 409 and the refund is kept', async () => {
-  const before = db.prepare('SELECT COUNT(*) c FROM reservation_refunds').get().c;
   const res = await del('/api/reservations/1/refunds/1');
   assert.equal(res.status, 409);
   assert.equal(res.body.code, 'RESERVATION_SUPERSEDED');
-  assert.equal(db.prepare('SELECT COUNT(*) c FROM reservation_refunds').get().c, before);
+  assert.ok(db.prepare('SELECT id FROM reservation_refunds WHERE id = 1').get());
 });
 
+// Regression lock: master already answered 404 for a malformed id; the body now comes from stayId (no code).
 test('rule 35 — DELETE refund / penalty on a malformed stay id is 404 from stayId', async () => {
-  assert.equal((await del('/api/reservations/abc/refunds/1')).status, 404);
-  assert.equal((await del('/api/reservations/abc/platform-penalties/1')).status, 404);
+  for (const path of ['/api/reservations/abc/refunds/1', '/api/reservations/abc/platform-penalties/1']) {
+    const res = await del(path);
+    assert.equal(res.status, 404);
+    assert.equal(res.body.error, 'Réservation non trouvée');
+    assert.equal(res.body.code, undefined);
+  }
 });
 
-test('rule 35 — DELETE refund on a cancelled stay is not refused by the guard', async () => {
-  const res = await del('/api/reservations/2/refunds/999');
-  assert.notEqual(res.body.code, 'RESERVATION_CANCELLED');
-  assert.notEqual(res.body.code, 'RESERVATION_SUPERSEDED');
+test('rule 35 — DELETE refund on a cancelled stay still deletes it (rule 25)', async () => {
+  const res = await del('/api/reservations/2/refunds/2');
+  assert.equal(res.status, 200);
+  assert.equal(db.prepare('SELECT id FROM reservation_refunds WHERE id = 2').get(), undefined);
 });

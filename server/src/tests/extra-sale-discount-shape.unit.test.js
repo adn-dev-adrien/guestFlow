@@ -31,7 +31,7 @@ const stored = (id) => db.prepare('SELECT discountCents FROM reservation_options
 test('rule 127 — a discount object of another shape is 400 INVALID_DISCOUNT and the stored discount stays', () => {
   const { id, ref } = discountedLine();
   assert.equal(stored(id), 1000);
-  for (const bad of [{ type: 'percent', value: 10 }, {}, { amount: 'abc' }, { percent: null }, 'x']) {
+  for (const bad of [{ type: 'percent', value: 10 }, {}, { amount: 'abc' }, { percent: null }, 'x', '', 0, false, { amount: '  ' }, { amount: true }, [], { amount: 'abc', percent: 25 }]) {
     const answer = extraSale.changeLine(id, ref, { discount: bad });
     assert.equal(answer.status, 400, JSON.stringify(bad));
     assert.equal(answer.body.code, 'INVALID_DISCOUNT');
