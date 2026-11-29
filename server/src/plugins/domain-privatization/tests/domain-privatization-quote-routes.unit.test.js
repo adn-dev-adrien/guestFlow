@@ -1,4 +1,4 @@
-// specs/reservations/domain-privatization.md rules 5, 7, 24 and §4.3 — `POST /api/privatizations/quote` answers the live quote and the counter's numbers,
+// specs/reservations/domain-privatization.md rules 5, 7, 17, 24 and §4.3 — `POST /api/privatizations/quote` answers the live quote and the counter's numbers,
 // `POST /api/privatizations/placement` the server's proposal; both are read-only and refuse bad dates.
 
 const test = require('node:test');
@@ -34,7 +34,7 @@ if (requirePlugins(['domain-privatization'])) {
       const layer = router.stack.find((l) => l.route && l.route.path === route);
       layer.route.stack[0].handle({ body }, { status(code) { this.code = code; return this; }, json(payload) { resolve({ status: this.code || 200, body: payload }); return this; } });
     });
-    return { call };
+    return { call, db };
   }
 
   const FICHE = { startDate: inDays(60), endDate: inDays(62), adults: 8, children: 1, babies: 1 };
@@ -109,6 +109,49 @@ if (requirePlugins(['domain-privatization'])) {
   test('the quote route refuses dates that are not a stay, and a stay with no night', async () => {
     const { call } = setup();
     const { status, body } = await call('/quote', { ...FICHE, endDate: inDays(60), stayComposition: { properties: [] } });
+    assert.equal(status, 400);
+    assert.equal(body.code, 'INVALID_STAY_DATES');
+  });
+
+  // A saved privatization devis whose nights were sold at 999 € for Estiva, the tariffs since being 200 €.
+  function savedDevis(db, { validUntil, startDate = FICHE.startDate, endDate = FICHE.endDate }) {
+    db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'A', 'B', 'a@b.fr')").run();
+    const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, validUntil)
+      VALUES ('devis', 1, 1, ?, ?, 8, ?)`).run(startDate, endDate, validUntil).lastInsertRowid);
+    db.prepare('INSERT INTO privatizations (reservationId) VALUES (?)').run(id);
+    [[1, 999], [2, 150]].forEach(([propertyId, price]) => {
+      db.prepare('INSERT INTO privatization_properties (reservationId, propertyId, occupied, adults, price) VALUES (?, ?, 1, 2, ?)').run(id, propertyId, price * 2);
+      [startDate, inDays(61)].forEach((date) => {
+        db.prepare("INSERT INTO privatization_property_nights (reservationId, propertyId, date, seasonLabel, pricingMode, price) VALUES (?, ?, ?, 'Standard', 'fixed', ?)").run(id, propertyId, date, price);
+        if (propertyId === 1) db.prepare("INSERT INTO reservation_nights (reservationId, date, seasonLabel, pricingMode, price) VALUES (?, ?, 'Standard', 'fixed', ?)").run(id, date, price);
+      });
+    });
+    return id;
+  }
+  const PLACED = { properties: [{ propertyId: 1, occupied: true, adults: 2 }, { propertyId: 2, occupied: true, adults: 2 }], extraBeds: [] };
+
+  test('rule 17 — the quote route replays the stored nights of a devis whose price still holds, and reprices an expired one', async () => {
+    const { call, db } = setup();
+    const id = savedDevis(db, { validUntil: inDays(10) });
+    const held = await call('/quote', { ...FICHE, bookingId: id, kind: 'devis', stayComposition: PLACED });
+    assert.equal(held.body.lines.find((l) => l.propertyId === 1).amount, 1998, 'the stored nights, not today\'s tariff');
+    db.prepare('UPDATE reservations SET validUntil = ? WHERE id = ?').run(inDays(-1), id);
+    const expired = await call('/quote', { ...FICHE, bookingId: id, kind: 'devis', stayComposition: PLACED });
+    assert.equal(expired.body.lines.find((l) => l.propertyId === 1).amount, 400);
+  });
+
+  test('rule 17 — « Actualiser les tarifs » asks the quote at today\'s tariffs', async () => {
+    const { call, db } = setup();
+    const id = savedDevis(db, { validUntil: inDays(10) });
+    const { body } = await call('/quote', { ...FICHE, bookingId: id, kind: 'devis', refreshPricingToCurrent: true, stayComposition: PLACED });
+    assert.equal(body.lines.find((l) => l.propertyId === 1).amount, 400);
+  });
+
+  test('the past-dates guard only lifts for the dates the fiche already stored, not for any fiche that exists', async () => {
+    const { call, db } = setup();
+    const id = savedDevis(db, { validUntil: inDays(10) });
+    const past = { ...FICHE, startDate: inDays(-2200), endDate: inDays(-2198), bookingId: id, stayComposition: PLACED };
+    const { status, body } = await call('/quote', past);
     assert.equal(status, 400);
     assert.equal(body.code, 'INVALID_STAY_DATES');
   });
