@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
 import { device } from './services/device';
-import './styles.css';
 // Leaflet's CSS rides the entry, not the map chunk: a chunk that carries a stylesheet fails as « Unable to preload CSS » offline.
+// It comes before styles.css so the app's `.leaflet-container` / `.pl-map` rules win the cascade.
 import 'leaflet/dist/leaflet.css';
+import './styles.css';
 
 // Rule 52 — the install card waits for the second visit.
 device.set('visits', (Number(device.get('visits')) || 0) + 1);

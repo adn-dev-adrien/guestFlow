@@ -1,0 +1,1 @@
+- Guest app: the map's font rules now win over Leaflet's stylesheet (import order).
