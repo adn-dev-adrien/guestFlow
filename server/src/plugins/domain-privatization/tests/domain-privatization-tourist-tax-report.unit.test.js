@@ -9,6 +9,7 @@ const {
   db, respond, NO_ACOMPTE, WITH_ACOMPTE, S, fiche, pay,
 } = require('../../../tests/moneyLedgerFixture');
 const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
+const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
 
 if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
@@ -25,7 +26,7 @@ if (requirePlugins(['domain-privatization'])) {
     db.prepare('INSERT INTO privatizations (reservationId) VALUES (?)').run(stay.id);
     const insert = db.prepare('INSERT INTO privatization_properties (reservationId, propertyId, occupied, adults, children, babies, touristTax) VALUES (?, ?, ?, ?, ?, ?, ?)');
     parts.forEach((p) => insert.run(stay.id, p.propertyId, p.occupied === false ? 0 : 1, p.adults, p.children || 0, 0, p.tax));
-    return { id: stay.id, month: stay.body.endDate.slice(0, 7) };
+    return { id: stay.id, month: addDaysToIsoDate(stay.body.endDate, -1).slice(0, 7) };
   }
 
   const byProperty = (data, id) => Object.fromEntries(data.stays.filter((r) => r.reservationId === id).map((r) => [r.propertyId, r]));

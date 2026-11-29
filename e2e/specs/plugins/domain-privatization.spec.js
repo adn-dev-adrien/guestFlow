@@ -20,13 +20,20 @@ const iso = (offset) => {
   d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-// The default tariff recipe closes every property from mid-October to the end of March: the event sits in the first June, at least 60 days ahead, so no closure judges it.
+// The default tariff recipe closes every property from mid-October to the end of March, and the website answers no date past its booking
+// horizon (today + 12 months). The event is the first 20 June or 20 September at least 60 days ahead AND at least 6 days before that horizon:
+// open season, and the whole window read below stays inside it, whatever the day the suite runs.
 const EVENT_OFFSET = (() => {
-  const from = new Date();
-  from.setDate(from.getDate() + 60);
-  const june = new Date(from.getFullYear(), 5, 20);
-  if (june < from) june.setFullYear(june.getFullYear() + 1);
-  return Math.round((june - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const earliest = new Date(today);
+  earliest.setDate(earliest.getDate() + 60);
+  const latest = new Date(today);
+  latest.setFullYear(latest.getFullYear() + 1);
+  latest.setDate(latest.getDate() - 6);
+  const year = today.getFullYear();
+  const event = [[year, 5], [year, 8], [year + 1, 5], [year + 1, 8]].map(([y, m]) => new Date(y, m, 20)).find((d) => d >= earliest && d <= latest);
+  return Math.round((event - today) / 86_400_000);
 })();
 const START = iso(EVENT_OFFSET);
 const END = iso(EVENT_OFFSET + 3);

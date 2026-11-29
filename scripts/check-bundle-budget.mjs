@@ -28,7 +28,10 @@ export const MEASURED_GZIP = 284851;
 // Raised deliberately, each time by the weight a PR adds on purpose, never to turn a red build green:
 //   + 1 000 bytes (2026-11-23, specs/planning/mobile-dashboard-exercise-cash.md) — the SDK's ReservationLinkLine on the
 //     home's attention rows, the safe-area insets of the app bar and page bar, and the chunk split they moved.
-const DELIBERATE_RAISES = 1000;
+//   + 1 000 bytes (2026-11-29, specs/tech/inte-performance.md rule 4, reading of 2026-11-29) — no weight added: CI's build of the same tree
+//     weighs about 0.7 kB more than a local one (314.3 kB on CI against 313.6 kB local), which left under 90 bytes of margin on CI and made
+//     the verdict of any client PR a coin toss that no local run could predict.
+const DELIBERATE_RAISES = 2000;
 export const BUDGET_GZIP = Math.ceil(MEASURED_GZIP * 1.1) + DELIBERATE_RAISES;
 
 /**

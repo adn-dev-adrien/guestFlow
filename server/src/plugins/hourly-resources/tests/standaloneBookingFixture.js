@@ -6,7 +6,7 @@
 const Database = require('better-sqlite3');
 const { bookingsV2, bookingsV5, bookingsV6, bookingsV3, bookingsV4 } = require('../migrations');
 const bookingsModel = require('../bookingsModel');
-const { FAR_YEAR } = require('../../../tests/farYearFixture');
+const { farDay } = require('../../../tests/farYearFixture');
 
 const DDL = `
   CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -33,7 +33,7 @@ const DDL = `
   );
 `;
 
-const DAY = `${FAR_YEAR}-02-13`;
+const DAY = farDay();
 
 function seed({ resource = {}, vatRate = 20, now } = {}) {
   const db = new Database(':memory:');

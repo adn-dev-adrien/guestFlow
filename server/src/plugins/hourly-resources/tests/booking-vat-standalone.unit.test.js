@@ -8,9 +8,11 @@ const { buildVatGoldenDb } = require('../../../tests/vatRegimeGoldenFixture');
 const migrations = require('../migrations');
 const bookingsModel = require('../bookingsModel');
 const { createInvoicing } = require('../invoicing');
-const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
+const { farDay } = require('../../../tests/farYearFixture');
 
 const db = buildVatGoldenDb();
+// The golden database freezes the clock at 2027-10-20: the day sits in the next year of THAT clock (inside its 5-year horizon), not of the real one.
+const Y = new Date().getFullYear() + 1;
 let setting = 20;
 const model = bookingsModel.create(db, { standaloneVatRate: () => setting });
 migrations.createTables(db);
@@ -22,7 +24,7 @@ migrations.bookingsV6(db);
 const resourceId = Number(db.prepare(`INSERT INTO resources (name, quantity, price, priceType, slotDuration, openTime, closeTime,
   showsPlanningCard, hourlyEveningStart, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate)
   VALUES ('Bain fictif', 3, 25, 'per_hour', 30, '10:00', '22:00', 1, '19:00', 35, 50, 70)`).run().lastInsertRowid);
-const DAY = `${Y}-02-13`;
+const DAY = farDay(0, Y);
 const draft = (extra = {}) => ({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', ...extra });
 const book = (extra = {}) => Number(model.createBooking({ ...draft(), clientName: 'Ana Lune', ...extra }).id);
 const card = (cents) => [{ method: 'card', amountCents: cents, internal: false }];
