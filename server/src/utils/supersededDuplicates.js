@@ -12,6 +12,7 @@
  */
 
 const { todayIso } = require('./localDate');
+const { heldStays } = require('./stayHolds');
 
 const REASON = 'disabled-source-duplicate';
 
@@ -186,7 +187,11 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
       SELECT 1 FROM reservations o, reservations k
        WHERE k.id = ? AND o.kind = 'reservation' AND o.propertyId = k.propertyId AND o.id != k.id AND o.startDate < k.endDate AND o.endDate > k.startDate LIMIT 1
     `).get(keeperId);
-    if (!stillOverlapped) db.prepare("UPDATE reservations SET bookingConflictAt = NULL WHERE id = ? AND ifnull(bookingConflictAt, '') != ''").run(keeperId);
+    // A privatization's held property is a stay of that property too (domain-privatization rule 12).
+    const keeperRow = db.prepare('SELECT propertyId, startDate, endDate FROM reservations WHERE id = ?').get(keeperId);
+    const stillHeld = heldStays({ propertyId: keeperRow.propertyId, from: keeperRow.startDate, to: keeperRow.endDate, excludeIds: [keeperId] })
+      .some((h) => h.startDate < keeperRow.endDate && h.endDate > keeperRow.startDate);
+    if (!stillOverlapped && !stillHeld) db.prepare("UPDATE reservations SET bookingConflictAt = NULL WHERE id = ? AND ifnull(bookingConflictAt, '') != ''").run(keeperId);
     db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(stay.id, 'superseded', JSON.stringify([
       { field: 'kind', label: 'Statut', fromText: 'Réservation', toText: 'Doublon écarté' },
       { field: 'supersededByReservationId', label: 'Doublon de', fromText: null, toText: `Réservation ${numberOf(db, keeperId)}` },

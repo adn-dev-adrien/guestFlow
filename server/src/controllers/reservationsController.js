@@ -133,6 +133,8 @@ const stayClockModel = require('../models/stayClockModel');
 const { fixedDiscountEuros } = require('../utils/pricing/discounts');
 const { isDevisExpired } = require('../utils/devisValidity');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
+const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
+const { keepStoredSessions } = require('../utils/keepStoredSessions');
 const { toReceptionReservationView, toReceptionReservationList, toReceptionPaymentPatch } = require('../utils/receptionView');
 const {
   midStayExtrasWindow, arrivalLineFloors, arrivalExtrasViolations, extrasContentChanged,
@@ -844,7 +846,8 @@ function list(req, res) {
   if (isReceptionOnly(req.user)) return res.json(toReceptionReservationList(rows));
   // `?view=occupancy` — the fiche's conflict checks and mini planning read nine fields of each stay of
   // the property, not the whole row (specs/tech/inte-performance.md rule 20).
-  if (req.query.view === 'occupancy') return res.json(rows.map(toOccupancyRow));
+  // A privatization's non-lead properties are held for its nights (domain-privatization rule 12): the hint sees them.
+  if (req.query.view === 'occupancy') return res.json([...rows.map(toOccupancyRow), ...heldOccupancyRows(db, { propertyId, from, to })]);
   return res.json(rows);
 }
 
@@ -3155,7 +3158,8 @@ function applyUpdate(req, res, pastUnlocked, {
     if (writesExtras) model.refreshTariffSnapshot(id, quote.tariffSnapshot);
 
     if (writesExtras && reservationResources) {
-      const postedResources = withPostedLineIds(quote.resourceLines, reservationResources, 'resourceId');
+      const postedResources = keepStoredSessions(withPostedLineIds(quote.resourceLines, reservationResources, 'resourceId'), reservationResources,
+        (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId: id, resourceId }));
       const carried = model.deleteResources(id, postedResources);
       const resourceError = insertResourceLines(id, { ...quote, resourceLines: postedResources }, { propertyId, startDate, endDate, excludeId: id, carried });
       if (resourceError) throw new CreationRefused(resourceError);

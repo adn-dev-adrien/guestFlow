@@ -116,6 +116,12 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     legend entry) alongside the standalone bookings — reusing the `GET /planning/resource-cards` endpoint
     (filtered to the resource). Clicking a session opens the reservation fiche. The main Planning already
     shows one card per session (teal `OptionDayCard`, hot-tub icon, §3.4).
+19. **A stored session survives a re-pricing save** _(loop r5 bath-slots-9, 2026-11-29)_. Rule 7's « dropped server-side » is for a session the
+    operator is placing now. A session the stay already holds (same date, start, end) is kept on the line by every fiche save — even when today's
+    opening hours, grid or minimum no longer accept it — with its stored ticks (« Démarrer »); it leaves only by the operator's own removal, judged by
+    `resource-ignition-task` rule 9. It is not priced again: the sold hours stay by quantity, so no euro moves. `utils/keepStoredSessions.js`, applied by
+    the fiche's line write. Not covered (accepted): a NEW posted session the settings reject is still dropped with a 200 — the fiche picker only offers
+    valid times, so it takes a stale tab or a crafted body. Test: `server/src/tests/hourly-stored-session-survives-reconfig.unit.test.js`.
 
 ## 4. Architecture
 

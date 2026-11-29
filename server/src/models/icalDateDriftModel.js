@@ -22,6 +22,7 @@
 
 const { classifyBookingEvent } = require('../utils/icalBookingEcho');
 const { effectiveRange, timeColumnsOf } = require('../utils/occupancy');
+const { heldStays, EVER } = require('../utils/stayHolds');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { stayDatesRefusal } = require('../utils/stayDates');
@@ -145,6 +146,8 @@ function buildModel(database) {
       ? database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
         .all(reservation.propertyId, reservation.id).map((r) => effectiveRange(r))
       : [];
+    // A privatization's non-lead properties are held for its nights: they are stays of the property too (domain-privatization rule 12).
+    others.push(...heldStays({ propertyId: reservation.propertyId, ...EVER, excludeIds: [reservation.id] }).map((h) => effectiveRange(h)));
     let closures = [];
     try {
       closures = database.prepare('SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId = ?').all(reservation.propertyId);

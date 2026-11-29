@@ -38,6 +38,12 @@ event's dates; the resources stay bookable from the event's guest app.
 1. The feature lives in a new plugin `domain-privatization` (opt-in, not seeded on existing databases). While it
    is off, nothing of this spec shows, and existing privatizations are left untouched: they keep their blocks
    (rule 9) only while the plugin is live — the removal matrix (`plugin-removal-resilience`) records this.
+   **The plugin cannot be switched off while a privatization is to come** (Adrien, 2026-11-29, loop r5 R5-4): the holds are read
+   only while the plugin is live, so turning it off would put every non-lead property of a booked privatization back on sale on
+   every channel (iCal feeds, website, Google). The deactivation (and the uninstall) is refused `409 PRIVATIZATIONS_UPCOMING`
+   « N privatisations à venir : leurs logements seraient remis en vente. » while a non-cancelled privatization reservation has
+   `endDate >= today` (a devis holds nothing; a past or cancelled one does not count) — the same rule-8 blocker as the other
+   plugins (`controllers/pluginsController.js` `blockerFor`, `models/pluginsModel.countUpcomingPrivatizations`).
    **A stored privatization is never re-priced as a one-property stay.** While the plugin is off (registered, not live) and the
    fiche is one of its privatizations, the fiche keeps its stored figures and any save that would re-price it — devis or
    reservation, a party, a date, a sale — is refused `400 STAY_COMPOSITION_UNAVAILABLE` « Le module Privatisation est désactivé :
@@ -160,10 +166,22 @@ event's dates; the resources stay bookable from the event's guest app.
     propertyId, declared)`; the fiche-wide flag is left alone. `PATCH /api/finance/tourist-tax/:reservationId/declared` takes an
     optional `propertyId` (the row's `splitPropertyId`), and « Marquer {logement} déclaré » ticks only that property's row.
 
+12bis. **Every conflict judgement sees the held properties** (loop r5 R5-2, R5-13, 2026-11-29). « The stays a property holds = its
+    rows + `heldStays` »: approving an iCal date drift (`icalDateDriftModel.overlapsTakenNights`) and setting a copy aside
+    (`supersededDuplicates.setAsideOne`, the keeper's flag) judge the held ranges as stays of the property, so a platform stay over
+    a non-lead property is flagged `bookingConflictAt` and keeps its flag while it still sits on the privatization. The fiche's
+    conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) appends the held stays of that property
+    (`utils/heldOccupancyRows.js`), as the calendar draws them. **Accepted:** Google Vacation Rentals pushes availability for the
+    lead property only after a privatization is booked or cancelled (`plugins/google-vacation-rentals/index.js`): the other
+    properties follow at the next `nightly-full-resend` (at most 24 h), with no overbooking since a Google lead lands on the
+    website, which refuses held nights; GVR is not enabled in prod.
+
 ### Money and documents
 
 20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
+20bis. **Accepted (loop r5 R5-16, 2026-11-29):** a privatization's auto-cancel delay (`cancelAfterBalanceDueDays`) is its lead
+    property's: rule 20 overlays only the deposit percent, the deposit due days and the balance days.
 21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
     domaine »; the e-mails use the normal templates with the stay name « le domaine » (`propertyName` and `propertyWithArticle`). The PDF reads
     `quote.composition` (`lines`: `label`, `detail` or `status`, `nights`, `amount`; `display.documentTitle` as the table title,
@@ -337,6 +355,8 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-save.unit.test.js` — rules 3, 5–8, 17, 25 (columns, refusals per field, stored composition, fiche block)
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
+- [x] `domain-privatization-held-conflict-flags.unit.test.js`, `domain-privatization-occupancy-hint.unit.test.js` — rules 12, 12bis
+- [x] core `plugins-privatization-deactivation-blocker.unit.test.js` — rule 1 (PRIVATIZATIONS_UPCOMING)
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`
