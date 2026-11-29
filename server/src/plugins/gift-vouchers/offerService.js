@@ -53,7 +53,7 @@ function durationText(minutes) {
 }
 
 function createOfferService({
-  campaigns, orders, issuance, catalogue, engine, quoteStay, payments, transaction, visuals = null, now = () => new Date(),
+  campaigns, orders, issuance, catalogue, engine, quoteStay, payments, transaction, visuals = null, now = () => new Date(), resources = () => null,
 }) {
   const ideasByCampaign = new Map();
   const extrasPricing = createExtrasPricing({ engine, catalogue });
@@ -105,6 +105,8 @@ function createOfferService({
       descriptors.push({ kind: 'extra', label: `Temps supplémentaire · ${durationText(resource.extraMinutes)}` });
     }
     contents.options.forEach((o) => { lines.push({ articleRef: o.articleRef, quantity: o.qty }); descriptors.push({ kind: 'option' }); });
+    // Rules 5, 12 — the equipment of the people the voucher is sold for: a line of the sale the engine prices, listed apart so the public views can fold it into the session (rule 9).
+    if (contents.equipment) { lines.push({ articleRef: contents.equipment.articleRef, quantity: contents.equipment.units, confirmed: true }); descriptors.push({ kind: 'equipment' }); }
     contents.addOns.forEach((o) => { lines.push({ articleRef: o.articleRef, quantity: o.qty }); descriptors.push({ kind: 'addOn' }); });
     return { lines, descriptors };
   }
@@ -115,6 +117,21 @@ function createOfferService({
   }) => ({
     label, qty, unitCents, totalCents, vatRate,
   }));
+
+  /**
+   * Rule 9 — the equipment folded into the session line, for every view an outside customer reads (the site's recap, the mail's): « Séance · 86 € », never « Peignoir × 2 ». The team's
+   * views (the voucher fiche, « Nouveau bon ») keep the distinct line and its own VAT.
+   */
+  function foldEquipment(lines) {
+    const owed = lines.filter((line) => line.kind === 'equipment').reduce((sum, line) => sum + line.totalCents, 0);
+    if (owed === 0) return lines;
+    let folded = false;
+    return lines.filter((line) => line.kind !== 'equipment').map((line) => {
+      if (line.kind !== 'session' || folded) return line;
+      folded = true;
+      return { ...line, unitCents: line.unitCents + owed, totalCents: line.totalCents + owed };
+    });
+  }
 
   /** Rules 5, 17 — the engine's price of frozen contents, for the outside customer. */
   function priceContents(contents) {
@@ -215,6 +232,8 @@ function createOfferService({
     if (addOns.problem) return addOns.problem;
     const period = periodOf(campaign, request.period, { cheapestWhenMissing, campaign });
     if (period.problem) return period.problem;
+    const party = partyOf(comp.resourceId, request.people);
+    if (party.problem) return party.problem;
     return {
       ok: true,
       contents: {
@@ -230,9 +249,25 @@ function createOfferService({
           extraMinutes: extra,
         },
         options: comp.options.map((o) => ({ articleRef: o.articleRef, label: labelOf(o.articleRef), qty: o.qty })),
+        ...party.value,
         addOns: addOns.value,
       },
     };
+  }
+
+  /**
+   * Rules 5, 12-13, 17 — the people a bath voucher is sold for, frozen in its contents with the equipment they owe (`people`, `equipment: { articleRef, label, units }`). Inert for a resource with
+   * no equipment per person (rule 2). No people asked (an old connector, a campaign's base contents) freezes nothing: the voucher then reads as the party the price includes (rule 17).
+   */
+  function partyOf(resourceId, asked) {
+    const hook = resources();
+    const limits = hook && hook.limits ? hook.limits({ resourceId }) : null;
+    const equipment = limits && limits.ok ? limits.equipment : null;
+    if (!equipment || asked === undefined || asked === null || asked === '') return { value: {} };
+    const people = asInt(asked);
+    if (!Number.isInteger(people) || people < 1 || people > limits.maxPeople) return { problem: refuse('PEOPLE_INVALID', `Nombre de personnes : de 1 à ${limits.maxPeople}.`, { field: 'people' }) };
+    const units = Math.max(0, people - equipment.included);
+    return { value: { people, ...(units > 0 ? { equipment: { articleRef: equipment.articleRef, label: equipment.label, units } } : {}) } };
   }
 
   /** Rules 17, 46 — the campaign a request names, or the one-shot it composes. `admin` may also use the lodging campaign by default, whatever its state. */
@@ -296,7 +331,7 @@ function createOfferService({
     const contents = contentsFor(campaign, request, { cheapestWhenMissing: !admin });
     if (!contents.ok) return contents;
     const priced = priceContents(contents.contents);
-    return priced.ok ? { ...priced, contents: { ...contents.contents, ...validityOf(campaign), lines: frozenLines(priced.lines) } } : priced;
+    return priced.ok ? { ...priced, contents: { ...contents.contents, ...validityOf(campaign), lines: frozenLines(foldEquipment(priced.lines)) } } : priced;
   }
 
   /** Rules 5, 17, 26 — the price of a request, for the site and the back-office alike. */
@@ -396,8 +431,16 @@ function createOfferService({
           pricesByPeriod: Object.fromEntries(priced.prices.map((p) => [p.period, extraTimeFor(p.period)])),
         } : null,
         totalCents: cheapest.priceCents,
+        // Rule 12 — the party a voucher of this resource is sold for, only when the resource has an equipment per person (rule 2); the included count is never named (rule 9).
+        people: partyLimitsOf(campaign.composition.resourceId),
       },
     };
+  }
+
+  function partyLimitsOf(resourceId) {
+    const hook = resources();
+    const limits = hook && hook.limits ? hook.limits({ resourceId }) : null;
+    return limits && limits.ok && limits.equipment ? { max: limits.maxPeople } : null;
   }
 
   async function describeLodging(campaign) {
@@ -524,7 +567,7 @@ function createOfferService({
     const held = rules.contentsOf(order);
     const priced = held.kind === 'lodging' ? priceLodging(campaign, order.amountCents) : priceContents(held);
     if (!priced.ok) return priced;
-    const contents = held.kind === 'lodging' ? held : { ...held, lines: frozenLines(priced.lines) };
+    const contents = held.kind === 'lodging' ? held : { ...held, lines: frozenLines(foldEquipment(priced.lines)) };
     if (priced.totalCents !== order.amountCents || JSON.stringify(contents) !== order.contents || (priced.vatLines && JSON.stringify(priced.vatLines) !== order.vatLines)) {
       orders.reprice(order.id, { amountCents: priced.totalCents, contents, vatLines: priced.vatLines });
     }
@@ -578,7 +621,7 @@ function createOfferService({
   }
 
   return {
-    offer, baseContents, price, campaignStatus, activityOf, createOrder, repriceOrder, startPayment, issueDirect, partiesOf, invalidateIdeas, durationText,
+    offer, baseContents, price, foldEquipment, campaignStatus, activityOf, createOrder, repriceOrder, startPayment, issueDirect, partiesOf, invalidateIdeas, durationText,
   };
 }
 

@@ -51,6 +51,7 @@ test('the offer lists the campaigns on sale only, each with its title, its band 
       maxMinutes: 120, stepMinutes: 60, prices: [{ minutes: 60, cents: 4500 }, { minutes: 120, cents: 9000 }], pricesByPeriod: { week: [{ minutes: 60, cents: 4500 }, { minutes: 120, cents: 9000 }] },
     },
     totalCents: 10900,
+    people: null,
   });
   const night = campaigns.find((c) => c.slug === 'bain-soir');
   assert.deepEqual([night.band, night.extraTime, night.addOns, night.totalCents], [{
