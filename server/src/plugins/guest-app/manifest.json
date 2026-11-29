@@ -151,6 +151,7 @@
     ],
     "1.8.4": [
       "« Changer une séance » demande d’abord à GuestFlow si une séance peut encore être déplacée : tant que le bain est en chauffe ou allumé, l’application affiche « Le bain est déjà en chauffe : l’heure ne peut plus être changée. » au lieu d’ouvrir les contacts.",
+      "Programmer le bain : quand le créneau choisi vient d’être pris et que des heures détenues disparaissent en même temps, la page n’ajoute plus d’heure payante d’office et le message « Ce créneau vient d’être pris » reste affiché jusqu’au prochain choix.",
       "Demande le SDK 2.42.0 de GuestFlow."
     ],
     "1.8.3": [
