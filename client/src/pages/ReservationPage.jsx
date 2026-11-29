@@ -4565,7 +4565,7 @@ export default function ReservationPage() {
           reservationNumber: form.reservationNumber || '',
           clientName: `${selectedClient?.firstName || ''} ${selectedClient?.lastName || ''}`.trim(),
           clientEmail: selectedClient?.email || '',
-          propertyName: properties.find((p) => p.id === Number(form.propertyId))?.name || '',
+          propertyName: pricingQuote?.composition?.display?.propertyLabel || heldQuote?.composition?.display?.propertyLabel || properties.find((p) => p.id === Number(form.propertyId))?.name || '',
           startDate: form.startDate,
           endDate: form.endDate,
         }}
