@@ -63,4 +63,29 @@ function unlockedPriceRefusal(stored, quote, lines = {}) {
   return null;
 }
 
-module.exports = { unclaimedRise, unlockedPriceRefusal, UNLOCKED_PRICE_CODE };
+const PLATFORM_SWITCH_CODE = 'PLATFORM_CHANGE_MOVES_PAID_MONEY';
+const PLATFORM_SWITCH_MESSAGE = 'Séjour payé : changer la plateforme ne change pas son prix. Corriger le relevé ou les encaissements.';
+
+// The platform KEY is compared, not its channel class: Lodgify may count as « direct » for the books yet is priced differently.
+// A stored NULL or blank platform is a direct stay, as the controller's normalisePlatform reads it: saving it as 'direct' is no switch.
+const platformKey = (value) => String(value || '').trim().toLowerCase() || 'direct';
+const samePlatform = (a, b) => platformKey(a) === platformKey(b);
+
+// Loop r3 prod-data-r3-1 — a platform change on a stay whose money is closed (started, or something collected) is a relabel, never a
+// re-pricing: it is refused when the quote would move the price, the tax or the amount of a paid bucket; a money-neutral switch passes.
+function platformSwitchRefusal(stored, quote, nextPlatform) {
+  if (samePlatform(stored.platform, nextPlatform)) return null;
+  const paid = (field) => flag(stored[`${field}Paid`]) || flag(stored[`${field}PaidCash`]);
+  const paidBuckets = [
+    [paid('deposit'), quote.depositAmount, stored.depositAmount],
+    [paid('balance'), quote.balanceAmount, stored.balanceAmount],
+    [paid('complement'), quote.complementAmount, stored.complementAmount],
+    [paid('endOfStayComplement'), quote.endOfStayComplementTotal, stored.endOfStayComplementAmount],
+  ];
+  const moves = round2(quote.finalPrice) !== round2(stored.finalPrice)
+    || round2(quote.touristTaxTotal) !== round2(stored.touristTaxTotal)
+    || paidBuckets.some(([isPaid, next, was]) => isPaid && round2(next) !== round2(was));
+  return moves ? { error: PLATFORM_SWITCH_MESSAGE, code: PLATFORM_SWITCH_CODE } : null;
+}
+
+module.exports = { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal, UNLOCKED_PRICE_CODE, PLATFORM_SWITCH_CODE };

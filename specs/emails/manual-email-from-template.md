@@ -59,6 +59,7 @@ through the existing flow.
 - Client without an email on file → queuing still works; the missing-email is handled at **send** time by
   the existing "fix missing email" flow (unchanged).
 - SMTP not configured → unchanged; surfaces at send time.
+- English mail in the preview: the placeholders of a link minted at the send (`(lien de paiement créé à l'envoi)`) are written in French (loop r3 RL3-20, accepted — they predate v4.5.0). They are replaced at the send, and a hard guard refuses any send whose text still holds one, so no placeholder reaches a guest.
 - A manually-queued email that is never sent **stays** in the queue until sent or skipped (intended).
 
 ---
@@ -197,6 +198,7 @@ controller's queue / pending-merge / dequeue / eligibleReservations:
   (compact) with optional `q`; an indexed/paged search is a later optimisation if the list grows large.
 - Bulk-queuing (multiple reservations at once).
 - Any change to the automatic (cron) `auto`-template path.
+- **Accepted gap (loop round 3, 2026-11-29):** the English preview of a payment or quote mail shows the French placeholders « (lien de paiement créé à l'envoi) ». They predate v4.5.0, are replaced at send, and the hard guard prevents any placeholder from reaching a guest.
 
 ## 9. Open questions
 

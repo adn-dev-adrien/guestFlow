@@ -492,6 +492,7 @@ function buildContext({ reservation, client, property, options = [], resources =
       paymentLink:     '',
       // specs/payments/payment-link-lifecycle.md rule 36 — the end of validity of that link, filled with it.
       paymentLinkValidUntil: '',
+      paymentLinkAmount: '',
       // specs/payments/deposit-blocks-the-dates.md rule 11 — what THIS request asks the guest to pay: the
       // acompte when there is one, the solde otherwise (a last-minute stay owes a single payment, tourist
       // tax included and arrival complement excluded — rule 18). The sender overrides it per-send with the

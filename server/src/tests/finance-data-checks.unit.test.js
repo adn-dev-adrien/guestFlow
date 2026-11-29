@@ -70,13 +70,14 @@ test('rule 2: every check is in the payload, in panel order, with its severity a
   const data = panel(t, id);
   assert.deepEqual(data.checks.map((c) => [c.key, c.severity]), [
     ['tourist-tax-missing', 'fix'], ['tourist-tax-undeclared', 'fix'], ['platform-payment-missing', 'check'], ['guest-name-missing', 'check'],
+    ['tourist-tax-missing-accepted', 'info'],
   ]);
   for (const c of data.checks) {
     assert.equal(typeof c.label, 'string');
     assert.equal(typeof c.hint, 'string');
     assert.equal(c.count, c.items.length + c.moreCount);
   }
-  assert.equal(data.pendingCount, data.checks.filter((c) => c.count > 0).length);
+  assert.equal(data.pendingCount, data.checks.filter((c) => c.count > 0 && c.severity !== 'info').length);
   assert.equal(data.exercise.key, fyOf(id));
 });
 

@@ -155,11 +155,12 @@ function restatedBase(reservationId, source) {
   return dryRunFor(reservationId, { ...stored, restatePricing: true }, source);
 }
 
+const { storedPlanBucketCents } = require('./installmentPlan');
 const centsOf = (row, field) => toCents(row && row[field]);
 
 function bucketsDelta(before, after) {
   return {
-    plan: centsOf(after, 'depositAmount') + centsOf(after, 'balanceAmount') - centsOf(before, 'depositAmount') - centsOf(before, 'balanceAmount'),
+    plan: storedPlanBucketCents(after) - storedPlanBucketCents(before),
     arrival: centsOf(after, 'complementAmount') - centsOf(before, 'complementAmount'),
     departure: centsOf(after, 'endOfStayComplementAmount') - centsOf(before, 'endOfStayComplementAmount'),
   };
@@ -540,7 +541,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
     stored: {
       finalCents: toCents(row.finalPrice),
       touristTaxCents: toCents(row.touristTaxTotal),
-      planCents: toCents(row.depositAmount) + toCents(row.balanceAmount),
+      planCents: storedPlanBucketCents(row),
       arrivalCents: toCents(row.complementAmount),
       departureCents: toCents(row.endOfStayComplementAmount),
       touristTaxArrivalCents: taxLine ? toCents(taxLine.amount) : 0,

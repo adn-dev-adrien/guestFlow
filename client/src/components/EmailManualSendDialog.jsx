@@ -86,6 +86,7 @@ function EmailManualSendForm({
   // override applies to THIS send: it never rewrites the guest's record
   // (specs/site/site-english-version.md §6).
   const [resolvedLang, setResolvedLang] = useState('fr');
+  const [langFromRequest, setLangFromRequest] = useState(false);
   const [langOverride, setLangOverride] = useState(null);
   // specs/emails/email-language-fr-en.md rule 9 — the server says this template has no English version for
   // an English-speaking guest: it is shown, never sent.
@@ -131,6 +132,7 @@ function EmailManualSendForm({
       setBody(res.body || '');
       setTo(res.to || '');
       setResolvedLang(res.lang || 'fr');
+      setLangFromRequest(Boolean(res.langFromRequest));
       setEnglishMissing(Boolean(res.englishMissing));
       setRefusal(res.refusal || null);
       setMissingVariables(res.missingVariables || []);
@@ -237,7 +239,7 @@ function EmailManualSendForm({
                 lang={resolvedLang}
                 origin={langOverride
                   ? 'choisi pour cet envoi seulement'
-                  : 'langue du client — l\'e-mail partira ainsi'}
+                  : (langFromRequest ? 'langue de la demande — l\'e-mail partira ainsi' : 'langue du client — l\'e-mail partira ainsi')}
               />
               <Tooltip title={`Écrire cet e-mail en ${resolvedLang === 'en' ? 'français' : 'anglais'} — pour cet envoi seulement, la fiche client n'est pas modifiée`}>
                 <span>

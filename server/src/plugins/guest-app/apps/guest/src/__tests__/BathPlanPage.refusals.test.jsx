@@ -99,6 +99,28 @@ describe('bath scheduling — a refused order', () => {
     expect(await screen.findByText(/2 sur 2/)).toBeInTheDocument();
   });
 
+  // RL3-9 (loop r3) — a held hour lost under the page (2 h → 1 h): the count holds through the stepper, both picks stay, the banner goes.
+  it('owned hours drop from 2 to 1 after a refusal: 2 sur 2, both picks kept, the paid total shows, no stale banner', async () => {
+    let moved = false;
+    stubApi(baseRoutes({
+      'GET /me': () => meWith([card(moved ? { ownedMinutes: 60, offeredMinutes: 0 } : { ownedMinutes: 120, offeredMinutes: 0 })]),
+      'GET /shop': SHOP_BATH,
+      'GET /shop/resources/5/slots': SLOTS,
+      'POST /orders/quote': (body) => (moved ? paid(body) : free(body)),
+      'POST /orders': () => { moved = true; return { status: 400, error: { code: 'INVALID_INPUT', message: 'Choisissez un mode de paiement.' } }; },
+    }));
+    renderApp('/bain/programmer/5');
+    fireEvent.click(await screen.findByRole('button', { name: /Réparties/ }));
+    fireEvent.click(await screen.findByText('16 h – 17 h'));
+    fireEvent.click(await screen.findByText('17 h – 18 h'));
+    const confirm = await screen.findByRole('button', { name: 'Confirmer mes séances' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    expect(await screen.findByRole('button', { name: 'Confirmer · 30 €' })).toBeInTheDocument();
+    expect(screen.getByText(/2 sur 2/)).toBeInTheDocument();
+    expect(screen.queryByText(/Choisissez un mode de paiement/)).toBeNull();
+  });
+
   it('SLOT_TAKEN: the banner goes once another slot is picked', async () => {
     let refused = false;
     stubApi(baseRoutes({

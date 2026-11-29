@@ -24,6 +24,12 @@ const CHECKS = [
     hint: 'La fiche porte 0 € de taxe, mais le calcul du logement en donne une.',
   },
   {
+    key: 'tourist-tax-missing-accepted',
+    severity: 'info',
+    label: 'Taxe de séjour manquante acceptée',
+    hint: 'Séjours dont l’absence de taxe a été acceptée : ils ne comptent plus à corriger. « Rétablir » les remet dans le contrôle.',
+  },
+  {
     key: 'tourist-tax-undeclared',
     severity: 'fix',
     label: 'Mois passés dont la taxe n’est pas entièrement déclarée',
@@ -76,6 +82,10 @@ function placeholderClientDetail(stay) {
 /** « Taxe calculée : 7,20 € » */
 const expectedTaxDetail = (amount) => `Taxe calculée : ${emailAmount(amount)}`;
 
+/** The action an item of a check offers (rule 24): the label the panel prints on its button. */
+const ACCEPT_ACTION_LABEL = 'Accepter';
+const RESTORE_ACTION_LABEL = 'Rétablir';
+
 /**
  * One check of the payload: its catalogue entry, the whole count and the first ITEM_LIMIT items.
  * @param {string} key a key of CHECKS
@@ -101,9 +111,9 @@ function buildCheck(key, items) {
 function assemble(checks) {
   const rank = (c) => SEVERITIES.indexOf(c.severity) * 100 + CHECKS.findIndex((d) => d.key === c.key);
   const ordered = [...checks].sort((a, b) => rank(a) - rank(b));
-  return { pendingCount: ordered.filter((c) => c.count > 0).length, checks: ordered };
+  return { pendingCount: ordered.filter((c) => c.count > 0 && c.severity !== 'info').length, checks: ordered };
 }
 
 module.exports = {
-  ITEM_LIMIT, SEVERITIES, CHECKS, stayLabel, monthItemLabel, undeclaredDetail, placeholderClientDetail, expectedTaxDetail, buildCheck, assemble,
+  ITEM_LIMIT, SEVERITIES, CHECKS, stayLabel, monthItemLabel, undeclaredDetail, placeholderClientDetail, expectedTaxDetail, ACCEPT_ACTION_LABEL, RESTORE_ACTION_LABEL, buildCheck, assemble,
 };

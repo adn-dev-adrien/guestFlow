@@ -324,7 +324,10 @@ function eveningSupplement(blocks, cfg = {}, freeMinutes = 0) {
     const end = toMinutes(block?.end);
     if (!(end > start)) return sum;
     const paidFrom = index === 0 ? start + Math.min(free, end - start) : start;
-    return sum + Math.max(0, priceMinutes(start, end, banded, paidFrom) - priceMinutes(start, end, dayOnly, paidFrom));
+    // Loop r3 R3-2 — a block carrying its rank origin (the « rest » of an app order) continues the bath whose first minutes were billed on another line: its ranks start after them.
+    const rank = Math.max(0, Number(block && block.rankAfterMinutes) || 0);
+    const shifted = (cfgOf) => (rank > 0 ? { ...cfgOf, rankOffsetMinutes: (cfgOf.rankOffsetMinutes || 0) + rank } : cfgOf);
+    return sum + Math.max(0, priceMinutes(start, end, shifted(banded), paidFrom) - priceMinutes(start, end, shifted(dayOnly), paidFrom));
   }, 0);
   return round2(total);
 }
@@ -343,14 +346,17 @@ function dayBandAmount(paidHours, cfg = {}) {
  * The evening a sold line already bills (loop r2 R2-2, hourly-resource-quantity-and-sas-scheduling rule 22): its amount above what the same hours cost in the
  * day band. The day-band price is the line's own sessions priced with the evening off (same ranks, same free minutes) when they cover its hours, else
  * `dayBandAmount` of its paid hours — never `price × hours`, which ignores the following-hours rate.
- * `line` = `{ amount, sessions, hours }`; `cfg` the grid and window of `priceSessions`.
+ * `line` = `{ amount, sessions, hours, rankAfterMinutes }`; `cfg` the grid and window of `priceSessions`. `rankAfterMinutes` (loop r3 R3-2) is the line's stored rank origin: the
+ * line was priced as the continuation of a bath, so its day-only reference ranks after those minutes too.
  */
 function eveningCreditOf(line, cfg = {}, freeMinutes = 0) {
   const hours = Math.max(0, Number(line.hours) || 0);
   const dayOnlyCfg = { ...cfg, eveningRate: cfg.dayRate, eveningNextRate: cfg.dayNextRate };
-  const priced = priceSessions(line.sessions, dayOnlyCfg, freeMinutes);
+  const rank = Math.max(0, Number(line.rankAfterMinutes) || 0);
+  const priced = priceSessions(line.sessions, dayOnlyCfg, freeMinutes, { firstRankAfterMinutes: rank });
   const covered = priced.validSessions.length > 0 && priced.totalHours >= hours - 1e-9;
-  const dayOnly = covered ? priced.totalPrice : dayBandAmount(Math.max(0, hours - (Number(freeMinutes) || 0) / 60), cfg);
+  const paidHours = Math.max(0, hours - (Number(freeMinutes) || 0) / 60);
+  const dayOnly = covered ? priced.totalPrice : round2(dayBandAmount(rank / 60 + paidHours, cfg) - dayBandAmount(rank / 60, cfg));
   return Math.max(0, round2((Number(line.amount) || 0) - dayOnly));
 }
 

@@ -525,8 +525,10 @@ function updateSameStay(req, res, {
   if (visitor.pluginVersion) settings.recordPluginVersion(visitor.pluginVersion);
   Promise.resolve(notificationService.notifyNewSiteDevis(sameStay.id, messageDropped ? { updated: true, messageDropped: true } : { updated: true }))
     .catch(() => {});
-  // Rules 3-4 — a change of the request itself starts the window again; a message appended to a touched quote changes no devis.
-  if (!messageOnly) quoteMail.arm(sameStay.id);
+  // Rules 3, 23 — a change of the request before the mail left starts its window again; it never sends a second mail, and a
+  // message appended to a touched quote changes no devis. The link the mail minted for the old price is retired by the devis
+  // model's own re-pricing (devisModel.retireStaleLinks, site-quote-email rule 14d).
+  if (!messageOnly) quoteMail.postpone(sameStay.id);
   // Rule 30 — past the cap of rule 22 a touched quote gained nothing: neither « mise à jour » nor
   // « message ajouté » would be true. `messageAdded: false` still marks the answer message-only, so the
   // drawer never pays it (rule 27).

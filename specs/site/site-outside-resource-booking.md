@@ -285,6 +285,7 @@ lets a voucher fill the form (§3.G).
       options and of the add-ons follow the translation catalogue (`translationResolver.forLang('en')`, `resource:<id>` / `option:<id>`) on the English session page, in « Mon bain » and in the English voucher purchase answers (`/offer` campaigns, `contents`, `contentsByPeriod`, `addOns`, and the lines of `/offer/price`): the English of the catalogue when it
       exists, the French otherwise; campaign titles stay as written, `unitLabel` is untouched (the connector compares it), and the stored recap, the mails and the back-office stay French. The services tag their
       lines with `articleRef` (and the status with `resourceId`) so the controllers can resolve them. Tests: `gift-voucher-english-names.unit.test.js`, `public-session-english-names.unit.test.js`.
+    - *Accepted gaps (loop round 3, RL3-19):* the English-page edge cases left open here (gift-voucher back stays French, add-on refusals) are recorded in `specs/site/site-english-version.md`, « Out of scope » → « Accepted gaps ».
 42. **Accepted: the contact fields are trimmed and bounded, not cleaned like the lodging form** (Adrien, 2026-11-28 reading of the audit). The
     session and « Mon bain » confirmations judge first name, last name, e-mail and phone like the lodging tunnel's required checks, but only
     `trim()` and bound them (80 characters; `PHONE` accepts `\s`); they do not strip control or format characters (Cf) as the website-booking

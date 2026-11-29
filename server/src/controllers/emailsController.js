@@ -32,6 +32,7 @@ const FAILURE_CODES = {
   CLIENT_NO_EMAIL: 'Pas d’adresse email.',
   DATES_UNAVAILABLE: 'Relance refusée : dates prises par une autre réservation.',
   NO_TEMPLATE: 'Modèle manquant.',
+  RECIPIENT_CAP: 'Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h.',
   [ENGLISH_VERSION_MISSING]: ENGLISH_VERSION_MISSING_MESSAGE,
 };
 function failureLabel(stored) {
@@ -82,12 +83,6 @@ const BALANCE_RECEIVED = 'balance_received';
 // and a link resolved now (never minted by a preview or when it is queued). No link is no reason to hold it back (rule 14c).
 const SITE_QUOTE_KEY = 'site_quote';
 const NO_LINK_EDITED_TEXT = { error: 'PAYMENT_LINK_UNAVAILABLE', message: 'Le lien de paiement n\'a pas pu être créé et le texte a été modifié : le retirer du texte, ou rouvrir l\'e-mail pour reprendre le texte de base.' };
-const SITE_QUOTE_CLOSED = {
-  converted: 'Ce devis est devenu une réservation : le mail n\'est pas envoyé.',
-  expired: 'Ce devis est périmé : le mail n\'est pas envoyé.',
-  missing: 'Ce devis n\'existe plus.',
-  'not-public': 'Ce devis ne vient pas du site.',
-};
 
 // specs/payments/direct-installments.md rules 19-21 — the request of one installment: it carries the plan in its
 // variables and its own link, and is sent once per installment (the occurrence key).
@@ -144,6 +139,14 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
   // Explicit override wins, else the CLIENT's language, else the reservation's, else French.
   function guestLangOf(graph, lang) {
     return normaliseLang(lang || graph.client?.emailLanguage || graph.reservation.emailLanguage);
+  }
+
+  // specs/emails/site-quote-email.md rule 12 — the quote of a website request is written in the language of the request, as
+  // the PDF it carries; an explicit choice of the dialog still wins.
+  function mailLangOf(template, graph, lang) {
+    return template && template.stableKey === SITE_QUOTE_KEY && !lang
+      ? require('../utils/siteQuoteMail').languageOf(graph.reservation, graph.client)
+      : guestLangOf(graph, lang);
   }
 
   // specs/payments/payment-link-lifecycle.md rules 8, 26 — a stored open link is shown only when the send would reuse
@@ -213,11 +216,11 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     Promise.resolve(notice.notifyDatesTaken(Number(reservationId))).catch((err) => console.warn('[dates-taken] notice after a refused reminder:', (err && err.message) || err));
   }
 
-  // Rule 14f — a body edited in the dialog that no longer holds the link (or its placeholder) asks for none.
-  function quoteTextCarriesLink(overrides, stayLinks) {
-    if (!overrides || overrides.body == null) return true;
-    const body = String(overrides.body);
-    return body.includes(LINK_AT_SEND) || body.includes('{{paymentLink}}') || stayLinks.some((l) => l.url && body.includes(l.url));
+  // Rule 14f — the text that leaves (the dialog's, else the template's own for the language) asks for a link only when it holds
+  // it (or its placeholder).
+  function quoteTextCarriesLink(template, overrides, stayLinks, lang) {
+    const body = overrides && overrides.body != null ? overrides.body : pickTemplateSide(template, lang).body;
+    return require('../utils/siteQuoteMail').textCarriesLink(body, stayLinks, [LINK_AT_SEND]);
   }
 
   const hasPlaceholder = (text) => String(text || '').includes(LINK_AT_SEND) || String(text || '').includes(VALID_UNTIL_AT_SEND);
@@ -231,7 +234,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
     // Language resolution (specs/emails/email-client-language-and-fiche-polish.md §3 rule 2): explicit override
     // wins, else the CLIENT's language, else the reservation's (transitional fallback), else French.
-    const useLang = guestLangOf(graph, lang);
+    const useLang = mailLangOf(template, graph, lang);
 
     const installmentRef = template.stableKey === INSTALLMENT_STABLE_KEY && installmentRequests
       ? installmentRequests.resolve(reservationId, extra.occurrenceKey)
@@ -279,12 +282,15 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       context.flags.hasPaymentLinkValidUntil = Boolean(validUntil);
     }
 
+    let siteQuoteRefusal = null;
     if (template.stableKey === SITE_QUOTE_KEY) {
       const siteQuote = require('../utils/siteQuoteMail');
+      // Rule 5 — preview and send judge the same: a mail that cannot leave shows why, and « Envoyer » is off.
+      siteQuoteRefusal = siteQuote.siteQuoteRefusal(graph.reservation, graph.client, localTodayIso());
       const stored = extra.paymentLink || null;
       // Rule 14f — nothing is minted by a preview: the link only the send will create is shown as a placeholder.
       const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId));
-      const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, type } : null;
+      const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, amountCents: stored.amountCents, type } : null;
       const placeholder = !stored && !extra.atSend && type ? { url: LINK_AT_SEND, validUntil: VALID_UNTIL_AT_SEND, type } : null;
       const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder });
       Object.assign(context.vars, added.vars);
@@ -319,9 +325,11 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       mail,
       missingVariables,
       lang: useLang,
+      // specs/emails/site-quote-email.md rule 12 — the quote's language comes from the request, not the client's record.
+      langFromRequest: template.stableKey === SITE_QUOTE_KEY && !lang,
       // specs/emails/email-language-fr-en.md rule 9 — shown, never sent.
       englishMissing: englishMissing(template, useLang),
-      refusal: (refusal || receiptRefusal) ? { error: (refusal || receiptRefusal).error, message: (refusal || receiptRefusal).message } : null,
+      refusal: (refusal || receiptRefusal || siteQuoteRefusal) ? { error: (refusal || receiptRefusal || siteQuoteRefusal).error, message: (refusal || receiptRefusal || siteQuoteRefusal).message } : null,
       occurrenceKey: installmentRef ? installmentRef.occurrenceKey : '',
       installmentId: installmentRef ? installmentRef.id : null,
       // Rule 8 — the PDF the send attaches, named; its bytes are built at the send.
@@ -368,6 +376,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       html: result.html,
       missingVariables: result.missingVariables,
       lang: result.lang,
+      langFromRequest: result.langFromRequest,
       englishMissing: result.englishMissing,
       refusal: result.refusal,
       attachments: result.attachmentNames,
@@ -385,7 +394,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // specs/emails/email-language-fr-en.md rule 9 — a template without its English version never leaves for an
     // English-speaking guest, operator text or not; checked before any payment link is minted.
     const wantedGraph = wanted ? loadReservationGraph(database, reservationId) : null;
-    if (wantedGraph && englishMissing(wanted, guestLangOf(wantedGraph, lang))) {
+    if (wantedGraph && englishMissing(wanted, mailLangOf(wanted, wantedGraph, lang))) {
       return res.status(422).json({ error: ENGLISH_VERSION_MISSING, message: ENGLISH_VERSION_MISSING_ACTION });
     }
     const overrideTo = String((overrides && overrides.to) || '').trim();
@@ -395,8 +404,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     const siteQuote = isSiteQuote ? require('../utils/siteQuoteMail') : null;
     if (isSiteQuote) {
       const row = siteQuote.loadRow(reservationId);
-      const closed = SITE_QUOTE_CLOSED[siteQuote.ineligibleReason({ row, client: siteQuote.loadClient(row), todayIso: localTodayIso() })];
-      if (closed) return res.status(409).json({ error: 'SITE_QUOTE_CLOSED', message: closed });
+      const closed = siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), localTodayIso());
+      if (closed) return res.status(closed.httpStatus).json({ error: closed.error, message: closed.message });
     }
 
     if (isInstallment || linkType) {
@@ -448,14 +457,14 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       } else if (isSiteQuote) {
         // Rule 14f — minted now, at the operator's click, never when the row was queued, and only when the text that
         // leaves carries the link: one the operator took out is neither minted nor recorded as a request sent.
-        if (quoteTextCarriesLink(overrides, stayLinks)) paymentLink = await siteQuote.resolveLink(Number(reservationId));
+        if (quoteTextCarriesLink(wanted, overrides, stayLinks, mailLangOf(wanted, wantedGraph, lang))) paymentLink = await siteQuote.resolveLink(Number(reservationId));
       }
     } catch (err) {
       return res.status(err.httpStatus || 502).json({ error: err.error || 'PAYMENT_LINK_FAILED', message: err.message || 'Lien de paiement impossible.' });
     }
     // Rule 26 — a request prints its link outside any condition: without one it does not leave.
     if (!paymentLink && wanted && LINK_REQUIRED.has(wanted.stableKey)) return res.status(409).json({ ...paymentProviders.NO_PROVIDER });
-    const useLang = wantedGraph ? guestLangOf(wantedGraph, lang) : 'fr';
+    const useLang = wantedGraph ? mailLangOf(wanted, wantedGraph, lang) : 'fr';
     let quoteOverrides = overrides;
     // Rule 14c — no link could be minted but the dialog's text still holds the placeholder: the unedited preview is written
     // again with the fallback sentence; a text the operator edited is refused, never sent with a hole.
@@ -536,6 +545,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       if (result.installmentId) installmentRequests.markRequested(result.installmentId);
       // A manually-queued pair leaves the queue once sent (specs/emails/manual-email-from-template.md §3 rule 7).
       if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), sentKey);
+      // Rule 14d — a quote the operator sent is an operator act: the request is no longer « untouched » (not rewritten by a later request, not purged).
+      if (isSiteQuote) require('../models/devisModel').markOperatorSeen(Number(reservationId));
       return res.json({ ok: true, emailLogId: row.id, sentAt: row.sentAt });
     } catch (err) {
       const failed = logModel.insert({
@@ -603,6 +614,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // A skipped sequence email is closed in the ledger: the sequence never sends it afterwards.
     const skipPlan = sequencePlanFor(template, graph);
     if (skipPlan) ledger.recordOutsideSend({ ...skipPlan, status: 'skipped', note: 'ignoré par l\'opérateur' });
+    if (template.stableKey === SITE_QUOTE_KEY) require('../models/devisModel').markOperatorSeen(Number(reservationId));
 
     // Idempotent: a second acknowledge for the same pair is a no-op (the pending list
     // already filters out any pair with an existing 'sent' or 'acknowledged-skip' row).
@@ -660,6 +672,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
     // Always dequeue, even if already handled (a re-queued pair must still leave the list).
     if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), occurrenceKey);
+    // Rule 14d — a quote the operator says they sent outside GuestFlow is an operator act too.
+    if (template.stableKey === SITE_QUOTE_KEY) require('../models/devisModel').markOperatorSeen(Number(reservationId));
     // An installment asked for outside GuestFlow counts as requested: the row says so, no link behind it.
     if (occurrenceKey && installmentRequests) {
       const target = installmentRequests.resolve(Number(reservationId), occurrenceKey);

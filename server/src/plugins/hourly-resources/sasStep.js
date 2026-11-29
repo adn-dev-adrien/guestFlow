@@ -1,6 +1,6 @@
 /**
- * The arrival SAS « Planifier » step (specs/plugins-phase-3c-hourly-resources.md rule 12; the feature
- * itself is specs/hourly-resource-quantity-and-sas-scheduling.md §3.4 and §3.6).
+ * The arrival SAS « Planifier » step (specs/plugins/plugins-phase-3c-hourly-resources.md rule 12; the feature
+ * itself is specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4 and §3.6).
  *
  *   - `data`: what the step shows, under `pluginData['hourly-resources']` of the SAS payload — the
  *     hours sold, placed and owed per resource, every slot of the stay already classified, and the
@@ -35,7 +35,7 @@ function createSasStep({ scheduling, reservations }) {
         : { ok: false, status: 409, body: { error: 'SLOT_CONFLICT', block: verdict.block, reason: verdict.reason } };
     },
     // Rules 30, 32 — the evening supplement of every hour on a slot, recomputed on every commit: the
-    // step's blocks when it ran, the stored sessions otherwise. specs/pricing-components.md rule 90.3 — it is the evening component of
+    // step's blocks when it ran, the stored sessions otherwise. specs/pricing/pricing-components.md rule 90.3 — it is the evening component of
     // the resource's session line: every sold resource is named, 0 € included, so a component the sessions left shrinks back.
     complementItems(reservation, payload) {
       const supplements = payload === undefined
@@ -68,7 +68,21 @@ function createSasStep({ scheduling, reservations }) {
       const emptyOthers = hasLineId
         ? db.prepare(`UPDATE reservation_resources SET sessions = '[]' WHERE reservationId = ? AND resourceId = ? AND sessions IS NOT NULL AND TRIM(sessions) NOT IN ('', '[]')
             AND lineId <> (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)`) : null;
+      // Loop r3 R3-2 — a block placed where a stored session of a continued bath lay keeps that session's rank origin; the picker never sends it back.
+      const storedRanks = new Map();
+      try {
+        for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
+          const held = JSON.parse(row.sessions) || [];
+          const own = held.filter((s) => Number(s && s.rankAfterMinutes) > 0);
+          own.forEach((s) => storedRanks.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, Number(s.rankAfterMinutes)));
+          if (own.length === 0 && Number(row.rankAfterMinutes) > 0 && held.length > 0) {
+            const first = held.reduce((best, s) => (`${s.date}T${s.start}` < `${best.date}T${best.start}` ? s : best), held[0]);
+            storedRanks.set(`${row.resourceId}|${first.date}|${first.start}|${first.end}`, Number(row.rankAfterMinutes));
+          }
+        }
+      } catch { /* no stored ranks, or a schema without the column */ }
       for (const [resourceId, sessions] of byResource) {
+        sessions.forEach((s, i) => { const rank = storedRanks.get(`${resourceId}|${s.date}|${s.start}|${s.end}`); if (rank) sessions[i] = { ...s, rankAfterMinutes: rank }; });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);
         if (emptyOthers) emptyOthers.run(Number(reservation.id), resourceId, Number(reservation.id), resourceId);

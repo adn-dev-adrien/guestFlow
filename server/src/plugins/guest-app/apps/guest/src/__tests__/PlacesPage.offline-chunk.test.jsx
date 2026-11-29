@@ -112,5 +112,8 @@ describe('« Pratique » — a chunk that cannot load', () => {
     const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
     expect(read('../components/PlacesMap.jsx')).not.toMatch(/import\s+['"][^'"]+\.css['"]/);
     expect(read('../main.jsx')).toMatch(/import 'leaflet\/dist\/leaflet\.css'/);
+    // RL3-15 (loop r3) — Leaflet's sheet comes before the app's own, so `.leaflet-container` / `.pl-map` font rules win the cascade.
+    const main = read('../main.jsx');
+    expect(main.indexOf("import 'leaflet/dist/leaflet.css'")).toBeLessThan(main.indexOf("import './styles.css'"));
   });
 });

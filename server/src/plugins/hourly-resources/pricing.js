@@ -35,6 +35,11 @@ function soldDayRates(resource, hoursAsked) {
   return { first: dayRate, next: dayNextRate };
 }
 
+// Loop r3 R3-2 — the rank origin of a line: asked on the line, else stored on its sessions (a saved row replays as it was priced).
+function rankAfterMinutesOf(selected, sessions) {
+  return Math.max(0, Number(selected && selected.rankAfterMinutes) || 0, ...sessions.map((s) => Number(s && s.rankAfterMinutes) || 0));
+}
+
 function createHourlyContributor() {
   return {
     id: 'hourly-resources',
@@ -51,7 +56,7 @@ function createHourlyContributor() {
           openTime: resource.openTime,
           closeTime: resource.closeTime,
           minMinutes: resource.minimumUsageMinutes,
-        }, resource.freeMinutes, { firstRankAfterMinutes: Math.max(0, Number(selected && selected.rankAfterMinutes) || 0) })
+        }, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions) })
         : null;
 
       if (priced && priced.validSessions.length > 0) {

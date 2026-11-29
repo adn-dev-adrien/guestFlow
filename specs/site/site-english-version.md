@@ -534,6 +534,9 @@ below was already shipped and already wrong; none of it could have been seen fro
     view) plus `voucher-parts.js`, `voucher-card.js` and `runtime.js`, and refuses a key — looked up with `GF.t()` or named in a table — with no
     English; the updater's refusals and the settings notes are covered too. The public answers of the session and voucher endpoints follow `lang`
     as well (`site-outside-resource-booking.md` rule 41).
+    _(Amended 2026-11-29, loop R3, RL3-14)_ On an English page the gift-voucher block's band hint reads « Day session, from 11:00 to 20:00. » /
+    « Evening session, … »: the French « Séance en %s, de %s à %s. » translates as « %s session, from %s to %s. » and the block capitalises its
+    first letter. Test: `wordpress-voucher-band-english.unit.test.js`.
 
 > **Sans test** — une **description** d'option et un nom de **catégorie** restent français : la
 > description est volontairement omise en anglais (rule 7, pas de `descriptionEn`), et `category` n'a
@@ -798,6 +801,7 @@ must still pass.
 - **The 19 `activite` drafts and the 4 page drafts.** They are not published in French; translating
   unpublished content is premature.
 - **Automated E2E coverage of the public website.** None exists today; this spec does not create it.
+- **Accepted gaps (loop round 3, 2026-11-29).** (1) The back of a gift voucher stays French on `/offer?lang=en`: the PDF is French, the back is the PDF's, and `back` is byte-identical between FR and EN by design (`specs/gift-vouchers/gift-voucher-campaigns.md` rule 66). (2) The two add-on refusals `ADDON_QTY_INVALID` and `ADDON_DUPLICATE` of `hourly-resources/publicSessionService.js` quote the option's French name in English: only a crafted request reaches them, since the drawer caps the quantity and sends each option once.
 
 ## 9. Open questions
 

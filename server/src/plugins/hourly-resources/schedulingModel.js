@@ -48,6 +48,7 @@ function createModel(database) {
     catch { return false; }
   };
   const HAS_SESSIONS = hasColumn('reservation_resources', 'sessions');
+  const HAS_RANK = hasColumn('reservation_resources', 'rankAfterMinutes');
   const HAS_COMPONENTS = hasColumn('reservation_resources', 'components');
   // specs/pricing/pricing-components.md rule 90.3 — the evening a session line already carries as its component, in euros.
   const eveningComponentOf = (raw) => {
@@ -57,12 +58,30 @@ function createModel(database) {
   };
 
   /** The hourly-schedulable resources sold on this reservation, with what they still owe. */
+  /**
+   * The stored sessions, each keeping the rank origin its line was priced with (`rankAfterMinutes`, loop r3 R3-2) that `occupancy.parseSessions` leaves out.
+   * The line's own rank origin (its column) sits on its earliest session when no session names it: a fiche re-save may send plain sessions back.
+   */
+  function sessionsOf(raw, lineRank = 0) {
+    const ranks = new Map();
+    try {
+      (JSON.parse(raw) || []).forEach((s) => { if (Number(s && s.rankAfterMinutes) > 0) ranks.set(`${String(s.date).slice(0, 10)}|${toMinutes(s.start)}`, Number(s.rankAfterMinutes)); });
+    } catch { /* no stored sessions */ }
+    const parsed = occupancy.parseSessions(raw).map((s) => {
+      const rank = ranks.get(`${s.date}|${toMinutes(s.start)}`);
+      return rank ? { ...s, rankAfterMinutes: rank } : s;
+    });
+    if (!(Number(lineRank) > 0) || parsed.some((s) => s.rankAfterMinutes > 0) || parsed.length === 0) return parsed;
+    const earliest = parsed.reduce((best, s, i) => (`${s.date}T${s.start}` < `${parsed[best].date}T${parsed[best].start}` ? i : best), 0);
+    return parsed.map((s, i) => (i === earliest ? { ...s, rankAfterMinutes: Number(lineRank) } : s));
+  }
+
   function soldSchedulableResources(reservation) {
     let rows;
     try {
       rows = database.prepare(`
         SELECT rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
-          ${HAS_SESSIONS ? 'rr.sessions' : 'NULL AS sessions'}, ${HAS_COMPONENTS ? 'rr.components' : 'NULL AS components'}
+          ${HAS_RANK ? 'rr.rankAfterMinutes' : 'NULL AS rankAfterMinutes'}, ${HAS_SESSIONS ? 'rr.sessions' : 'NULL AS sessions'}, ${HAS_COMPONENTS ? 'rr.components' : 'NULL AS components'}
         FROM reservation_resources rr
         JOIN resources r ON r.id = rr.resourceId
         WHERE rr.reservationId = ? AND r.showsPlanningCard = 1 AND r.priceType = 'per_hour'
@@ -74,7 +93,7 @@ function createModel(database) {
       const resource = resources.list(Number(reservation.propertyId))
         .find((r) => Number(r.id) === Number(row.resourceId));
       if (!resource) return null;
-      const sessions = occupancy.parseSessions(row.sessions);
+      const sessions = sessionsOf(row.sessions, row.rankAfterMinutes);
       const placedMinutes = sessions.reduce(
         (sum, s) => sum + Math.max(0, toMinutes(s.end) - toMinutes(s.start)),
         0,
@@ -83,18 +102,21 @@ function createModel(database) {
       const hoursPlaced = round2(placedMinutes / 60);
       // What the sold line already bills above the day rate — a line priced from evening sessions
       // before the sale carries its evening difference in its own amount (rule 30). An offered line
-      // keeps its real amount in unitPrice × billedUnits. The evening component the SAS put on the line is not
-      // the sale's: it is the supplement itself, recomputed whole on every commit (pricing-components rule 90.3).
-      const billedUnits = Math.max(0, Number(row.billedUnits) || 0);
-      const lineAmount = Number(row.offered) === 1
-        ? round2((Number(row.unitPrice) || 0) * billedUnits)
-        : round2(Number(row.totalPrice || 0) - eveningComponentOf(row.components));
+      // keeps its real amount in unitPrice × its paid hours (loop r3 R3-3: the stored `billedUnits` of a legacy row is gross of the free hour). The evening
+      // component the SAS put on the line is not the sale's: it is the supplement itself, recomputed whole on every commit (pricing-components rule 90.3).
       // Loop r2 R2-2 — what the line bills above the same hours in the day band, ranks and free minutes as the engine counts them (the lodging's offered minutes sit on the
       // resource's first line); `price × billedUnits` ignored the following-hours rate and billed an evening the line already carried a second time.
       const resourceId = Number(row.resourceId);
       const free = freeTaken.has(resourceId) ? 0 : Number(resource.freeMinutes || 0);
       freeTaken.add(resourceId);
-      const eveningCredit = eveningCreditOf({ amount: lineAmount, sessions, hours: hoursSold }, gridOf(resource), free);
+      const lineAmount = Number(row.offered) === 1
+        ? round2((Number(row.unitPrice) || 0) * Math.max(0, hoursSold - free / 60))
+        : round2(Number(row.totalPrice || 0) - eveningComponentOf(row.components));
+      // Loop r3 R3-2 — the rank origin the line was priced with (an app order's rest continues the bath its held hours began).
+      const rankAfterMinutes = Math.max(0, Number(row.rankAfterMinutes) || 0, ...sessions.map((s) => Number(s.rankAfterMinutes) || 0));
+      const eveningCredit = eveningCreditOf({
+        amount: lineAmount, sessions, hours: hoursSold, rankAfterMinutes,
+      }, gridOf(resource), free);
       return {
         orderCharged: orderChargedFor(reservation.id, resource),
         resource,
@@ -169,10 +191,16 @@ function createModel(database) {
    * re-placed, the stored sessions for the others — minus what the sold line already bills for the
    * evening. Recomputed from scratch, so it is billed once whatever the number of commits.
    */
+  /** A block the SAS places where a stored session of a continued bath already lies keeps that session's rank origin; a block moved elsewhere ranks fresh (loop r3 R3-2). */
+  function withStoredRanks(entry, blocks) {
+    const stored = new Map(entry.sessions.filter((s) => s.rankAfterMinutes > 0).map((s) => [`${s.date}|${s.start}|${s.end}`, s.rankAfterMinutes]));
+    return blocks.map((b) => (stored.has(`${b.date}|${b.start}|${b.end}`) ? { ...b, rankAfterMinutes: stored.get(`${b.date}|${b.start}|${b.end}`) } : b));
+  }
+
   function supplementsFor(entries, blocksByResource = new Map()) {
     return entries.map((entry) => {
       const id = Number(entry.resource.id);
-      const blocks = blocksByResource.has(id) ? blocksByResource.get(id) : entry.sessions;
+      const blocks = blocksByResource.has(id) ? withStoredRanks(entry, blocksByResource.get(id)) : entry.sessions;
       const amount = supplementOf(entry, blocks);
       return { resourceId: id, label: supplementLabel(entry), amount };
     }).filter((s) => s.amount > 0);
@@ -242,7 +270,7 @@ function createModel(database) {
       minimumUsageMinutes: Number(entry.resource.minimumUsageMinutes || 0),
       // Re-opening the SAS starts from the hours already placed (§3.4 rule 26), each with its own
       // « +X € » badge, as a freshly placed block shows it.
-      sessions: entry.sessions.map((session) => ({ ...session, supplement: eveningOf(entry, [session]) })),
+      sessions: entry.sessions.map(({ rankAfterMinutes, ...session }) => ({ ...session, supplement: eveningOf(entry, [{ ...session, rankAfterMinutes }]) })),
       // What the stored hours owe now — the recap's line until the operator moves a block (rule 32).
       supplement: supplementOf(entry, entry.sessions),
       supplementLabel: supplementLabel(entry),

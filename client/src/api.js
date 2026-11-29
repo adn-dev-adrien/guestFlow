@@ -568,6 +568,8 @@ const api = {
   getFinanceStayProfile: (params = {}) => request(`/finance/stay-profile?${financeQuery(params)}`),
   // specs/accounting/finance-data-checks.md §4.3 — « À vérifier » of the exercise: `{ fiscalYear, propertyId }`.
   getFinanceDataChecks: (params = {}) => request(`/finance/data-checks?${financeQuery(params)}`),
+  // specs/accounting/finance-data-checks.md rule 24 — accept (or restore) the missing tourist tax of one stay.
+  setTouristTaxMissingAccepted: (reservationId, accepted) => request(`/finance/data-checks/tourist-tax-missing/${reservationId}`, { method: 'PATCH', body: { accepted } }),
   // specs/pricing/booking-pace.md §4.3 — réservations à date vs last year, and one month's pickup curve.
   getFinancePace: (params = {}) => request(`/finance/pace?${financeQuery(params)}`),
   getFinancePaceMonth: (month, params = {}) => request(`/finance/pace/${encodeURIComponent(month)}?${financeQuery(params)}`),
@@ -808,10 +810,13 @@ const api = {
     request(`/planning/resource-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   // `kind: 'ignition'` ticks the « démarrer » task rather than the session's « préparé »
   // (specs/resources/resource-ignition-task.md §4.3).
-  setPlanningResourceCardDone: ({ reservationId, resourceId, date, start, done, kind }) =>
+  // An outside booking's ignition is addressed by `bookingId` (rule 8).
+  setPlanningResourceCardDone: ({ reservationId, bookingId, resourceId, lineId, date, start, done, kind }) =>
     request('/planning/resource-cards/done', {
       method: 'POST',
-      body: { reservationId, resourceId, date, start, done, ...(kind ? { kind } : {}) },
+      body: bookingId != null
+        ? { bookingId, done, kind }
+        : { reservationId, resourceId, lineId, date, start, done, ...(kind ? { kind } : {}) },
     }),
   // Dashboard linen shortage alert. Returns the grouped-by-type list of projected shortages,
   // empty when nothing is in shortage.

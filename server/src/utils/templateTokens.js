@@ -90,6 +90,7 @@ const VARIABLES = Object.freeze([
   { name: 'retainedDepositAmount', label: 'Somme conservée', in: ['payment', 'cancellation'] },
   { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote'] },
   { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote'] },
+  { name: 'paymentLinkAmount', label: 'Montant du lien', in: ['quote'] },
   { name: 'paymentAmount', label: 'Montant demandé', in: ['payment'] },
   { name: 'installmentNumber', label: 'N° de l’échéance', in: ['payment'] },
   { name: 'installmentCount', label: 'Nombre d’échéances', in: ['payment'] },
