@@ -32,7 +32,7 @@ test('rule 19: a direct stay paid with a frozen 0 € tax is listed as missing',
 
 test('rule 7: an unticked month before the first tick is listed', (t) => {
   // Anchored on a month, not on today + N: the premise (two different months) must hold whatever day the suite runs.
-  const firstOfMonth = `${inDays(420).slice(0, 7)}-01`;
+  const firstOfMonth = `${inDays(480).slice(0, 7)}-01`;
   const earlyStart = addDaysToIsoDate(firstOfMonth, 5);
   const lateStart = addDaysToIsoDate(earlyStart, 40);
   const early = createStay({ startDate: earlyStart, endDate: addDaysToIsoDate(earlyStart, 2) });

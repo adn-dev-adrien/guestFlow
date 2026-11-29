@@ -71,9 +71,9 @@ test('rules 5-6 — one row per request, in the server order, with name · lodgi
     alerts: [request(), request({ id: 42, devisNumber: 'D-2026-042', clientName: 'Marie Durand', propertyName: '', createdAt: hoursAgo(26) })],
   });
   renderCard();
-  expect(await screen.findByText('Demandes de devis depuis le site')).toBeInTheDocument();
+  const rows = await screen.findAllByRole('link', { name: /^Ouvrir le devis / });
+  expect(screen.getByText('Demandes de devis depuis le site')).toBeInTheDocument();
   expect(screen.getByText('2 devis en attente')).toBeInTheDocument();
-  const rows = screen.getAllByRole('link').filter((a) => /^Ouvrir le devis /.test(a.getAttribute('aria-label')));
   expect(rows).toHaveLength(2);
   expect(rows[0]).toHaveTextContent('Jean Dupont · La Granja');
   expect(rows[0]).toHaveTextContent(/Du .* au /);
@@ -102,8 +102,7 @@ test('rule 6 — a request with no creation time has no « Reçue » line', asyn
 test('rule 5 — thirty requests are thirty rows, no cap', async () => {
   api.getPublicDevisPending.mockResolvedValue({ alerts: Array.from({ length: 30 }, (_, i) => request({ id: 100 + i, devisNumber: `D-${i}` })) });
   renderCard();
-  await screen.findByText('Demandes de devis depuis le site');
-  expect(screen.getAllByRole('link', { name: /^Ouvrir le devis / })).toHaveLength(30);
+  expect(await screen.findAllByRole('link', { name: /^Ouvrir le devis / })).toHaveLength(30);
 });
 
 test('rule 8 — « Voir les devis » opens the list filtered on website requests', async () => {
