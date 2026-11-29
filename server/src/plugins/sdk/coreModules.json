@@ -408,6 +408,7 @@
   "pricing": [
     "__test",
     "addDaysToIsoDate",
+    "allocateDiscount",
     "applyFreeUnitsToLine",
     "buildDefaultProgressiveTiers",
     "buildProgressivePreview",
@@ -418,6 +419,7 @@
     "computePercentOfStayAmount",
     "computeTouristTaxBreakdown",
     "effectiveMinNightsForDate",
+    "fixedDiscountEuros",
     "getApplicableOptions",
     "getApplicableResources",
     "getBoundsFromDateRanges",

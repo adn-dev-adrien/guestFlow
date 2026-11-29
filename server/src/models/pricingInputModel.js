@@ -25,7 +25,7 @@ const settingsProvider = require('./ports/settingsProvider');
 const articles = require('../utils/pricing/articles');
 const { isNamedChannel } = require('../utils/saleChannel');
 const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
-const { composeStay } = require('../utils/stayComposers');
+const { composeStay, composes: composesStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 
 function load(input) {
@@ -69,10 +69,12 @@ function load(input) {
   // an article is still refused by the sale pipelines (ARTICLE_NOT_OFFERED).
   // Only while the stay stays in the lodging it was sold in: moving it to another lodging re-applies that lodging's catalogue (rule 20 of reservation-save-keeps-pricing).
   let storedLodging = null;
-  if (quoteKind === 'reservation' && Number(bookingId) > 0) {
+  // A composed devis counts too (rule 17bis): its lead flip must not drop the lines it sold, whereas a plain devis follows the catalogue of its lodging.
+  if (Number(bookingId) > 0 && (quoteKind === 'reservation' || composesStay(db, Number(bookingId)))) {
     try { storedLodging = db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(Number(bookingId)); } catch { storedLodging = null; }
   }
-  if (storedLodging && Number(storedLodging.propertyId) === Number(propertyId)) {
+  // A composed stay is filed under its lead property only (domain-privatization rule 17bis): a lead flip changes the filing, not what was sold.
+  if (storedLodging && (Number(storedLodging.propertyId) === Number(propertyId) || composesStay(db, Number(bookingId)))) {
     const sold = soldArticles(db, propertyId, bookingId);
     sold.options.forEach((option) => { if (!optionsById.has(Number(option.id))) optionsById.set(Number(option.id), option); });
     sold.resources.forEach((resource) => { if (!resourcesById.has(Number(resource.id))) resourcesById.set(Number(resource.id), resource); });
@@ -106,6 +108,7 @@ function load(input) {
   // settings replace the lead property's (rule 20).
   const composedStay = composeStay(db, input);
   if (composedStay && composedStay.schedule) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
+  if (composedStay && composedStay.stayClock) settings.stayClock = { ...settings.stayClock, ...composedStay.stayClock };
 
   return {
     ...input,

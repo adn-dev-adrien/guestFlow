@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.41.0",
+  "sdk": "^2.44.0",
   "changelog": {
     "1.0.2": [
       "Une privatisation payée puis acceptée malgré un autre séjour sur un logement autre que celui de tête est maintenant signalée comme un conflit, et « Rétablir » une privatisation écartée est refusé tant qu’un logement de l’événement est pris.",
@@ -20,7 +20,10 @@
       "Le stock de lits bébé d’une privatisation se juge sur tout l’événement : le stock commun plus celui propre à chaque logement occupé, et plus seulement celui du logement de tête.",
       "Les mails aux voyageurs nomment une privatisation « au domaine » (« the estate » en anglais) au lieu de « le domaine » brut.",
       "Le devis PDF anglais d’une privatisation reprend les mots anglais du plugin (titre, libellé du logement, couchage d’appoint) au lieu d’une table du cœur.",
-      "Demande le SDK 2.41.0 de GuestFlow."
+      "Le PDF du devis d’une privatisation applique la « Remise % » à chaque ligne : le total imprimé est celui de la fiche ; le prix annoncé par la fiche suit aussi une « Remise € » ou une remise sur tout pour une réservation ; un devis ne connaît que la « Remise % » sur les nuits.",
+      "Changer le logement de tête d’une privatisation (le plus grand logement passé en « Bloqué seulement ») ne refait plus le prix du domaine aux tarifs du jour : le prix figé tient, et les articles déjà vendus sur un devis restent.",
+      "Les horaires par défaut de l’événement ne facturent plus d’arrivée anticipée ni de départ tardif, et ces options se calculent sur la nuit du logement de tête ; elles ne gonflent plus la taxe de séjour en pourcentage.",
+      "Demande le SDK 2.44.0 de GuestFlow (répartition d’une remise)."
     ],
     "1.0.1": [
       "Le logement de tête d’une privatisation est le plus grand logement occupé (à égalité, le premier par ordre alphabétique) : c’est lui qui porte la fiche et le lien de l’appli séjour.",

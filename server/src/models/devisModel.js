@@ -12,7 +12,7 @@
  */
 
 const db = require('../database');
-const { withComposedPropertyLabel } = require('../utils/stayComposers');
+const { withComposedPropertyLabel, composes } = require('../utils/stayComposers');
 const vatRegimeModel = require('./vatRegimeModel');
 const { calculateReservationQuote } = require('../utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../utils/stayDates');
@@ -404,7 +404,8 @@ function createModel(database) {
     if (isDevisExpired(existing.validUntil, todayIso())) return {};
     // Changing the logement or the stay range invalidates the snapshot: those lines priced something
     // else. Mirrors `isExistingReservationPricingLocked` on the fiche.
-    const samePlacement = Number(body.propertyId || existing.propertyId) === Number(existing.propertyId)
+    // A composed stay (privatization rule 17bis) is filed under its lead property, which the largest occupied one decides: only its dates are its placement.
+    const samePlacement = (composes(db, existing.id) || Number(body.propertyId || existing.propertyId) === Number(existing.propertyId))
       && (body.startDate || existing.startDate) === existing.startDate
       && (body.endDate || existing.endDate) === existing.endDate;
     if (!samePlacement) return {};

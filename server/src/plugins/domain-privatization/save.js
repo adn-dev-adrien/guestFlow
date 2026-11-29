@@ -5,7 +5,7 @@
  */
 
 const placementRules = require('./placement');
-const { PLUGIN_ID, detailOf } = require('./pricing');
+const { PLUGIN_ID, detailOf, defaultTimesOf } = require('./pricing');
 
 const refusal = (field, code, message) => ({ field, code, message });
 const number = (value) => Number(value);
@@ -16,13 +16,6 @@ function createStaySave({ model, composer, availability }) {
     bookingId: existing && existing.id ? existing.id : null,
   });
 
-  // Rule 8 — one arrival and one departure for the event: the earliest default check-in and the latest default check-out of the domain.
-  function defaultTimes(properties) {
-    const ins = properties.map((p) => p.defaultCheckIn).sort();
-    const outs = properties.map((p) => p.defaultCheckOut).sort();
-    return { checkInTime: ins[0] || '15:00', checkOutTime: outs[outs.length - 1] || '10:00' };
-  }
-
   // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the largest occupied property (ties by name), the party, no teen, the times,
   // the baby beds placed.
   function normalize(body, existing) {
@@ -32,7 +25,7 @@ function createStaySave({ model, composer, availability }) {
     // `rows` come the largest first, ties by name (rule 28): the first occupied one leads.
     const occupied = rows.filter((row) => row.occupied);
     const lead = occupied[0] || rows[0] || properties[0] || null;
-    const times = defaultTimes(properties);
+    const times = defaultTimesOf(properties);
     const party = placementRules.partyOf(body);
     return {
       ...body,

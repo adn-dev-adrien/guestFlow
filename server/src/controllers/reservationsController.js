@@ -1460,7 +1460,7 @@ async function calculatePrice(req, res) {
   const lockedBookingId = reservationId > 0 ? reservationId : (devisId > 0 && !isDevisPricingExpired(devisId) ? devisId : 0);
   if (lockedBookingId > 0 && !forceCurrentPricing) {
     const existingBooking = model.getPropertyIdOf(lockedBookingId);
-    if (existingBooking && Number(existingBooking.propertyId) === Number(req.body.propertyId)) {
+    if (existingBooking && (Number(existingBooking.propertyId) === Number(req.body.propertyId) || composesStay(db, lockedBookingId))) {
       lockedPricing = model.getPricingSnapshot(lockedBookingId);
     }
   }
@@ -2637,7 +2637,8 @@ function applyUpdate(req, res, pastUnlocked, {
   const existingReservation = model.getForUpdate(id);
   const canReuseLockedPricing = !refreshPricingToCurrent
     && existingReservation
-    && Number(existingReservation.propertyId) === Number(propertyId);
+    // Rule 17bis of the privatization — the lead property is only where the fiche is filed: flipping it is no change of what was sold.
+    && (Number(existingReservation.propertyId) === Number(propertyId) || composesStay(db, id));
   const lockedPricing = canReuseLockedPricing
     ? model.getPricingSnapshot(id)
     : { lockedNightlyBreakdown: [], lockedOptionLines: [], lockedResourceLines: [], lockedTariff: null };

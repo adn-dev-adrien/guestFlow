@@ -639,9 +639,18 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     });
     accommodationTtcDrawn += manualAccommodationTtc;
   } else if (composition) {
-    compositionRows(composition, language).forEach((row) => {
-      drawRow(row.desc, row.qty, row.amount, vatAccommodation, false, { badgeText: row.badgeText });
-      accommodationTtcDrawn += row.amount;
+    // specs/reservations/domain-privatization.md rule 16ter — the fiche's « Remise % » is taken off the composed price, so every row is drawn after it.
+    const discountPercent = Number(full.discountPercent || 0);
+    const rows = compositionRows(composition, language);
+    const drawnAmounts = discountPercent > 0
+      ? discountedGroupTotals(rows.map((row) => row.amount), Math.max(0, 1 - discountPercent / 100))
+      : rows.map((row) => row.amount);
+    rows.forEach((row, index) => {
+      const drawn = drawnAmounts[index];
+      drawRow(row.desc, row.qty, drawn, vatAccommodation, false, discountPercent > 0
+        ? { originalTtc: row.amount, badgeText: [row.badgeText, L.accommodationDiscount(discountPercent)].filter(Boolean).join(' · ') }
+        : { badgeText: row.badgeText });
+      accommodationTtcDrawn += drawn;
     });
   } else if (hasManualPrice) {
     // `totalPrice` is the engine accommodation price (no extras) — the same "Prix hébergement brut"

@@ -59,7 +59,7 @@ const step = {
   id: 'extras',
   requires: [
     'autoOptionsInComplement', 'billableBabyBeds', 'cancellationInsuranceBase',
-    'cancellationInsurancePriceOverride', 'channel', 'checkInTime', 'checkOutTime', 'customOptions',
+    'cancellationInsurancePriceOverride', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
     'defaultOfferedOptionIds', 'endDate', 'families', 'isDirectBooking', 'lockedOptionLines', 'lockedOptionUnits',
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
@@ -72,7 +72,7 @@ const step = {
   apply(ctx) {
     const {
       autoOptionsInComplement, billableBabyBeds, cancellationInsuranceBase,
-      cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, customOptions,
+      cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, composedStay, customOptions,
       defaultOfferedOptionIds, endDate, families, isDirectBooking, lockedOptionLines, lockedOptionUnits,
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
@@ -319,7 +319,8 @@ const step = {
             checkOutTime,
             defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
             defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',
-            nightlyBreakdown,
+            // A composed stay reads an early arrival (first night) and a late departure fallback (last night) against its lead property's nights, not the whole domain's.
+            nightlyBreakdown: composedStay && composedStay.leadNightlyBreakdown && composedStay.leadNightlyBreakdown.length ? composedStay.leadNightlyBreakdown : nightlyBreakdown,
             lateCheckoutNextNightPrice: getLateCheckoutNextNightReferencePrice({
               rules,
               endDate,
