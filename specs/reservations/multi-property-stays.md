@@ -220,6 +220,13 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - Multi or privatization from a platform (iCal) or from the website.
 - Linen counts per property for the laundry.
 
+## 8bis. Implementation notes (2026-11-29)
+
+- The « Forfait privatisation » option is created at install, and also at every boot and activation (found by its tag, so never twice): a database that installed the plugin before this change gets it too.
+- Rule 15 is carried by `reservation_options.propertyId`; the engine prices a line from its property's catalogue and counts the people placed there. The save refuses a line sold on a property the stay does not include (`OPTION_PROPERTY`) and the forfait on a multi fiche (`FEE_NOT_OFFERED`).
+- Known limits: the « Comprise » flag travels in the body's global `offeredOptionIds`, so in multi a default offered on one property is offered on the other property's line of the same article too; the merged « Ménage » line of the summary sums the server's per-line totals on the client; a chosen property that becomes taken can still be unticked (only an unchosen taken property has its checkbox disabled).
+- The client asks for a confirmation when a fiche that already has options switches to or from a composed choice (rule 1).
+
 ## 9. Open questions
 
 None open.
