@@ -68,9 +68,12 @@ séance qui ne peut pas être chauffée le jour même.
    hors séjour d'une même ressource sont les unes pour les autres des « séances voisines » de la
    règle 3, dans les deux sens. La coche est stockée sur la réservation (`resource_bookings.ignitionDoneAt`,
    NULL = non faite ; migration `resource_bookings_ignition_done_v15`, idempotente) ; `POST …/done`
-   accepte `{ bookingId, done, kind: 'ignition' }`. Comme pour une séance de séjour (règle 6), la coche suit la réservation :
-   déplacer sa date ou son heure ne la remet pas à zéro. Une réservation « absente » (`noShowAt`) n'a pas de
-   tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
+   accepte `{ bookingId, done, kind: 'ignition' }`. _(2026-11-29, décision d'Adrien, bath-slots-8 — renverse la phrase
+   précédente, « la coche suit la réservation »)_ Déplacer la date ou l'heure de début de la réservation **remet la
+   coche à zéro** : l'allumage fait valait pour l'ancien créneau, personne n'a chauffé le bain pour le nouveau ; une
+   autre modification (notes, client…) la garde. Une séance de séjour déplacée est déjà reconstruite sans coche par
+   le sélecteur (règle 6). Une réservation « absente » (`noShowAt`) n'a pas de
+   tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `resource-ignition-moved-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
 
 **Edge cases:**
 - `heatUpMinutes = 0` (toute ressource non thermique) → aucune tâche, comportement inchangé.

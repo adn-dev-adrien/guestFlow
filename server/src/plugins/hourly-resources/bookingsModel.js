@@ -635,7 +635,14 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
         .run(clientId || (passage ? passage.id : null), saleId);
     };
     const write = () => { writeRow(); followClient(); };
-    const writeRow = () => database.prepare(
+    // The « Démarrer » tick (resource-ignition-task rule 8) records a bath lit for THAT slot: moving the booking resets it.
+    const resetIgnitionTick = () => {
+      if (existing.date === newDate && existing.startTime === newStart) return;
+      if (!database.prepare('PRAGMA table_info(resource_bookings)').all().some((c) => c.name === 'ignitionDoneAt')) return;
+      database.prepare('UPDATE resource_bookings SET ignitionDoneAt = NULL WHERE id = ?').run(id);
+    };
+    const writeRow = () => { updateRow(); resetIgnitionTick(); };
+    const updateRow = () => database.prepare(
       "UPDATE resource_bookings SET reservationId=?,clientId=?,clientName=?,clientPhone=?,propertyId=?,date=?,startTime=?,endTime=?,notes=?,totalPrice=?,offeredMinutes=?,billingStreet=?,billingPostcode=?,billingCity=?,freeHourAtDayRate=?,engineRated=?,updatedAt=datetime('now') WHERE id=?"
     ).run(
       reservationId !== undefined ? (reservationId || null) : existing.reservationId,

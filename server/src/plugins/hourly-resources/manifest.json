@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.4",
+  "version": "1.13.5",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -18,6 +18,9 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.41.0",
   "changelog": {
+    "1.13.5": [
+      "Déplacer la date ou l’heure de début d’une séance réservée hors séjour remet à zéro sa coche « Démarrer » : le bain allumé pour l’ancien créneau n’est plus compté comme allumé pour le nouveau."
+    ],
     "1.13.4": [
       "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0).",
       "Les séances réservées hors séjour sur les dates d’une privatisation peuvent être listées : une privatisation ne peut être acceptée tant qu’elles n’ont pas été déplacées ; seules comptent celles qui chevauchent l’arrivée et le départ de la privatisation, pas une séance du matin d’arrivée ni du soir de départ.",
