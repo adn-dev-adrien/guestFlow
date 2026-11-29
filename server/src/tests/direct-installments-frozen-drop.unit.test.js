@@ -18,12 +18,27 @@ test('rule 71 — the #22306 shape: 2 paid, one unpaid, a 80 € drop lowers the
   assert.equal(result.frozen, true);
 });
 
-test('rule 71 — a drop is taken off the last floating installment first, then the one before', () => {
+test('rule 71 — a drop is spread over the unpaid floating installments like a rise; a floor sends the rest to the last first', () => {
   const rows = [row(1, 10000, { paid: 1 }), row(2, 10000), row(3, 5000)];
-  assert.deepEqual(amountsOf(plan.rebalance({ installments: rows, targetCents: 23000 })), [10000, 10000, 3000]);
+  assert.deepEqual(amountsOf(plan.rebalance({ installments: rows, targetCents: 23000 })), [10000, 9000, 4000]);
   const deeper = plan.rebalance({ installments: rows, targetCents: 12000 });
   assert.deepEqual(amountsOf(deeper), [10000, 1900, 100]);
   assert.equal(deeper.gapCents, 0);
+});
+
+test('rule 71 — R5-8: a drop then the equal rise restores the instalments exactly', () => {
+  const rows = [row(1, 30000, { paid: 1 }), row(2, 30000), row(3, 30000), row(4, 30000)];
+  const dropped = plan.rebalance({ installments: rows, targetCents: 120000 - 20000 });
+  assert.equal(dropped.gapCents, 0);
+  const back = plan.rebalance({ installments: rows.map((r) => ({ ...r, amountCents: dropped.amounts.get(r.number) })), targetCents: 120000 });
+  assert.deepEqual(amountsOf(back), [30000, 30000, 30000, 30000]);
+});
+
+test('rule 71 — R5-8: the even share of a drop that one row cannot give comes from the others, last first', () => {
+  const rows = [row(1, 10000, { paid: 1 }), row(2, 10000), row(3, 150), row(4, 10000)];
+  const result = plan.rebalance({ installments: rows, targetCents: 30150 - 9000 });
+  assert.deepEqual(amountsOf(result), [10000, 7000, 100, 4050]);
+  assert.equal(result.gapCents, 0);
 });
 
 test('rule 71 — a drop larger than the unpaid rows leaves each at 1 €, the rest is the gap', () => {
@@ -66,7 +81,7 @@ test('rule 71 — end to end: the drop lowers the stored unpaid installment, the
   h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1011.5 });
   await h.controller.retireChangedLinks(h.reservationId);
   const rows = h.installmentsModel.listFor(h.reservationId);
-  assert.deepEqual(rows.map((r) => r.amountCents), [36400, 36400, 36350 - 8000]);
+  assert.deepEqual(rows.map((r) => r.amountCents), [36400, 36400 - 4000, 36350 - 4000]);
   const payload = h.controller.planFor(h.reservationId);
   assert.equal(payload.gap, 0);
   assert.equal(payload.remaining, 364 + 283.5);
@@ -95,12 +110,16 @@ test('rule 17 — a retired link paid at its old amount re-spreads the others: t
   h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1011.5 });
   await h.controller.retireChangedLinks(h.reservationId);
   assert.equal(h.paymentLinksModel.findById(linkThree.id).status, 'cancelled');
-  assert.equal(h.paymentLinksModel.findById(linkTwo.id).status, 'open', 'its row did not move yet');
+  assert.equal(h.paymentLinksModel.findById(linkTwo.id).status, 'cancelled', 'the drop moved both unpaid rows');
+  const freshTwo = await ensureInstallmentLink(deps, h.reservationId, second.id);
+  const freshThree = await ensureInstallmentLink(deps, h.reservationId, third.id);
+  assert.equal(h.paymentLinksModel.findById(freshTwo.id).status, 'open');
+  assert.ok(freshThree.id);
 
   recordInstallmentPayment({ db: h.db }, { installmentId: third.id, paidDate: TODAY, method: 'qonto', amountCents: third.amountCents });
   const rows = h.installmentsModel.listFor(h.reservationId);
   assert.equal(rows[1].amountCents, 36400 - 8000, 'the paid-at-old-amount row is pinned, the other absorbs the drop');
-  const stale = h.paymentLinksModel.findById(linkTwo.id);
+  const stale = h.paymentLinksModel.findById(freshTwo.id);
   assert.equal(stale.status, 'cancelled', 'the link billing 364 € no longer matches its row');
   assert.ok(stale.remoteCancelPendingAt, 'the poll deactivates it at the provider');
 });

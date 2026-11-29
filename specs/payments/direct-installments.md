@@ -36,7 +36,7 @@ Decisions taken in chat on 2026-10-27:
 - **First installment at booking, last at the usual solde delay** (J-`balanceDaysBefore`), the
   others evenly spaced in between.
 - **Amounts are frozen once the first installment is paid.** A price rise is spread over the unpaid
-  installments; a price drop is taken off them too, the last first (rules 8 and 71, Adrien 2026-11-29 — the
+  installments; a price drop is spread over them too, like a rise (rules 8 and 71, Adrien 2026-11-29 — the
   2026-10-27 « a drop changes nothing » is withdrawn).
 
 ## 2. Goal
@@ -84,7 +84,7 @@ its due date, after the operator validates it.
      rule 6 applied to Δ (each gets `round(Δ / k)`, the last unpaid takes the remainder) and added to
      their frozen amount.
    - **Drop** `Δ < 0` → *(amended 2026-11-29, rule 71; it read « no installment changes » from 2026-10-27 to 2026-11-28)*
-     the unpaid **floating** installments give it, the last first, none below 1 €, a hand-typed one never. Only what they
+     the unpaid **floating** installments give it, spread like a rise (rule 71, R5-8), none below 1 €, a hand-typed one never. Only what they
      cannot give stays as the gap: the ledger then shows **« Échéancier au-dessus du séjour : X € »** (warning) — money
      already collected above the stay — so the operator decides: refund, gesture, or keep.
    - **All installments paid** → the rise goes to the arrival complement, exactly as today when
@@ -284,7 +284,7 @@ its due date, after the operator validates it.
   refuses the plan (`400`).
 - Option removed before any payment → amounts recomputed (rule 7), the last installment may drop.
 - Option added after **all** installments are paid → arrival complement (rule 8).
-- Price drop after the first payment, then a rise → the drop was taken off the last unpaid installment (rule 71), the rise
+- Price drop after the first payment, then a rise → the drop was spread over the unpaid installments (rule 71), the rise
   is spread over the unpaid ones (Δ is computed against the total, rule 8); only a gap left by a drop the unpaid rows
   could not absorb is absorbed first by a later rise.
 - Website booking paid online at booking (acompte or full) → rule 2: no échéancier on it.
@@ -449,12 +449,11 @@ installment is no longer the one that always adjusts.
     amount already equals the stored plan) reads this same bucket, never `max(SUM(rows), target)`: on a part-paid plan whose rows sum above a lowered target, that
     maximum made the next rise look like "nothing to do" and left the target stale.
 71. **A price drop on a part-paid plan is absorbed by the unpaid installments** (loop r4 R4-1, 2026-11-29, Adrien; amends rule 8's drop, rule 56 and the 2026-10-27 decision). With at least one installment paid, `rebalance`
-    takes a drop off the unpaid FLOATING installments, the last first, each down to `MIN_SHARE_CENTS` (1 €) at most, a hand-typed (pinned) installment untouched; a
+    takes a drop off the unpaid FLOATING installments, spread evenly exactly like a rise (R5-8, Adrien 2026-11-29: a first reading said « the last first »; amended in place because it made a drop then an equal rise move money to earlier due dates), each down to `MIN_SHARE_CENTS` (1 €) at most, a hand-typed (pinned) installment untouched; a
     closed plan has none, so rule 56 stands for it (the complement carries the drop). Only the part nothing can give (target below what is already paid, or
     pinned rows) stays `gapCents` = « Échéancier au-dessus du séjour ». Every reader reads the stored rows after `applyAmounts`, so the aggregates, the request mail,
     the open payment link (retired by `retireChangedLinks`, rule 17), the SAS and « Reste à percevoir » follow. `planClaimOf` never goes below 0. Stay #22306
-    (603 + 603 paid, 628,20 due) offering « Ménage » (80 €) now asks 548,20. A later rise is spread evenly over the unpaid floating ones (rule 8), so drop-then-rise is
-    not guaranteed to restore the earlier split.
+    (603 + 603 paid, 628,20 due) offering « Ménage » (80 €) now asks 548,20. A floor (1 €) that refuses a row's share sends the rest to the other floating rows, the last first. A rise is spread the same way (rule 8), so a drop then an equal rise restores the instalments exactly, unless a row was held at the 1 € floor.
 72. **A plan gesture on a stay its composer no longer prices is refused** (loop r5 schedule-r5-1, 2026-11-28). While the plugin that composes the stay is off (a
     privatization, `domain-privatization` rule 29), creating, resizing or removing the plan, typing its dates or amounts and releasing an amount answer
     `400 STAY_COMPOSITION_UNAVAILABLE` before anything is deleted or stored; recording a payment still works but leaves the stored arrival complement alone
@@ -686,7 +685,7 @@ fiche's Save button.
 Baseline 6 264 → **6 373** (+109 net, all green; 5 cron tests of money templates replaced by one, rule 43).
 - [x] `tests/direct-installments.unit.test.js` (44) — rule 6 split (1 001,50 / 3; 1 000 / 3; total < N refused)
 - [x] same file — rule 10 default dates (even spacing, last at J-30, short stay refused)
-- [x] same file — rule 7 recompute before payment; rule 8 rise spread on unpaid, drop taken off the last unpaid (rule 71), all paid → complement
+- [x] same file — rule 7 recompute before payment; rule 8 rise spread on unpaid, drop spread over the unpaid floating ones like a rise (rule 71, R5-8), all paid → complement
 - [x] same file — rule 9a pinned amount (rest spread, last adjusts, refusals, pins kept on recompute and rise, cleared on count change)
 - [x] same file — rule 14 « En retard » at due date + 3 days
 - [x] same file — rules 1–3 eligibility (`isDirectChannel`, Lodgify-as-direct, devis, money already in)
