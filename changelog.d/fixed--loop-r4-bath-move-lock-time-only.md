@@ -1,0 +1,1 @@
+- A save that removes a locked bath session and brings any new session is refused as a move, even when a free session is removed in the same save: a bath lit by its ignition time alone can no longer slip through (the operator removes, then adds, in two saves; `specs/resources/resource-ignition-task.md` rule 9).

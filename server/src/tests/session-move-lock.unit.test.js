@@ -55,17 +55,25 @@ test('rule 9 — moving a locked session is found, removing it or leaving it is 
   assert.equal(lock.firstLockedMove({ stored: [done], next: [{ date: D11, start: '09:00', end: '11:00' }], heatUpMinutes: HEAT, now }), null, 'a longer session keeps its start: not a move');
 });
 
-test('rule 9 — an unlocked session moves freely, and takes the new session before a locked one is refused', () => {
+test('rule 9 — an unlocked session moves freely; a locked one that disappears with any new session is refused, whatever else goes', () => {
   assert.equal(lock.firstLockedMove({ stored: [future], next: [{ date: D21, start: '15:00', end: '16:00' }], heatUpMinutes: HEAT, now }), null);
-  // The locked session is removed, the unlocked one moves: one new session, taken for the unlocked one's move.
-  assert.equal(lock.firstLockedMove({ stored: [done, future], next: [{ date: D21, start: '15:00', end: '16:00' }], heatUpMinutes: HEAT, now }), null);
-  // Two new sessions for one unlocked one gone: the second can only be the locked one's new place.
+  // The locked session is removed and a free one disappears: the one new session is no longer taken for the free one's move.
+  assert.deepEqual(lock.firstLockedMove({ stored: [done, future], next: [{ date: D21, start: '15:00', end: '16:00' }], heatUpMinutes: HEAT, now }), done);
+  // Removing the free session alone, or both, brings nothing new: not a move.
+  assert.equal(lock.firstLockedMove({ stored: [done, future], next: [{ ...done, ignitionDone: undefined }], heatUpMinutes: HEAT, now }), null);
+  assert.equal(lock.firstLockedMove({ stored: [done, future], next: [], heatUpMinutes: HEAT, now }), null);
+  // The locked session stays where it is while the free one moves: not a move of the locked one.
+  assert.equal(lock.firstLockedMove({ stored: [done, future], next: [{ ...done }, { date: D21, start: '15:00', end: '16:00' }], heatUpMinutes: HEAT, now }), null);
+});
+
+test('rule 9 — a time-only lock (not ticked) moved while a free session is removed is refused too', () => {
+  const lit = { date: D11, start: '09:00', end: '10:00' }; // unticked, ignition time passed at 12:00
   assert.deepEqual(lock.firstLockedMove({
-    stored: [done, future],
-    next: [{ date: D21, start: '15:00', end: '16:00' }, { date: D12, start: '09:00', end: '10:00' }],
+    stored: [lit, future],
+    next: [{ date: D12, start: '09:00', end: '10:00' }],
     heatUpMinutes: HEAT,
     now,
-  }), done);
+  }), lit);
 });
 
 test('rule 9 — by resource: a line of another resource never lends its new sessions', () => {

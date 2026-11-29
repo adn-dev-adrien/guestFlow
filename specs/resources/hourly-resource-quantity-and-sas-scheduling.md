@@ -431,7 +431,7 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 
 42. **A bath being lit, or lit, is not moved** _(added 2026-11-29, Adrien; reads rules 21-27, 28)_. The SAS's commit (`validate`) and the fiche's save
     refuse to change the day or the start of a stored session once its ignition time has passed or its « Démarrer » is ticked: 409 `SESSION_MOVE_LOCKED`,
-    « Le bain est déjà en chauffe : l'heure ne peut plus être changée. ». A block left where it is, a removal and a new block are not moves; a session the
+    « Le bain est déjà en chauffe : l'heure ne peut plus être changée. ». A block left where it is, a removal and a new block are not moves (but a locked session that disappears while the save brings any new block is a move, even if a free one is removed in the same save: two saves then); a session the
     SAS leaves where it is, or lengthens on the same start, keeps its « préparé » and « Démarrer » ticks. The recap names the refusal (« Le bain est déjà en chauffe… », `RECAP_REFUSALS`; sas 1.11.3). The rule, its pairing of removed and added sessions and its other paths are
     `specs/resources/resource-ignition-task.md` rule 9. Tests: `session-move-lock-sas.unit.test.js`, `session-move-lock-fiche.unit.test.js`.
 

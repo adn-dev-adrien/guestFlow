@@ -38,8 +38,9 @@ const keyOf = (s) => `${dayOf(s && s.date)}|${formatTimeShort(s && s.start)}`;
 /**
  * The first stored session that a save would move while it is locked, or null. `stored`: `[{ date, start, ignitionDone }]`, `next`: what the save
  * leaves, `[{ date, start }]`. A stored session whose date and start are no longer there is a move when the save also brings a session that
- * was not stored — removing one alone is not. A new session is first taken for the move of an unlocked one: a locked session is only
- * refused when the save brings more new sessions than unlocked ones leave.
+ * was not stored — removing one alone is not. The new session is never taken for the move of a free session that disappears in the same save:
+ * a time-only lock leaves no mark on the posted list, so « remove a free session, move a locked one » cannot be told from « remove both, add
+ * one » — refused, and the operator splits it in two saves (remove, then add). Only the stored ticks and clock decide.
  */
 function firstLockedMove({ stored = [], next = [], heatUpMinutes = 0, now = new Date() }) {
   const left = new Map();
@@ -53,14 +54,7 @@ function firstLockedMove({ stored = [], next = [], heatUpMinutes = 0, now = new 
   const added = [...left.values()].flat();
   const lockedOf = (s) => isLocked({ date: s.date, start: s.start, ignited: Boolean(s.ignitionDone), heatUpMinutes, now });
   const locked = removed.filter(lockedOf);
-  if (!locked.length) return null;
-  // A posted session that carries the tick can only be a ticked stored one that moved: it pairs with a ticked removed session first.
-  // Only ever stricter — the hint never lifts a lock. A time-only lock has no such mark (known limit, rule 9).
-  if (added.some((s) => s && s.ignitionDone)) {
-    const ticked = locked.find((s) => s.ignitionDone);
-    if (ticked) return ticked;
-  }
-  return added.length > removed.length - locked.length ? locked[0] : null;
+  return locked.length && added.length ? locked.find((s) => s.ignitionDone) || locked[0] : null;
 }
 
 /**

@@ -80,14 +80,14 @@ séance qui ne peut pas être chauffée le jour même.
    (« Planifier »), la mise à jour d'une réservation hors séjour (opérateur, planning des ressources — tout appelant de `update`). Le serveur est l'autorité :
    409 `SESSION_MOVE_LOCKED`, « Le bain est déjà en chauffe : l'heure ne peut plus être changée. ». Retirer ou annuler une séance **n'est pas** un déplacement :
    inchangé. Une autre modification (notes, client, durée à début égal) n'est pas non plus un déplacement.
-   - *Fiche et sas (séances de séjour)* : l'ancienne liste est celle de la base — les coches et la montée en chauffe postées ne comptent jamais. Une séance
-     enregistrée dont le couple (jour, début) n'est plus dans la liste postée est un déplacement quand la sauvegarde apporte aussi une séance qui n'était
-     pas enregistrée ; une nouvelle séance est d'abord comptée comme le déplacement d'une séance enregistrée **libre** : une séance verrouillée n'est refusée
-     que si la sauvegarde apporte plus de séances nouvelles que de séances libres qui disparaissent. Retirer seule une séance verrouillée passe.
-   **Indice d'appariement** : une séance postée qui porte la coche « Démarrer » ne peut venir que d'une séance enregistrée cochée qui a bougé ; elle est donc
-   appariée d'abord à une séance cochée qui disparaît (déplacement refusé), même si une séance libre disparaît aussi. L'indice ne fait que durcir, jamais lever un verrou.
-   **Limite connue, acceptée à valider par Adrien** : un verrou par l'heure seule (séance non cochée) n'a pas cette marque : une même sauvegarde qui retire une séance
-   libre et déplace une séance verrouillée par l'heure passe (elle est comptée comme le déplacement de la libre).
+   - *Fiche et sas (séances de séjour)* : l'ancienne liste est celle de la base : seules les coches et l'horloge **enregistrées** décident ; une coche ou une montée en
+     chauffe postée ne lève jamais un verrou (elle ne peut que durcir le refus, voir l'indice). Une séance enregistrée **verrouillée** dont le couple (jour, début)
+     n'est plus dans la liste postée est un déplacement dès que la sauvegarde apporte aussi une séance qui n'était pas enregistrée, **même si une séance libre
+     disparaît dans la même sauvegarde** : la nouvelle séance n'est jamais comptée comme le déplacement de la séance libre (un verrou par l'heure seule ne laisse aucune
+     marque dans la liste postée : « retirer une libre et déplacer une verrouillée » ne se distingue pas de « retirer les deux et en ajouter une »). L'opérateur
+     sépare alors en deux sauvegardes (retirer, puis ajouter). Retirer seule une séance verrouillée passe, comme déplacer seule une séance libre.
+     **Indice d'appariement** : une séance postée qui porte la coche « Démarrer » ne peut venir que d'une séance enregistrée cochée qui a bougé ; le refus nomme alors
+     d'abord la séance cochée qui disparaît. L'indice ne choisit que la séance nommée dans le refus, jamais s'il y a refus.
    - *Sas* : une séance que le sas laisse à sa place (ou rallonge à début égal) garde ses coches « préparé » et « Démarrer » (avant, le sas les réécrivait sans coche, ce qui levait le
      verrou sans que personne ne l'ait demandé).
    - *Appli séjour* : l'appli ne propose aujourd'hui aucun déplacement (règle 21 de `guest-app-bath-home-scheduling.md`). Avant d'ouvrir le changement d'une
@@ -186,7 +186,7 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 ### Other tests
 - `resource-ignition-outside-booking.unit.test.js` (7 tests) : migration, carte hors séjour, voisines dans les deux sens, no-show, coche.
 - `resource-ignition-outside-booking.controller.unit.test.js` (4 tests) : 200, 400 `INVALID_PAYLOAD`, 404 `NOT_FOUND`.
-- Règle 9 : `session-move-lock.unit.test.js` (10 tests : la règle, Paris été/hiver, appariement des séances), `session-move-lock-fiche.unit.test.js` (6), `session-move-lock-sas.unit.test.js` (7), `session-move-lock-booking.unit.test.js` (8), `guest-bath-move-check.unit.test.js` (5) ; client appli séjour `HomePage.change-session-lock.test.jsx` (3).
+- Règle 9 : `session-move-lock.unit.test.js` (11 tests : la règle, Paris été/hiver, appariement des séances, verrou par l'heure seule), `session-move-lock-fiche.unit.test.js` (6), `session-move-lock-sas.unit.test.js` (7), `session-move-lock-booking.unit.test.js` (8), `guest-bath-move-check.unit.test.js` (5) ; client appli séjour `HomePage.change-session-lock.test.jsx` (3).
 - Client : `planningDays.outside-ignition.test.js` (1 test), `PlanningResourceCard.outside-ignition.test.jsx` (4 tests : corps `{ bookingId, done, kind }`, clic ouvre la réservation, inerte sans droit, `lineId` transmis), `api.resource-card-done.test.js` (2 tests).
 
 ### Manual UI verification
