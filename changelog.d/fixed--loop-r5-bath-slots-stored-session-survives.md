@@ -1,1 +1,2 @@
 - A bath session a stay already holds is no longer silently dropped by a re-pricing fiche save when the bath's opening hours, grid or minimum duration changed since it was booked (ticks kept, money unchanged); a NEW session outside the hours is refused `400 SESSION_OUT_OF_HOURS` instead of being ignored with a 200.
+- A fiche save that changes only the notes of a stay holding a bath session today's hours reject no longer re-prices the stay, and removing that only session now really removes it: the replay of the stored stay carries the same stored sessions as the save.

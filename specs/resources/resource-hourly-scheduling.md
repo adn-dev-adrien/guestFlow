@@ -119,7 +119,9 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 19. **A stored session survives the resource's reconfiguration (loop r5 bath-slots-9, 2026-11-29).** The opening hours, grid and minimum of rule 7 judge what is *placed*, not what was booked.
     - A session the stay already holds (same `date|start|end` as a stored one of that resource) is kept by every fiche save, whatever today's settings say, ticks («préparé», «Démarrer») included. It is not priced (the sold hours are the money, unchanged) but still holds its slot, its planning card and its ignition task. The engine is handed the stored sessions (`storedSessions` on the posted line) and the contributor keeps them in the line's `sessions`.
     - A NEW session the quote does not keep (outside the hours, off the grid, under the minimum) is refused `400 SESSION_OUT_OF_HOURS` « Séance hors des horaires du bain. » on create and update, never dropped with a 200. A resource without a live pricing plugin carries its sessions as they are and refuses nothing.
-    - Moving or removing a stored session stays the operator's gesture, judged by resource-ignition-task rule 9. Test: `hourly-stored-session-survives-reconfig.unit.test.js`.
+    - The replay of the stored stay (`reservationEngineInput`, used by the keep-pricing check, the instalment sync, the trop-perçu check, the data checks) hands the engine the same `storedSessions` as the save, so both quotes agree: a save that changes nothing (notes only) is recognised as such and rewrites no line and no money, and removing the only stored session today's settings reject really removes it (200, session gone).
+    - Accepted gap: the fiche preview (`/quote`) neither passes `storedSessions` nor refuses a new session outside the hours; the operator sees that refusal at save time. Money is not affected and the client never reads the preview's sessions.
+    - Moving or removing a stored session stays the operator's gesture, judged by resource-ignition-task rule 9. Test: `hourly-stored-session-survives-reconfig.unit.test.js` (contributor, helpers, and the real save: notes-only keeps pricing, sole-session removal, re-pricing and party-change keep ticks, new 23:00 refused).
 
 ## 4. Architecture
 
@@ -206,6 +208,8 @@ unchanged). Existing `reservation_resources` rows have `sessions = NULL` (priced
   grid; tied to a reservation → guest grid; external rate empty → falls back to guest; non-hourly resource
   keeps flat pricing (regression).
 - [ ] `planningResourceCardsModel` — `cardsInRange` window filtering; `setSessionDone` toggles one.
+### Rule 19 — stored session survives reconfiguration
+- [x] `hourly-stored-session-survives-reconfig.unit.test.js` (12) — contributor keeps a stored session the hours reject; through `performUpdate`: notes-only save rewrites nothing, sole-session removal gives 200 and removes it, a valid new session or a party change keeps the stored session with its tick, a new 23:00 session is refused 400 `SESSION_OUT_OF_HOURS`.
 ### Hotfix 2026-06-18 — catalog save was dropping the hourly fields
 - [x] `ResourcesPage` `toPayload` omitted the 5 new fields, so enabling « Planification par séances » +
   the rates was never persisted (the fiche kept showing the plain quantity). Extracted as

@@ -31,6 +31,13 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
     try { const parsed = JSON.parse(raw || '[]'); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
   };
 
+  // specs/resources/resource-hourly-scheduling.md rule 19 — a replay holds the stay's stored sessions as the save does, so a session today's hours reject
+  // is kept by both and a save that changes nothing is recognised as changing nothing. Every line of a resource shares its stored list.
+  const storedSessionsOfResource = (resourceId) => {
+    const storedSessions = resourceRows.filter((r) => Number(r.resourceId) === Number(resourceId)).flatMap((r) => parseSessions(r.sessions));
+    return storedSessions.length > 0 ? { storedSessions } : {};
+  };
+
   const offeredOptionIds = optionRows.filter((r) => Number(r.offered) === 1).map((r) => Number(r.optionId));
 
   const lockedOptionLines = stays.lockedOptionLines(reservation.id);
@@ -81,6 +88,7 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
     })),
     selectedResources: resourceRows.map((r) => ({
       ...(r.lineId != null ? { lineId: r.lineId } : {}),
+      ...(storedSessionsOfResource(r.resourceId)),
       resourceId: r.resourceId,
       quantity: r.quantity,
       offered: r.offered,

@@ -79,3 +79,71 @@ test('rule 19 — a session carried as it is (no live pricing plugin) is never r
   const quote = { resourceLines: [{ resourceId: BATH, sessions: [LATE] }] };
   assert.equal(__test.refuseDroppedNewSession(answer().res, [{ resourceId: BATH, sessions: [LATE] }], quote, STAY), true);
 });
+
+// Through the real fiche save (performUpdate): the replay of the stored stay and the save's quote must agree on the stored session.
+const { storedBody } = require('../utils/stayOrderLines');
+const { stayWithTwoSales, db: fixtureDb } = require('./trueLinesFixture');
+const SAVE_DAY_RESOURCE = fixtureDb.prepare("INSERT INTO resources (name, priceType, price, showsPlanningCard, quantity, propertyId, openTime, closeTime, slotDuration, minimumUsageMinutes) VALUES ('Bain réglages', 'per_hour', 40, 1, 1, 9301, '11:00', '22:00', 60, 60)").run().lastInsertRowid;
+fixtureDb.prepare('INSERT OR IGNORE INTO resource_properties (resourceId, propertyId) VALUES (?, 9301)').run(SAVE_DAY_RESOURCE);
+
+function stayHolding(sessions) {
+  require('./hourlyResourcesFixture').liveHourlyResources();
+  const id = stayWithTwoSales();
+  const { startDate } = fixtureDb.prepare('SELECT startDate FROM reservations WHERE id = ?').get(id);
+  const stored = sessions.map((s) => ({ date: startDate, ...s }));
+  fixtureDb.prepare("INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice, sessions) VALUES (?, ?, ?, 40, ?, 'per_hour', ?, ?)")
+    .run(id, SAVE_DAY_RESOURCE, stored.length, stored.length, stored.length * 40, JSON.stringify(stored));
+  return { id, startDate };
+}
+const bathOf = (body) => body.resources.find((l) => Number(l.resourceId) === SAVE_DAY_RESOURCE);
+const storedSessionsOn = (id) => fixtureDb.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?').all(id, SAVE_DAY_RESOURCE).flatMap((r) => JSON.parse(r.sessions || '[]'));
+const moneyOf = (id) => JSON.stringify(fixtureDb.prepare('SELECT totalPrice, finalPrice, depositAmount, balanceAmount FROM reservations WHERE id = ?').get(id));
+const linesOf = (id) => JSON.stringify(fixtureDb.prepare('SELECT * FROM reservation_resources WHERE reservationId = ? ORDER BY lineId').all(id));
+const controller = require('../controllers/reservationsController');
+
+test('rule 19 — a save that changes only the notes keeps the stay as priced, whatever a stored session says of today\'s hours', NEEDS_PLUGIN, () => {
+  const { id } = stayHolding([{ start: '10:00', end: '11:00', ignitionDone: true }]);
+  const moneyBefore = moneyOf(id);
+  const linesBefore = linesOf(id);
+  const saved = controller.performUpdate(id, { ...storedBody(id), notes: 'rule 19 notes' });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(moneyOf(id), moneyBefore);
+  assert.equal(linesOf(id), linesBefore, 'no line rewritten');
+});
+
+test('rule 19 — removing the only stored session today\'s hours reject: 200, and it is gone', NEEDS_PLUGIN, () => {
+  const { id } = stayHolding([{ start: '10:00', end: '11:00' }]);
+  const body = storedBody(id);
+  bathOf(body).sessions = [];
+  const saved = controller.performUpdate(id, body);
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.deepEqual(storedSessionsOn(id), []);
+});
+
+test('rule 19 — a re-pricing save (a valid new session) keeps the stored session with its tick', NEEDS_PLUGIN, () => {
+  const { id, startDate } = stayHolding([{ start: '10:00', end: '11:00', ignitionDone: true }]);
+  const body = storedBody(id);
+  bathOf(body).sessions = [...bathOf(body).sessions, { date: startDate, start: '17:00', end: '18:00' }];
+  const saved = controller.performUpdate(id, body);
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const kept = storedSessionsOn(id);
+  assert.deepEqual(kept.map((s) => s.start).sort(), ['10:00', '17:00']);
+  assert.equal(kept.find((s) => s.start === '10:00').ignitionDone, true);
+});
+
+test('rule 19 — a party change keeps the stored session with its tick', NEEDS_PLUGIN, () => {
+  const { id } = stayHolding([{ start: '10:00', end: '11:00', ignitionDone: true }]);
+  const body = storedBody(id);
+  const saved = controller.performUpdate(id, { ...body, adults: Number(body.adults) + 1 });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.deepEqual(storedSessionsOn(id).map((s) => [s.start, s.ignitionDone]), [['10:00', true]]);
+});
+
+test('rule 19 — a NEW 23:00 session is refused 400 SESSION_OUT_OF_HOURS', NEEDS_PLUGIN, () => {
+  const { id, startDate } = stayHolding([{ start: '17:00', end: '18:00' }]);
+  const body = storedBody(id);
+  bathOf(body).sessions = [...bathOf(body).sessions, { date: startDate, start: '23:00', end: '23:59' }];
+  const saved = controller.performUpdate(id, body);
+  assert.equal(saved.status, 400);
+  assert.equal(saved.body.code, 'SESSION_OUT_OF_HOURS');
+});
