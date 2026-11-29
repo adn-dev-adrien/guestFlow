@@ -47,7 +47,8 @@ event's dates; the resources stay bookable from the event's guest app.
 2. A privatization is a fiche (devis or reservation) flagged by the plugin. It always **includes every property
    of the establishment** — the price covers them all (rule 13) and all are blocked (rule 9). There is no
    selection of the properties *included*; there is a selection of the properties *occupied* (rule 4).
-3. The fiche's `propertyId` is the first occupied property by name (needed by the core's `NOT NULL` column and
+3. The fiche's `propertyId` is the **largest occupied property** (`maxGuests`, ties by name — changed 2026-11-29 from « first
+   by name » at the operator's request) (needed by the core's `NOT NULL` column and
    by the screens that show one property); the plugin's own table is the truth of the composition.
 
 ### Composition
@@ -201,6 +202,12 @@ event's dates; the resources stay bookable from the event's guest app.
     a blocked-only tile reads « Bloqué · personne, pas de ménage ». Extra beds are tiles too, with a dashed honey
     border and their price. Tiles sit one per row on xs, two per row from sm. The figures come from the server's
     placement answer.
+28. **Order of every list** (operator request, 2026-11-29): wherever a privatization lists its properties — the
+    sleeping-plan tiles, the price lines, the tourist-tax rows, the PDF table, the planning cards and rows, the
+    stored composition — they come **the most people first** (`maxGuests`), ties by name. Extra beds follow their
+    property's position, then their order of creation. The lead property (rule 3) is the first occupied one of
+    that order.
+
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
   (shown as information on the fiche: « Ajouté après la réservation : non inclus »).
@@ -282,7 +289,7 @@ event's dates; the resources stay bookable from the event's guest app.
 
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
-| POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[{ id?, propertyId, label, beds, adults, children, pricePerPersonNight }] }` | the usual answer | One Save (PageActionBar). The plugin sets `propertyId` (first occupied by name), the party columns, `teens` 0, the default times and `babyBeds` (the babies placed). A refusal is a 400 `{ error, code, field, refusals:[{ field, code, message }] }` with `code ∈ OVER_CAPACITY, UNPLACED, OVER_PLACED, NONE_OCCUPIED, INVALID_EXTRA_BED`; a body naming a plugin that is not live is a 400 `STAY_COMPOSITION_UNAVAILABLE`. A save with no `stayComposition` leaves the stored composition as it is |
+| POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[{ id?, propertyId, label, beds, adults, children, pricePerPersonNight }] }` | the usual answer | One Save (PageActionBar). The plugin sets `propertyId` (the largest occupied property, ties by name), the party columns, `teens` 0, the default times and `babyBeds` (the babies placed). A refusal is a 400 `{ error, code, field, refusals:[{ field, code, message }] }` with `code ∈ OVER_CAPACITY, UNPLACED, OVER_PLACED, NONE_OCCUPIED, INVALID_EXTRA_BED`; a body naming a plugin that is not live is a 400 `STAY_COMPOSITION_UNAVAILABLE`. A save with no `stayComposition` leaves the stored composition as it is |
 | GET | core `/api/devis/:id`, `/api/reservations/:id` | — | the usual fiche + `pluginBlocks['domain-privatization'] = { stayComposition }` (null on any other fiche) | `stayComposition` has the draft's shape above, extra beds with their `id`: the client starts its draft from it |
 | POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, summary:{ ok, text }, suggestion:{ missing, text, actions[] }|null, tiles:{ properties[], extraBeds[] }, refusals[] }` | Live preview while editing; feeds the counter. With `bookingId` of a saved fiche whose prices still hold (rule 17: an unexpired devis or a reservation, same dates, no `refreshPricingToCurrent`) it replays the stored nights; the past-dates guard only lifts for the dates that fiche already stores. Everything is ready to print. `lines` are `{ key, label, detail, amount, tag }` (`tag ∈ Occupé, Bloqué seulement, Appoint`; `detail` « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » / « 3 pers. × 2 nuits × 35,00 € · sans taxe ») plus `kind`, `propertyId` (and for a property `nights`, `occupied`, `status`; for an extra bed `id`, `people`, `pricePerPersonNight`); `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share, label, detail, amount }` (`label` « Taxe de séjour — Granja », `detail` « 10 adultes × 2 nuits × 1,20 € » or the percentage reading; `amount` = `share`); the same rows are `quote.composition.touristTax.perProperty` of the core quote; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }`, `field` ∈ `adults|children|babies` (party), `properties`, `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` |
 | POST | `/api/privatizations/placement` | `{ adults, children, babies, properties:[{ propertyId, occupied?, adults?, children?, babies? }], extraBeds, occupiedFixed?, override? }` | `{ placed:[{ propertyId, name, occupied, adults, children, babies, maxGuests, maxBabies }], placement, summary, suggestion, tiles, refusals[] }` | Rules 4, 5: unless `occupiedFixed` is true the server chooses which properties are occupied (the fewest that sleep the party, largest capacity first); with `occupiedFixed` a property left out is occupied. `override: { propertyId, people }` (« Ajuster ») pins one property and places the others around it inside the same set. The numbers already on the rows stay unless the party changed |

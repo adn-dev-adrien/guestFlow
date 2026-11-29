@@ -116,7 +116,7 @@ function createComposer({ db, model, schedule }) {
     };
   }
 
-  // The rows the fiche is composed of: every property of the establishment, in name order. On a new fiche a property the body leaves out is
+  // The rows the fiche is composed of: every property of the establishment, the largest first, ties by name (rule 28). On a new fiche a property the body leaves out is
   // closed without being occupied; on a saved one it is a property added after the booking, not part of it (edge case).
   function rowsOf(composition) {
     const given = new Map((composition.body ? composition.body.properties || [] : composition.stored.properties)

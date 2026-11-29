@@ -28,10 +28,21 @@ if (requirePlugins(['domain-privatization'])) {
     const created = createDevis({ propertyId: undefined, teens: 3, babyBeds: 5 });
     assert.equal(created.status, 201, JSON.stringify(created));
     const row = stored(created.data.id);
-    assert.equal(row.propertyId, 1, 'the first occupied property by name');
+    assert.equal(row.propertyId, 1, 'the largest occupied property');
     assert.deepEqual([row.adults, row.children, row.teens, row.babies], [8, 2, 0, 1]);
     assert.equal(row.babyBeds, 1, 'the baby beds are the babies placed');
     assert.deepEqual([row.checkInTime, row.checkOutTime], ['15:00', '11:00'], 'the earliest default check-in, the latest default check-out');
+  });
+
+  test('rule 3 — the lead property is the largest occupied one, not the first by name', () => {
+    db.prepare('UPDATE properties SET maxGuests = 8 WHERE id = 2').run();
+    try {
+      const composition = { ...fx.FULL.stayComposition, properties: [{ propertyId: 1, occupied: true, adults: 4, children: 0, babies: 0 }, { propertyId: 2, occupied: true, adults: 4, children: 0, babies: 0 }] };
+      const row = stored(createDevis({ stayComposition: composition, adults: 8, children: 0, babies: 0 }).data.id);
+      assert.equal(row.propertyId, 2, 'Granja (8) leads Estiva (6) although Estiva comes first by name');
+    } finally {
+      db.prepare('UPDATE properties SET maxGuests = 4 WHERE id = 2').run();
+    }
   });
 
   test('rule 3 — a property that is not occupied cannot be the lead property', () => {
