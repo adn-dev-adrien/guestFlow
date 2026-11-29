@@ -1,0 +1,1 @@
+- The guest-sequence simulation (« Envois à venir ») and the manual-compose reservation picker now name a privatization « Domaine entier » instead of its lead property.

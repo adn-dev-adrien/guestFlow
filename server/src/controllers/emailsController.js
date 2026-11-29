@@ -772,7 +772,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       ${whereSearch}
       ORDER BY r.startDate DESC
     `).all(...params);
-    return res.json(rows);
+    return res.json(withComposedPropertyLabel(database, rows));
   }
 
   // Queue a (template, reservation) pair into "Emails à envoyer"

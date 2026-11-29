@@ -18,6 +18,7 @@ const {
 } = require('./guestEmailSequence');
 const { todayIso } = require('./localDate');
 const { bookingDayOf } = require('./vatRegime');
+const { withComposedPropertyLabel } = require('./stayComposers');
 
 const CATCH_UP_DAYS = 2;
 const STALE_CLAIM_MINUTES = 60;
@@ -261,7 +262,7 @@ function simulate({ database, ledger, settingsModel, templatesModel }, { from, t
   }
   const clients = loadClients(database, entries.map((e) => e.clientId));
 
-  const rows = entries.map((e) => {
+  const plainRows = entries.map((e) => {
     const reservation = reservations.get(Number(e.reservationId)) || {};
     const client = clients.get(Number(e.clientId)) || {};
     return {
@@ -277,6 +278,7 @@ function simulate({ database, ledger, settingsModel, templatesModel }, { from, t
       reason: e.reason || '',
     };
   });
+  const rows = withComposedPropertyLabel(database, plainRows, 'reservationId');
   const counts = { send: 0, blocked: 0, alreadySent: 0, toCheck: 0 };
   for (const r of rows) {
     if (r.status === 'send') counts.send += 1;
