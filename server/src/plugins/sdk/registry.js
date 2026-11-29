@@ -94,6 +94,7 @@ function emptyRecord(id) {
     stayHolds: null,
     staySave: null,
     touristTaxSplit: null,
+    touristTaxSplitMark: null,
     devisConversion: null,
   };
 }

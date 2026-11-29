@@ -65,7 +65,7 @@ export default function NextArrivalBlock({ nextArrival, onOpen, bedsLabel }) {
         };
         return onOpen ? (
           <ButtonBase
-            key={r.id}
+            key={r.cardKey || r.id}
             component="div"
             role="button"
             tabIndex={0}
@@ -76,7 +76,7 @@ export default function NextArrivalBlock({ nextArrival, onOpen, bedsLabel }) {
             {content}
           </ButtonBase>
         ) : (
-          <Box key={r.id} sx={rowSx} data-testid="next-arrival-row">{content}</Box>
+          <Box key={r.cardKey || r.id} sx={rowSx} data-testid="next-arrival-row">{content}</Box>
         );
       })}
     </Box>

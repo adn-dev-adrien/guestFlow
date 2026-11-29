@@ -33,6 +33,22 @@ function displayOf(db, ids) {
   return composer.displayOf(db, ids) || new Map();
 }
 
+// Rule 23 — the rows of a list (`{ id, propertyName }`) with a composed stay's property named as its composer does (« Domaine entier »).
+function withComposedPropertyLabel(db, rows) {
+  if (!liveComposer() || !Array.isArray(rows) || rows.length === 0) return rows;
+  const labels = displayOf(db, rows.map((row) => row.id));
+  if (labels.size === 0) return rows;
+  return rows.map((row) => (labels.has(Number(row.id)) ? { ...row, propertyName: labels.get(Number(row.id)).propertyLabel } : row));
+}
+
+// The display of ONE composed stay, for the readers that hold no database (the e-mail context): null when the stay is a plain one or no composer is live.
+function displayOfStay(reservationId) {
+  const composer = liveComposer();
+  if (!composer || typeof composer.displayOf !== 'function' || !Number(reservationId)) return null;
+  const id = Number(reservationId);
+  return (composer.displayOf(require('../database'), [id]) || new Map()).get(id) || null;
+}
+
 // The payment-schedule settings a composed stay owns (rule 20), or null when the stay is a plain one.
 function scheduleOf(db, reservationId) {
   const composer = liveComposer();
@@ -40,4 +56,4 @@ function scheduleOf(db, reservationId) {
   return composer.scheduleOf(db, Number(reservationId)) || null;
 }
 
-module.exports = { composeStay, displayOf, scheduleOf };
+module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf };

@@ -108,6 +108,53 @@ function platformStayRow(row) {
   };
 }
 
+/**
+ * specs/reservations/domain-privatization.md rules 19, 19bis — a stay split per property (`touristTaxSplitOf`) is listed as one row per
+ * property: its people, its share of the stay's amount (in whole cents, the rounding remainder on the last row, so Σ rows === the stay's
+ * amount) and its own « Déclaré ». `scaled` names the money fields spread over the rows.
+ */
+function scaleToShares(totalCents, parts) {
+  const sum = parts.reduce((t, p) => t + Math.max(0, Number(p.share) || 0), 0);
+  let given = 0;
+  return parts.map((p, i) => {
+    const cents = i === parts.length - 1 ? totalCents - given
+      : (sum > 0 ? Math.round(totalCents * (Math.max(0, Number(p.share) || 0) / sum)) : 0);
+    given += cents;
+    return cents;
+  });
+}
+
+function splitRows(row, parts, { platform = false } = {}) {
+  const amounts = scaleToShares(cents(row.taxAmount), parts);
+  const refunds = scaleToShares(cents(row.refundedTaxAmount), parts);
+  const accommodation = row.accommodationAmount == null ? parts.map(() => null) : scaleToShares(cents(row.accommodationAmount), parts);
+  return parts.map((part, i) => {
+    const taxedPersons = count(part.adults);
+    const exemptPersons = count(part.children) + count(part.teens) + count(part.babies);
+    const declaredAt = platform ? null : (part.declaredAt || null);
+    return {
+      ...row,
+      key: `${row.key}-${part.propertyId}`,
+      propertyId: part.propertyId,
+      propertyName: part.propertyName,
+      splitPropertyId: part.propertyId,
+      persons: taxedPersons + exemptPersons,
+      taxedPersons,
+      exemptPersons,
+      taxedPersonNights: personNights(taxedPersons, row.nightsCount),
+      exemptPersonNights: personNights(exemptPersons, row.nightsCount),
+      taxAmount: euros(amounts[i]),
+      refundedTaxAmount: euros(refunds[i]),
+      accommodationAmount: accommodation[i] == null ? null : euros(accommodation[i]),
+      // One rate per property: the stay's single « night price per occupant » means nothing across them.
+      nightPricePerOccupantHt: null,
+      touristTaxDeclaredAt: declaredAt,
+      touristTaxDeclaredOn: declaredOnOf(declaredAt),
+      declared: Boolean(declaredAt),
+    };
+  });
+}
+
 const keepByDeclaration = (declaration) => (row) => (declaration === 'done' ? row.declared
   : declaration === 'todo' ? !row.declared : true);
 
@@ -216,5 +263,5 @@ function buildTouristTaxReport({ ourRows, platformRows, declaration = 'all' }) {
 }
 
 module.exports = {
-  buildTouristTaxReport, ourStayRow, platformStayRow, nightRegister, reportTotals, propertyTotals, distribute, declaredOnOf, DECLARATION_FILTERS,
+  buildTouristTaxReport, ourStayRow, platformStayRow, nightRegister, reportTotals, propertyTotals, distribute, declaredOnOf, splitRows, DECLARATION_FILTERS,
 };

@@ -8,6 +8,7 @@ const { SETTING_KEYS, scheduleSettings } = require('./settings');
 const { createModel } = require('./privatizationModel');
 const { createComposer } = require('./pricing');
 const { createController } = require('./privatizationController');
+const { createDisplay } = require('./display');
 const { buildRouter } = require('./routes');
 
 const id = 'domain-privatization';
@@ -31,9 +32,13 @@ function register(ctx) {
   });
 
   // Rules 13-18, 20 — the core's pipeline prices the fiche from what this composes; a stay it does not recognise is left to the engine.
-  ctx.stayComposer({ compose: composer.compose });
+  const display = createDisplay({ db: ctx.db, model: lazyModel });
+  ctx.stayComposer({ compose: composer.compose, displayOf: display.displayOf });
 
   ctx.mount('/api/privatizations', buildRouter(createController({ db: ctx.db, model: lazyModel, composer })));
+
+  // Phase 5 — rules 19, 19bis: the tourist-tax report lists one row per property, « Déclaré » kept per property row.
+  ctx.touristTaxSplit(display.touristTaxSplit, { markDeclared: display.markDeclared });
 
   ctx.data({
     tables: TABLES,

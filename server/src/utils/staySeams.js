@@ -42,6 +42,13 @@ function touristTaxSplitOf(reservationId) {
   return Array.isArray(rows) && rows.length ? rows : null;
 }
 
+// « Déclaré » of one property row of a split stay, kept by the plugin: → the stamp now stored (null when unticked), or undefined when no plugin keeps it.
+function markSplitDeclared(reservationId, propertyId, declared) {
+  const record = liveRecord('touristTaxSplitMark');
+  if (!record) return undefined;
+  return record.touristTaxSplitMark(Number(reservationId), Number(propertyId), Boolean(declared)) || null;
+}
+
 // → null | { status, code, error, details } — the plugin's refusal of a devis conversion.
 function conversionRefusal(devisRow) {
   const record = liveRecord('devisConversion');
@@ -55,5 +62,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  saveHooksFor, refusesComposition, normalizeAndValidate, persist, touristTaxSplitOf, conversionRefusal, carryOnConversion,
+  saveHooksFor, refusesComposition, normalizeAndValidate, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, carryOnConversion,
 };

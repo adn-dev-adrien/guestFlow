@@ -20,6 +20,7 @@ const { isCleaningOption } = require('./cleaningOption');
 const { isChoreFreeChannel } = require('./platformNameFormat');
 const { resolveCancelOn } = require('./paymentSchedule');
 const { buildStayContent } = require('./stayContentContext');
+const { displayOfStay } = require('./stayComposers');
 const { resolveEmailIdentity } = require('./emailIdentity');
 const { isPlaceholderClient } = require('./placeholderClient');
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('./pricing/money');
@@ -431,6 +432,8 @@ function buildContext({ reservation, client, property, options = [], resources =
     { today: today || reservationHelpers.getTodayIsoDate() },
   );
 
+  const composedDisplay = displayOfStay(r.id);
+
   return {
     vars: {
       // specs/emails/guest-email-sequence.md §3.5 — composed per-property paragraphs of the sequence. Spread
@@ -456,8 +459,9 @@ function buildContext({ reservation, client, property, options = [], resources =
       babiesCount:  String(Number(r.babies || 0)),
       totalGuests:  String(totalGuests),
       // Property
-      propertyName:        safeStr(p.name),
-      propertyWithArticle: formatPropertyWithArticle(p.name, p.nameArticle, L),
+      // specs/reservations/domain-privatization.md rule 21 — a stay a plugin composed over several properties is named by its composer (« le domaine »).
+      propertyName:        safeStr(composedDisplay ? composedDisplay.stayName : p.name),
+      propertyWithArticle: composedDisplay ? safeStr(composedDisplay.stayName) : formatPropertyWithArticle(p.name, p.nameArticle, L),
       // The arrival address, else the company's (specs/emails/guest-email-texts-made-simple.md rule 3).
       propertyAddress:     stayContent.vars.propertyAddress,
       // Financial

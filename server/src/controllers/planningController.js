@@ -16,6 +16,8 @@ const { isReceptionOnly } = require('../constants/roles');
 const { toReceptionReservationView } = require('../utils/receptionView');
 const { frenchDayLabel, toArrivalCard, toDepartureRow } = require('../utils/upcomingArrivals');
 const { checkWindow, relativeLabel, windowDays, idsByDate } = require('../utils/planningDays');
+const { expandComposedStays } = require('../utils/composedStayCards');
+const stayComposers = require('../utils/stayComposers');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -30,6 +32,10 @@ function buildController({
   planningDaysModel: injectedDaysModel = planningDaysModel,
   detailOf = (id) => reservationsModel.getByIdWithDetails(id),
   today = getTodayIsoDate,
+  composed = {
+    displayOf: (ids) => stayComposers.displayOf(require('../database'), ids),
+    nameOf: (id) => (require('../database').prepare('SELECT name FROM properties WHERE id = ?').get(Number(id)) || { name: `#${id}` }).name,
+  },
 } = {}) {
   // The stay as the requester may read it: the detailed model shape, finance-free for reception.
   const stayReader = (req) => {
@@ -43,6 +49,8 @@ function buildController({
     };
   };
   const stays = (ids, read) => (ids || []).map(read).filter(Boolean);
+  // Rule 22 — a composed stay is one card per occupied property; its closed-only properties are « Bloqué » rows.
+  const cardsOf = (list) => expandComposedStays(list, composed);
 
   return {
     /**
@@ -62,14 +70,14 @@ function buildController({
             date,
             label: frenchDayLabel(date, current),
             relativeLabel: relativeLabel(current, date),
-            reservations: stays(idsByDate(injectedDaysModel.arrivalsInRange(date, date))[date], read),
+            reservations: cardsOf(stays(idsByDate(injectedDaysModel.arrivalsInRange(date, date))[date], read)).cards,
           };
         }
       }
       return res.json({
         today: current,
-        departures: stays(departures, read),
-        arrivals: stays(arrivals, read),
+        departures: cardsOf(stays(departures, read)).cards,
+        arrivals: cardsOf(stays(arrivals, read)).cards,
         nextArrival,
       });
     },
@@ -93,14 +101,18 @@ function buildController({
         from,
         to,
         today: current,
-        days: windowDays(from, to, current).map((day) => ({
-          ...day,
-          // The Planning page renders the arrival card and the departure row only (rule 22).
-          arrivals: stays(arrivals[day.date], read).map(toArrivalCard),
-          departures: stays(departures[day.date], read).map(toDepartureRow),
-          breakfast: breakfast[day.date] || null,
-          optionCards: optionCards[day.date] || null,
-        })),
+        days: windowDays(from, to, current).map((day) => {
+          const arriving = cardsOf(stays(arrivals[day.date], read));
+          return {
+            ...day,
+            // The Planning page renders the arrival card and the departure row only (rule 22).
+            arrivals: arriving.cards.map(toArrivalCard),
+            departures: cardsOf(stays(departures[day.date], read)).cards.map(toDepartureRow),
+            ...(arriving.blocked.length ? { blocked: arriving.blocked } : {}),
+            breakfast: breakfast[day.date] || null,
+            optionCards: optionCards[day.date] || null,
+          };
+        }),
         alerts: injectedAlertsModel.alertsInRange({ from, to }),
       });
     },
