@@ -107,8 +107,8 @@ function register(ctx) {
     },
   });
 
-  // specs/emails/site-quote-email.md rules 2-4, 19 — the quote e-mail leaves 15 minutes after the last request, retried by
-  // the same tick; the grouped notification has the same cadence.
+  // specs/emails/site-quote-email.md rules 2-4, 19 — the quote e-mail leaves once, 15 minutes after the request; a failed delivery is
+  // not retried (RL3-2). The grouped notification has the same cadence.
   ctx.jobs.every({
     name: 'site-quote-mail',
     intervalMs: 60 * 1000,

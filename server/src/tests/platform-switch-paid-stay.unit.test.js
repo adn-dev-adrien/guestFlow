@@ -70,3 +70,12 @@ test('prod-data-r3-1: Lodgify counted as a direct channel is still a different p
     setDirectChannels([]);
   }
 });
+
+test('prod-data-r3-1: a stored NULL or blank platform saved as direct is no switch, even on a paid stay', () => {
+  const { platformSwitchRefusal } = require('../utils/savePriceGuards');
+  const stored = { platform: null, depositPaid: 1, depositAmount: 100, balanceAmount: 200, finalPrice: 300, touristTaxTotal: 0 };
+  const moved = { finalPrice: 350, depositAmount: 100, balanceAmount: 250, touristTaxTotal: 0 };
+  assert.equal(platformSwitchRefusal(stored, moved, 'direct'), null);
+  assert.equal(platformSwitchRefusal({ ...stored, platform: '  ' }, moved, 'direct'), null);
+  assert.notEqual(platformSwitchRefusal(stored, moved, 'Booking'), null);
+});

@@ -89,3 +89,14 @@ test('rule 23: one automatic quote mail per address in 24 h — the next devis i
   assert.equal(sent.filter((m) => m.to === 'once-cap24@example.fr').length, 2);
   assert.ok(third);
 });
+
+test('rule 23: only a mail that left by SMTP counts toward the address cap — a manual entry for the same address does not', async () => {
+  f.resetPending();
+  f.setMode('auto');
+  const id = f.siteDevis('once-manual').id;
+  f.db.prepare("INSERT INTO email_log (templateId, reservationId, sentAt, status, channel, recipientEmail, renderedSubject, renderedBody) VALUES (?, NULL, datetime('now'), 'sent', 'manual', 'once-manual@example.fr', 'x', 'x')").run(f.templateId());
+  const { deps, sent } = f.senderDeps();
+  await f.withProvider(f.fakeProvider(), () => f.flush(deps, f.afterWindow()));
+  assert.equal(sent.filter((m) => m.to === 'once-manual@example.fr').length, 1, 'the automatic mail still leaves');
+  assert.ok(f.logRows(id).some((r) => r.status === 'sent'));
+});

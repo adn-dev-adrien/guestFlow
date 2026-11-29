@@ -65,6 +65,16 @@ test('an outside booking at 13:00 with 6 h of heat-up is lit at 07:00 the day be
   assert.equal(card.done, false);
 });
 
+test('a booking linked to a stay carries that stay as reservationId next to its bookingId', () => {
+  const db = makeDb();
+  const id = addBooking(db, DAY, '13:00', '15:00');
+  db.prepare('UPDATE resource_bookings SET reservationId = 1 WHERE id = ?').run(id);
+  const [card] = ignitionsOn(buildModel(db).cardsInRange(RANGE), EVE);
+  assert.equal(card.bookingId, id);
+  assert.equal(card.reservationId, 1);
+  assert.equal(card.lineId, null);
+});
+
 test('a booking lit the same morning gets no card', () => {
   const db = makeDb({ heatUpMinutes: 180 });
   addBooking(db, DAY, '13:00', '15:00');

@@ -698,7 +698,7 @@ Baseline 6 264 → **6 373** (+109 net, all green; 5 cron tests of money templat
 - [x] `tests/direct-installments-takeback-guard.unit.test.js` (5) — rules 64, 68: the caisse-interne ticks and the take-back of the acompte refused beside a plan
 - [x] `tests/direct-installments-open-plan-rise.unit.test.js` (2) — rule 63: a rise on an open plan is the plain complement
 - [x] `tests/direct-installments-override-guard-pinned.unit.test.js` (3, loop r2) — rule 69: a no-money save passes the guard after the pin, a real rise is refused, `arrivalRest` 0 once the rest is collected
-- [x] `tests/sale-installments-plan-bucket.unit.test.js` (4, loop r3) — rule 70: a sale or a line gesture keeps the target of a plan stay (real stored shape), unpaid or part-paid, with an acompte.
+- [x] `tests/sale-installments-plan-bucket.unit.test.js` (9, loop r3: a sale, a removal and an offered/un-offered plan-bucket line at 0 and 2 instalments paid, and the note save after offer + un-offer) — rule 70: a sale or a line gesture keeps the target of a plan stay (real stored shape), unpaid or part-paid, with an acompte.
 
 ### Client tests
 Baseline 2 153 → **2 176** (+23, all green).

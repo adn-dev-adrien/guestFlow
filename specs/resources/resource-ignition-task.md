@@ -68,7 +68,8 @@ séance qui ne peut pas être chauffée le jour même.
    hors séjour d'une même ressource sont les unes pour les autres des « séances voisines » de la
    règle 3, dans les deux sens. La coche est stockée sur la réservation (`resource_bookings.ignitionDoneAt`,
    NULL = non faite ; migration `resource_bookings_ignition_done_v15`, idempotente) ; `POST …/done`
-   accepte `{ bookingId, done, kind: 'ignition' }`. Une réservation « absente » (`noShowAt`) n'a pas de
+   accepte `{ bookingId, done, kind: 'ignition' }`. Comme pour une séance de séjour (règle 6), la coche suit la réservation :
+   déplacer sa date ou son heure ne la remet pas à zéro. Une réservation « absente » (`noShowAt`) n'a pas de
    tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
 
 **Edge cases:**
@@ -91,7 +92,7 @@ séance qui ne peut pas être chauffée le jour même.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/planningResourceCardsModel.js` | T | Lit `heatUpMinutes` / `heatRetentionMinutes` (colonnes gardées) ; émet, en plus de la carte de séance, une carte `kind: 'ignition'` sur le jour d'allumage quand il est antérieur et que la ressource est froide ; `setSessionDone` accepte la coche `ignitionDone`. |
+| `models/` | `plugins/hourly-resources/planningCardsModel.js` | T | Lit `heatUpMinutes` / `heatRetentionMinutes` (colonnes gardées) ; émet, en plus de la carte de séance, une carte `kind: 'ignition'` sur le jour d'allumage quand il est antérieur et que la ressource est froide ; `setSessionDone` accepte la coche `ignitionDone`. |
 | `controllers/` | `controllers/planningController.js` | T | Le toggle transporte le `kind` pour viser la bonne coche. |
 | `routes/` | — | — | (aucune — même endpoint) |
 | plugin `hourly-resources` | `plugins/hourly-resources/planningCardsModel.js` | T | `bookingRows` ; cartes d'allumage et voisines des réservations hors séjour ; `setBookingIgnitionDone` (règle 8). |
@@ -113,7 +114,7 @@ séance qui ne peut pas être chauffée le jour même.
 d'ignition porte en plus `cardDate` (le jour où elle s'affiche), `ignitionAt` (l'heure d'allumage
 calculée), `dayOffset` (combien de jours la séparent de la séance), `sessionDate` / `sessionStart`, et
 sa propre coche. `time` est `null` quand l'allumage tombe dans la nuit : la carte va en fin de journée.
-Pour une réservation hors séjour, l'item porte `bookingId`, avec `reservationId: null` et `lineId: null`.
+Pour une réservation hors séjour, l'item porte `bookingId`, avec `lineId: null` et `reservationId` = le séjour auquel la réservation est rattachée (`resource_bookings.reservationId`), ou `null` si elle n'en a pas ; le client se règle sur `bookingId`.
 `POST …/done` accepte `kind` (défaut `session`) et `lineId` (transmis par le client : une coche tombait
 toujours sur la première ligne de la ressource, règle 85). Pour une réservation hors séjour :
 `{ bookingId, done, kind: 'ignition' }` ; un `kind` autre que `ignition` donne 400 `INVALID_PAYLOAD`, une

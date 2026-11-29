@@ -67,7 +67,9 @@ const PLATFORM_SWITCH_CODE = 'PLATFORM_CHANGE_MOVES_PAID_MONEY';
 const PLATFORM_SWITCH_MESSAGE = 'Séjour payé : changer la plateforme ne change pas son prix. Corriger le relevé ou les encaissements.';
 
 // The platform KEY is compared, not its channel class: Lodgify may count as « direct » for the books yet is priced differently.
-const samePlatform = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// A stored NULL or blank platform is a direct stay, as the controller's normalisePlatform reads it: saving it as 'direct' is no switch.
+const platformKey = (value) => String(value || '').trim().toLowerCase() || 'direct';
+const samePlatform = (a, b) => platformKey(a) === platformKey(b);
 
 // Loop r3 prod-data-r3-1 — a platform change on a stay whose money is closed (started, or something collected) is a relabel, never a
 // re-pricing: it is refused when the quote would move the price, the tax or the amount of a paid bucket; a money-neutral switch passes.

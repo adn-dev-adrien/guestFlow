@@ -534,6 +534,9 @@ below was already shipped and already wrong; none of it could have been seen fro
     view) plus `voucher-parts.js`, `voucher-card.js` and `runtime.js`, and refuses a key — looked up with `GF.t()` or named in a table — with no
     English; the updater's refusals and the settings notes are covered too. The public answers of the session and voucher endpoints follow `lang`
     as well (`site-outside-resource-booking.md` rule 41).
+    _(Amended 2026-11-29, loop R3, RL3-14)_ On an English page the gift-voucher block's band hint reads « Day session, from 11:00 to 20:00. » /
+    « Evening session, … »: the French « Séance en %s, de %s à %s. » translates as « %s session, from %s to %s. » and the block capitalises its
+    first letter. Test: `wordpress-voucher-band-english.unit.test.js`.
 
 > **Sans test** — une **description** d'option et un nom de **catégorie** restent français : la
 > description est volontairement omise en anglais (rule 7, pas de `descriptionEn`), et `category` n'a
