@@ -107,7 +107,7 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await page.keyboard.press('Tab');
   await expect(counter(page)).toContainText('1 personne sans couchage');
   await expect(page.getByText('Il manque 1 couchage.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Chambre d\'appoint (1 lit)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Couchage d’appoint (1 lit)' })).toBeVisible();
   await page.getByRole('button', { name: 'Répartir automatiquement' }).click();
   await expect(counter(page)).toContainText('5 personnes, toutes couchées');
 
