@@ -7,10 +7,22 @@
 
 const { addDays } = require('../utils/dateDays');
 const { computePlanningAlerts } = require('../utils/planningArrivalAlerts');
+const stayComposers = require('../utils/stayComposers');
 
 // A checkout further than this from the window cannot reach it through a cleaning, nor an arrival
 // further than this be reached by a checkout of the window.
 const MARGIN_DAYS = 7;
+
+// specs/reservations/domain-privatization.md rule 22 — a stay composed over several properties cleans every property it occupied, each with its own hours.
+function perOccupiedProperty(database, stays) {
+  const entries = stayComposers.displayOf(database, stays.map((s) => s.id));
+  if (entries.size === 0) return stays;
+  return stays.flatMap((stay) => {
+    const entry = entries.get(Number(stay.id));
+    const occupied = entry ? entry.properties.filter((p) => p.occupied) : [];
+    return occupied.length ? occupied.map((p) => ({ ...stay, propertyId: p.propertyId })) : [stay];
+  });
+}
 
 function buildModel(database) {
   const staysStmt = database.prepare(`
@@ -24,7 +36,7 @@ function buildModel(database) {
 
   return {
     alertsInRange({ from, to }) {
-      const stays = staysStmt.all(addDays(from, -MARGIN_DAYS), addDays(to, MARGIN_DAYS));
+      const stays = perOccupiedProperty(database, staysStmt.all(addDays(from, -MARGIN_DAYS), addDays(to, MARGIN_DAYS)));
       const properties = propertiesStmt.all();
       const cleaningHoursByProperty = Object.fromEntries(properties.map((p) => [p.id, p.cleaningHours]));
       const propertyTimes = Object.fromEntries(properties.map((p) => [p.id, { checkIn: p.defaultCheckIn, checkOut: p.defaultCheckOut }]));

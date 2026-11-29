@@ -399,12 +399,15 @@ function createContext(id, {
       if (other) throw new Error(`${prefix} a stay save is already declared by ${other.id}`);
       record.staySave = hooks;
     },
-    // `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share }] | null`: the tourist tax of a stay split per property.
-    touristTaxSplit(split) {
+    // `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share, declaredAt? }] | null`: the tourist tax of a stay split per property.
+    // Optional `{ markDeclared(reservationId, propertyId, declared) → declaredAt|null }`: « Déclaré » is then kept per property row, by the plugin.
+    touristTaxSplit(split, hooks = {}) {
       if (typeof split !== 'function') throw new Error(`${prefix} touristTaxSplit needs a function`);
+      if (hooks.markDeclared != null && typeof hooks.markDeclared !== 'function') throw new Error(`${prefix} touristTaxSplit markDeclared needs a function`);
       const other = registry.all().find((r) => r.id !== id && r.touristTaxSplit);
       if (other) throw new Error(`${prefix} a tourist-tax split is already declared by ${other.id}`);
       record.touristTaxSplit = split;
+      record.touristTaxSplitMark = hooks.markDeclared || null;
     },
     // `{ refuse(devisRow) → null | { status, code, error, details }, carry(fromId, toId) }`: the devis conversion.
     devisConversion(hooks) {

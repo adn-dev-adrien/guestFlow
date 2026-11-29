@@ -1,5 +1,5 @@
 /**
- * Reads of the privatization tables (specs/reservations/domain-privatization.md §5). Plugin tables are queried here and nowhere else.
+ * Reads of the privatization tables (specs/reservations/domain-privatization.md §5), and the per-property « Déclaré » stamp (rule 19bis). Plugin tables are queried here and nowhere else.
  */
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'fr', { sensitivity: 'base' }) || a.id - b.id;
@@ -66,7 +66,18 @@ function createModel(db) {
     }));
   }
 
-  return { establishmentProperties, isPrivatization, stored, eventsIn };
+  const ticks = (reservationId) => new Map(stmt('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
+    .all(Number(reservationId)).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
+
+  // Rule 19bis — « Déclaré » of one property row: the stamp is kept once (a repeated tick changes nothing), cleared on untick. → the stamp now stored.
+  function setDeclared(reservationId, propertyId, declared) {
+    stmt(`UPDATE privatization_properties
+      SET touristTaxDeclaredAt = ${declared ? "COALESCE(touristTaxDeclaredAt, datetime('now'))" : 'NULL'}
+      WHERE reservationId = ? AND propertyId = ?`).run(Number(reservationId), Number(propertyId));
+    return ticks(reservationId).get(Number(propertyId)) || null;
+  }
+
+  return { establishmentProperties, isPrivatization, stored, eventsIn, ticks, setDeclared };
 }
 
 module.exports = { createModel };

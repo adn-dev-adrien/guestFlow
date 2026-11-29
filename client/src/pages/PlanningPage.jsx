@@ -314,7 +314,7 @@ export default function PlanningPage() {
     const entries = [];
     // Departures (checkOutTime, fallback 11:00).
     day.departures.forEach((r) => entries.push({
-      key: `dep-${r.id}`,
+      key: `dep-${r.cardKey || r.id}`,
       time: r.checkOutTime || '11:00',
       node: (
         <DepartureMiniRow
@@ -329,7 +329,7 @@ export default function PlanningPage() {
     }));
     // Arrivals (checkInTime, fallback 15:00).
     day.arrivals.forEach((r) => entries.push({
-      key: `arr-${r.id}`,
+      key: `arr-${r.cardKey || r.id}`,
       time: r.checkInTime || '15:00',
       node: (
         <ReservationCard
@@ -340,6 +340,16 @@ export default function PlanningPage() {
           onOpenSas={sasOn ? openArrivalSas : undefined}
           onOpenClient={receptionMode ? undefined : openClient}
         />
+      ),
+    }));
+    // specs/reservations/domain-privatization.md rule 22 — a property the event only closes: one line, no card.
+    (day.blocked || []).forEach((b) => entries.push({
+      key: `blk-${b.key}`,
+      time: '15:00',
+      node: (
+        <Box data-testid="planning-blocked-row" sx={{ px: 2, py: 1, border: '1px dashed', borderColor: 'divider', borderRadius: 1 }}>
+          <Typography variant="body2" color="text.secondary">{b.propertyName} · {b.label}</Typography>
+        </Box>
       ),
     }));
     // Breakfast cards (breakfastTime) — one card per morning item.

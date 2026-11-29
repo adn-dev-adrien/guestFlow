@@ -33,6 +33,7 @@ const installmentPlan = require('../utils/installmentPlan');
 const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
+const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
 
 // specs/payments/reservation-refunds.md rules 30-31 — the nights a refunded tax frees, read from the refunded AMOUNT:
 // the quantities stored on the refund lines are rounded (unit price to the cent, quantity to 4 decimals), so a full
@@ -1343,7 +1344,7 @@ function createFinanceModel(database) {
     // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 12 — `addedGuests` ticks the added-guests row alone.
     // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 8 (D16) — a new tick waits for a stay paid and over; a tick
     // sent back and an untick pass.
-    setTouristTaxDeclared({ reservationId, declared, addedGuests = false } = {}) {
+    setTouristTaxDeclared({ reservationId, declared, addedGuests = false, propertyId = null } = {}) {
       const id = Number(reservationId);
       if (!Number.isInteger(id) || id <= 0) {
         return { ok: false, status: 400, error: 'Réservation invalide.' };
@@ -1356,13 +1357,21 @@ function createFinanceModel(database) {
       // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 9 — a stay whose platform remits the tax itself is not ours to tick
       // (read from the platform's mode); taking a stored tick off stays possible.
       // V1-2 — only a NEW tick is judged here: a tick sent back unchanged passes (rule 8), whatever the mode now.
-      const alreadyTicked = Boolean(addedGuests ? stored.touristTaxAddedGuestsDeclaredAt : stored.touristTaxDeclaredAt);
+      // specs/reservations/domain-privatization.md rule 19bis — a stay split per property keeps « Déclaré » per property row.
+      const splitPart = propertyId != null && !addedGuests
+        ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
+      if (propertyId != null && !addedGuests && !splitPart) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
+      const alreadyTicked = Boolean(splitPart ? splitPart.declaredAt : addedGuests ? stored.touristTaxAddedGuestsDeclaredAt : stored.touristTaxDeclaredAt);
       if (declared && !alreadyTicked && remittedByPlatform(id)) {
         return { ok: false, status: 400, code: 'TOURIST_TAX_REMITTED_BY_PLATFORM', error: 'La plateforme reverse elle-même cette taxe.' };
       }
       if (declared && !alreadyTicked && !addedGuests && frozenAtZeroStay(stored)) {
         // Rule 10 (D-HC10, review V1-6) — a stay no list shows cannot be ticked; untick stays possible.
         return { ok: false, status: 400, code: 'TOURIST_TAX_NOTHING_TO_DECLARE', error: 'Aucune taxe à déclarer pour ce séjour.' };
+      }
+      if (splitPart) {
+        if (declared && !alreadyTicked && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
+        return { ok: true, data: { declaredAt: markSplitDeclared(id, propertyId, declared) } };
       }
       if (addedGuests) {
         if (!hasAddedGuestsTax) return { ok: false, status: 400, error: 'Réservation invalide.' };

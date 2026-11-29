@@ -9,7 +9,8 @@ const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservat
 const { platformDisplayName } = require('../utils/attributionChannel');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { resolveTaxPeriod, periodChoices } = require('../utils/touristTaxPeriod');
-const { buildTouristTaxReport, ourStayRow, platformStayRow, DECLARATION_FILTERS } = require('../utils/touristTaxReport');
+const { touristTaxSplitOf } = require('../utils/staySeams');
+const { buildTouristTaxReport, ourStayRow, platformStayRow, splitRows, DECLARATION_FILTERS } = require('../utils/touristTaxReport');
 
 const { WE_REMIT_SQL, TAX_ON_ARRIVAL_SQL, todayIso, nightsBetween } = financeModel.helpers;
 
@@ -48,6 +49,16 @@ function createTouristTaxReportModel(database, finance) {
     return platformDisplayName(bridged ? bridged.platformLabel : platform);
   };
 
+  // Rules 19, 19bis — a stay split per property is one row per property.
+  const platformRowsOf = (row) => {
+    const parts = touristTaxSplitOf(row.reservationId);
+    return parts ? splitRows(row, parts, { platform: true }) : [row];
+  };
+  const ourRowsOf = (row) => {
+    const parts = row.addedGuestsRow ? null : touristTaxSplitOf(row.reservationId);
+    return parts ? splitRows(row, parts) : [row];
+  };
+
   const properties = () => database.prepare('SELECT id, name FROM properties ORDER BY id').all();
   // Rule 15 — the first month a stay could be declared in: its last night's.
   const firstStayMonth = () => {
@@ -67,11 +78,11 @@ function createTouristTaxReportModel(database, finance) {
         AND DATE(r.endDate, '-1 day') >= ?
         AND DATE(r.endDate, '-1 day') < ?
     `).all(start, endExclusive);
-    return rows.map((r) => {
+    return rows.flatMap((r) => {
       const figure = touristTaxFigureOfStoredReservation(database, r) || {};
       // The figure the fiche shows struck through: what the platform says it withheld, else the engine's estimate.
       const amount = figure.platformTouristTaxWithheld != null ? figure.platformTouristTaxWithheld : figure.touristTaxOriginalTotal;
-      return platformStayRow({
+      return platformRowsOf(platformStayRow({
         reservationId: r.id,
         propertyId: r.propertyId,
         propertyName: r.propertyName,
@@ -85,7 +96,7 @@ function createTouristTaxReportModel(database, finance) {
         teens: r.teens,
         babies: r.babies,
         taxAmount: round2(amount),
-      });
+      }));
     });
   }
 
@@ -111,7 +122,7 @@ function createTouristTaxReportModel(database, finance) {
     `).all(start, endExclusive);
     return rows
       .filter((r) => !isDirectChannel(r.platform) && finance.isTaxFrozenAtZero(r))
-      .map((r) => platformStayRow({
+      .flatMap((r) => platformRowsOf(platformStayRow({
         reservationId: r.id,
         propertyId: r.propertyId,
         propertyName: r.propertyName,
@@ -125,7 +136,7 @@ function createTouristTaxReportModel(database, finance) {
         teens: r.teens,
         babies: r.babies,
         taxAmount: round2(r.platformTouristTaxAmount),
-      }));
+      })));
   }
 
   // What the extraction row does not carry and the report shows: the babies it exempts, the channel's name.
@@ -161,12 +172,12 @@ function createTouristTaxReportModel(database, finance) {
     const { window } = resolved;
     const span = { start: window.from, endExclusive: window.coveredToExclusive };
     const onProperty = (row) => propertyId == null || Number(row.propertyId) === propertyId;
-    const rows = finance.getTouristTaxRows(span).filter(onProperty);
+    const rows = finance.getTouristTaxRows(span);
     const extra = staysById([...new Set(rows.map((r) => Number(r.reservationId)))]);
-    const ourRows = rows.map((row) => {
+    const ourRows = rows.flatMap((row) => {
       const stay = extra.get(Number(row.reservationId)) || {};
-      return ourStayRow(row, { babies: stay.babies, platformLabel: channelLabel(stay.platform) });
-    });
+      return ourRowsOf(ourStayRow(row, { babies: stay.babies, platformLabel: channelLabel(stay.platform) }));
+    }).filter(onProperty);
     const frozenPlatformRows = frozenAtZeroPlatformRows(span);
     const platformRows = [...platformRemittedRows(span), ...frozenPlatformRows].filter(onProperty);
     const report = buildTouristTaxReport({ ourRows, platformRows, declaration });
@@ -206,7 +217,9 @@ function createTouristTaxReportModel(database, finance) {
     try {
       database.transaction(() => {
         due.forEach((r) => {
-          const done = finance.setTouristTaxDeclared({ reservationId: r.reservationId, declared: true, addedGuests: Boolean(r.addedGuestsRow) });
+          const done = finance.setTouristTaxDeclared({
+            reservationId: r.reservationId, declared: true, addedGuests: Boolean(r.addedGuestsRow), propertyId: r.splitPropertyId,
+          });
           if (!done.ok) throw Object.assign(new Error(done.error), { refusal: done });
         });
       })();

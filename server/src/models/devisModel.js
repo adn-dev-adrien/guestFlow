@@ -12,6 +12,7 @@
  */
 
 const db = require('../database');
+const { withComposedPropertyLabel } = require('../utils/stayComposers');
 const vatRegimeModel = require('./vatRegimeModel');
 const { calculateReservationQuote } = require('../utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../utils/stayDates');
@@ -765,7 +766,8 @@ function createModel(database) {
     }));
     // Rule 12 (a): the « TTC » wording stays while one quote of the list is under VAT — decided here, not in the page.
     const showTtc = listed.length === 0 || listed.some((row) => row.vatRegimeKind === 'subject');
-    return listed.map((row) => ({ ...row, vatShowTtc: showTtc }));
+    // specs/reservations/domain-privatization.md rule 23 — a privatization lists « Domaine entier » as its property.
+    return withComposedPropertyLabel(database, listed).map((row) => ({ ...row, vatShowTtc: showTtc }));
   }
 
   function findById(id) {

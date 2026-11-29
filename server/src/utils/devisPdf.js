@@ -256,6 +256,26 @@ function resolveRowGeometry({
   };
 }
 
+// specs/reservations/domain-privatization.md rule 21 — a stay a plugin composed over several properties prints its per-property table from
+// `quote.composition` (the composer's own `lines`), under the composer's own document title and property label.
+function compositionOf(quote) {
+  const c = quote && quote.composition;
+  return c && Array.isArray(c.lines) && c.lines.length > 0 ? c : null;
+}
+
+function compositionRows(composition) {
+  return composition.lines.map((line) => {
+    const detail = line.detail || (line.kind === 'extraBed' ? '' : line.status) || '';
+    const head = line.kind === 'extraBed' && line.propertyName ? `${line.label} (${line.propertyName})` : String(line.label || '');
+    return {
+      desc: detail ? `${head} — ${detail}` : head,
+      qty: Number(line.nights || 1),
+      amount: roundMoney(Number(line.amount || 0)),
+      badgeText: line.tag ? String(line.tag) : '',
+    };
+  });
+}
+
 // specs/settings/settings.md rule 8 — a stored logo the PDF cannot read leaves the devis without it, never without a PDF.
 async function generateDevisPdf(storedFull, storedSettings, quote) {
   return renderDevisPdf(storedFull, storedSettings, quote, await readableLogo(storedSettings));
@@ -281,6 +301,8 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
 
   const property = full.property;
   const client = full.client;
+  const composition = compositionOf(quote);
+  const display = (composition && composition.display) || {};
   // One VAT rate per sale (specs/accounting/single-vat-rate.md §4.1), the one of the regime the devis is quoted
   // under (specs/accounting/vat-optional-mode.md rule 7). The three local bindings stay so the existing
   // `drawRow(..., rate, ...)` call sites read clearly; they all hold the same value.
@@ -445,7 +467,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     // specs/design-system/ui-review-2026-10-19-operations.md rule 20 — the date alone: « (expiré) » is for the operator,
     // who is warned on the fiche, never for the guest.
     { label: L.validUntil, value: fmtDate(validUntilIso) },
-    { label: L.property,   value: property ? property.name : `#${full.propertyId}` },
+    { label: L.property,   value: display.propertyLabel || (property ? property.name : `#${full.propertyId}`) },
   ];
 
   const pillW = PAGE_W / metaItems.length - 6;
@@ -605,7 +627,19 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   // unexplained remainder from it.
   let accommodationTtcDrawn = 0;
 
-  if (hasManualPrice) {
+  if (composition && hasManualPrice) {
+    // A negotiated price: one row at the manual amount, the engine's sum struck through, the per-property detail kept in its designation.
+    const manualAccommodationTtc = roundMoney(Number(full.finalPrice || 0) - optionsTotalTtc - resourcesTotalTtc);
+    drawRow([L.accommodation(nights), ...compositionRows(composition).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
+      originalTtc: roundMoney(Number(composition.subtotal || 0)),
+    });
+    accommodationTtcDrawn += manualAccommodationTtc;
+  } else if (composition) {
+    compositionRows(composition).forEach((row) => {
+      drawRow(row.desc, row.qty, row.amount, vatAccommodation, false, { badgeText: row.badgeText });
+      accommodationTtcDrawn += row.amount;
+    });
+  } else if (hasManualPrice) {
     // `totalPrice` is the engine accommodation price (no extras) — the same "Prix hébergement brut"
     // shown struck in the app summary. `finalPrice` is the adjusted accommodation + options + resources,
     // so the manual accommodation amount is finalPrice minus those extras.
@@ -660,7 +694,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   // Extra-guest supplement (specs/tariff-events-and-extra-guest-tiers §6). Until now it lived in
   // the GRAND TOTAL only, so any devis with extra guests printed a sub-total that did not match its
   // own lines. Skipped under a manual price, whose accommodation row already absorbs it.
-  if (!hasManualPrice) {
+  if (!hasManualPrice && !composition) {
     const supplementRow = resolveExtraGuestPdfRow({
       quote,
       finalPriceTtc: Number(full.finalPrice || 0),
@@ -761,11 +795,18 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     }
   });
   if (typeof full.__trace === 'function') {
-    full.__trace({ event: 'summary', page: doc.bufferedPageRange().count, total: grandTotalTtc });
+    full.__trace({
+      event: 'summary',
+      page: doc.bufferedPageRange().count,
+      total: grandTotalTtc,
+      rows: pendingRows.map(([desc, qty, amount]) => ({ desc, qty, amount })),
+      tableTitle: display.documentTitle || L.pricingHeading,
+      propertyLabel: metaItems[2].value,
+    });
   }
 
   const TABLE_TOP = SUMMARY_TOP + SUMMARY_H + 14;
-  doc.fontSize(12).fillColor(BRAND).font(SERIF).text(L.pricingHeading, LEFT, TABLE_TOP);
+  doc.fontSize(12).fillColor(BRAND).font(SERIF).text(display.documentTitle || L.pricingHeading, LEFT, TABLE_TOP);
   doc.moveTo(LEFT, TABLE_TOP + 17).lineTo(LEFT + PAGE_W, TABLE_TOP + 17).strokeColor(BRAND).lineWidth(1.5).stroke();
 
   // Table header — ink on paper under the fir rule.
@@ -837,13 +878,14 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     // Rule 8 — the detail follows the amount it explains: the engine breakdown when the quote is what
     // we printed, otherwise a breakdown derived from the row so it multiplies out to that amount.
     const engineBreakdown = quoteReconciles && quote && Number(quote.touristTaxTotal || 0) > 0;
+    // One unit rate means nothing across properties with their own modes: a composed stay prints its total only.
     const taxablePersons = engineBreakdown
       ? Number(quote.touristTaxAdultsCount || 0)
       : Number(full.adults || 0);
     const taxNights = engineBreakdown
       ? Number(quote.touristTaxNights || 0)
       : Math.max(0, diffDays(full.startDate, full.endDate));
-    if (taxablePersons > 0 && taxNights > 0) {
+    if (!composition && taxablePersons > 0 && taxNights > 0) {
       // Engine-authoritative per-person-per-night unit; the engine resolves percentage vs
       // fixed-amount + department tax + capping into a single coherent number.
       const taxUnitAmount = engineBreakdown
@@ -1123,6 +1165,7 @@ module.exports = {
   generateDevisPdf,
   __test: {
     resolveDevisDates,
+    compositionRows,
     showsStruckOriginal,
     groupOffered,
     summarySchedule,

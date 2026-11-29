@@ -580,7 +580,7 @@ const api = {
   deleteVatPeriod: (id) => request(`/settings/vat-regime/periods/${id}`, { method: 'DELETE' }),
   getTouristTaxExtraction: (month) => request(`/finance/tourist-tax?month=${encodeURIComponent(month)}`),
   // specs/tourist-tax/tourist-tax-declared-checkbox.md — tick / untick « Déclarée » for one reservation.
-  setTouristTaxDeclared: (reservationId, declared, { addedGuests = false } = {}) => request(`/finance/tourist-tax/${reservationId}/declared`, { method: 'PATCH', body: { declared, addedGuests } }),
+  setTouristTaxDeclared: (reservationId, declared, { addedGuests = false, propertyId = null } = {}) => request(`/finance/tourist-tax/${reservationId}/declared`, { method: 'PATCH', body: { declared, addedGuests, ...(propertyId == null ? {} : { propertyId }) } }),
   // specs/tourist-tax/tourist-tax-report-v2.md §4.3 — the report over a month, quarter, year or du / au, by logement and
   // declaration status: `{ period, month | quarter | year | from + to, propertyId, declaration }`.
   // specs/tourist-tax/tourist-tax-report-v2.md rule 57 — « Marquer {logement} déclaré »: ONE call ticks that logement's declarable rows

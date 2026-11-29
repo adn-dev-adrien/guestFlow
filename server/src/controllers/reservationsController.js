@@ -7,6 +7,7 @@ const { platformDisplay } = require('../utils/platformDisplay');
 
 const { todayIso: localTodayIso, localNow } = require('../utils/localDate');
 const db = require('../database');
+const { withComposedPropertyLabel } = require('../utils/stayComposers');
 const stayRepository = require('../models/ports/stayRepository').create(db);
 const { nextLineId } = require('../utils/lineRowTarget');
 const { keyLines } = require('../utils/pricing/lineKeys');
@@ -808,7 +809,8 @@ function platformCommission(req, res) {
 function list(req, res) {
   const { propertyId, clientId, from, to } = scalarQuery(req.query);
   // specs/design-system/ui-review-2026-10-19-operations.md rule 15 — the display name the calendar prints.
-  const rows = model.list({ propertyId, clientId, from, to })
+  // specs/reservations/domain-privatization.md rule 23 — a privatization lists « Domaine entier » as its property.
+  const rows = withComposedPropertyLabel(db, model.list({ propertyId, clientId, from, to }))
     .map((row) => ({ ...row, platformDisplay: platformDisplay(row.platform) }));
   if (isReceptionOnly(req.user)) return res.json(toReceptionReservationList(rows));
   // `?view=occupancy` — the fiche's conflict checks and mini planning read nine fields of each stay of
@@ -820,7 +822,7 @@ function list(req, res) {
 // Live "jump to a reservation" search (specs/reservations/reservation-number-and-search.md §3). Matching + shaping
 // happen in the model; the controller just forwards the query string.
 function search(req, res) {
-  res.json(model.search({ q: req.query.q }));
+  res.json(withComposedPropertyLabel(db, model.search({ q: req.query.q })));
 }
 
 function occupiedDates(req, res) {
