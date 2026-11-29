@@ -61,6 +61,16 @@ séance qui ne peut pas être chauffée le jour même.
 7. **Une séance déplacée ou supprimée emporte sa tâche** : les cartes sont dérivées des séances à chaque
    lecture, jamais stockées à part.
 
+8. **Les réservations hors séjour portent la même tâche** _(2026-11-29, décision d'Adrien, RL3-3 ; remplace
+   l'ancienne exclusion du §8)_. Une réservation de ressource hors séjour (`resource_bookings` : le site,
+   « Mon bain », l'opérateur) d'une ressource à carte de planning reçoit la tâche « Démarrer » selon les
+   règles 1 à 3, avec `bookingId` à la place de la séance. Les séances de séjour et les réservations
+   hors séjour d'une même ressource sont les unes pour les autres des « séances voisines » de la
+   règle 3, dans les deux sens. La coche est stockée sur la réservation (`resource_bookings.ignitionDoneAt`,
+   NULL = non faite ; migration `resource_bookings_ignition_done_v15`, idempotente) ; `POST …/done`
+   accepte `{ bookingId, done, kind: 'ignition' }`. Une réservation « absente » (`noShowAt`) n'a pas de
+   tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
+
 **Edge cases:**
 - `heatUpMinutes = 0` (toute ressource non thermique) → aucune tâche, comportement inchangé.
 - Allumage tombant deux jours avant (chauffe > 24 h) → la tâche est posée le jour calculé, à son heure.
@@ -103,8 +113,9 @@ sa propre coche. `time` est `null` quand l'allumage tombe dans la nuit : la cart
 
 ## 5. Data model
 
-Aucune migration : la coche d'allumage vit dans le JSON `reservation_resources.sessions`
-(`{ date, start, end, done, ignitionDone }`), comme la coche de préparation.
+La coche d'allumage d'une séance de séjour vit dans le JSON `reservation_resources.sessions`
+(`{ date, start, end, done, ignitionDone }`), comme la coche de préparation. Celle d'une réservation hors
+séjour vit dans `resource_bookings.ignitionDoneAt` (TEXT, NULL par défaut, règle 8).
 
 ## 6. UI / UX
 
@@ -130,8 +141,6 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 ## 8. Out of scope
 
 - Une tâche d'allumage **le jour même** (l'issue dit explicitement que ce n'est pas nécessaire).
-- Les réservations de ressource « hors séjour » (`resource_bookings`) : la rétention ne regarde que les
-  séances des réservations. À reprendre si l'usage montre des allumages inutiles.
 - Une notification push pour l'allumage (le planning suffit pour l'instant).
 
 ## 9. Open questions

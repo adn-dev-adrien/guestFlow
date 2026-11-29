@@ -14,6 +14,10 @@
  * on the day the operator must START it — specs/resource-ignition-task.md. Only when that moment falls
  * on an EARLIER day: a 17:00 session with 8 h of heat-up is lit the same morning and needs no reminder,
  * a 09:00 one has to be lit the night before.
+ *
+ * The bookings made outside a stay (`resource_bookings`: the site, « Mon bain », the operator) count the
+ * same way (specs/resource-ignition-task.md rule 8): they carry their own ignition card (`bookingId`,
+ * ticked on `resource_bookings.ignitionDoneAt`) and they are siblings for the « still hot » check, both ways.
  */
 
 const sdk = require('../sdk');
@@ -62,6 +66,39 @@ function buildModel(database) {
       `);
     } catch { return null; }
   })();
+
+  // The outside bookings of the planning resources. Prepared on each read: the table belongs to the
+  // plugin and may be absent or older than `ignitionDoneAt` (specs/resource-ignition-task.md rule 8).
+  function bookingRows() {
+    try {
+      const cols = database.prepare('PRAGMA table_info(resource_bookings)').all().map((c) => c.name);
+      if (cols.length === 0) return [];
+      const has = (c) => cols.includes(c);
+      return database.prepare(`
+        SELECT
+          rb.id AS bookingId,
+          rb.resourceId AS resourceId,
+          ${has('reservationId') ? 'rb.reservationId' : 'NULL'} AS reservationId,
+          rb.date AS date,
+          rb.startTime AS startTime,
+          rb.endTime AS endTime,
+          ${has('ignitionDoneAt') ? 'rb.ignitionDoneAt' : 'NULL'} AS ignitionDoneAt,
+          rs.name AS name,
+          ${THERMAL_SELECT}
+          COALESCE(cli.firstName, '') AS firstName,
+          COALESCE(cli.lastName,  '') AS lastName,
+          ${has('clientName') ? "COALESCE(rb.clientName, '')" : "''"} AS bookingClientName,
+          COALESCE(prop.name, '') AS propertyName
+        FROM resource_bookings rb
+        JOIN resources rs ON rs.id = rb.resourceId
+        LEFT JOIN clients cli ON cli.id = ${has('clientId') ? 'rb.clientId' : 'NULL'}
+        LEFT JOIN properties prop ON prop.id = ${has('propertyId') ? 'rb.propertyId' : 'NULL'}
+        WHERE rs.showsPlanningCard = 1
+          ${has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
+          AND rb.date IS NOT NULL AND rb.startTime IS NOT NULL
+      `).all();
+    } catch { return []; }
+  }
 
   function parseSessions(raw) {
     if (typeof raw !== 'string' || !raw.trim()) return [];
@@ -169,6 +206,17 @@ function buildModel(database) {
     return { error: 'SESSION_NOT_FOUND' };
   }
 
+  // Tick the « démarrer » task of an outside booking (`resource_bookings.ignitionDoneAt`, NULL = not done).
+  function setBookingIgnitionDone({ bookingId, done } = {}) {
+    let cols;
+    try { cols = database.prepare('PRAGMA table_info(resource_bookings)').all().map((c) => c.name); } catch { cols = []; }
+    if (!cols.includes('ignitionDoneAt')) return { error: 'NO_COLUMN' };
+    const info = database.prepare('UPDATE resource_bookings SET ignitionDoneAt = ? WHERE id = ?')
+      .run(done ? new Date().toISOString() : null, Number(bookingId));
+    if (info.changes === 0) return { error: 'NOT_FOUND' };
+    return { ok: true, done: Boolean(done) };
+  }
+
   return {
     cardsInRange({ from, to } = {}) {
       if (!stmt) return {};
@@ -185,6 +233,19 @@ function buildModel(database) {
         sessionsByResource.get(key).push(...sessions);
         return { row: r, sessions };
       });
+      const bookings = bookingRows().map((b) => {
+        const session = {
+          date: String(b.date || '').slice(0, 10),
+          start: formatTimeShort(b.startTime) || '',
+          end: formatTimeShort(b.endTime) || '',
+          done: false,
+          ignitionDone: Boolean(b.ignitionDoneAt),
+        };
+        const key = Number(b.resourceId);
+        if (!sessionsByResource.has(key)) sessionsByResource.set(key, []);
+        sessionsByResource.get(key).push(session);
+        return { row: b, session };
+      }).filter(({ session }) => /^\d{4}-\d{2}-\d{2}$/.test(session.date));
       const result = {};
       const push = (date, item) => {
         if (lo && date < lo) return;
@@ -228,17 +289,45 @@ function buildModel(database) {
           });
         }
       }
+      for (const { row: b, session: s } of bookings) {
+        const heatUpMinutes = Math.max(0, Number(b.heatUpMinutes) || 0);
+        const ignition = ignitionMoment(s, heatUpMinutes);
+        if (!ignition) continue;
+        if (stillHot({ session: s, siblings: sessionsByResource.get(Number(b.resourceId)) || [], heatRetentionMinutes: Math.max(0, Number(b.heatRetentionMinutes) || 0) })) continue;
+        const name = `${b.firstName || ''} ${b.lastName || ''}`.trim();
+        push(ignition.date, {
+          reservationId: b.reservationId == null ? null : Number(b.reservationId),
+          bookingId: Number(b.bookingId),
+          resourceId: b.resourceId,
+          lineId: null,
+          name: b.name || 'Ressource',
+          clientName: name || String(b.bookingClientName || '').trim() || `Séance #${b.bookingId}`,
+          propertyName: b.propertyName || '',
+          kind: 'ignition',
+          date: s.date,
+          start: s.start,
+          cardDate: ignition.date,
+          time: ignition.time,
+          ignitionAt: ignition.at,
+          dayOffset: ignition.dayOffset,
+          sessionDate: s.date,
+          sessionStart: s.start,
+          done: s.ignitionDone,
+        });
+      }
       for (const date of Object.keys(result)) {
         result[date].items.sort((a, b) =>
           ((a.time || a.start) || '').localeCompare((b.time || b.start) || '')
           || (a.name || '').localeCompare(b.name || '', 'fr')
           || a.clientName.localeCompare(b.clientName, 'fr')
-          || a.reservationId - b.reservationId);
+          || (a.reservationId || 0) - (b.reservationId || 0)
+          || (a.bookingId || 0) - (b.bookingId || 0));
       }
       return result;
     },
 
     setSessionDone,
+    setBookingIgnitionDone,
   };
 }
 

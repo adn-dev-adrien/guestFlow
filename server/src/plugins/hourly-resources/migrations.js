@@ -335,6 +335,11 @@ const bookingsEngineRated = (db) => {
   if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'engineRated')) db.exec('ALTER TABLE resource_bookings ADD COLUMN engineRated INTEGER');
 };
 
+// specs/resources/resource-ignition-task.md rule 8 — the « Démarrer » tick of an outside booking: when it was ticked, NULL = not done.
+const bookingsIgnitionDone = (db) => {
+  if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'ignitionDoneAt')) db.exec('ALTER TABLE resource_bookings ADD COLUMN ignitionDoneAt TEXT');
+};
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -352,6 +357,7 @@ function migrationsFor(rateOf) {
     { name: 'resource_session_orders_v12', up: createSessionOrdersTable },
     { name: 'explicit_hourly_rates_v13', up: explicitHourlyRates },
     { name: 'resource_bookings_engine_rated_v14', up: bookingsEngineRated },
+    { name: 'resource_bookings_ignition_done_v15', up: bookingsIgnitionDone },
   ];
 }
 

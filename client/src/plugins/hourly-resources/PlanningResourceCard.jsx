@@ -165,9 +165,11 @@ export default function PlanningResourceCard({ entry, reload, onOpenReservation 
   const toggle = async (_, nextDone) => {
     setDone(nextDone);
     try {
-      await api.setPlanningResourceCardDone({
-        reservationId: item.reservationId, resourceId: item.resourceId, lineId: item.lineId ?? undefined, date: item.date, start: item.start, done: nextDone, kind: item.kind,
-      });
+      await api.setPlanningResourceCardDone(item.bookingId != null
+        ? { bookingId: item.bookingId, done: nextDone, kind: item.kind }
+        : {
+          reservationId: item.reservationId, resourceId: item.resourceId, lineId: item.lineId ?? undefined, date: item.date, start: item.start, done: nextDone, kind: item.kind,
+        });
       reload();
     } catch (e) {
       setDone(!nextDone);

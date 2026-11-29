@@ -185,13 +185,26 @@ function createController({ bookings: model, scheduling, planningCards, reservat
     return res.json({ resourceCardsByDate: planningCards().cardsInRange({ from, to }) });
   }
 
+  // An outside booking's « démarrer » task (specs/resource-ignition-task.md rule 8): addressed by the booking itself.
+  function setBookingIgnitionDone(body, res) {
+    const bookingId = wholeNumber(body.bookingId);
+    if (!Number.isInteger(bookingId) || bookingId <= 0 || body.kind !== 'ignition'
+      || (body.done !== undefined && ![true, false, 1, 0].includes(body.done))) {
+      return res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'Données invalides.' });
+    }
+    const result = planningCards().setBookingIgnitionDone({ bookingId, done: Boolean(body.done) });
+    if (result.error) return res.status(result.error === 'NOT_FOUND' ? 404 : 400).json({ error: result.error });
+    return res.json(result);
+  }
+
   /**
    * POST /api/planning/resource-cards/done
-   * Body: { reservationId, resourceId, date, start, done, kind? } — toggles one session's « préparé »
+   * Body: { reservationId, resourceId, date, start, done, kind? } or { bookingId, done, kind: 'ignition' } — toggles one session's « préparé »
    * flag, or its « démarrer » one with `kind: 'ignition'` (specs/resource-ignition-task.md §3 rule 6).
    */
   function setResourceCardDone(req, res) {
     const body = req.body || {};
+    if (body.bookingId != null) return setBookingIgnitionDone(body, res);
     const reservationId = wholeNumber(body.reservationId);
     const resourceId = wholeNumber(body.resourceId);
     const date = typeof body.date === 'string' ? body.date : '';
