@@ -32,6 +32,7 @@ import OfferedTimeField from './OfferedTimeField';
 import BookingPaymentFields, { paymentBody, paymentForDue, hasCard } from './BookingPaymentFields';
 import BookingInvoiceBlock from './BookingInvoiceBlock';
 import useVisitQuote from './useVisitQuote';
+import PeopleField from './PeopleField';
 
 const TEXTS = Object.freeze({
   session: 'Sa séance',
@@ -439,6 +440,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
               {readOnly && <Alert severity="info">{visit.access.reason}</Alert>}
               <Box sx={{ display: 'grid', gap: 1 }}>
                 <Typography variant="subtitle2">{TEXTS.session}</Typography>
+                {/* Rule 24 of specs/resources/per-person-equipment.md — the people move the equipment line; the server's refusal stays under the field. */}
+                {booking.equipment && <PeopleField bookingId={booking.id} people={booking.people} onSaved={load} disabled={readOnly || busy} />}
                 <Box sx={{ border: 1, borderColor: offerRefusal ? 'error.main' : 'divider', borderRadius: 1.5, p: 1.5, display: 'grid', gap: 1.5, opacity: dirty && quote.pending ? 0.6 : 1, transition: 'opacity 120ms' }}>
                   {sessionLines.map((line) => (
                     <SessionLine

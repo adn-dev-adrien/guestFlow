@@ -5,7 +5,7 @@ import {
   FormControlLabel, Typography, Divider, Switch, LinearProgress, ToggleButton, ToggleButtonGroup, useMediaQuery, useTheme,
 } from '@mui/material';
 import MiniDayPlanner from './MiniDayPlanner';
-import { api, formatCurrency, ConfirmDialog, ClientPickerField, ErrorAlert, FocusKeeper, MoneyActions, useMoneyCommit } from '../sdk';
+import { api, formatCurrency, ConfirmDialog, ClientPickerField, ErrorAlert, FocusKeeper, MoneyActions, QuantityField, useMoneyCommit } from '../sdk';
 import resourceBookingDraft from './resourceBookingDraft';
 import useResourceBookingPreview from './useResourceBookingPreview';
 import { localIsoDate } from './localDate';
@@ -16,6 +16,7 @@ import BookingInvoiceBlock from './BookingInvoiceBlock';
 
 const INVOICE_PREVIEW_FAILED = 'Facture non vérifiée pour ce paiement.';
 
+const DEFAULT_PEOPLE = 2;
 const EMPTY_BILLING = { street: '', postcode: '', city: '' };
 const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 
@@ -98,6 +99,8 @@ export default function ResourceBookingDialog({
   const [properties, setProperties] = useState([]);
   const [notes, setNotes] = useState('');
   const [offeredMinutes, setOfferedMinutes] = useState(0);
+  // Rule 23 of specs/resources/per-person-equipment.md — the party of an outside booking whose resource has an equipment per person: mandatory, 2 by default.
+  const [people, setPeople] = useState(DEFAULT_PEOPLE);
   // Rule 11 (Q9) — paying is a moment of its own: « À l'arrivée » by default.
   const [payWhen, setPayWhen] = useState('arrival');
   const [payment, setPayment] = useState(null);
@@ -164,9 +167,11 @@ export default function ResourceBookingDialog({
 
   // The price is the server's: the draft below is all the dialog sends, and the answer is rendered as is
   // (specs/resource-supplements-total-server-side.md rules 8-14).
+  const hasEquipment = Boolean(resource?.equipmentArticleRef);
+  const maxPeople = Number(resource?.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : 20;
   const draft = useMemo(() => resourceBookingDraft({
-    resourceId: resource?.id, bookingId: ownId, date, startTime: selectedStart, endTime: selectedEnd, propertyId, offeredMinutes,
-  }), [resource?.id, ownId, date, selectedStart, selectedEnd, propertyId, offeredMinutes]);
+    resourceId: resource?.id, bookingId: ownId, date, startTime: selectedStart, endTime: selectedEnd, propertyId, offeredMinutes, people: hasEquipment ? people : null,
+  }), [resource?.id, ownId, date, selectedStart, selectedEnd, propertyId, offeredMinutes, hasEquipment, people]);
   const preview = useResourceBookingPreview({ draft, enabled: open });
   const price = preview.price;
 
@@ -222,6 +227,7 @@ export default function ResourceBookingDialog({
       setSelectedEnd(booking.endTime || '');
       setNotes(booking.notes || '');
       setOfferedMinutes(Number(booking.offeredMinutes || 0));
+      setPeople(Number(booking.people) > 0 ? Number(booking.people) : DEFAULT_PEOPLE);
       setBilling(booking.billing || EMPTY_BILLING);
       setPropertyId(booking.propertyId ? String(booking.propertyId) : '');
       if (booking.clientId) {
@@ -239,6 +245,7 @@ export default function ResourceBookingDialog({
       setSelectedEnd('');
       setNotes('');
       setOfferedMinutes(0);
+      setPeople(DEFAULT_PEOPLE);
       setBilling(EMPTY_BILLING);
       setPropertyId('');
       setExternalMode(true);
@@ -292,6 +299,7 @@ export default function ResourceBookingDialog({
         endTime,
         notes,
         offeredMinutes,
+        ...(hasEquipment ? { people } : {}),
         propertyId: propertyId || null,
         displayedTotal: price ? price.total : undefined,
         ...(externalMode ? { billing } : {}),
@@ -486,6 +494,18 @@ export default function ResourceBookingDialog({
                   bgcolor: slotAvailable && !showRefusal ? 'background.paper' : 'error.light',
                 }}
               >
+                {hasEquipment && (
+                  <QuantityField
+                    size="small"
+                    label="Personnes"
+                    value={people}
+                    min={1}
+                    max={maxPeople}
+                    onCommit={setPeople}
+                    disabled={!editable || Boolean(booking?.paid)}
+                    sx={{ width: { xs: '100%', sm: 180 }, mb: 1 }}
+                  />
+                )}
                 {shownPrice ? (
                   <ResourceBookingSummary
                     price={shownPrice}

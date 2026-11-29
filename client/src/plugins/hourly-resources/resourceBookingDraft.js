@@ -6,7 +6,7 @@
  * Returns `null` while the range is incomplete or not chronological: nothing to price yet.
  */
 export default function resourceBookingDraft({
-  resourceId, bookingId, date, startTime, endTime, propertyId, offeredMinutes = 0,
+  resourceId, bookingId, date, startTime, endTime, propertyId, offeredMinutes = 0, people = null,
 }) {
   if (!resourceId || !date || !startTime || !endTime || endTime <= startTime) return null;
   return {
@@ -17,5 +17,7 @@ export default function resourceBookingDraft({
     endTime,
     propertyId: propertyId ? Number(propertyId) : null,
     offeredMinutes: Number(offeredMinutes) || 0,
+    // Specs/resources/per-person-equipment.md rule 23 — the party re-quotes the equipment; sent only when the dialog asks for it.
+    ...(people ? { people: Number(people) } : {}),
   };
 }

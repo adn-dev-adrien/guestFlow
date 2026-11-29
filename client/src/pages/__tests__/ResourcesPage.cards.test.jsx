@@ -17,7 +17,7 @@ vi.mock('../../plugins/sdk', () => ({ useSlot: (name) => (name === 'resources.fi
 vi.mock('../../api', () => ({
   default: {
     getResourcesCatalogueView: vi.fn(), getProperties: vi.fn(), getResource: vi.fn(), createResource: vi.fn(),
-    updateResource: vi.fn(), deleteResource: vi.fn(), getResourceDeleteImpact: vi.fn(),
+    updateResource: vi.fn(), deleteResource: vi.fn(), getResourceDeleteImpact: vi.fn(), getOptions: vi.fn(),
   },
 }));
 
@@ -50,6 +50,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.getOptions.mockResolvedValue([]);
   hourlyOn = true;
   slots = [];
   api.getResourcesCatalogueView.mockResolvedValue({ items: [BED, BATH] });

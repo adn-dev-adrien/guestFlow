@@ -6,7 +6,7 @@
  * Specific to the booking payload (`lines`, `vat`, `rateGrid`); the fiche's summary renders a reservation quote.
  *
  * Props:
- *   price      the preview answer `{ total, lines[], vat, rateGrid }`
+ *   price      the preview answer `{ total, lines[], vat, rateGrid, equipment? }` (`equipment`: the equipment per person the party owes, specs/resources/per-person-equipment.md rule 23)
  *   heading    ReactNode — « 19:00 → 21:00 · 2 h », shown on the first row
  *   pending    boolean — a newer answer is coming (the figures dim)
  *   offerSlot  ReactNode — rendered under the « Temps offert » line (the stepper), or null when read-only
@@ -50,6 +50,9 @@ export default function ResourceBookingSummary({ price, heading, pending = false
           </Line>
         )}
       </Box>
+      {price.equipment && price.equipment.units > 0 && (
+        <Line label={`${price.equipment.label} × ${price.equipment.units}`} detail="En plus du total, réglé avec la visite." amount={price.equipment.cents / 100} unknown={unknown} />
+      )}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', pt: 1, mt: 0.5, borderTop: 1, borderColor: 'text.primary' }}>
         <Typography variant="body2">Total TTC</Typography>
         <Typography sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.3rem', fontVariantNumeric: 'tabular-nums' }}>{unknown ? '—' : formatCurrency(price.total)}</Typography>

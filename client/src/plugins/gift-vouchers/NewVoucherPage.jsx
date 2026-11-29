@@ -10,7 +10,7 @@ import {
   Box, Button, Chip, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import {
-  DateField, ErrorAlert, FocusKeeper, LoadingState, PageActionBar, PreviewFailure, useLatestPreview, useServerToday, useToast,
+  DateField, ErrorAlert, FocusKeeper, LoadingState, PageActionBar, PreviewFailure, QuantityField, useLatestPreview, useServerToday, useToast,
 } from '../sdk';
 import giftVouchersApi from './giftVouchersApi';
 import AddOnsPicker from './AddOnsPicker';
@@ -28,6 +28,8 @@ import {
 import { NEW_VOUCHER_ERROR_FIELDS, NEW_VOUCHER_TEXTS as T, PERIOD_LABELS } from './giftVoucherTexts';
 
 const CUSTOM = '__custom__';
+// Rule 11 of specs/resources/per-person-equipment.md — the party a bath voucher is sold for starts at 2.
+const DEFAULT_PARTY = 2;
 const BLANK_PEOPLE = {
   recipientFirstName: '', recipientLastName: '', senderName: '', message: '', email: '',
 };
@@ -51,6 +53,7 @@ export default function NewVoucherPage() {
   const [period, setPeriod] = useState('');
   const [validityMonths, setValidityMonths] = useState('');
   const [people, setPeople] = useState(BLANK_PEOPLE);
+  const [party, setParty] = useState(DEFAULT_PARTY);
   const [outcome, setOutcome] = useState('paid');
   const [method, setMethod] = useState('');
   const [date, setDate] = useState('');
@@ -98,9 +101,10 @@ export default function NewVoucherPage() {
       ...(chosenPeriod ? { period: chosenPeriod } : {}),
       validityMonths: validity,
       extraMinutes,
+      ...(campaign.people ? { people: party } : {}),
       addOns: Object.entries(addOns).filter(([, qty]) => qty > 0).map(([articleRef, qty]) => ({ articleRef, qty })),
     };
-  }, [isCustom, custom, campaign, amount, extraMinutes, addOns, chosenPeriod, validityMonths]);
+  }, [isCustom, custom, campaign, amount, extraMinutes, addOns, chosenPeriod, validityMonths, party]);
 
   const priceable = Boolean(request) && (isCustom ? Boolean(custom.composition && custom.composition.resourceId) : ((campaign.kind !== 'lodging' || request.amountCents !== null) && (campaign.kind === 'lodging' || campaignPeriods.length === 0 || Boolean(chosenPeriod))));
   // The price draft holds what changes the price only: a « Sur mesure » is priced on its composition (the campaign preview), so its validity,
@@ -171,7 +175,7 @@ export default function NewVoucherPage() {
             <Stack spacing={1} role="group" aria-label={T.steps.offer}>
               {offer.campaigns.map((c) => (
                 <Button
-                  key={c.slug} variant={choice === c.slug ? 'contained' : 'outlined'} aria-pressed={choice === c.slug} onClick={() => { setChoice(c.slug); setExtraMinutes(0); setAddOns({}); setPeriod(''); setValidityMonths(String(c.validityMonths)); setErrors({}); setRefusals([]); }}
+                  key={c.slug} variant={choice === c.slug ? 'contained' : 'outlined'} aria-pressed={choice === c.slug} onClick={() => { setChoice(c.slug); setParty(DEFAULT_PARTY); setExtraMinutes(0); setAddOns({}); setPeriod(''); setValidityMonths(String(c.validityMonths)); setErrors({}); setRefusals([]); }}
                   sx={{ minHeight: 44, justifyContent: 'space-between', textAlign: 'left' }}
                 >
                   <span>{c.title}</span>
@@ -196,6 +200,12 @@ export default function NewVoucherPage() {
                     <li key={i}><Typography variant="body2">{[line.qty > 1 ? `${line.qty} × ${line.label}` : line.label, line.detail].filter(Boolean).join(' — ')}</Typography></li>
                   ))}
                 </Box>
+                {campaign.people ? (
+                  <QuantityField
+                    size="small" label={T.people} value={party} min={1} max={campaign.people.max} onCommit={(v) => { setParty(v); clear('people'); }}
+                    error={Boolean(fieldError('people'))} helperText={fieldError('people')} sx={{ width: { xs: '100%', sm: 180 } }}
+                  />
+                ) : null}
                 {campaignPeriods.length > 1 ? (
                   <TextField
                     select label={T.period} value={period} onChange={(e) => { setPeriod(e.target.value); clear('period'); }} size="small" required

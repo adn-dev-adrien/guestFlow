@@ -16,6 +16,7 @@ export const emptyResource = {
   isComplex: false, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
   showsPlanningCard: false, hourlyEveningStart: '',
   heatUpMinutes: 0, heatRetentionMinutes: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
+  equipmentArticleRef: '', equipmentIncludedExternal: '0',
   emailBookedText: '', emailBookedTextEn: '',
   ...emptyExternalSale,
 };
@@ -28,6 +29,7 @@ const DEFAULT_HOURLY_SETTINGS = {
   openDays: JSON.stringify(ALL_DAYS), turnoverMinutes: 0, showsPlanningCard: 0,
   hourlyEveningStart: null,
   heatUpMinutes: 0, heatRetentionMinutes: 0, bookingHorizonMonths: 3, sessionMaxPeople: null,
+  equipmentArticleRef: null, equipmentIncludedExternal: 0,
 };
 
 function hourlySettings(form) {
@@ -48,6 +50,9 @@ function hourlySettings(form) {
     heatRetentionMinutes: Math.max(0, Number(form.heatRetentionMinutes) || 0),
     bookingHorizonMonths: slotted ? (Number(form.bookingHorizonMonths) || 3) : 3,
     sessionMaxPeople: card && !isBlank(form.sessionMaxPeople) ? Number(form.sessionMaxPeople) : null,
+    // Specs/resources/per-person-equipment.md rule 1 — the equipment per person of a resource on the planning, and the units an outside price includes.
+    equipmentArticleRef: card && form.equipmentArticleRef ? form.equipmentArticleRef : null,
+    equipmentIncludedExternal: card && form.equipmentArticleRef ? (Number(form.equipmentIncludedExternal) || 0) : 0,
   };
 }
 
@@ -141,6 +146,8 @@ export function formFromResource(item, forms = []) {
     heatRetentionMinutes: Number(item.heatRetentionMinutes || 0),
     bookingHorizonMonths: Number(item.bookingHorizonMonths || 3),
     sessionMaxPeople: toText(item.sessionMaxPeople),
+    equipmentArticleRef: item.equipmentArticleRef || '',
+    equipmentIncludedExternal: toText(item.equipmentIncludedExternal ?? 0),
     emailBookedText: item.emailBookedText || '',
     emailBookedTextEn: item.emailBookedTextEn || '',
     ...externalSaleFromItem(item),
