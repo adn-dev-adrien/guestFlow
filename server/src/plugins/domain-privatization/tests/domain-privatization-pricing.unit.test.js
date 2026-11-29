@@ -13,12 +13,16 @@ if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const { calculateReservationQuote } = require('../../../utils/pricing');
+  const { todayIso } = require('../../../utils/localDate');
+  const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
   const plugin = require('../index');
   const { negotiatedShares } = require('../pricing');
 
   const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
   const ID = 'domain-privatization';
-  const RANGE = '[{"startDate":"2026-01-01","endDate":"2027-12-31"}]';
+  const inDays = (days) => addDaysToIsoDate(todayIso(), days);
+  const [D0, D1, D2] = [inDays(60), inDays(61), inDays(62)];
+  const RANGE = JSON.stringify([{ startDate: inDays(-365), endDate: inDays(730) }]);
 
   // Estiva: 6 beds, 4 included, +20 € a head above that, 1,50 € of tax; Granja: 4 beds, 3 nights minimum, 1 € of tax; Lodge: 2 beds, 4 % of the price as tax.
   function seed() {
@@ -43,7 +47,7 @@ if (requirePlugins(['domain-privatization'])) {
   }
 
   const FICHE = {
-    startDate: '2026-12-10', endDate: '2026-12-12', checkInTime: '16:00', checkOutTime: '10:00', adults: 5, children: 0, babies: 0,
+    startDate: D0, endDate: D2, checkInTime: '16:00', checkOutTime: '10:00', adults: 5, children: 0, babies: 0,
     selectedOptions: [], customOptions: [], selectedResources: [], discountPercent: 0, customPrice: '', kind: 'devis',
   };
   const composition = (properties, extraBeds = []) => ({ plugin: ID, properties, extraBeds });
@@ -79,7 +83,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(byLabel.Lodge.status, 'Bloqué seulement');
     assert.equal(byLabel.Estiva.status, 'Occupé');
     assert.equal(quote.nights, 2);
-    assert.deepEqual(quote.nightlyBreakdown.map((n) => n.date), ['2026-12-10', '2026-12-11']);
+    assert.deepEqual(quote.nightlyBreakdown.map((n) => n.date), [D0, D1]);
     assert.equal(quote.nightlyBreakdown.reduce((s, n) => s + n.price, 0), quote.composition.subtotal);
   });
 
@@ -190,7 +194,7 @@ if (requirePlugins(['domain-privatization'])) {
     const first = quoteOf(db);
     db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'A', 'B', 'a@b.fr')").run();
     const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults)
-      VALUES ('devis', 1, 1, '2026-12-10', '2026-12-12', 5)`).run().lastInsertRowid);
+      VALUES ('devis', 1, 1, ?, ?, 5)`).run(D0, D2).lastInsertRowid);
     db.prepare('INSERT INTO privatizations (reservationId) VALUES (?)').run(id);
     for (const part of [{ id: 1, occupied: 1, adults: 3 }, { id: 2, occupied: 1, adults: 2 }, { id: 3, occupied: 0, adults: 0 }]) {
       const snapshot = engine(db, part.id, 1).tariffSnapshot;
@@ -202,7 +206,7 @@ if (requirePlugins(['domain-privatization'])) {
     }
     db.prepare('UPDATE pricing_rules SET pricePerNight = pricePerNight * 2').run();
     const locked = calculateReservationQuote({
-      ...FICHE, propertyId: 1, db, bookingId: id, stayComposition: ALL, lockedNightlyBreakdown: [{ date: '2026-12-10', price: 1 }],
+      ...FICHE, propertyId: 1, db, bookingId: id, stayComposition: ALL, lockedNightlyBreakdown: [{ date: D0, price: 1 }],
     });
     assert.equal(locked.composition.subtotal, first.composition.subtotal, 'the nights keep the price they were sold at');
     const refreshed = calculateReservationQuote({ ...FICHE, propertyId: 1, db, bookingId: id, stayComposition: ALL, lockedNightlyBreakdown: [] });
@@ -214,7 +218,7 @@ if (requirePlugins(['domain-privatization'])) {
     register(db);
     db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'A', 'B', 'a@b.fr')").run();
     const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults)
-      VALUES ('reservation', 1, 1, '2026-12-10', '2026-12-12', 3)`).run().lastInsertRowid);
+      VALUES ('reservation', 1, 1, ?, ?, 3)`).run(D0, D2).lastInsertRowid);
     db.prepare('INSERT INTO privatizations (reservationId) VALUES (?)').run(id);
     db.prepare('INSERT INTO privatization_properties (reservationId, propertyId, occupied, adults) VALUES (?, 1, 1, 3), (?, 2, 0, 0)').run(id, id);
     const quote = calculateReservationQuote({ ...FICHE, propertyId: 1, db, bookingId: id, kind: 'reservation' });

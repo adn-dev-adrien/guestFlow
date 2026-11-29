@@ -11,9 +11,11 @@ if (requirePlugins(['hourly-resources'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const occupancyModel = require('../occupancyModel');
+  const { todayIso } = require('../../../utils/localDate');
+  const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
 
   const ID = 'fake-event-holder';
-  const DAY = '2030-06-10';
+  const DAY = addDaysToIsoDate(todayIso(), 20);
   const hold = (exemptReservationId) => ({
     date: DAY, start: '00:00', end: '23:59', reservationId: null, label: 'Privatisation', exemptReservationId,
   });

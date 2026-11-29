@@ -8,28 +8,32 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
+const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { createContext } = require('../plugins/sdk/createContext');
 const { calculateReservationQuote } = require('../utils/pricing');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const ID = 'fake-composer';
+const inDays = (days) => addDaysToIsoDate(todayIso(), days);
+const [D0, D1, D2] = [inDays(40), inDays(41), inDays(42)];
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   db.prepare("INSERT INTO properties (id, name, maxGuests, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice) VALUES (1, 'Gîte', 4, 1.5, 2, 20)").run();
   db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges, minNights)
-    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2027-12-31"}]', 3)`).run();
+    VALUES (1, 1, 100, ?, 3)`).run(JSON.stringify([{ startDate: inDays(-365), endDate: inDays(730) }]));
   return db;
 }
 
 const STAY = {
   propertyId: 1, adults: 4, children: 0, teens: 0, babies: 0, checkInTime: '16:00', checkOutTime: '10:00',
-  startDate: '2026-11-10', endDate: '2026-11-12', selectedOptions: [], customOptions: [], selectedResources: [], discountPercent: 0,
+  startDate: D0, endDate: D2, selectedOptions: [], customOptions: [], selectedResources: [], discountPercent: 0,
 };
 
 const COMPOSED = {
-  nightly: [{ date: '2026-11-10', price: 250, seasonLabel: 'Fête' }, { date: '2026-11-11', price: 250, seasonLabel: 'Fête' }],
+  nightly: [{ date: D0, price: 250, seasonLabel: 'Fête' }, { date: D1, price: 250, seasonLabel: 'Fête' }],
   touristTax: { total: 7.25, perProperty: [{ propertyId: 1, propertyName: 'Gîte', adults: 4, children: 0, teens: 0, babies: 0, share: 7.25 }] },
   schedule: { depositPercent: 50, depositEnabled: 1, depositDueDays: 3, balanceDaysBefore: 10 },
   composition: { plugin: ID, lines: [{ kind: 'property', label: 'Gîte', amount: 500 }], info: [] },
@@ -60,7 +64,7 @@ test('rule 13 — a composed stay is priced from the composer\'s nights, with no
   declare(() => COMPOSED);
   const quote = calculateReservationQuote({ ...STAY, db });
   assert.equal(quote.nights, 2);
-  assert.deepEqual(quote.nightlyBreakdown.map((n) => [n.date, n.price, n.seasonLabel]), [['2026-11-10', 250, 'Fête'], ['2026-11-11', 250, 'Fête']]);
+  assert.deepEqual(quote.nightlyBreakdown.map((n) => [n.date, n.price, n.seasonLabel]), [[D0, 250, 'Fête'], [D1, 250, 'Fête']]);
   assert.equal(quote.extraGuestSurcharge, 0);
   assert.equal(quote.totalPrice, 500);
   assert.equal(quote.finalPrice, 500);

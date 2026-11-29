@@ -5,16 +5,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
+const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { createContext } = require('../plugins/sdk/createContext');
 const { heldStays } = require('../utils/stayHolds');
 const seams = require('../utils/staySeams');
 
 const ID = 'fake-holder';
+const inDays = (days) => addDaysToIsoDate(todayIso(), days);
+const [FROM, TO, WINDOW_END] = [inDays(30), inDays(33), inDays(60)];
 const live = () => registry.configure({ isActive: (id) => id === ID, allows: () => true });
 const ctxOf = () => createContext(ID, { db: null });
 
 const HOLD = {
-  propertyId: 2, reservationId: 900, startDate: '2026-12-01', endDate: '2026-12-04', checkInTime: '16:00', checkOutTime: null, occupied: false, label: 'Mariage',
+  propertyId: 2, reservationId: 900, startDate: FROM, endDate: TO, checkInTime: '16:00', checkOutTime: null, occupied: false, label: 'Mariage',
 };
 
 test.afterEach(() => { registry.discard(ID); registry.reset(); });
@@ -22,31 +26,31 @@ test.afterEach(() => { registry.discard(ID); registry.reset(); });
 test('rule 9 — a hold reads as a reservation row of the property it sits on, with the holder\'s id', () => {
   live();
   ctxOf().stayHolds(({ propertyId }) => (propertyId === null || propertyId === 2 ? [HOLD] : []));
-  assert.deepEqual(heldStays({ propertyId: 2, from: '2026-12-01', to: '2026-12-31' }), [{
-    id: 900, propertyId: 2, startDate: '2026-12-01', endDate: '2026-12-04', checkInTime: '16:00', checkOutTime: null, occupied: false, label: 'Mariage', held: true,
+  assert.deepEqual(heldStays({ propertyId: 2, from: FROM, to: WINDOW_END }), [{
+    id: 900, propertyId: 2, startDate: FROM, endDate: TO, checkInTime: '16:00', checkOutTime: null, occupied: false, label: 'Mariage', held: true,
   }]);
-  assert.deepEqual(heldStays({ propertyId: 3, from: '2026-12-01', to: '2026-12-31' }), []);
-  assert.equal(heldStays({ from: '2026-12-01', to: '2026-12-31' }).length, 1, 'no property: every hold of the window');
+  assert.deepEqual(heldStays({ propertyId: 3, from: FROM, to: WINDOW_END }), []);
+  assert.equal(heldStays({ from: FROM, to: WINDOW_END }).length, 1, 'no property: every hold of the window');
 });
 
 test('rule 9 — the fiche being edited never conflicts with its own hold (excludeIds)', () => {
   live();
   ctxOf().stayHolds(() => [HOLD]);
-  assert.deepEqual(heldStays({ propertyId: 2, from: '2026-12-01', to: '2026-12-31', excludeIds: [900] }), []);
-  assert.equal(heldStays({ propertyId: 2, from: '2026-12-01', to: '2026-12-31', excludeIds: [901, null] }).length, 1);
+  assert.deepEqual(heldStays({ propertyId: 2, from: FROM, to: WINDOW_END, excludeIds: [900] }), []);
+  assert.equal(heldStays({ propertyId: 2, from: FROM, to: WINDOW_END, excludeIds: [901, null] }).length, 1);
 });
 
 test('rule 1 — holds of a plugin that is not live, or that throws, hold nothing', () => {
   ctxOf().stayHolds(() => [HOLD]);
   registry.configure({ isActive: () => false, allows: () => true });
-  assert.deepEqual(heldStays({ propertyId: 2, from: '2026-12-01', to: '2026-12-31' }), []);
+  assert.deepEqual(heldStays({ propertyId: 2, from: FROM, to: WINDOW_END }), []);
   live();
   registry.discard(ID);
   const quiet = console.error;
   console.error = () => {};
   try {
     ctxOf().stayHolds(() => { throw new Error('boom'); });
-    assert.deepEqual(heldStays({ propertyId: 2, from: '2026-12-01', to: '2026-12-31' }), []);
+    assert.deepEqual(heldStays({ propertyId: 2, from: FROM, to: WINDOW_END }), []);
   } finally { console.error = quiet; }
 });
 

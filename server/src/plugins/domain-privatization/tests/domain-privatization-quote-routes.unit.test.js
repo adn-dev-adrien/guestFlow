@@ -12,17 +12,20 @@ const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
 if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
+  const { todayIso } = require('../../../utils/localDate');
+  const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
   const plugin = require('../index');
 
   const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
   const ID = 'domain-privatization';
+  const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
   function setup() {
     const db = new Database(':memory:');
     db.exec(SCHEMA);
     db.prepare("INSERT INTO properties (id, name, maxGuests, maxBabies, touristTaxPerDayPerPerson) VALUES (1, 'Estiva', 6, 1, 1.5), (2, 'Granja', 4, 2, 1)").run();
-    db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges) VALUES (1, 1, 200, '[{"startDate":"2026-01-01","endDate":"2027-12-31"}]'),
-      (2, 2, 150, '[{"startDate":"2026-01-01","endDate":"2027-12-31"}]')`).run();
+    const range = JSON.stringify([{ startDate: inDays(-365), endDate: inDays(730) }]);
+    db.prepare('INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges) VALUES (1, 1, 200, ?), (2, 2, 150, ?)').run(range, range);
     applyPluginSchema(db, ID);
     registry.configure({ isActive: (id) => id === ID, allows: () => true });
     plugin.register(createContext(ID, { db, settingsModel: () => ({ get: () => '', set() {}, raw() {} }) }));
@@ -34,7 +37,7 @@ if (requirePlugins(['domain-privatization'])) {
     return { call };
   }
 
-  const FICHE = { startDate: '2026-12-10', endDate: '2026-12-12', adults: 8, children: 1, babies: 1 };
+  const FICHE = { startDate: inDays(60), endDate: inDays(62), adults: 8, children: 1, babies: 1 };
 
   test.afterEach(() => { registry.discard(ID); registry.reset(); });
 
@@ -81,7 +84,7 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('the quote route refuses dates that are not a stay, and a stay with no night', async () => {
     const { call } = setup();
-    const { status, body } = await call('/quote', { ...FICHE, endDate: '2026-12-10', stayComposition: { properties: [] } });
+    const { status, body } = await call('/quote', { ...FICHE, endDate: inDays(60), stayComposition: { properties: [] } });
     assert.equal(status, 400);
     assert.equal(body.code, 'INVALID_STAY_DATES');
   });

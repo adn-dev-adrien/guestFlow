@@ -12,10 +12,10 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.40.0",
+  "sdk": "^2.41.0",
   "changelog": {
     "1.0.0": [
-      "Première version : un devis et une réservation pour tout le domaine, le groupe réparti par logement (adultes, enfants, bébés), des couchages d’appoint et une taxe de séjour calculée logement par logement (SDK 2.40.0)."
+      "Première version : un devis et une réservation pour tout le domaine, le groupe réparti par logement (adultes, enfants, bébés), des couchages d’appoint et une taxe de séjour calculée logement par logement (SDK 2.41.0)."
     ]
   }
 }
