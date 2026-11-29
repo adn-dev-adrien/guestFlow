@@ -124,22 +124,19 @@ describe('rule 17 — a group\'s defaults are applied once, when it appears', ()
   ];
   const mount = (props) => {
     let form = { selectedOptions: [] };
-    let offered = new Set();
     const setForm = vi.fn((update) => { form = update(form); });
-    const setOfferedOptionIds = vi.fn((update) => { offered = update(offered); });
     const hook = renderHook((current) => useComposedOptionDefaults({
-      composed: true, groups: GROUPS, mode: 'multi', leadId: 1, freezeFirstGroups: false, resetKey: 'new', setForm, setOfferedOptionIds, ...current,
+      composed: true, groups: GROUPS, mode: 'multi', leadId: 1, freezeFirstGroups: false, resetKey: 'new', setForm, ...current,
     }), { initialProps: props });
-    return { hook, form: () => form, offered: () => offered };
+    return { hook, form: () => form };
   };
 
-  test('each group puts its own defaults on its own property, « Comprise » joins the offered set', () => {
+  test('each group puts its own defaults on its own property, « Comprise » is on its own line', () => {
     const view = mount({});
     expect(view.form().selectedOptions).toEqual([
-      { optionId: 10, quantity: 1, totalPrice: 0, propertyId: 1 },
-      { optionId: 11, quantity: 1, totalPrice: 0, propertyId: 2 },
+      { optionId: 10, quantity: 1, totalPrice: 0, propertyId: 1, offered: false },
+      { optionId: 11, quantity: 1, totalPrice: 0, propertyId: 2, offered: true },
     ]);
-    expect([...view.offered()]).toEqual([11]);
   });
 
   test('a re-render with the same groups applies nothing again; a group that returns after being removed starts afresh', () => {
@@ -157,12 +154,11 @@ describe('rule 17 — a group\'s defaults are applied once, when it appears', ()
     const view = mount({ freezeFirstGroups: true });
     expect(view.form().selectedOptions).toEqual([]);
     act(() => view.hook.rerender({ freezeFirstGroups: true, groups: [...GROUPS, { propertyId: 3, defaults: [{ optionId: 12, quantity: 1, offered: false }] }] }));
-    expect(view.form().selectedOptions).toEqual([{ optionId: 12, quantity: 1, totalPrice: 0, propertyId: 3 }]);
+    expect(view.form().selectedOptions).toEqual([{ optionId: 12, quantity: 1, totalPrice: 0, propertyId: 3, offered: false }]);
   });
 
-  test('a privatization group offers nothing: no offered id joins the set', () => {
+  test('a privatization group offers nothing: its line is not offered', () => {
     const view = mount({ mode: 'privatization', groups: [{ propertyId: 1, defaults: [{ optionId: 10, quantity: 1, offered: false }] }] });
-    expect(view.form().selectedOptions).toEqual([{ optionId: 10, quantity: 1, totalPrice: 0, propertyId: 1 }]);
-    expect(view.offered().size).toBe(0);
+    expect(view.form().selectedOptions).toEqual([{ optionId: 10, quantity: 1, totalPrice: 0, propertyId: 1, offered: false }]);
   });
 });
