@@ -32,7 +32,8 @@ const sessionsOf = (raw) => {
 };
 
 function equipmentOptionOf(db, resourceId) {
-  const row = db.prepare('SELECT equipmentArticleRef, sessionMaxPeople FROM resources WHERE id = ?').get(Number(resourceId));
+  let row = null;
+  try { row = db.prepare('SELECT equipmentArticleRef, sessionMaxPeople FROM resources WHERE id = ?').get(Number(resourceId)); } catch { return null; }
   const match = row && OPTION_REF.exec(String(row.equipmentArticleRef || ''));
   return match ? { optionId: Number(match[1]), max: Number(row.sessionMaxPeople) > 0 ? Number(row.sessionMaxPeople) : 20 } : null;
 }

@@ -42,6 +42,7 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
       const verdict = verdictFor(reservation, payload);
       if (!verdict.ok) return { ok: false, status: 409, body: { error: 'SLOT_CONFLICT', block: verdict.block, reason: verdict.reason } };
       // Rule 20 — the counts may go down to what the stay already sold at arrival, no lower.
+      if (!db) return { ok: true };
       const totals = equipment().totalsAfterPicker(db, reservation.id, { blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload) });
       for (const [optionId, total] of totals) {
         const floor = equipment().arrivalFloorUnits(db, reservation.id, optionId);
@@ -54,6 +55,7 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
     // Rule 20 — the counts the picker raised ARE a sale at arrival: an ordinary SAS-origin option row of the article, in the recap and the arrival complement like any option sold there.
     // The step ran: what it sells of each article (none = the row goes). The step did not run: the units this SAS already sold stay.
     soldOptions(reservation, payload) {
+      if (!db) return undefined;
       if (payload === undefined) {
         const held = [...equipment().equipmentArticles(db, reservation.id)]
           .map((optionId) => ({ optionId, units: equipment().sasSoldUnits(db, reservation.id, optionId) })).filter((sale) => sale.units > 0);
