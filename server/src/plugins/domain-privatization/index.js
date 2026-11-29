@@ -9,6 +9,7 @@ const { createModel } = require('./privatizationModel');
 const { createComposer } = require('./pricing');
 const { createController } = require('./privatizationController');
 const { buildRouter } = require('./routes');
+const { createHolds } = require('./holds');
 
 const id = 'domain-privatization';
 
@@ -34,6 +35,11 @@ function register(ctx) {
   ctx.stayComposer({ compose: composer.compose });
 
   ctx.mount('/api/privatizations', buildRouter(createController({ db: ctx.db, model: lazyModel, composer })));
+
+  // Phase 3 (rules 9, 11) — every property and every hourly resource is closed to the others while the privatization is a reservation.
+  const holds = createHolds({ db: ctx.db, model: lazyModel });
+  ctx.stayHolds(holds.stayHolds);
+  ctx.resourceHolds(holds.resourceHolds);
 
   ctx.data({
     tables: TABLES,

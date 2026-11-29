@@ -50,7 +50,23 @@ function createModel(db) {
     return { properties, extraBeds };
   }
 
-  return { establishmentProperties, isPrivatization, stored };
+  // The privatizations that are reservations (a devis blocks nothing, rule 10) and overlap [from, to], each with the properties it covers.
+  function eventsIn(from, to) {
+    return stmt(`
+      SELECT r.id, r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, c.firstName, c.lastName
+        FROM privatizations pr
+        JOIN reservations r ON r.id = pr.reservationId
+        LEFT JOIN clients c ON c.id = r.clientId
+       WHERE r.kind = 'reservation' AND r.endDate >= ? AND r.startDate <= ?
+       ORDER BY r.startDate, r.id
+    `).all(from, to).map((event) => ({
+      ...event,
+      properties: stmt('SELECT propertyId, occupied FROM privatization_properties WHERE reservationId = ?').all(event.id)
+        .map((row) => ({ propertyId: Number(row.propertyId), occupied: Number(row.occupied) === 1 })),
+    }));
+  }
+
+  return { establishmentProperties, isPrivatization, stored, eventsIn };
 }
 
 module.exports = { createModel };

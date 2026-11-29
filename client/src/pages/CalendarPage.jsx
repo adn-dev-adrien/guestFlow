@@ -127,7 +127,7 @@ export default function CalendarPage() {
     const occupied = new Set();
     Object.values(cache.entries).forEach((entry) => {
       if (entry.status !== 'ready') return;
-      entry.data.stays.forEach((st) => stays.set(st.id, st));
+      entry.data.stays.forEach((st) => stays.set(st.key ?? st.id, st));
       entry.data.closures.forEach((c) => closures.set(c.id, c));
       entry.data.devis.forEach((d) => devis.set(d.id, d));
       Object.assign(notes, entry.data.notes);

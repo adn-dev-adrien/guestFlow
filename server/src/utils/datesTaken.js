@@ -16,6 +16,7 @@
 
 const { buildOccupiedDatesFromReservations, addIsoDays, timeColumnsOf, rangeHasBlockedNight } = require('./occupancy');
 const { holdsDates, carriesMoney } = require('./stayMoney');
+const { heldStays } = require('./stayHolds');
 
 const DATES_UNAVAILABLE = Object.freeze({
   httpStatus: 409, error: 'DATES_UNAVAILABLE', message: 'Dates déjà prises par une autre réservation : aucun lien créé.',
@@ -43,8 +44,20 @@ function heldOverlaps(database, { propertyId, startDate, endDate, excludeIds = [
        ${excluded.length ? `AND id NOT IN (${excluded.map(() => '?').join(', ')})` : ''}
      ORDER BY startDate, id
   `).all(Number(propertyId), addIsoDays(startDate, -1), addIsoDays(endDate, 1), ...excluded);
-  return rows.filter((row) => holdsDates(database, row)
+  const own = rows.filter((row) => holdsDates(database, row)
     && rangeHasBlockedNight(startDate, endDate, buildOccupiedDatesFromReservations([row])));
+  return [...own, ...heldRows(database, { propertyId, startDate, endDate, excludeIds: excluded })]
+    .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)) || a.id - b.id);
+}
+
+// specs/reservations/domain-privatization.md rule 9 — the stays other properties hold here, judged by the money their holder carries as any stay.
+function heldRows(database, { propertyId, startDate, endDate, excludeIds }) {
+  const read = database.prepare('SELECT id, kind, platform FROM reservations WHERE id = ?');
+  return heldStays({ propertyId, from: addIsoDays(startDate, -1), to: addIsoDays(endDate, 1), excludeIds })
+    .map((stay) => ({ stay, holder: read.get(stay.id) }))
+    .filter(({ stay, holder }) => holder && holdsDates(database, holder)
+      && rangeHasBlockedNight(startDate, endDate, buildOccupiedDatesFromReservations([stay])))
+    .map(({ stay, holder }) => ({ ...stay, kind: holder.kind, platform: holder.platform }));
 }
 
 function answeringStay(database, rowId) {

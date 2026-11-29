@@ -42,4 +42,7 @@ function heldStays({ propertyId = null, from, to, excludeIds = [] } = {}) {
     }));
 }
 
-module.exports = { heldStays, holdsOf };
+// Every range a property is ever held on — the iCal export and the import's cover check publish and judge all of a feed, not a window.
+const EVER = Object.freeze({ from: '0000-01-01', to: '9999-12-31' });
+
+module.exports = { heldStays, holdsOf, EVER };
