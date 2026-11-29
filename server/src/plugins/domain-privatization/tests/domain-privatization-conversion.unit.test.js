@@ -10,7 +10,8 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../models/devisModel');
   const paymentLinksModel = require('../../../models/paymentLinksModel');
-  const { retireLapsedAndWithdrawn } = require('../../../utils/paymentLinkLifecycle');
+  const { retireLapsedAndWithdrawn, withdrawLinksOverlapping } = require('../../../utils/paymentLinkLifecycle');
+  const datesTaken = require('../../../utils/datesTaken');
   const { datesTakenRefusal } = require('../../../utils/datesTaken');
   const { payRefusal } = require('../../../utils/publicDevisPaymentLink');
   const { reservationBlocks } = require('../../../utils/pluginReservationBlocks');
@@ -151,5 +152,18 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
     stayOn(2, range);
     assert.equal(datesTakenRefusal(db, ordinary), null);
     assert.deepEqual(retireLapsedAndWithdrawn(db, { now: new Date() }).filter((l) => Number(l.id) === Number(link.id)), []);
+  });
+
+  test('rule 10bis — a stay that appears on one property does not make the stays of the other properties examined, only the devis the plugin may refuse', (t) => {
+    const range = nextRange();
+    const ordinary = stayOn(1, range);
+    const link = openLink(ordinary);
+    const examined = t.mock.method(datesTaken, 'answeringStay');
+    withdrawLinksOverlapping(db, { propertyId: 2, startDate: range.startDate, endDate: range.endDate });
+    assert.ok(!examined.mock.calls.some((c) => Number(c.arguments[1]) === ordinary), `reservation ${ordinary} (link ${link.id}) was examined`);
+    const devis = createDevis(range);
+    openLink(devis);
+    withdrawLinksOverlapping(db, { propertyId: 2, startDate: range.startDate, endDate: range.endDate });
+    assert.ok(examined.mock.calls.some((c) => Number(c.arguments[1]) === devis), 'a devis the plugin composes is still examined');
   });
 }
