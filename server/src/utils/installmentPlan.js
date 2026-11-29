@@ -126,6 +126,14 @@ function collectedDepositCents(stay) {
   return collected ? Math.max(0, Math.round(Number(stay.depositAmount || 0) * 100)) : 0;
 }
 
+// Rule 69 — the bucket a stay stores for its pre-arrival money: a plan stay keeps it as the plan's target beside the collected acompte (its deposit
+// and balance columns are 0 while the plan exists), any other stay as deposit + balance.
+function storedPlanBucketCents(stay) {
+  return Number(stay.installmentsTarget || 0) > 0
+    ? Math.round(Number(stay.installmentsTarget) * 100) + collectedDepositCents(stay)
+    : Math.round(Number(stay.depositAmount || 0) * 100) + Math.round(Number(stay.balanceAmount || 0) * 100);
+}
+
 /**
  * Rules 7, 8, 9, 9a, 53, 56 — the amounts after the reservation total (`targetCents`, what the plan covers:
  * the pre-arrival amount less a collected acompte) changed. A closed plan never moves an installment on a
@@ -371,7 +379,7 @@ function requestContext(installment, rows) {
 
 module.exports = {
   MIN_COUNT, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
-  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, canOfferInstallments, defaultDates, floatingOf, isClosed, collectedDepositCents, restOfPlan, planShortfall,
+  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, canOfferInstallments, defaultDates, floatingOf, isClosed, collectedDepositCents, storedPlanBucketCents, restOfPlan, planShortfall,
   rebalance, validateDate, validateAmount, statusOf, statusLabel, buildPlanPayload, requestContext,
   euros: eurosText, frDate,
 };
