@@ -236,22 +236,23 @@ question or extra request.
     - The operator's manual send (« Emails à envoyer ») is not capped: it is a deliberate act. It is counted, though: a quote
       the operator sent from GuestFlow uses the address's daily automatic mail up (a « marked as sent » row is no mail and does not).
       The history shows the dropped one as « Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h. ».
+    - Which request of an address goes when several wait is rule 24 (the most recent one that can still be sent).
 
-24. *(Added 2026-11-29, loop r4 emails-r4-1 / wordpress-site-8, Adrien.)* **When several requests from the same address are
-    waiting for their quote mail, only the MOST RECENT is sent.** A visitor who corrects their dates, or asks for the other
-    lodging, gets the quote they want now, not the superseded one. The tick looks at every unsent `site_quote_mails` row, not
-    only the due ones: an entry is superseded when another unsent entry of the same address (lower-cased, trimmed) has a later
-    `dueAt` (ties: the higher devis id). A superseded entry is deleted, its devis logs `failed` / `SUPERSEDED` (« Non envoyé : une
-    demande plus récente de cette adresse a remplacé celle-ci. »), nothing is minted, nothing is queued — the operator still
-    answers it by hand from the fiche if needed. The newest keeps its own window and leaves at its time. In `manual` mode nothing
-    is superseded: every devis is queued for the operator. The 24 h cap and once-per-request (rule 23) are unchanged.
-    *(Amended 2026-11-28, loop r5 emails-r5-2 / wordpress-site-10, Adrien.)* **« The most recent » means the most recent one that CAN
-    still be sent.** An entry counts as newer only when its devis passes `siteQuoteRefusal` (not converted, not handled by the
-    operator, not expired, dates still bookable): a refused newest request (closed, converted, expired, dates taken) never makes an
-    older, sendable one be given up. The older entries of an address are judged newest first, and an older one is given up
-    (`SUPERSEDED`) only once a newer one has left (sent or queued). While a newer sendable request is still inside its window the
-    older due ones stay pending, neither sent nor deleted; if the newer one then drops out (refused, deleted, failed delivery), the
-    older becomes the newest and leaves in the same tick. Rule 23's once-per-request and cap are unchanged.
+24. *(Added 2026-11-29, loop r4 emails-r4-1 / wordpress-site-8, Adrien; rewritten 2026-11-28, loop r5 emails-r5-2 / wordpress-site-10, Adrien.)*
+    **When several requests from the same address are waiting for their quote mail, only the MOST RECENT ONE THAT CAN STILL BE SENT
+    is sent.** A visitor who corrects their dates, or asks for the other lodging, gets the quote they want now, not the superseded
+    one. The tick looks at every unsent `site_quote_mails` row of an address (lower-cased, trimmed), not only the due ones.
+    - A request counts as newer only when its devis can still be sent (`sendable`: not converted, not handled by the operator, not
+      expired, dates still bookable, an address): a refused newest request never makes an older, sendable one be given up. Newer =
+      later `dueAt` (ties: the higher devis id). A throw while judging one row makes that row not sendable; it never aborts the tick.
+    - The due entries of an address are judged newest first. An older one is given up (deleted, its devis logs `failed` /
+      `SUPERSEDED`, « Non envoyé : une demande plus récente de cette adresse a remplacé celle-ci. », nothing minted or queued; the
+      operator still answers it by hand from the fiche) only once a newer sendable one has LEFT (sent or queued).
+    - While a newer sendable request is still inside its window, the older due ones stay pending, neither sent nor deleted; if the
+      newer one then drops out (refused, deleted, failed delivery), the older becomes the newest and leaves in the same tick.
+    - In `manual` mode nothing is superseded: every devis is queued for the operator, but an older one is queued only once the newer
+      sendable one of its address has reached its own due time (up to the 15 min window, longer if the visitor keeps postponing it).
+    The 24 h cap and once-per-request (rule 23) are unchanged.
 25. *(Added 2026-11-29, loop r4 wordpress-site-9, decided by the dev, no owner call needed.)* **The cap and the grouping of rule 24
     are per literal address** (lower-cased, trimmed). `visitor+1@…` and `visitor+2@…`, or two addresses of a catch-all domain,
     are separate addresses although they reach one inbox. Accepted: normalising a `+tag` is a partial answer (it does nothing

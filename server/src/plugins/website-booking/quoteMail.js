@@ -84,12 +84,12 @@ async function flushDue({ now = Date.now(), db, deps } = {}) {
     // Rule 24 — of the requests from one address still waiting for their mail, the most recent one THAT CAN STILL BE SENT leaves, and the
     // older ones are given up only once it has: a newer request that is refused (dates taken, converted, expired, handled by the operator)
     // never makes an older, sendable one be given up, and one still inside its window keeps the older ones pending until it has left.
-    const today = require('../../utils/reservationHelpers').getTodayIsoDate();
+    const today = sdk.coreModule('reservationHelpers').getTodayIsoDate();
     const waiting = handle.prepare(`SELECT * FROM ${TABLE} WHERE sentAt IS NULL ORDER BY dueAt, reservationId`).all();
     for (const entry of waiting) {
       entry.address = addressOf(handle, entry.reservationId);
-      const row = siteQuote.loadRow(entry.reservationId);
-      entry.sendable = Boolean(row) && !siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), today, { needsAddress: true });
+      // A throw on one row (malformed, refusal error) makes that entry not sendable; it never aborts the tick.
+      try { entry.sendable = siteQuote.sendable(entry.reservationId, today); } catch (_) { entry.sendable = false; }
     }
     const newerOf = (entry) => (entry.address ? waiting.slice(waiting.indexOf(entry) + 1).filter((other) => other.address === entry.address && other.sendable) : []);
     const left = new Set();

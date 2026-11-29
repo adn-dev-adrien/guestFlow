@@ -136,7 +136,7 @@ function buildContext({ reservation, client, property, options = [], resources =
   // language of the mail, through the same article contraction as any property (« au domaine » / « the estate »), everywhere the mail names it.
   const composedDisplay = displayOfStay((reservation || {}).id);
   const named = composedDisplay
-    ? { ...(property || {}), name: lang === 'en' && composedDisplay.stayNameEn ? composedDisplay.stayNameEn : composedDisplay.stayName, nameArticle: 'au' }
+    ? { ...(property || {}), name: normaliseLang(lang) === 'en' && composedDisplay.stayNameEn ? composedDisplay.stayNameEn : composedDisplay.stayName, nameArticle: 'au' }
     : property;
   const stayContent = buildStayContent({
     reservation, client, property: named, options, facts: { ...(stayFacts || {}), customCleaningBooked }, settings, lang, sequence: sequence || {},

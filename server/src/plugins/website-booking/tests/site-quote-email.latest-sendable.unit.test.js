@@ -70,3 +70,24 @@ test('rule 24: a newer request that left still supersedes the older ones (rule 2
   assert.ok(f.logRows(newer).some((r) => r.status === 'sent'));
   assert.deepEqual(f.logRows(older).map((r) => r.errorMessage), ['SUPERSEDED']);
 });
+
+test('rule 24: a throw while judging one waiting row never aborts the tick — the others still go', async () => {
+  f.resetPending();
+  f.setMode('auto');
+  const broken = f.siteDevis('sendable-e').id;
+  const fine = f.siteDevis('sendable-f').id;
+  const mail = require('../../../utils/siteQuoteMail');
+  const real = mail.sendable;
+  mail.sendable = (id, today) => {
+    if (Number(id) === broken) throw new Error('malformed row');
+    return real(id, today);
+  };
+  try {
+    const { deps, sent } = f.senderDeps();
+    await f.withProvider(f.fakeProvider(), () => f.flush(deps, f.afterWindow()));
+    assert.ok(sent.some((m) => m.to === 'sendable-f@example.fr'), 'the healthy devis is still mailed');
+    assert.ok(f.logRows(fine).some((r) => r.status === 'sent'));
+  } finally {
+    mail.sendable = real;
+  }
+});
