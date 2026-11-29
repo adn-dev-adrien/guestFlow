@@ -543,6 +543,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
       touristTaxCents: toCents(row.touristTaxTotal),
       planCents: storedPlanBucketCents(row),
       arrivalCents: toCents(row.complementAmount),
+      planRestCents: toCents(require('./installmentPlan').restOfPlan(row, Number(row.complementAmount || 0))),
       departureCents: toCents(row.endOfStayComplementAmount),
       touristTaxArrivalCents: taxLine ? toCents(taxLine.amount) : 0,
       touristTaxArrivalLabel: taxLine ? taxLine.label : null,

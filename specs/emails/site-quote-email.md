@@ -163,7 +163,15 @@ question or extra request.
     changes the devis in place retires the open mail link that no longer charges what the saved devis asks, at once and not at the
     next mail (the old URL stays in the visitor's inbox): the devis model's re-pricing does it for every open link
     (`devisModel.retireStaleLinks`, payment-ledger rule 29), pinned for the mail link by `site-quote-email.stale-link.unit.test.js`;
-    a link still at the right amount stays. Only the clock's own mail and link leave a quote « untouched »:
+    a link still at the right amount stays. *(Amended 2026-11-29, loop r4 R4-4.)* A voucher the request holds moves no devis amount
+    (the link charges the bucket minus the prepaid money held), after an in-place update the controller judges every open public link
+    (`site-quote-mail`, `public-payment`; never a basket link) by `publicDevisPaymentLink.amountCentsFor(row, planFor(row))`
+    (`siteQuoteMail.retireMismatchedLinks`, SDK 2.41.0): the plan's own type at another amount, or the other type, is retired through the
+    devis model's own `retireLinks` (cancelled locally at once, remote cancel marked, history entry « Lien de paiement — retiré », the
+    poll books a link paid meanwhile and retries an unreachable provider); a link already at that amount stays, a voucher kept
+    unchanged included. The model's re-pricing (`retireStaleLinks`) judges public links the same way whenever prepaid money is held, so an
+    operator's re-save of such a devis keeps the reduced mail link. No new mail goes (rule 23). Tests: `site-quote-email.stale-link.unit.test.js` (the voucher is held after `releaseFor`, as in production; added and dropped), `site-quote-email.kept-voucher.unit.test.js`.
+    Only the clock's own mail and link leave a quote « untouched »:
     a quote the operator sent from « Emails à envoyer », marked as sent there (« Marquer comme envoyé ») or dismissed (« Ignorer »)
     stamps `operatorSeenAt` like opening it, so the next request only adds its message and the purge keeps it.
 14e. **Three instalments, on request**: when — and only when — a three-instalment plan would be
@@ -229,6 +237,22 @@ question or extra request.
       the operator sent from GuestFlow uses the address's daily automatic mail up (a « marked as sent » row is no mail and does not).
       The history shows the dropped one as « Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h. ».
 
+24. *(Added 2026-11-29, loop r4 emails-r4-1 / wordpress-site-8, Adrien.)* **When several requests from the same address are
+    waiting for their quote mail, only the MOST RECENT is sent.** A visitor who corrects their dates, or asks for the other
+    lodging, gets the quote they want now, not the superseded one. The tick looks at every unsent `site_quote_mails` row, not
+    only the due ones: an entry is superseded when another unsent entry of the same address (lower-cased, trimmed) has a later
+    `dueAt` (ties: the higher devis id). A superseded entry is deleted, its devis logs `failed` / `SUPERSEDED` (« Non envoyé : une
+    demande plus récente de cette adresse a remplacé celle-ci. »), nothing is minted, nothing is queued — the operator still
+    answers it by hand from the fiche if needed. The newest keeps its own window and leaves at its time. In `manual` mode nothing
+    is superseded: every devis is queued for the operator. The 24 h cap and once-per-request (rule 23) are unchanged.
+25. *(Added 2026-11-29, loop r4 wordpress-site-9, decided by the dev, no owner call needed.)* **The cap and the grouping of rule 24
+    are per literal address** (lower-cased, trimmed). `visitor+1@…` and `visitor+2@…`, or two addresses of a catch-all domain,
+    are separate addresses although they reach one inbox. Accepted: normalising a `+tag` is a partial answer (it does nothing
+    for catch-all domains or Gmail dots) and would change the grouping of the abuse spec's rule 7; the IP limiter and the proof of
+    work still bound the rate, and no money is at stake.
+
+    > **Sans test** — a documented limit of the cap, not a behaviour to assert.
+
 **Edge cases:**
 - A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
 - Visitor pays 4 minutes after the request → devis converted → no quote mail (rule 5); the
@@ -263,9 +287,9 @@ question or extra request.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/website-booking/` | `quoteMail.js` | C | The clock: table `site_quote_mails` (created by the plugin migration `site_quote_mails_v1`, `ON DELETE CASCADE` on the devis), `arm(devisId)` (rules 2-4: upsert `dueAt = now + 15 min`, `sentAt` back to NULL), `flushDue()` (one pass per tick: due entries → the core's `dispatch`; a failure moves `dueAt` 20 minutes on, the third drops the entry — rules 19-20). |
+| `plugins/website-booking/` | `quoteMail.js` | C | The clock: table `site_quote_mails` (created by the plugin migration `site_quote_mails_v1`, `ON DELETE CASCADE` on the devis), `arm(devisId)` (rules 2, 23: insert-or-ignore `dueAt = now + 15 min`, called only by the request that created the devis), `postpone(devisId)` (rules 3, 23: `dueAt = now + 15 min` on an unsent row only), `flushDue()` (one pass per tick: due entries → the core's `dispatch`, flagging those superseded by a later request of the same address — rule 24; sent or queued → `sentAt` set, anything else deletes the row: no retry — rules 19-20, 23). |
 | `plugins/website-booking/` | `index.js` | T | Migration, the `site-quote-mail` job (every minute, first pass 50 s after boot) and the table in `ctx.data`. |
-| `plugins/website-booking/controllers/` | `publicBookingRequestController.js` | T | Calls `quoteMail.arm` after a devis is created and after a request changed it in place (never for a message appended to a touched devis); `email_log` rows of `site_quote` no longer count as « touched » when a later request looks for the open quote of the same stay. Receipt unchanged (rule 22). |
+| `plugins/website-booking/controllers/` | `publicBookingRequestController.js` | T | Calls `quoteMail.arm` after a devis is created and `quoteMail.postpone` after a request changed it in place (never for a message appended to a touched devis); `email_log` rows of `site_quote` no longer count as « touched » when a later request looks for the open quote of the same stay. Receipt unchanged (rule 22). |
 | `plugins/sdk/` | `index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js` | T | SDK 2.39.0: the core module `siteQuoteMail` (`defaultDeps`, `dispatch`, `pruneQueue`). The plugin asks `^2.39.0`, version 1.10.0. |
 | `utils/` | `siteQuoteMail.js` | C | Core, so the operator's manual send does not depend on the plugin: `ineligibleReason` (rule 5), `pdfOf` (rule 11), `resolveLink` / `canMint` (rules 14-14c), `contextExtras` (the link and the flags of the template), `deliver` (auto send), `dispatch` (send, queue or drop; rules 5, 8, 20) and `pruneQueue`. |
 | `utils/` | `publicDevisPaymentLink.js` | C | The pieces of the site's « Payer » that the quote mail shares with `POST /public/v1/booking-requests/:id/pay` — `payRefusal`, `planFor` (acompte or single payment, prepaid money), `retireOtherPublicLink`, `ensureLink`, `returnUrlFor`. The `pay` handler of `controllers/public/publicPaymentController.js` now calls them: one rule, not two. |
@@ -307,9 +331,9 @@ carrying one more template. Specs amended in the same PR: `no-automatic-email-wi
 |---|---|---|---|---|
 | `site_quote_mails` | `reservationId` | INTEGER PK → `reservations.id` | — | The devis awaiting its mail. |
 | | `dueAt` | TEXT (ISO UTC) | — | End of the window (rules 2–4). |
-| | `attempts` | INTEGER | 0 | Rule 19. |
-| | `lastError` | TEXT | NULL | Last failure, server-side only. |
-| | `sentAt` | TEXT | NULL | Set when the window's work is done — sent, or handed to the « Emails à envoyer » queue; a later update re-arms (`dueAt` new, `attempts` 0, `sentAt` NULL). |
+| | `attempts` | INTEGER | 0 | Unused since 2026-11-29 (rule 23: no retry); kept for the existing table. |
+| | `lastError` | TEXT | NULL | Unused since 2026-11-29, only ever set to NULL; kept for the existing table. |
+| | `sentAt` | TEXT | NULL | Set when the window's work is done — sent, or handed to the « Emails à envoyer » queue; it is never reset: a later request only postpones an unsent row (rules 3, 23). |
 
 New template row seeded by the existing registry seed (`stableKey = 'site_quote'`). Existing devis
 created before the release get no mail (no back-fill).
@@ -337,7 +361,7 @@ Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.
 - preview and send share one refusal (rule 5: `site-quote-email.refusal-symmetry.unit.test.js`); the language of the request
   (rule 12: `site-quote-email.language.unit.test.js`); a link only when the text carries it, and its amount beside it (rules 14f,
   14g: `site-quote-email.link-text.unit.test.js`); the stale mail link retired (rule 14d: `site-quote-email.stale-link.unit.test.js`);
-  a manual send is an operator act (rule 14d: `site-quote-email.operator-sent.unit.test.js`);
+  a manual send is an operator act (rule 14d: `site-quote-email.operator-sent.unit.test.js`; the other acts, « marked as sent » and « Ignorer »: `site-quote-email.operator-acts.unit.test.js`); the most recent request of an address wins (rule 24: `site-quote-email.latest-request.unit.test.js`); the purge of an abandoned request and its mail link (`public-request-purge.mail-link*.unit.test.js`, rules of the abuse spec);
 - deposit devis → `deposit` link at the acompte amount; acompte off / last-minute → `full` link;
   open link with ≥ 24 h reused, younger than that retired and re-minted; no provider → fallback
   sentence, mail still sent; `manual` mode mints nothing at queue time (rules 14–14f);

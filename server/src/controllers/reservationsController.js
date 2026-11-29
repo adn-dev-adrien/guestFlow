@@ -121,6 +121,7 @@ const { overpaymentContext, postesLeft } = require('../models/refundInputModel')
 const { readSplitReceived } = require('../utils/splitReceived');
 const { readComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { firstSessionConflict, conflictError: sessionConflictError, sessionKey } = require('../utils/resourceSessionConflicts');
+const sessionMoveLock = require('../utils/sessionMoveLock');
 const resourceOtherUsesModel = require('../models/resourceOtherUsesModel');
 const { formatCurrency } = require('../utils/devisHelpers');
 const refundsController = require('./refundsController');
@@ -485,18 +486,34 @@ function insertResourceLines(reservationId, quote, { propertyId, startDate, endD
 // times at once than it exists are refused (409 `SESSIONS_OVERLAP`); so is a new session on a slot an
 // external booking or another stay already holds (specs/resources/hourly-resource-quantity-and-sas-scheduling.md
 // rule 28, 409 `RESOURCE_SLOT_TAKEN`). Answers and returns false.
-// `judgeStored` judges the stay's own stored sessions too (a stay coming back from the set-aside, whose sessions held no slot).
-function refuseSessionConflict(res, resources, reservationId = null, { judgeStored = false } = {}) {
+// `judgeStored` judges the stay's own stored sessions too (a stay coming back from the set-aside, whose sessions held no slot);
+// `alsoExcludeId` forgives one more stay's slots — its keeper (calendar-property-parity rule 34).
+function refuseSessionConflict(res, resources, reservationId = null, { judgeStored = false, alsoExcludeId = null } = {}) {
   const conflict = firstSessionConflict(resources, (resourceId) => {
     try { return (db.prepare('SELECT quantity FROM resources WHERE id = ?').get(resourceId) || {}).quantity; } catch { return 1; }
   }, {
-    occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: reservationId }),
+    occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: alsoExcludeId ? [reservationId, alsoExcludeId] : reservationId }),
     turnoverOf: (resourceId) => resourceOtherUsesModel.turnoverOf(resourceId),
     storedOf: (resourceId) => (judgeStored ? new Set() : new Set(resourceOtherUsesModel.storedSessions({ reservationId, resourceId })
       .map((s) => sessionKey(String(s.date).slice(0, 10), s.start, s.end)))),
   });
   if (!conflict) return true;
   res.status(409).json(sessionConflictError(conflict));
+  return false;
+}
+
+// specs/resources/resource-ignition-task.md rule 9 — a stay's bath session cannot be moved once its ignition time has passed or its « Démarrer »
+// is ticked (409 `SESSION_MOVE_LOCKED`). The stored sessions and their ticks are the database's, never the posted ones. Answers and returns false.
+function refuseLockedSessionMove(res, resources, reservationId, now = stayClockModel.gestureNow()) {
+  const moved = sessionMoveLock.firstLockedMoveOfLines(resources, {
+    storedOf: (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId, resourceId }),
+    heatUpOf: (resourceId) => {
+      try { return (db.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
+    },
+    now,
+  });
+  if (!moved) return true;
+  res.status(409).json(sessionMoveLock.refusalBody(moved));
   return false;
 }
 
@@ -2752,6 +2769,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (statementOptions.refusal) return res.status(400).json({ error: statementOptions.refusal.message, field: statementOptions.refusal.field, code: 'PLATFORM_OPTIONS_UNSETTLED' });
   if (!gateInsurance(res, engineInput, Number(id))) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources, Number(id))) return;
+  if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id))) return;
   req.body.options = engineInput.selectedOptions;
   let quote = calculateReservationQuote(engineInput);
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): same as the preview.
@@ -3870,7 +3888,7 @@ function restoreSuperseded(req, res) {
   // Rule 31 — the copy's placed bath sessions held no slot either: a slot another stay or booking took since refuses the comeback.
   const storedLines = db.prepare("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''").all(id)
     .map((l) => ({ resourceId: l.resourceId, sessions: (() => { try { return JSON.parse(l.sessions); } catch { return []; } })() }));
-  if (!refuseSessionConflict(res, storedLines, id, { judgeStored: true })) return;
+  if (!refuseSessionConflict(res, storedLines, id, { judgeStored: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null })) return;
   db.transaction(() => {
     model.restoreSuperseded(id);
     withdrawForStay(db, id);
@@ -3898,5 +3916,5 @@ module.exports = {
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.
-module.exports.__test = { refuseSessionConflict, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
+module.exports.__test = { refuseSessionConflict, refuseLockedSessionMove, paymentMarkRefusal, staleFicheRefusal, complementLeftOf, paymentPatchChanges, ledgerAmountRefusal };
 module.exports.storedOverpayment = storedOverpayment;

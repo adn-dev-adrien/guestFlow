@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.42.0",
+  "sdk": "^2.44.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -223,7 +223,11 @@
     ],
     "1.12.0": [
       "L’étape « Planifier » garde le nombre d’équipements de chaque séance et, une fois le SAS validé, remet à jour la ligne d’équipement du séjour.",
-      "Compatible avec GuestFlow 4 (SDK 2.42)."
+      "Compatible avec GuestFlow 4 (SDK 2.44)."
+    ],
+    "1.11.3": [
+      "Le récapitulatif dit pourquoi un bain déjà en chauffe ne peut plus changer d’heure, au lieu d’un simple refus.",
+      "Demande le SDK 2.33.0 de GuestFlow."
     ]
   }
 }

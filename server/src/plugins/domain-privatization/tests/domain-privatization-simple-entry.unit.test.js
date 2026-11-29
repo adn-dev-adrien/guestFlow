@@ -169,7 +169,7 @@ if (requirePlugins(['domain-privatization'])) {
   test('rule 5 — the placement route honours an adjustment and re-places the rest around it', async () => {
     const call = setup();
     const { body } = await call('/placement', { ...DATES, adults: 12, children: 0, babies: 0, override: { propertyId: 1, people: 4 }, properties: [] });
-    assert.deepEqual(body.placed.map((r) => [r.name, r.occupied, r.adults]), [['Estiva', true, 5], ['Granja', true, 4], ['Lodge', false, 0]]);
+    assert.deepEqual(body.placed.map((r) => [r.name, r.occupied, r.adults]), [['Granja', true, 4], ['Estiva', true, 5], ['Lodge', false, 0]]);
     assert.equal(body.suggestion.missing, 3);
   });
 

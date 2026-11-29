@@ -1,0 +1,47 @@
+// specs/guest-app/guest-app-bath-home-scheduling.md rule 23 and specs/resources/resource-ignition-task.md rule 9 — « Changer une séance » asks GuestFlow
+// whether a session can still be moved before it opens anything: a session being lit, or lit, shows the server's sentence in the app's error component;
+// a free one opens the contacts as before; a check that cannot be read never shuts the contacts.
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { OFFLINE, baseRoutes, renderApp, stubApi } from './guestFixtures';
+import { SHOP_BATH, SLOTS, card, meWith } from './bathPlanFixtures';
+
+const SENTENCE = 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.';
+const SCHEDULED = card({
+  state: 'scheduled', title: 'Vos séances', detail: null, ownedMinutes: 0, offeredMinutes: 0,
+  upcoming: [{ date: '2099-07-07', start: '18:00', end: '19:00', label: 'mar. 7 juil., 18 h – 19 h' }],
+  actions: [{ key: 'add', label: 'Ajouter une heure' }, { key: 'change', label: 'Changer une séance' }],
+});
+const routes = (check) => baseRoutes({
+  'GET /me': meWith([SCHEDULED]), 'GET /shop': SHOP_BATH, 'GET /shop/resources/5/slots': SLOTS, 'GET /shop/resources/5/move-check': check,
+});
+const change = () => fireEvent.click(screen.getByRole('button', { name: 'Changer une séance' }));
+
+describe('home — « Changer une séance » asks before it opens (rule 23)', () => {
+  it('a locked session: the sentence in the error component, the contacts stay closed', async () => {
+    const { calls } = stubApi(routes({ movable: false, message: SENTENCE }));
+    renderApp('/');
+    await screen.findByText('mar. 7 juil., 18 h – 19 h');
+    change();
+    expect(await screen.findByRole('alert')).toHaveTextContent(SENTENCE);
+    expect(screen.queryByRole('heading', { name: 'Urgences & contacts' })).toBeNull();
+    expect(calls.filter((c) => c.path === '/shop/resources/5/move-check')).toHaveLength(1);
+  });
+
+  it('a movable session opens the contacts and shows no refusal', async () => {
+    stubApi(routes({ movable: true, message: null }));
+    renderApp('/');
+    await screen.findByText('mar. 7 juil., 18 h – 19 h');
+    change();
+    expect(await screen.findByRole('heading', { name: 'Urgences & contacts' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a check that cannot be read still opens the contacts: the server refuses a move anyway', async () => {
+    stubApi(routes(OFFLINE));
+    renderApp('/');
+    await screen.findByText('mar. 7 juil., 18 h – 19 h');
+    change();
+    expect(await screen.findByRole('heading', { name: 'Urgences & contacts' })).toBeInTheDocument();
+  });
+});

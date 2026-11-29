@@ -125,7 +125,8 @@ function createBookingLinesModel(database) {
       ? JSON.stringify(line.cardOccurrences)
       : null
   );
-  const rankOriginOf = (line) => Math.max(0, Number(line.rankAfterMinutes) || 0, ...(Array.isArray(line.sessions) ? line.sessions : []).map((s) => Number(s && s.rankAfterMinutes) || 0));
+  // The line's own (or carried) rank origin only: the held line holds the rest's ranked session after a SAS merge, and must not inherit it (loop r4 R4-2).
+  const rankOriginOf = (line) => Math.max(0, Number(line.rankAfterMinutes) || 0);
   const serializeSessions = (line) => (
     Array.isArray(line.sessions) && line.sessions.length > 0 ? JSON.stringify(line.sessions) : null
   );

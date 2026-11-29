@@ -15,6 +15,7 @@ const {
 } = v;
 
 test('a session offered at the visit stays one figure (0 €) on the booking, the preview, the invoice basis and the document — offered, saved, moved, saved again', () => {
+  v.setNow(`${DAY}T05:00:00Z`); // before the session's ignition time: a session being lit is not moved (resource-ignition-task rule 9)
   const id = Number(bookings.createBooking({ resourceId, date: DAY, startTime: '10:00', endTime: '11:00', clientName: 'X' }).id);
   const saleId = visits.ensureDocument(row(id), { actor: 'user:1', stop: (r) => { throw new Error(JSON.stringify(r)); } });
   const lines = () => standaloneSale.documentOf(saleId).lines.filter((l) => String(l.fulfilmentRef || '').startsWith(`hourly-slot:${id}`) && l.status !== 'cancelled');

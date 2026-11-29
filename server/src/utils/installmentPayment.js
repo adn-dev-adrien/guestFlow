@@ -33,6 +33,12 @@ function recordInstallmentPayment({ db, emit }, { installmentId, paidDate, metho
     flipped = model.markPaid(installmentId, { paidDate: paidDate || todayIso(), method }).flipped;
     if (flipped && differs) {
       rebalanceStored(db, row.reservationId);
+      // Rule 17 — the re-spread may have moved the other unpaid rows: the links still billing their old amount are retired
+      // (the remote-cancel marker stays, the poll deactivates them).
+      const links = buildLinksModel(db);
+      for (const other of model.listFor(row.reservationId)) {
+        if (Number(other.paid) !== 1) links.retireForAmountChange(row.reservationId, 'installment', other.amountCents, other.id);
+      }
       // Rule 54 — every other unpaid installment pinned: nothing moved, the plan reads closed and its shortfall is the complement's.
       restampComplementFromEngine(db, row.reservationId);
     }

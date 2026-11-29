@@ -57,7 +57,7 @@ séance qui ne peut pas être chauffée le jour même.
    la séance qu'elle prépare : « pour demain 09:00 » (ou « dans 2 jours » au-delà).
 6. **La coche est indépendante** de celle de la séance : allumer la veille et préparer le lendemain sont
    deux gestes. Elle est stockée dans la séance elle-même (`ignitionDone`), donc suit la séance quand
-   elle est déplacée ou supprimée.
+   elle est déplacée ou supprimée _(2026-11-29 : une séance cochée ne se déplace plus, règle 9)_.
 7. **Une séance déplacée ou supprimée emporte sa tâche** : les cartes sont dérivées des séances à chaque
    lecture, jamais stockées à part.
 
@@ -68,9 +68,35 @@ séance qui ne peut pas être chauffée le jour même.
    hors séjour d'une même ressource sont les unes pour les autres des « séances voisines » de la
    règle 3, dans les deux sens. La coche est stockée sur la réservation (`resource_bookings.ignitionDoneAt`,
    NULL = non faite ; migration `resource_bookings_ignition_done_v15`, idempotente) ; `POST …/done`
-   accepte `{ bookingId, done, kind: 'ignition' }`. Comme pour une séance de séjour (règle 6), la coche suit la réservation :
-   déplacer sa date ou son heure ne la remet pas à zéro. Une réservation « absente » (`noShowAt`) n'a pas de
+   accepte `{ bookingId, done, kind: 'ignition' }`. _(2026-11-29, décision d'Adrien, bath-slots-8 — remplace la phrase de #1143, « la coche suit la réservation : déplacer sa date ou son heure ne la
+   remet pas à zéro »)_ Une réservation dont la coche est posée ne peut plus être déplacée (règle 9) : il n'y a donc rien à remettre à zéro ni à reporter. Une réservation « absente » (`noShowAt`) n'a pas de
    tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
+
+9. **Une séance qui chauffe ou qui est allumée ne se déplace plus** _(2026-11-29, décision d'Adrien, bath-slots-8 renversé ; ajoute la règle, ne remplace pas
+   les règles 6 et 8)_. Le changement de **jour** ou d'**heure de début** d'une séance de bain est **refusé** dès que (a) son heure d'allumage — le début de la
+   séance moins la montée en chauffe de la ressource (`resources.heatUpMinutes`), à l'heure de Paris — est passée, **ou** (b) sa tâche « Démarrer » est cochée,
+   même bien avant cette heure. Une montée en chauffe de 0 donne l'heure de début. Vaut pour les séances de séjour (`reservation_resources.sessions`) **et**
+   pour les réservations hors séjour (`resource_bookings`), sur **tous** les chemins qui déplacent : la sauvegarde de la fiche, le sas d'arrivée
+   (« Planifier »), la mise à jour d'une réservation hors séjour (opérateur, planning des ressources — tout appelant de `update`). Le serveur est l'autorité :
+   409 `SESSION_MOVE_LOCKED`, « Le bain est déjà en chauffe : l'heure ne peut plus être changée. ». Retirer ou annuler une séance **n'est pas** un déplacement :
+   inchangé. Une autre modification (notes, client, durée à début égal) n'est pas non plus un déplacement.
+   - *Fiche et sas (séances de séjour)* : l'ancienne liste est celle de la base : seules les coches et l'horloge **enregistrées** décident ; une coche ou une montée en
+     chauffe postée ne lève jamais un verrou (elle ne peut que durcir le refus, voir l'indice). Une séance enregistrée **verrouillée** dont le couple (jour, début)
+     n'est plus dans la liste postée est un déplacement dès que la sauvegarde apporte aussi une séance qui n'était pas enregistrée, **même si une séance libre
+     disparaît dans la même sauvegarde** : la nouvelle séance n'est jamais comptée comme le déplacement de la séance libre (un verrou par l'heure seule ne laisse aucune
+     marque dans la liste postée : « retirer une libre et déplacer une verrouillée » ne se distingue pas de « retirer les deux et en ajouter une »). L'opérateur
+     sépare alors en deux sauvegardes (retirer, puis ajouter). Retirer seule une séance verrouillée passe, comme déplacer seule une séance libre.
+     **Indice d'appariement** : une séance postée qui porte la coche « Démarrer » ne peut venir que d'une séance enregistrée cochée qui a bougé ; le refus nomme alors
+     d'abord la séance cochée qui disparaît. L'indice ne choisit que la séance nommée dans le refus, jamais s'il y a refus.
+   - *Sas* : une séance que le sas laisse à sa place (ou rallonge à début égal) garde ses coches « préparé » et « Démarrer » (avant, le sas les réécrivait sans coche, ce qui levait le
+     verrou sans que personne ne l'ait demandé).
+   - *Appli séjour* : l'appli ne propose aujourd'hui aucun déplacement (règle 21 de `guest-app-bath-home-scheduling.md`). Avant d'ouvrir le changement d'une
+     séance, elle demande au serveur si une séance peut encore l'être (`GET /shop/resources/:id/move-check`, règle 23 de `guest-app-bath-home-scheduling.md`) et montre sa phrase dans son
+     composant d'erreur.
+   La règle est un module du cœur (`utils/sessionMoveLock.js`, module `sessionMoveLock` du SDK 2.42.0) : le cœur (fiche) et les plugins
+   `hourly-resources` et `guest-app` lisent le même. Tests : `session-move-lock.unit.test.js` (la règle), `session-move-lock-fiche.unit.test.js` (fiche),
+   `session-move-lock-sas.unit.test.js` (sas, coches gardées), `session-move-lock-booking.unit.test.js` (hors séjour), `guest-bath-move-check.unit.test.js`
+   et `HomePage.change-session-lock.test.jsx` (appli séjour).
 
 **Edge cases:**
 - `heatUpMinutes = 0` (toute ressource non thermique) → aucune tâche, comportement inchangé.
@@ -98,6 +124,11 @@ séance qui ne peut pas être chauffée le jour même.
 | plugin `hourly-resources` | `plugins/hourly-resources/planningCardsModel.js` | T | `bookingRows` ; cartes d'allumage et voisines des réservations hors séjour ; `setBookingIgnitionDone` (règle 8). |
 | plugin `hourly-resources` | `plugins/hourly-resources/controller.js` | T | Branche `bookingId` de `setResourceCardDone` (validation, 404). |
 | plugin `hourly-resources` | `plugins/hourly-resources/migrations.js` | T | v15 : colonne `resource_bookings.ignitionDoneAt`. |
+| `utils/` | `utils/sessionMoveLock.js` | C | Règle 9, pure : `isLocked` (heure d'allumage passée ou coche posée), `firstLockedMove` / `firstLockedMoveOfLines` (la première séance verrouillée qu'une sauvegarde déplacerait), `refusalBody`. Module `sessionMoveLock` du SDK 2.42.0. |
+| `controllers/` | `controllers/reservationsController.js` | T | `refuseLockedSessionMove` : la sauvegarde de la fiche (409 `SESSION_MOVE_LOCKED`), après le contrôle des conflits. |
+| plugin `hourly-resources` | `plugins/hourly-resources/bookingsModel.js` | T | `update` : refuse un nouveau jour ou un nouveau début d'une réservation hors séjour verrouillée (règle 9). |
+| plugin `hourly-resources` | `plugins/hourly-resources/schedulingModel.js`, `sasStep.js` | T | `lockedMove` ; `validate` du sas refuse le déplacement (409 `SESSION_MOVE_LOCKED`) ; `write` garde les coches d'une séance laissée à sa place. |
+| plugin `guest-app` | `bathPlan.js`, `controllers/shopController.js`, `routes/public.js` | T | `movable` (pure) et `GET /shop/resources/:id/move-check` (règle 23 de `guest-app-bath-home-scheduling.md`). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -107,6 +138,7 @@ séance qui ne peut pas être chauffée le jour même.
 | plugin `hourly-resources` | `plugins/hourly-resources/planningDays.js` | T | Clé de carte `ign-b<bookingId>-<start>` pour une réservation hors séjour. |
 | plugin `hourly-resources` | `plugins/hourly-resources/PlanningResourceCard.jsx` | T | Coche par `bookingId` ; le clic d'une carte hors séjour ouvre la réservation (jamais « ouvrir la fiche null »), inerte sans droit d'ouverture. |
 | `api.js` | `api.js` | T | `setPlanningResourceCardDone` transmet `bookingId`, et désormais `lineId` (règle 85). |
+| appli séjour | `apps/guest/src/pages/HomePage.jsx`, `services/api.js` | T | « Changer une séance » interroge `moveCheck` avant d'ouvrir les contacts ; refus dans `ErrorAlert`. |
 
 ### 4.3 API contract
 
@@ -119,6 +151,12 @@ Pour une réservation hors séjour, l'item porte `bookingId`, avec `lineId: null
 toujours sur la première ligne de la ressource, règle 85). Pour une réservation hors séjour :
 `{ bookingId, done, kind: 'ignition' }` ; un `kind` autre que `ignition` donne 400 `INVALID_PAYLOAD`, une
 réservation inconnue 404 `NOT_FOUND`, un `done` absent décoche.
+
+
+**Règle 9.** `PUT /api/reservations/:id` répond 409 `{ error: <phrase>, code: 'SESSION_MOVE_LOCKED', session: { resourceId, date, start } }` ;
+`PUT /api/resource-bookings/:id` 409 `{ error: <phrase>, code: 'SESSION_MOVE_LOCKED' }` ; le commit du sas 409 `{ error: 'SESSION_MOVE_LOCKED', message: <phrase>, session }`.
+`GET /public/v1/guest/shop/resources/:id/move-check` → `{ movable: boolean, message: string | null }` (404 `ITEM_NOT_FOUND` pour une ressource que la boutique ne vend pas ;
+`movable` est vrai sans séance à venir, ou dès qu'une des séances à venir n'est pas verrouillée ; `message` dans la langue du séjour).
 
 ---
 
@@ -148,6 +186,7 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 ### Other tests
 - `resource-ignition-outside-booking.unit.test.js` (7 tests) : migration, carte hors séjour, voisines dans les deux sens, no-show, coche.
 - `resource-ignition-outside-booking.controller.unit.test.js` (4 tests) : 200, 400 `INVALID_PAYLOAD`, 404 `NOT_FOUND`.
+- Règle 9 : `session-move-lock.unit.test.js` (11 tests : la règle, Paris été/hiver, appariement des séances, verrou par l'heure seule), `session-move-lock-fiche.unit.test.js` (6), `session-move-lock-sas.unit.test.js` (7), `session-move-lock-booking.unit.test.js` (8), `guest-bath-move-check.unit.test.js` (5) ; client appli séjour `HomePage.change-session-lock.test.jsx` (3).
 - Client : `planningDays.outside-ignition.test.js` (1 test), `PlanningResourceCard.outside-ignition.test.jsx` (4 tests : corps `{ bookingId, done, kind }`, clic ouvre la réservation, inerte sans droit, `lineId` transmis), `api.resource-card-done.test.js` (2 tests).
 
 ### Manual UI verification
@@ -162,3 +201,7 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 ## 9. Open questions
 
 None.
+
+**Resolved 2026-11-29 (Adrien, bath-slots-8 reversed).** Question : une séance de séjour déplacée garde-t-elle sa coche ? Réponse : on ne la déplace plus. Une
+séance, de séjour comme hors séjour, dont l'heure d'allumage est passée ou dont la « Démarrer » est cochée ne change plus ni de jour ni d'heure de début (règle 9) ;
+la remise à zéro de la coche au déplacement, un temps écrite pour les réservations hors séjour, est abandonnée.

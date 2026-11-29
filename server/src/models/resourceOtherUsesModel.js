@@ -29,23 +29,25 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
 
   return {
     // `[{ start, end }]` of the external bookings and other stays' sessions of `resourceId` on `date`.
+    // `excludeReservationId` is one id or a list: a stay coming back beside its keeper forgives both (calendar-property-parity rule 34).
     occupiedOn({ resourceId, date, excludeReservationId = null }) {
-      const exclude = Number(excludeReservationId) || 0;
+      const excluded = new Set([].concat(excludeReservationId).map((n) => Number(n) || 0).filter(Boolean));
       const out = [];
       if (hasTable('resource_bookings')) {
         const linked = hasColumn('resource_bookings', 'reservationId') ? 'reservationId' : 'NULL AS reservationId';
         database.prepare(`SELECT startTime, endTime, ${linked} FROM resource_bookings WHERE resourceId = ? AND date = ?`)
           .all(Number(resourceId), String(date))
-          .filter((b) => !exclude || Number(b.reservationId || 0) !== exclude)
+          .filter((b) => !excluded.has(Number(b.reservationId || 0)))
           .forEach((b) => out.push({ start: b.startTime, end: b.endTime }));
       }
       if (hasColumn('reservation_resources', 'sessions')) {
         database.prepare(`
           SELECT rr.reservationId, rr.sessions FROM reservation_resources rr
             JOIN reservations res ON res.id = rr.reservationId
-           WHERE rr.resourceId = ? AND res.kind = 'reservation' AND rr.reservationId != ?
+           WHERE rr.resourceId = ? AND res.kind = 'reservation'
              AND rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
-        `).all(Number(resourceId), exclude)
+        `).all(Number(resourceId))
+          .filter((row) => !excluded.has(Number(row.reservationId)))
           .forEach((row) => parseSessions(row.sessions)
             .filter((s) => String(s.date).slice(0, 10) === String(date))
             .forEach((s) => out.push({ start: s.start, end: s.end })));
@@ -60,7 +62,7 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
       }
       (holds({ resourceId: Number(resourceId), from: String(date), to: String(date) }) || [])
         .filter((h) => h && String(h.date || '').slice(0, 10) === String(date) && h.start && h.end)
-        .filter((h) => !exclude || Number(h.reservationId || 0) !== exclude)
+        .filter((h) => !excluded.has(Number(h.reservationId || 0)))
         .forEach((h) => out.push({ start: h.start, end: h.end }));
       return out;
     },

@@ -184,7 +184,7 @@ is used.
 | plugin migration | `plugins/hourly-resources/migrations.js` | T | `resource_bookings.peopleLocked` (rule 16); the two resource columns join the plugin's erasure list |
 | model | `models/resourcesModel.js` | T | Reads/writes the two columns (same optional group as `sessionMaxPeople`) |
 | plugin | `plugins/hourly-resources/equipment.js` | C | `billedUnits` (rules 5-6, the single place), `createEquipment`: `of(resource)`, `line(resource, units, ref)` (the engine's priced fulfilled line, `confirmed: true` so the article's own « sellable outside a stay » switch is not needed, rule 4), `validate` (rule 1 and edge cases, wired as a resource validator) |
-| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `limits()` answers `equipment: { articleRef, label, included }`; `equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? })` (optional member of the offer, SDK 2.42.0); `bookOutside` takes the `equipment` fulfilment role and `peopleLocked` |
+| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `limits()` answers `equipment: { articleRef, label, included }`; `equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? })` (optional member of the offer, SDK 2.44.0); `bookOutside` takes the `equipment` fulfilment role and `peopleLocked` |
 | plugin | `plugins/hourly-resources/publicSessionService.js`, `publicSessionController.js` | T | `quote`/`confirm`/`paid` take `people` (rule 8), the equipment is a line of the engine's quote folded into `parts` (rule 9); no `people` = the party the price includes |
 | plugin | `plugins/hourly-resources/visitModel.js` | T | The visit's equipment line (`hourly-slot:<id>:equipment`): added at the first write for the declared people, `syncEquipment`/`applyPeople` follow the people (paid units kept, `PEOPLE_PAID`; voucher people `PEOPLE_LOCKED`) — rule 24 |
 | plugin | `plugins/hourly-resources/bookingsModel.js`, `controller.js` | T | Team booking declares `people` (`PEOPLE_REQUIRED`), `preview` returns `equipment`, `PATCH /:id/people` re-prices, bookings carry `equipment: { label, count }` (rule 22), `GET /api/resources/:id/equipment-price?count=N` (rule 19) |
@@ -200,7 +200,7 @@ is used.
 | core | `utils/stayOrderLines.js` | T | An order's sessions keep their `equipment` |
 | plugin | `plugins/guest-app/controllers/ordersController.js`, `arrivalOrdersController.js`, `shopController.js`, `refusals.js` | T | Order lines whitelist `{ date, start, end, equipment }` (`invalidEquipment`); the shop item carries `equipment: { label, max, unitLabel }` |
 | plugin | `plugins/hourly-resources/sasStep.js` | T | Blocks carry the count; `after` re-syncs the stay's line |
-| SDK | `plugins/sdk/version.js`, `createContext.js`, `coreModules.json`, `coreModuleHistory.json` | T | 2.42.0: optional `equipmentFor` on the resource booking offer, `extraSale.restateStay` |
+| SDK | `plugins/sdk/version.js`, `createContext.js`, `coreModules.json`, `coreModuleHistory.json` | T | 2.44.0: optional `equipmentFor` on the resource booking offer, `extraSale.restateStay` |
 | manifests | `hourly-resources` 1.14.0, `gift-vouchers` 1.11.0, `guest-app` 1.9.0, `sas` 1.12.0 | T | Version + French changelog (registry rule 28) |
 | tests | `plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `…/per-person-equipment.stay.unit.test.js`, `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js`, `plugins/guest-app/tests/per-person-equipment.unit.test.js` | C | Rules 1, 2, 3, 5-9, 12-17, 20, 22-24 and the edge cases |
 
@@ -252,7 +252,7 @@ All additions are backward compatible for the public API (no `X` change): an old
 - **Equipment article of a stay is an option.** The stay's managed line (rule 20) is written for an `option:<id>` article; a `resource:<id>` equipment is billed for outside customers only (the editor offers options).
 - **A voucher's equipment is frozen as `contents.equipment`** (units owed for its people); the use covers `min(frozen units, units owed)` and the rest is the recipient's, shown as « Supplément personnes ».
 - **Rule 21 delivered (2026-11-29):** the guest app's order lines whitelist `{ date, start, end, equipment }` (refusal `invalidEquipment`), the shop item of a bath carries `equipment: { label, max, unitLabel }` (the unit price read from the engine), the picker shows a stepper per picked session, and the line is billed by the same save as the fiche (`extraSale.sell`), routed by the engine to the end-of-stay complement once the stay has started.
-- **SAS « Planifier » delivered (2026-11-29):** the step's blocks carry `equipment`; the SAS commit hook has an optional `after(reservation)` (SDK 2.42.0) and the hourly plugin uses it to call `extraSale.restateStay(id, { ifEquipmentStale: true })`.
+- **SAS « Planifier » delivered (2026-11-29):** the step's blocks carry `equipment`; the SAS commit hook has an optional `after(reservation)` (SDK 2.44.0) and the hourly plugin uses it to call `extraSale.restateStay(id, { ifEquipmentStale: true })`.
 - **« Sur mesure » vouchers** of « Nouveau bon » show « Personnes » when the composition's resource has an equipment article.
 
 ---

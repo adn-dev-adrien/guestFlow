@@ -6,7 +6,7 @@
  *   validate(reservation, payload)        → { ok: true } | { ok: false, status, body }   (step ran)
  *   complementItems(reservation, payload) → [{ key, label, amount, component? }]         (every commit)
  *   write(db, reservation, payload)       → void, inside the commit's transaction         (step ran)
- *   after(reservation)                    → void, once the commit is written (optional, SDK 2.42.0): what a plugin re-derives from what its `write` stored
+ *   after(reservation)                    → void, once the commit is written (optional, SDK 2.44.0): what a plugin re-derives from what its `write` stored
  *
  * `payload` is `pluginSteps[step]` of the commit body; `undefined` when the step did not run.
  *

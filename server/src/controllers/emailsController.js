@@ -33,6 +33,7 @@ const FAILURE_CODES = {
   DATES_UNAVAILABLE: 'Relance refusée : dates prises par une autre réservation.',
   NO_TEMPLATE: 'Modèle manquant.',
   RECIPIENT_CAP: 'Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h.',
+  SUPERSEDED: 'Non envoyé : une demande plus récente de cette adresse a remplacé celle-ci.',
   [ENGLISH_VERSION_MISSING]: ENGLISH_VERSION_MISSING_MESSAGE,
 };
 function failureLabel(stored) {
