@@ -46,6 +46,8 @@ export function newKey() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+const equipmentOf = (line, session) => { const own = (line.sessions || []).find((c) => c.date === session.date && c.start === session.start && c.end === session.end); return own && own.equipment ? own.equipment : 0; };
+
 export default function CartBody({ shop, inPanel = false }) {
   const t = useT();
   const navigate = useNavigate();
@@ -171,7 +173,7 @@ export default function CartBody({ shop, inPanel = false }) {
               <div className="ct">
                 <b>{title}</b>
                 {gone ? <span>{q.unavailableReason}</span> : null}
-                {!gone && q && line.kind === 'resource' && q.sessions ? q.sessions.filter((s) => !s.unavailable).map((s) => <span key={`${s.date}${s.start}`}>{s.label}</span>) : null}
+                {!gone && q && line.kind === 'resource' && q.sessions ? q.sessions.filter((s) => !s.unavailable).map((s) => <span key={`${s.date}${s.start}`}>{s.label}{(s.equipment || equipmentOf(line, s)) > 0 ? ` · ${(meta.item && meta.item.equipment && meta.item.equipment.label) || ''} ${s.equipment || equipmentOf(line, s)}`.replace('·  ', '· ') : ''}</span>) : null}
                 {!gone && q && line.kind === 'breakfast' ? <span>{q.label}</span> : null}
                 {!gone ? <span className="fig" style={{ fontSize: 13 }}>{q ? q.totalLabel : '…'}</span> : null}
                 {!gone && q && q.sessions ? q.sessions.filter((s) => s.unavailable).map((s) => (

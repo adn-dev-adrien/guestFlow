@@ -19,6 +19,8 @@ import { optionLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 import { typedCountKind, typedCountValue, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
 import TypedCountField from './TypedCountField';
 
+const MANAGED_BY_SESSIONS_CAPTION = 'Réglé par les séances.';
+
 /**
  * Occurrence checklist for an option-driven planning card (specs/options/option-planning-card.md §3.2).
  * 'once' → a single editable date + heure. 'daily' → one checkbox row per (stay day × time slot),
@@ -172,7 +174,7 @@ export default function OptionRow({ opt }) {
     setOptionInComplement, setAutoOptionInComplement,
     setOptionCardPersons, setOptionTypedCount, maxGuestsAllowed, pricingQuote,
     firstEnabledBedLinenOptionId, bedLinenForcedOptionIds, lockedIncludedOptionIds,
-    isDevisMode, isPlatformSale,
+    isDevisMode, isPlatformSale, displayableResources,
     // specs/plugins/plugins-phase-3b-neat.md rule 16 — what live plugins draw under a line, fed by the
     // payload's `pluginBlocks`.
     pluginBlocks, setPluginBlock, pluginLineContext,
@@ -183,6 +185,9 @@ export default function OptionRow({ opt }) {
   const readOnly = Boolean(opt.readOnly);
 
   const arrivalLine = (rawArrivalLines || {})[optionLineKey(opt.id)];
+  // Rule 20 of specs/resources/per-person-equipment.md — the equipment of a resource's sessions is one option line written by the server from their counts: read-only here while that resource is on the stay.
+  const managedBySessions = (displayableResources || []).some((r) => r.equipmentArticleRef === `option:${opt.id}`
+    && form.selectedResources.some((sr) => sr.resourceId === r.id && Number(sr.quantity) > 0));
   const extrasLocked = Boolean(isReservationLocked) && !extrasWindowOpen;
   // Rule 8 — inside the window a mid-stay sale goes to the end-of-stay complement whatever its routing.
   const routingLocked = extrasLocked || Boolean(extrasWindowOpen);
@@ -282,6 +287,9 @@ export default function OptionRow({ opt }) {
                 <Chip size="small" color="success" variant="outlined" label="Pack de bienvenue" />
               )}
             </Stack>
+            {managedBySessions && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{MANAGED_BY_SESSIONS_CAPTION}</Typography>
+            )}
             {arrivalLine && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {arrivalLine.reason === 'offered' ? OFFERED_LINE_CAPTION : ARRIVAL_LINE_CAPTION}
@@ -311,7 +319,7 @@ export default function OptionRow({ opt }) {
               control={(
                 <Switch
                   checked={enabled}
-                  disabled={readOnly || isAutoTimedOption || isForcedByPropertyDefault || Boolean(arrivalLine)}
+                  disabled={readOnly || isAutoTimedOption || isForcedByPropertyDefault || Boolean(arrivalLine) || managedBySessions}
                   onChange={(e) => setOptionEnabled(opt.id, e.target.checked)}
                   slotProps={{ input: { 'aria-label': opt.title } }}
                 />
@@ -371,7 +379,7 @@ export default function OptionRow({ opt }) {
                 min={arrivalLine ? displayedFloor(arrivalLine.minQuantity) : 1}
                 value={selected ? Number(selected.quantity) : 1}
                 onCommit={(v) => setOptionQuantity(opt.id, v)}
-                disabled={extrasLocked}
+                disabled={extrasLocked || managedBySessions}
                 sx={{ width: { xs: '100%', sm: 180 } }}
               />
             )}

@@ -369,6 +369,7 @@ final class GF_Rest_Proxy
             'extraMinutes'    => 'int',
             'addOns'          => 'addons',
             'amountCents'     => 'int',
+            'people'          => 'int',
             'recipientFirstName' => 'string',
             'recipientLastName'  => 'string',
             'senderName'      => 'string',
@@ -383,7 +384,7 @@ final class GF_Rest_Proxy
     public function post_voucher_price(WP_REST_Request $request): WP_REST_Response
     {
         $body = (array) $request->get_json_params();
-        $forward = $this->voucher_fields($body, ['slug' => 'string', 'period' => 'string', 'amountCents' => 'int', 'extraMinutes' => 'int', 'addOns' => 'addons']);
+        $forward = $this->voucher_fields($body, ['slug' => 'string', 'period' => 'string', 'amountCents' => 'int', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int']);
         return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/offer/price', $forward));
     }
 
@@ -405,7 +406,7 @@ final class GF_Rest_Proxy
     {
         $body = (array) $request->get_json_params();
         return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/use/quote', $this->voucher_fields($body, [
-            'code' => 'string', 'start' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons',
+            'code' => 'string', 'start' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
         ])));
     }
 
@@ -437,7 +438,7 @@ final class GF_Rest_Proxy
     {
         $body = (array) $request->get_json_params();
         return $this->relay(GF_Api_Client::instance()->post('/sessions/quote', $this->voucher_fields($body, [
-            'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons',
+            'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
         ])));
     }
 

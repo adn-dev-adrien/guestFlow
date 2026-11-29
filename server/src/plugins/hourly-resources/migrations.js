@@ -81,6 +81,7 @@ const HOURLY_COLUMN_RESETS = [
   ['hourlyNextDayRate', 'NULL'], ['hourlyNextEveningRate', 'NULL'], ['hourlyExternalNextDayRate', 'NULL'], ['hourlyExternalNextEveningRate', 'NULL'], ['heatUpMinutes', '0'],
   ['hourlyExternalWeekendDayRate', 'NULL'], ['hourlyExternalWeekendEveningRate', 'NULL'], ['hourlyExternalWeekendNextDayRate', 'NULL'], ['hourlyExternalWeekendNextEveningRate', 'NULL'],
   ['heatRetentionMinutes', '0'], ['turnoverMinutes', '0'], ['bookingHorizonMonths', '3'],
+  ['equipmentArticleRef', 'NULL'], ['equipmentIncludedExternal', '0'],
 ];
 
 function presentResets(db) {
@@ -340,6 +341,11 @@ const bookingsIgnitionDone = (db) => {
   if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'ignitionDoneAt')) db.exec('ALTER TABLE resource_bookings ADD COLUMN ignitionDoneAt TEXT');
 };
 
+// specs/resources/per-person-equipment.md rule 16 — a voucher fixes the people of its session. 0 for every existing row.
+const bookingsPeopleLocked = (db) => {
+  if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'peopleLocked')) db.exec('ALTER TABLE resource_bookings ADD COLUMN peopleLocked INTEGER NOT NULL DEFAULT 0');
+};
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -358,6 +364,7 @@ function migrationsFor(rateOf) {
     { name: 'explicit_hourly_rates_v13', up: explicitHourlyRates },
     { name: 'resource_bookings_engine_rated_v14', up: bookingsEngineRated },
     { name: 'resource_bookings_ignition_done_v15', up: bookingsIgnitionDone },
+    { name: 'resource_bookings_people_locked_v16', up: bookingsPeopleLocked },
   ];
 }
 

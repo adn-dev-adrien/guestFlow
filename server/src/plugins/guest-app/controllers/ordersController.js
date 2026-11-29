@@ -60,6 +60,8 @@ const PAYMENTS = Object.freeze(['card', 'note', 'none']);
 // Rule 37 — the activity of the hourly resources (declared by hourly-resources): what an hourly line in the cart makes the guest accept.
 const HOURLY_ACTIVITY = 'resource';
 const MAX_ACCEPTED_TERMS = 5;
+// Rule 21 of specs/resources/per-person-equipment.md — the count of equipment a session carries; the resource's own maximum is judged against the stay (below).
+const MAX_EQUIPMENT = 100;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 // Rules 30, 80 — a session the picker would not offer: `taken` is `SLOT_TAKEN`, every other reason `SLOT_UNAVAILABLE`.
 const SLOT_REASONS = new Set(['taken', 'past', 'outside', 'heating', 'staff', 'closed', 'duration']);
@@ -71,8 +73,15 @@ const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const positiveInt = (v) => Number.isInteger(v) && v > 0;
 const keyOf = (line) => `${line.kind === 'resource' ? 'res' : 'opt'}:${Number(line.id)}`;
 
+/** The most equipment per session the resource takes (its people maximum, 20 when none): what a count above is refused as. */
+function equipmentCapOf(resourceId) {
+  const row = sdk.coreModule('database').prepare('SELECT sessionMaxPeople FROM resources WHERE id = ?').get(Number(resourceId));
+  return row && Number(row.sessionMaxPeople) > 0 ? Number(row.sessionMaxPeople) : 20;
+}
+
 function sessionError(s) {
-  if (!isObject(s) || Object.keys(s).some((k) => !['date', 'start', 'end'].includes(k))) return 'invalidSlot';
+  if (!isObject(s) || Object.keys(s).some((k) => !['date', 'start', 'end', 'equipment'].includes(k))) return 'invalidSlot';
+  if (s.equipment !== undefined && !(Number.isInteger(s.equipment) && s.equipment >= 0 && s.equipment <= MAX_EQUIPMENT)) return 'invalidEquipment';
   if (!isRealIsoDay(s.date) || !HHMM.test(String(s.start)) || !HHMM.test(String(s.end)) || s.start >= s.end) return 'invalidSlot';
   return null;
 }
@@ -199,10 +208,16 @@ function buildOrdersController({
         // A start before the check-in is not « passé »: it lies outside the stay (a crafted request, the day before).
         const checkIn = `${stay.startDate}T${stay.checkInTime || '15:00'}`;
         const reasonOf = (r) => (r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason);
+        const cap = equipmentCapOf(asked.id);
+        if (asked.sessions.some((x) => Number(x.equipment) > cap)) throw invalid('invalidEquipment');
+        const equipmentOf = (r) => {
+          const asked_ = asked.sessions.find((x) => x.date === r.date && x.start === r.start && x.end === r.end);
+          return asked_ && Number(asked_.equipment) > 0 ? { equipment: Number(asked_.equipment) } : {};
+        };
         const sessions = verdict.results.map((r) => ({
-          date: r.date, start: r.start, end: r.end, ...(r.ok ? {} : { unavailable: true, reason: reasonOf(r), reasonLabel: T.slot[reasonOf(r)] || T.unavailable }),
+          date: r.date, start: r.start, end: r.end, ...equipmentOf(r), ...(r.ok ? {} : { unavailable: true, reason: reasonOf(r), reasonLabel: T.slot[reasonOf(r)] || T.unavailable }),
         }));
-        const kept = sessions.filter((s) => !s.unavailable).map(({ date, start, end }) => ({ date, start, end }));
+        const kept = sessions.filter((s) => !s.unavailable).map(({ date, start, end, equipment }) => ({ date, start, end, ...(equipment ? { equipment } : {}) }));
         const hours = sessionsHours(kept);
         if (item.included && hours > Number(item.includedLeft || 0)) return { ...base, asked, item, sessions, unavailable: true, unavailableReason: T.allowanceUsed };
         return {
@@ -593,7 +608,7 @@ function buildOrdersController({
     const view = lineView(l, byKey, lang);
     const { unavailableMornings, label, breakdown, ...kept } = view;
     kept.title = l.title;
-    if (kept.sessions) kept.sessions = l.kept.map(({ date, start, end }) => ({ date, start, end }));
+    if (kept.sessions) kept.sessions = l.kept.map(({ date, start, end, equipment }) => ({ date, start, end, ...(equipment ? { equipment } : {}) }));
     if (l.item && isStaffItem(l.item)) kept.needsStaff = true;
     if (l.item && l.item.noFreeUnits) kept.noFreeUnits = true;
     if (l.supplement) kept.supplement = l.supplement;
@@ -806,7 +821,7 @@ function buildOrdersController({
   function cartLineOf(line) {
     if (line.kind === 'breakfast') return { kind: 'breakfast', id: line.id, mornings: line.mornings, time: line.time, persons: line.persons };
     if (line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length) {
-      return { kind: 'resource', id: line.id, sessions: line.sessions.map(({ date, start, end }) => ({ date, start, end })) };
+      return { kind: 'resource', id: line.id, sessions: line.sessions.map(({ date, start, end, equipment }) => ({ date, start, end, ...(equipment ? { equipment } : {}) })) };
     }
     return { kind: line.kind, id: line.id, quantity: line.quantity };
   }

@@ -85,6 +85,7 @@
  "bath.day": "Jour",
  "bath.none": "Plus de créneau pendant votre séjour",
  "bath.addN": "Ajouter · {n} créneaux",
+ "bath.equipmentUnit": "{price} l’unité",
  "bk.mornings": "Quels matins ?",
  "bk.time": "À quelle heure ?",
  "bk.persons": "Personnes",

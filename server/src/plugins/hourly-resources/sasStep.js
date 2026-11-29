@@ -13,8 +13,12 @@ const sdk = require('../sdk');
 
 const NO_STEP = { applicable: false, resources: [] };
 const moveLock = () => sdk.coreModule('sessionMoveLock');
+const equipment = () => sdk.coreModule('sessionEquipment');
 
-function createSasStep({ scheduling, reservations, now = () => new Date() }) {
+function createSasStep({ db, scheduling, reservations, now = () => new Date() }) {
+  // Per-person equipment rule 19: what the stay's managed equipment held before this commit's `write`, for the `after` that moves the line by the difference.
+  const managedBefore = new Map();
+
   const data = (reservationId) => {
     const reservation = reservations.getByIdWithDetails(reservationId);
     return reservation ? scheduling().getSchedulingPayload(reservation) : NO_STEP;
@@ -36,9 +40,28 @@ function createSasStep({ scheduling, reservations, now = () => new Date() }) {
       const locked = scheduling().lockedMove({ reservation, blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload), now: now() });
       if (locked) return { ok: false, status: 409, body: { error: moveLock().CODE, message: moveLock().MESSAGE, session: locked } };
       const verdict = verdictFor(reservation, payload);
-      return verdict.ok
-        ? { ok: true }
-        : { ok: false, status: 409, body: { error: 'SLOT_CONFLICT', block: verdict.block, reason: verdict.reason } };
+      if (!verdict.ok) return { ok: false, status: 409, body: { error: 'SLOT_CONFLICT', block: verdict.block, reason: verdict.reason } };
+      // Rule 20 — the counts may go down to what the stay already sold at arrival, no lower.
+      if (!db) return { ok: true };
+      const totals = equipment().totalsAfterPicker(db, reservation.id, { blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload) });
+      for (const [optionId, total] of totals) {
+        const floor = equipment().arrivalFloorUnits(db, reservation.id, optionId);
+        if (floor && total < floor.units) {
+          return { ok: false, status: 400, body: { error: `Déjà vendu à l’arrivée : au moins ${floor.units} ${floor.label} sur les séances.`, code: 'EQUIPMENT_INVALID' } };
+        }
+      }
+      return { ok: true };
+    },
+    // Rule 20 — the counts the picker raised ARE a sale at arrival: an ordinary SAS-origin option row of the article, in the recap and the arrival complement like any option sold there.
+    // The step ran: what it sells of each article (none = the row goes). The step did not run: the units this SAS already sold stay.
+    soldOptions(reservation, payload) {
+      if (!db) return undefined;
+      if (payload === undefined) {
+        const held = [...equipment().equipmentArticles(db, reservation.id)]
+          .map((optionId) => ({ optionId, units: equipment().sasSoldUnits(db, reservation.id, optionId) })).filter((sale) => sale.units > 0);
+        return held.length ? held : undefined;
+      }
+      return equipment().saleAtArrival(db, reservation.id, equipment().totalsAfterPicker(db, reservation.id, { blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload) }));
     },
     // Rules 30, 32 — the evening supplement of every hour on a slot, recomputed on every commit: the
     // step's blocks when it ran, the stored sessions otherwise. specs/pricing/pricing-components.md rule 90.3 — it is the evening component of
@@ -55,15 +78,28 @@ function createSasStep({ scheduling, reservations, now = () => new Date() }) {
         key: `evening:${s.resourceId}`, label: s.label, amount: s.amount, component: { kind: 'evening', resourceId: Number(s.resourceId) },
       }));
     },
+    // Rule 19 — the stay's managed equipment line follows the counts the commit just wrote, through the fiche's own save (frozen-at-arrival and the money routing are the engine's):
+    // moved by the difference between what the sessions held before the commit and what they hold now, the units sold at the SAS apart. A refusal is the caller's to answer.
+    after(reservation) {
+      const before = managedBefore.get(Number(reservation.id));
+      managedBefore.delete(Number(reservation.id));
+      if (!before) return null;
+      const held = equipment().managedByArticle(db, reservation.id);
+      if ([...before].every(([optionId, units]) => held.get(optionId) === units)) return null;
+      const restated = sdk.coreModule('extraSale').restateStay(reservation.id, { equipmentBefore: before });
+      return restated.status === 200 ? null : { status: restated.status, body: restated.body };
+    },
     // Rule 26 — replace, never append, and only for the resources the payload names: a resource the
     // operator never saw keeps its sessions.
     write(db, reservation, payload) {
+      managedBefore.set(Number(reservation.id), equipment().managedByArticle(db, reservation.id));
       const byResource = new Map(resourceIdsOf(payload).map((id) => [id, []]));
       for (const block of blocksOf(payload)) {
         const key = Number(block && block.resourceId);
         if (!key) continue;
         if (!byResource.has(key)) byResource.set(key, []);
-        byResource.get(key).push({ date: block.date, start: block.start, end: block.end });
+        // Rule 19 — the picker's count of the resource's equipment rides on its block; none sent keeps the stored one (below).
+        byResource.get(key).push({ date: block.date, start: block.start, end: block.end, ...(Number.isInteger(Number(block.equipment)) && block.equipment !== null && block.equipment !== '' ? { equipment: Math.max(0, Number(block.equipment)) } : {}) });
       }
       // Rule 85: the picker shows the resource's sessions whatever the number of lines that sold it, and replaces them as a whole: the
       // resource's first line takes the new set, a later line of it is emptied (its hours live in the set now), never written twice.
@@ -77,10 +113,13 @@ function createSasStep({ scheduling, reservations, now = () => new Date() }) {
       // Loop r3 R3-2 — a block placed where a stored session of a continued bath lay keeps that session's rank origin; the picker never sends it back.
       // Rule 9 of the ignition task — an unchanged session keeps its ticks too: a re-saved SAS must not lift the lock a « Démarrer » put on it.
       const storedRanks = new Map();
+      // specs/resources/per-person-equipment.md rule 18 — the count typed on a session stays on it when the picker moves nothing: the picker never sends it back.
+      const storedEquipment = new Map();
       const storedTicks = new Map();
       try {
         for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
           const held = JSON.parse(row.sessions) || [];
+          held.filter((s) => Number(s && s.equipment) > 0).forEach((s) => storedEquipment.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, Number(s.equipment)));
           const own = held.filter((s) => Number(s && s.rankAfterMinutes) > 0);
           own.forEach((s) => storedRanks.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, Number(s.rankAfterMinutes)));
           if (own.length === 0 && Number(row.rankAfterMinutes) > 0 && held.length > 0) {
@@ -100,7 +139,13 @@ function createSasStep({ scheduling, reservations, now = () => new Date() }) {
         sessions.forEach((s, i) => {
           const at = `${resourceId}|${s.date}|${s.start}|${s.end}`;
           const rank = storedRanks.get(at);
-          sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(storedTicks.get(`${resourceId}|${s.date}|${s.start}`) || {}) };
+          const equipment = storedEquipment.get(at);
+          sessions[i] = {
+            ...s,
+            ...(rank ? { rankAfterMinutes: rank } : {}),
+            ...(storedTicks.get(`${resourceId}|${s.date}|${s.start}`) || {}),
+            ...(equipment && s.equipment === undefined ? { equipment } : {}),
+          };
         });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);

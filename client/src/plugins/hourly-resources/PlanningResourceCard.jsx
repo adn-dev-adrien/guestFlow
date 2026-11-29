@@ -1,6 +1,7 @@
 // One timed card of the hourly resources on the planning (specs/plugins/plugins-phase-3c-hourly-resources.md
 // rule 14): the ignition of a resource, a session of a stay, or a booking made outside a stay.
 import React, { useState } from 'react';
+import { prepareText } from './equipmentWords';
 import {
   Box, Card, CardContent, Chip, Link, Typography, Button,
 } from '@mui/material';
@@ -111,6 +112,9 @@ function BookingCard({ booking, openable }) {
               {booking.badges.map((badge) => <StatusBadge key={badge.label} status="info" label={badge.label} />)}
             </Box>
           )}
+          {prepareText(booking.equipment) && (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{prepareText(booking.equipment)}</Typography>
+          )}
           {(booking.options || []).length > 0 && (
             <Box component="ul" aria-label="À préparer" sx={{ m: 0, mb: 0.5, p: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.25 }}>
               {booking.options.map((option, index) => (
@@ -188,6 +192,8 @@ export default function PlanningResourceCard({ entry, reload, onOpenReservation 
       data={{
         items: [{
           ...item,
+          // Rule 22 of specs/resources/per-person-equipment.md — what to prepare for the session (« 3 peignoirs »), said by the card's note.
+          ...(prepareText(item.equipment) && !item.note ? { note: prepareText(item.equipment) } : {}),
           done,
           optionId: item.resourceId,
           title: isIgnition ? `Démarrer ${item.name}` : item.name,

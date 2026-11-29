@@ -1,0 +1,1 @@
+- `resources.equipmentArticleRef` (TEXT, NULL) and `resources.equipmentIncludedExternal` (INTEGER, default 0) and `resource_bookings.peopleLocked` (INTEGER, default 0) are added on startup; every default reproduces today's prices, no existing row changes.

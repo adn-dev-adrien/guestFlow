@@ -40,7 +40,7 @@ export const TEXTS = Object.freeze({
     code: 'Code', reveal: 'Afficher le code', hide: 'Masquer le code', expiry: 'Valable jusqu’au', balance: 'Solde',
     from: 'De la part de', to: 'Pour', email: 'E-mail', vat: 'TVA', message: 'Message', movements: 'Mouvements', close: 'Fermer',
     resend: 'Renvoyer le mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', adjust: 'Corriger le solde',
-    campaign: 'Campagne', contents: 'Contenu', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',
+    campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',
     notDownloadable: 'Ce bon est utilisé, expiré ou annulé : il ne peut plus être téléchargé ni renvoyé.',
     cancelNotAllowed: 'Ce bon a déjà servi : il ne peut plus être annulé.',
     refundDue: (amount) => `À rembourser ${amount}`, refundSettle: 'Marquer remboursé', refundSettled: 'Remboursement marqué comme effectué.',
@@ -225,7 +225,7 @@ export const NEW_VOUCHER_TEXTS = Object.freeze({
   custom: 'Sur mesure', customHelp: 'Un bon composé pour ce client seul, hors des campagnes.',
   amount: 'Montant (€)', amountRange: (min, max) => `de ${min} à ${max}`,
   ideas: 'Idées',
-  validity: 'Validité', period: 'Période', periodFact: (label) => `Période : ${label}`, validUntil: (date) => `Valable jusqu’au ${date}`, visual: 'Visuel', noVisual: 'Aucun', addVisual: 'Ajouter un visuel',
+  people: 'Personnes', validity: 'Validité', period: 'Période', periodFact: (label) => `Période : ${label}`, validUntil: (date) => `Valable jusqu’au ${date}`, visual: 'Visuel', noVisual: 'Aucun', addVisual: 'Ajouter un visuel',
   extraTime: 'Temps en plus', addOns: 'Options', quantity: 'Quantité',
   extras: {
     title: 'Ajouter au bon',
@@ -259,6 +259,7 @@ export const NEW_VOUCHER_TEXTS = Object.freeze({
 // A server refusal of « Nouveau bon » names a field of the page; the message is shown on it.
 export const NEW_VOUCHER_ERROR_FIELDS = Object.freeze({
   AMOUNT_INVALID: 'amount',
+  PEOPLE_INVALID: 'people',
   VOUCHER_AMOUNT_OUT_OF_BOUNDS: 'amount',
   EMAIL_INVALID: 'email',
   RECIPIENT_FIRST_NAME_REQUIRED: 'recipientFirstName',

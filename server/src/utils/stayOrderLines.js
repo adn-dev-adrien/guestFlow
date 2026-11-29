@@ -11,7 +11,7 @@
  * `lines` — already judged by the seller (what is sold, the slots, the mornings):
  *   { kind: 'option', id, quantity }                       a unit, or one more person on a per-person option
  *   { kind: 'breakfast', id, mornings: [date], time, persons }   the mornings and hour of the breakfast line
- *   { kind: 'resource', id, quantity?, sessions?: [{ date, start, end }] }
+ *   { kind: 'resource', id, quantity?, sessions?: [{ date, start, end, equipment? }] }
  *
  * Persons (plugins-phase-1-sdk.md rule 47 reading of 2026-11-10, audit R36-M-H1): the engine serves a per-person line at most
  * max(1, party, the lodging's capacity) persons, so persons ordered beyond what is left would be delivered and never
@@ -97,7 +97,7 @@ function withOption(body, line, row, nextLineId) {
 }
 
 function withResource(body, line, nextLineId) {
-  const sessions = Array.isArray(line.sessions) ? line.sessions.map((s) => ({ date: s.date, start: s.start, end: s.end })) : [];
+  const sessions = Array.isArray(line.sessions) ? line.sessions.map((s) => ({ date: s.date, start: s.start, end: s.end, ...(Number(s.equipment) > 0 ? { equipment: Number(s.equipment) } : {}) })) : [];
   const added = sessions.length ? sessionsHours(sessions) : Number(line.quantity || 0);
   // Guest-app rule 82 — hours the stay already holds and has not placed are placed first: the sessions join that line, which sells nothing more.
   if (line.placeOnHeld) {

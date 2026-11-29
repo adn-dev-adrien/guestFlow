@@ -155,7 +155,7 @@ function createBookingLinesModel(database) {
     // `acompteContribTtc`/`soldeContribTtc` are owned by the payment-flip path (`updatePayment` →
     // `captureContribsOnFlip`); regular saves preserve whatever the engine returned. Lines in Complément
     // always get NULL contribs — they live 100 % in the Complément entry, never in Acompte/Solde.
-    insertOptions(bookingId, optionLines, sasOriginIds = [], carried = new CarriedLines()) {
+    insertOptions(bookingId, optionLines, sasOriginIds = [], carried = new CarriedLines(), sasOriginLineIds = new Set()) {
       const sasOriginSet = new Set((sasOriginIds || []).map((id) => Number(id)));
       const internalLinenIds = internalLinenOptionIds();
       for (const opt of (optionLines || []).filter((line) => !line.isCustom && !internalLinenIds.has(Number(line.optionId)))) {
@@ -181,7 +181,7 @@ function createBookingLinesModel(database) {
           // and echoes it back, so a fiche re-save can never silently re-inflate a reduced count.
           ...(HAS_CARD_PERSONS ? { cardPersons: opt.cardPersons != null ? Number(opt.cardPersons) : null } : {}),
           ...(HAS_CARD_NIGHTS ? { cardNights: opt.cardNights != null ? Number(opt.cardNights) : null } : {}),
-          ...(sasOriginSet.size > 0 ? { sasArrivalOrigin: sasOriginSet.has(Number(opt.optionId)) ? 1 : 0 } : {}),
+          ...(sasOriginSet.size > 0 || sasOriginLineIds.size > 0 ? { sasArrivalOrigin: sasOriginSet.has(Number(opt.optionId)) || (opt.lineId != null && sasOriginLineIds.has(Number(opt.lineId))) ? 1 : 0 } : {}),
         });
       }
     },
@@ -191,14 +191,18 @@ function createBookingLinesModel(database) {
     // (specs/sas/sas-upsells-activate-catalogue-option.md §3.2 rule 9). Guarded: absent column → nothing to carry.
     replaceOptions(bookingId, optionLines) {
       let sasOriginIds = [];
+      // An article held on a SAS row AND on a row of the fiche (the arrival-sold units of the equipment, per-person-equipment rule 20) keeps the marker on ITS row only.
+      const sasOriginLineIds = new Set();
       if (HAS_SAS_ARRIVAL_ORIGIN) {
-        sasOriginIds = database.prepare('SELECT optionId FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1')
-          .all(bookingId).map((r) => Number(r.optionId));
+        const held = database.prepare(`SELECT optionId, COALESCE(sasArrivalOrigin, 0) AS origin${OPTION_COLUMNS.has('lineId') ? ', lineId' : ''} FROM reservation_options WHERE reservationId = ?`).all(bookingId);
+        const mixed = new Set(held.filter((r) => Number(r.origin) === 0).map((r) => Number(r.optionId)));
+        sasOriginIds = held.filter((r) => Number(r.origin) === 1 && !(mixed.has(Number(r.optionId)) && r.lineId != null)).map((r) => Number(r.optionId));
+        held.filter((r) => Number(r.origin) === 1 && mixed.has(Number(r.optionId)) && r.lineId != null).forEach((r) => sasOriginLineIds.add(Number(r.lineId)));
       }
       const carried = carriedByArticle('reservation_options', OPTION_COLUMNS, 'optionId', bookingId)
         .reserve((optionLines || []).filter((line) => !line.newLine).map((line) => line.lineId));
       database.prepare('DELETE FROM reservation_options WHERE reservationId = ?').run(bookingId);
-      model.insertOptions(bookingId, optionLines, sasOriginIds, carried);
+      model.insertOptions(bookingId, optionLines, sasOriginIds, carried, sasOriginLineIds);
     },
 
     // ── Custom (free-text) options ───────────────────────────────────────────────────────────────

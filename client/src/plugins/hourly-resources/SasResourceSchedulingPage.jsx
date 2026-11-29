@@ -5,12 +5,13 @@ import {
 import DeleteIcon from '@mui/icons-material/Delete';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { api, formatCurrency, SlotPickerGrid } from '../sdk';
+import { api, formatCurrency, SlotPickerGrid, QuantityField } from '../sdk';
+import { countLabel } from './equipmentWords';
 import { dayLabel } from './scheduling';
 
 /**
  * Arrival SAS — « Planifier les ressources »
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4).
+ * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4).
  *
  * The guest bought N hours of an hourly resource on the quote; this is where they are placed on real
  * slots, with the guest present. One sub-card per resource: the hours still owed, the day's existing
@@ -145,13 +146,13 @@ function DayStrip({ days, activeDate, onPick }) {
   );
 }
 
-function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
+function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove, onEquipment }) {
   const [days, setDays] = useState(resource.days || []);
   const [activeDate, setActiveDate] = useState((resource.days || [])[0]?.date || '');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   // What the server says the blocks owe and leave to place: the payload's until the first refresh, then
-  // each `free-slots` answer's (specs/resource-supplements-total-server-side.md rule 17, Q3).
+  // each `free-slots` answer's (specs/resources/resource-supplements-total-server-side.md rule 17, Q3).
   const [supplement, setSupplement] = useState(resource.supplement);
   const [hoursRemaining, setHoursRemaining] = useState(resource.hoursRemaining);
   const seqRef = useRef(0);
@@ -182,7 +183,7 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
     } catch {
       if (seq !== seqRef.current) return;
       // A failed refresh must SURFACE. An empty grid would read as « tout est libre » and invite a
-      // double booking (specs/ds-sweep-planning.md rule 9).
+      // double booking (specs/design-system/ds-sweep-planning.md rule 9).
       setLoadError(true);
       setDays([]);
     } finally {
@@ -281,6 +282,13 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
                       </Typography>
                     )}
                   </Typography>
+                  {resource.equipment && (
+                    <QuantityField
+                      size="small" label={countLabel(resource.equipment.label)} value={Number(b.equipment) || 0} min={0} max={resource.equipment.max}
+                      onCommit={(count) => onEquipment(b, count)} sx={{ width: 150 }}
+                      decrementLabel={`Retirer un ${resource.equipment.label.toLowerCase()}`} incrementLabel={`Ajouter un ${resource.equipment.label.toLowerCase()}`}
+                    />
+                  )}
                   <IconButton size="small" color="error" aria-label="Retirer le créneau" onClick={() => onRemove(idx, b)}>
                     <DeleteIcon fontSize="small" />
                   </IconButton>
@@ -308,7 +316,7 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
   );
 }
 
-export default function SasResourceSchedulingPage({ reservationId, scheduling, blocks, onAdd, onRemove }) {
+export default function SasResourceSchedulingPage({ reservationId, scheduling, blocks, onAdd, onRemove, onEquipment = () => {} }) {
   const resources = scheduling?.resources || [];
 
   return (
@@ -321,6 +329,7 @@ export default function SasResourceSchedulingPage({ reservationId, scheduling, b
           blocks={blocks}
           onAdd={onAdd}
           onRemove={onRemove}
+          onEquipment={onEquipment}
         />
       ))}
     </Stack>

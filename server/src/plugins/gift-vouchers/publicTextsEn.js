@@ -107,6 +107,7 @@ const PATTERNS = Object.freeze([
   [/^Option choisie : « (.+) » n’est pas proposée(?: avec ce bon)?\.$/, (m) => `Chosen option: “${m[1]}” is not offered.`],
   [/^Option choisie : la quantité de « (.+) » va de 1 à (\d+)\.$/, (m) => `Chosen option: the quantity of “${m[1]}” goes from 1 to ${m[2]}.`],
   [/^Option choisie : « (.+) » figure deux fois\.$/, (m) => `Chosen option: “${m[1]}” appears twice.`],
+  [/^pour (\d+) personnes?$/, (m) => `for ${m[1]} ${Number(m[1]) === 1 ? 'person' : 'people'}`],
   [/^Nombre de personnes : de 1 à (\d+)\.$/, (m) => `Number of people: from 1 to ${m[1]}.`],
   [/^Ce bon a expiré le (\d{2})\/(\d{2})\/(\d{4})\.$/, (m) => `This voucher expired on ${longDate(m[1], m[2], m[3])}.`],
   [/^Ce bon a déjà été utilisé le (\d{2})\/(\d{2})\/(\d{4})\.$/, (m) => `This voucher was already used on ${longDate(m[1], m[2], m[3])}.`],

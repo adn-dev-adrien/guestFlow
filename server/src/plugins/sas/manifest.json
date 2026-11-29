@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.11.3",
+  "version": "1.12.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.33.0",
+  "sdk": "^2.44.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -220,6 +220,10 @@
     ],
     "1.11.2": [
       "Plein écran sur iPhone : les marges de sécurité (encoche, barre d’accueil) sont gérées une seule fois, par la fenêtre (SDK 2.34.0)."
+    ],
+    "1.12.0": [
+      "L’étape « Planifier » garde le nombre d’équipements de chaque séance ; les unités ajoutées au SAS sont vendues à l’arrivée (ligne du récapitulatif, complément d’arrivée) et la ligne d’équipement du séjour suit la différence, sans doubler la facturation.",
+      "Compatible avec GuestFlow 4 (SDK 2.44)."
     ],
     "1.11.3": [
       "Le récapitulatif dit pourquoi un bain déjà en chauffe ne peut plus changer d’heure, au lieu d’un simple refus.",

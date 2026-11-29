@@ -9,6 +9,7 @@
  */
 
 const sdk = require('../sdk');
+const { billedUnits } = require('./equipment');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { toReceptionPlanningEventList } = sdk.coreModule('receptionView');
@@ -19,7 +20,9 @@ const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value
 // Only a number or its digits: Number([1]) is 1, Number({toString:1}) throws.
 const wholeNumber = (value) => (typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN);
 
-function createController({ bookings: model, scheduling, planningCards, reservations, invoicing }) {
+function createController({
+  bookings: model, scheduling, planningCards, reservations, invoicing, equipment = null,
+}) {
   // Rule 2 — whether an invoice can be made now: the server's answer, never guessed by the screen.
   const invoiceReady = () => sdk.coreModule('invoiceIssuers').ready();
   // Loop t1 UI-9 (outside-visit rule 27) — « Client absent » is offered when the server would take it: an administrator, a visit with no stay, from its day on,
@@ -70,7 +73,18 @@ function createController({ bookings: model, scheduling, planningCards, reservat
     return res.json(withReady(booking, req));
   }
 
+  // Rules 2, 5 — the equipment per person of the resource a booking draft names: null when it has none (every rule below is then inert).
+  const equipmentOf = (body) => {
+    const resource = equipment && body && body.resourceId ? model().getResourceForBooking(Number(body.resourceId)) : null;
+    return resource ? equipment().of(resource) : null;
+  };
+
   function create(req, res) {
+    const body = req.body || {};
+    // Rule 5 — the people are mandatory for a booking with no stay whose resource has an equipment per person.
+    if (!body.reservationId && equipmentOf(body) && (body.people === undefined || body.people === null || body.people === '')) {
+      return res.status(400).json({ error: 'Nombre de personnes à préciser.', code: 'PEOPLE_REQUIRED', field: 'people' });
+    }
     const result = model().createBooking(req.body);
     if (result.error) return fail(res, result);
     return res.json({ id: result.id, totalPrice: result.totalPrice, warning: result.warning });
@@ -80,6 +94,17 @@ function createController({ bookings: model, scheduling, planningCards, reservat
    * POST /api/resource-bookings/preview — the price of a booking draft, written nowhere
    * (specs/resources/resource-supplements-total-server-side.md rules 4-7). Admin only: it carries money. With `payment`, `invoiceable` too (loop t2 B2-7).
    */
+  function equipmentOwedBy(body) {
+    const found = equipmentOf(body);
+    if (!found || body.reservationId) return null;
+    const people = Number(body.people);
+    const units = Number.isInteger(people) && people > 0 ? billedUnits({ customer: 'external', people, included: found.included }) : 0;
+    const priced = units > 0 ? equipment().line(model().getResourceForBooking(Number(body.resourceId)), units, null) : null;
+    return {
+      label: found.label, included: found.included, units, cents: priced && priced.line ? priced.line.totalCents : 0,
+    };
+  }
+
   function preview(req, res) {
     const body = req.body || {};
     const result = model().priceBooking(body);
@@ -88,7 +113,11 @@ function createController({ bookings: model, scheduling, planningCards, reservat
     const payment = body.payment && typeof body.payment === 'object' && !Array.isArray(body.payment) ? body.payment : null;
     const invoiceable = payment && invoicing
       ? invoicing().draftInvoiceability({ id: body.bookingId ? Number(body.bookingId) : null, totalPrice: result.total, payment }) : undefined;
-    return res.json({ ...result, invoiceReady: invoiceReady(), ...(invoiceable ? { invoiceable } : {}) });
+    // Rules 8, 23 — the preview re-quotes the equipment of the people typed: the client shows it, never computes it.
+    const owed = equipmentOwedBy(body);
+    return res.json({
+      ...result, invoiceReady: invoiceReady(), ...(owed ? { equipment: owed } : {}), ...(invoiceable ? { invoiceable } : {}),
+    });
   }
 
   function update(req, res) {
@@ -99,9 +128,26 @@ function createController({ bookings: model, scheduling, planningCards, reservat
 
   // Rule 26 — PATCH /:id/people `{ people }`: the party of a session, corrected on its fiche.
   function setPeople(req, res) {
-    const result = model().setPeople(req.params.id, (req.body || {}).people);
+    const result = model().setPeople(req.params.id, (req.body || {}).people, { actor: (req.user && (req.user.email || req.user.username || req.user.id)) || null });
     if (result.error) return fail(res, result);
     return res.json({ ok: true, people: result.people });
+  }
+
+  // Rule 19 — GET /api/resources/:id/equipment-price?count=N: the line a hosted session's count would add to the stay, as the engine prices it.
+  function equipmentPrice(req, res) {
+    const resource = model().getResourceForBooking(Number(req.params.id));
+    const found = resource && equipment ? equipment().of(resource) : null;
+    if (!found) return res.status(404).json({ error: 'Pas d’équipement par personne sur cette ressource.' });
+    const count = Number(req.query.count);
+    const max = equipment().maxPeopleOf(resource);
+    if (!Number.isInteger(count) || count < 0 || count > max) return res.status(400).json({ error: `Nombre d’équipements : de 0 à ${max}.`, code: 'EQUIPMENT_INVALID' });
+    if (count === 0) return res.json({ label: found.label, count, unitCents: 0, totalCents: 0, text: '' });
+    const priced = equipment().line(resource, count, null);
+    if (!priced.line) return res.status(409).json({ error: priced.refusal.message, code: priced.refusal.code });
+    const { frenchEuros } = sdk.coreModule('money');
+    return res.json({
+      label: found.label, count, unitCents: priced.line.unitCents, totalCents: priced.line.totalCents, text: `${count} × ${frenchEuros(priced.line.unitCents / 100)} = ${frenchEuros(priced.line.totalCents / 100)}`,
+    });
   }
 
   function remove(req, res) {
@@ -230,7 +276,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
   }
 
   return {
-    planningEvents, occupiedSlots, list, getOne, create, preview, update, setPeople, remove,
+    planningEvents, occupiedSlots, list, getOne, create, preview, update, setPeople, equipmentPrice, remove,
     recordPayment, clearPayment, issueInvoice, attachInvoice,
     freeSlots, resourceCards, setResourceCardDone,
     // The booking as every route answers it (`invoiceReady`, `actions`), for the visit routes that answer a booking too.

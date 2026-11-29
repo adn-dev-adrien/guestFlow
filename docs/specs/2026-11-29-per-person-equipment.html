@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peignoirs du bain : par personne, fondus dans le prix des extérieurs</title>
+<style>
+:root{--paper:#F8F5EF;--ink:#27251F;--soft:#6E6A5E;--line:rgba(60,54,36,.14);--fir:#2F5D46;--fir-d:#214131;--fir-tint:rgba(47,93,70,.08);--honey:#C99038;--warn:#8F6A1D;--warn-soft:#F6EBD3;--err:#A8433A;--ok:#3E7D54;--ok-soft:#E5EFE7;--info:#31556E;--info-soft:#EAF0F5}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+h1{font-family:Georgia,serif;font-weight:600;font-size:1.7rem;margin:0 0 6px}
+h2{font-family:Georgia,serif;font-weight:600;font-size:1.3rem;margin:40px 0 8px}
+h3{font-family:Georgia,serif;font-weight:600;font-size:1.05rem;margin:0 0 8px}
+.lead{color:var(--soft);max-width:75ch;margin:0 0 18px}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.brief div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.92rem}
+.brief b{display:block;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+.brief ul{margin:0;padding-left:18px}
+.hint{font-size:.85rem;color:var(--soft);margin:4px 0 12px;max-width:80ch}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:.85rem;color:var(--soft)}
+.field input,.field select{font:inherit;font-size:16px;color:var(--ink);border:1px solid rgba(60,54,36,.3);border-radius:10px;padding:9px 10px;min-height:44px;background:#fff}
+.field input:focus,.field select:focus,button:focus-visible{outline:2px solid var(--fir);outline-offset:-1px}
+.field.err input,.field.err select{border-color:var(--err)}
+.field .msg{color:var(--err);font-size:.8rem;min-height:1em}
+.step{display:inline-flex;align-items:center;border:1px solid rgba(60,54,36,.3);border-radius:10px;background:#fff;overflow:hidden}
+.step button{font:inherit;width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:1.2rem;color:var(--fir)}
+.step button:disabled{color:#c8c3b6;cursor:not-allowed}
+.step span{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.recap{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:.92rem}
+.recap div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot{font-weight:700}
+.chip{display:inline-block;border-radius:999px;font-size:.75rem;font-weight:600;padding:2px 10px}
+.chip.ok{background:var(--ok-soft);color:#2B5A3B}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.n{background:rgba(60,54,36,.07);color:var(--soft)}.chip.info{background:var(--info-soft);color:var(--info)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{font:inherit;border:0;background:none;padding:8px 14px;min-height:44px;cursor:pointer;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--fir-tint);color:var(--fir);font-weight:600}
+.site{background:#F4EFE3;border-radius:14px;padding:18px;border:1px solid #E3DCCB}
+.site h3{font-family:Georgia,serif}
+.site .price{font-family:Georgia,serif;font-size:1.6rem;color:#2F3A26}
+.site .btn{display:inline-block;background:#A8670F;color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;margin-top:10px}
+.site .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.panel-h{padding:12px 16px;border-bottom:1px solid var(--line);font-family:Georgia,serif;font-weight:600}
+.panel-s{padding:14px 16px;border-bottom:1px solid var(--line)}
+.panel-s:last-child{border-bottom:0}
+.ph{font-weight:600;margin:0 0 10px;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.sess{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sess:first-of-type{border-top:0}
+@media(max-width:600px){.sess{grid-template-columns:1fr}}
+.pc{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--soft)}
+.a6{width:315px;min-height:300px;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 3px 16px rgba(60,54,36,.12);padding:16px 20px;text-align:center;font-family:Georgia,serif;color:#1F3326}
+.a6 .logo{font-size:22px;letter-spacing:.18em;font-weight:600}.a6 .logo small{display:block;font-style:italic;letter-spacing:0;font-size:11px;font-weight:400;color:#6E6A5E}
+.a6 .kick{color:var(--honey);letter-spacing:.25em;font-size:10px;font-family:-apple-system,sans-serif;font-weight:600;margin:4px 0}
+.a6 .ttl{font-size:15px;font-weight:600;margin:0 0 8px}
+.a6 .code{border:1.1px solid #b9c0b9;border-radius:6px;font:700 14px -apple-system,sans-serif;letter-spacing:.08em;padding:8px;margin:8px 0}
+.a6 .small{font-family:-apple-system,sans-serif;font-size:9px;color:#6E6A5E;line-height:1.45}
+.a6 .small b{color:#1F3326}
+.plan{display:flex;gap:12px;flex-wrap:wrap}
+.pcard{width:240px;background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:12px;font-size:.88rem}
+.pcard .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pcard .pill{background:var(--fir-tint);color:var(--fir);border-radius:999px;padding:1px 9px;font-weight:600;font-variant-numeric:tabular-nums;font-size:.8rem}
+.pcard .l{color:var(--soft);display:flex;gap:6px;align-items:center;margin:2px 0}
+.pcard .robe{color:var(--ink);font-weight:600}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.q p{margin:0 0 6px;font-weight:600}
+.q label{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-radius:8px;cursor:pointer;min-height:40px;font-size:.92rem}
+.q label:hover{background:var(--fir-tint)}
+.q input{accent-color:var(--fir);margin-top:4px;width:18px;height:18px}
+.q small{display:block;color:var(--soft)}
+.copy{position:sticky;bottom:12px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.15);padding:12px 14px;margin-top:16px}
+.copy pre{white-space:pre-wrap;font-size:.8rem;background:var(--paper);border-radius:8px;padding:8px;margin:8px 0;max-height:160px;overflow:auto}
+.btn-p{font:inherit;background:var(--fir);color:#fff;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.btn-p:hover{background:var(--fir-d)}
+.btn-o{font:inherit;background:#fff;color:var(--fir);border:1px solid var(--fir);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:500;cursor:pointer}
+.tag{font-size:.72rem;color:var(--soft);text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+.decided{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:.9rem}
+.decided li{margin:3px 0}
+.bo{background:var(--paper);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:.85rem}
+.lock{font-size:.8rem;color:var(--soft)}
+@media(max-width:600px){.wrap{padding:16px 12px 120px}h1{font-size:1.4rem}.a6{width:100%;max-width:315px;margin:0 auto}.pcard{width:100%}.site .row{flex-wrap:wrap}.copy pre{max-height:110px}.panel{max-width:100%!important}}
+@media (prefers-reduced-motion:no-preference){.seg button,.step button{transition:background-color .15s ease-out}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Peignoirs du bain : un par personne, payés comme une option</h1>
+<p class="lead">Résumé de la spec <code>specs/resources/per-person-equipment.md</code> (29/11/2026). Tout se manipule. Les prix sont des exemples : séance extérieur 50 € (1 h, semaine, journée), séance logés 30 €, peignoir 8 €. Six questions en bas, avec le bouton « Copier ».</p>
+
+<div class="brief">
+  <div><b>Constat</b>Le nombre de personnes d'une séance n'est qu'une information : il ne change jamais le prix. Le moteur refuse tout article « par personne » hors séjour. Un bon cadeau ne connaît pas le nombre de personnes. Une séance de logés ne porte aucun équipement.</div>
+  <div><b>Ce qu'on propose</b><ul><li>Sur la ressource : « Équipement par personne » (l'article Peignoir) + « Inclus pour les extérieurs : 2 »</li><li>Extérieurs : personnes obligatoires, le moteur ajoute un peignoir dès la 3e, <b>fondu dans le prix de la séance</b></li><li>Bons : vendus pour N personnes, N imprimé partout, prérempli à l'usage</li><li>Logés : compteur « Peignoirs » sur chaque séance, réglé comme une option</li><li>Carte du planning : « 3 peignoirs »</li></ul></div>
+  <div><b>Ce qu'on ne fait pas</b><ul><li>Pas de stock de peignoirs</li><li>Un seul équipement par ressource</li><li>Même prix du peignoir pour logés et extérieurs</li><li>Le prix horaire ne change pas avec les personnes</li><li>Le site ne dit jamais « 2 peignoirs inclus »</li></ul></div>
+  <div><b>Risques</b><ul><li>Un ancien connecteur WordPress ne donne pas les personnes au devis : le prix est recalculé à la validation (refus « prix modifié » si l'écart existe) → mettre à jour le connecteur en même temps</li><li>Régler <code>sessionMaxPeople</code> du bain (8) avant d'activer</li><li>Ligne peignoirs du séjour pilotée par les séances : pas modifiable à la main</li></ul></div>
+</div>
+
+<!-- 1 -->
+<h2>① Fiche « Bain nordique » — section « Prix »</h2>
+<p class="hint">Mets « Inclus » au-dessus du maximum de personnes pour voir le refus. Choisis « Aucun » : toutes les vues ci-dessous reviennent aux prix d'aujourd'hui.</p>
+<div class="panel" style="max-width:560px">
+  <div class="panel-h">Bain nordique</div>
+  <div class="panel-s">
+    <div class="ph">Équipement par personne</div>
+    <div class="two" style="gap:12px">
+      <div class="field"><span>Article</span><select id="eqArt"><option value="robe">Peignoir · 8,00 € l'unité</option><option value="none">Aucun</option><option value="breakfast" disabled>Petit-déjeuner · par personne (lit le séjour)</option></select></div>
+      <div class="field" id="eqIncF"><span>Inclus pour les extérieurs</span><input id="eqInc" value="2" inputmode="numeric"><span class="msg" id="eqIncMsg"></span></div>
+    </div>
+    <div class="hint" style="margin:0">Maximum de personnes par séance : <b class="num">8</b>. Les articles dont le prix lit le séjour (par personne, par nuit) ne se choisissent pas : grisés.</div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2>② Fiche séjour (logés) — séances du bain</h2>
+<p class="hint">Le compteur est à côté de chaque séance, avec son prix lu dans GuestFlow. La ligne « Peignoir » du séjour suit la somme des séances et se règle comme toute option. Bascule « avant / pendant le séjour » pour voir où va l'argent.</p>
+<div class="two">
+<div class="card">
+  <h3>Options et ressources · Bain nordique</h3>
+  <div id="sessions"></div>
+  <div class="bo" id="stayLine"></div>
+</div>
+<div class="card">
+  <div class="seg" role="group" aria-label="Moment" id="momentSeg"><button data-m="before" aria-pressed="true">Avant l'arrivée (sas)</button><button data-m="during" aria-pressed="false">Pendant le séjour</button></div>
+  <div class="recap" id="stayRecap"></div>
+</div>
+</div>
+
+<!-- 3 -->
+<h2>③ Site — « Réserver une séance »</h2>
+<p class="hint">Le prix bouge avec les personnes ; aucun peignoir n'est nommé. À droite, ce que GuestFlow garde (vue équipe et facture, selon Q1).</p>
+<div class="two">
+  <div class="site">
+    <h3>Bain nordique · mardi 8 décembre · 15:00–16:00</h3>
+    <div class="row"><span>Personnes</span><div class="step" id="sitePpl"></div></div>
+    <div class="recap" id="siteRecap"></div>
+    <span class="btn">Réserver et payer</span>
+  </div>
+  <div class="card"><span class="tag">GuestFlow · fiche passage</span><div class="recap" id="siteBo"></div></div>
+</div>
+
+<!-- 4 -->
+<h2>④ Site — « Offrir un bon cadeau » et dos du bon</h2>
+<div class="two">
+  <div class="site">
+    <h3>Une heure de bain nordique en journée</h3>
+    <div class="row"><span>Pour combien de personnes ?</span><div class="step" id="gvPpl"></div></div>
+    <div class="price num" id="gvPrice"></div>
+    <div class="hint" style="color:#5b5446">À partir de 50 € sur le sélecteur d'offres : prix pour 1 ou 2 personnes.</div>
+    <span class="btn">Offrir ce bon</span>
+  </div>
+  <div class="a6">
+    <div class="logo"><small>Domaine</small>SOLIO</div>
+    <div class="kick">BON CADEAU</div>
+    <p class="ttl">Une heure de bain nordique en journée</p>
+    <div class="code">K7QF-2M9X-HT4R-8PZC</div>
+    <div class="small">Votre bon comprend : <b id="gvBack"></b><br>Valable jusqu'au 29 mai 2028</div>
+    <div class="small" style="margin-top:8px">Même ligne dans le mail, la fiche du bon et la page d'utilisation.</div>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2>⑤ Site — utiliser le bon</h2>
+<p class="hint">Saisis le code : les personnes prennent la valeur du bon. Monte au-delà, ou descends : la réponse dépend de Q2.</p>
+<div class="two">
+  <div class="site">
+    <div class="field" id="codeF"><span style="color:#5b5446">Code du bon cadeau</span><input id="code" placeholder="K7QF-2M9X-HT4R-8PZC"><span class="msg" id="codeMsg"></span></div>
+    <button class="btn-o" id="codeBtn" type="button">Appliquer</button>
+    <div id="useBox" hidden>
+      <div class="row"><span>Personnes</span><div class="step" id="usePpl"></div></div>
+      <div class="lock" id="useLock"></div>
+      <div class="recap" id="useRecap"></div>
+    </div>
+  </div>
+  <div class="card"><span class="tag">Bon utilisé dans l'exemple</span><p class="hint" id="useInfo"></p>
+    <div class="field" style="margin:0;max-width:240px"><span>Le bon a été acheté pour</span><select id="useBought"><option value="2">2 personnes</option><option value="4" selected>4 personnes</option><option value="6">6 personnes</option></select></div>
+  </div>
+</div>
+
+<!-- 6 -->
+<h2>⑥ Planning — la carte de la séance</h2>
+<p class="hint">Le nombre à préparer : pour un extérieur, tous les peignoirs remis (inclus compris) ; pour un logé, le nombre saisi sur la séance. Rien si 0.</p>
+<div class="plan" id="plan"></div>
+
+<h2>Décisions prises</h2>
+<ul class="decided">
+  <li>D1 · Extérieurs : un peignoir par personne au-delà des inclus, automatique</li>
+  <li>D2 · Site : supplément fondu dans le prix de la séance, jamais nommé</li>
+  <li>D3 · Logés : compteur dans la séance, prix affiché, réglé comme une option (de suite ou en fin de séjour)</li>
+  <li>D4 · Aucun bon bain vendu : rien à reprendre</li>
+  <li>Nombre de peignoirs sur la carte du planning</li>
+</ul>
+
+<h2>Six questions</h2>
+<form id="qs"></form>
+<div class="copy"><b>Résumé des choix</b><pre id="sum"></pre><button class="btn-p" id="copyBtn" type="button">Copier</button> <span id="copied" class="hint"></span></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const eur=c=>c.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const MAX=8,ROBE=8,EXT=50,HOSTED=30;
+const Q=[
+ {id:'Q1',t:'Dans GuestFlow (fiche passage, fiche du bon) et sur la facture du client extérieur, la ligne peignoir :',o:[['line','Visible : « Peignoir × 2 » (Recommandé)','Facture exacte, TVA de l\'article respectée, compta lisible. Seul le site, le bon et les mails fondent.'],['merged','Fondue comme sur le site','Une seule ligne « Séance » partout, facture comprise (impossible si la TVA du peignoir diffère de celle du bain).']]},
+ {id:'Q2',t:'Bon utilisé avec plus de personnes qu\'acheté :',o:[['pay','Les peignoirs en plus sont à régler (Recommandé)','Ajoutés au supplément du même parcours ; avec moins de personnes, rien n\'est rendu.'],['lock','Nombre bloqué sur celui du bon','Le compteur ne bouge pas ; il faut un autre achat pour plus de monde.']]},
+ {id:'Q3',t:'Quand un logé programme le bain depuis l\'appli séjour :',o:[['yes','Compteur peignoirs proposé, avec son prix (Recommandé)','Ajouté au complément de fin de séjour, comme une option prise pendant le séjour.'],['no','Pas dans l\'appli séjour','L\'équipe ajoute les peignoirs sur la fiche.']]},
+ {id:'Q4',t:'Fiche passage / arrivée d\'un extérieur : changer le nombre de personnes…',o:[['price','… change le prix (Recommandé)','Une personne de plus = un peignoir à encaisser dans le même récapitulatif d\'arrivée.'],['info','… reste une information','Le prix réglé ne bouge plus après la réservation.']]},
+ {id:'Q5',t:'Personnes par défaut sur le site (séance et bon) :',o:[['2','2 (Recommandé)','Le cas le plus courant ; le prix « à partir de » reste juste.'],['none','Aucune, choix obligatoire','Le client doit toucher le compteur avant de voir le prix.']]},
+ {id:'Q6',t:'Séance d\'un logé : le compteur de peignoirs part de…',o:[['0','0 (Recommandé)','Vendu à la demande, rien d\'ajouté sans le vouloir.'],['guests','Nombre de voyageurs du séjour','Rapide, mais facture des peignoirs non demandés si l\'équipe oublie de corriger.']]}
+];
+const ans={};
+$('#qs').innerHTML=Q.map(q=>`<div class="q"><p>${q.id}. ${q.t}</p>${q.o.map((o,i)=>`<label><input type="radio" name="${q.id}" value="${o[0]}" ${i===0?'checked':''}><span>${o[1]}<small>${o[2]}</small></span></label>`).join('')}</div>`).join('');
+Q.forEach(q=>ans[q.id]=q.o[0][0]);
+$('#qs').addEventListener('change',e=>{ans[e.target.name]=e.target.value;if(e.target.name==='Q6'){sessions.forEach(s=>s.robes=e.target.value==='guests'?4:0)}if(e.target.name==='Q5'){sitePpl=gvPpl=ans.Q5==='2'?2:null}renderAll()});
+function summary(){return 'Peignoirs du bain — mes choix :\n'+Q.map(q=>{const o=q.o.find(o=>o[0]===ans[q.id]);return `${q.id}. ${q.t} → ${o[1].replace(' (Recommandé)','')}`}).join('\n')}
+$('#copyBtn').onclick=()=>{const t=summary();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#copied').textContent='Copié.').catch(()=>{const r=document.createRange();r.selectNodeContents($('#sum'));getSelection().removeAllRanges();getSelection().addRange(r);$('#copied').textContent='Sélectionné : ⌘C pour copier.'})};
+
+/* resource settings */
+let inc=2,hasEq=true;
+function readEq(){hasEq=$('#eqArt').value==='robe';const v=$('#eqInc').value.trim();let msg='';
+ if(!/^\d+$/.test(v))msg='Un nombre entier est attendu.';else if(+v>MAX)msg=`« Inclus pour les extérieurs » ne peut pas dépasser le maximum de personnes (${MAX}).`;else inc=+v;
+ $('#eqIncF').classList.toggle('err',!!msg);$('#eqIncMsg').textContent=msg;$('#eqInc').disabled=!hasEq}
+['#eqArt','#eqInc'].forEach(s=>$(s).addEventListener('input',renderAll));
+const extUnits=p=>hasEq?Math.max(0,p-inc):0;
+const extTotal=p=>EXT+extUnits(p)*ROBE;
+
+/* stepper */
+function stepper(el,get,set,{min=1,max=MAX,locked=false}={}){const v=get();el.innerHTML=`<button type="button" aria-label="Moins" ${locked||v===null||v<=min?'disabled':''}>−</button><span aria-live="polite">${v===null?'—':v}</span><button type="button" aria-label="Plus" ${locked||(v!==null&&v>=max)?'disabled':''}>+</button>`;
+ const [m,p]=el.querySelectorAll('button');m.onclick=()=>{set(Math.max(min,(get()??min+1)-1));renderAll()};p.onclick=()=>{set(Math.min(max,(get()??min-1)+1));renderAll()}}
+
+/* hosted */
+let sessions=[{d:'mer. 9 déc.',h:'15:00–16:00',robes:2},{d:'jeu. 10 déc.',h:'20:00–21:00',robes:0}],moment='before';
+$$('#momentSeg button').forEach(b=>b.onclick=()=>{$$('#momentSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));moment=b.dataset.m;renderAll()});
+function renderHosted(){const box=$('#sessions');
+ if(!hasEq){box.innerHTML=sessions.map(s=>`<div class="sess"><span>${s.d} · ${s.h}</span><span class="num">${eur(HOSTED)}</span><span></span></div>`).join('');$('#stayLine').textContent='Aucun équipement par personne sur cette ressource.';}
+ else{box.innerHTML=sessions.map((s,i)=>`<div class="sess"><span>${s.d} · ${s.h} · <span class="num">${eur(HOSTED)}</span></span><span class="pc">Peignoirs <span class="step" data-i="${i}"></span></span><span class="num">${s.robes?s.robes+' × '+eur(ROBE)+' = '+eur(s.robes*ROBE):'—'}</span></div>`).join('');
+  $$('#sessions .step').forEach(el=>{const i=+el.dataset.i;stepper(el,()=>sessions[i].robes,v=>sessions[i].robes=v,{min:0})});
+  const n=sessions.reduce((a,s)=>a+s.robes,0);$('#stayLine').innerHTML=`Ligne du séjour : <b>Peignoir × ${n}</b> · <span class="num">${eur(n*ROBE)}</span> <span class="chip n">Réglé par les séances</span>`}
+ const n=hasEq?sessions.reduce((a,s)=>a+s.robes,0):0,bath=sessions.length*HOSTED;
+ let r=`<div><span>Bain nordique · ${sessions.length} séances</span><span class="num">${eur(bath)}</span></div>`;if(n)r+=`<div><span>Peignoir × ${n}</span><span class="num">${eur(n*ROBE)}</span></div>`;
+ if(moment==='before')r+=`<div class="tot"><span>Complément d'arrivée</span><span class="num">${eur(bath+n*ROBE)}</span></div><div style="margin-top:6px"><div class="seg"><button aria-pressed="true">Payé maintenant</button><button aria-pressed="false">En fin de séjour</button></div></div><div class="hint">Le même choix que pour toute option, une fois pour tout le complément.</div>`;
+ else r+=`<div class="tot"><span>Ajouté au complément de fin de séjour</span><span class="num">${eur(n*ROBE)}</span></div><div class="hint">Vendu pendant le séjour : encaissé au départ. Un nombre déjà vendu à l'arrivée peut monter, pas descendre.</div>`;
+ $('#stayRecap').innerHTML=r}
+
+/* site booking */
+let sitePpl=2;
+function renderSite(){stepper($('#sitePpl'),()=>sitePpl,v=>sitePpl=v);
+ if(sitePpl===null){$('#siteRecap').innerHTML='<div><span style="color:var(--err)">Choisissez le nombre de personnes.</span></div>';$('#siteBo').innerHTML='<div><span>—</span></div>';return}
+ $('#siteRecap').innerHTML=`<div><span>Séance 1 h · ${sitePpl} personne${sitePpl>1?'s':''}</span><span class="num">${eur(extTotal(sitePpl))}</span></div><div class="tot"><span>Total</span><span class="num">${eur(extTotal(sitePpl))}</span></div>`;
+ const u=extUnits(sitePpl);
+ $('#siteBo').innerHTML=ans.Q1==='line'?`<div><span>Bain nordique 1 h · ${sitePpl} pers.</span><span class="num">${eur(EXT)}</span></div>${u?`<div><span>Peignoir × ${u}</span><span class="num">${eur(u*ROBE)}</span></div>`:''}<div class="tot"><span>Total (= facture)</span><span class="num">${eur(extTotal(sitePpl))}</span></div><div class="hint">Peignoirs à préparer : ${hasEq?sitePpl:0}</div>`
+ :`<div><span>Séance 1 h · ${sitePpl} pers.</span><span class="num">${eur(extTotal(sitePpl))}</span></div><div class="tot"><span>Total (= facture)</span><span class="num">${eur(extTotal(sitePpl))}</span></div>`}
+
+/* voucher purchase */
+let gvPpl=2;
+function renderGv(){stepper($('#gvPpl'),()=>gvPpl,v=>gvPpl=v);
+ $('#gvPrice').textContent=gvPpl===null?'—':eur(extTotal(gvPpl));
+ $('#gvBack').textContent=gvPpl===null?'—':`1 h de bain nordique en journée, en semaine, pour ${gvPpl} personne${gvPpl>1?'s':''}`}
+
+/* use */
+let used=false,usePpl=4;
+$('#codeBtn').onclick=()=>{const v=$('#code').value.trim().toUpperCase();const ok=/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(v);$('#codeF').classList.toggle('err',!ok);$('#codeMsg').textContent=ok?'':'Ce code ne correspond à aucun bon (4 groupes de 4 caractères).';used=ok;usePpl=+$('#useBought').value;renderAll()};
+$('#useBought').addEventListener('input',()=>{usePpl=+$('#useBought').value;renderAll()});
+function renderUse(){const bought=+$('#useBought').value;$('#useInfo').textContent=`Bon « 1 h en journée », acheté pour ${bought} personnes. Saisis n'importe quel code au bon format (ex. K7QF-2M9X-HT4R-8PZC).`;
+ $('#useBox').hidden=!used;if(!used)return;const lock=ans.Q2==='lock';if(lock)usePpl=bought;
+ stepper($('#usePpl'),()=>usePpl,v=>usePpl=v,{locked:lock});
+ $('#useLock').textContent=lock?`Fixé par le bon : ${bought} personnes.`:`Prérempli depuis le bon : ${bought} personnes.`;
+ const extra=hasEq?Math.max(0,extUnits(usePpl)-extUnits(bought)):0;
+ let r=`<div><span>Séance 1 h · ${usePpl} personnes</span><span class="num">Inclus dans le bon</span></div>`;
+ if(extra)r+=`<div><span>Supplément ${usePpl-bought} personne${usePpl-bought>1?'s':''} en plus</span><span class="num">${eur(extra*ROBE)}</span></div>`;
+ r+=`<div class="tot"><span>À régler</span><span class="num">${eur(extra*ROBE)}</span></div>`;
+ if(usePpl<bought)r+=`<div class="hint">Moins de personnes que prévu : rien n'est rendu.</div>`;
+ $('#useRecap').innerHTML=r}
+
+/* planning */
+function renderPlan(){const ext=sitePpl??2;const card=(t,who,lab,n)=>`<div class="pcard"><div class="t"><b>Bain nordique</b><span class="pill">${t}</span></div><div class="l">${who}</div><div class="l">${lab}</div>${hasEq&&n?`<div class="l robe">${n} peignoir${n>1?'s':''}</div>`:''}</div>`;
+ $('#plan').innerHTML=card('15:00','Martin · Granja','Séjour',sessions[0].robes)+card('20:00','Martin · Granja','Séjour',sessions[1].robes)+card('15:00',`Durand · ${ext} pers.`,'Extérieur · payé',ext)}
+
+function renderAll(){readEq();renderHosted();renderSite();renderGv();renderUse();renderPlan();$('#sum').textContent=summary()}
+renderAll();
+</script>
+</body>
+</html>

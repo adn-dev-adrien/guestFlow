@@ -6,6 +6,10 @@
  *   validate(reservation, payload)        → { ok: true } | { ok: false, status, body }   (step ran)
  *   complementItems(reservation, payload) → [{ key, label, amount, component? }]         (every commit)
  *   write(db, reservation, payload)       → void, inside the commit's transaction         (step ran)
+ *   after(reservation)                    → { status, body } | void, once the commit is written (optional, SDK 2.44.0): what a plugin re-derives from what its `write` stored; a refusal is answered, never swallowed
+ *   soldOptions(reservation, payload)     → [{ optionId, units }] | undefined (optional, SDK 2.44.0): the catalogue articles the step sells AT ARRIVAL, as an ordinary SAS sale (the
+ *                                          recap line, the arrival complement, the « Payé maintenant / En fin de séjour » choice, the article's VAT). An array (even empty)
+ *                                          says what the SAS sells of those articles; `undefined` says nothing. Pure, like `complementItems`.
  *
  * `payload` is `pluginSteps[step]` of the commit body; `undefined` when the step did not run.
  *
@@ -38,12 +42,13 @@ function storedPluginLines(db, reservationId) {
 
 /**
  * Everything the plugins add to an arrival commit. Returns `{ refusal }` on the first refusal, or
- * `{ items, writes, labels }`: the complement items they bill (tagged `sasLineKey`), the writes to run
+ * `{ items, writes, labels, soldOptions }`: the complement items they bill (tagged `sasLineKey`), the writes to run
  * inside the transaction, and every label a plugin line goes by on this stay.
  */
 function prepare({ reservation, pluginSteps = {}, db = require('../database') }) {
   const items = [];
   const writes = [];
+  let soldOptions;
   const hooks = liveHooks();
   const live = new Set(hooks.map((h) => h.pluginId));
   const stored = storedPluginLines(db, reservation.id);
@@ -62,6 +67,10 @@ function prepare({ reservation, pluginSteps = {}, db = require('../database') })
       if (!verdict.ok) return { refusal: { status: verdict.status || 409, body: verdict.body || {} } };
       writes.push((db) => hook.write(db, reservation, payload));
     }
+    if (typeof hook.soldOptions === 'function') {
+      const sold = hook.soldOptions(reservation, payload);
+      if (Array.isArray(sold)) soldOptions = [...(soldOptions || []), ...sold];
+    }
     for (const item of hook.complementItems(reservation, payload) || []) {
       const amount = roundMoneyStrict(item.amount);
       // specs/pricing/pricing-components.md rule 90.3 — a component of a line (`component: { kind, resourceId }`) rides along, 0 € included:
@@ -72,7 +81,16 @@ function prepare({ reservation, pluginSteps = {}, db = require('../database') })
     }
   }
   const labels = new Set([...stored.map((row) => String(row.description).trim()), ...items.map((i) => i.label)]);
-  return { items, writes, labels };
+  return { items, writes, labels, soldOptions };
 }
 
-module.exports = { prepare, liveHooks };
+/** Optional `after(reservation)` of every live hook, run once the arrival commit is written (specs/resources/per-person-equipment.md rule 19): the first refusal one answers, or null. */
+function after(reservation) {
+  for (const { hook } of liveHooks()) {
+    const refusal = typeof hook.after === 'function' ? hook.after(reservation) : null;
+    if (refusal && refusal.status && refusal.status !== 200) return refusal;
+  }
+  return null;
+}
+
+module.exports = { prepare, liveHooks, after };

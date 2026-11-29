@@ -16,7 +16,7 @@ const MAX_RETURN_PATH = 200;
 const ORDERS_PER_HOUR = 5;
 const HOUR_MS = 60 * 60 * 1000;
 const DEAD_LINK = new Set(['expired', 'cancelled']);
-const REQUEST_KEYS = Object.freeze(['slug', 'amountCents', 'extraMinutes', 'addOns', 'period']);
+const REQUEST_KEYS = Object.freeze(['slug', 'amountCents', 'extraMinutes', 'addOns', 'period', 'people']);
 
 const STATUS = Object.freeze({
   CHALLENGE_INVALID: 403,
@@ -188,7 +188,7 @@ function buildPublicOrdersController({
     const answered = offerService.price(requestOf(req.body));
     if (!answered.ok) throw new Refusal(answered.code, answered.message);
     return respond.ok(res, localized({
-      lines: answered.lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
+      lines: offerService.foldEquipment(answered.lines), totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
     }, req));
   });
 

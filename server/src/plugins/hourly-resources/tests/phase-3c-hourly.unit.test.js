@@ -47,6 +47,7 @@ test('rules 9–12: the module declares its pricing, URLs, reception entries and
   assert.deepEqual(record.mounts.map((m) => m.path), ['/api/resource-bookings', '/public/v1/sessions']);
   assert.deepEqual(record.routes.map((r) => `${r.method} ${r.path}`), [
     'get /api/resources/:id/free-slots',
+    'get /api/resources/:id/equipment-price',
     'get /api/planning/resource-cards',
     'post /api/planning/resource-cards/done',
   ]);

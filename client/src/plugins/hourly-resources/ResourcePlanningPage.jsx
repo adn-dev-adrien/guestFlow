@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { prepareText } from './equipmentWords';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Box, Typography, Button, IconButton, Select, MenuItem,
@@ -60,7 +61,7 @@ export default function ResourcePlanningPage() {
   const theme = useTheme();
   const wideBar = useMediaQuery(theme.breakpoints.up('lg'));
   // Standalone bookings AND the sessions placed on reservations, already merged and tagged `kind` by
-  // the server (specs/hourly-resource-quantity-and-sas-scheduling.md §3.5 rule 29). This page used to
+  // the server (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.5 rule 29). This page used to
   // fetch the two separately and merge them here — a second definition of « occupied », which the
   // conflict check on the write side did not share.
   // The answer and the resource|week it belongs to: never drawn under another key.
@@ -89,7 +90,7 @@ export default function ResourcePlanningPage() {
   );
 
   // Load bookings when resource or week changes. A failed load must SURFACE (an empty grid would
-  // read as « libre » and invite double-booking) — specs/ds-sweep-planning.md rule 9.
+  // read as « libre » and invite double-booking) — specs/design-system/ds-sweep-planning.md rule 9.
   // An answer for a week or a resource already left is dropped, and until the answer for the one on
   // screen lands the grid is dimmed and inert: the previous bookings are never drawn under another
   // resource, nor an empty week read as « libre » (rule 9).
@@ -185,7 +186,7 @@ export default function ResourcePlanningPage() {
     setDialogOpen(true);
   }
 
-  // specs/resource-booking-pricing-and-invoicing.md rule 28 — the arrival of a guest with no stay, from his booking or
+  // specs/resources/resource-booking-pricing-and-invoicing.md rule 28 — the arrival of a guest with no stay, from his booking or
   // from the planning card (`?arrival=<id>`).
   const [searchParams, setSearchParams] = useSearchParams();
   const arrivalParam = searchParams.get('arrival');
@@ -202,7 +203,7 @@ export default function ResourcePlanningPage() {
     }
   };
 
-  // specs/plugins-phase-3c-hourly-resources.md amendment 2026-11-13 — a booking's planning card opens it here
+  // specs/plugins/plugins-phase-3c-hourly-resources.md amendment 2026-11-13 — a booking's planning card opens it here
   // (`?booking=<id>&resource=<id>&date=<YYYY-MM-DD>`): the page moves to its resource and week, then opens
   // its editor once that week's bookings are on screen.
   const bookingParam = searchParams.get('booking');
@@ -287,7 +288,7 @@ export default function ResourcePlanningPage() {
   const weekBookingCount = bookings.length;
 
   // Resource + week cluster — bar `center` on sm+, compact strip under the bar on xs
-  // (specs/ds-sweep-planning.md rule 4).
+  // (specs/design-system/ds-sweep-planning.md rule 4).
   const renderWeekControls = () => (
     <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
       <FormControl size="small" sx={{ minWidth: 180 }}>
@@ -323,7 +324,7 @@ export default function ResourcePlanningPage() {
         title="Planning ressources"
         center={resources.length > 0 ? renderWeekControls() : undefined}
         // Below lg the bar also carries the week controls: the button shrinks to its « + » icon
-        // (specs/ds-components.md rule 24).
+        // (specs/design-system/ds-components.md rule 24).
         actionsBefore={resources.length > 0 ? [wideBar ? {
           node: (
             <Button
@@ -396,7 +397,7 @@ export default function ResourcePlanningPage() {
           </Box>
 
           {/* Calendar grid — intrinsically a wide+tall 2D panel: contained scroll is the documented
-              exemption (specs/ds-sweep-planning.md rule 7); the page itself flows normally so the
+              exemption (specs/design-system/ds-sweep-planning.md rule 7); the page itself flows normally so the
               sticky bar survives. */}
           <Box
             aria-busy={gridBusy}
@@ -533,7 +534,7 @@ export default function ResourcePlanningPage() {
                         return (
                           <Tooltip
                             key={b.id}
-                            title={`${b.kind === 'session' ? 'Réservation · ' : ''}${b.startTime}→${b.endTime} · ${b.displayName}${b.propertyName ? ` · ${b.propertyName}` : ''}${b.people ? ` · ${b.people} pers.` : ''}${b.kind === 'booking' ? (b.paid ? ` · Payé ${b.payment ? b.payment.label : ''}${b.invoice && !b.invoice.cancelled ? ` · ${b.invoice.number}` : ''}` : ' · À encaisser') : ''}${b.turnoverMinutes ? ` · remise en état ${b.turnoverMinutes} min` : ''}${b.notes ? ` · ${b.notes}` : ''}`}
+                            title={`${b.kind === 'session' ? 'Réservation · ' : ''}${b.startTime}→${b.endTime} · ${b.displayName}${b.propertyName ? ` · ${b.propertyName}` : ''}${b.people ? ` · ${b.people} pers.` : ''}${b.equipment ? ` · ${prepareText(b.equipment)}` : ''}${b.kind === 'booking' ? (b.paid ? ` · Payé ${b.payment ? b.payment.label : ''}${b.invoice && !b.invoice.cancelled ? ` · ${b.invoice.number}` : ''}` : ' · À encaisser') : ''}${b.turnoverMinutes ? ` · remise en état ${b.turnoverMinutes} min` : ''}${b.notes ? ` · ${b.notes}` : ''}`}
                             arrow
                           >
                             <Box>
@@ -583,7 +584,7 @@ export default function ResourcePlanningPage() {
                               {/* Drawn for a guest session too since the conflict check applies the
                                   reset on both kinds alike — hiding it here would show the grid as
                                   freer than the server will actually let it be
-                                  (specs/hourly-resource-quantity-and-sas-scheduling.md §3.5). */}
+                                  (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.5). */}
                               {turnoverHeight > 0 && (
                                 <Typography
                                   component="div"
