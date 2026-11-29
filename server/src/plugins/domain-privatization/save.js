@@ -10,7 +10,7 @@ const { PLUGIN_ID, detailOf } = require('./pricing');
 const refusal = (field, code, message) => ({ field, code, message });
 const number = (value) => Number(value);
 
-function createStaySave({ model, composer }) {
+function createStaySave({ model, composer, availability }) {
   const compositionOfBody = (body, existing) => composer.compositionOf({
     stayComposition: body.stayComposition,
     bookingId: existing && existing.id ? existing.id : null,
@@ -66,6 +66,23 @@ function createStaySave({ model, composer }) {
     return [...checked.refusals, ...problems];
   }
 
+  // Rules 9, 10 and the « dates moved » edge case — a privatization reservation is judged on every property of its composition, at creation and whenever its
+  // dates or times move (the lead property is the core's own check). → null | the 409 PRIVATIZATION_CONFLICTS refusal.
+  function availabilityRefusal(body, existing) {
+    const same = (a, b) => String(a || '') === String(b || '');
+    if (existing && same(existing.startDate, body.startDate) && same(existing.endDate, body.endDate)
+      && same(existing.checkInTime, body.checkInTime) && same(existing.checkOutTime, body.checkOutTime)) return null;
+    const composition = compositionOfBody(body, existing);
+    if (!composition) return null;
+    const { rows } = composer.rowsOf(composition);
+    return availability.judge(
+      {
+        startDate: body.startDate, endDate: body.endDate, checkInTime: body.checkInTime, checkOutTime: body.checkOutTime, excludeId: existing && existing.id,
+      },
+      rows.map((row) => row.propertyId).filter((propertyId) => Number(propertyId) !== Number(body.propertyId)),
+    );
+  }
+
   // Rules 3, 17 — what the quote was composed of is stored; the lock replays it on the next save.
   function persist(reservationId, body, quote, tx) {
     const detail = detailOf(quote && quote.composition);
@@ -90,7 +107,7 @@ function createStaySave({ model, composer }) {
   }
 
   return {
-    normalize, validate, persist, block,
+    normalize, validate, persist, block, availabilityRefusal,
   };
 }
 

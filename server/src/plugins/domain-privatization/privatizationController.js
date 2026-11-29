@@ -18,10 +18,28 @@ function createController({ db, model, composer }) {
     extraBeds: Array.isArray(body.extraBeds) ? body.extraBeds : [],
   });
 
+  // A devis holds its prices through its `validUntil` day included; a devis nobody dated holds none.
+  const validToday = (validUntil) => Boolean(validUntil) && String(validUntil).slice(0, 10) >= db.prepare("SELECT date('now', 'localtime') AS today").get().today;
+
+  // Rule 17 — a saved fiche whose prices still hold (a devis within its validity, or a reservation, on the same dates, unless the operator refreshes)
+  // is quoted on its stored nights: the quote the card reads must match the one the save would store.
+  function storedFiche(body) {
+    if (!model.isPrivatization(body.bookingId)) return { stored: null, lockedNights: [] };
+    const stored = db.prepare('SELECT id, kind, startDate, endDate, validUntil FROM reservations WHERE id = ?').get(Number(body.bookingId)) || null;
+    if (!stored) return { stored: null, lockedNights: [] };
+    const holds = !body.refreshPricingToCurrent && stored.startDate === body.startDate && stored.endDate === body.endDate
+      && (stored.kind !== 'devis' || validToday(stored.validUntil));
+    return {
+      stored,
+      lockedNights: holds ? db.prepare('SELECT date, seasonLabel, pricingMode, price FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(stored.id) : [],
+    };
+  }
+
   // POST /api/privatizations/quote — the fiche's body, unsaved → what the card prints and the counter reads.
   function quote(req, res) {
     const body = req.body || {};
-    const refusal = stayDatesRefusal(body.startDate, body.endDate, { stored: model.isPrivatization(body.bookingId) ? body : null });
+    const { stored, lockedNights } = storedFiche(body);
+    const refusal = stayDatesRefusal(body.startDate, body.endDate, { stored });
     if (refusal) return res.status(400).json(stayDatesRefusalBody(refusal));
     const composed = composer.compose({
       input: {
@@ -37,6 +55,7 @@ function createController({ db, model, composer }) {
         discountPercent: body.discountPercent,
         discountTarget: body.discountTarget,
         bookingId: body.bookingId || null,
+        lockedNightlyBreakdown: lockedNights,
         kind: body.kind === 'reservation' ? 'reservation' : 'devis',
         stayComposition: compositionOf(body.stayComposition || {}),
       },

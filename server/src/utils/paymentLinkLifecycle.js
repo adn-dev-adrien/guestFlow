@@ -114,7 +114,7 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
       JOIN reservations r ON r.id = l.reservationId
       LEFT JOIN reservations c ON c.id = r.convertedReservationId
      WHERE l.status = 'open' AND COALESCE(c.kind, r.kind) IN ('devis', 'reservation')
-       ${windowed ? `AND (COALESCE(c.propertyId, r.propertyId) = ? OR ? = 1) AND COALESCE(c.startDate, r.startDate) < ?
+       ${windowed ? `AND (COALESCE(c.propertyId, r.propertyId) = ? OR (? = 1 AND r.kind = 'devis' AND r.convertedReservationId IS NULL)) AND COALESCE(c.startDate, r.startDate) < ?
        AND COALESCE(c.endDate, r.endDate) > ?` : ''}
      ORDER BY l.id
   `).all(...(windowed ? [Number(propertyId), staySeams.hasConversionRefusal() ? 1 : 0, addIsoDays(endDate, 1), addIsoDays(startDate, -1)] : []));

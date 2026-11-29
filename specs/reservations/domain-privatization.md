@@ -38,6 +38,12 @@ event's dates; the resources stay bookable from the event's guest app.
 1. The feature lives in a new plugin `domain-privatization` (opt-in, not seeded on existing databases). While it
    is off, nothing of this spec shows, and existing privatizations are left untouched: they keep their blocks
    (rule 9) only while the plugin is live — the removal matrix (`plugin-removal-resilience`) records this.
+   **A stored privatization is never re-priced as a one-property stay.** While the plugin is off (registered, not live) and the
+   fiche is one of its privatizations, the fiche keeps its stored figures and any save that would re-price it — devis or
+   reservation, a party, a date, a sale — is refused `400 STAY_COMPOSITION_UNAVAILABLE` « Le module Privatisation est désactivé :
+   cette fiche ne peut pas être modifiée. » (the sentence is the composer's `unavailableMessage`). Reading the fiche, its PDF and
+   recording a payment are unaffected; turning the plugin back on lifts the refusal. Uninstalled with its data kept, the fiche is
+   an ordinary stay again — the matrix records it.
 2. A privatization is a fiche (devis or reservation) flagged by the plugin. It always **includes every property
    of the establishment** — the price covers them all (rule 13) and all are blocked (rule 9). There is no
    selection of the properties *included*; there is a selection of the properties *occupied* (rule 4).
@@ -77,7 +83,13 @@ event's dates; the resources stay bookable from the event's guest app.
    close the dates at their next poll).
 10. A privatization **devis** blocks nothing, like any devis. Its conversion (« Accepté ») is refused when any
     property is taken over the event (409 listing each taken property and the fiche holding it) or when any
-    outside resource booking exists during the event (409 listing them) — the operator moves them first.
+    outside resource booking exists during the event (409 listing them) — the operator moves them first. « During
+    the event » is rule 9's window: a session of the arrival day that ends by the check-in, or of the departure day
+    that starts from the check-out, does not count (`bookingsIn` takes `fromTime` / `toTime`).
+    « Taken » is judged for each property as the core judges a stay of its own (`validateAvailability`: overlap,
+    check-in/check-out hours with the property's cleaning window, closures) — a departure on the arrival day whose
+    check-out plus cleaning leaves no room for the arrival is a conflict. The same judgement (one function of the
+    plugin) runs when a privatization **reservation** is created and when its dates or times move (rule 9).
 11. During a privatization reservation, every resource (rule 9's window, opening hours unchanged) is **closed to
     everybody but the event**: the website's sessions, gift-voucher redemption, outside bookings from the back
     office and the guest app of any other stay show those slots as taken. The event's own guest app books them
@@ -110,7 +122,10 @@ event's dates; the resources stay bookable from the event's guest app.
     The operator may set a negotiated accommodation price, like any fiche's manual price; the per-property
     detail stays visible, struck through, under the negotiated amount.
 16bis. With a negotiated price, each property's share of it (for a percentage tourist tax, rule 18) is the
-    negotiated amount prorated on the per-property prices, the rounding remainder on the last property.
+    negotiated amount prorated on the per-property prices AND the extra beds' prices, the rounding remainder
+    on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
+    property is the price it is billed at (maxGuests, surcharge included, discount applied), never the price
+    of the party placed in it.
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
     each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
 
@@ -166,11 +181,18 @@ event's dates; the resources stay bookable from the event's guest app.
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
   (shown as information on the fiche: « Ajouté après la réservation : non inclus »).
-- A property deleted while a privatization references it → refused like any property holding a reservation.
+- A property deleted while a privatization references it → refused like any property holding a reservation: a non-lead property of a privatization
+  **reservation** is refused through the held ranges (`stayHolds`) — « Ce logement est bloqué par une réservation (Privatisation …) » — until the event is cancelled.
 - Party edited after the placement → the server re-proposes a placement only for the difference; unplaced or
   over-placed people block the save (rule 7).
+- A save of a saved privatization that carries no `stayComposition` is judged against the STORED composition: a party that is not
+  the placed one is refused (rule 7), and the fiche stays filed under its lead property (rule 3) whatever `propertyId` it carries;
+  what the body leaves out (party, times) is the stored fiche's.
 - Cancellation → every block lifts at once (properties, iCal, resources); refunds as any fiche.
-- Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow.
+- Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow: creating a privatization reservation
+  and moving the dates or times of a saved one answer `409 PRIVATIZATION_CONFLICTS` (the same body as the conversion) when any
+  non-lead property is taken; a save that keeps its dates and times is not re-judged, so a conflict that appeared after the
+  booking never locks the fiche. The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
 - Zero properties occupied → refused: « Au moins un logement occupé ».
 
 ---
@@ -236,7 +258,7 @@ event's dates; the resources stay bookable from the event's guest app.
 |---|---|---|---|---|
 | POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[{ id?, propertyId, label, beds, adults, children, pricePerPersonNight }] }` | the usual answer | One Save (PageActionBar). The plugin sets `propertyId` (first occupied by name), the party columns, `teens` 0, the default times and `babyBeds` (the babies placed). A refusal is a 400 `{ error, code, field, refusals:[{ field, code, message }] }` with `code ∈ OVER_CAPACITY, UNPLACED, OVER_PLACED, NONE_OCCUPIED, INVALID_EXTRA_BED`; a body naming a plugin that is not live is a 400 `STAY_COMPOSITION_UNAVAILABLE`. A save with no `stayComposition` leaves the stored composition as it is |
 | GET | core `/api/devis/:id`, `/api/reservations/:id` | — | the usual fiche + `pluginBlocks['domain-privatization'] = { stayComposition }` (null on any other fiche) | `stayComposition` has the draft's shape above, extra beds with their `id`: the client starts its draft from it |
-| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter. Everything is ready to print. `lines` are `{ key, label, detail, amount, tag }` (`tag ∈ Occupé, Bloqué seulement, Appoint`; `detail` « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » / « 3 pers. × 2 nuits × 35,00 € · sans taxe ») plus `kind`, `propertyId` (and for a property `nights`, `occupied`, `status`; for an extra bed `id`, `people`, `pricePerPersonNight`); `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share, label, detail, amount }` (`label` « Taxe de séjour — Granja », `detail` « 10 adultes × 2 nuits × 1,20 € » or the percentage reading; `amount` = `share`); the same rows are `quote.composition.touristTax.perProperty` of the core quote; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }`, `field` ∈ `adults|children|babies` (party), `properties`, `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` |
+| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter. With `bookingId` of a saved fiche whose prices still hold (rule 17: an unexpired devis or a reservation, same dates, no `refreshPricingToCurrent`) it replays the stored nights; the past-dates guard only lifts for the dates that fiche already stores. Everything is ready to print. `lines` are `{ key, label, detail, amount, tag }` (`tag ∈ Occupé, Bloqué seulement, Appoint`; `detail` « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » / « 3 pers. × 2 nuits × 35,00 € · sans taxe ») plus `kind`, `propertyId` (and for a property `nights`, `occupied`, `status`; for an extra bed `id`, `people`, `pricePerPersonNight`); `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share, label, detail, amount }` (`label` « Taxe de séjour — Granja », `detail` « 10 adultes × 2 nuits × 1,20 € » or the percentage reading; `amount` = `share`); the same rows are `quote.composition.touristTax.perProperty` of the core quote; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }`, `field` ∈ `adults|children|babies` (party), `properties`, `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` |
 | POST | `/api/privatizations/placement` | `{ adults, children, babies, properties:[{ propertyId, occupied?, adults?, children?, babies? }], extraBeds }` | `{ placed:[{ propertyId, name, occupied, adults, children, babies, maxGuests, maxBabies }], placement, refusals[] }` | Server-proposed placement over every property (a property left out is occupied); the numbers already on the rows stay unless the party changed |
 | — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ error, code, properties:[{ propertyId, propertyName, reservationId, label, startDate, endDate }], resourceBookings:[{ bookingId, resourceId, resourceName, date, start, end, clientName }] }` | Rule 10: refused before the lead property is judged; skipped on the paid-link path (the money is in). Rule 10bis: while it would be refused, the devis' link is not minted (`DATES_UNAVAILABLE`), the public payment is refused, and the lifecycle pass withdraws an open link |
 | PUT | `/api/plugins/domain-privatization/settings` | `{ depositPercent, depositDueDays, balanceDaysBefore }` | the settings | Rule 20; defaults 30, 7, 30 |

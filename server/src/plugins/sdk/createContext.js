@@ -188,7 +188,7 @@ function createContext(id, {
     //   bookOutside({ ..., atPayment? }) (`atPayment: true` judges the hour by what is booked and by the past, never by the heating delay; a line `{ articleRef, quantity, confirmed: true }` stays sellable outside a stay) → `{ ok: true, bookingId, saleId, announce? }` | `{ ok: false, code, message }`, in one transaction; called inside the caller's own transaction it sends nothing
     //   (the operator's notice would leave before the commit) and returns `announce()` for the caller to run once its outermost transaction has committed (SDK 2.35.0);
     //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0);
-    //   bookingsIn({ from, to }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] — an optional member (SDK 2.41.0).
+    //   bookingsIn({ from, to, fromTime?, toTime? }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] (with `fromTime` / `toTime`, HH:MM, only those overlapping check-in on `from` → check-out on `to`) — an optional member (SDK 2.41.0).
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {
         if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} resource booking offer lacks "${m}"`);
@@ -392,11 +392,13 @@ function createContext(id, {
       record.stayHolds = source;
     },
     // `{ normalize(body, existing) → body, validate(body, existing) → [{ field, code, message }], persist(reservationId, body, quote, tx) }` run inside the
-    // core fiche save when `body.stayComposition` names this plugin.
+    // core fiche save when `body.stayComposition` names this plugin. Optional `availability(body, existing) → null | { status, code, error, details }`: the plugin's
+    // judgement of the dates of a composed reservation, asked on its creation and whenever its dates or times move.
     staySave(hooks) {
       STAY_SAVE_MEMBERS.forEach((m) => {
         if (hooks == null || typeof hooks[m] !== 'function') throw new Error(`${prefix} stay save lacks "${m}"`);
       });
+      if (hooks.availability != null && typeof hooks.availability !== 'function') throw new Error(`${prefix} stay save availability needs a function`);
       const other = registry.all().find((r) => r.id !== id && r.staySave);
       if (other) throw new Error(`${prefix} a stay save is already declared by ${other.id}`);
       record.staySave = hooks;

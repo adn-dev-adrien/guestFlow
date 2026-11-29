@@ -4,6 +4,7 @@
  */
 
 const registry = require('../plugins/sdk/registry');
+const { composes, unavailableMessageOf } = require('./stayComposers');
 
 const liveRecord = (field) => registry.all().find((r) => r[field] && registry.isLive(r.id)) || null;
 
@@ -21,12 +22,15 @@ function refusesComposition(body) {
 }
 
 // → the body to save (the plugin's own columns set), or `{ refusals }` when the plugin refuses it.
-function normalizeAndValidate(body, existing) {
-  const hooks = saveHooksFor(body);
-  if (!hooks) return { body };
+function judgedBy(hooks, body, existing) {
   const normalized = hooks.normalize(body, existing) || body;
   const refusals = hooks.validate(normalized, existing) || [];
   return refusals.length ? { refusals } : { body: normalized };
+}
+
+function normalizeAndValidate(body, existing) {
+  const hooks = saveHooksFor(body);
+  return hooks ? judgedBy(hooks, body, existing) : { body };
 }
 
 const NOT_AVAILABLE = 'Ce type de séjour n’est pas disponible : le plugin qui le gère est désactivé.';
@@ -36,9 +40,15 @@ const NOT_AVAILABLE = 'Ce type de séjour n’est pas disponible : le plugin qui
  * answer a refusal — `{ error, status: 400, code, field, refusals }`, the first refusal named and all of them listed.
  */
 function judge(body, existing) {
-  if (!body || !body.stayComposition) return { body };
+  if (!body) return { body };
+  const off = existing && existing.id ? unavailableMessageOf(require('../database'), existing.id) : null;
+  if (off) return { refusal: { error: off, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
+  if (!body.stayComposition) return judgeAgainstStored(body, existing);
   if (refusesComposition(body)) return { refusal: { error: NOT_AVAILABLE, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
-  const judged = normalizeAndValidate(body, existing);
+  return refusalOf(normalizeAndValidate(body, existing));
+}
+
+function refusalOf(judged) {
   if (!judged.refusals) return { body: judged.body };
   const [first] = judged.refusals;
   return {
@@ -48,10 +58,35 @@ function judge(body, existing) {
   };
 }
 
+// A save of a stored composed fiche that carries no composition (a party edited alone, a property switched, a time) keeps the placement it stored: the party it
+// names is judged against that placement and the fiche stays filed under its lead property. What the body leaves out is the stored fiche's.
+function judgeAgainstStored(body, existing) {
+  const hooks = composedHooksOf(existing);
+  if (!hooks) return { body };
+  const filled = { ...body };
+  ['adults', 'children', 'babies', 'checkInTime', 'checkOutTime'].forEach((key) => {
+    if (filled[key] == null || filled[key] === '') filled[key] = existing[key];
+  });
+  return refusalOf(judgedBy(hooks, filled, existing));
+}
+
 // → the body with the plugin's own columns set, without judging it: what a live preview prices before the save refuses anything.
 function normalized(body, existing) {
   const hooks = saveHooksFor(body);
   return hooks ? hooks.normalize(body, existing) || body : body;
+}
+
+// The save hooks of the live plugin that composes a STORED fiche: a save that carries no composition still concerns the placement it keeps.
+function composedHooksOf(existing) {
+  if (!existing || !existing.id) return null;
+  const record = liveRecord('staySave');
+  return record && composes(require('../database'), existing.id) ? record.staySave : null;
+}
+
+// → null | the plugin's refusal (status 409) of the dates of a composed reservation, asked of the plugin whose composition the body carries or the fiche stores.
+function availabilityRefusal(body, existing) {
+  const hooks = saveHooksFor(body) || composedHooksOf(existing);
+  return hooks && typeof hooks.availability === 'function' ? hooks.availability(body, existing) || null : null;
 }
 
 function persist(reservationId, body, quote, tx) {
@@ -94,5 +129,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
+  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };

@@ -233,15 +233,19 @@ function createComposer({ db, model, schedule }) {
     const subtotal = fromCentsStrict([...propertyLines, ...bedLines].reduce((sum, line) => sum + toCents(line.amount), 0));
 
     // Rules 16bis, 18 — the tax of each occupied property, on the people placed there, with its own mode and rate.
-    const shares = negotiated === null ? null : negotiatedShares(priced.map((p) => p.amount), negotiated);
+    // The extra beds weigh in the proration on their own price and owe no tax: their part of the negotiated price is not a property's base.
+    const bedCents = bedLines.map((line) => toCents(line.amount));
+    const shares = negotiated === null ? null : negotiatedShares([...priced.map((p) => p.amount), ...bedCents], negotiated);
     const perProperty = [];
     priced.forEach((p, index) => {
       if (!p.row.occupied) return;
+      // The base is what the property is billed (maxGuests, surcharge included, discount applied), never the price of the party placed in it.
+      const base = shares ? shares[index] : toCents(p.quote.finalPrice);
       const quote = calculateReservationQuote(partInput(
         input,
         p.row,
         { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
-        { ...lockOf(input, composition, p.row.propertyId), ...(shares ? { customPrice: fromCentsStrict(shares[index]) } : {}) },
+        { ...lockOf(input, composition, p.row.propertyId), customPrice: fromCentsStrict(base) },
       ));
       const share = quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0;
       perProperty.push({

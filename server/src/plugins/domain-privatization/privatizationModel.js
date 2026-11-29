@@ -83,15 +83,18 @@ function createModel(db) {
   function replace(handle, reservationId, { parts, extraBeds }) {
     const id = Number(reservationId);
     handle.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(id);
+    // Rule 19bis — the « Déclaré » stamps outlive the rewrite: read before the rows go, put back on the rows that come back.
+    const declared = new Map(handle.prepare('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
+      .all(id).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
     ['privatization_properties', 'privatization_property_nights', 'privatization_extra_beds']
       .forEach((table) => handle.prepare(`DELETE FROM ${table} WHERE reservationId = ?`).run(id));
     const insertProperty = handle.prepare(`INSERT INTO privatization_properties
-      (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      (reservationId, propertyId, occupied, adults, children, babies, price, touristTax, tariffSnapshot, touristTaxDeclaredAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const insertNight = handle.prepare(`INSERT INTO privatization_property_nights
       (reservationId, propertyId, date, seasonLabel, pricingMode, price) VALUES (?, ?, ?, ?, ?, ?)`);
     parts.forEach((part) => {
       insertProperty.run(id, part.propertyId, part.occupied ? 1 : 0, part.adults, part.children, part.babies, part.price, part.touristTax,
-        part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null);
+        part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null, declared.get(Number(part.propertyId)) || null);
       part.nights.forEach((n) => insertNight.run(id, part.propertyId, n.date, n.seasonLabel || null, n.pricingMode || null, n.price));
     });
     const taken = handle.prepare('SELECT 1 FROM privatization_extra_beds WHERE id = ?');
