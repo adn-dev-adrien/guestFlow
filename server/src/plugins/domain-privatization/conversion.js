@@ -36,7 +36,9 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
   function outsideBookings(devisRow) {
     const offer = resourceBookings();
     if (!offer || typeof offer.bookingsIn !== 'function') return [];
-    return offer.bookingsIn({ from: devisRow.startDate, to: devisRow.endDate });
+    return offer.bookingsIn({
+      from: devisRow.startDate, to: devisRow.endDate, fromTime: devisRow.checkInTime || null, toTime: devisRow.checkOutTime || null,
+    });
   }
 
   // → null | { status: 409, code: 'PRIVATIZATION_CONFLICTS', error, details: { properties[], resourceBookings[] } }

@@ -77,7 +77,9 @@ event's dates; the resources stay bookable from the event's guest app.
    close the dates at their next poll).
 10. A privatization **devis** blocks nothing, like any devis. Its conversion (« Accepté ») is refused when any
     property is taken over the event (409 listing each taken property and the fiche holding it) or when any
-    outside resource booking exists during the event (409 listing them) — the operator moves them first.
+    outside resource booking exists during the event (409 listing them) — the operator moves them first. « During
+    the event » is rule 9's window: a session of the arrival day that ends by the check-in, or of the departure day
+    that starts from the check-out, does not count (`bookingsIn` takes `fromTime` / `toTime`).
 11. During a privatization reservation, every resource (rule 9's window, opening hours unchanged) is **closed to
     everybody but the event**: the website's sessions, gift-voucher redemption, outside bookings from the back
     office and the guest app of any other stay show those slots as taken. The event's own guest app books them
