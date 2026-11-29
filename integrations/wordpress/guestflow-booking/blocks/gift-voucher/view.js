@@ -507,8 +507,8 @@
       }
       // A campaign that sells two periods sends the lines of each (rule 20): the page shows those of the period the giver picked.
       var lines = ((b.linesByPeriod && b.linesByPeriod[period]) || b.lines || []).slice();
-      // Rule 14 — « pour N personnes » ends the session's line, as GuestFlow writes it on the voucher itself.
-      if (partyBox && lines.length) lines[0] += ', ' + GF.t(people > 1 ? 'gvPeopleMany' : 'gvPeopleOne', people);
+      // Rule 14 — « pour N personnes » ends the session's line, as GuestFlow writes it on the voucher itself (`back.people`).
+      if (partyBox && lines.length && b.people && b.people[people]) lines[0] += ', ' + b.people[people];
       if (extraMinutes > 0 && b.extraTime && b.extraTime[extraMinutes]) lines.push(b.extraTime[extraMinutes]);
       (campaign.addOns || []).forEach(function (a) {
         var qty = addOnQty[a.articleRef] || 0;

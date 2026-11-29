@@ -5,7 +5,7 @@
  * adds what the buyer types.
  *
  *   offer()                    → the part shared by every campaign, with the QR code of the site's home page — `null` when the company has no website
- *   campaign(view, campaign)   → what one campaign adds: its lines, the line each extra time and each quantity of an option adds (written here, never by the page), and the validity of a
+ *   campaign(view, campaign)   → what one campaign adds: its lines, `people` (the « pour N personnes » ending of the session's line, by party, when the activity has an equipment per person), the line each extra time and each quantity of an option adds (written here, never by the page), and the validity of a
  *                                purchase made today; a lodging campaign sends a template holding the amount instead
  *   voucher(voucher, code)     → the back of an issued voucher: its lines, validity, link and the QR code of its real redemption link
  *   logo()                     → the logo as a PNG with the hash of its bytes, or `null`
@@ -15,7 +15,7 @@ const crypto = require('crypto');
 const QRCode = require('qrcode');
 const rules = require('./voucherRules');
 const {
-  contentLines, LODGING_LINE, extraTimeLine, countOf,
+  contentLines, LODGING_LINE, extraTimeLine, countOf, peopleText,
 } = require('./contentsText');
 const {
   BACK_LAYOUT, VOUCHER_BACK_LAYOUT, BACK_TEXTS, redeemUrl, shortLink,
@@ -87,8 +87,11 @@ function createCardBack({
     const extraTime = Object.fromEntries(((view.extraTime && view.extraTime.prices) || []).map((p) => [p.minutes, extraTimeLine(p.minutes)]));
     // Rule 20 of the week-weekend spec — the back's title is the campaign's, with the period the giver picks: one title per period the campaign sells.
     const titles = Object.fromEntries((view.periods || []).map((p) => [p.period, `${view.title} · ${rules.PERIOD_LABELS[p.period]}`]));
+    // Per-person-equipment rule 14 — « pour N personnes » ends the session's line, written here for each party the giver may pick, never composed by the page.
+    const party = view.people && Number(view.people.max) > 0
+      ? { people: Object.fromEntries(Array.from({ length: Number(view.people.max) }, (_, i) => [i + 1, peopleText(i + 1)])) } : {};
     return {
-      lines: linesOf(), linesByPeriod, extraTime, addOns, validUntil, titles,
+      lines: linesOf(), linesByPeriod, extraTime, addOns, validUntil, titles, ...party,
     };
   }
 

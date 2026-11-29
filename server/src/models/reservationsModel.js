@@ -1100,7 +1100,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       UPDATE reservation_options SET
         quantity = ?, unitPrice = ?, billedUnits = ?, priceType = ?, totalPrice = ?,
         inComplement = 1, sasArrivalOrigin = 1${occColumn ? ', cardOccurrences = ?' : ''}${perColumn ? ', cardPersons = ?' : ''}${nightsColumn ? ', cardNights = ?' : ''}
-      WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasFirst: true })}
+      WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasOnly: true })}
     `);
     const upsert = {
       run: (reservationIdParam, optionIdParam, ...rest) => {
@@ -1110,7 +1110,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // Rule 26 — the free units the sale spent stay with its line (`{ freeUnits, amount }`, NULL when none), as the fiche's writer stores them.
     const hasAllowanceUsed = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'allowanceUsed');
     const storeAllowance = hasAllowanceUsed ? database.prepare(`UPDATE reservation_options SET allowanceUsed = ?
-      WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasFirst: true })}`) : null;
+      WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasOnly: true })}`) : null;
     for (const l of lines) {
       const params = [reservationId, l.optionId, l.quantity, l.unitPrice, l.billedUnits, l.priceType, l.totalPrice];
       if (occColumn) params.push(l.cardOccurrences && l.cardOccurrences.length ? JSON.stringify(l.cardOccurrences) : null);
@@ -3162,7 +3162,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         .prepare(`SELECT optionId, ${HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(sasArrivalOrigin, 0)' : '0'} AS sasArrivalOrigin
                   FROM reservation_options WHERE reservationId = ?`)
         .all(reservationId);
-      const fiche = new Set(held.filter((r) => Number(r.sasArrivalOrigin) !== 1).map((r) => Number(r.optionId)));
+      // specs/resources/per-person-equipment.md rule 20 — the equipment article of a resource the stay holds is sold at arrival whatever the fiche carries of it (its managed row is not a sale).
+      const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
+      const fiche = new Set(held.filter((r) => Number(r.sasArrivalOrigin) !== 1 && !equipment.has(Number(r.optionId))).map((r) => Number(r.optionId)));
       const sellable = offeredSaleOptionIds(buildSasSaleOffers({
         reservation: { ...res, nights: Array.from({ length: Number(res.nights) || 0 }), options: held },
         options: createOptionsModel(database).listForProperty(res.propertyId),
@@ -3170,6 +3172,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         maxPersons: Number(res.maxGuests) || 0,
       }));
       for (const line of held) if (Number(line.sasArrivalOrigin) === 1) sellable.add(Number(line.optionId));
+      equipment.forEach((optionId) => sellable.add(optionId));
       const readOption = database.prepare('SELECT * FROM options WHERE id = ?');
       const grantOf = sasFreeUnitsGrant(reservationId, res);
       const out = [];
@@ -3197,6 +3200,23 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         out.push({ ...line, title: option.title || 'Prestation' });
       }
       return out;
+    },
+
+    // The prestations this SAS already sold, as the intent that sells them again (what a plugin's step re-sends when the dialog's sale steps never ran, so its run drops none of them).
+    storedSasSaleIntents(reservationId) {
+      if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
+      const upsells = model.getSasUpsellOptions(reservationId);
+      const upsellIds = new Set([upsells.cleaning.optionId, upsells.bathLinen.optionId].filter((id) => id != null).map(Number));
+      return database.prepare(`SELECT optionId, billedUnits, quantity${HAS_RO_CARD_OCCURRENCES ? ', cardOccurrences' : ''}${HAS_RO_CARD_PERSONS ? ', cardPersons' : ''} FROM reservation_options
+        WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1 ORDER BY optionId`).all(reservationId)
+        .filter((r) => !upsellIds.has(Number(r.optionId)))
+        .map((r) => {
+          let occurrences = null;
+          try { occurrences = r.cardOccurrences ? JSON.parse(r.cardOccurrences) : null; } catch { occurrences = null; }
+          return occurrences && occurrences.length
+            ? { optionId: Number(r.optionId), occurrences, ...(r.cardPersons != null ? { persons: Number(r.cardPersons) } : {}) }
+            : { optionId: Number(r.optionId), units: Number(r.billedUnits || r.quantity || 1) };
+        });
     },
 
     // specs/sas/sas-arrival-total-server-side.md rules 6-7 — the arrival SAS sends INTENT for the lines it

@@ -29,8 +29,6 @@ function billedUnits({
   return Math.max(0, whole(Number(people)) - whole(Number(included)));
 }
 
-const isOn = (value) => value === 1 || value === true || value === '1';
-
 function createEquipment({ db, standaloneSale = () => sdk.coreModule('standaloneSale') }) {
   const articles = () => sdk.coreModule('articles');
   const rowOf = (articleRef) => {
@@ -82,10 +80,13 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
     const payload = { ...(stored || {}), ...(body || {}) };
     const details = [];
     if (payload.priceType !== 'per_hour' || !payload.equipmentArticleRef) return details;
-    if (!isOn(payload.showsPlanningCard)) return details;
     const found = rowOf(payload.equipmentArticleRef);
     if (!found) {
       details.push({ field: 'equipmentArticleRef', message: 'Article introuvable dans le catalogue.' });
+      return details;
+    }
+    if (found.kind !== 'option') {
+      details.push({ field: 'equipmentArticleRef', message: 'Seul un article du catalogue des options peut servir d’équipement.' });
       return details;
     }
     const unchanged = stored && stored.equipmentArticleRef === payload.equipmentArticleRef;

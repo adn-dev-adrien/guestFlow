@@ -1,14 +1,23 @@
 /**
  * The equipment per person of a hosted stay's sessions (specs/resources/per-person-equipment.md rules 18-20). Each session of a resource that has an equipment article
- * carries a count (`equipment`, 0 when missing); the stay's equipment is ONE option line of the article, quantity = Σ of the counts, written by the server whenever the
- * fiche's lines are saved. The line then goes through every existing money route (totals, balance, arrival complement, end-of-stay complement, frozen at arrival) as
- * the option it is. The operator never edits that quantity by hand: whatever is typed is replaced by exactly the sessions' total. A total already sold at arrival cannot go below
- * its arrival quantity (mid-stay rule 6): the save is refused with a sentence about the sessions' counts.
+ * carries a count (`equipment`, 0 when missing). The stay's equipment is two kinds of option rows of the article:
+ *   - the MANAGED row (a row with no `sasArrivalOrigin`), whose quantity follows the sessions BY DELTA: Σ of the sessions' counts, minus the units the arrival SAS sold;
+ *   - the units SOLD AT THE SAS: an ordinary SAS-origin option row, exactly like any option sold at arrival (arrival recap, arrival complement, the article's VAT).
+ * A save moves the managed row by what the sessions' total moved (next managed − previous managed), never rewrites it: a standalone sale of the article (rule 4, a line the
+ * fiche or the guest-app shop added) keeps its units, and a resource taken out of the fiche takes its own units with it. The line then goes through every existing money
+ * route (totals, balance, arrival complement, end-of-stay complement, frozen at arrival) as the option it is. A total already sold at arrival cannot go below its arrival
+ * quantity (mid-stay rule 6): the save is refused with a sentence about the sessions' counts.
  *
- *   managedLines(db, body, { reservationId })  → { error } | { changed }
- *       rewrites `body.options` in place from `body.resources[].sessions[].equipment`; leaves the body alone when it carries no resources.
- *   needsSync(db, reservationId)               whether the stored option line differs from Σ of the stored sessions' counts (a writer of sessions that is not the fiche asks it)
- *   storedTotal(db, reservationId, optionId)   Σ of the counts the stay's stored sessions hold for the article
+ *   managedLines(db, body, { reservationId, before }) → { error } | { changed }
+ *       moves `body.options` in place by the delta of `body.resources[].sessions[].equipment`; leaves the body alone when it carries no resources.
+ *       `before` (Map optionId → previous managed units) is for a writer that already stored the new sessions (the arrival SAS): the stored ones are then not the previous ones.
+ *   managedByArticle(db, reservationId)     Map optionId → the managed units the stored sessions and SAS rows hold (Σ stored counts − SAS-sold units, never below 0)
+ *   equipmentArticles(db, reservationId)    Set of the articles the stay's stored resources carry
+ *   sasSoldUnits(db, reservationId, optionId) units of the article the arrival SAS sold
+ *   storedTotal(db, reservationId, optionId)  Σ of the counts the stay's stored sessions hold for the article
+ *   totalsAfterPicker(db, reservationId, { blocks, resourceIds })  Map optionId → Σ of the counts the arrival SAS's picker leaves (its blocks replace the sessions of `resourceIds`; a count it does not send stays)
+ *   arrivalFloorUnits(db, reservationId, optionId)  { units, label } | null: the units already sold at arrival
+ *   saleAtArrival(db, reservationId, totals)  [{ optionId, units }]: what the SAS must sell of each article for Σ `totals` — the units the managed sessions do not already hold
  */
 
 const OPTION_REF = /^option:([1-9]\d*)$/;
@@ -37,7 +46,28 @@ function storedTotal(db, reservationId, optionId) {
   }, 0);
 }
 
-function managedLines(db, body, { reservationId = null } = {}) {
+function sasRowsOf(db, reservationId) {
+  if (!reservationId) return [];
+  try {
+    return db.prepare('SELECT lineId, optionId, quantity FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1').all(Number(reservationId));
+  } catch { return []; }
+}
+
+function sasSoldUnits(db, reservationId, optionId) {
+  return sasRowsOf(db, reservationId).filter((r) => Number(r.optionId) === Number(optionId)).reduce((n, r) => n + (Number(r.quantity) || 0), 0);
+}
+
+function equipmentArticles(db, reservationId) {
+  if (!reservationId) return new Set();
+  const rows = db.prepare('SELECT resourceId FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId));
+  return new Set(rows.map((r) => equipmentOptionOf(db, r.resourceId)).filter(Boolean).map((e) => e.optionId));
+}
+
+function managedByArticle(db, reservationId) {
+  return new Map([...equipmentArticles(db, reservationId)].map((optionId) => [optionId, Math.max(0, storedTotal(db, reservationId, optionId) - sasSoldUnits(db, reservationId, optionId))]));
+}
+
+function managedLines(db, body, { reservationId = null, before = null } = {}) {
   if (!body || !Array.isArray(body.resources)) return { changed: false };
   const totals = new Map();
   for (const line of body.resources) {
@@ -52,19 +82,34 @@ function managedLines(db, body, { reservationId = null } = {}) {
     }
     if (!totals.has(eq.optionId)) totals.set(eq.optionId, 0);
   }
+  // A resource the stay held and the body no longer carries owes nothing any more: its article is moved too.
+  for (const optionId of equipmentArticles(db, reservationId)) if (!totals.has(optionId)) totals.set(optionId, 0);
   if (totals.size === 0) return { changed: false };
+  const sasLineIds = new Set(sasRowsOf(db, reservationId).map((r) => Number(r.lineId)).filter((id) => Number.isFinite(id)));
   const options = Array.isArray(body.options) ? body.options.slice() : [];
   let changed = false;
   for (const [optionId, total] of totals) {
-    const index = options.findIndex((o) => Number(o && o.optionId) === optionId);
     const floor = arrivalFloorUnits(db, reservationId, optionId);
     if (floor !== null && total < floor.units) {
       return { error: `Déjà vendu à l’arrivée : au moins ${floor.units} ${floor.label} sur les séances.` };
     }
-    if (total === 0 && index < 0) continue;
-    if (total === 0) options.splice(index, 1);
-    else if (index >= 0) options[index] = { ...options[index], quantity: total };
-    else options.push({ optionId, quantity: total });
+    const sold = sasSoldUnits(db, reservationId, optionId);
+    const previous = before && before.has(optionId) ? Number(before.get(optionId)) : Math.max(0, storedTotal(db, reservationId, optionId) - sold);
+    let delta = Math.max(0, total - sold) - previous;
+    if (delta === 0) continue;
+    const own = options.map((o, index) => ({ o, index })).filter(({ o }) => Number(o && o.optionId) === optionId && !(o.lineId != null && sasLineIds.has(Number(o.lineId))));
+    const gone = new Set();
+    if (delta > 0 && own.length === 0) options.push({ optionId, quantity: delta });
+    else if (delta > 0) options[own[0].index] = { ...own[0].o, quantity: (Number(own[0].o.quantity) || 0) + delta };
+    else {
+      for (const { o, index } of own) {
+        if (delta === 0) break;
+        const left = Math.max(0, (Number(o.quantity) || 0) + delta);
+        delta += (Number(o.quantity) || 0) - left;
+        if (left === 0) gone.add(index); else options[index] = { ...o, quantity: left };
+      }
+    }
+    if (gone.size) options.splice(0, options.length, ...options.filter((_, index) => !gone.has(index)));
     changed = true;
   }
   if (changed) body.options = options;
@@ -92,13 +137,32 @@ function arrivalFloor(db, reservationId, optionId) {
   return { units: Math.round(money / unit - 1e-9), label: String(title).toLowerCase() };
 }
 
-function needsSync(db, reservationId) {
-  const rows = db.prepare('SELECT resourceId FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservationId));
-  const articles = new Set(rows.map((r) => equipmentOptionOf(db, r.resourceId)).filter(Boolean).map((e) => e.optionId));
-  return [...articles].some((optionId) => {
-    const held = db.prepare('SELECT COALESCE(SUM(quantity), 0) AS n FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(Number(reservationId), optionId).n;
-    return Number(held) !== storedTotal(db, reservationId, optionId);
-  });
+function totalsAfterPicker(db, reservationId, { blocks = [], resourceIds = [] } = {}) {
+  const replaced = new Set(resourceIds.map(Number));
+  const totals = new Map();
+  const add = (optionId, n) => totals.set(optionId, (totals.get(optionId) || 0) + n);
+  const stored = new Map();
+  for (const row of db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId))) {
+    const eq = equipmentOptionOf(db, row.resourceId);
+    if (!eq) continue;
+    if (!totals.has(eq.optionId)) totals.set(eq.optionId, 0);
+    for (const session of sessionsOf(row.sessions)) {
+      if (replaced.has(Number(row.resourceId))) stored.set(`${row.resourceId}|${session.date}|${session.start}|${session.end}`, countOf(session));
+      else add(eq.optionId, countOf(session));
+    }
+  }
+  for (const block of blocks) {
+    const eq = block && replaced.has(Number(block.resourceId)) ? equipmentOptionOf(db, block.resourceId) : null;
+    if (!eq) continue;
+    const typed = block.equipment !== null && block.equipment !== '' && Number.isInteger(Number(block.equipment));
+    add(eq.optionId, typed ? Math.max(0, Number(block.equipment)) : (stored.get(`${block.resourceId}|${block.date}|${block.start}|${block.end}`) || 0));
+  }
+  return totals;
 }
 
-module.exports = { managedLines, storedTotal, countOf, needsSync };
+function saleAtArrival(db, reservationId, totals) {
+  return [...totals].map(([optionId, total]) => ({ optionId, units: Math.max(0, total - Math.max(0, storedTotal(db, reservationId, optionId) - sasSoldUnits(db, reservationId, optionId))) }))
+    .filter((sale) => sale.units > 0);
+}
+
+module.exports = { totalsAfterPicker, saleAtArrival, arrivalFloorUnits, managedLines, managedByArticle, equipmentArticles, sasSoldUnits, storedTotal, countOf };

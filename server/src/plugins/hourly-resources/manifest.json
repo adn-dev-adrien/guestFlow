@@ -22,7 +22,7 @@
       "Une ressource à l’heure peut avoir un équipement par personne (un peignoir, par exemple) : un article du catalogue au prix fixe par unité, et le nombre de personnes pour lesquelles le prix extérieur l’inclut déjà.",
       "Un client extérieur paie un équipement par personne au-delà des personnes incluses ; la séance affichée sur le site absorbe ce montant dans son prix, sans nommer l’équipement.",
       "Changer le nombre de personnes d’une visite met à jour son équipement, sans descendre sous ce qui est déjà réglé ; une réservation saisie au planning demande ses personnes.",
-      "Chaque séance d’un séjour a un nombre d’équipements : la fiche en fait une seule ligne d’option, réglée comme toutes les options. La carte du planning indique l’équipement à préparer.",
+      "Chaque séance d’un séjour a un nombre d’équipements : la fiche en fait une ligne d’option qui suit les séances (une vente de l’article à part est conservée), réglée comme toutes les options ; les unités ajoutées au SAS d’arrivée sont vendues à l’arrivée, avec le choix « Payé maintenant » / « En fin de séjour ». La carte du planning indique l’équipement à préparer.",
       "Compatible avec GuestFlow 4 (SDK 2.44)."
     ],
     "1.13.5": [

@@ -45,27 +45,44 @@ test('rule 21 — an order of the guest app keeps each session\'s count and the 
   assert.deepEqual(stored.map((s) => s.equipment), [2, 1]);
 });
 
-test('rule 19 — a writer of sessions that is not the fiche (the arrival SAS) re-syncs the line through the fiche\'s own save, only when it is stale', () => {
+test('rule 19 — a writer of sessions that is not the fiche (the arrival SAS) moves the line through the fiche\'s own save, by what the sessions held before it', () => {
   const id = stay(40);
   extraSale.sell(id, [{ articleRef: `resource:${bath}`, quantity: 1, sessions: [{ date: day(41), start: '18:00', end: '19:00', equipment: 1 }] }], { source: 'shop', orderRef: 'order:2:1' });
   assert.equal(robeLine(id).quantity, 1);
-  assert.equal(sessionEquipment.needsSync(db, id), false);
+  assert.deepEqual([...sessionEquipment.managedByArticle(db, id)], [[robe, 1]]);
   const row = db.prepare('SELECT lineId, sessions FROM reservation_resources WHERE reservationId = ?').get(id);
   const sessions = JSON.parse(row.sessions).map((s) => ({ ...s, equipment: 4 }));
   db.prepare('UPDATE reservation_resources SET sessions = ? WHERE lineId = ?').run(JSON.stringify(sessions), row.lineId);
-  assert.equal(sessionEquipment.needsSync(db, id), true);
-  assert.equal(extraSale.restateStay(id, { ifEquipmentStale: true }).status, 200);
+  assert.equal(extraSale.restateStay(id, { equipmentBefore: new Map([[robe, 1]]) }).status, 200);
   assert.deepEqual([robeLine(id).quantity, robeLine(id).totalPrice], [4, 32]);
-  assert.equal(extraSale.restateStay(id, { ifEquipmentStale: true }).unchanged, true);
+  assert.equal(extraSale.restateStay(id, { equipmentBefore: new Map([[robe, 4]]) }).status, 200);
+  assert.equal(robeLine(id).quantity, 4, 'nothing moved: the line stays');
 });
 
-test('rule 20 — the managed quantity is exactly the sessions\' total: a typed quantity is replaced, nothing is kept apart', () => {
+test('rule 20 — the managed quantity moves by the sessions\' total; a quantity typed beside it is a standalone sale and is kept (rule 4)', () => {
   const body = { options: [{ optionId: robe, quantity: 9 }], resources: [{ resourceId: bath, sessions: [{ date: day(31), start: '10:00', end: '11:00', equipment: 2 }] }] };
   sessionEquipment.managedLines(db, body, { reservationId: null });
-  assert.deepEqual(body.options, [{ optionId: robe, quantity: 2 }]);
-  const emptied = { options: [{ optionId: robe, quantity: 2 }], resources: [{ resourceId: bath, sessions: [{ date: day(31), start: '10:00', end: '11:00' }] }] };
-  sessionEquipment.managedLines(db, emptied, { reservationId: null });
-  assert.deepEqual(emptied.options, []);
+  assert.deepEqual(body.options, [{ optionId: robe, quantity: 11 }]);
+  const none = { options: [{ optionId: robe, quantity: 2 }], resources: [{ resourceId: bath, sessions: [{ date: day(31), start: '10:00', end: '11:00' }] }] };
+  sessionEquipment.managedLines(db, none, { reservationId: null });
+  assert.deepEqual(none.options, [{ optionId: robe, quantity: 2 }], 'a stay with no count yet owes nothing more: the line is a standalone sale');
+});
+
+test('rule 20 — the bath line removed from the fiche takes its equipment with it, a standalone sale of the article stays through a fiche save and a session change', () => {
+  const id = stay(70);
+  extraSale.sell(id, [{ articleRef: `resource:${bath}`, quantity: 2, sessions: [{ date: day(71), start: '18:00', end: '19:00', equipment: 3 }] }], { source: 'shop', orderRef: 'order:5:1' });
+  assert.equal(robeLine(id).quantity, 3);
+  const standalone = extraSale.sell(id, [{ articleRef: `option:${robe}`, quantity: 2 }], { source: 'shop', orderRef: 'order:5:2' });
+  assert.equal(standalone.status, 200, JSON.stringify(standalone.body));
+  const units = () => db.prepare('SELECT COALESCE(SUM(quantity), 0) AS n FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(id, robe).n;
+  assert.equal(units(), 5);
+  const sessionsBody = (count) => ({ options: db.prepare('SELECT lineId, optionId, quantity FROM reservation_options WHERE reservationId = ?').all(id), resources: [{ resourceId: bath, sessions: [{ date: day(71), start: '18:00', end: '19:00', equipment: count }] }] });
+  const raised = sessionsBody(4);
+  sessionEquipment.managedLines(db, raised, { reservationId: id });
+  assert.equal(raised.options.reduce((n, o) => n + o.quantity, 0), 6, 'one more unit on the sessions, the standalone two kept');
+  const removed = { options: sessionsBody(3).options, resources: [] };
+  assert.equal(sessionEquipment.managedLines(db, removed, { reservationId: id }).changed, true);
+  assert.equal(removed.options.reduce((n, o) => n + o.quantity, 0), 2, 'the bath line left: its three units go, the standalone sale of the article stays');
 });
 
 test('rule 20 — a total sold at arrival can be raised, never lowered: the refusal names the sessions\' counts (mid-stay rule 6)', () => {
@@ -75,7 +92,7 @@ test('rule 20 — a total sold at arrival can be raised, never lowered: the refu
   const lowered = { options: [], resources: [{ resourceId: bath, sessions: [{ date: day(51), start: '18:00', end: '19:00', equipment: 2 }] }] };
   const refused = sessionEquipment.managedLines(db, lowered, { reservationId: id });
   assert.equal(refused.error, 'Déjà vendu à l’arrivée : au moins 3 peignoir sur les séances.');
-  const raised = { options: [], resources: [{ resourceId: bath, sessions: [{ date: day(51), start: '18:00', end: '19:00', equipment: 5 }] }] };
+  const raised = { options: [{ optionId: robe, quantity: 3 }], resources: [{ resourceId: bath, sessions: [{ date: day(51), start: '18:00', end: '19:00', equipment: 5 }] }] };
   assert.equal(sessionEquipment.managedLines(db, raised, { reservationId: id }).error, undefined);
   assert.deepEqual(raised.options, [{ optionId: robe, quantity: 5 }]);
 });
@@ -85,7 +102,7 @@ test('rule 19 — the SAS « Planifier » commit stores the count of each block 
   const id = stay(60);
   extraSale.sell(id, [{ articleRef: `resource:${bath}`, quantity: 2, sessions: [{ date: day(61), start: '18:00', end: '19:00', equipment: 2 }, { date: day(62), start: '18:00', end: '19:00', equipment: 1 }] }], { source: 'shop', orderRef: 'order:4:1' });
   assert.equal(robeLine(id).quantity, 3);
-  const { hook } = createSasStep({ scheduling: () => ({}), reservations: {} });
+  const { hook } = createSasStep({ db, scheduling: () => ({}), reservations: {} });
   hook.write(db, { id }, {
     blocks: [
       { resourceId: bath, date: day(61), start: '18:00', end: '19:00', equipment: 4 },

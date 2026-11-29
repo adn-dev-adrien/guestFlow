@@ -766,13 +766,13 @@ function unmarkArrivalAt(reservationId, now = new Date()) {
 }
 
 // specs/resources/per-person-equipment.md rules 19-21 — the stay saved again exactly as stored, through the fiche's own save: what a writer of the stay's sessions that is not the
-// fiche (the arrival SAS, a plugin) asks so the server-managed equipment line follows the sessions it just wrote. Nothing changes when the line already equals Σ of the counts.
-function restateStayAt(reservationId, { now = new Date(), ifEquipmentStale = false } = {}) {
+// fiche (the arrival SAS, a plugin) asks so the server-managed equipment line follows the sessions it just wrote. `equipmentBefore` (Map optionId → the managed units
+// the sessions held BEFORE that writer) tells the save how far the managed line must move.
+function restateStayAt(reservationId, { now = new Date(), equipmentBefore = null } = {}) {
   const id = Number(reservationId);
-  if (ifEquipmentStale && !require('./sessionEquipment').needsSync(database(), id)) return { status: 200, unchanged: true };
   const base = restatedBase(id, 'fiche');
   if (base.refused) return base.refused;
-  const restated = controller().performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now });
+  const restated = controller().performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now, equipmentBefore });
   return restated.status === 200 ? { status: 200 } : { status: restated.status, body: restated.body };
 }
 
@@ -801,7 +801,7 @@ const arrivalComplementDetailOf = atMoment(arrivalComplementDetailOfAt);
 const departureSalesOf = atMoment(departureSalesOfAt);
 const paidSalesOf = atMoment(paidSalesOfAt);
 const unmarkArrival = atMoment(unmarkArrivalAt);
-const restateStay = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => restateStayAt(reservationId, { now: nowOf(options), ifEquipmentStale: options.ifEquipmentStale === true }));
+const restateStay = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => restateStayAt(reservationId, { now: nowOf(options), equipmentBefore: options.equipmentBefore || null }));
 const arrivalOpenAt = atMoment(arrivalOpenAtAt);
 
 module.exports = {

@@ -63,7 +63,8 @@ is used.
 3. The equipment's **unit price is the article's price** in the catalogue, the same for hosted guests
    and outside customers. Its VAT is the article's VAT. Nothing is typed twice.
 4. The chosen article stays an ordinary catalogue article: it can still be sold on its own wherever it
-   was sellable before.
+   was sellable before (the fiche, the guest-app shop). Such a standalone sale coexists with the stay's managed
+   equipment (rule 20): the sessions never rewrite it.
 
 ### 3.B Who pays how many
 
@@ -119,11 +120,14 @@ is used.
     (`[{date,start,end,equipment}]`). Missing = 0, and a new session starts at 0 (Q6, 2026-11-29).
 19. The session editor of the fiche (`ResourceSessionsPicker`) shows a « Peignoirs » count (the
     article's name) beside each session, with **its price** (« 2 × 8 € = 16 € »), read from the server's
-    preview, never computed in React. The SAS « Planifier » step shows the same field. *(Delivered 2026-11-29: the step keeps the count of each block and its commit re-syncs the stay's line.)*
-20. **The money follows the option rules.** The equipment of a stay's sessions is one option line of the
-    stay (`opt:<id>` or `res:<id>` of the article), quantity = Σ of the sessions' counts, written by the
-    server when the sessions are saved. The operator does not edit that line by hand: it is managed by
-    its sessions. It is therefore routed, paid and frozen like any option:
+    preview, never computed in React. The SAS « Planifier » step shows the same field. *(Delivered 2026-11-29: the step keeps the count of each block; the units it raises are sold at arrival, rule 20.)*
+20. **The money follows the option rules.** The equipment of a stay's sessions is two kinds of option rows of
+    the article (`option:<id>`): the **managed row** (no `sasArrivalOrigin`), whose quantity follows the
+    sessions **by delta** (next managed − previous managed, never a rewrite), and the **units sold at the
+    arrival SAS**, an ordinary SAS-origin option row. Managed = Σ of the sessions' counts − the units sold at
+    the SAS (never below 0). The server moves the managed row when the sessions are saved: a standalone sale of
+    the article (rule 4) keeps its units, and a resource taken out of the fiche takes its own units with it (the
+    row goes at 0). It is routed, paid and frozen like any option:
     - before arrival: in the stay's totals, collected in the balance or the arrival complement, with the
       SAS recap's choice « Payé maintenant » / « En fin de séjour »;
     - after arrival: in the end-of-stay complement
@@ -133,7 +137,8 @@ is used.
     - an offered stay line stays offered.
    (D3 decision, 2026-11-29: "afficher le prix et demander un règlement exactement comme lorsqu'ils
    achètent une option".)
-   > **Amended 2026-11-29 (coordinator, before review):** the line's quantity is **exactly Σ of the sessions' counts**; no « manual portion » is kept (the fiche shows the line read-only, « Réglé par les séances »). A total already sold at arrival can be raised, never lowered: lowering a session's count below it is refused with « Déjà vendu à l’arrivée : au moins N … sur les séances. » (mid-stay rule 6). The line is written for an `option:<id>` article (the editor offers options). Every writer of a stay's sessions goes through the same save: the fiche (`sessionEquipment.managedLines` on create and update), the guest app's order (`extraSale.sell` → the same save), and the arrival SAS (its commit then calls `extraSale.restateStay`, which runs the fiche's own save when the line is stale). The planning only toggles « préparé » flags and keeps the counts.
+   > **Amended 2026-11-29 (review):** the managed row is moved **by delta**: for each equipment article of the stay's resources (the body's, plus the stored ones: a resource absent from the save counts 0), `previous = Σ stored counts − SAS units`, `next = Σ saved counts − SAS units` (floor 0), and the first non-SAS row of the article takes `+ (next − previous)` (removed at 0). A total already sold at arrival can be raised, never lowered: lowering a session's count below it is refused with « Déjà vendu à l’arrivée : au moins N … sur les séances. » (mid-stay rule 6), at the fiche as at the SAS step. The line is written for an `option:<id>` article only (the resource save refuses a `resource:` article, and an article whose price reads the stay or an included count above the maximum, whatever `showsPlanningCard`). Every writer of a stay's sessions goes through the same save: the fiche (`sessionEquipment.managedLines` on create and update), the guest app's order and `removeLine` (`extraSale` → the same save), and the arrival SAS (below).
+   > **Units raised at the arrival SAS are SOLD at arrival.** The « Planifier » step's commit hook declares `soldOptions(reservation, payload)` (optional member of the `sasCommit` contract, SDK 2.44.0): per equipment article, the units added at the SAS = `max(0, Σ picker counts − managed units)`. The SAS controller merges them into the draft's `soldOptions` (the dialog's own are never dropped; with none, the SAS's stored sales are re-sent so nothing is removed), so the arrival recap shows « Peignoir × n » with its price and the « Payé maintenant » / « En fin de séjour » choice, the arrival complement carries it with the article's VAT, and `resolveSasOptionSales` accepts the article of a stay's resource although the fiche holds its managed row. The SAS row is a row of its own (`sasArrivalOrigin = 1`): a fiche save keeps the marker on that row only. The managed row then moves by the difference of the sessions' counts before and after the commit (`after`: `extraSale.restateStay(id, { equipmentBefore })`), and a refusal of that restate is answered, not swallowed. The planning only toggles « préparé » flags and keeps the counts.
 21. When the guest books the bath **from the guest app** (`bathPlan.js`), the same count is offered with
     its price read from the server (Q3, 2026-11-29). It is written on the session like rule 18 and billed
     by rule 20: a stay already started puts it in the end-of-stay complement.
@@ -199,10 +204,10 @@ is used.
 | core | `utils/extraSale.js`, `utils/sasCommitHooks.js`, `plugins/sas/controller.js` | T | `extraSale.restateStay` (the fiche's own save, only when the equipment line is stale); the SAS commit's optional `after(reservation)` hook, run once the arrival commit is written |
 | core | `utils/stayOrderLines.js` | T | An order's sessions keep their `equipment` |
 | plugin | `plugins/guest-app/controllers/ordersController.js`, `arrivalOrdersController.js`, `shopController.js`, `refusals.js` | T | Order lines whitelist `{ date, start, end, equipment }` (`invalidEquipment`); the shop item carries `equipment: { label, max, unitLabel }` |
-| plugin | `plugins/hourly-resources/sasStep.js` | T | Blocks carry the count; `after` re-syncs the stay's line |
+| plugin | `plugins/hourly-resources/sasStep.js` | T | Blocks carry the count; `validate` holds the arrival floor, `soldOptions` sells the raised units, `after` moves the managed row by the difference |
 | SDK | `plugins/sdk/version.js`, `createContext.js`, `coreModules.json`, `coreModuleHistory.json` | T | 2.44.0: optional `equipmentFor` on the resource booking offer, `extraSale.restateStay` |
 | manifests | `hourly-resources` 1.14.0, `gift-vouchers` 1.11.0, `guest-app` 1.9.0, `sas` 1.12.0 | T | Version + French changelog (registry rule 28) |
-| tests | `plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `…/per-person-equipment.stay.unit.test.js`, `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js`, `plugins/guest-app/tests/per-person-equipment.unit.test.js` | C | Rules 1, 2, 3, 5-9, 12-17, 20, 22-24 and the edge cases |
+| tests | `plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `…/per-person-equipment.stay.unit.test.js`, `plugins/sas/tests/per-person-equipment.sas.unit.test.js`, `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js`, `plugins/guest-app/tests/per-person-equipment.unit.test.js` | C | Rules 1, 2, 3, 5-9, 12-17, 20, 22-24 and the edge cases |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -223,7 +228,7 @@ is used.
 | File | Change |
 |---|---|
 | `blocks/session-booking/view.js` | People stepper re-quotes (rule 8), default 2; `prefill` sets the voucher's people and locks the stepper (rules 15-16) |
-| `blocks/gift-voucher/view.js` | « Personnes » stepper in the purchase form (only when the offer carries `people`), sent in `composeRequest`; card back reads « pour N personnes » |
+| `blocks/gift-voucher/view.js` | « Personnes » stepper in the purchase form (only when the offer carries `people`), sent in `composeRequest`; card back reads the server's « pour N personnes » (`back.people`, written by `cardBack.campaign`, never composed by the page) |
 | `includes/class-gf-rest-proxy.php` | `people` whitelisted on `offer/price`, voucher order, `use/quote`, `sessions/quote` |
 | `includes/class-gf-blocks.php`, `languages/` | i18n strings (FR/EN) |
 | version × 3 + readme changelog | 1.28.0 |
@@ -252,7 +257,7 @@ All additions are backward compatible for the public API (no `X` change): an old
 - **Equipment article of a stay is an option.** The stay's managed line (rule 20) is written for an `option:<id>` article; a `resource:<id>` equipment is billed for outside customers only (the editor offers options).
 - **A voucher's equipment is frozen as `contents.equipment`** (units owed for its people); the use covers `min(frozen units, units owed)` and the rest is the recipient's, shown as « Supplément personnes ».
 - **Rule 21 delivered (2026-11-29):** the guest app's order lines whitelist `{ date, start, end, equipment }` (refusal `invalidEquipment`), the shop item of a bath carries `equipment: { label, max, unitLabel }` (the unit price read from the engine), the picker shows a stepper per picked session, and the line is billed by the same save as the fiche (`extraSale.sell`), routed by the engine to the end-of-stay complement once the stay has started.
-- **SAS « Planifier » delivered (2026-11-29):** the step's blocks carry `equipment`; the SAS commit hook has an optional `after(reservation)` (SDK 2.44.0) and the hourly plugin uses it to call `extraSale.restateStay(id, { ifEquipmentStale: true })`.
+- **SAS « Planifier » delivered (2026-11-29):** the step's blocks carry `equipment`; the SAS commit hook has optional `soldOptions(reservation, payload)` and `after(reservation)` members (SDK 2.44.0): the hourly plugin sells the raised units at arrival (rule 20) and uses `after` to call `extraSale.restateStay(id, { equipmentBefore })`. `sessionEquipment` joins the core modules a plugin may read.
 - **« Sur mesure » vouchers** of « Nouveau bon » show « Personnes » when the composition's resource has an equipment article.
 
 ---
@@ -279,7 +284,7 @@ planning card.
 ## 7. Test plan
 
 ### Server unit tests
-`plugins/hourly-resources/tests/per-person-equipment.unit.test.js` (16) and `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` (8):
+`plugins/hourly-resources/tests/per-person-equipment.unit.test.js` (18), `…/per-person-equipment.stay.unit.test.js` (6), `plugins/sas/tests/per-person-equipment.sas.unit.test.js` (3), `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` (9) and `plugins/guest-app/tests/per-person-equipment.unit.test.js` (2):
 - [x] Rule 5: outside, 1..8 people, included 2 → 0,0,1..6 units.
 - [x] Rule 6: hosted count billed in full.
 - [x] Rule 2: no article → prices identical to before.
@@ -287,12 +292,13 @@ planning card.
 - [x] Rules 12-17: voucher price by people, frozen `contents.people`, `contentLines`, use refused with another people count (`PEOPLE_LOCKED`), missing people.
 - [x] Rule 21: guest-app order lines carry the count; the stay's line = Σ, re-synced by every writer (`per-person-equipment.stay.unit.test.js`, guest-app `per-person-equipment.unit.test.js`).
 - [x] Rule 24: visit people up → equipment due; down below the paid people → refused.
-- [x] Rule 20: stay line = Σ sessions, manual portion kept, lowering removes the managed line.
+- [x] Rule 20: the managed row moves by delta (a standalone sale of the article kept across a fiche save and a session change, the bath line removed → its units go); a count raised at the SAS is a SAS sale in the arrival recap and complement, no double billing after a fiche save; lowered below the arrival floor → refused.
+- [x] Rule 24: a visit whose sale document exists is never billed the equipment retroactively.
 - [x] Rules 22-24: planning card, team booking and `setPeople` re-price.
 - [x] Edge cases: archived article, included > max, old connector without people.
 
 ### Client tests
-22 tests in 8 `__tests__/<Component>.per-person-equipment.test.jsx` files (`PeopleField`, `ResourceSessionsPicker`, `PlanningResourceCard`, `ResourceBookingDialog`, `OptionRow`, `ResourceEquipmentFields`, `NewVoucherPage`, `GiftVoucherDetail`).
+28 tests in 10 `__tests__/<Component>.per-person-equipment*.test.jsx` files (`PeopleField`, `ResourceSessionsPicker`, `PlanningResourceCard`, `ResourceBookingDialog`, `OptionRow`, `ResourceEquipmentFields`, `NewVoucherPage` ×2, `GiftVoucherDetail`, `SasResourceSchedulingPage`).
 
 ### Manual UI verification
 - [ ] Resource fiche: pick « Peignoir », included 2.

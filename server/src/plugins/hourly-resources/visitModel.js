@@ -175,10 +175,10 @@ function createVisitModel({
   const equipmentLinesOf = (document, row) => (document
     ? document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && line.fulfilmentRef === equipmentRefOf(row.id)) : []);
 
-  /** The equipment line a first write of the document adds (the people were declared before it existed); none once the document holds one, even retired. */
+  /** The equipment line a first write of the document adds (the people were declared before it existed); none once the document exists — a visit booked before the article was configured is never billed retroactively, later changes of its people go through `syncEquipment`. */
   function pendingEquipment(row, document) {
     if (row.noShowAt) return null;
-    if (document && document.lines.some((line) => line.fulfilmentRef === equipmentRefOf(row.id) && line.id != null)) return null;
+    if (document) return null;
     const owed = equipmentOwed(row);
     if (!owed || owed.units === 0) return null;
     const priced = equipment().line(owed.resource, owed.units, equipmentRefOf(row.id));

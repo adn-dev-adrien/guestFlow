@@ -126,6 +126,7 @@ const CORE_MODULES = Object.freeze({
   stayWindow: '../../utils/stayWindow',
   // guest-app, hourly-resources — when a bath session may no longer be moved: its ignition time passed or its « Démarrer » ticked (resource-ignition-task rule 9, SDK 2.42.0)
   sessionMoveLock: '../../utils/sessionMoveLock',
+  sessionEquipment: '../../utils/sessionEquipment', // the equipment per person of the stay's sessions: the units the arrival SAS sells, the managed line's baseline (SDK 2.44.0)
   // guest-app — the wifi password of a lodging, encrypted at rest like the other stored secrets (specs/guest-app/guest-app.md §5)
   encryption: '../../utils/encryption',
   // website-booking, guest-app — one projection of an option and a resource for every surface that sells them (specs/guest-app/guest-app.md rule 24)

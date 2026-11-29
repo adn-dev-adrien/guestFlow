@@ -73,6 +73,16 @@ test('rule 14 — « pour 4 personnes » is read from one place, the shared cont
   assert.match(contentLines(issue({ slug: 'bain-jour', people: 1 }).voucher)[0], /pour 1 personne$/);
 });
 
+test('rule 14 — the card of a campaign sells the « pour N personnes » ending of each party the giver may pick: the site writes none of it', async () => {
+  const { createCardBack } = require('../cardBack');
+  const cardBack = createCardBack({ company: async () => ({}), linkBase: () => 'bon-cadeau', baseContents: api.offerService.baseContents });
+  const view = (await api.offerService.offer()).campaigns.find((c) => c.slug === 'bain-jour');
+  const back = cardBack.campaign(view, api.campaigns.findBySlug('bain-jour'));
+  assert.equal(back.people[1], 'pour 1 personne');
+  assert.equal(back.people[4], 'pour 4 personnes');
+  assert.equal(Object.keys(back.people).length, view.people.max);
+});
+
 test('rules 15, 16 — the use page opens with the voucher\'s people, and any other number is refused (PEOPLE_LOCKED); the recap folds the equipment into the included session', () => {
   const { code } = issue({ slug: 'bain-jour', people: 4 });
   const opened = api.useService.open({ code, visitor: VISITOR });

@@ -282,8 +282,6 @@ final class GF_Blocks
                 'gvIntro'         => __('Un montant au choix, valable %d mois, à utiliser en une ou plusieurs fois.', 'guestflow-booking'),
                 'gvIntroSession'  => __('Valable %d mois à compter du paiement, pour une séance à réserver en ligne.', 'guestflow-booking'),
                 'gvPeople'        => __('Personnes', 'guestflow-booking'),
-                'gvPeopleOne'     => __('pour %s personne', 'guestflow-booking'),
-                'gvPeopleMany'    => __('pour %s personnes', 'guestflow-booking'),
                 'gvAmount'        => __('Montant', 'guestflow-booking'),
                 'gvAmountRange'   => __('De %s à %s.', 'guestflow-booking'),
                 'gvAmountEmpty'   => __('Indiquer un montant.', 'guestflow-booking'),

@@ -214,7 +214,7 @@ function register(ctx) {
   ctx.jobs.every({ name: 'session-orders-lapse', intervalMs: 60 * 1000, bootDelayMs: 95 * 1000, run: async () => { publicSessions().lapseDue(); } });
 
   // Rule 12 — the « Planifier » step of the arrival SAS.
-  const sasStep = createSasStep({ scheduling, reservations });
+  const sasStep = createSasStep({ db: ctx.db, scheduling, reservations });
   ctx.sasData((reservationId) => sasStep.data(reservationId));
   ctx.sasCommit(sasStep.hook);
 

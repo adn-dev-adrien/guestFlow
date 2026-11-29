@@ -221,13 +221,13 @@ function bookForPlain() {
   return created.id;
 }
 
-test('rule 20 — the stay\'s equipment is ONE option line, quantity = Σ of the sessions\' counts, written by the server; a hand-typed quantity is replaced', () => {
+test('rule 20 — the stay\'s managed equipment is moved by the sessions\' counts, by delta; a quantity typed beside it is a standalone sale', () => {
   const body = {
     options: [{ optionId: robe, quantity: 9 }],
     resources: [{ resourceId: bath, sessions: [{ date: fx.DAY, start: '10:00', end: '11:00', equipment: 2 }, { date: fx.DAY, start: '12:00', end: '13:00', equipment: 1 }] }],
   };
   assert.equal(sessionEquipment.managedLines(fx.db, body, { reservationId: null }).changed, true);
-  assert.deepEqual(body.options, [{ optionId: robe, quantity: 3 }], 'exactly the sessions\' total: a typed quantity is replaced');
+  assert.deepEqual(body.options, [{ optionId: robe, quantity: 12 }], 'the sessions\' total added to the quantity typed');
   const fresh = { options: [], resources: body.resources };
   sessionEquipment.managedLines(fx.db, fresh, { reservationId: null });
   assert.deepEqual(fresh.options, [{ optionId: robe, quantity: 3 }]);
@@ -245,7 +245,7 @@ test('rule 20 — the stored total is what the line held for the sessions, and e
   assert.deepEqual(emptied.options, [], 'every count back to 0 removes the managed line');
   const body = { options: [{ optionId: robe, quantity: 3 }], resources: [{ resourceId: bath, sessions: [{ date: fx.DAY, start: '10:00', end: '11:00', equipment: 1 }] }] };
   sessionEquipment.managedLines(fx.db, body, { reservationId: stay });
-  assert.deepEqual(body.options, [{ optionId: robe, quantity: 1 }]);
+  assert.deepEqual(body.options, [{ optionId: robe, quantity: 2 }], 'the one unit typed beside the sessions\' two stays, plus the new count');
 });
 
 test('rule 1, edge cases — the save refuses an included count above the maximum, an article whose price reads the stay, an archived one, an unknown one; accepts a fixed-price option', () => {
@@ -261,4 +261,24 @@ test('rule 1, edge cases — the save refuses an included count above the maximu
   assert.deepEqual(valid({ equipmentArticleRef: 'option:999999' }).map((d) => d.field), ['equipmentArticleRef']);
   assert.deepEqual(valid({ equipmentArticleRef: `option:${archived}` }, { equipmentArticleRef: `option:${archived}` }), [], 'an article archived since is kept until another is picked (quotes keep the stored price)');
   assert.deepEqual(valid({ equipmentArticleRef: null }), []);
+});
+
+test('rule 1, edge cases — an article whose price reads the stay is refused whatever the planning card, and only an option of the catalogue may serve as equipment', () => {
+  const perPerson = fx.newOption({ title: 'Linge de bain', priceType: 'per_person' });
+  const valid = (payload) => equipment.validate({ priceType: 'per_hour', sessionMaxPeople: 8, ...payload });
+  assert.deepEqual(valid({ showsPlanningCard: 0, equipmentArticleRef: `option:${perPerson}` }).map((d) => d.field), ['equipmentArticleRef']);
+  assert.deepEqual(valid({ showsPlanningCard: 0, equipmentArticleRef: `option:${robe}`, equipmentIncludedExternal: 9 }).map((d) => d.field), ['equipmentIncludedExternal']);
+  assert.deepEqual(valid({ showsPlanningCard: 1, equipmentArticleRef: `resource:${plain}` }).map((d) => d.field), ['equipmentArticleRef']);
+});
+
+test('rule 24 — a visit booked before the article was configured is never billed retroactively: its sale document exists, later changes of its people go through the sync', () => {
+  fx.db.prepare('UPDATE resources SET equipmentArticleRef = NULL WHERE id = ?').run(bath);
+  const id = bookFor(4);
+  assert.deepEqual(equipmentLinesOf(id), []);
+  fx.db.prepare('UPDATE resources SET equipmentArticleRef = ? WHERE id = ?').run(`option:${robe}`, bath);
+  const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
+  assert.deepEqual(equipmentLinesOf(id), [], 'reading the visit adds nothing');
+  assert.equal(fx.visits.view(row).body.lines.some((l) => l.label === 'Peignoir'), false);
+  assert.equal(fx.bookings.setPeople(id, 6).ok, true);
+  assert.deepEqual(equipmentLinesOf(id).map((l) => l.quantity), [4], 'a change of the people bills the equipment the party now owes');
 });

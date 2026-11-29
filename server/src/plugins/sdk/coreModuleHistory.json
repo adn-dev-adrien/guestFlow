@@ -421,13 +421,18 @@
     },
     {
       "version": "2.44.0",
-      "modules": [],
+      "modules": [
+        "sessionEquipment"
+      ],
       "names": {
         "extraSale": [
           "restateStay"
         ],
         "money": [
           "frenchEuros"
+        ],
+        "reservationsModel": [
+          "storedSasSaleIntents"
         ],
         "sasCommitHooks": [
           "after"

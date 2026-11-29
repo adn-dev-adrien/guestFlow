@@ -1844,7 +1844,7 @@ function createStay(req, res) {
 
   // Rule 2 of specs/platforms/platform-host-statement-and-commission-vat.md may add a free line: it needs an array to land in.
   if (hasStatementOptions(req.body) && !Array.isArray(req.body.customOptions)) req.body.customOptions = [];
-  // specs/resources/per-person-equipment.md rule 20 — the equipment of the stay's sessions is one option line, written by the server from the counts typed on them.
+  // specs/resources/per-person-equipment.md rule 20 — the equipment of the stay's sessions is one option line moved by the server, by delta, from the counts typed on them.
   const equipmentLines = sessionEquipment.managedLines(db, req.body, { reservationId: null });
   if (equipmentLines.error) return res.status(400).json({ error: equipmentLines.error, code: 'EQUIPMENT_INVALID' });
   const {
@@ -2265,20 +2265,20 @@ const DRY_RUN = Symbol('dry-run');
 // `now` (rule 102): the gesture's moment — every clock reading of the save (lock, window, baseline) is that one, never the wall clock.
 // `atArrival` (guest-app rule 110 a): a gesture on the arrival complement of an arrival not validated yet — see `enterMidStayExtrasWindow`.
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false,
+  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null,
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival,
+    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore,
   }));
 }
 
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival,
+  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival,
+      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
@@ -2293,7 +2293,7 @@ function performUpdateNow(reservationId, body, {
   try {
     db.transaction(() => {
       applyUpdate({ body: structuredClone(body), params: { id: reservationId } }, res, Boolean(unlockPast), {
-        silent: true, sale: sale || null, saleBase, atArrival,
+        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore,
       });
       preview = {
         ...res.result(),
@@ -2510,7 +2510,7 @@ function withPostedLineIds(pricedLines, postedLines, articleField) {
 }
 
 function applyUpdate(req, res, pastUnlocked, {
-  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false,
+  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null,
 } = {}) {
   const storedBefore = model.getRow(Number(req.params.id));
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
@@ -2590,8 +2590,8 @@ function applyUpdate(req, res, pastUnlocked, {
 
   // Rule 2 of specs/platforms/platform-host-statement-and-commission-vat.md may add a free line: it needs an array to land in.
   if (hasStatementOptions(req.body) && !Array.isArray(req.body.customOptions)) req.body.customOptions = [];
-  // specs/resources/per-person-equipment.md rule 20 — the equipment of the stay's sessions is one option line, written by the server from the counts typed on them.
-  const equipmentLines = sessionEquipment.managedLines(db, req.body, { reservationId: id });
+  // specs/resources/per-person-equipment.md rule 20 — the equipment of the stay's sessions is one option line moved by the server, by delta, from the counts typed on them.
+  const equipmentLines = sessionEquipment.managedLines(db, req.body, { reservationId: id, before: equipmentBefore });
   if (equipmentLines.error) return res.status(400).json({ error: equipmentLines.error, code: 'EQUIPMENT_INVALID' });
   const {
     propertyId, clientId, startDate, endDate, adults, children, teens, babies,

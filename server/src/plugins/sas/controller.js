@@ -305,6 +305,16 @@ function saleOffersFor(reservation, { isDeparture }) {
 // Rule 29 — and every count is bounded, on the same refusal.
 const quantityRefusal = (message) => (message ? { status: 400, body: { error: 'INVALID_QUANTITY', message } } : null);
 
+// specs/resources/per-person-equipment.md rule 20 — what a plugin's step sells at arrival (`soldOptions` of its commit hook) is an ordinary SAS sale, merged with the dialog's own
+// (the plugin's first: it speaks for its article). A plugin speaking while the sale steps never ran must not drop what this SAS sold before: those rows are re-sent as intent.
+function soldOptionsOf(body, plugins, reservation) {
+  const own = Array.isArray(body.soldOptions) ? body.soldOptions : undefined;
+  if (plugins.soldOptions === undefined) return own;
+  const pluginIds = new Set(plugins.soldOptions.map((s) => Number(s.optionId)));
+  const rest = (own || reservationsModel.storedSasSaleIntents(Number(reservation.id))).filter((s) => !pluginIds.has(Number(s && s.optionId)));
+  return [...plugins.soldOptions, ...rest];
+}
+
 function normaliseArrivalDraft(req, reservation) {
   let body = req.body || {};
   if (isReceptionOnly(req.user)) body = toReceptionSasCommit(body);
@@ -336,7 +346,7 @@ function normaliseArrivalDraft(req, reservation) {
       cleaningAdded: body.cleaningAdded === undefined ? undefined : Boolean(body.cleaningAdded),
       bathLinenAdded: body.bathLinenAdded === undefined ? undefined : Boolean(body.bathLinenAdded),
       // specs/sas/sas-breakfast-and-catering-upsell.md §3.3 — intent; `undefined` = the sale steps never ran.
-      soldOptions: Array.isArray(body.soldOptions) ? body.soldOptions : undefined,
+      soldOptions: soldOptionsOf(body, plugins, reservation),
       // specs/sas/sas-offer-complement-lines.md §3.2 rule 8 — the upsell stays activated, billed 0 €; one input (pricing-components rule 14).
       ...offeredInput(body.offered),
     },
@@ -769,8 +779,10 @@ function commitArrival(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (complementAmount === REFUSED) return res;
-  sasCommitHooks.after(reservation);
+  const afterRefusal = sasCommitHooks.after(reservation);
   recordSasHistory(Number(req.params.id), 'sas_arrival', beforeSas);
+  // A plugin's refusal once the commit is written is answered, never swallowed: the SAS is written, the plugin's own re-derivation is what failed.
+  if (afterRefusal) return res.status(afterRefusal.status).json(afterRefusal.body);
   const splitWarning = splitArrival ? recordSasSplit(Number(req.params.id), beforeSplit, splitArrival.prepared, {
     tenders: req.body.arrivalPaymentTenders, shortfall: req.body.arrivalPaymentShortfall,
   }) : null;

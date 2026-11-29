@@ -26,8 +26,9 @@ function hasLineId(db, table) {
   return tables.get(table);
 }
 
-function articleRowWhere(db, table, articleColumn, { sasFirst = false } = {}) {
+function articleRowWhere(db, table, articleColumn, { sasFirst = false, sasOnly = false } = {}) {
   if (!hasLineId(db, table)) return `reservationId = ? AND ${articleColumn} = ?`;
+  if (sasOnly) return `lineId = (SELECT lineId FROM ${table} WHERE reservationId = ? AND ${articleColumn} = ? AND COALESCE(sasArrivalOrigin, 0) = 1 ORDER BY lineId LIMIT 1)`;
   const order = sasFirst ? 'COALESCE(sasArrivalOrigin, 0) DESC, lineId' : 'lineId';
   return `lineId = (SELECT lineId FROM ${table} WHERE reservationId = ? AND ${articleColumn} = ? ORDER BY ${order} LIMIT 1)`;
 }

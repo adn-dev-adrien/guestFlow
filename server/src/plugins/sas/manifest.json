@@ -222,7 +222,7 @@
       "Plein écran sur iPhone : les marges de sécurité (encoche, barre d’accueil) sont gérées une seule fois, par la fenêtre (SDK 2.34.0)."
     ],
     "1.12.0": [
-      "L’étape « Planifier » garde le nombre d’équipements de chaque séance et, une fois le SAS validé, remet à jour la ligne d’équipement du séjour.",
+      "L’étape « Planifier » garde le nombre d’équipements de chaque séance ; les unités ajoutées au SAS sont vendues à l’arrivée (ligne du récapitulatif, complément d’arrivée) et la ligne d’équipement du séjour suit la différence, sans doubler la facturation.",
       "Compatible avec GuestFlow 4 (SDK 2.44)."
     ],
     "1.11.3": [
