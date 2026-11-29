@@ -49,7 +49,8 @@ const { touristTaxGapOf } = require('../utils/pricing/storedSaleFigures');
 const { commissionBookingSentence } = require('../utils/commissionBooking');
 const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
 const { setAsideOne, soleOverlapIs, flagConflictPair, OPERATOR_REASON } = require('../utils/supersededDuplicates');
-const { unclaimedRise, unlockedPriceRefusal } = require('../utils/savePriceGuards');
+const { carriesMoney } = require('../utils/stayMoney');
+const { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../utils/paidLineJudgment');
 const { readsSaleLines } = require('../utils/saleLinesReaders');
 const { cashNoteExcessCents } = require('../utils/cashNoteExcess');
@@ -472,14 +473,15 @@ function insertResourceLines(reservationId, quote, { propertyId, startDate, endD
 // times at once than it exists are refused (409 `SESSIONS_OVERLAP`); so is a new session on a slot an
 // external booking or another stay already holds (specs/resources/hourly-resource-quantity-and-sas-scheduling.md
 // rule 28, 409 `RESOURCE_SLOT_TAKEN`). Answers and returns false.
-function refuseSessionConflict(res, resources, reservationId = null) {
+// `judgeStored` judges the stay's own stored sessions too (a stay coming back from the set-aside, whose sessions held no slot).
+function refuseSessionConflict(res, resources, reservationId = null, { judgeStored = false } = {}) {
   const conflict = firstSessionConflict(resources, (resourceId) => {
     try { return (db.prepare('SELECT quantity FROM resources WHERE id = ?').get(resourceId) || {}).quantity; } catch { return 1; }
   }, {
     occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: reservationId }),
     turnoverOf: (resourceId) => resourceOtherUsesModel.turnoverOf(resourceId),
-    storedOf: (resourceId) => new Set(resourceOtherUsesModel.storedSessions({ reservationId, resourceId })
-      .map((s) => sessionKey(String(s.date).slice(0, 10), s.start, s.end))),
+    storedOf: (resourceId) => (judgeStored ? new Set() : new Set(resourceOtherUsesModel.storedSessions({ reservationId, resourceId })
+      .map((s) => sessionKey(String(s.date).slice(0, 10), s.start, s.end)))),
   });
   if (!conflict) return true;
   res.status(409).json(sessionConflictError(conflict));
@@ -2839,6 +2841,11 @@ function applyUpdate(req, res, pastUnlocked, {
   if (depositTakenBack.depositPaid === 0 && Number(storedPaymentForQuote.installmentsTarget || 0) > 0) {
     return res.status(409).json({ error: PLAN_ACOMPTE_TAKEN_BACK, code: 'INSTALLMENTS_IN_PLACE' });
   }
+  // Loop r3 prod-data-r3-1 — a platform change on a closed stay (started, or any money collected) never moves its price, its tax or a paid bucket.
+  if (existingReservation && req.body.platform != null && (started || carriesMoney(db, id))) {
+    const switchRefusal = platformSwitchRefusal(storedPaymentForQuote, quote, req.body.platform);
+    if (switchRefusal) return res.status(409).json(switchRefusal);
+  }
   const adjustRefusal = untickRefusal(storedPaymentForQuote, { ...adjustedComplementChanges(req.body), ...depositTakenBack }, refundsModel.listByReservation(id));
   if (adjustRefusal) return res.status(adjustRefusal.status).json(adjustRefusal.body);
   // specs/payments/mixed-method-payments.md rule 43 — a split acompte matched at the bank is not taken back by « Sans acompte ».
@@ -3065,12 +3072,9 @@ function applyUpdate(req, res, pastUnlocked, {
     // writes no instalment row (pricing-components rule 93).
     // Rule 60 — beside a collected acompte the plan plus the acompte make the pre-arrival amount; rule 54 — a closed plan holds its
     // own installments and leaves the rest to the arrival complement: what it stands for is the target it was last made for.
-    const planCents = () => {
-      const scheduled = db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS cents FROM reservation_installments WHERE reservationId = ?').get(id).cents;
-      const stay = db.prepare('SELECT depositPaid, depositPaidCash, depositAmount, installmentsTarget FROM reservations WHERE id = ?').get(id) || {};
-      return Math.max(scheduled, Math.round(Number(stay.installmentsTarget || 0) * 100))
-        + require('../utils/installmentPlan').collectedDepositCents(stay);
-    };
+    // Rule 70 — the skip reads the very bucket the sale helpers pin (`storedPlanBucketCents`), so a lowering never leaves a stale target behind.
+    const planCents = () => require('../utils/installmentPlan').storedPlanBucketCents(
+      db.prepare('SELECT depositPaid, depositPaidCash, depositAmount, balanceAmount, installmentsTarget FROM reservations WHERE id = ?').get(id) || {});
     if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) installments.syncAfterSave(id, quote);
 
     // Nights are never rewritten on a locked fiche, but its extras are while the window is open.
@@ -3821,6 +3825,10 @@ function restoreSuperseded(req, res) {
   // Rule 31 — set aside it held no stock, so coming back takes some.
   const noStock = model.heldStockRefusal(row);
   if (noStock) return res.status(409).json({ error: noStock, code: 'STOCK_UNAVAILABLE' });
+  // Rule 31 — the copy's placed bath sessions held no slot either: a slot another stay or booking took since refuses the comeback.
+  const storedLines = db.prepare("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''").all(id)
+    .map((l) => ({ resourceId: l.resourceId, sessions: (() => { try { return JSON.parse(l.sessions); } catch { return []; } })() }));
+  if (!refuseSessionConflict(res, storedLines, id, { judgeStored: true })) return;
   db.transaction(() => {
     model.restoreSuperseded(id);
     withdrawForStay(db, id);

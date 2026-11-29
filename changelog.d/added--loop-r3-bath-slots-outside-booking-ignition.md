@@ -1,0 +1,1 @@
+- Bath bookings made outside a stay (site, "Mon bain", operator) now get the « Démarrer » ignition task the evening before, tickable on the planning like a stay session, and they count when deciding whether the bath is still hot.

@@ -1,0 +1,3 @@
+- The arrival SAS no longer bills again the evening of a bath ordered in the guest app after the hours the stay holds: the rest line stores its rank origin (`reservation_resources.rankAfterMinutes`), read by the SAS credit and supplement, and re-attached when the SAS rewrites the sessions.
+- A legacy OFFERED bath line (billed units gross of the free hour) no longer earns a phantom evening credit: its offered hour placed from 20:00 owes the evening again.
+- Migration: nullable column `reservation_resources.rankAfterMinutes` (idempotent, no existing row changes).

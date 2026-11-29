@@ -87,6 +87,7 @@ Satillieu, Saint-Romain-d'Ay and Saint-Alban-d'Ay, filters them by kind, and ope
    module; a chunk that still cannot load shows the app's frame with « Connexion nécessaire » and « Réessayer » (the map's
    slot alone, under the list, when only the map is missing), never a blank app; a retry fetches the chunk afresh; a second miss reloads the page (some engines, WebKit included, remember a failed module fetch for the life of the document). Only a chunk-load failure is shown this way: any other render error goes up to the app's error handling.
    _(Amended 2026-11-28, loop R2)_ Leaflet's stylesheet is imported by `main.jsx`, never by `PlacesMap.jsx`: a map chunk with a CSS dependency fails offline as « Unable to preload CSS » (and leaves a dead `<link>` so a retry draws the map unstyled). `isChunkError` also matches « unable to preload » as a belt. Tests: `PlacesPage.offline-chunk.test.jsx` (« CSS preload failure », « carries no stylesheet »).
+   _(Amended 2026-11-29, loop R3, RL3-15)_ It is imported BEFORE `./styles.css`: Leaflet's sheet sets its own `.leaflet-container` font, and the app's `.leaflet-container` / `.pl-map` font rules only win when they come later in the cascade. The same test file asserts the order.
 
 ### 3.B The places
 

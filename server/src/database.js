@@ -652,6 +652,8 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   });
   const rrcols = db.prepare('PRAGMA table_info(reservation_resources)').all().map((c) => c.name);
   if (!rrcols.includes('sessions')) db.exec('ALTER TABLE reservation_resources ADD COLUMN sessions TEXT');
+  // Loop r3 R3-2 — the paid minutes of a bath the line continues (an app order's « rest »): its ranks start after them. NULL = a bath of its own.
+  if (!rrcols.includes('rankAfterMinutes')) db.exec('ALTER TABLE reservation_resources ADD COLUMN rankAfterMinutes INTEGER');
 }
 
 // Thermal model of an hourly resource (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3).
@@ -2234,6 +2236,9 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // Tourist-tax declaration marker (specs/tourist-tax/tourist-tax-declared-checkbox.md): set to the server time-stamp
   // when the operator ticks « Déclarée » on the extraction page, NULL = not yet declared.
   if (!rcols.includes('touristTaxDeclaredAt')) db.exec("ALTER TABLE reservations ADD COLUMN touristTaxDeclaredAt TEXT");
+  // « Taxe de séjour manquante » accepted for this stay (specs/accounting/finance-data-checks.md rule 24): the server time-stamp of the
+  // operator's acceptance, NULL = the check judges the stay. Reversible, per stay, read by no other rule.
+  if (!rcols.includes('touristTaxMissingAcknowledgedAt')) db.exec("ALTER TABLE reservations ADD COLUMN touristTaxMissingAcknowledgedAt TEXT");
   // Tourist-tax freeze envelope (specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 10-14):
   // when the instalment carrying the tax is collected — or the line is ticked « Déclarée » — the
   // amount stops moving, and the base / divisor / €-per-adult-night that produced it are pinned

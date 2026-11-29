@@ -140,6 +140,8 @@ function setAsideDuplicates(db) {
 
 const OPERATOR_REASON = 'operator-duplicate';
 
+const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
+
 /**
  * « Écarter comme doublon » on the fiche (loop r1 prod-data-2): the operator sets a stay aside as the copy of the other stay that sits on
  * its nights — the case the boot pass above refuses to judge (a copy carrying money). The keeper is the ONE other stay of the same logement
@@ -169,7 +171,7 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   if (freesBefore || freesAfter) {
     return {
       ok: false, status: 409, code: 'COPY_LONGER_THAN_KEEPER',
-      error: `Ce séjour occupe des nuits que l’autre n’a pas (du ${stay.startDate} au ${stay.endDate}, contre ${keeper.startDate} au ${keeper.endDate}) : corriger ses dates ou écarter l’autre séjour.`,
+      error: `Ce séjour occupe des nuits que l’autre n’a pas (du ${frDate(stay.startDate)} au ${frDate(stay.endDate)}, contre du ${frDate(keeper.startDate)} au ${frDate(keeper.endDate)}) : corriger ses dates ou écarter l’autre séjour.`,
     };
   }
   db.transaction(() => {

@@ -38,6 +38,7 @@
   }
 
   var money = GF.voucherMoney;
+  var sentenceCase = function (text) { return text.charAt(0).toUpperCase() + text.slice(1); };
 
   // The address of a printed card: `#campagne=<slug>` (specs/gift-vouchers/gift-voucher-campaigns.md rule 9).
   function hashCampaign() {
@@ -380,7 +381,7 @@
       composeBlock = GF.el('div', { class: 'gf-gv-compose' },
         GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvIncludes')), includes,
         periodControl ? GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvPeriod')) : null, periodControl, periodHint,
-        campaign.band ? GF.el('p', { class: 'gf-gv-hint' }, GF.t('gvBand', campaign.band.label, campaign.band.from, campaign.band.to)) : null,
+        campaign.band ? GF.el('p', { class: 'gf-gv-hint' }, sentenceCase(GF.t('gvBand', campaign.band.label, campaign.band.from, campaign.band.to))) : null,
         extrasFold, recap);
     }
 

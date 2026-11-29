@@ -1,0 +1,1 @@
+- Test-only: the hidden-tax tourist-tax test is anchored on today + 480 so it no longer collides with another stay on the 24th to 27th of a month, and two client tests wait for their fetched data instead of the first render.

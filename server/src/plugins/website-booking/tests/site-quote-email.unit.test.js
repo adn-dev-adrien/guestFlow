@@ -102,14 +102,15 @@ test('rule 2: a request arms the mail for the end of its 15-minute window', () =
   const due = Date.parse(entry(id).dueAt);
   assert.ok(due >= before + 15 * MINUTE && due <= Date.now() + 15 * MINUTE, 'dueAt = now + 15 minutes');
   quoteMail.arm(id, { now: 1_800_000_000_000 });
-  assert.equal(entry(id).dueAt, new Date(1_800_000_000_000 + 15 * MINUTE).toISOString());
+  assert.equal(entry(id).dueAt, new Date(due).toISOString(), 'a row already there is never armed again (rule 23)');
+  assert.ok(Number.isFinite(due));
 });
 
-test('rule 3: a request updated in place re-arms the window; one row, one mail', () => {
+test('rule 3: a request updated in place before the mail left starts the window again; one row, one mail', () => {
   const stay = nextStay();
   const first = request('update@example.fr', { stay });
   const { requestId: id, publicToken } = first.body.data;
-  quoteMail.arm(id, { now: Date.now() - 10 * MINUTE });
+  db.prepare('UPDATE site_quote_mails SET dueAt = ? WHERE reservationId = ?').run(new Date(Date.now() - 10 * MINUTE).toISOString(), id);
   const armed = entry(id).dueAt;
   const again = request('update@example.fr', { stay, body: { adults: 3, publicToken } });
   assert.equal(again.body.data.updated, true);
@@ -117,7 +118,7 @@ test('rule 3: a request updated in place re-arms the window; one row, one mail',
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM site_quote_mails WHERE reservationId = ?').get(id).n, 1);
 });
 
-test('rule 4: a change after the mail left arms a new mail, « Votre devis mis à jour »', async () => {
+test('rule 23 (was rule 4): a change after the mail left sends nothing more — one mail per devis', async () => {
   resetPending();
   setMode('auto');
   const stay = nextStay();
@@ -133,11 +134,10 @@ test('rule 4: a change after the mail left arms a new mail, « Votre devis mis �
 
   const changed = request('later@example.fr', { stay, body: { adults: 4, publicToken } });
   assert.equal(changed.body.data.updated, true, 'the visitor still holds the token of their drawer');
-  assert.equal(entry(id).sentAt, null);
+  assert.ok(entry(id).sentAt, 'nothing armed again');
   await withProvider(null, () => flush(deps, afterWindow() + 20 * MINUTE));
-  assert.equal(toVisitor().length, 2);
-  assert.equal(toVisitor()[1].subject, 'Votre devis mis à jour');
-  assert.equal(logRows(id).length, 2);
+  assert.equal(toVisitor().length, 1);
+  assert.equal(logRows(id).length, 1);
 });
 
 test('rule 5: no mail for a converted, deleted or expired devis, nor without an e-mail; nothing logged', async () => {
@@ -234,25 +234,25 @@ test('rule 8, 14f: the operator sends the queued quote — PDF attached, link mi
   controller.preview({ query: { reservationId: String(id), templateId: String(templateId) } }, preview);
 });
 
-test('rules 19-20: a failing send is retried by the next ticks, three attempts at most, then given up', async () => {
+test('rules 19-20, 23: a failing send is logged failed and given up at once, never retried', async () => {
   resetPending();
   setMode('auto');
   const id = siteDevis('failing');
-  const { deps } = senderDeps({ failWith: 'smtp down' });
+  const { deps, sent } = senderDeps({ failWith: 'smtp down' });
   const base = afterWindow();
   await withProvider(null, () => flush(deps, base));
-  assert.equal(entry(id).attempts, 1);
-  assert.match(entry(id).lastError, /smtp down/);
+  assert.equal(entry(id), null, 'given up on the first failure');
+  assert.deepEqual(logRows(id).map((r) => r.status), ['failed']);
   await withProvider(null, () => flush(deps, base + 21 * MINUTE));
-  assert.equal(entry(id).attempts, 2);
-  await withProvider(null, () => flush(deps, base + 42 * MINUTE));
-  assert.equal(entry(id), null, 'given up after the third attempt');
+  assert.equal(logRows(id).length, 1, 'no second attempt');
+  assert.equal(sent.length, 0);
 
   const noSmtp = siteDevis('nosmtp');
   const waiting = senderDeps({ smtp: false });
   await flush(waiting.deps, base);
-  assert.equal(entry(noSmtp).attempts, 1, 'the entry waits');
-  assert.equal(logRows(noSmtp).length, 0);
+  assert.equal(entry(noSmtp), null, 'not configured: logged, not retried, not queued');
+  assert.deepEqual(logRows(noSmtp).map((r) => r.status), ['failed']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM email_manual_queue WHERE reservationId = ?').get(noSmtp).n, 0);
 });
 
 test('rules 19, 22: arming never throws and the request answers as it always did', () => {
@@ -273,7 +273,7 @@ test('rules 14, 14b: an acompte devis gets a deposit link at the acompte; an ope
   const link = paymentLinksModel.findOpenForStay(id, 'deposit');
   assert.equal(link.amountCents, 12300);
   const mail = sent.find((m) => m.to === 'deposit@example.fr');
-  assert.match(mail.text, /Pour confirmer, réglez l'acompte en ligne : https:\/\/pay\.example\.test\/1/);
+  assert.match(mail.text, /Pour confirmer, réglez l'acompte en ligne \(123 €\) : https:\/\/pay\.example\.test\/1/);
   assert.match(mail.text, /Ce lien est valable jusqu'au .+\. Passé ce délai, répondez simplement à ce mail/);
   assert.match(mail.text, /Vos dates ne sont pas encore bloquées : elles le seront au règlement de l'acompte\./);
 
@@ -299,7 +299,7 @@ test('rule 14: acompte off → a full link and the single-payment sentences', as
   assert.ok(link, 'a full link');
   assert.equal(link.amountCents, Math.round(provider.calls[0]));
   const mail = sent.find((m) => m.to === 'single@example.fr');
-  assert.match(mail.text, /Pour confirmer, réglez votre séjour en ligne : https:\/\/pay\.example\.test\/1/);
+  assert.match(mail.text, /Pour confirmer, réglez votre séjour en ligne \(\d+(,\d+)? €\) : https:\/\/pay\.example\.test\/1/);
   assert.match(mail.text, /elles le seront au règlement du séjour\./);
   assert.doesNotMatch(mail.text, /trois fois/);
 
@@ -371,7 +371,7 @@ test('rule 13: the body follows the spec order, in French and in English', async
   assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'in the spec order');
   const en = sent.find((m) => m.to === 'order-en@example.fr').text;
   assert.match(en, /Guests: 2 adults, 1 child/);
-  assert.match(en, /To confirm, pay the deposit online: https:\/\//);
+  assert.match(en, /To confirm, pay the deposit online \(€\d+\): https:\/\//);
   assert.match(en, /This link is valid until/);
   db.prepare("UPDATE app_settings SET companyPhone = ''").run();
   siteDevis('nophone');
@@ -444,10 +444,12 @@ test('rule 14d (review): a link the mail minted does not make the request « tou
   assert.equal(again.body.data.updated, true, 'no token, yet the quote is changed in place');
   assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 4);
   await withProvider(provider, () => flush(deps, afterWindow() + 20 * MINUTE));
-  assert.equal(sent.filter((m) => m.to === 'untouched@example.fr').pop().subject, 'Votre devis mis à jour');
+  assert.equal(sent.filter((m) => m.to === 'untouched@example.fr').length, 1, 'one mail per devis (rule 23)');
 
   const devisModel = require('../../../models/devisModel');
-  assert.equal(devisModel.purgePublicRequest(id).deleted, true, 'the purge of untouched requests still takes it');
+  assert.equal(devisModel.purgePublicRequest(id).deleted, false, 'its link is still open (R3-4)');
+  db.prepare("UPDATE payment_links SET status = 'expired', expiresAt = '2020-01-01T00:00:00.000Z', lastPolledAt = '2020-01-02T00:00:00.000Z' WHERE reservationId = ?").run(id);
+  assert.equal(devisModel.purgePublicRequest(id).deleted, true, 'once the link is dead and read after its end, the purge takes it');
 
   const opened = siteDevis('opened');
   await withProvider(provider, () => siteQuote.resolveLink(opened));

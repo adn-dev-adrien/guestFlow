@@ -415,6 +415,20 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     outside booking then answered SLOT_TAKEN: the visitor was refunded and the sale lost.
     Test: `fiche-save-sees-plugin-holds.unit.test.js`.
 
+41. **A continued bath keeps its rank origin on the line; a legacy offered line credits no evening** _(added 2026-11-29, loop round 3 R3-2, R3-3; reads rules 22, 39)_.
+    The « rest » of an app order (guest-app rule 114) is priced as the continuation of the bath the stay's held hours began: its first hour
+    is a following hour. That origin (`rankAfterMinutes`, the paid minutes before the cut) is now stored on the line row
+    (`reservation_resources.rankAfterMinutes`, nullable, NULL = a bath of its own; carried across fiche saves like every column the writer does not
+    write) and on the line's earliest session. The arrival SAS reads it twice: the evening credit of the line (`eveningCreditOf` takes
+    `rankAfterMinutes`; the day-only reference ranks after those minutes, with or without sessions) and the evening of the line's block
+    (`eveningSupplement` honours a block's `rankAfterMinutes`). A SAS block placed exactly where a stored session of a continued bath lay keeps
+    its rank (`withStoredRanks`, and `sasStep.write` re-attaches it to the rewritten sessions); a block moved elsewhere ranks fresh while the credit
+    still values what the line was priced at. So an order's evening is never billed a second time by the SAS, on the first commit or the next ones.
+    An OFFERED line's credit amount is `unitPrice × paid hours` (quantity net of the resource's free minutes, read once per resource on its first
+    line), never the stored `billedUnits`, which a legacy row holds gross of the free hour: the offered hour placed from 20:00 owes its evening
+    (rule 37). No data fix is needed (a pricing save normalises such a row).
+    Test: `guest-order-rest-sas-evening.unit.test.js`.
+
 ---
 
 ## 4. Architecture

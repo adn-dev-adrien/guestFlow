@@ -9,9 +9,9 @@ const extraSale = require('../utils/extraSale');
 
 const plan = (id) => db.prepare('SELECT number, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(id).map((r) => r.amountCents);
 
-test('S-6 — a stay storing a 310 € plan (the engine restates 300 €) keeps its three instalments through a sale to the arrival', () => {
+test('S-6 — a stay storing a 310 € plan (real shape: balance 0, target 310) (the engine restates 300 €) keeps its three instalments through a sale to the arrival', () => {
   const id = stay(30);
-  db.prepare('UPDATE reservations SET balanceAmount = 310, finalPrice = 310, totalPrice = 310 WHERE id = ?').run(id);
+  db.prepare('UPDATE reservations SET balanceAmount = 0, installmentsTarget = 310, finalPrice = 310, totalPrice = 310 WHERE id = ?').run(id);
   const add = db.prepare('INSERT INTO reservation_installments (reservationId, number, dueDate, amountCents, paid) VALUES (?, ?, ?, ?, 0)');
   [10334, 10333, 10333].forEach((cents, i) => add.run(id, i + 1, addDaysToIsoDate(todayIso(), 5 + i * 5), cents));
   const sold = extraSale.sell(id, [{ articleRef: `option:${beer}`, quantity: 1 }], {});

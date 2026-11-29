@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -172,6 +172,12 @@
       "Le modèle « Devis envoyé suite à une demande du site » se règle dans Emails : envoi automatique par défaut, ou proposé dans « Emails à envoyer ».",
       "La carte « Demandes de devis depuis le site » de l’accueil liste chaque demande : client, logement, dates du séjour et « Reçue il y a … » ; un clic ouvre le devis.",
       "« Voir les devis » ouvre la liste déjà filtrée sur les demandes du site.",
+      "Demande le SDK 2.39.0 de GuestFlow."
+    ],
+    "1.10.1": [
+      "Le mail de devis du site ne part qu’une fois par demande : une demande modifiée ou un message ajouté ensuite n’en renvoie pas un autre, un envoi en échec n’est pas retenté, et une même adresse en reçoit au plus un par 24 h.",
+      "La purge des demandes non traitées garde la demande tant qu’un lien de paiement du mail peut encore être payé.",
+      "Un devis envoyé à la main depuis « Emails à envoyer » n’est plus réécrit par une nouvelle demande ni purgé.",
       "Demande le SDK 2.39.0 de GuestFlow."
     ]
   }

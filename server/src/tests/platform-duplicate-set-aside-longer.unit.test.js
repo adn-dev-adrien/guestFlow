@@ -37,6 +37,16 @@ test('R2-5: a future copy one night longer than its keeper is refused, nothing w
   assert.deepEqual(events, []);
 });
 
+test('R3-6: the refusal prints both ranges as dd/mm/yyyy, with « du » on both', () => {
+  const { copy, keeper } = pair([200, 203], [200, 204]);
+  const fr = (iso) => iso.split('-').reverse().join('/');
+  const k = rowOf(keeper);
+  const c = rowOf(copy);
+  const res = call(controller.setAsideAsDuplicate, { id: String(copy) });
+  assert.match(res.body.error, new RegExp(`\\(du ${fr(c.startDate)} au ${fr(c.endDate)}, contre du ${fr(k.startDate)} au ${fr(k.endDate)}\\)`));
+  assert.doesNotMatch(res.body.error, /\d{4}-\d{2}-\d{2}/);
+});
+
 test('R2-5: a future copy starting one night earlier is refused', () => {
   const { copy } = pair([70, 73], [69, 73]);
   assert.equal(call(controller.setAsideAsDuplicate, { id: String(copy) }).body.code, 'COPY_LONGER_THAN_KEEPER');

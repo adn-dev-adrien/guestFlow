@@ -243,8 +243,12 @@ function buildSaleDetail({
   const storedBucket = (field) => (stored && Number.isFinite(stored[field]) ? stored[field] : null);
   const arrivalBucket = storedBucket('arrivalCents') ?? toCents(q.resolvedComplementAmount != null ? q.resolvedComplementAmount : q.complementAmount);
   const arrivalListed = lines.filter((line) => line.collectAt === 'arrival').reduce((sum, line) => sum + line.totalCents - Number(line.departureCents || 0), 0);
-  if (stored && arrivalBucket - arrivalListed > 1) {
-    const cents = arrivalBucket - arrivalListed;
+  // Loop r3 prod-data-r3-3 — plan lines the stored plan bucket does not cover are collected at the arrival: that part of the complement is theirs, not an adjustment.
+  const planBucket = storedBucket('planCents');
+  const planUncovered = !(planBucket > 0) ? 0
+    : Math.max(0, lines.filter((line) => line.collectAt === 'plan').reduce((sum, line) => sum + line.totalCents, 0) - planBucket);
+  if (stored && arrivalBucket - arrivalListed - planUncovered > 1) {
+    const cents = arrivalBucket - arrivalListed - planUncovered;
     lines.push({
       ref: 'arrivalAdjustment', key: 'arrivalAdjustment', kind: 'adjustment', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: null, totalCents: cents, grossCents: cents,
       discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'arrival',

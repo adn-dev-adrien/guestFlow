@@ -37,6 +37,8 @@
 // On 2026-11-23 for `finance/dashboard/*` and `finance/detail/*/collected|toCollect` (12 captures): « Reste à encaisser » counts the window's stays and
 // lists dated payments by month, `cashProjection` is added, `collected` gains its month `groups` (specs/planning/mobile-dashboard-exercise-cash.md
 // rules 10-18; checked: every other key of those payloads, and every other capture, is unchanged).
+// On 2026-11-29 for the captures that carry a stay row of the finance summary and detail: the row gains `touristTaxMissingAcknowledgedAt: null`
+// (a new nullable reservations column, finance-data-checks rule 24, loop r3), additive, no amount moved: checked key by key.
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');
