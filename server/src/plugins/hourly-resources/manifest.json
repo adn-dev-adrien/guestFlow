@@ -16,13 +16,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.46.0",
+  "sdk": "^2.44.0",
   "changelog": {
     "1.15.0": [
       "Un client extérieur lit l’équipement par personne comme une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance et avant les options, au lieu de le voir absorbé par le prix de la séance.",
       "Le récapitulatif du site, la page de retour, le mail de confirmation, la ligne de vente de la visite et la facture disent la même chose ; le lien de paiement liste une ligne par article.",
       "Les créneaux proposés sur le site montrent le prix de la séance seule. Le décompte des invités hébergés et la carte du planning gardent le nom de l’article.",
-      "Demande le SDK 2.46.0 de GuestFlow."
+      "Compatible avec GuestFlow 4 (SDK 2.44)."
     ],
     "1.14.0": [
       "Une ressource à l’heure peut avoir un équipement par personne (un peignoir, par exemple) : un article du catalogue au prix fixe par unité, et le nombre de personnes pour lesquelles le prix extérieur l’inclut déjà.",

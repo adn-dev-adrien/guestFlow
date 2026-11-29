@@ -108,3 +108,10 @@ test('rule 27 — in English the line is the sentence « Extra person », never 
   const en = texts.localize({ lines: answered.lines }, 'en', { names: { optionTitle: () => 'Bathrobe', resourceName: (id, fr) => fr } });
   assert.deepEqual(en.lines.filter((l) => l.kind === 'equipment').map((l) => l.label), ['Extra person']);
 });
+
+test('rule 34 — the card back and the voucher PDF do not change: the contents lines say « pour 4 personnes » and never name the extra people or a price', () => {
+  const { contentLines } = require('../contentsText');
+  const lines = contentLines(issue({ slug: 'bain-jour', people: 4, period: 'week' }).voucher);
+  assert.match(lines[0], /pour 4 personnes$/);
+  assert.doesNotMatch(lines.join(' '), /Personne supplémentaire|Peignoir|€/);
+});
