@@ -2810,6 +2810,9 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     the sum of the lines the detail puts in the plan (an earlier decimal-quantity correction: stay 22336 stores a plan of 1 732,20 and an arrival of
     60,40 on 1 792,60 of lines), the difference is plan lines collected at the arrival, not an extra line, so the detail never lists more than the stay
     costs. A stay with no plan bucket stored keeps rule 91 as it was. Test: `sale-detail-plan-covers-its-lines.unit.test.js`.
+    *Reading of loop r4 R4-5 (2026-11-29):* the adjustment also leaves out a CLOSED plan's rest (`installmentPlan.restOfPlan`, direct-installments rule 58, sent as
+    `stored.planRestCents`): the plan lines already carry that money, so listing it again as « Complément d’arrivée » overstated the stay (1 962,40 on 1 834,20 for
+    stay 22306). `storedPlanBucketCents` is unchanged. Test: `sale-detail-closed-plan-rest.unit.test.js`.
 
 ## 4. Architecture
 

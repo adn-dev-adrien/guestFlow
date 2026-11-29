@@ -1,0 +1,1 @@
+- « Détail des ventes » no longer lists a closed installment plan's rest a second time as « Complément d'arrivée »: the lines now add up to the stay total.

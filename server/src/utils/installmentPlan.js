@@ -142,7 +142,7 @@ function storedPlanBucketCents(stay) {
  * @param {{ number:number, amountCents:number, paid:number, amountEdited:number }[]} installments
  * @returns {{ amounts: Map<number, number>, clearPins: boolean, unpin: number[], gapCents: number, added: Map<number, number>, frozen: boolean }}
  *   `amounts` maps number → new amount (every installment); `added` the part a rise brought to each
- *   unpaid installment; `gapCents` what the frozen plan holds above the stay (rule 8, drop).
+ *   unpaid installment; `gapCents` what the frozen plan holds above the stay once the unpaid floating installments gave what they could (rule 8, drop).
  */
 function rebalance({ installments, targetCents }) {
   const amounts = new Map(installments.map((i) => [i.number, Number(i.amountCents)]));
@@ -185,7 +185,17 @@ function rebalance({ installments, targetCents }) {
     });
     return { amounts, clearPins, unpin, gapCents: 0, added, frozen };
   }
-  return { amounts, clearPins, unpin, gapCents: -delta, added, frozen };
+  // Rule 8 (reading of 2026-11-29) — a drop is absorbed by the unpaid floating installments the way a rise is: the last one
+  // first, none below MIN_SHARE_CENTS, a pinned one never touched. Only what they cannot give stays as the gap.
+  let toTake = -delta;
+  const floating = floatingOf(installments);
+  for (let k = floating.length - 1; k >= 0 && toTake > 0; k -= 1) {
+    const { number } = floating[k];
+    const take = Math.min(toTake, Math.max(0, amounts.get(number) - MIN_SHARE_CENTS));
+    amounts.set(number, amounts.get(number) - take);
+    toTake -= take;
+  }
+  return { amounts, clearPins, unpin, gapCents: toTake, added, frozen };
 }
 
 const dateMessage = (number, text) => `Échéance ${number} : ${text}`;

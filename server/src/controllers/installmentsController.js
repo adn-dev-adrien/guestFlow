@@ -452,7 +452,7 @@ function buildController({
     const { amounts } = plan.rebalance({ installments: rows, targetCents: targetOf(stay(reservationId), quote) });
     const cents = rows.filter((r) => Number(r.paid) !== 1)
       .reduce((sum, r) => sum + amounts.get(r.number) - Number(r.amountCents), 0);
-    return cents / 100;
+    return Math.max(0, cents) / 100;
   }
 
   // Rule 1 — money already collected through the plan keeps the reservation on the own channels.
