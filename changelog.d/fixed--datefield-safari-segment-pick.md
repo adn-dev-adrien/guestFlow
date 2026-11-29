@@ -1,1 +1,0 @@
-- A date picked in the calendar of a date field (arrival, departure, payment and installment dates…) is applied whole in Safari on macOS. Before, when a segment of the field had the focus, only that segment changed (the month, for instance).
