@@ -1,4 +1,4 @@
-// One timed card of the hourly resources on the planning (specs/plugins-phase-3c-hourly-resources.md
+// One timed card of the hourly resources on the planning (specs/plugins/plugins-phase-3c-hourly-resources.md
 // rule 14): the ignition of a resource, a session of a stay, or a booking made outside a stay.
 import React, { useState } from 'react';
 import {
@@ -13,7 +13,7 @@ import EuroIcon from '@mui/icons-material/Euro';
 import { api, OptionDayCard, useToast, formatCurrency, StatusBadge } from '../sdk';
 
 // « pour demain 09:00 » / « 22:00 → pour demain 06:00 » — the « démarrer » card says what it prepares
-// (specs/resource-ignition-task.md §3 rule 5). A night-time ignition carries no hour of its own: the
+// (specs/resources/resource-ignition-task.md §3 rule 5). A night-time ignition carries no hour of its own: the
 // card sits at the end of the evening, which IS the instruction.
 function ignitionLabel(item) {
   const when = Number(item.dayOffset) === 1 ? 'demain' : `dans ${Number(item.dayOffset) || 2} jours`;
@@ -36,7 +36,7 @@ const softChip = (status) => (t) => ({
   '& .MuiChip-icon': { color: 'inherit' },
 });
 
-// specs/outside-booking-sas.md rule 22 — the chip reads the server's `cardState` (« À encaisser », « Reste 13,00 € », « Payé », « Absent »).
+// specs/sas/outside-booking-sas.md rule 22 — the chip reads the server's `cardState` (« À encaisser », « Reste 13,00 € », « Payé », « Absent »).
 const CARD_TONES = { paid: 'success', toCollect: 'error', remaining: 'warning', absent: 'info' };
 const showsTotal = (state) => state === 'paid' || state === 'toCollect';
 
@@ -49,7 +49,7 @@ function BookingCard({ booking, openable }) {
   const navigate = useNavigate();
   const open = () => navigate(resourceBookingPath(booking));
   const turnover = Number(booking.turnoverMinutes || 0);
-  // specs/resource-booking-pricing-and-invoicing.md rule 28 — a guest with no stay arrives from his card, on his day: the server's `actions.arrive` (loop t2 UI2-7).
+  // specs/resources/resource-booking-pricing-and-invoicing.md rule 28 — a guest with no stay arrives from his card, on his day: the server's `actions.arrive` (loop t2 UI2-7).
   const canArrive = Boolean(booking.actions && booking.actions.arrive);
   const { cardState } = booking;
   const tone = cardState && cardState.state === 'paid' ? 'success' : 'info';
@@ -155,19 +155,26 @@ function BookingCard({ booking, openable }) {
 export default function PlanningResourceCard({ entry, reload, onOpenReservation }) {
   const { showError } = useToast();
   const [done, setDone] = useState(Boolean(entry.item.done));
+  const navigate = useNavigate();
   // The reception role has no Calendrier › Ressources: its card stays inert, like its reservation cards.
   if (entry.kind === 'booking') return <BookingCard booking={entry.item} openable={Boolean(onOpenReservation)} />;
 
   const item = entry.item;
   const isIgnition = entry.kind === 'ignition';
+  // An outside booking's card carries no reservation: it opens the booking itself (nothing to open → not presented as clickable).
+  const openItem = item.bookingId != null
+    ? (onOpenReservation ? () => navigate(resourceBookingPath({ id: item.bookingId, resourceId: item.resourceId, date: item.sessionDate })) : undefined)
+    : onOpenReservation;
   // Ticking « préparé » (or « démarré ») — optimistic, reverted on failure; the day's counter follows
   // once the cards are reloaded.
   const toggle = async (_, nextDone) => {
     setDone(nextDone);
     try {
-      await api.setPlanningResourceCardDone({
-        reservationId: item.reservationId, resourceId: item.resourceId, lineId: item.lineId ?? undefined, date: item.date, start: item.start, done: nextDone, kind: item.kind,
-      });
+      await api.setPlanningResourceCardDone(item.bookingId != null
+        ? { bookingId: item.bookingId, done: nextDone, kind: item.kind }
+        : {
+          reservationId: item.reservationId, resourceId: item.resourceId, lineId: item.lineId ?? undefined, date: item.date, start: item.start, done: nextDone, kind: item.kind,
+        });
       reload();
     } catch (e) {
       setDone(!nextDone);
@@ -187,7 +194,7 @@ export default function PlanningResourceCard({ entry, reload, onOpenReservation 
           time: isIgnition ? ignitionLabel(item) : (item.end ? `${item.start}–${item.end}` : item.start),
         }],
       }}
-      onItemClick={onOpenReservation}
+      onItemClick={openItem}
       onToggleDone={toggle}
     />
   );

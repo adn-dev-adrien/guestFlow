@@ -20,7 +20,9 @@
   "changelog": {
     "1.13.3": [
       "Le sas d’arrivée ne refacture plus la soirée d’un bain commandé dans l’application à la suite des heures du séjour : la soirée déjà comprise dans la commande est comptée une seule fois.",
-      "Une heure offerte d’un ancien séjour, placée en soirée, doit de nouveau son supplément soirée au sas."
+      "Une heure offerte d’un ancien séjour, placée en soirée, doit de nouveau son supplément soirée au sas.",
+      "Les séances réservées hors séjour (site, « Mon bain », opérateur) reçoivent leur tâche « Démarrer » la veille, cochable, comme les séances d’un séjour ; elles comptent aussi pour savoir si le bain est encore chaud.",
+      "Demande le SDK 2.40.0 de GuestFlow."
     ],
     "1.13.2": [
       "Une heure ajoutée à une séance déjà vendue se facture au tarif des heures suivantes, comme la même durée sur un nouveau séjour ; une heure retirée rembourse ce qu’elle coûterait neuve, non plus la moyenne.",

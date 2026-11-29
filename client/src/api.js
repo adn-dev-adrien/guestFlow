@@ -805,10 +805,13 @@ const api = {
     request(`/planning/resource-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   // `kind: 'ignition'` ticks the « démarrer » task rather than the session's « préparé »
   // (specs/resources/resource-ignition-task.md §4.3).
-  setPlanningResourceCardDone: ({ reservationId, resourceId, date, start, done, kind }) =>
+  // An outside booking's ignition is addressed by `bookingId` (rule 8).
+  setPlanningResourceCardDone: ({ reservationId, bookingId, resourceId, lineId, date, start, done, kind }) =>
     request('/planning/resource-cards/done', {
       method: 'POST',
-      body: { reservationId, resourceId, date, start, done, ...(kind ? { kind } : {}) },
+      body: bookingId != null
+        ? { bookingId, done, kind }
+        : { reservationId, resourceId, lineId, date, start, done, ...(kind ? { kind } : {}) },
     }),
   // Dashboard linen shortage alert. Returns the grouped-by-type list of projected shortages,
   // empty when nothing is in shortage.
