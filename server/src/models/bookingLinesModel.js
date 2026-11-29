@@ -420,7 +420,7 @@ function createBookingLinesModel(database) {
         present.has('soldeContribTtc') ? 'soldeContribTtc' : 'NULL as soldeContribTtc',
       ].join(', ');
       const lockedOptionLines = database.prepare(`
-        SELECT ${OPTION_COLUMNS.has('lineId') ? 'lineId, ' : ''}optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
+        SELECT ${OPTION_COLUMNS.has('lineId') ? 'lineId, ' : ''}${OPTION_COLUMNS.has('propertyId') ? 'propertyId, ' : ''}optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
           ${routingSelect(OPTION_COLUMNS)}${OPTION_COLUMNS.has('allowanceUsed') ? ', allowanceUsed' : ''}
         FROM reservation_options WHERE reservationId = ?
       `).all(bookingId)

@@ -58,4 +58,14 @@ if (requirePlugins(['domain-privatization'])) {
     const parts = fx.rowsOf('privatization_properties', created.data.id);
     assert.deepEqual(parts.map((p) => [p.propertyId, p.price]), [[1, 200], [2, 150]]);
   });
+
+  test('rule 21 — the clock of a multi fiche is its chosen properties\' own, not the whole domain\'s', () => {
+    const only = (propertyId, adults) => devisModel.create(fx.body({
+      adults, children: 0, babies: 0, stayComposition: { ...MULTI.stayComposition, properties: [{ propertyId, occupied: true, adults }] }, startDate: fx.inDays(40), endDate: fx.inDays(43),
+    })).data.id;
+    assert.deepEqual([row(only(1, 4)).checkInTime, row(only(1, 4)).checkOutTime], ['16:00', '10:00'], 'Estiva alone: its own 16:00 / 10:00');
+    assert.deepEqual([row(only(2, 3)).checkInTime, row(only(2, 3)).checkOutTime], ['15:00', '11:00'], 'Granja alone: its own 15:00 / 11:00');
+    const both = devisModel.create(fx.body({ ...MULTI, startDate: fx.inDays(40), endDate: fx.inDays(43) })).data.id;
+    assert.deepEqual([row(both).checkInTime, row(both).checkOutTime], ['15:00', '11:00'], 'both chosen: the earliest check-in, the latest check-out');
+  });
 }

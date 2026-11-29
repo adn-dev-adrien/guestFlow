@@ -21,9 +21,14 @@ const id = 'domain-privatization';
 function register(ctx) {
   ctx.migrations(MIGRATIONS);
   ctx.settings.declare(SETTING_KEYS);
-  // Multi-property-stays rule 13 — the install creates the « Forfait privatisation » option, once (found by its tag afterwards, left alone by an uninstall).
-  // Also at every boot and activation: a database that installed the plugin before this option existed gets it too (found by its tag, so never twice).
-  const ensureFee = () => { ensureFeeOption(ctx.db); };
+  // Multi-property-stays rule 13 — the « Forfait privatisation » option is created ONCE: by the install, or by the first boot or activation after an upgrade from a
+  // database that never had it (found by its tag, archived or not, so never twice). That creation is recorded, so an option the operator deleted, or whose tag they
+  // removed, is never recreated behind their back.
+  const ensureFee = () => {
+    if (ctx.settings.get('feeOptionRecordedAt')) return;
+    ensureFeeOption(ctx.db);
+    ctx.settings.set('feeOptionRecordedAt', new Date().toISOString());
+  };
   ctx.onInstall(ensureFee);
   ctx.onBoot(ensureFee);
   ctx.onActivate(ensureFee);

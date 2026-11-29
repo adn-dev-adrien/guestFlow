@@ -7,7 +7,7 @@
 const sdk = require('../sdk');
 const placementRules = require('./placement');
 
-const { liveFeeOption } = require('./feeOption');
+const { liveFeeOption, FEE_TAG } = require('./feeOption');
 
 const PLUGIN_ID = 'domain-privatization';
 const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate' });
@@ -112,6 +112,13 @@ function defaultTimesOf(properties) {
   const ins = properties.map((p) => p.defaultCheckIn).sort();
   const outs = properties.map((p) => p.defaultCheckOut).sort();
   return { checkInTime: ins[0] || '15:00', checkOutTime: outs[outs.length - 1] || '10:00' };
+}
+
+// Whether a stored fiche already holds a « Forfait privatisation » line.
+function storedHoldsFee(db, reservationId) {
+  if (!reservationId) return false;
+  return Boolean(db.prepare('SELECT 1 FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND o.autoOptionType = ? LIMIT 1')
+    .get(Number(reservationId), FEE_TAG));
 }
 
 const EMPTY = Object.freeze({ nightly: [], touristTax: { total: 0, perProperty: [] }, composition: null });
@@ -345,7 +352,9 @@ function createComposer({ db, model, schedule }) {
 
     // Rules 13, 15-17, 19 — the options sold property by property, the mandatory forfait of a privatization, the sum of the cautions.
     const held = priced.filter((p) => p.row.occupied);
-    const fee = !multi && composition.body ? liveFeeOption(db) : null;
+    // Rule 13 — the forfait is pre-added to a privatization that is not stored yet, or whose stored lines already hold it: a stored privatization without it never
+    // gets it, whatever the body (the client re-sends the composition on every load), even on a re-save.
+    const fee = !multi && composition.body && (!composition.stored || storedHoldsFee(db, input.bookingId)) ? liveFeeOption(db) : null;
     const optionProperties = held.map((p) => ({
       propertyId: p.row.propertyId,
       persons: p.row.adults + p.row.children,

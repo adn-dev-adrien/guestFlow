@@ -47,7 +47,9 @@ function createStaySave({
     // `rows` come the largest first, ties by name (rule 28): the first occupied one leads.
     const occupied = rows.filter((row) => row.occupied);
     const lead = occupied[0] || rows[0] || properties[0] || null;
-    const times = defaultTimesOf(properties);
+    // Multi rule 21 — the clock of a multi fiche is its chosen properties' (the composer's own), not the whole domain's.
+    const chosen = mode === 'multi' ? properties.filter((property) => occupied.some((row) => Number(row.propertyId) === Number(property.id))) : properties;
+    const times = defaultTimesOf(chosen.length ? chosen : properties);
     const party = placementRules.partyOf(body);
     // Multi rule 19 — the caution the fiche asks is the sum of the cautions of the chosen or occupied properties, unless the body carries one.
     const caution = occupied.reduce((sum, row) => sum + (Number(row.cautionAmount) || 0), 0);

@@ -31,6 +31,9 @@ const SETTING_KEYS = Object.freeze([
   {
     key: 'extraBedPricePerPersonNight', default: String(DEFAULTS.extraBedPricePerPersonNight), validate: amount,
   },
+  // Multi-property-stays rule 13 — when the « Forfait privatisation » option was created or found: it is created ONCE, so an option the operator deleted
+  // (or whose tag they removed) is never recreated. The plugin's own bookkeeping, never shown or written by the settings page.
+  { key: 'feeOptionRecordedAt', internal: true, default: '' },
 ]);
 
 // The schedule settings the engine reads (`settings.schedule`), from the plugin's stored values.

@@ -127,6 +127,7 @@ const { formatCurrency } = require('../utils/devisHelpers');
 const refundsController = require('./refundsController');
 const propertyOptionDefaultsModel = require('../models/propertyOptionDefaultsModel');
 const { carriedOfferedDefaultsToRestore } = require('../utils/propertyDefaultOptions');
+const { carriedIncludedServicesToRestore } = require('../utils/composedIncludedServices');
 const { isReceptionOnly, userHasRole, ADMIN } = require('../constants/roles');
 const { readOnlyRefusal, cautionReturnOnCancelled } = require('../utils/reservationReadOnly');
 const { isWithinSasWindow, sasLockReason } = require('../utils/sasEditWindow');
@@ -2616,6 +2617,15 @@ function applyUpdate(req, res, pastUnlocked, {
   // cannot be dropped. The fiche locks its Switch ON; the server makes that a guarantee rather than
   // a UI convention, so the declared tourist-tax base can never depend on a keystroke. Still bounded
   // by what the reservation already carries — rule 3 above is untouched.
+  // Multi-property-stays rule 17 — on a « several properties » stay the guard is per property: each line's own property decides what it includes.
+  const restoredIncludedLines = composedStay && req.body.stayCompositionMode === 'multi'
+    ? carriedIncludedServicesToRestore({
+      leadPropertyId: propertyId,
+      carriedLines: db.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(id),
+      submittedLines: rawUpdateOptions || [],
+      defaultsModel: propertyOptionDefaultsModel,
+    })
+    : [];
   const restoredIncludedOptionIds = propertyId && !composedStay
     ? carriedOfferedDefaultsToRestore({
       propertyId,
@@ -2624,8 +2634,12 @@ function applyUpdate(req, res, pastUnlocked, {
       defaultsModel: propertyOptionDefaultsModel,
     })
     : [];
-  const reservationOptions = restoredIncludedOptionIds.length > 0
-    ? [...(rawUpdateOptions || []), ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 }))]
+  const reservationOptions = restoredIncludedOptionIds.length + restoredIncludedLines.length > 0
+    ? [
+      ...(rawUpdateOptions || []),
+      ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
+      ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
+    ]
     : (rawUpdateOptions || []);
   const updateOfferedOptionIds = Array.from(new Set([
     ...((req.body.offeredOptionIds || []).map((optId) => Number(optId))),

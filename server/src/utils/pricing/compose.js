@@ -14,12 +14,16 @@ const { roundMoney } = require('./money');
 const { extraGuestNightSeason } = require('./extraGuests');
 const { quoteHeadline, summaryCascade } = require('../quoteHeadline');
 const { stayQuote, salePipelineOf, touristTaxFigure: touristTaxSlice } = require('./pipelines');
+const { cleaningSummaryOf } = require('../composedCleaning');
 const { SALE_FIGURES, saleFiguresOfContext } = require('./storedSaleFigures');
 
 // The engine's own estimate of the tax, and the amount the platform stated it withheld (null when none): the two figures the
 // fiche prints and the report of the platform's tax reads.
 const originalTouristTax = (touristTaxBreakdown) => Number(touristTaxBreakdown.touristTaxTotal || 0);
 const withheldTouristTax = ({ withheldTouristTaxEntered, withheldTouristTaxInBrut }) => (withheldTouristTaxEntered ? withheldTouristTaxInBrut : null);
+
+// The snapshot key of a line's free units: the article, and on a composed stay the property it is sold on (multi-property-stays rule 17).
+const freeUnitsKeyOf = (line) => (line.propertyId != null ? `${line.propertyId}:${line.optionId}` : String(line.optionId));
 
 function shape(ctx) {
   const {
@@ -47,7 +51,7 @@ function shape(ctx) {
     totalPrice, totalStayPrice, totalVatAmount, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount,
     touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxIncludedInRateDeduction,
     touristTaxReversedByPlatform, touristTaxTotal, vatPercentageAccommodation, vatPercentageOptions,
-    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay,
+    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay, optionsByProperty,
   } = ctx;
 
   const quote = {
@@ -160,7 +164,7 @@ function shape(ctx) {
       freeUnitsByOption: Object.fromEntries(
         finalOptionLines
           .filter((line) => line && Number(line.freeUnits || 0) > 0)
-          .map((line) => [String(line.optionId), Number(line.freeUnits)]),
+          .map((line) => [freeUnitsKeyOf(line), Number(line.freeUnits)]),
       ),
       // …and granted: every grant the stay ever had, kept when its line goes, plus the lines it holds.
       grantedFreeUnitsByOption: {
@@ -168,7 +172,7 @@ function shape(ctx) {
         ...Object.fromEntries(
           finalOptionLines
             .filter((line) => line && line.optionId != null)
-            .map((line) => [String(line.optionId), grantedFreeUnitsFor(line.optionId)]),
+            .map((line) => [freeUnitsKeyOf(line), grantedFreeUnitsFor(line.optionId, line.propertyId)]),
         ),
       },
     },
@@ -275,7 +279,12 @@ function shape(ctx) {
   // specs/design-system/ui-review-2026-10-19-operations.md rule 10 — the figure the fiche's total bar leads with.
   // specs/reservations/domain-privatization.md rule 16 — the composition detail rides the quote only when a plugin composed the stay: every other quote
   // keeps exactly its keys.
-  if (composedStay) quote.composition = composedStay.composition;
+  if (composedStay) {
+    quote.composition = composedStay.composition;
+    // Rule 18 — the merged « Ménage » line of the summary, decided here (the client renders it).
+    const cleaning = cleaningSummaryOf({ optionLines: finalOptionLines, optionsByProperty, groups: composedStay.composition && composedStay.composition.optionGroups });
+    if (cleaning) quote.composedCleaning = cleaning;
+  }
   quote.headline = quoteHeadline(quote, { isPlatform: channel.platformSale });
   quote.summaryCascade = summaryCascade(quote);
   return quote;

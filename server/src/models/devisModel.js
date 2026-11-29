@@ -47,6 +47,7 @@ const { PRE_ARRIVAL_TYPES } = require('../constants/paymentLinks');
 // Property default-options merge — shared with the public live quote so preview == devis (the function
 // moved to utils/propertyDefaultOptions; re-exported via __test for the existing devis tests).
 const { mergePropertyDefaultsIntoPayload, carriedOfferedDefaultsToRestore } = require('../utils/propertyDefaultOptions');
+const { carriedIncludedServicesToRestore } = require('../utils/composedIncludedServices');
 const { isPerPersonCardOption } = require('../utils/mealPortions');
 const settingsModel = require('./settingsModel');
 const quotePostProcessors = require('../utils/quotePostProcessors');
@@ -1075,11 +1076,21 @@ function createModel(database) {
       submittedOptionIds: (payload.selectedOptions || []).map((o) => Number(o.optionId)),
       defaultsModel: propertyOptionDefaultsModel.buildModel(database),
     });
-    const payloadWithIncluded = restoredIncludedOptionIds.length === 0 ? payload : {
+    // Multi-property-stays rule 17 — on a « several properties » devis the guard is per property: each line's own property decides what it includes.
+    const restoredIncludedLines = payload.stayComposition && payload.stayCompositionMode === 'multi'
+      ? carriedIncludedServicesToRestore({
+        leadPropertyId: Number(payload.propertyId || existing.propertyId),
+        carriedLines: database.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(numId),
+        submittedLines: payload.selectedOptions || [],
+        defaultsModel: propertyOptionDefaultsModel.buildModel(database),
+      })
+      : [];
+    const payloadWithIncluded = restoredIncludedOptionIds.length + restoredIncludedLines.length === 0 ? payload : {
       ...payload,
       selectedOptions: [
         ...(payload.selectedOptions || []),
         ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
+        ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
       ],
       offeredOptionIds: Array.from(new Set([
         ...((payload.offeredOptionIds || []).map((optId) => Number(optId))),

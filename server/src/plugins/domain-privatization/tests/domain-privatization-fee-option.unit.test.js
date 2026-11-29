@@ -83,4 +83,16 @@ if (requirePlugins(['domain-privatization'])) {
       db.prepare('UPDATE options SET archivedAt = NULL WHERE id = ?').run(id);
     }
   });
+
+  test('rule 13 — a stored privatization that holds the forfait gets it back when a re-save leaves it out; one without it never gets it, even on a re-save', () => {
+    const [{ id }] = feeRows();
+    const dates = { startDate: fx.inDays(140), endDate: fx.inDays(142) };
+    const holding = devisModel.create(fx.body(dates)).data.id;
+    const oldOne = devisModel.create(fx.body({ startDate: fx.inDays(150), endDate: fx.inDays(152) })).data.id;
+    db.prepare('DELETE FROM reservation_options WHERE reservationId = ? AND optionId = ?').run(oldOne, id);
+    assert.equal(devisModel.update(holding, { ...fx.body(dates), id: holding, selectedOptions: [] }).ok, true);
+    assert.equal(linesOf(holding).filter((l) => l.optionId === id).length, 1, 'a stored forfait is mandatory: put back');
+    assert.equal(devisModel.update(oldOne, { ...fx.body({ startDate: fx.inDays(150), endDate: fx.inDays(152) }), id: oldOne, selectedOptions: [] }).ok, true);
+    assert.equal(linesOf(oldOne).some((l) => l.optionId === id), false, 'a privatization stored without the forfait never gets it');
+  });
 }

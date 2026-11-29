@@ -115,13 +115,39 @@ const step = {
     const resourceIdentity = lineIdentity('reservation_resources', Array.isArray(selectedResources) ? selectedResources : []);
     // A line the caller appends (`newLine`) is a sale of its own: the writer gives it no stored line's columns, and its number is the one it was priced under.
     const appendedOf = (selected) => (selected.newLine && selected.lineId != null ? { lineId: Number(selected.lineId), newLine: true } : {});
-    const isOfferedLine = (selected, optionId) => (
-      selected.lineId != null && selected.offered !== undefined ? Boolean(Number(selected.offered)) : offeredOptionIdSet.has(optionId)
-    );
+    // Multi-property-stays rule 17 — on a composed stay « offered » belongs to a line (propertyId, optionId): the line's own flag when it carries one, else
+    // that property's default, never the page-wide set a one-property fiche reads.
+    const isComposedLine = (propertyId) => propertyId != null && Boolean(optionsByProperty);
+    const defaultOfferedOn = (propertyId, optionId) => (defaultOfferedByProperty && defaultOfferedByProperty.get(Number(propertyId)) || new Set()).has(Number(optionId));
+    const isOfferedLine = (selected, optionId) => {
+      if (selected.mandatory) return false;
+      const propertyId = propertyOf(selected);
+      if (isComposedLine(propertyId)) {
+        return selected.offered !== undefined && selected.offered !== null ? Boolean(Number(selected.offered)) : defaultOfferedOn(propertyId, optionId);
+      }
+      return selected.lineId != null && selected.offered !== undefined ? Boolean(Number(selected.offered)) : offeredOptionIdSet.has(optionId);
+    };
     const freeUnitsLedger = createFreeUnitsLedger({
       lockedTariff, optionsById, lockedOptionsById, isDirectBooking,
     });
-    const { soldGrantMap, consumedMap, grantedFreeUnitsFor } = freeUnitsLedger;
+    // Multi-property-stays rule 17 — the free units of a composed stay are each property's own: one ledger per property, over that property's catalogue and
+    // the lines it sold, so a welcome pack granted to one property is never spent (or refused) on the other's.
+    const propertyLedgers = new Map();
+    const ledgerFor = (propertyId) => {
+      if (!isComposedLine(propertyId)) return freeUnitsLedger;
+      if (!propertyLedgers.has(propertyId)) {
+        propertyLedgers.set(propertyId, createFreeUnitsLedger({
+          lockedTariff,
+          optionsById: optionsByProperty.get(propertyId) || new Map(),
+          lockedOptionsById: lockedByArticle((Array.isArray(lockedOptionLines) ? lockedOptionLines : []).filter((line) => Number(line.propertyId) === propertyId), 'optionId'),
+          isDirectBooking,
+          scope: propertyId,
+        }));
+      }
+      return propertyLedgers.get(propertyId);
+    };
+    const { soldGrantMap, consumedMap } = freeUnitsLedger;
+    const grantedFreeUnitsFor = (optionId, propertyId) => ledgerFor(propertyId != null ? Number(propertyId) : null).grantedFreeUnitsFor(optionId);
 
     // Per-item routing (spec force-item-to-complement.md):
     //   `inComplement` flag → returned in each line so the client renders the chip and the
@@ -168,9 +194,16 @@ const step = {
       const catalogue = optionsByProperty.get(propertyId);
       return catalogue ? catalogue.get(Number(selected.optionId)) : undefined;
     };
+    // The snapshot of a line: its own (`lineId`), else the article's first line SOLD ON THE SAME PROPERTY (a legacy line naming none belongs to the lead).
+    const lockedOf = (selected, optionId, lineProperty) => {
+      if (selected.lineId != null) return lockedOptionsByLine.get(Number(selected.lineId));
+      if (lineProperty == null) return lockedOptionsById.get(optionId);
+      const sameProperty = lockedByArticle((Array.isArray(lockedOptionLines) ? lockedOptionLines : []).filter((line) => Number(line.propertyId) === lineProperty), 'optionId');
+      return sameProperty.get(optionId);
+    };
     // One price through the Articles head: the families price, the head keeps the sold snapshot, the free units and « offert ».
-    const quoteArticle = (request, stay = articleStay) => articles.quote({
-      requests: [request], stayContext: stay, allowance: freeUnitsLedger, families,
+    const quoteArticle = (request, stay = articleStay, allowance = freeUnitsLedger) => articles.quote({
+      requests: [request], stayContext: stay, allowance, families,
     }).lines[0];
     // « Offert » on an amount fixed upstream (an engine-derived line, a custom line, a plugin-priced hour).
     const offeredOf = (ref, vatClass, totalPrice, offered) => quoteArticle({ ref, vatClass, priced: { totalPrice }, offered }).offeredFigures;
@@ -186,7 +219,8 @@ const step = {
         const stay = stayOf(lineProperty);
         const placement = { ...(lineProperty != null ? { propertyId: lineProperty } : {}), ...(selected.mandatory ? { mandatory: true } : {}) };
         // A line that names itself reads its own snapshot only: a line sold after the first has no snapshot yet and is priced at the catalogue.
-        const locked = selected.lineId != null ? lockedOptionsByLine.get(Number(selected.lineId)) : lockedOptionsById.get(optionId);
+        const locked = lockedOf(selected, optionId, lineProperty);
+        const allowance = ledgerFor(lineProperty);
         const article = articles.makeArticle(option);
         const request = {
           article, locked, offered: isOfferedLine(selected, optionId), ...(selected.noFreeUnits ? { noFreeUnits: true } : {}),
@@ -238,7 +272,7 @@ const step = {
                 }).cap)
                 : { quantity: asked, clampedFrom: null })
               : { quantity: sold != null ? sold : asked, clampedFrom: null }),
-          }, stay);
+          }, stay, allowance);
           if (!priced) return null;
           return {
             optionId,
@@ -264,7 +298,7 @@ const step = {
           cardPersons: selected?.cardPersons,
           cardNights: selected?.cardNights,
           stayWideAmount: cancellationInsurancePriceOverride,
-        }, stay);
+        }, stay, allowance);
         if (!priced) return null;
         return {
           optionId,
@@ -313,17 +347,27 @@ const step = {
       })
       .filter(Boolean);
 
-    const selectedOptionIds = new Set(optionLines.map((line) => Number(line.optionId)));
+    const lineKeyOf = (line) => `${line.propertyId != null && isComposedLine(Number(line.propertyId)) ? Number(line.propertyId) : ''}:${Number(line.optionId)}`;
+    const selectedLineKeys = new Set(optionLines.map(lineKeyOf));
     // Multi-property-stays rule 16 — a baby-bed line of a composed stay counts the babies placed in each property, at that property's price; the timed
     // options (early arrival, late departure) stay the lead property's (rule 21), so they are read from the stay's own catalogue.
+    // Each property bills its own cots from its own cot option, gated by that property's own verdict (`billableBabyBeds` of its entry), at the price it was sold at.
     const composedBabyBeds = composedStay && composedStay.optionProperties && optionsByProperty
       ? composedStay.optionProperties.flatMap((entry) => Array.from((optionsByProperty.get(Number(entry.propertyId)) || new Map()).values())
-        .filter((option) => Number(option.autoEnabled || 0) === 1 && isBabyBedOption(option))
-        .map((option) => ({ option, propertyId: Number(entry.propertyId), babies: billableBabyBeds > 0 ? Math.max(0, Number(entry.babies) || 0) : 0 })))
+        .filter((option) => isBabyBedOption(option))
+        .map((option) => ({
+          option,
+          propertyId: Number(entry.propertyId),
+          babies: (entry.billableBabyBeds !== undefined ? Number(entry.billableBabyBeds) > 0 : billableBabyBeds > 0) ? Math.max(0, Number(entry.babies) || 0) : 0,
+        })))
       : null;
     const autoOptionLines = [
       ...(composedBabyBeds || []).map(({ option, propertyId, babies }) => ({
-        ...buildBabyBedSupplementLine({ option, babyBeds: babies, unitPrice: Number(option.price || 0) }),
+        ...buildBabyBedSupplementLine({
+          option,
+          babyBeds: babies,
+          unitPrice: lockedUnitPriceOr(lockedOf({}, Number(option.id), propertyId), Number(option.price || 0)),
+        }),
         propertyId,
       })).filter((line) => line.optionId != null),
       ...Array.from(optionsById.values())
@@ -361,7 +405,8 @@ const step = {
     ]
       .map((line) => {
         const optionId = Number(line.optionId);
-        const locked = lockedOptionsById.get(optionId);
+        const composedLine = line.propertyId != null && isComposedLine(Number(line.propertyId));
+        const locked = composedLine ? lockedOf({}, optionId, Number(line.propertyId)) : lockedOptionsById.get(optionId);
         // Auto-timed options (early check-in / late check-out) are priced from the ACTUAL
         // check-in/out time against the property's reference night. The reference night price is
         // already frozen upstream via the locked nightly breakdown, so the option is ALWAYS
@@ -377,13 +422,13 @@ const step = {
         const forced = forceExtrasToComplement || autoInComplementSet.has(optionId) || Boolean(locked?.inComplement);
         return {
           ...line,
-          ...offeredOf(`option:${optionId}`, 'options', line.totalPrice, offeredOptionIdSet.has(optionId)),
+          ...offeredOf(`option:${optionId}`, 'options', line.totalPrice, composedLine ? defaultOfferedOn(Number(line.propertyId), optionId) : offeredOptionIdSet.has(optionId)),
           inComplement: forced ? 1 : 0,
           acompteContribTtc: forced ? null : (locked?.acompteContribTtc != null ? Number(locked.acompteContribTtc) : null),
           soldeContribTtc: forced ? null : (locked?.soldeContribTtc != null ? Number(locked.soldeContribTtc) : null),
         };
       })
-      .filter((line) => !selectedOptionIds.has(Number(line.optionId)));
+      .filter((line) => !selectedLineKeys.has(lineKeyOf(line)));
 
     // Render the summary in the same order as the main option list (catalog order = by title);
     // custom options keep their input order at the end.

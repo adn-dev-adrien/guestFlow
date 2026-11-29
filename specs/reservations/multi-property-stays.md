@@ -80,11 +80,13 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
 13. **« Forfait privatisation » is a mandatory option** (Adrien, 2026-11-29).
     - **Installing the plugin creates the option** in the catalogue: title « Forfait privatisation » (EN « Privatization fee » through the CSV catalogue), price type per night, price 0, tagged `autoOptionType = 'privatization_fee'`.
+      - **It is created once.** The install creates it; so does the first boot or activation after an upgrade from a database that never had it. That creation is recorded (the plugin's internal setting `feeOptionRecordedAt`), so an option the operator deleted, or whose tag they removed, is **never recreated** at a later boot or activation. An archived option is found by its tag and left archived.
       - The creation is idempotent: the option is found by its tag, never duplicated by a reinstall, and left untouched by an uninstall (it may sit on stored fiches).
       - It is linked to no property: it is a stay-level article.
     - **Its price is set on the Options page**, like any article. It is not editable on the fiche: no price field, no « Offrir », no quantity. Réglages → Privatisation gains no field.
-    - **Every privatization carries it, pre-added:** the line sits in the « Séjour » group, with its switch locked on and the badge « Obligatoire ». Amount = nights × the option's price.
-      - The save re-adds it when a body leaves it out.
+    - **Every new privatization carries it, pre-added:** the line sits in the « Séjour » group, with its switch locked on and the badge « Obligatoire ». Amount = nights × the option's price.
+      - The save re-adds it when a body leaves it out, **on a privatization not stored yet or whose stored lines already hold it.** A stored privatization without it (booked before the option existed, or whose line was removed) **never gets it**, even on a re-save: the client re-sends the composition on every load, which is no reason to add a charge to a fiche already sold.
+      - **The line is the server's, whatever the body says:** never offered (the body's `offered` and the page-wide offered set are ignored), one unit of the option (a body's `quantity`, `cardNights`, `cardPersons` are ignored: a per-night option counts the nights), and it names no property.
       - A multi fiche or a one-property fiche never carries it, and the line cannot be added there by hand (not in their lists).
     - **It is an option, not accommodation.**
       - It follows the option rules: price lock (devis-extras-parity-and-price-lock), « Remise % » only when aimed at everything, no tourist tax, outside the base of a percentage tourist tax.
@@ -97,19 +99,22 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
 ### Options, cleaning and charges per property (both modes)
 
+**Option state is keyed by (property, option), never by option alone.** One article (« Ménage ») can be linked to two properties with their own prices, defaults and free units: on a composed fiche that is two lines, each with its own « offered », its own free units, its own stored snapshot, its own cot. The server owns this (it reads each line against its property's catalogue); the client only sends each line's property.
+
 15. **Options are sold per property.** On a composed fiche, « Options et ressources » shows one group per property included: chosen properties in multi, occupied properties in a privatization, never the blocked-only ones (Q2: nobody sleeps there; switch the property to « Occupé » to sell it something). A last group, « Séjour », holds the resources and the custom options.
     - A group lists **that property's catalogue only**: its `property_options` links and its `property_option_prices` overrides.
     - Each selected line is stored with its `propertyId`.
     - An option is never applied to a property that does not offer it.
-16. **Quantities per property.** A per-person article counts the people placed in that property, and a per-person-per-night article counts them times the nights. A baby-bed line counts the babies placed there, at that property's price. Extra beds (privatization) are counted in their property's group.
+16. **Quantities per property.** A per-person article counts the people placed in that property, and a per-person-per-night article counts them times the nights. A baby-bed line counts the babies placed there, at that property's price **and from that property's own cot option**: a property with no cot option bills none, whatever the other does, and a stored cot line keeps the unit price it was sold at (the price lock of the plain path). Extra beds (privatization) are counted in their property's group.
 17. **Defaults:**
     - **Multi:** each property's `property_option_defaults` apply to its own group, exactly as on its own fiche. An option offered there (« Comprise ») is offered in that group only.
     - **Privatization:** nothing is offered and nothing is pre-selected, except the cleaning of each occupied property, which is pre-selected and billed, and can be unticked per property (Q1).
-    - The welcome pack (`freeUnits`) follows the same split: applied per property in multi, and not at all in a privatization.
-18. **Cleaning = the sum of the properties' cleanings.** Each included property contributes its own « Ménage » line (its own price). The summary shows one « Ménage » line whose detail reads « La Granja 90,00 € + Aventura Lodge 60,00 € ». The PDF and the invoice keep one line per property.
+    - **« Offered » is per line (property, option).** On a composed stay the server reads a line's own `offered` when it carries one (new or stored), else that property's default (`property_option_defaults.offered`), and never the body's page-wide `offeredOptionIds`: an article offered at La Granja is paid at Aventura. The engine-derived cot line follows its property's default. « Offrir » of the summary and the group defaults act on one line; a privatization offers nothing by itself. A one-property fiche keeps reading `offeredOptionIds`, exactly as before.
+    - **The welcome pack (`freeUnits`) is per property:** in multi each property's line gets that property's own free units (its `property_option_prices.freeUnits`), spent from a ledger of its own (the snapshot keys are `<propertyId>:<optionId>`); in a privatization no free unit is granted at all. The client pre-adds each multi property's pack (one request per property, for the people placed there) and none in a privatization.
+18. **Cleaning = the sum of the properties' cleanings.** Each included property contributes its own « Ménage » line (its own price). The summary shows one « Ménage » line whose detail reads « La Granja 90,00 € + Aventura Lodge 60,00 € ». The PDF and the invoice keep one line per property. **The merge is the server's:** the quote carries `composedCleaning: { total, lines: [{ optionId, propertyId, propertyName, totalPrice }] }` (two cleanings or more, cleaning judged by `isCleaningOption`, the same test as everywhere); the client renders it and sums nothing.
 19. **Caution** = the sum of the `defaultCautionAmount` of the chosen (multi) or occupied (privatization) properties, editable on the fiche as today (Q3).
 20. **Tourist tax** stays per occupied or chosen property, on the people placed there (privatization rules 18 and 19). Multi uses the same per-property rows and the same report split.
-21. **Early arrival and late departure** (Q6): billed once, from the lead property's night, as privatization rule 8bis already does.
+21. **Early arrival and late departure** (Q6): billed once, from the lead property's night, as privatization rule 8bis already does. The fiche's default clock in multi is the chosen properties' own (earliest check-in, latest check-out of the chosen rows), at the save as in the composer.
 22. **The lead property** (filing, guest app, arrival facts in the mails) is the largest included one in both modes. The client follows the server's lead as soon as the composition preview answers. It never shows the defaults or the caution of `props[0]`.
 23. **Naming:** a privatization is « le domaine » / « Domaine entier » (unchanged). A multi fiche is named by its properties, « La Granja et Aventura Lodge » (« La Granja, Estiva et Aventura Lodge »). This applies to the lists, the PDF title (« Plusieurs logements ») and the mails (Q7). The address, access and wifi in the mails stay the lead property's.
 
@@ -122,9 +127,15 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 26. The minimum comes from the server: a new endpoint `GET /api/properties/min-nights?arrival=YYYY-MM-DD&propertyIds=1,2` answers `{ minNights, propertyId, propertyName, seasonLabel }`. The client never reads pricing rules.
 27. Nothing else changes: the « Séjour trop court » check after the quote, and « Forcer » on save, stay as they are. A privatization still only informs (privatization rule 15).
 
+### Per-property option state (added after the review of 2026-11-29)
+
+28. **An included service cannot be dropped, per property.** On a multi fiche the server puts back a line that is included in its property's rate (that property's default marked « offerte ») when a save drops it, exactly as on a one-property fiche (tourist-tax-included-services-deduction rules 4-5). It reads each line's own property (a line naming none is the lead's), so an article included at La Granja and paid at Aventura is restored at La Granja only. Nothing is added that the fiche did not already carry. A privatization offers nothing, so it restores nothing.
+29. **One article, two properties, one save.** The line validation counts a line as (article, line, property): the same article on two properties is accepted, the same article twice on one property is still refused.
+30. **Sold lines are kept per property.** A line a stored composed fiche sold on a property keeps its sold price when that property no longer offers the article (the sold-article fallback applies to each property's catalogue, not to the lead's alone); a new line of it is still refused.
+
 ### Edge cases
 
-- **Stored privatizations (before this change):** their options are stored on the fiche without a `propertyId`. They are read as belonging to the lead property, keep their sold prices and are never re-priced. They have no forfait line: the option is not added to a stored fiche, only to a new privatization or one whose composition is saved again.
+- **Stored privatizations (before this change):** their options are stored on the fiche without a `propertyId`. They are read as belonging to the lead property, keep their sold prices and are never re-priced. They have no forfait line: the option is **never added to a stored privatization that lacks it**, whether the composition is re-sent on load or the fiche is re-saved (rule 13). It is pre-added only to a privatization not stored yet, or to one whose stored lines already hold it.
 - **Switching between multi and privatization keeps the party and the dates.** Options are reset to the new mode's defaults, after the property-change confirmation.
 - **A property ticked in multi that becomes taken** before the save is refused on its tile (409 at save, named property).
 - **A multi fiche reduced to one property** stays a multi fiche of one property. The operator picks the property in « Logement » to make it an ordinary fiche.
@@ -144,7 +155,12 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `plugins/domain-privatization/` | `save.js` | T | Normalizes mode, the mandatory forfait line (re-added when missing, refused on a multi/one-property fiche), per-property option lines, caution sum (rule 19), lead (rule 22) |
 | `plugins/domain-privatization/` | `display.js` | T | Multi naming (rule 23), « Plusieurs logements » PDF title, EN words |
 | `plugins/domain-privatization/` | `availabilityPreview.js` | C | Per-property availability over the dates for the tiles (rule 7), via the core's `validateAvailability` |
-| `models/pricingInputModel.js`, `utils/pricing/steps/extras.js` | — | T | A composed stay hands the extras step per-property catalogues and per-property defaults; a line carries `propertyId`; `includedInRate` read per property |
+| `models/pricingInputModel.js`, `utils/pricing/steps/extras.js` | — | T | A composed stay hands the extras step per-property catalogues (sold articles kept per property) and per-property defaults; a line carries `propertyId`; « offered », free units, locked lines and cots are read per (property, option); the mandatory forfait is forced (never offered, one unit); `includedInRate` read per property |
+| `utils/pricing/allowances.js`, `utils/pricing/compose.js` | — | T | `createFreeUnitsLedger({ scope })`: one ledger per property of a composed stay, snapshot keys `<propertyId>:<optionId>` |
+| `utils/composedCleaning.js` | — | C | `cleaningSummaryOf`: the merged « Ménage » of the summary (rule 18), through `isCleaningOption` |
+| `utils/composedIncludedServices.js` | — | C | `carriedIncludedServicesToRestore`: the included-service guard per property (rule 28), used by the reservation and devis updates |
+| `utils/lineInputBounds.js` | — | T | A line is (article, line, property): one article on two properties is not a repeat (rule 29) |
+| `plugins/domain-privatization/` | `settings.js`, `index.js` | T | The internal `feeOptionRecordedAt` setting: the forfait option is created once (rule 13) |
 | `models/reservationsModel.js`, `models/devisModel.js` | — | T | Store `propertyId` on option lines (`reservation_options.propertyId NULL`); merge defaults per property for multi, none for privatization |
 | `utils/propertyDefaultOptions.js` | — | T | `mergePropertyDefaultsIntoPayload` takes a property list and tags lines with `propertyId` |
 | `database.js` | — | T | Migration: `reservation_options.propertyId INTEGER NULL` (existing rows NULL = the fiche's property) |
@@ -160,7 +176,9 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `components/reservation/StaySection.jsx` | — | T | « Logement » list gains the plugin's entries (from a new `reservation.propertyChoices` slot); helper line of rule 24 |
 | `pages/ReservationPage.jsx` | — | T | Renders `reservation.compositionCard` right after `StaySection`; hides the Plateforme card and the linen bed inputs on a composed fiche; arrival → departure rule 24 via the endpoint; syncs `selectedProp` to the server's lead |
 | `components/reservation/ExtrasSection.jsx`, `OptionRow.jsx` | — | T | Groups per property when the quote carries `composition.optionGroups`; « Séjour » group; bed inputs hidden when composed; a line the quote marks `mandatory` shows its switch locked on with « Obligatoire » and no « Offrir » (rule 13) |
-| `components/PricingSummary.jsx` | — | T | One « Ménage » line with per-property detail; option lines suffixed with their property on a composed fiche |
+| `components/PricingSummary.jsx` | — | T | One « Ménage » line rendered from the server's `composedCleaning`; option lines suffixed with their property on a composed fiche; « Offrir » acts on one (property, option) line |
+| `hooks/useComposedWelcomePack.js`, `utils/welcomePackApply.js` | — | T / C | The multi welcome pack, one request per property; pack lines are keyed by (property, option) |
+| `hooks/useComposedOptionDefaults.js`, `utils/ficheQuoteBody.js`, `utils/applyQuoteToForm.js`, `utils/bookingFormHydration.js` | — | T | A composed line carries its own `offered` (defaults, quote body, quote echo, hydration); the page-wide offered set is for a one-property fiche |
 | `services/api.js` | — | T | `getMinNights(arrival, propertyIds)` |
 | `plugins/domain-privatization/index.js` | — | T | Contributes `reservation.propertyChoices` and `reservation.compositionCard`; drops `devis.actions` and `reservation.cards` |
 | `plugins/domain-privatization/PrivatizationCard.jsx` | — | T | Becomes `CompositionCard.jsx`: both modes, checkbox tiles in multi, no `BedStrip` |
@@ -174,6 +192,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 |---|---|---|---|---|
 | GET | `/api/properties/min-nights` | `arrival`, `propertyIds` (comma list) | `{ minNights, propertyId, propertyName, seasonLabel }` | Rule 26; `minNights` 1 when no rule |
 | POST/PUT | `/api/devis`, `/api/reservations` | `stayComposition` gains `mode: 'privatization'\|'multi'`; option lines gain `propertyId` | unchanged | Refusal codes add `EMPTY_PROPERTY`, `NONE_CHOSEN`, `PROPERTY_TAKEN` |
+| POST | `/api/devis`, `/api/reservations` quote bodies | an option line of a composed stay may carry its own `offered` | option lines carry `propertyId` and their own `offered`; the quote adds `composedCleaning: { total, lines[] }` (rule 18); the tariff snapshot keys a composed line's free units by `<propertyId>:<optionId>` | Rule 17 |
 | POST | `/api/privatizations/quote` | same + `mode` | adds `availability:[{ propertyId, taken:{ label, startDate, endDate }\|null }]`, `bedInventory:{ doubleBeds, singleBeds, babyBeds, extraBeds }`, `optionGroups:[{ propertyId, name, lines[] }]`, `fee:{ perNight, amount }` | Live preview |
 
 ## 5. Data model
@@ -199,12 +218,19 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] `min-nights-endpoint.unit.test.js` — rules 25–26 (strictest property, season, range override)
 - [x] `option-lines-property-migration.unit.test.js` — data model (NULL = fiche property; legacy privatization options on the lead)
 
-- [x] `multi-property-stays-naming.unit.test.js` — rules 6, 14, 21, 22, 23, 27 (added)
+- [x] `multi-property-stays-naming.unit.test.js` — rules 6, 14, 21, 22, 23, 27 (added; the multi clock of rule 21 at the save)
+- [x] `multi-property-stays-shared-option.unit.test.js` — rules 13, 16, 17, 18, 30 with ONE option shared by two properties (« offered » per line, free units per property, none in a privatization, cots per property and price-locked, sold line kept, the forfait forced, the merged cleaning)
+- [x] `multi-property-stays-included-services.unit.test.js` — rules 15, 17, 28, 29 (the included-service guard per property on a devis and a reservation, nothing restored in a privatization, one article on two properties accepted)
+- [x] `domain-privatization-fee-created-once.unit.test.js` — rule 13 (created once, never recreated after a deletion or an untagging, archived kept)
+- [x] `domain-privatization-fee-option.unit.test.js` — rule 13 (a stored privatization without the forfait never gets it, one that holds it keeps it)
 
 ### Client (Vitest)
 - [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
 - [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
 - [x] `ExtrasSection.property-groups.test.jsx` — rules 15, 17
+- [x] `PricingSummary.property-cleaning.test.jsx` — rules 15, 17, 18 (the merged cleaning is the server's, « Offrir » names its property)
+- [x] `composedLines.shared-option.test.js` — rule 17 (per-line « offered » in the body, the hydration and the quote echo; the pack per (property, option))
+- [x] `useComposedOptionDefaults.offered.test.jsx`, `useComposedWelcomePack.test.jsx` — rule 17
 
 ### E2E
 - [x] Multi devis of two properties → accept → the third property is still bookable; iCal of a chosen property is busy.
@@ -222,10 +248,10 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 
 ## 8bis. Implementation notes (2026-11-29)
 
-- The « Forfait privatisation » option is created at install, and also at every boot and activation (found by its tag, so never twice): a database that installed the plugin before this change gets it too.
+- The « Forfait privatisation » option is created ONCE (rule 13): at install, or by the first boot or activation after an upgrade from a database that never had it (found by its tag, so never twice); the creation is recorded, so a deleted option is never recreated.
 - Rule 15 is carried by `reservation_options.propertyId`; the engine prices a line from its property's catalogue and counts the people placed there. The save refuses a line sold on a property the stay does not include (`OPTION_PROPERTY`) and the forfait on a multi fiche (`FEE_NOT_OFFERED`).
-- Known limits: the « Comprise » flag travels in the body's global `offeredOptionIds`, so in multi a default offered on one property is offered on the other property's line of the same article too; the merged « Ménage » line of the summary sums the server's per-line totals on the client; a chosen property that becomes taken can still be unticked (only an unchosen taken property has its checkbox disabled).
 - The client asks for a confirmation when a fiche that already has options switches to or from a composed choice (rule 1).
+- Known limits: a chosen property that becomes taken can still be unticked (only an unchosen taken property has its checkbox disabled); the engine-derived cot line of a composed stay follows its property's default « offered » (no « Offrir » on it); the included-service guard (rule 28) reads the mode the save's body carries, so a multi fiche saved with no composition body is not guarded.
 
 ## 9. Open questions
 
