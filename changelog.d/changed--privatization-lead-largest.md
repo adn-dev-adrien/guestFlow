@@ -1,0 +1,1 @@
+- **Privatisation du domaine — logement de tête.** The lead property of a privatization fiche (the one it is filed under, whose guest-app link the event uses) is now the largest occupied property, ties by name, instead of the first occupied by name.

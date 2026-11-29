@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -14,6 +14,9 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.41.0",
   "changelog": {
+    "1.0.1": [
+      "Le logement de tête d’une privatisation est le plus grand logement occupé (à égalité, le premier par ordre alphabétique) : c’est lui qui porte la fiche et le lien de l’appli séjour."
+    ],
     "1.0.0": [
       "Première version : un devis et une réservation pour tout le domaine, le groupe réparti par logement (adultes, enfants, bébés), des couchages d’appoint et une taxe de séjour calculée logement par logement (SDK 2.41.0)."
     ]

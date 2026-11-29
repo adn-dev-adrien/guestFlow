@@ -23,12 +23,16 @@ function createStaySave({ model, composer, availability }) {
     return { checkInTime: ins[0] || '15:00', checkOutTime: outs[outs.length - 1] || '10:00' };
   }
 
-  // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the first occupied property by name, the party, no teen, the times, the baby beds placed.
+  // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the largest occupied property (ties by name), the party, no teen, the times,
+  // the baby beds placed.
   function normalize(body, existing) {
     const composition = compositionOfBody(body, existing);
     const properties = model.establishmentProperties();
     const { rows } = composition ? composer.rowsOf(composition) : { rows: [] };
-    const occupied = rows.filter((row) => row.occupied);
+    const capacity = new Map(properties.map((p) => [Number(p.id), p.maxGuests]));
+    // `rows` come by name: a stable sort on capacity keeps the name order between equals.
+    const occupied = rows.filter((row) => row.occupied)
+      .sort((a, b) => (capacity.get(Number(b.propertyId)) || 0) - (capacity.get(Number(a.propertyId)) || 0));
     const lead = occupied[0] || rows[0] || properties[0] || null;
     const times = defaultTimes(properties);
     const party = placementRules.partyOf(body);
