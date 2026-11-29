@@ -455,7 +455,7 @@ installment is no longer the one that always adjusts.
     the open payment link (retired by `retireChangedLinks`, rule 17), the SAS and « Reste à percevoir » follow. `planClaimOf` never goes below 0. Stay #22306
     (603 + 603 paid, 628,20 due) offering « Ménage » (80 €) now asks 548,20. A floor (1 €) that refuses a row's share sends the rest to the other floating rows, the last first. A rise is spread the same way (rule 8), so a drop then an equal rise restores the instalments exactly, unless a row was held at the 1 € floor.
 72. **A plan gesture on a stay its composer no longer prices is refused** (loop r5 schedule-r5-1, 2026-11-28). While the plugin that composes the stay is off (a
-    privatization, `domain-privatization` rule 29), creating, resizing or removing the plan, typing its dates or amounts and releasing an amount answer
+    privatization, `domain-privatization` rule 33), creating, resizing or removing the plan, typing its dates or amounts and releasing an amount answer
     `400 STAY_COMPOSITION_UNAVAILABLE` before anything is deleted or stored; recording a payment still works but leaves the stored arrival complement alone
     (rule 54's restamp is skipped). Test: `domain-privatization-plugin-off.unit.test.js`.
 

@@ -446,14 +446,14 @@ function guestCapacityBreachOf(propertyId, { adults, children, teens, babies }) 
 }
 
 // Baby-bed count + availability check. Returns an error string or null.
-function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds, excludeId }) {
+function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds, excludeId, stockPropertyIds = null }) {
   const childrenCount = Number(children || 0);
   const babiesCount = Number(babies || 0);
   const babyBedsCount = Number(babyBeds || 0);
   if (babyBedsCount > babiesCount + childrenCount) {
     return `Le nombre de lits bébé (${babyBedsCount}) ne peut pas dépasser le nombre total de bébés et d'enfants (${babiesCount + childrenCount}).`;
   }
-  const babyAvailable = model.getBabyBedAvailability(propertyId, startDate, endDate, excludeId);
+  const babyAvailable = model.getBabyBedAvailability(stockPropertyIds && stockPropertyIds.length ? stockPropertyIds : propertyId, startDate, endDate, excludeId);
   if (babyBedsCount > babyAvailable) {
     return cotsRefusal(babyAvailable);
   }
@@ -1999,7 +1999,8 @@ function createStay(req, res) {
   );
   if (validationError) return res.status(409).json(validationError);
 
-  // A stay a plugin composes places its guests property by property (the plugin judged it above): the lead property's capacity and cots are not its own.
+  // A stay a plugin composes places its guests property by property (the plugin judged it above): the lead property's capacity is not its own. The cot
+  // STOCK is the establishment's (domain-privatization rule 30), so it is judged below like any stay's.
   const capacityError = composedStay ? null : checkCapacity({
     propertyId, adults, children, teens, babies,
     singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
@@ -2007,7 +2008,7 @@ function createStay(req, res) {
   });
   if (capacityError) return res.status(400).json({ error: capacityError });
 
-  const babyError = composedStay ? null : checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null });
+  const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null, stockPropertyIds: composedStay ? req.body.stockPropertyIds : null });
   if (babyError) return res.status(400).json({ error: babyError });
 
   // specs/reservations/reservation-number-and-search.md rule 13 — the row, its number and its lines are written as
@@ -3056,8 +3057,8 @@ function applyUpdate(req, res, pastUnlocked, {
     const cotRangeUnchanged = existingReservation
       && sameNum(prev.propertyId, propertyId)
       && sameStr(prev.startDate, startDate) && sameStr(prev.endDate, endDate);
-    if (!composedStay && (!occupancyUnchanged || !cotRangeUnchanged)) {
-      const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id });
+    if (!occupancyUnchanged || !cotRangeUnchanged) {
+      const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id, stockPropertyIds: composedStay ? req.body.stockPropertyIds : null });
       if (babyError) return res.status(400).json({ error: babyError });
     }
   }
@@ -3875,6 +3876,9 @@ function restoreSuperseded(req, res) {
     { allowPastDates: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null },
   );
   if (taken) return res.status(409).json({ error: 'Ces dates sont déjà prises.' });
+  // Domain-privatization rule 29 — a composed stay comes back holding every property of its composition, not only the lead one.
+  const privatizationTaken = staySeams.storedConflictOf(row, { alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null });
+  if (privatizationTaken) return res.status(409).json({ error: privatizationTaken.error, code: privatizationTaken.code, details: privatizationTaken.details });
   // Rule 31 — set aside it held no stock, so coming back takes some.
   const noStock = model.heldStockRefusal(row);
   if (noStock) return res.status(409).json({ error: noStock, code: 'STOCK_UNAVAILABLE' });

@@ -1346,7 +1346,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   const writeArrivalComplement = (reservationId, {
     items, hosted = [], sales, upsells, offeredExtras, cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, arithmetic,
   }) => {
-    // Rule 29 of domain-privatization — the engine would price a stay composed by a plugin that is off as a one-property stay: the commit is refused (the plan only shows the arithmetic).
+    // Rule 33 of domain-privatization — the engine would price a stay composed by a plugin that is off as a one-property stay: the commit is refused (the plan only shows the arithmetic).
     const unavailable = arrivalComplementEngine ? require('../utils/staySeams').writeRefusal(database, reservationId) : null;
     if (unavailable) {
       throw Object.assign(new Error(unavailable.error), { stayUnavailable: true, refusal: { status: unavailable.status, body: { error: unavailable.code, message: unavailable.error } } });
@@ -2254,7 +2254,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         SELECT * FROM resources
         WHERE lower(name) = lower('Lit bébé') OR lower(name) = lower('Lit bebe')
       `).all();
-      const propertyIdNum = propertyId != null ? Number(propertyId) : null;
+      // An array: a stay a plugin composes over several properties (domain-privatization rule 30) — the global stock plus the scoped stock of any of them.
+      const propertyIdNums = Array.isArray(propertyId) ? propertyId.map(Number) : null;
+      const propertyIdNum = propertyId != null && !propertyIdNums ? Number(propertyId) : null;
       // Applicability from the resource_properties pivot (no rows = global). Robust if the table is absent.
       let scopeStmt = null;
       try { scopeStmt = database.prepare('SELECT propertyId FROM resource_properties WHERE resourceId = ?'); } catch { scopeStmt = null; }
@@ -2264,7 +2266,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       };
       const babyResources = allBabyBeds
         .map((r) => ({ ...r, scopedIds: scopedIdsFor(r.id) }))
-        .filter((r) => r.scopedIds.length === 0 || (propertyIdNum != null && r.scopedIds.includes(propertyIdNum)));
+        .filter((r) => r.scopedIds.length === 0
+          || (propertyIdNums ? r.scopedIds.some((id) => propertyIdNums.includes(id)) : propertyIdNum != null && r.scopedIds.includes(propertyIdNum)));
       const babyTotal = babyResources.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
       const babyHasGlobal = babyResources.some((r) => r.scopedIds.length === 0);
       const babyReserved = peakCotsHeld(database, { startDate, endDate, propertyId: babyHasGlobal ? null : propertyId, excludeId });
@@ -2283,7 +2286,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // would take by becoming a stay: its cots and its lines that hold stock (hourly ones do not, rule 4 of
     // specs/plugins/plugins-phase-3c-hourly-resources.md). Returns the refusal, or null.
     heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds }) {
-      const cotsLeft = model.getBabyBedAvailability(propertyId, startDate, endDate, null);
+      // Domain-privatization rule 30 — a composed stay draws on the stock of every property it occupies, not the lead's alone.
+      const composed = id ? require('../utils/staySeams').stockPropertyIdsOf({ id }) : null;
+      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, null);
       if (Number(babyBeds || 0) > cotsLeft) return cotsRefusal(cotsLeft);
       const lines = database.prepare(`
         SELECT rr.resourceId, rr.quantity, res.name, res.quantity AS stock

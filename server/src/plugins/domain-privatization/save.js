@@ -42,6 +42,8 @@ function createStaySave({ model, composer, availability }) {
       teens: 0,
       babies: party.babies,
       babyBeds: occupied.reduce((sum, row) => sum + row.babies, 0),
+      // Rule 30 — the properties whose « Lit bébé » stock the placed beds draw on (the core judges the stock over them, not over the lead alone).
+      stockPropertyIds: occupied.map((row) => Number(row.propertyId || row.id)),
       checkInTime: body.checkInTime || times.checkInTime,
       checkOutTime: body.checkOutTime || times.checkOutTime,
     };
@@ -68,20 +70,31 @@ function createStaySave({ model, composer, availability }) {
     return [...checked.refusals, ...problems];
   }
 
-  // Rules 9, 10 and the « dates moved » edge case — a privatization reservation is judged on every property of its composition, at creation and whenever its
-  // dates or times move (the lead property is the core's own check). → null | the 409 PRIVATIZATION_CONFLICTS refusal.
+  // Rules 9, 10, 32 and the « dates moved » edge case — a privatization reservation is judged on every property of its composition, at creation and whenever its
+  // dates or times move, and (rule 32) on the property a save switches from « Bloqué seulement » to « Occupé » (only an occupied hold has a cleaning window);
+  // the lead property is the core's own check. → null | the 409 PRIVATIZATION_CONFLICTS refusal.
   function availabilityRefusal(body, existing) {
     const same = (a, b) => String(a || '') === String(b || '');
-    if (existing && same(existing.startDate, body.startDate) && same(existing.endDate, body.endDate)
-      && same(existing.checkInTime, body.checkInTime) && same(existing.checkOutTime, body.checkOutTime)) return null;
+    const datesKept = Boolean(existing) && same(existing.startDate, body.startDate) && same(existing.endDate, body.endDate)
+      && same(existing.checkInTime, body.checkInTime) && same(existing.checkOutTime, body.checkOutTime);
     const composition = compositionOfBody(body, existing);
     if (!composition) return null;
     const { rows } = composer.rowsOf(composition);
+    let judged = rows.map((row) => row.propertyId);
+    if (datesKept) {
+      const stored = existing.id ? model.stored(existing.id) : null;
+      const storedRows = stored ? stored.properties : [];
+      const wasOccupied = new Set(storedRows.filter((row) => row.occupied).map((row) => Number(row.propertyId)));
+      const wasStored = new Set(storedRows.map((row) => Number(row.propertyId)));
+      // A row the stored composition does not hold (no composition at all: a plain stay turned into a privatization) is new whatever its state.
+      judged = rows.filter((row) => (row.occupied && !wasOccupied.has(Number(row.propertyId))) || !wasStored.has(Number(row.propertyId))).map((row) => row.propertyId);
+      if (!judged.length) return null;
+    }
     return availability.judge(
       {
         startDate: body.startDate, endDate: body.endDate, checkInTime: body.checkInTime, checkOutTime: body.checkOutTime, excludeId: existing && existing.id,
       },
-      rows.map((row) => row.propertyId).filter((propertyId) => Number(propertyId) !== Number(body.propertyId)),
+      judged.filter((propertyId) => Number(propertyId) !== Number(body.propertyId)),
     );
   }
 

@@ -64,7 +64,7 @@ if (requirePlugins(['domain-privatization'])) {
     }
   });
 
-  // Rule 29 (2026-11-28, loop r5 schedule-r5-1; specs/payments/direct-installments.md rule 72) — the plan gestures and the SAS commit are saves of the fiche's money: refused while the plugin is off.
+  // Rule 33 (2026-11-28, loop r5 schedule-r5-1; specs/payments/direct-installments.md rule 72) — the plan gestures and the SAS commit are saves of the fiche's money: refused while the plugin is off.
   const installments = require('../../../controllers/installmentsController');
   const reservationsModel = require('../../../models/reservationsModel');
   const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
@@ -89,7 +89,7 @@ if (requirePlugins(['domain-privatization'])) {
     return id;
   }
 
-  test('rule 29 — plan removal, creation, resize and amounts are refused while the plugin is off, nothing written', async () => {
+  test('rule 33 — plan removal, creation, resize and amounts are refused while the plugin is off, nothing written', async () => {
     const id = await privatizationWithPlan(1000);
     const before = figures(id);
     live(false);
@@ -106,7 +106,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal((await call(installments.remove, { params: { id: String(id) } })).statusCode, 200, 'the plugin back on, the plan can be removed');
   });
 
-  test('rule 29 — a payment received at another amount while the plugin is off is recorded and leaves the stored buckets alone', async () => {
+  test('rule 33 — a payment received at another amount while the plugin is off is recorded and leaves the stored buckets alone', async () => {
     const id = await privatizationWithPlan(1010);
     const [first, second, third] = db.prepare('SELECT id, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(id);
     // Every other row pinned: the plan reads closed and the engine would restate the complement (specs/payments/direct-installments.md rule 54).
@@ -124,7 +124,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(figures(id).row.complementAmount, before.complementAmount);
   });
 
-  test('rule 29 — the arrival SAS commit is refused while the plugin is off, nothing written', () => {
+  test('rule 33 — the arrival SAS commit is refused while the plugin is off, nothing written', () => {
     const created = fx.fakeRes();
     reservationsController.create({ body: fx.body({ startDate: fx.inDays(1020), endDate: fx.inDays(1023) }), user, query: {} }, created);
     const id = created.body.id;

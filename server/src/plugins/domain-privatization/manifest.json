@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -14,6 +14,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.41.0",
   "changelog": {
+    "1.0.2": [
+      "Une privatisation payée puis acceptée malgré un autre séjour sur un logement autre que celui de tête est maintenant signalée comme un conflit, et « Rétablir » une privatisation écartée est refusé tant qu’un logement de l’événement est pris.",
+      "Les lits bébé placés sont comptés dans le stock de lits bébé, une sauvegarde sans composition remet à jour les lignes par logement, et passer un logement de « Bloqué seulement » à « Occupé » est de nouveau vérifié.",
+      "Le stock de lits bébé d’une privatisation se juge sur tout l’événement : le stock commun plus celui propre à chaque logement occupé, et plus seulement celui du logement de tête."
+    ],
     "1.0.1": [
       "Le logement de tête d’une privatisation est le plus grand logement occupé (à égalité, le premier par ordre alphabétique) : c’est lui qui porte la fiche et le lien de l’appli séjour.",
       "Toutes les listes d’une privatisation (plan de couchage, prix, taxe de séjour, PDF, planning) commencent par le logement qui accueille le plus de personnes ; à égalité, par ordre alphabétique.",

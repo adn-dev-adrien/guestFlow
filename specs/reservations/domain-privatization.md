@@ -207,14 +207,47 @@ event's dates; the resources stay bookable from the event's guest app.
     stored composition — they come **the most people first** (`maxGuests`), ties by name. Extra beds follow their
     property's position, then their order of creation. The lead property (rule 3) is the first occupied one of
     that order.
-29. **While the plugin is off, the plan gestures and the arrival SAS commit are refused too** (loop r5, schedule-r5-1, 2026-11-28).
+29. **Every road to `kind='reservation'` judges every property** (loop r5, 2026-11-29). The fiche save (rules 9, 10) is not the only
+    way a privatization becomes a reservation: a paid devis converted with `allowConflict` (rule 10bis — a link already paid still
+    converts) and « Rétablir » of a copy set aside as a duplicate bring a stored composition to `kind='reservation'` without it. The
+    core's own check there reads the lead property only, so the plugin's judgement (`devisConversion.refuse(row, { alsoExcludeId })`,
+    reached through `staySeams.storedConflictOf`) also runs on the stored composition: a paid conversion over a stay of a non-lead
+    property is flagged (`bookingConflictAt`, the operator notified, the guest's confirmation withheld) exactly as a core paid devis is,
+    and « Rétablir » is refused `409 PRIVATIZATION_CONFLICTS` until that stay is moved or cancelled. The keeper a copy returns to
+    (calendar-property-parity rule 32) is not a conflict. Known limit: for a privatization flagged only through a non-lead property, the
+    « dates déjà prises » alert is sent (conflict) but does not name `takenBy`, since the held-overlap search reads the lead property only.
+30. **The baby-bed stock is the establishment's** (loop r5, 2026-11-29; completes rule 25). A composed stay skips the lead property's
+    capacity check (rule 4's placement is its own), not the « Lit bébé » stock: more baby beds placed than the stock leaves free over
+    the dates is refused `400` (the cots message) at creation and when an update raises them or moves the dates.
+    The stock is judged over the **composition**: the global « Lit bébé » stock plus the scoped stock of every occupied property of it
+    (amended 2026-11-29, loop r5 pass 2: it was the lead property's alone, which refused one cot per property placed on two scoped stocks).
+    The same composition judges the two paths that bring a stored row to a stay: **converting a devis** and **« Rétablir » of a copy set
+    aside** (`reservationsModel.heldStockRefusal`, which asks the plugin for the stored composition's occupied properties through the
+    `devisConversion.stockProperties` seam; loop r5 pass 3). The stock is pooled over the composition: 1 + 1 babies on two scoped stocks
+    of 1 are accepted, 1 + 2 (three beds for two) are refused, and 0 + 2 is accepted too: the pool is shared by the composition, a
+    cot is not tied to the property whose babies it holds (decided 2026-11-28, loop r5 pass 4; locked by `domain-privatization-pooled-cots.unit.test.js`).
+    Known limit: the « lits bébé restants » hint of the fiche (`resourcesModel.getBabyBedAvailability`) is still computed for the lead
+    property only; the save and the conversion are the authority.
+31. **Stored rows follow every save** (loop r5, 2026-11-29; completes rules 3, 17). A save of a stored privatization that carries no
+    `stayComposition` (see the edge case below) re-prices the fiche against the stored composition and re-stores its per-property rows,
+    nights and tax with it, so they never stay on the dates or party the stay no longer has.
+32. **Switching a property to Occupé is judged again** (loop r5, 2026-11-29; completes the « Event dates moved » edge case). A blocked-only
+    hold has no cleaning window and an occupied one does, so a save that keeps its dates and times but turns a property from « Bloqué
+    seulement » to « Occupé » judges that property (rule 10) like a new one: `409 PRIVATIZATION_CONFLICTS` when a neighbour's check-out
+    plus the cleaning leaves no room for the arrival. Properties whose state did not change are still not re-judged.
+    A property the stored composition does not hold (it joined the establishment after the booking) is not a state change: a save that
+    names it has it stripped (the « Ajouté après la réservation : non inclus » edge case) — it is never stored, blocked or judged
+    (loop r5 pass 2, 2026-11-29). That holds only when a composition is stored: a stay that never was a privatization stores none, so
+    every property a save names (occupied or blocked-only) is new and is judged, even with the dates kept: a plain stay turned into a
+    privatization over another stay of a second property is `409 PRIVATIZATION_CONFLICTS` (loop r5 pass 3, 2026-11-29).
+33. **While the plugin is off, the plan gestures and the arrival SAS commit are refused too** (loop r5, schedule-r5-1, 2026-11-28).
     Rule 1's refusal covers every write that stores a figure quoted from the fiche, not only the fiche's own saves: creating,
     resizing or removing the installment plan, typing its dates or amounts or releasing an amount (`PUT` / `DELETE
     /api/reservations/:id/installments`), and the arrival SAS commit (which restates the complement) answer
     `400 STAY_COMPOSITION_UNAVAILABLE` before anything is written (`staySeams.writeRefusal`). Reads stay open, and a payment
     received (an installment ticked or a link paid) is still recorded — but it no longer restates the stored arrival complement
     from a one-property quote while the plugin is off. The SAS plan (the recap) still reads, showing the stored arithmetic.
-30. **Deleting a converted devis judges its single-payment promise with the schedule of the stay it became** (loop r5,
+34. **Deleting a converted devis judges its single-payment promise with the schedule of the stay it became** (loop r5,
     schedule-r5-3): the delay compared with the promise is the plugin's `balanceDaysBefore` (rule 20), the one the engine reads,
     never the lead property's.
 
@@ -232,7 +265,7 @@ event's dates; the resources stay bookable from the event's guest app.
 - Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow: creating a privatization reservation
   and moving the dates or times of a saved one answer `409 PRIVATIZATION_CONFLICTS` (the same body as the conversion) when any
   non-lead property is taken; a save that keeps its dates and times is not re-judged, so a conflict that appeared after the
-  booking never locks the fiche. The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
+  booking never locks the fiche (except for a property newly switched to Occupé, rule 32). The seam is the optional `availability(body, existing)` member of `ctx.staySave`.
 - Zero properties occupied → refused: « Au moins un logement occupé ».
 
 ---
@@ -249,16 +282,17 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/` | `privatizationController.js` | C | The two reads the fiche asks while edited: the live quote and the placement proposal; both answer `summary`, `suggestion`, `tiles` |
 | `plugins/domain-privatization/` | `settings.js` | C | Plugin settings: the payment schedule (rule 20) and `extraBedPricePerPersonNight` (rule 26, default 35, ≥ 0) |
 | `plugins/domain-privatization/` | `save.js` | C | `staySave`: normalize (lead property, party, times, baby beds placed — rules 3, 5, 8, 25), validate (rules 4–7), persist the composition the quote was built from (rules 3, 17); the `stayComposition` block of every fiche payload |
-| `plugins/domain-privatization/` | `conversion.js` | C | `devisConversion`: refuse (taken properties, outside resource bookings — rule 10) and carry the composition to the new fiche id |
+| `plugins/domain-privatization/` | `conversion.js` | C | `devisConversion`: refuse (taken properties, outside resource bookings — rule 10; `refuse(row, { alsoExcludeId })` and the `holdersOn` keeper exclusion, rule 29) and carry the composition to the new fiche id |
 | `plugins/domain-privatization/` | `placement.js` | C | Pure: chooses the fewest properties, proposes (with one adjustment) and validates a placement (rules 4, 5, 7) |
 | `plugins/domain-privatization/` | `placementView.js` | C | Pure: the strip sentence, the ready extra-bed suggestion and the tile data the fiche prints (rules 24, 26, 27) |
 | `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
 | `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
 | `plugins/sdk/createContext.js`, `registry.js`, `coreServices.js`, `version.js` | — | T | SDK 2.41.0 (additive): `stayComposer` (composes a stay before the pure pricing pipeline), `stayHolds` (per-property held ranges), `staySave` (normalize/validate/persist inside the core fiche save), `touristTaxSplit` (per-property tax rows), `devisConversion` (refuse + carry plugin rows); resource holds gain `exemptReservationId` |
-| `utils/stayComposers.js`, `utils/stayHolds.js`, `utils/staySeams.js` | — | C | Core side of `stayComposer` / `stayHolds` (asked by the engine input and the availability consumers) and of `staySave`, `touristTaxSplit`, `devisConversion` |
+| `utils/stayComposers.js`, `utils/stayHolds.js`, `utils/staySeams.js` | — | C | Core side of `stayComposer` / `stayHolds` (asked by the engine input and the availability consumers) and of `staySave`, `touristTaxSplit`, `devisConversion`; `staySeams.storedConflictOf` judges a stored composition (rule 29) |
+| `utils/paymentEffectDeps.js` | — | T | `conflictCheckerFor` ORs in `staySeams.storedConflictOf`, so a paid conversion over a non-lead property's stay is flagged (rule 29) |
 | `models/pricingInputModel.js`, `utils/pricing/steps/{loadStay,nights,extraGuests,touristTax}.js`, `utils/pricing/compose.js` | — | T | A composed stay replaces nights, extra-guest surcharge and tourist tax; the quote gains a `composition` key only when composed |
 | `models/propertyIcalModel.js`, `models/icalExportRangesModel.js` | — | T | Held ranges are known to the iCal import (no phantom stay from a platform's echo) and to the export tombstones |
-| `models/devisModel.js`, `controllers/reservationsController.js`, `controllers/devisController.js` | — | T | Run `staySave` (`staySeams.judge` before anything reads the body, `persist` inside the write transaction) and `devisConversion`; the lead property's capacity and cots are not judged for a composed stay; every fiche payload carries `pluginBlocks` |
+| `models/devisModel.js`, `controllers/reservationsController.js`, `controllers/devisController.js` | — | T | Run `staySave` (`staySeams.judge` before anything reads the body, `persist` inside the write transaction) and `devisConversion`; only the lead property's capacity is waived for a composed stay, the « Lit bébé » stock is still judged (rule 30); `restoreSuperseded` (« Rétablir ») also calls `staySeams.storedConflictOf` (rule 29); every fiche payload carries `pluginBlocks` |
 | `utils/stayComposers.js`, `controllers/installmentsController.js`, `utils/emailContextBuilder.js` | — | T | `stayScheduleSettings(db, row, property)`: the payment schedule of a composed stay is its plugin's (rule 20), read by the devis schedule, its conversion, the instalment plan and the quote mail |
 | `utils/datesTaken.js`, `utils/publicDevisPaymentLink.js`, `utils/paymentLinkLifecycle.js` | — | T | Rule 10bis: a link is not minted nor paid over a conflict the plugin would refuse at the conversion, and the lifecycle pass withdraws the link of a devis in conflict |
 | `plugins/hourly-resources/scheduler.js`, `schedulingModel.js` | — | T | Pass `forReservationId` so the event's guest app and fiche are exempt (plugin version bump) |
@@ -346,6 +380,12 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
 - [x] `domain-privatization-save.unit.test.js` — rules 3, 5–8, 17, 25 (columns, refusals per field, stored composition, fiche block)
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
+- [x] `domain-privatization-stored-conflict.unit.test.js` — rule 29 (paid conversion and « Rétablir » judge every property)
+- [x] `domain-privatization-cot-stock.unit.test.js` — rule 30 (baby-bed stock)
+- [x] `domain-privatization-scoped-cots.unit.test.js` — rule 30 (stock judged over the composition's scoped stocks)
+- [x] `domain-privatization-added-property.unit.test.js` — rule 32 (a property absent from the stored composition is stripped, not judged)
+- [x] `domain-privatization-save-without-composition.unit.test.js` — rule 31 (stored rows follow a save without composition)
+- [x] `domain-privatization-flip-occupied.unit.test.js` — rule 32 (blocked-only → Occupé judged again)
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin

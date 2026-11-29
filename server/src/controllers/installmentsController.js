@@ -328,7 +328,7 @@ function buildController({
     return null;
   }
 
-  // Rule 29 of domain-privatization — a plan gesture stores figures quoted from the fiche: refused while the plugin that composes the stay is off.
+  // Rule 33 of domain-privatization — a plan gesture stores figures quoted from the fiche: refused while the plugin that composes the stay is off.
   function composerRefusal(res, id) {
     const refused = staySeams.writeRefusal(database, id);
     if (!refused) return null;

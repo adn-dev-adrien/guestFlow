@@ -185,8 +185,8 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
     assert.equal(conversion.refuse(devis).details.resourceBookings.length, 1, 'a session still running at check-out is a conflict');
   });
 
-  // Rule 30 (2026-11-28, loop r5 schedule-r5-3) — the delay the devis-delete refusal compares is the plugin's, the one the engine reads (rule 20).
-  test('rule 30 — deleting a converted privatization devis judges its single-payment promise with the plugin delay, not the lead property\'s', () => {
+  // Rule 34 (2026-11-28, loop r5 schedule-r5-3) — the delay the devis-delete refusal compares is the plugin's, the one the engine reads (rule 20).
+  test('rule 34 — deleting a converted privatization devis judges its single-payment promise with the plugin delay, not the lead property\'s', () => {
     db.prepare('UPDATE properties SET balanceDaysBefore = 30').run();
     fx.setSetting('balanceDaysBefore', 30);
     const devisId = createDevis({ startDate: fx.inDays(70), endDate: fx.inDays(72) });

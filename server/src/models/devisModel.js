@@ -1348,7 +1348,7 @@ function createModel(database) {
   }
 
   // The engine's own condition (rule 26 reading R36b L1): the delay of the logement the converted stay is on now.
-  // Rule 30 of domain-privatization — a composed stay's delay is its plugin's, as everywhere the schedule is read.
+  // Rule 34 of domain-privatization — a composed stay's delay is its plugin's, as everywhere the schedule is read.
   function holdsPromise(devisRow, stay) {
     const lead = database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(stay.propertyId) || {};
     const property = stayScheduleSettings(database, { id: devisRow.convertedReservationId }, lead);
