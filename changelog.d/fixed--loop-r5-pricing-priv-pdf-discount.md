@@ -1,0 +1,1 @@
+- A privatization devis with a « Remise % » now prints discounted rows on its PDF (and in the site-quote mail attachment), so rows + tax equal the stored total; the quote route's `total` is the discounted one too.

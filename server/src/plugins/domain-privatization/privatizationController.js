@@ -24,14 +24,17 @@ function createController({
   // A devis holds its prices through its `validUntil` day included; a devis nobody dated holds none.
   const validToday = (validUntil) => Boolean(validUntil) && String(validUntil).slice(0, 10) >= db.prepare("SELECT date('now', 'localtime') AS today").get().today;
 
-  // Rule 17 — a saved fiche whose prices still hold (a devis within its validity, or a reservation, on the same dates, unless the operator refreshes)
+  // Rule 17 — a saved fiche whose prices still hold (a devis within its validity on the same dates, or a reservation, unless the operator refreshes)
   // is quoted on its stored nights: the quote the card reads must match the one the save would store.
   function storedFiche(body) {
     if (!model.isPrivatization(body.bookingId)) return { stored: null, lockedNights: [] };
     const stored = db.prepare('SELECT id, kind, startDate, endDate, validUntil FROM reservations WHERE id = ?').get(Number(body.bookingId)) || null;
     if (!stored) return { stored: null, lockedNights: [] };
-    const holds = !body.refreshPricingToCurrent && stored.startDate === body.startDate && stored.endDate === body.endDate
-      && (stored.kind !== 'devis' || validToday(stored.validUntil));
+    // Rule 17bis — what the save does: a reservation keeps the nights it already had whatever the dates (the engine prices the new ones fresh); a devis keeps
+    // its prices on the same dates only. The lead property plays no part in either.
+    const sameDates = stored.startDate === body.startDate && stored.endDate === body.endDate;
+    const holds = !body.refreshPricingToCurrent
+      && (stored.kind === 'devis' ? sameDates && validToday(stored.validUntil) : true);
     return {
       stored,
       lockedNights: holds ? db.prepare('SELECT date, seasonLabel, pricingMode, price FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(stored.id) : [],

@@ -106,6 +106,7 @@ function load(input) {
   // settings replace the lead property's (rule 20).
   const composedStay = composeStay(db, input);
   if (composedStay && composedStay.schedule) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
+  if (composedStay && composedStay.stayClock) settings.stayClock = { ...settings.stayClock, ...composedStay.stayClock };
 
   return {
     ...input,

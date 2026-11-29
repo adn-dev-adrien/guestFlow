@@ -81,6 +81,12 @@ event's dates; the resources stay bookable from the event's guest app.
    many are placed.
 8. Dates and times: one arrival and one departure for the whole event (default times = earliest default
    check-in / latest default check-out among the properties, editable).
+8bis. (2026-11-29, R5-5 / R5-6) **The event's clock is the domain's, and the timed options read the lead property's night.** The composed stay
+   carries a `stayClock` of its own (`defaultCheckIn` = the earliest default check-in of the establishment, `defaultCheckOut` = the latest default
+   check-out, rule 8), overlaid on the lead property's in `pricingInputModel` like the schedule: the event's default times bill nothing, whatever the
+   lead property's own defaults. A real early arrival or late departure is billed from the **lead property's** night — the first night for the
+   arrival, the night after the stay for the departure (Adrien, 2026-11-29: both, not the composed domain night) — through the option's own mode.
+   Each part is quoted at its own default times, so no part carries a timed option into the base of its percentage tourist tax (rule 18).
 
 ### Blocking
 
@@ -135,8 +141,16 @@ event's dates; the resources stay bookable from the event's guest app.
     on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
     property is the price it is billed at (maxGuests, surcharge included, discount applied), never the price
     of the party placed in it.
+16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
+    row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
+    devis, the rounding remainder on the last row: rows + tax = TOTAL = the stored price. The composer's `accommodationTotal` (and the quote route's
+    `total`) is the discounted subtotal, the engine's own formula; a negotiated price is not discounted again.
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
     each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
+17bis. (2026-11-29, R5-3) **The lead property is only the filing of the fiche.** Switching the largest property to « Bloqué seulement » changes the
+    lead (rule 3), not what was sold: the price lock of rule 17 holds whatever the lead, for the devis (same dates) and for the reservation (the
+    nights it already had), in the core's save, in the fiche's price preview and in `POST /api/privatizations/quote`, which reads the same lock
+    as the save (a reservation: whatever the dates; a devis: its validity and same dates; « Actualiser les tarifs » drops it).
 
 10bis. A privatization devis's online payment link is refused while rule 10 would refuse the conversion: the
     link is withdrawn when a conflicting stay or outside resource booking appears, and a payment attempt on it
@@ -329,6 +343,9 @@ See the interactive mock-up. Summary:
 ## 7. Test plan
 
 ### Server unit tests
+- [x] `domain-privatization-pdf-discount.unit.test.js` — rule 16ter (R5-1: PDF rows and TOTAL after « Remise % », the quote route's total)
+- [x] `domain-privatization-lead-flip-lock.unit.test.js` — rule 17bis (R5-3: lead flip keeps the lock on a devis and a reservation, preview = save)
+- [x] `domain-privatization-timed-options.unit.test.js` — rule 8bis (R5-5, R5-6: event clock, the lead property's night, tax base)
 - [x] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
 - [x] `domain-privatization-simple-entry.unit.test.js` — rules 4, 5, 24, 26, 27 (fewest properties, babies forcing a property, adjustment, strip sentence, suggestion priced from the setting, tiles)
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
