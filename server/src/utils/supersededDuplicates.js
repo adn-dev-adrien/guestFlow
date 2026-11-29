@@ -140,6 +140,8 @@ function setAsideDuplicates(db) {
 
 const OPERATOR_REASON = 'operator-duplicate';
 
+const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
+
 /**
  * « Écarter comme doublon » on the fiche (loop r1 prod-data-2): the operator sets a stay aside as the copy of the other stay that sits on
  * its nights — the case the boot pass above refuses to judge (a copy carrying money). The keeper is the ONE other stay of the same logement
@@ -147,8 +149,6 @@ const OPERATOR_REASON = 'operator-duplicate';
  * money recorded on it stops being counted (superseded stays are outside the books and the finance pages).
  * @returns {{ ok: true, byReservationId: number } | { ok: false, status: number, error: string, code: string }}
  */
-const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
-
 function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   const stay = db.prepare('SELECT id, kind, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(id));
   if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée', code: 'NOT_FOUND' };

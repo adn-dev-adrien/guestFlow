@@ -5,6 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, save, mark } = require('./ledgerFixture');
+const { setDirectChannels } = require('../utils/platformNameFormat');
 
 const MONEY = ['finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount', 'depositPaid', 'platform'];
 const moneyOf = (id) => Object.fromEntries(MONEY.map((field) => [field, rowOf(id)[field]]));
@@ -53,4 +54,19 @@ test('prod-data-r3-1: a save that keeps the platform on a paid stay is not judge
   mark(id, { depositPaid: true });
   const res = await save(id, {});
   assert.notEqual(res.body && res.body.code, 'PLATFORM_CHANGE_MOVES_PAID_MONEY');
+});
+
+test('prod-data-r3-1: Lodgify counted as a direct channel is still a different platform key (Lodgify -> direct on a paid stay is judged)', async () => {
+  setDirectChannels(['Lodgify']);
+  try {
+    const id = createStay({ platform: 'Lodgify' });
+    mark(id, { depositPaid: true });
+    const before = moneyOf(id);
+    const res = await save(id, { platform: 'direct' });
+    assert.equal(res.statusCode, 409, JSON.stringify(res.body));
+    assert.equal(res.body.code, 'PLATFORM_CHANGE_MOVES_PAID_MONEY');
+    assert.deepEqual(moneyOf(id), before);
+  } finally {
+    setDirectChannels([]);
+  }
 });
