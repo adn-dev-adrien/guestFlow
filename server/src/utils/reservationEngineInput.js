@@ -86,6 +86,7 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
       offered: r.offered,
       inComplement: r.inComplement,
       sessions: parseSessions(r.sessions),
+      ...(Number(r.rankAfterMinutes) > 0 ? { rankAfterMinutes: Number(r.rankAfterMinutes) } : {}),
     })),
     // The save prices a stay without acompte as one whose acompte was never paid.
     depositPaid: depositDisabled ? false : reservation.depositPaid,

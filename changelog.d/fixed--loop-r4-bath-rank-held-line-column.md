@@ -1,0 +1,1 @@
+- A bath ordered in the guest app after the hours the stay holds no longer stamps the held line with the order's rank origin once the arrival SAS has merged the sessions: moving the blocks later no longer makes the next commit bill the evening less than announced.

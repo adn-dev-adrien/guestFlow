@@ -5,20 +5,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { GUARDS, removedByOf, reasonOf } = require('./formulaGuards');
+const { sources } = require('./formulaSources');
 const { hitsOfFiles, entriesOf } = require('./formulaScan');
 
 const SRC = path.join(__dirname, '..', '..');
 const LISTS = path.join(__dirname, '..', 'fixtures', 'no-duplicate-formulas');
-
-function sources(dir = SRC, out = {}) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'tests' && entry.name !== 'node_modules' && entry.name !== '__tests__') sources(full, out);
-    } else if (entry.name.endsWith('.js')) out[path.relative(SRC, full).split(path.sep).join('/')] = fs.readFileSync(full, 'utf8');
-  }
-  return out;
-}
 
 const tree = sources();
 const write = process.argv.includes('--write');

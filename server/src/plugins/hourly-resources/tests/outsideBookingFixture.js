@@ -44,7 +44,7 @@ const newOption = (over = {}) => insert('options', {
 
 const offer = sdk.core.resourceBookingOffer();
 let visits = null;
-const bookings = bookingsModel.create(db, { standaloneVatRate: () => 20, visits: () => visits });
+const bookings = bookingsModel.create(db, { standaloneVatRate: () => 20, now: () => NOW, visits: () => visits });
 const occupancy = occupancyModel.create(db);
 const marks = createLineMarksModel(db);
 visits = createVisitModel({ db, bookings: () => bookings, marks: () => marks, now: () => NOW });

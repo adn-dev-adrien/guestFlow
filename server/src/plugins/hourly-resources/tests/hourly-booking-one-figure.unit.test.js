@@ -11,6 +11,7 @@ const v = require('./visitFixture');
 const { FAR_YEAR } = require('../../../tests/farYearFixture');
 
 const { db, bookings, visits, row } = v;
+v.setNow(`${FAR_YEAR - 2}-01-01T00:00:00Z`); // before every session of the suite: a session being lit is not moved (resource-ignition-task rule 9)
 const resourceId = Number(db.prepare(`INSERT INTO resources (name, quantity, price, priceType, turnoverMinutes, minimumUsageMinutes, slotDuration, isComplex, openTime, closeTime,
   showsPlanningCard, hourlyEveningStart, hourlyEveningRate, hourlyNextDayRate, hourlyNextEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate,
   hourlyExternalWeekendDayRate, hourlyExternalWeekendEveningRate, hourlyExternalWeekendNextDayRate, hourlyExternalWeekendNextEveningRate, sellableExternally)

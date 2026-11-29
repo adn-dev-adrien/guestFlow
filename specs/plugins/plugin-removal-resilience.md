@@ -397,6 +397,9 @@ including the ones added later.
     group holding the feed (`website-booking`'s) then found no catch-up and failed. `toggle-sweep.spec.js` writes the partner id and an
     enabled property back (`reseedFeed`) before the first move of every group holding `google-vacation-rentals`, and again right after the
     reinstall that follows a purge. Test: `plugin-removal-matrix.unit.test.js`.
+29. **A cell run from a clone has git in its sandbox** (loop r4 suites-ci-12, 2026-11-29; refines rule 24's local-cell contract). `copyTree` copied `.git` only
+    when it is a file (a worktree); from a normal clone (`.git` a directory) the sandbox had no git, and `plugins-bundled-admit-release` (which runs
+    `check-plugin-versions --base HEAD`) was always red there. The sandbox now gets a `.git` file `gitdir: <source>/.git`. Test: `plugin-removal-sandbox-git.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard

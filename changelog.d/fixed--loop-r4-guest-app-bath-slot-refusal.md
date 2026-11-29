@@ -1,0 +1,1 @@
+- Programming the bath: after a slot refusal, the page no longer pre-sets a paid hour for held hours lost at the same time, and keeps the « slot taken » message until the next pick.

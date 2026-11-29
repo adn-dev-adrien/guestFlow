@@ -80,19 +80,20 @@ export default function BathPlanPage() {
   const [extraRaw, setExtra] = useState(() => Math.max(minExtra, params.get('ajout') ? 1 : 0));
   // Derived, not clamped in an effect: an effect would let `target` dip to 0 for one commit and the trim below would drop the pick.
   const extra = Math.max(extraRaw, minExtra);
-  // A held hour lost under the page (a refusal re-reads the session) moves into the extra hours, so `target` holds and the picks stay.
+  // A held hour lost under the page (a refusal re-reads the session) moves into the extra hours, so `target` holds and the picks stay —
+  // only while a pick or block survives: after a slot refusal nothing is held, and no paid hour is pre-set.
   // Adjusted while rendering: an effect would let `target` dip for one commit and the trim below would drop a pick.
+  const [picked, setPicked] = useState([]);
+  const [block, setBlock] = useState(null);
   const [seenHours, setSeenHours] = useState(ownedHours);
   if (seenHours !== ownedHours) {
     setSeenHours(ownedHours);
-    if (ownedHours < seenHours) setExtra(Math.min(maxExtra, Math.max(extraRaw, seenHours > 0 ? 0 : 1) + (seenHours - ownedHours)));
+    if (ownedHours < seenHours && (picked.length || block)) setExtra(Math.min(maxExtra, extraRaw + (seenHours - ownedHours)));
   }
   const target = ownedHours + extra;
   // « À la suite » first when the screen opens on two hours or more; an hour added later never switches the mode under the finger.
   const [chosenMode, setMode] = useState(() => (target >= 2 ? 'suite' : 'spread'));
   const mode = target >= 2 ? chosenMode : 'spread';
-  const [picked, setPicked] = useState([]);
-  const [block, setBlock] = useState(null);
   const [day, setDay] = useState(null);
   const [refused, setRefused] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -103,8 +104,8 @@ export default function BathPlanPage() {
   const slots = useLoad(() => (card && mode === 'spread' ? api.slots(card.resourceId) : Promise.resolve(null)), [card && card.resourceId, mode, lang]);
   const blocks = useLoad(() => (card && mode === 'suite' ? api.blocks(card.resourceId, target) : Promise.resolve(null)), [card && card.resourceId, mode, target, lang]);
   useEffect(() => { setBlock(null); }, [target, mode]);
-  // The held hours can drop to 0 under the page (a refusal re-reads the session): the stepper's floor follows.
-  useEffect(() => { setError(null); }, [ownedHours]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The held hours can drop to 0 under the page (a refusal re-reads the session): the stepper's floor follows; a slot refusal keeps its message.
+  useEffect(() => { setError((e) => (e && /^SLOT_/.test(e.code) ? e : null)); }, [ownedHours]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (picked.length > target) setPicked((cur) => cur.slice(0, target)); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!refused) return undefined;

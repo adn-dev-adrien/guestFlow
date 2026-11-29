@@ -40,10 +40,11 @@ test('RL3-1: a capped address shows a French reason in the history, with no raw 
   f.resetPending();
   f.setMode('auto');
   const first = f.siteDevis('oa-cap').id;
-  const second = f.siteDevis('oa-cap').id;
   const { deps } = f.senderDeps();
   await f.withProvider(f.fakeProvider(), () => f.flush(deps, f.afterWindow()));
-  const droppedId = f.logRows(first).some((r) => r.status === 'sent') ? second : first;
+  assert.ok(f.logRows(first).some((r) => r.status === 'sent'));
+  const droppedId = f.siteDevis('oa-cap').id;
+  await f.withProvider(f.fakeProvider(), () => f.flush(deps, f.afterWindow()));
   const { controller } = f.manualController(deps);
   const out = f.res();
   controller.history({ query: { reservationId: String(droppedId) } }, out);

@@ -247,8 +247,10 @@ function buildSaleDetail({
   const planBucket = storedBucket('planCents');
   const planUncovered = !(planBucket > 0) ? 0
     : Math.max(0, lines.filter((line) => line.collectAt === 'plan').reduce((sum, line) => sum + line.totalCents, 0) - planBucket);
-  if (stored && arrivalBucket - arrivalListed - planUncovered > 1) {
-    const cents = arrivalBucket - arrivalListed - planUncovered;
+  // Loop r4 R4-5 — a closed plan's rest sits in the arrival bucket yet is carried by the plan lines already listed: it is no adjustment either.
+  const planRest = stored ? Math.max(0, Number(stored.planRestCents || 0)) : 0;
+  if (stored && arrivalBucket - arrivalListed - planUncovered - planRest > 1) {
+    const cents = arrivalBucket - arrivalListed - planUncovered - planRest;
     lines.push({
       ref: 'arrivalAdjustment', key: 'arrivalAdjustment', kind: 'adjustment', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: null, totalCents: cents, grossCents: cents,
       discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'arrival',

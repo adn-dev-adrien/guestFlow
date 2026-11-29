@@ -18,8 +18,11 @@ const at = (t, iso, run) => {
 };
 const check = (data, key) => data.checks.find((c) => c.key === key);
 
+// Anchored on the first of a month so every stay of a test falls in one fiscal year whatever the real date
+// (a +500/+520 offset straddled 31 December on 20 days a year).
+const firstOfMonth = `${inDays(500).slice(0, 7)}-01`;
 function missingStay(t, offset) {
-  const id = createStay({ startDate: inDays(offset), endDate: inDays(offset + 3) });
+  const id = createStay({ startDate: addDaysToIsoDate(firstOfMonth, offset), endDate: addDaysToIsoDate(firstOfMonth, offset + 3) });
   db.prepare('UPDATE reservations SET touristTaxTotal = 0 WHERE id = ?').run(id);
   const day = addDaysToIsoDate(rowOf(id).endDate, 1);
   at(t, day, () => mark(id, { balancePaid: true, balancePaidDate: lastNight(id) }));
@@ -33,8 +36,8 @@ function patch(id, body) {
 }
 
 test('rule 24: accepting a stay moves it to the info check, restoring brings it back, the other stay stays listed', (t) => {
-  const a = missingStay(t, 500);
-  const b = missingStay(t, 520);
+  const a = missingStay(t, 2);
+  const b = missingStay(t, 15);
   const day = addDaysToIsoDate(rowOf(b.id).endDate, 1);
   const read = () => at(t, day, () => dataChecks.getDataChecks({ fiscalYear: Number(lastNight(a.id).slice(0, 4)) }).data);
   const ids = (data, key) => check(data, key).items.map((i) => i.reservationId);
@@ -55,7 +58,7 @@ test('rule 24: accepting a stay moves it to the info check, restoring brings it 
 });
 
 test('rule 24: the accepted check is information: it does not count as pending', (t) => {
-  const a = missingStay(t, 560);
+  const a = missingStay(t, 60);
   const day = addDaysToIsoDate(rowOf(a.id).endDate, 1);
   const read = () => at(t, day, () => dataChecks.getDataChecks({ fiscalYear: Number(lastNight(a.id).slice(0, 4)) }).data);
   const pendingBefore = read().pendingCount;

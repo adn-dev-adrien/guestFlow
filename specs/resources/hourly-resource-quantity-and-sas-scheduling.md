@@ -429,6 +429,20 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     (rule 37). No data fix is needed (a pricing save normalises such a row).
     Test: `guest-order-rest-sas-evening.unit.test.js`.
 
+42. **A bath being lit, or lit, is not moved** _(added 2026-11-29, Adrien; reads rules 21-27, 28)_. The SAS's commit (`validate`) and the fiche's save
+    refuse to change the day or the start of a stored session once its ignition time has passed or its « Démarrer » is ticked: 409 `SESSION_MOVE_LOCKED`,
+    « Le bain est déjà en chauffe : l'heure ne peut plus être changée. ». A block left where it is, a removal and a new block are not moves (but a locked session that disappears while the save brings any new block is a move, even if a free one is removed in the same save: two saves then); a session the
+    SAS leaves where it is, or lengthens on the same start, keeps its « préparé » and « Démarrer » ticks. The recap names the refusal (« Le bain est déjà en chauffe… », `RECAP_REFUSALS`; sas 1.11.3). The rule, its pairing of removed and added sessions and its other paths are
+    `specs/resources/resource-ignition-task.md` rule 9. Tests: `session-move-lock-sas.unit.test.js`, `session-move-lock-fiche.unit.test.js`.
+
+43. **The rank column is the line's own, never read off a session** _(added 2026-11-29, loop round 4 R4-2; reads rule 41)_.
+    The arrival SAS merges every session of a resource onto its first (held) line, so that line holds the rest's ranked session. Rule 41's column
+    must not inherit that rank: `reservation_resources.rankAfterMinutes` is written from the line's own value only — the one asked on the line
+    (`selectedResources[].rankAfterMinutes`, which the engine input replays from the stored column) — and the held line's column stays NULL. The
+    sessions keep their own `@rank` (re-attached by position in `sasStep.write`), and a block moved later ranks fresh as the commit judged it, so
+    the next commit bills what `validateBlocks` announced. A fiche re-save of the rest line keeps its column.
+    Test: `guest-order-rest-sas-evening.held-line.unit.test.js`.
+
 ---
 
 ## 4. Architecture

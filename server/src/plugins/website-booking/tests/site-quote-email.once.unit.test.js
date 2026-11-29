@@ -70,14 +70,15 @@ test('rule 23: one automatic quote mail per address in 24 h — the next devis i
   f.resetPending();
   f.setMode('auto');
   const first = f.siteDevis('once-cap24').id;
-  const second = f.siteDevis('once-cap24').id;
-  assert.notEqual(first, second);
   const provider = f.fakeProvider();
   const { deps, sent } = f.senderDeps();
   await f.withProvider(provider, () => f.flush(deps, f.afterWindow()));
+  const second = f.siteDevis('once-cap24').id;
+  assert.notEqual(first, second);
+  await f.withProvider(provider, () => f.flush(deps, f.afterWindow()));
   assert.equal(sent.filter((m) => m.to === 'once-cap24@example.fr').length, 1, 'one mail for the address');
   assert.equal(provider.calls.length, 1, 'the dropped one minted nothing');
-  const droppedId = f.logRows(first).some((r) => r.status === 'sent') ? second : first;
+  const droppedId = second;
   assert.deepEqual(f.logRows(droppedId).map((r) => r.errorMessage), ['RECIPIENT_CAP']);
   assert.equal(f.emailManualQueueModel.has(f.templateId(), droppedId), false, 'dropped, not queued');
   assert.equal(f.entry(droppedId), null);
