@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -148,6 +148,10 @@
       "Dans « Pratique », une borne de recharge seule (sans essence ni gazole) a sa propre icône.",
       "Programmer le bain à 0 € : les conditions générales dues s’affichent et se cochent sur la page, comme dans le panier ; sans cette case la programmation était refusée sans que l’on puisse lire ni accepter les conditions.",
       "Compatible avec GuestFlow 4 (SDK 2.34.0)."
+    ],
+    "1.8.4": [
+      "Programmer le bain : quand le créneau choisi vient d’être pris et que des heures détenues disparaissent en même temps, la page n’ajoute plus d’heure payante d’office et le message « Ce créneau vient d’être pris » reste affiché jusqu’au prochain choix.",
+      "Compatible avec GuestFlow 4 (SDK 2.40.0)."
     ],
     "1.8.3": [
       "Programmer le bain : si une heure détenue disparaît après un refus (2 heures détenues, puis 1), le compteur tient (« 2 sur 2 »), les deux séances choisies restent et l’ancien message disparaît.",
