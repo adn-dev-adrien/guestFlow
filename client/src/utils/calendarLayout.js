@@ -73,7 +73,7 @@ export function normalizeItems(stays, closures) {
     if (!s || !s.startDate || !s.endDate) continue;
     const propertyName = s.propertyName || '';
     items.push({
-      key: `r${s.id}`, kind: 'reservation', reservationId: s.id,
+      key: `r${s.key || s.id}`, kind: 'reservation', reservationId: s.id,
       groupKey: propertyName || `#${s.propertyId}`, propertyName,
       startDate: s.startDate, endDate: s.endDate,
       platform: s.platform, platformDisplay: s.platformDisplay,
