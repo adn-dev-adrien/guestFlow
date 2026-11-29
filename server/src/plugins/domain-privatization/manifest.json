@@ -16,7 +16,8 @@
   "changelog": {
     "1.0.2": [
       "Une privatisation payée puis acceptée malgré un autre séjour sur un logement autre que celui de tête est maintenant signalée comme un conflit, et « Rétablir » une privatisation écartée est refusé tant qu’un logement de l’événement est pris.",
-      "Les lits bébé placés sont comptés dans le stock de lits bébé, une sauvegarde sans composition remet à jour les lignes par logement, et passer un logement de « Bloqué seulement » à « Occupé » est de nouveau vérifié."
+      "Les lits bébé placés sont comptés dans le stock de lits bébé, une sauvegarde sans composition remet à jour les lignes par logement, et passer un logement de « Bloqué seulement » à « Occupé » est de nouveau vérifié.",
+      "Le stock de lits bébé d’une privatisation se juge sur tout l’événement : le stock commun plus celui propre à chaque logement occupé, et plus seulement celui du logement de tête."
     ],
     "1.0.1": [
       "Le logement de tête d’une privatisation est le plus grand logement occupé (à égalité, le premier par ordre alphabétique) : c’est lui qui porte la fiche et le lien de l’appli séjour.",
