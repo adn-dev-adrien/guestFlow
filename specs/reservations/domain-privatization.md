@@ -63,7 +63,8 @@ event's dates; the resources stay bookable from the event's guest app.
    server fills the occupied properties largest capacity first — adults and children up to each property's `maxGuests` (one bed each), babies up to its `maxBabies`
    (baby beds) — after the people the operator already put on extra beds. The placement is re-proposed whenever
    the party, the dates or the occupied set change. The operator may adjust one property (« Ajuster »: the number
-   of people there); the server re-places the others around it. A property never receives more adults + children than `maxGuests` nor more babies
+   of people there, children first); the server re-places the others around it, inside the same occupied set — what they cannot
+   hold is a gap that rule 26 answers. A property never receives more adults + children than `maxGuests` nor more babies
    than `maxBabies` (the steppers stop there).
 6. **Extra beds** (« Couchages d'appoint ») are free lines added on the fiche, for rooms the domain does not
    normally rent: a label (« Chambre du haut »), the property it belongs to, a number of beds (≥ 1), the adults
@@ -228,10 +229,12 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/` | `manifest.json`, `index.js` | C | Plugin declaration; registers settings, migrations, routes, the stay and resource holds, quote post-processor, reservation block |
 | `plugins/domain-privatization/` | `migrations.js` | C | Tables `privatizations`, `privatization_properties`, `privatization_extra_beds` |
 | `plugins/domain-privatization/` | `privatizationModel.js` | C | Reads/writes composition, placement and extra beds |
-| `plugins/domain-privatization/` | `privatizationController.js` | C | The two reads the fiche asks while edited: the live quote and the placement proposal |
+| `plugins/domain-privatization/` | `privatizationController.js` | C | The two reads the fiche asks while edited: the live quote and the placement proposal; both answer `summary`, `suggestion`, `tiles` |
+| `plugins/domain-privatization/` | `settings.js` | C | Plugin settings: the payment schedule (rule 20) and `extraBedPricePerPersonNight` (rule 26, default 35, ≥ 0) |
 | `plugins/domain-privatization/` | `save.js` | C | `staySave`: normalize (lead property, party, times, baby beds placed — rules 3, 5, 8, 25), validate (rules 4–7), persist the composition the quote was built from (rules 3, 17); the `stayComposition` block of every fiche payload |
 | `plugins/domain-privatization/` | `conversion.js` | C | `devisConversion`: refuse (taken properties, outside resource bookings — rule 10) and carry the composition to the new fiche id |
-| `plugins/domain-privatization/` | `placement.js` | C | Pure: proposes and validates a placement (rules 5, 7) |
+| `plugins/domain-privatization/` | `placement.js` | C | Pure: chooses the fewest properties, proposes (with one adjustment) and validates a placement (rules 4, 5, 7) |
+| `plugins/domain-privatization/` | `placementView.js` | C | Pure: the strip sentence, the ready extra-bed suggestion and the tile data the fiche prints (rules 24, 26, 27) |
 | `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
 | `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
 | `plugins/sdk/createContext.js`, `registry.js`, `coreServices.js`, `version.js` | — | T | SDK 2.41.0 (additive): `stayComposer` (composes a stay before the pure pricing pipeline), `stayHolds` (per-property held ranges), `staySave` (normalize/validate/persist inside the core fiche save), `touristTaxSplit` (per-property tax rows), `devisConversion` (refuse + carry plugin rows); resource holds gain `exemptReservationId` |
@@ -261,7 +264,8 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/index.js` | — | C | Contributions: `reservation.cards`, Devis page action, `settings.integrations` |
 | `plugins/domain-privatization/PrivatizationCard.jsx` | — | C | The composition card on the fiche: properties, placement, extra beds, price detail |
 | `plugins/domain-privatization/ExtraBedRow.jsx` | — | C | One extra-bed line with inline refusals |
-| `plugins/domain-privatization/PrivatizationSleepingCounter.jsx` | — | C | Per-band counter in the strip under the page bar (rule 24) |
+| `plugins/domain-privatization/PrivatizationSleepingCounter.jsx` | — | C | The one-sentence strip under the page bar (rule 24) |
+| `plugins/domain-privatization/BedStrip.jsx` | — | C | Presentational: the beds of a tile drawn, filled = taken, baby beds rounder (rule 27) |
 | `plugins/domain-privatization/PrivatizationSettings.jsx` | — | C | Deposit/balance defaults |
 | `pages/DevisPage.jsx` | — | T | Slot for « Nouvelle privatisation » |
 | `pages/ReservationPage.jsx` | — | T | Property field reads « Domaine entier » when the privatization block is present; new `reservation.stickyStrip` slot under the page bar |
@@ -272,7 +276,7 @@ event's dates; the resources stay bookable from the event's guest app.
 |---|---|---|
 | **Consumed** | `PageActionBar`, `Panel`, `QuantityField`, `ArithmeticTextField`, `StatusBadge`, `AttentionCard`, `ResponsiveTable`, `ClientPickerField`, `DateField` | No new look |
 | **Created (generic)** | — | — |
-| **Specific** | `PrivatizationCard`, `ExtraBedRow`, `PrivatizationSleepingCounter` | Tied to this plugin's composition model |
+| **Specific** | `PrivatizationCard`, `ExtraBedRow`, `BedStrip`, `PrivatizationSleepingCounter` | Tied to this plugin's composition model |
 
 ### 4.3 API contract
 
@@ -280,10 +284,10 @@ event's dates; the resources stay bookable from the event's guest app.
 |---|---|---|---|---|
 | POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[{ id?, propertyId, label, beds, adults, children, pricePerPersonNight }] }` | the usual answer | One Save (PageActionBar). The plugin sets `propertyId` (first occupied by name), the party columns, `teens` 0, the default times and `babyBeds` (the babies placed). A refusal is a 400 `{ error, code, field, refusals:[{ field, code, message }] }` with `code ∈ OVER_CAPACITY, UNPLACED, OVER_PLACED, NONE_OCCUPIED, INVALID_EXTRA_BED`; a body naming a plugin that is not live is a 400 `STAY_COMPOSITION_UNAVAILABLE`. A save with no `stayComposition` leaves the stored composition as it is |
 | GET | core `/api/devis/:id`, `/api/reservations/:id` | — | the usual fiche + `pluginBlocks['domain-privatization'] = { stayComposition }` (null on any other fiche) | `stayComposition` has the draft's shape above, extra beds with their `id`: the client starts its draft from it |
-| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter. With `bookingId` of a saved fiche whose prices still hold (rule 17: an unexpired devis or a reservation, same dates, no `refreshPricingToCurrent`) it replays the stored nights; the past-dates guard only lifts for the dates that fiche already stores. Everything is ready to print. `lines` are `{ key, label, detail, amount, tag }` (`tag ∈ Occupé, Bloqué seulement, Appoint`; `detail` « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » / « 3 pers. × 2 nuits × 35,00 € · sans taxe ») plus `kind`, `propertyId` (and for a property `nights`, `occupied`, `status`; for an extra bed `id`, `people`, `pricePerPersonNight`); `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share, label, detail, amount }` (`label` « Taxe de séjour — Granja », `detail` « 10 adultes × 2 nuits × 1,20 € » or the percentage reading; `amount` = `share`); the same rows are `quote.composition.touristTax.perProperty` of the core quote; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }`, `field` ∈ `adults|children|babies` (party), `properties`, `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` |
-| POST | `/api/privatizations/placement` | `{ adults, children, babies, properties:[{ propertyId, occupied?, adults?, children?, babies? }], extraBeds }` | `{ placed:[{ propertyId, name, occupied, adults, children, babies, maxGuests, maxBabies }], placement, refusals[] }` | Server-proposed placement over every property (a property left out is occupied); the numbers already on the rows stay unless the party changed |
+| POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, customPrice, accommodationTotal, touristTax[], touristTaxTotal, total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, summary:{ ok, text }, suggestion:{ missing, text, actions[] }|null, tiles:{ properties[], extraBeds[] }, refusals[] }` | Live preview while editing; feeds the counter. With `bookingId` of a saved fiche whose prices still hold (rule 17: an unexpired devis or a reservation, same dates, no `refreshPricingToCurrent`) it replays the stored nights; the past-dates guard only lifts for the dates that fiche already stores. Everything is ready to print. `lines` are `{ key, label, detail, amount, tag }` (`tag ∈ Occupé, Bloqué seulement, Appoint`; `detail` « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » / « 3 pers. × 2 nuits × 35,00 € · sans taxe ») plus `kind`, `propertyId` (and for a property `nights`, `occupied`, `status`; for an extra bed `id`, `people`, `pricePerPersonNight`); `touristTax[]` are `{ propertyId, propertyName, adults, children, teens, babies, share, label, detail, amount }` (`label` « Taxe de séjour — Granja », `detail` « 10 adultes × 2 nuits × 1,20 € » or the percentage reading; `amount` = `share`); the same rows are `quote.composition.touristTax.perProperty` of the core quote; `total` = accommodation (negotiated or subtotal) + tax, options not included; `refusals[]` are `{ field, code, message }`, `field` ∈ `adults|children|babies` (party), `properties`, `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` |
+| POST | `/api/privatizations/placement` | `{ adults, children, babies, properties:[{ propertyId, occupied?, adults?, children?, babies? }], extraBeds, occupiedFixed?, override? }` | `{ placed:[{ propertyId, name, occupied, adults, children, babies, maxGuests, maxBabies }], placement, summary, suggestion, tiles, refusals[] }` | Rules 4, 5: unless `occupiedFixed` is true the server chooses which properties are occupied (the fewest that sleep the party, largest capacity first); with `occupiedFixed` a property left out is occupied. `override: { propertyId, people }` (« Ajuster ») pins one property and places the others around it inside the same set. The numbers already on the rows stay unless the party changed |
 | — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ error, code, properties:[{ propertyId, propertyName, reservationId, label, startDate, endDate }], resourceBookings:[{ bookingId, resourceId, resourceName, date, start, end, clientName }] }` | Rule 10: refused before the lead property is judged; skipped on the paid-link path (the money is in). Rule 10bis: while it would be refused, the devis' link is not minted (`DATES_UNAVAILABLE`), the public payment is refused, and the lifecycle pass withdraws an open link |
-| PUT | `/api/plugins/domain-privatization/settings` | `{ depositPercent, depositDueDays, balanceDaysBefore }` | the settings | Rule 20; defaults 30, 7, 30 |
+| PUT | `/api/plugins/domain-privatization/settings` | `{ depositPercent, depositDueDays, balanceDaysBefore, extraBedPricePerPersonNight }` | the settings | Rules 20, 26; defaults 30, 7, 30, 35 |
 
 ## 5. Data model
 
@@ -300,27 +304,26 @@ Plugin-owned tables (plugin migrations, nothing in `database.js`):
 See the interactive mock-up. Summary:
 - Devis page: « Nouvelle privatisation » opens the normal fiche in devis mode with the property field set to
   « Domaine entier » and the `PrivatizationCard` in place of the single-property guest/bed block.
-- `PrivatizationCard`: one row per property (name, capacity in beds and baby beds, `Occupé` / `Bloqué seulement`
-  switch, Adultes / Enfants / Bébés steppers), then « Couchages d'appoint » (add line), then the placement status (« Tout le monde est couché » or
-  the refusal), then the price detail (rule 16).
-- Layout (resolved 2026-11-29 with the operator): each property is two lines — [name + capacity] [Occupé switch],
-  then the Adultes / Enfants / Bébés steppers on one row whose columns align from one property to the next; extra
-  beds the same (Lits / Adultes / Enfants). The steppers keep 44 px buttons, so on xs the row wraps to 2 + 1; from
-  ≈ 450 px of card width the three sit side by side. The party block and the « Couchage du groupe » status sit
-  side by side when the card is wide enough, stacked otherwise. On md+ the card keeps sharing the width with the
-  « Résumé tarifaire » column, so the price stays visible beside the input (a full-width card was declined).
+- `PrivatizationCard` (V4): the three party counters, then the suggestion box (rule 26) when beds are missing, then the
+  sleeping plan as tiles (rule 27) — one per property (`Occupé` / `Bloqué seulement` switch, beds drawn, « Ajuster »
+  opening one « Personnes ici » stepper) and one per extra bed (dashed honey border, « Appoint », price, « Modifier »
+  opening the line's fields in place, « Retirer ») — then « Ajouter un couchage », then the price detail (rule 16).
+  Tiles come from the live quote: without dates the card says « Les dates donnent le plan de couchage ».
+  « Répartir automatiquement » hands the choice of the occupied set back to the server. On md+ the card keeps sharing
+  the width with the « Résumé tarifaire » column, so the price stays visible beside the input (a full-width card was declined).
 - Full-width « Ajouter un couchage » on xs; price detail as label/amount lines.
 - The « Annuler le séjour » dialog names the stay « Domaine entier » (`composition.display.propertyLabel`).
 - `PageActionBar` unchanged: Save (refused with the reason while rule 7 fails), Cancel, PDF.
-- Sleeping counter (rule 24): `PrivatizationSleepingCounter`, three `StatusBadge` chips in a strip stuck under the
-  page bar, contributed through a new `reservation.stickyStrip` client slot; the whole strip is one ≥ 44 px tap
-  target (it scrolls to the placement), the chips stay compact on one line; the save refusal reason sits under
-  the chips. Bottom: the existing `StickyTotalBar`, unchanged, its sheet carrying the per-property detail.
+- Sleeping strip (rule 24): `PrivatizationSleepingCounter`, one sentence with a success or error mark in a strip stuck
+  under the page bar, contributed through the `reservation.stickyStrip` client slot; the whole strip is one ≥ 44 px tap
+  target (it scrolls to the plan); the save refusal reason sits under the sentence. Bottom: the existing `StickyTotalBar`,
+  unchanged, its sheet carrying the per-property detail.
 
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
+- [x] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
+- [x] `domain-privatization-simple-entry.unit.test.js` — rules 4, 5, 24, 26, 27 (fewest properties, babies forcing a property, adjustment, strip sentence, suggestion priced from the setting, tiles)
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
 - [x] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal export and import, calendar, resource exemption; 16 tests)
 - [x] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
@@ -329,7 +332,7 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-schedule.unit.test.js` — rules 20, 25
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
-- [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.chips.test.jsx`
+- [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`
 - [x] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, place, accept, website blocked, new fiche refused, cancel (runs in the serial `plugin-toggles` project: it closes every property)
 
 ### Manual UI verification

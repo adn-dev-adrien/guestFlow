@@ -1,5 +1,5 @@
 /**
- * Placement of the party of a privatization over its properties and extra beds (specs/reservations/domain-privatization.md rules 5-7, 24).
+ * Placement of the party of a privatization over its properties and extra beds (specs/reservations/domain-privatization.md rules 4-7, 24).
  * Pure: no database, no clock. A property row is `{ propertyId, name, occupied, maxGuests, maxBabies, adults, children, babies }`; an extra bed
  * line `{ beds, adults, children }`. Adults and children share a property's `maxGuests` (one bed each); babies fill its `maxBabies` baby beds.
  */
@@ -42,23 +42,77 @@ function settle(current, capacities, target) {
   return placed;
 }
 
+// Largest capacity first, ties by name: the order the server chooses and fills in (rules 4, 5).
+const fillOrder = (properties) => [...properties].sort((a, b) => count(b.maxGuests) - count(a.maxGuests)
+  || String(a.name).localeCompare(String(b.name), 'fr', { sensitivity: 'base' }));
+
 /**
- * Rule 5 — the server's placement: band by band over the occupied properties in the order given, after the people on extra beds. A property that is
- * not occupied holds nobody. Starting from the numbers the rows already carry, only the difference with the party moves.
+ * Rule 4 — the fewest properties that sleep the adults and children (after the people on extra beds), largest capacity first; then, while the babies
+ * exceed the baby beds of that set, the next property that has some. → the set of property ids to occupy.
  */
-function propose({ party, properties, extraBeds = [] }) {
+function chooseOccupied(properties, wanted, onBeds) {
+  const order = fillOrder(properties);
+  const need = Math.max(0, wanted.adults + wanted.children - onBeds.adults - onBeds.children);
+  const chosen = [];
+  let guestCap = 0;
+  let babyCap = 0;
+  order.forEach((p) => {
+    if (chosen.length > 0 && guestCap >= need) return;
+    chosen.push(p);
+    guestCap += count(p.maxGuests);
+    babyCap += count(p.maxBabies);
+  });
+  order.filter((p) => !chosen.includes(p)).forEach((p) => {
+    if (babyCap >= wanted.babies || count(p.maxBabies) === 0) return;
+    chosen.push(p);
+    babyCap += count(p.maxBabies);
+  });
+  return new Set(chosen.map((p) => p.propertyId));
+}
+
+/**
+ * Rules 4, 5 — the server's placement: band by band over the occupied properties, largest capacity first, after the people on extra beds. A property
+ * that is not occupied holds nobody. With `auto` the server also chooses which properties are occupied (rule 4); with `override`
+ * (`{ propertyId, people }`, « Ajuster ») that property holds exactly that many people, children first, and the others are placed around it —
+ * the occupied set stays the party's, so what the others cannot hold is a gap the suggestion answers.
+ * Starting from the numbers the rows already carry, only the difference with the party moves.
+ */
+function propose({
+  party, properties, extraBeds = [], auto = false, override = null,
+}) {
   const wanted = partyOf(party);
   const onBeds = extraBedPlaced(extraBeds);
-  const rows = properties.map((p) => ({ ...p, adults: p.occupied ? count(p.adults) : 0, children: p.occupied ? count(p.children) : 0, babies: p.occupied ? count(p.babies) : 0 }));
+  const chosen = auto ? chooseOccupied(properties, wanted, onBeds) : null;
+  const rows = fillOrder(properties).map((p) => {
+    const occupied = chosen ? chosen.has(p.propertyId) : Boolean(p.occupied);
+    return {
+      ...p, occupied, adults: occupied ? count(p.adults) : 0, children: occupied ? count(p.children) : 0, babies: occupied ? count(p.babies) : 0,
+    };
+  });
   const guestCap = rows.map((p) => (p.occupied ? count(p.maxGuests) : 0));
   const babyCap = rows.map((p) => (p.occupied ? count(p.maxBabies) : 0));
+  const pin = override ? rows.findIndex((p) => p.occupied && Number(p.propertyId) === Number(override.propertyId)) : -1;
+  const poolAdults = Math.max(0, wanted.adults - onBeds.adults);
+  const poolChildren = Math.max(0, wanted.children - onBeds.children);
+  const pinned = { adults: 0, children: 0 };
+  if (pin >= 0) {
+    const people = Math.min(count(override.people), guestCap[pin]);
+    pinned.children = Math.min(people, poolChildren);
+    pinned.adults = Math.min(people - pinned.children, poolAdults);
+    guestCap[pin] = 0;
+  }
 
-  const adults = settle(rows.map((p) => p.adults), guestCap.map((cap, i) => Math.max(0, cap - rows[i].children)), Math.max(0, wanted.adults - onBeds.adults));
-  const children = settle(rows.map((p) => p.children), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), Math.max(0, wanted.children - onBeds.children));
+  const adults = settle(rows.map((p) => p.adults), guestCap.map((cap, i) => Math.max(0, cap - rows[i].children)), Math.max(0, poolAdults - pinned.adults));
+  const children = settle(rows.map((p) => p.children), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), Math.max(0, poolChildren - pinned.children));
   const babies = settle(rows.map((p) => p.babies), babyCap, wanted.babies);
-  return rows.map((p, i) => ({
+  if (pin >= 0) {
+    adults[pin] = pinned.adults;
+    children[pin] = pinned.children;
+  }
+  const byId = new Map(rows.map((p, i) => [p.propertyId, {
     propertyId: p.propertyId, occupied: p.occupied, adults: adults[i], children: children[i], babies: babies[i],
-  }));
+  }]));
+  return properties.map((p) => byId.get(p.propertyId));
 }
 
 function totals({ properties, extraBeds = [] }) {
@@ -131,5 +185,5 @@ function check({ party, properties, extraBeds = [] }) {
 }
 
 module.exports = {
-  BANDS, count, partyOf, propose, summarize, check, gapText, extraBedPlaced, totals,
+  BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals,
 };

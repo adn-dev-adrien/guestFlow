@@ -1,7 +1,8 @@
 // @ts-check
-// plugins/domain-privatization — specs/reservations/domain-privatization.md rules 4, 5, 7 (party placed band by band, the gaps),
-// 9 (an accepted privatization closes every property to everybody else), 10 (a devis blocks nothing; « Accepté » converts it),
-// 24 (the sleeping counter under the page bar) and the cancellation edge case (every block lifts at once).
+// plugins/domain-privatization — specs/reservations/domain-privatization.md rules 4, 5 (the server occupies the fewest properties and places the
+// party; « Ajuster » moves one property), 7, 26 (the gap and its ready suggestion), 9 (an accepted privatization closes every property to everybody
+// else), 10 (a devis blocks nothing; « Accepté » converts it), 24 (the sleeping strip under the page bar), 27 (the tiles) and the cancellation edge
+// case (every block lifts at once).
 //
 // It closes EVERY property of the establishment, so it runs in the serial `plugin-toggles` project (e2e/projects.js), never beside the
 // specs that book dates. The window is built from today, inside the website's booking horizon (today + 1 year), at a distance no other
@@ -22,14 +23,14 @@ const iso = (offset) => {
 const START = iso(331);
 const END = iso(334);
 
-const rowOf = (page, name) => page.getByTestId('privatization-property-row').filter({ hasText: name });
+const tileOf = (page, name) => page.getByTestId('privatization-property-tile').filter({ hasText: name });
 const counter = (page) => page.getByTestId('sleeping-counter');
 
-async function createLodging(request, name) {
+async function createLodging(request, name, maxGuests) {
   const res = await request.post('/api/properties', {
     data: {
       name, address: '1 rue de test', city: 'Cassis', postalCode: '13260', defaultCheckIn: '15:00', defaultCheckOut: '10:00',
-      defaultCautionAmount: 0, basePrice: 100, capacityAdults: 4, capacityChildren: 0, maxGuests: 4, maxBabies: 1, singleBeds: 2, doubleBeds: 1,
+      defaultCautionAmount: 0, basePrice: 100, capacityAdults: maxGuests, capacityChildren: 0, maxGuests, maxBabies: 1, singleBeds: maxGuests, doubleBeds: 0,
     },
   });
   expect(res.ok()).toBeTruthy();
@@ -50,12 +51,13 @@ async function blockedNights(request, key, propertyId) {
 
 test('a privatization: placed band by band, accepted, it closes every property to the website and to a new fiche; cancelled, it frees them', async ({ page, request }) => {
   test.setTimeout(90_000);
-  // Names sort first, the newest of a reused database before the older ones: the party is placed in name order, so it lands on this run's lead.
+  // The lead sleeps more than any other property and its name sorts first, the newest of a reused database before the older ones: the fewest-properties
+  // rule (largest capacity first, ties by name) lands the party on this run's lead alone.
   const run = String(99_999_999_999_999 - Date.now());
   const leadName = `!E2E privatisation ${run} A lead`;
   const blockedName = `!E2E privatisation ${run} B closed`;
-  const leadId = await createLodging(request, leadName);
-  const blockedId = await createLodging(request, blockedName);
+  const leadId = await createLodging(request, leadName, 30);
+  const blockedId = await createLodging(request, blockedName, 4);
   const client = await createClient({ firstName: 'Camille', lastName: `Privat${run}` });
   const key = (await (await request.get('/api/settings/website-connection')).json()).apiKey;
   const nights = [START, iso(332), iso(333)];
@@ -78,26 +80,20 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await page.getByRole('textbox', { name: /^Bébés · moins/ }).first().fill('1');
   await page.keyboard.press('Tab');
 
-  // Rule 5 — the party is placed on the properties in name order; rule 24 — the counter reads the server's placement.
-  await expect(counter(page)).toContainText('Adultes 3/3');
-  await expect(counter(page)).toContainText('Enfants 1/1');
-  await expect(counter(page)).toContainText('Bébés 1/1');
+  // Rules 4, 5, 24 — the server occupies the fewest properties and places the party; the strip reads its sentence.
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé');
+  await expect(tileOf(page, leadName).getByRole('switch', { name: 'Occupé' })).toBeChecked();
+  await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
-  // The second property is closed to others, nobody sleeps there (rule 4).
-  // The server re-proposes the placement when the set of occupied properties moves: wait for it, or it would answer the gap made below.
-  const replaced = page.waitForResponse((res) => res.url().includes('/api/privatizations/placement'));
-  await rowOf(page, blockedName).getByRole('switch', { name: 'Occupé' }).uncheck();
-  await replaced;
-  await expect(rowOf(page, blockedName).getByText('Bloqué seulement')).toBeVisible();
-
-  // Rule 7 — one adult taken off a property leaves a gap, the counter says so; « Répartir automatiquement » fills it.
-  await rowOf(page, leadName).getByRole('button', { name: 'Diminuer' }).first().click();
-  await expect(counter(page)).toContainText('Adultes 2/3');
-  await expect(counter(page).getByRole('button', { name: /Adultes 2\/3 — 1 adulte sans couchage/ })).toBeVisible();
-  await expect(page.getByText('1 adulte sans couchage').first()).toBeVisible();
+  // Rules 5, 26 — « Ajuster » takes one person off the lead: the strip names the gap, the suggestion comes ready; « Répartir automatiquement » fills it.
+  await tileOf(page, leadName).getByRole('button', { name: 'Ajuster' }).click();
+  await tileOf(page, leadName).getByLabel('Personnes ici').fill('4');
+  await page.keyboard.press('Tab');
+  await expect(counter(page)).toContainText('1 personne sans couchage');
+  await expect(page.getByText('Il manque 1 couchage.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chambre d\'appoint (1 lit)' })).toBeVisible();
   await page.getByRole('button', { name: 'Répartir automatiquement' }).click();
-  await expect(counter(page)).toContainText('Adultes 3/3');
-  await expect(page.getByText(/Tout le monde est couché/)).toBeVisible();
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées');
 
   await page.getByRole('button', { name: 'Enregistrer le devis' }).click();
   await expect(page.getByRole('heading', { name: 'Modifier le devis' })).toBeVisible({ timeout: 15_000 });

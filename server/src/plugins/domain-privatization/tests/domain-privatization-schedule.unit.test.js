@@ -22,8 +22,8 @@ if (requirePlugins(['domain-privatization'])) {
   const range = () => { shift += 10; return { startDate: fx.inDays(300 + shift), endDate: fx.inDays(302 + shift) }; };
   const stored = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 
-  test('rule 20 — the plugin declares exactly depositPercent 30, depositDueDays 7 and balanceDaysBefore 30', () => {
-    assert.deepEqual(SETTING_KEYS.map((s) => [s.key, s.default]), [['depositPercent', '30'], ['depositDueDays', '7'], ['balanceDaysBefore', '30']]);
+  test('rules 20, 26 — the plugin declares exactly depositPercent 30, depositDueDays 7, balanceDaysBefore 30 and extraBedPricePerPersonNight 35', () => {
+    assert.deepEqual(SETTING_KEYS.map((s) => [s.key, s.default]), [['depositPercent', '30'], ['depositDueDays', '7'], ['balanceDaysBefore', '30'], ['extraBedPricePerPersonNight', '35']]);
     assert.deepEqual(scheduleSettings(() => ''), { depositPercent: 30, depositEnabled: 1, depositDueDays: 7, balanceDaysBefore: 30 });
     assert.equal(scheduleSettings((key) => ({ depositPercent: '0' })[key]).depositEnabled, 0, 'no acompte at 0 %');
   });

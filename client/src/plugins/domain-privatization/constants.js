@@ -16,11 +16,3 @@ export const STEPPER_ROW_SX = {
   gridTemplateColumns: (theme) => `repeat(auto-fit, minmax(${theme.spacing(18)}, 1fr))`,
   gap: 1.5,
 };
-
-// The party's steppers and the placement status share a row only when the card is wide enough for both; otherwise the status goes under.
-export const PARTY_AND_STATUS_SX = {
-  display: 'grid',
-  gridTemplateColumns: (theme) => `repeat(auto-fit, minmax(min(100%, ${theme.spacing(60)}), 1fr))`,
-  columnGap: 3,
-  rowGap: 3,
-};

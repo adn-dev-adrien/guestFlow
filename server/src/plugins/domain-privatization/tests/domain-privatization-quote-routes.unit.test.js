@@ -41,7 +41,7 @@ if (requirePlugins(['domain-privatization'])) {
 
   test.afterEach(() => { registry.discard(ID); registry.reset(); });
 
-  test('rule 5 — the placement route proposes the party over every property, in name order, occupied by default', async () => {
+  test('rules 4, 5 — the placement route proposes the party over the properties it takes (both are needed for 9 people), in capacity order', async () => {
     const { call } = setup();
     const { status, body } = await call('/placement', { ...FICHE, properties: [] });
     assert.equal(status, 200);
@@ -64,7 +64,7 @@ if (requirePlugins(['domain-privatization'])) {
     const placed = (await call('/placement', { ...FICHE, properties: [] })).body.placed;
     const { status, body } = await call('/quote', { ...FICHE, stayComposition: { properties: placed, extraBeds: [] } });
     assert.equal(status, 200);
-    assert.deepEqual(Object.keys(body).sort(), ['accommodationTotal', 'customPrice', 'info', 'lines', 'placement', 'refusals', 'subtotal', 'total', 'touristTax', 'touristTaxTotal']);
+    assert.deepEqual(Object.keys(body).sort(), ['accommodationTotal', 'customPrice', 'info', 'lines', 'placement', 'refusals', 'subtotal', 'suggestion', 'summary', 'tiles', 'total', 'touristTax', 'touristTaxTotal']);
     assert.deepEqual(body.lines.map((l) => [l.label, l.amount]), [['Estiva', 400], ['Granja', 300]]);
     assert.equal(body.subtotal, 700);
     assert.deepEqual(body.touristTax.map((t) => [t.propertyName, t.share]), [['Estiva', 18], ['Granja', 4]]);

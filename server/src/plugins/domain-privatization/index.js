@@ -4,7 +4,7 @@
  */
 
 const { MIGRATIONS, TABLES } = require('./migrations');
-const { SETTING_KEYS, scheduleSettings } = require('./settings');
+const { SETTING_KEYS, scheduleSettings, extraBedPrice } = require('./settings');
 const { createModel } = require('./privatizationModel');
 const { createComposer } = require('./pricing');
 const { createController } = require('./privatizationController');
@@ -47,7 +47,9 @@ function register(ctx) {
     unavailableMessage: 'Le module Privatisation est désactivé : cette fiche ne peut pas être modifiée.',
   });
 
-  ctx.mount('/api/privatizations', buildRouter(createController({ db: ctx.db, model: lazyModel, composer })));
+  ctx.mount('/api/privatizations', buildRouter(createController({
+    db: ctx.db, model: lazyModel, composer, extraBedPrice: () => extraBedPrice((key) => ctx.settings.get(key)),
+  })));
 
   // Phase 3 (rules 9, 11) — every property and every hourly resource is closed to the others while the privatization is a reservation.
   const holds = createHolds({ db: ctx.db, model: lazyModel });
