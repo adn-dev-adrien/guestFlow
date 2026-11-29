@@ -1,4 +1,4 @@
-// specs/reservations/multi-property-stays.md rules 13, 16, 17 and the « sold lines kept » edge case — ONE article sold on two properties is two lines with
+// specs/reservations/multi-property-stays.md rules 13, 16, 17, 18, 30 (« sold lines kept ») — ONE article sold on two properties is two lines with
 // their own « offered », their own free units, their own cots and their own sold price: option state is keyed by (propertyId, optionId), never by optionId
 // against the lead's catalogue. Every case here shares ONE option between La Granja and Aventura (the earlier suites gave each property its own).
 
@@ -175,7 +175,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(lineOn(quote, GRANJA, COT).unitPrice, 8, 'La Granja has no stored line: today\'s catalogue');
   });
 
-  test('sold lines kept — an option a property no longer offers keeps its sold price on that property\'s line', () => {
+  test('rule 30 — sold lines kept: an option a property no longer offers keeps its sold price on that property\'s line', () => {
     const db = seed();
     db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Lina', 'Exemple')").run();
     db.prepare('INSERT INTO reservations (id, clientId, propertyId, startDate, endDate, kind) VALUES (50, 1, ?, ?, ?, ?)').run(GRANJA, D0, D2, 'reservation');

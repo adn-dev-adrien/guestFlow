@@ -1,4 +1,4 @@
-// specs/reservations/multi-property-stays.md rule 17 + tourist-tax-included-services-deduction.md rules 4-5 — an included service (a property default marked « offerte »)
+// specs/reservations/multi-property-stays.md rules 15, 17, 28, 29 + tourist-tax-included-services-deduction.md rules 4-5 — an included service (a property default marked « offerte »)
 // cannot be dropped by a save, on a « several properties » fiche too: per property. One « Ménage » is shared by Estiva (included in its rate) and Granja (a paid default).
 
 const test = require('node:test');
@@ -25,7 +25,7 @@ if (requirePlugins(['domain-privatization'])) {
   const linesOf = (id) => db.prepare('SELECT optionId, propertyId, offered, totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY propertyId').all(id, MENAGE);
   const call = async (fn, req) => { const res = fx.fakeRes(); await fn({ user: { email: 'a@e.test' }, query: {}, ...req }, res); return res; };
 
-  test('rule 17 — a multi devis: dropping the shared cleaning puts back the property where it is included, and only that one', () => {
+  test('rule 28 — a multi devis: dropping the shared cleaning puts back the property where it is included, and only that one', () => {
     const dates = { startDate: fx.inDays(160), endDate: fx.inDays(163) };
     const created = devisModel.create(fx.body({ ...composition('multi'), ...dates, selectedOptions: BOTH }));
     assert.ok(created.ok, JSON.stringify(created));
@@ -35,7 +35,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(linesOf(id).map((l) => [l.propertyId, l.offered]), [[ESTIVA, 1]], 'Estiva\'s included cleaning is back; Granja\'s paid one stays dropped');
   });
 
-  test('rule 17 — a multi reservation: the same guard, per property', async () => {
+  test('rule 28 — a multi reservation: the same guard, per property', async () => {
     const dates = { startDate: fx.inDays(170), endDate: fx.inDays(173) };
     const created = await call(rc.create, { body: fx.body({ ...composition('multi'), ...dates, options: BOTH }) });
     const id = created.body.id || created.body.data.id;
@@ -45,7 +45,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(linesOf(id).map((l) => [l.propertyId, l.offered]), [[ESTIVA, 1]]);
   });
 
-  test('rule 17 — a privatization offers nothing: dropping a cleaning is never undone', () => {
+  test('rule 28 — a privatization offers nothing: dropping a cleaning is never undone', () => {
     const dates = { startDate: fx.inDays(180), endDate: fx.inDays(183) };
     const id = devisModel.create(fx.body({ ...composition('privatization'), ...dates, selectedOptions: BOTH })).data.id;
     assert.equal(linesOf(id).length, 2);
@@ -53,7 +53,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(linesOf(id).length, 0);
   });
 
-  test('rule 15 — one article may be sold once per property; the same article twice on one property is still refused', () => {
+  test('rule 29 — one article may be sold once per property; the same article twice on one property is still refused', () => {
     const { lineInputRefusal } = require('../../../utils/lineInputBounds');
     assert.equal(lineInputRefusal({ options: BOTH }), null);
     assert.equal(lineInputRefusal({ options: [BOTH[0], BOTH[0]] }).code, 'INVALID_LINES');
