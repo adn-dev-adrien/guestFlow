@@ -4,7 +4,7 @@
  * booklet strip and, from the second visit, « Installer l'app ». Everything shown is what `/me`, `/lodging`,
  * `/gate`, `/orders` and `/booklet` answer: the app picks no tile, no highlight and no wording itself.
  */
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
 import StayCard from '../components/StayCard';
@@ -51,6 +51,8 @@ export default function HomePage() {
   const { openSoliomap, soliomapEmbedded } = useActions();
   const [sheet, setSheet] = useState(null);
   const [moveRefusal, setMoveRefusal] = useState(null);
+  // Rule 23 — a refusal is about the session as `/me` showed it: a fresh `/me` (the session ended, the card changed) drops it.
+  useEffect(() => setMoveRefusal(null), [me]);
   const stay = me.mode === 'stay' || me.mode === 'preArrival';
   // Rule 13 — the gate tile carries its state in `/me`; older servers answer it at `/gate`.
   const gateTile = (me.tiles || []).find((tile) => tile.key === 'gate');
@@ -176,7 +178,7 @@ export default function HomePage() {
     setMoveRefusal(null);
     try {
       const check = await api.moveCheck(bathCard.resourceId);
-      if (check && check.movable === false) { setMoveRefusal({ code: 'SESSION_MOVE_LOCKED', message: check.message }); return; }
+      if (check && check.movable === false) { setMoveRefusal({ code: 'SESSION_MOVE_LOCKED', message: check.message, resourceId: bathCard.resourceId }); return; }
     } catch { /* the server refuses a move anyway: the contacts stay reachable */ }
     setSheet('contacts');
   };
@@ -186,12 +188,20 @@ export default function HomePage() {
     if (key === 'change') changeSession(bathCard);
     else navigate(`/bain/programmer/${bathCard.resourceId}${key === 'add' ? '?ajout=1' : ''}`);
   };
-  const bathCards = (me.bath || []).map((c) => ({ c, node: <BathPlanCard key={c.resourceId} card={c} onAction={bathAction} /> }));
+  // Rule 23 — the refusal sits right above the card that was tapped: the scheduled card is below the tiles, a banner at the top of the page would be off-screen.
+  const bathCards = (me.bath || []).map((c) => ({
+    c,
+    node: (
+      <Fragment key={c.resourceId}>
+        {moveRefusal && moveRefusal.resourceId === c.resourceId ? <div className="pad"><ErrorAlert error={moveRefusal} /></div> : null}
+        <BathPlanCard card={c} onAction={bathAction} />
+      </Fragment>
+    ),
+  }));
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const refusal = moveRefusal ? <div className="pad"><ErrorAlert error={moveRefusal} /></div> : null;
-  const left = <>{refusal}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const left = <>{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   return (
