@@ -25,7 +25,8 @@
  *   placementAnchorId   the id the sleeping strip scrolls to
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, FormControlLabel, Switch, Typography, alpha } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, FormControlLabel, Switch, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
 import { AttentionCard, ErrorAlert, QuantityField, StatusBadge, api } from '../sdk';
 import BedStrip from './BedStrip';
