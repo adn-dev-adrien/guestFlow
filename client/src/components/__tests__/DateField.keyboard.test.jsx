@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import dayjs from 'dayjs';
-import DateField from '../DateField';
+import DateField, { PICK_SETTLE_MS } from '../DateField';
 
 const inDays = (n) => dayjs().add(n, 'day').format('YYYY-MM-DD');
 
@@ -46,11 +46,13 @@ describe('DateField — keyboard entry', () => {
   });
 
   test('a pointer press after typing makes the next change a calendar pick: it blurs', () => {
+    vi.useFakeTimers();
     const { input, blur } = setup();
     fireEvent.keyDown(input, { key: '2' });
     fireEvent.change(input, { target: { value: inDays(30) } });
     fireEvent.pointerDown(input);
     fireEvent.change(input, { target: { value: inDays(35) } });
+    vi.advanceTimersByTime(PICK_SETTLE_MS);
     expect(blur).toHaveBeenCalledTimes(1);
   });
 
@@ -60,6 +62,7 @@ describe('DateField — keyboard entry', () => {
     fireEvent.keyDown(input, { key: ' ' });
     vi.advanceTimersByTime(2000);
     fireEvent.change(input, { target: { value: inDays(35) } });
+    vi.advanceTimersByTime(PICK_SETTLE_MS);
     expect(blur).toHaveBeenCalledTimes(1);
   });
 
