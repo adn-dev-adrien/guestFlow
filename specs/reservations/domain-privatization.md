@@ -182,6 +182,8 @@ event's dates; the resources stay bookable from the event's guest app.
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
 20bis. **Accepted (loop r5 R5-16, 2026-11-29):** a privatization's auto-cancel delay (`cancelAfterBalanceDueDays`) is its lead
     property's: rule 20 overlays only the deposit percent, the deposit due days and the balance days.
+
+    > **Sans test** — a recorded limit of the schedule overlay, not a behaviour to pin.
 21. The devis PDF is the normal devis PDF with the per-property table of rule 16 and the title « Privatisation du
     domaine »; the e-mails use the normal templates with the stay name « le domaine » (`propertyName` and `propertyWithArticle`). The PDF reads
     `quote.composition` (`lines`: `label`, `detail` or `status`, `nights`, `amount`; `display.documentTitle` as the table title,

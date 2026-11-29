@@ -147,6 +147,8 @@ size already filled in — with no channel manager in between.
     schedules an availability push for the fiche's own (lead) property; the other properties of a `domain-privatization` event follow at the next
     `nightly-full-resend` (at most 24 h). Accepted: no overbooking (a Google lead lands on the website, which refuses held nights) and GVR is not enabled
     in prod. See `domain-privatization` rule 12bis.
+
+    > **Sans test** — an accepted gap in the availability push, not a behaviour to pin.
 **Edge cases**
 - A property with no pricing rule on a date → no price sent for itineraries touching it, the date is
   closed, and the check (rule 17) lists it.

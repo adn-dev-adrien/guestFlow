@@ -1,4 +1,4 @@
-// specs/reservations/domain-privatization.md rule 12 — a stay over a privatization's held (non-lead) property carries « Conflit de dates » like any
+// specs/reservations/domain-privatization.md rule 12bis (and rule 12) — a stay over a privatization's held (non-lead) property carries « Conflit de dates » like any
 // double booking: approving an iCal date drift onto the held nights sets the flag (and keeps an existing one), and setting a copy aside keeps the
 // keeper's flag while the keeper still sits on the privatization.
 

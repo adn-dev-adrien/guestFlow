@@ -1,4 +1,4 @@
-// specs/reservations/domain-privatization.md rule 12 — the fiche's conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) sees the stays a
+// specs/reservations/domain-privatization.md rule 12bis (and rule 12) — the fiche's conflict hint (`GET /api/reservations?propertyId=…&view=occupancy`) sees the stays a
 // privatization holds on a non-lead property, like the calendar does.
 
 process.env.DB_PATH = ':memory:';

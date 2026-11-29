@@ -1,4 +1,4 @@
-// specs/resources/resource-hourly-scheduling.md rule 7 (loop r5 bath-slots-9) — a session the stay already holds survives a re-pricing fiche save even when
+// specs/resources/resource-hourly-scheduling.md rule 19 (rule 7, loop r5 bath-slots-9) — a session the stay already holds survives a re-pricing fiche save even when
 // today's resource settings (hours, grid, minimum) no longer accept it: it keeps its ticks, and removing it stays the operator's gesture.
 const test = require('node:test');
 const assert = require('node:assert/strict');
