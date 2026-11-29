@@ -1,6 +1,6 @@
 /**
  * Unified resource occupancy — the single answer to « what is using this resource, and when? »
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.5).
+ * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.5).
  *
  * A resource is occupied by two different things, stored in two different places:
  *   - **standalone bookings** (`resource_bookings`) — the « extérieurs » a host books directly;
@@ -16,10 +16,10 @@
  * (§3.4 rule 19), and no consumer needs it to decide whether a slot is free.
  *
  * A third kind, `hold`, is a slot another plugin holds before it reaches the planning — a guest order
- * awaiting its card payment (specs/guest-app.md rule 35), read through `ctx.core.resourceHolds`. It blocks
+ * awaiting its card payment (specs/guest-app/guest-app.md rule 35), read through `ctx.core.resourceHolds`. It blocks
  * the slot for every consumer, and no `excludeReservationId` lifts it: it is not the stay's sessions yet.
  *
- * The plugin's own holds (`resource_booking_holds`, specs/gift-voucher-campaigns.md rule 29) are read the same way, for every consumer. Only the owner of a
+ * The plugin's own holds (`resource_booking_holds`, specs/gift-vouchers/gift-voucher-campaigns.md rule 29) are read the same way, for every consumer. Only the owner of a
  * hold lifts it from its own checks, with `excludeHoldRef` — the booking that consumes the hold must not be blocked by it.
  */
 

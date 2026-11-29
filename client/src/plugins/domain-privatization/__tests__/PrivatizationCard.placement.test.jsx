@@ -44,6 +44,7 @@ const answer = (over = {}) => ({
 const seen = { drafts: null };
 function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = null, party = { adults: 4, children: 2, babies: 1 } }) {
   const [drafts, setDrafts] = useState(initialDraft ? { [ID]: initialDraft } : {});
+  // date-literal-ok: dates only travel to the mocked API, nothing compares them with today
   const [form, setForm] = useState({ startDate: '2027-06-25', endDate: '2027-06-27', ...party });
   const setPluginDraft = useCallback((id, value) => setDrafts((prev) => ({ ...prev, [id]: typeof value === 'function' ? value(prev[id]) : value })), []);
   seen.drafts = drafts;
@@ -111,6 +112,7 @@ test('rule 5 — « Répartir automatiquement » sends the party and the draft, 
   await waitFor(() => expect(seen.drafts[ID].properties[1].adults).toBe(1));
   expect(seen.drafts[ID].properties[0]).toMatchObject({ adults: 3, children: 2, babies: 1 });
   expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith({
+    // date-literal-ok: the harness's dates echoed back to the mocked API
     startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
     properties: DRAFT.properties, extraBeds: [],
   });

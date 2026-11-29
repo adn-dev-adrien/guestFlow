@@ -111,6 +111,7 @@ if (requirePlugins(['domain-privatization'])) {
   test('rule 21 — the e-mails name the stay « le domaine »; any other stay keeps its property', () => {
     const stay = privatization([{ propertyId: NO_ACOMPTE, adults: 6 }]);
     const mail = (id) => buildContext({
+      // date-literal-ok: only the stay name is read from this context, nothing compares the dates with today
       reservation: { id, startDate: '2027-05-01', endDate: '2027-05-03', adults: 6, propertyId: NO_ACOMPTE },
       client: { firstName: 'A' }, property: { id: NO_ACOMPTE, name: 'Sans acompte' }, options: [], settings: {}, stayFacts: {},
     }).vars;
