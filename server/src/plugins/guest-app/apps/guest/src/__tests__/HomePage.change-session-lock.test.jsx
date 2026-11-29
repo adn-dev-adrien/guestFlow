@@ -1,7 +1,7 @@
 // specs/guest-app/guest-app-bath-home-scheduling.md rule 23 and specs/resources/resource-ignition-task.md rule 9 — « Changer une séance » asks GuestFlow
 // whether a session can still be moved before it opens anything: a session being lit, or lit, shows the server's sentence in the app's error component;
 // a free one opens the contacts as before; a check that cannot be read never shuts the contacts.
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OFFLINE, baseRoutes, renderApp, stubApi } from './guestFixtures';
 import { SHOP_BATH, SLOTS, card, meWith } from './bathPlanFixtures';
@@ -56,5 +56,18 @@ describe('home — where the refusal lands (rule 23, loop r5 guest-demo-bath-10)
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(screen.getAllByText('Boutique')[0], alert)).toBe(true);
     expect(alert.closest('.pad').nextElementSibling).toContainElement(date);
+  });
+
+  it('a fresh /me (language switch) drops the refusal', async () => {
+    stubApi(baseRoutes({
+      'GET /me': () => structuredClone(meWith([SCHEDULED])), 'GET /shop': SHOP_BATH, 'GET /shop/resources/5/slots': SLOTS,
+      'GET /shop/resources/5/move-check': { movable: false, message: SENTENCE },
+    }));
+    renderApp('/');
+    await screen.findByText('mar. 7 juil., 18 h – 19 h');
+    change();
+    expect(await screen.findByRole('alert')).toHaveTextContent(SENTENCE);
+    fireEvent.click(screen.getByRole('button', { name: /^EN,/ }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });
