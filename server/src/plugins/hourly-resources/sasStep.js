@@ -9,6 +9,8 @@
  *     the picker and the resources it showed, whose sessions the commit REPLACES.
  */
 
+const sdk = require('../sdk');
+
 const NO_STEP = { applicable: false, resources: [] };
 
 function createSasStep({ scheduling, reservations }) {
@@ -49,6 +51,10 @@ function createSasStep({ scheduling, reservations }) {
         key: `evening:${s.resourceId}`, label: s.label, amount: s.amount, component: { kind: 'evening', resourceId: Number(s.resourceId) },
       }));
     },
+    // Rule 19 — the stay's equipment line follows the counts the commit just wrote, through the fiche's own save (frozen-at-arrival and the money routing are the engine's).
+    after(reservation) {
+      sdk.coreModule('extraSale').restateStay(reservation.id, { ifEquipmentStale: true });
+    },
     // Rule 26 — replace, never append, and only for the resources the payload names: a resource the
     // operator never saw keeps its sessions.
     write(db, reservation, payload) {
@@ -57,7 +63,8 @@ function createSasStep({ scheduling, reservations }) {
         const key = Number(block && block.resourceId);
         if (!key) continue;
         if (!byResource.has(key)) byResource.set(key, []);
-        byResource.get(key).push({ date: block.date, start: block.start, end: block.end });
+        // Rule 19 — the picker's count of the resource's equipment rides on its block; none sent keeps the stored one (below).
+        byResource.get(key).push({ date: block.date, start: block.start, end: block.end, ...(Number.isInteger(Number(block.equipment)) && block.equipment !== null && block.equipment !== '' ? { equipment: Math.max(0, Number(block.equipment)) } : {}) });
       }
       // Rule 85: the picker shows the resource's sessions whatever the number of lines that sold it, and replaces them as a whole: the
       // resource's first line takes the new set, a later line of it is emptied (its hours live in the set now), never written twice.
@@ -88,7 +95,7 @@ function createSasStep({ scheduling, reservations }) {
         sessions.forEach((s, i) => {
           const rank = storedRanks.get(`${resourceId}|${s.date}|${s.start}|${s.end}`);
           const equipment = storedEquipment.get(`${resourceId}|${s.date}|${s.start}|${s.end}`);
-          if (rank || equipment) sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(equipment ? { equipment } : {}) };
+          if (rank || (equipment && s.equipment === undefined)) sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(equipment && s.equipment === undefined ? { equipment } : {}) };
         });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);

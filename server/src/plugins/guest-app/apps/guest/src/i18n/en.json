@@ -85,6 +85,7 @@
  "bath.day": "Day",
  "bath.none": "No slot left during your stay",
  "bath.addN": "Add · {n} slots",
+ "bath.equipmentUnit": "{price} each",
  "bk.mornings": "Which mornings?",
  "bk.time": "At what time?",
  "bk.persons": "People",

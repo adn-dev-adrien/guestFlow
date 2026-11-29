@@ -769,6 +769,7 @@ function commitArrival(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (complementAmount === REFUSED) return res;
+  sasCommitHooks.after(reservation);
   recordSasHistory(Number(req.params.id), 'sas_arrival', beforeSas);
   const splitWarning = splitArrival ? recordSasSplit(Number(req.params.id), beforeSplit, splitArrival.prepared, {
     tenders: req.body.arrivalPaymentTenders, shortfall: req.body.arrivalPaymentShortfall,

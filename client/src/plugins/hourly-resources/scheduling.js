@@ -22,6 +22,7 @@ export function seedResourceBlocks(scheduling) {
       end: session.end,
       supplement: Number(session.supplement || 0),
       durationMinutes: Math.max(0, (eh * 60 + em) - (sh * 60 + sm)),
+      ...(Number(session.equipment) > 0 ? { equipment: Number(session.equipment) } : {}),
     };
   }));
 }

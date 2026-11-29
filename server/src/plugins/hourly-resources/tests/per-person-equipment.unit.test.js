@@ -221,13 +221,13 @@ function bookForPlain() {
   return created.id;
 }
 
-test('rule 20 — the stay\'s equipment is ONE option line, quantity = Σ of the sessions\' counts, written by the server; a hand-typed quantity is replaced, a manual portion kept', () => {
+test('rule 20 — the stay\'s equipment is ONE option line, quantity = Σ of the sessions\' counts, written by the server; a hand-typed quantity is replaced', () => {
   const body = {
     options: [{ optionId: robe, quantity: 9 }],
     resources: [{ resourceId: bath, sessions: [{ date: fx.DAY, start: '10:00', end: '11:00', equipment: 2 }, { date: fx.DAY, start: '12:00', end: '13:00', equipment: 1 }] }],
   };
   assert.equal(sessionEquipment.managedLines(fx.db, body, { reservationId: null }).changed, true);
-  assert.deepEqual(body.options, [{ optionId: robe, quantity: 12 }], '3 for the sessions + the 9 typed before any session held equipment (a portion bought apart)');
+  assert.deepEqual(body.options, [{ optionId: robe, quantity: 3 }], 'exactly the sessions\' total: a typed quantity is replaced');
   const fresh = { options: [], resources: body.resources };
   sessionEquipment.managedLines(fx.db, fresh, { reservationId: null });
   assert.deepEqual(fresh.options, [{ optionId: robe, quantity: 3 }]);
@@ -237,7 +237,7 @@ test('rule 20 — the stay\'s equipment is ONE option line, quantity = Σ of the
   assert.match(sessionEquipment.managedLines(fx.db, over, { reservationId: null }).error, /de 0 à 8/);
 });
 
-test('rule 20 — a stay\'s lowering keeps the portion the operator bought apart: the stored total is what the line held for the sessions', () => {
+test('rule 20 — the stored total is what the line held for the sessions, and emptying every count removes the line', () => {
   const stay = stayWith([{ date: fx.DAY, start: '10:00', end: '11:00', equipment: 2 }]);
   assert.equal(sessionEquipment.storedTotal(fx.db, stay, robe), 2);
   const emptied = { options: [{ optionId: robe, quantity: 2 }], resources: [{ resourceId: bath, sessions: [{ date: fx.DAY, start: '10:00', end: '11:00' }] }] };
@@ -245,7 +245,7 @@ test('rule 20 — a stay\'s lowering keeps the portion the operator bought apart
   assert.deepEqual(emptied.options, [], 'every count back to 0 removes the managed line');
   const body = { options: [{ optionId: robe, quantity: 3 }], resources: [{ resourceId: bath, sessions: [{ date: fx.DAY, start: '10:00', end: '11:00', equipment: 1 }] }] };
   sessionEquipment.managedLines(fx.db, body, { reservationId: stay });
-  assert.deepEqual(body.options, [{ optionId: robe, quantity: 2 }], '1 for the session + the 1 bought apart');
+  assert.deepEqual(body.options, [{ optionId: robe, quantity: 1 }]);
 });
 
 test('rule 1, edge cases — the save refuses an included count above the maximum, an article whose price reads the stay, an archived one, an unknown one; accepts a fixed-price option', () => {

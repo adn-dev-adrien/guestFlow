@@ -5,7 +5,8 @@ import {
 import DeleteIcon from '@mui/icons-material/Delete';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { api, formatCurrency, SlotPickerGrid } from '../sdk';
+import { api, formatCurrency, SlotPickerGrid, QuantityField } from '../sdk';
+import { countLabel } from './equipmentWords';
 import { dayLabel } from './scheduling';
 
 /**
@@ -145,7 +146,7 @@ function DayStrip({ days, activeDate, onPick }) {
   );
 }
 
-function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
+function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove, onEquipment }) {
   const [days, setDays] = useState(resource.days || []);
   const [activeDate, setActiveDate] = useState((resource.days || [])[0]?.date || '');
   const [loading, setLoading] = useState(false);
@@ -281,6 +282,13 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
                       </Typography>
                     )}
                   </Typography>
+                  {resource.equipment && (
+                    <QuantityField
+                      size="small" label={countLabel(resource.equipment.label)} value={Number(b.equipment) || 0} min={0} max={resource.equipment.max}
+                      onCommit={(count) => onEquipment(b, count)} sx={{ width: 150 }}
+                      decrementLabel={`Retirer un ${resource.equipment.label.toLowerCase()}`} incrementLabel={`Ajouter un ${resource.equipment.label.toLowerCase()}`}
+                    />
+                  )}
                   <IconButton size="small" color="error" aria-label="Retirer le créneau" onClick={() => onRemove(idx, b)}>
                     <DeleteIcon fontSize="small" />
                   </IconButton>
@@ -308,7 +316,7 @@ function ResourceCard({ reservationId, resource, blocks, onAdd, onRemove }) {
   );
 }
 
-export default function SasResourceSchedulingPage({ reservationId, scheduling, blocks, onAdd, onRemove }) {
+export default function SasResourceSchedulingPage({ reservationId, scheduling, blocks, onAdd, onRemove, onEquipment = () => {} }) {
   const resources = scheduling?.resources || [];
 
   return (
@@ -321,6 +329,7 @@ export default function SasResourceSchedulingPage({ reservationId, scheduling, b
           blocks={blocks}
           onAdd={onAdd}
           onRemove={onRemove}
+          onEquipment={onEquipment}
         />
       ))}
     </Stack>

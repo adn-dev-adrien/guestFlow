@@ -231,7 +231,7 @@ function buildArrivalOrdersController({
   }
 
   const requestOf = (line) => (line.kind === 'resource'
-    ? { articleRef: `resource:${line.id}`, quantity: hoursOf(line.sessions), sessions: line.sessions.map(({ date, start, end }) => ({ date, start, end })) }
+    ? { articleRef: `resource:${line.id}`, quantity: hoursOf(line.sessions), sessions: line.sessions.map(({ date, start, end, equipment }) => ({ date, start, end, ...(equipment ? { equipment } : {}) })) }
     : { articleRef: `option:${line.id}`, quantity: line.quantity, ...(line.noFreeUnits ? { noFreeUnits: true } : {}) });
 
   /** `POST /api/guest-app/orders/:id/amend` — rule 87. */

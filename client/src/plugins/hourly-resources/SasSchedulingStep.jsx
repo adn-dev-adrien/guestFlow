@@ -14,6 +14,7 @@ export default function SasSchedulingStep({ reservationId, data, value, onChange
       scheduling={data}
       blocks={value?.blocks || []}
       onAdd={(block) => onChange((prev) => ({ ...prev, blocks: [...(prev?.blocks || []), block] }))}
+      onEquipment={(block, count) => onChange((prev) => ({ ...prev, blocks: (prev?.blocks || []).map((b) => (sameBlock(b, block) ? { ...b, equipment: count } : b)) }))}
       onRemove={(idx, block) => onChange((prev) => ({ ...prev, blocks: (prev?.blocks || []).filter((b) => !sameBlock(b, block)) }))}    />
   );
 }

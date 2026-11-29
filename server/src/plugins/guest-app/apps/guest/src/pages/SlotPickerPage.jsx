@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import AppBar from '../components/AppBar';
 import SlotGrid, { slotKey } from '../components/SlotGrid';
+import QuantityStepper from '../components/QuantityStepper';
 import StatusChip from '../components/StatusChip';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
@@ -60,6 +61,14 @@ export default function SlotPickerPage() {
     setPicked((cur) => (selected.has(key) ? cur.filter((s) => `${s.date}|${s.start}|${s.end}` !== key) : [...cur, { date, start: slot.start, end: slot.end }]));
   };
   const quoteLine = quote && quote.lines && quote.lines[0];
+  // Rule 21 of specs/resources/per-person-equipment.md — the count of the resource's equipment for each picked session; the price is the quote's, never computed here.
+  const equipment = resource.item.equipment || null;
+  const setEquipment = (session, count) => setPicked((cur) => cur.map((s) => (s.date === session.date && s.start === session.start && s.end === session.end
+    ? (count > 0 ? { ...s, equipment: count } : (({ equipment: _dropped, ...rest }) => rest)(s)) : s)));
+  const labelOf = (session) => {
+    const named = quoteLine && quoteLine.sessions ? quoteLine.sessions.find((q) => q.date === session.date && q.start === session.start && q.end === session.end) : null;
+    return named && named.label ? named.label : `${session.date} ${session.start}`;
+  };
   const unavailable = quoteLine && quoteLine.sessions ? quoteLine.sessions.filter((s) => s.unavailable) : [];
   // M3 — a session the server says is no longer free never goes to the cart.
   const isUnavailable = (s) => unavailable.some((u) => u.date === s.date && u.start === s.start && u.end === s.end);
@@ -81,6 +90,20 @@ export default function SlotPickerPage() {
           {days.length
             ? <SlotGrid days={days} day={day || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} />
             : <EmptyState icon="bath" title={t('bath.none')} />}
+          {equipment && picked.length ? (
+            <div className="equipment-counts">
+              <p className="eb">{equipment.label}</p>
+              {picked.map((s) => (
+                <div className="cline" key={`${s.date}|${s.start}|${s.end}`}>
+                  <div className="ct">
+                    <b>{labelOf(s)}</b>
+                    <span className="hint">{t('bath.equipmentUnit', { price: equipment.unitLabel })}</span>
+                  </div>
+                  <QuantityStepper small min={0} max={equipment.max} value={s.equipment || 0} onChange={(n) => setEquipment(s, n)} label={`${equipment.label} · ${labelOf(s)}`} />
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
       {picked.length ? (

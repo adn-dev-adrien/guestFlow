@@ -15,7 +15,9 @@ export function initialValue(data) {
 /** What the commit sends under `pluginSteps.resourceScheduling` (server rule 6). */
 export function payloadOf(value, data) {
   return {
-    blocks: (value?.blocks || []).map((b) => ({ resourceId: b.resourceId, date: b.date, start: b.start, end: b.end })),
+    blocks: (value?.blocks || []).map((b) => ({
+      resourceId: b.resourceId, date: b.date, start: b.start, end: b.end, ...(Number.isInteger(b.equipment) ? { equipment: b.equipment } : {}),
+    })),
     resourceIds: resourcesOf(data).map((r) => r.resourceId),
   };
 }

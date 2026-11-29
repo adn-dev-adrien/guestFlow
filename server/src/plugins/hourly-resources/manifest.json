@@ -16,7 +16,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.41.0",
+  "sdk": "^2.42.0",
   "changelog": {
     "1.14.0": [
       "Une ressource à l’heure peut avoir un équipement par personne (un peignoir, par exemple) : un article du catalogue au prix fixe par unité, et le nombre de personnes pour lesquelles le prix extérieur l’inclut déjà.",

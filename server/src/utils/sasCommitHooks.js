@@ -6,6 +6,7 @@
  *   validate(reservation, payload)        → { ok: true } | { ok: false, status, body }   (step ran)
  *   complementItems(reservation, payload) → [{ key, label, amount, component? }]         (every commit)
  *   write(db, reservation, payload)       → void, inside the commit's transaction         (step ran)
+ *   after(reservation)                    → void, once the commit is written (optional, SDK 2.42.0): what a plugin re-derives from what its `write` stored
  *
  * `payload` is `pluginSteps[step]` of the commit body; `undefined` when the step did not run.
  *
@@ -75,4 +76,9 @@ function prepare({ reservation, pluginSteps = {}, db = require('../database') })
   return { items, writes, labels };
 }
 
-module.exports = { prepare, liveHooks };
+/** Optional `after(reservation)` of every live hook, run once the arrival commit is written (specs/resources/per-person-equipment.md rule 19). */
+function after(reservation) {
+  liveHooks().forEach(({ hook }) => { if (typeof hook.after === 'function') hook.after(reservation); });
+}
+
+module.exports = { prepare, liveHooks, after };

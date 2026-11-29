@@ -1034,6 +1034,7 @@
     "departureSalesOf",
     "paidSalesOf",
     "quote",
+    "restateStay",
     "saleDetailOf",
     "sell"
   ],
