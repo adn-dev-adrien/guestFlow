@@ -1,4 +1,4 @@
-// specs/resources/resource-ignition-task.md rule 9 — the arrival SAS's « Planifier » step replaces the stay's sessions: a locked session (its
+// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 42 and specs/resources/resource-ignition-task.md rule 9 — the arrival SAS's « Planifier » step replaces the stay's sessions: a locked session (its
 // ignition time passed, or its « Démarrer » ticked) is refused when the blocks move it, and keeps its ticks when the blocks leave it where it is.
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,4 +1,4 @@
-// specs/resources/resource-ignition-task.md rule 9 — the fiche's save (`PUT /reservations/:id`) refuses to move a stay's bath session once its
+// specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 42 and specs/resources/resource-ignition-task.md rule 9 — the fiche's save (`PUT /reservations/:id`) refuses to move a stay's bath session once its
 // ignition time has passed or its « Démarrer » is ticked: 409 SESSION_MOVE_LOCKED. The stored ticks and heat-up decide, never the posted ones.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
