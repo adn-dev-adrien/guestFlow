@@ -603,7 +603,8 @@ export default function PricingSummary({
                               onToggleCustomOptionOffered(targetKey, !isOffered);
                               return;
                             }
-                            onToggleOptionOffered(so.optionId, !isOffered, so.propertyId);
+                            if (so.propertyId != null) onToggleOptionOffered(so.optionId, !isOffered, so.propertyId);
+                            else onToggleOptionOffered(so.optionId, !isOffered);
                           }}
                           disabled={held}
                           sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
