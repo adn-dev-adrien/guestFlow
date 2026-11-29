@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/multi-property-stays` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
@@ -191,18 +191,20 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- [ ] `multi-property-stays-pricing.unit.test.js` — rules 10, 15–20 (price per placed people, per-property catalogue and defaults, offered only where offered, cleaning sum, caution sum, tax rows)
-- [ ] `multi-property-stays-placement.unit.test.js` — rules 5, 7–9 (bed inventory of the occupied/chosen set plus extra beds, taken property refused, empty chosen property refused, suggestion without extra bed)
-- [ ] `multi-property-stays-holds.unit.test.js` — rule 11 (chosen properties held, others and resources free, conversion)
-- [ ] `domain-privatization-fee-option.unit.test.js` — rule 13 (install creates the option once, line pre-added and re-added on save, nights × option price, refused on multi, archived option, no tax, not replaced by a negotiated price)
-- [ ] `domain-privatization-no-defaults.unit.test.js` — rule 17 (nothing offered or pre-selected, cleaning per Q1)
-- [ ] `min-nights-endpoint.unit.test.js` — rules 25–26 (strictest property, season, range override)
-- [ ] `option-lines-property-migration.unit.test.js` — data model (NULL = fiche property; legacy privatization options on the lead)
+- [x] `multi-property-stays-pricing.unit.test.js` — rules 10, 15–20 (price per placed people, per-property catalogue and defaults, offered only where offered, cleaning sum, caution sum, tax rows)
+- [x] `multi-property-stays-placement.unit.test.js` — rules 5, 7–9 (bed inventory of the occupied/chosen set plus extra beds, taken property refused, empty chosen property refused, suggestion without extra bed)
+- [x] `multi-property-stays-holds.unit.test.js` — rule 11 (chosen properties held, others and resources free, conversion)
+- [x] `domain-privatization-fee-option.unit.test.js` — rule 13 (install creates the option once, line pre-added and re-added on save, nights × option price, refused on multi, archived option, no tax, not replaced by a negotiated price)
+- [x] `domain-privatization-no-defaults.unit.test.js` — rule 17 (nothing offered or pre-selected, cleaning per Q1)
+- [x] `min-nights-endpoint.unit.test.js` — rules 25–26 (strictest property, season, range override)
+- [x] `option-lines-property-migration.unit.test.js` — data model (NULL = fiche property; legacy privatization options on the lead)
+
+- [x] `multi-property-stays-naming.unit.test.js` — rules 6, 14, 21, 22, 23, 27 (added)
 
 ### Client (Vitest)
-- [ ] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
-- [ ] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
-- [ ] `ExtrasSection.property-groups.test.jsx` — rules 15, 17
+- [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
+- [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
+- [x] `ExtrasSection.property-groups.test.jsx` — rules 15, 17
 
 ### E2E
 - [ ] Multi devis of two properties → accept → the third property is still bookable; iCal of a chosen property is busy.

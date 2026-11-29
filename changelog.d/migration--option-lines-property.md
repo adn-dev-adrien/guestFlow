@@ -1,0 +1,1 @@
+- **Option lines carry their property** (spec `multi-property-stays.md`, 2026-11-29). `reservation_options.propertyId` (nullable, no backfill: NULL is the fiche's own property) and `privatizations.mode` (default `'privatization'`) are added on startup; existing rows keep their meaning.
