@@ -24,7 +24,7 @@ function extraBedPlaced(extraBeds) {
   }), { adults: 0, children: 0, babies: 0 });
 }
 
-// Fills `slots` (capacities in name order) to hold `target` people, starting from what is `current` there: a surplus is taken off the last slots, a
+// Fills `slots` (capacities in the order of the list, rule 28) to hold `target` people, starting from what is `current` there: a surplus is taken off the last slots, a
 // gap is filled from the first ones. Nobody already placed moves when the target did not change.
 function settle(current, capacities, target) {
   const placed = current.map((n, i) => Math.min(count(n), capacities[i]));

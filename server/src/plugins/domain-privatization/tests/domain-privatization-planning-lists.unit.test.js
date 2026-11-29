@@ -135,15 +135,15 @@ if (requirePlugins(['domain-privatization'])) {
     return out.body.days[0][side];
   }
 
-  test('rule 22 — one arrival card per occupied property with its placed people and extra beds, one « Bloqué » row per closed-only property', () => {
+  test('rules 22, 28 — one arrival card per occupied property (the largest first) with its placed people and extra beds, one « Bloqué » row per closed-only property', () => {
     const stay = privatization(
       [{ propertyId: NO_ACOMPTE, adults: 4, children: 1 }, { propertyId: WITH_ACOMPTE, adults: 2, babies: 1 }, { propertyId: THIRD, occupied: false }],
       { beds: [{ propertyId: NO_ACOMPTE, adults: 1 }] },
     );
     const start = db.prepare('SELECT startDate FROM reservations WHERE id = ?').get(stay.id).startDate;
     const cards = planningFor(start, 'arrivals').filter((c) => c.id === stay.id);
-    assert.deepEqual(cards.map((c) => c.cardKey), [`${stay.id}-${NO_ACOMPTE}`, `${stay.id}-${WITH_ACOMPTE}`]);
-    assert.deepEqual(cards.map((c) => [c.propertyName, c.adults, c.children, c.babies]), [['Sans acompte', 5, 1, 0], ['Avec acompte', 2, 0, 1]]);
+    assert.deepEqual(cards.map((c) => c.cardKey), [`${stay.id}-${WITH_ACOMPTE}`, `${stay.id}-${NO_ACOMPTE}`]);
+    assert.deepEqual(cards.map((c) => [c.propertyName, c.adults, c.children, c.babies]), [['Avec acompte', 2, 0, 1], ['Sans acompte', 5, 1, 0]]);
     const blocked = planningFor(start, 'blocked') || [];
     const mine = blocked.filter((b) => b.reservationId === stay.id);
     assert.equal(mine.length, 1);
@@ -155,7 +155,7 @@ if (requirePlugins(['domain-privatization'])) {
     const stay = privatization([{ propertyId: NO_ACOMPTE, adults: 3 }, { propertyId: WITH_ACOMPTE, adults: 3 }, { propertyId: THIRD, occupied: false }]);
     const end = db.prepare('SELECT endDate FROM reservations WHERE id = ?').get(stay.id).endDate;
     const cards = planningFor(end, 'departures').filter((c) => c.id === stay.id);
-    assert.deepEqual(cards.map((c) => c.cardKey), [`${stay.id}-${NO_ACOMPTE}`, `${stay.id}-${WITH_ACOMPTE}`]);
+    assert.deepEqual(cards.map((c) => c.cardKey), [`${stay.id}-${WITH_ACOMPTE}`, `${stay.id}-${NO_ACOMPTE}`]);
   });
 
   test('rule 22 — an ordinary stay is one card with no cardKey, and a day with no privatization has no « blocked » key', () => {

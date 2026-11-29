@@ -202,6 +202,12 @@ event's dates; the resources stay bookable from the event's guest app.
     a blocked-only tile reads « Bloqué · personne, pas de ménage ». Extra beds are tiles too, with a dashed honey
     border and their price. Tiles sit one per row on xs, two per row from sm. The figures come from the server's
     placement answer.
+28. **Order of every list** (operator request, 2026-11-29): wherever a privatization lists its properties — the
+    sleeping-plan tiles, the price lines, the tourist-tax rows, the PDF table, the planning cards and rows, the
+    stored composition — they come **the most people first** (`maxGuests`), ties by name. Extra beds follow their
+    property's position, then their order of creation. The lead property (rule 3) is the first occupied one of
+    that order.
+
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
   (shown as information on the fiche: « Ajouté après la réservation : non inclus »).

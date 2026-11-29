@@ -29,10 +29,8 @@ function createStaySave({ model, composer, availability }) {
     const composition = compositionOfBody(body, existing);
     const properties = model.establishmentProperties();
     const { rows } = composition ? composer.rowsOf(composition) : { rows: [] };
-    const capacity = new Map(properties.map((p) => [Number(p.id), p.maxGuests]));
-    // `rows` come by name: a stable sort on capacity keeps the name order between equals.
-    const occupied = rows.filter((row) => row.occupied)
-      .sort((a, b) => (capacity.get(Number(b.propertyId)) || 0) - (capacity.get(Number(a.propertyId)) || 0));
+    // `rows` come the largest first, ties by name (rule 28): the first occupied one leads.
+    const occupied = rows.filter((row) => row.occupied);
     const lead = occupied[0] || rows[0] || properties[0] || null;
     const times = defaultTimes(properties);
     const party = placementRules.partyOf(body);
