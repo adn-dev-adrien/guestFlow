@@ -124,8 +124,9 @@ if (requirePlugins(['domain-privatization'])) {
     const { tiles } = view.describe({
       party: party(9, 1, 1), rows, extraBeds: [{ id: 4, label: 'Chambre du haut', propertyId: 1, propertyName: 'Granja', beds: 3, adults: 2, children: 0, pricePerPersonNight: 35 }],
     });
+    // multi-property-stays rule 3 — « 10 / 10 personnes · 1 / 2 bébés », the inventory beside it, no drawn beds.
     assert.deepEqual(tiles.properties[0], {
-      propertyId: 1, name: 'Granja', occupied: true, beds: 10, taken: 10, babyBeds: 2, babiesTaken: 1, capacityText: '10 / 10 couchages · 1 bébé',
+      propertyId: 1, name: 'Granja', occupied: true, beds: 10, taken: 10, babyBeds: 2, babiesTaken: 1, doubleBeds: 0, singleBeds: 0, inventoryText: '0 double · 0 simple · 2 lits bébé', capacityText: '10 / 10 personnes · 1 / 2 bébés',
     });
     assert.equal(tiles.properties[1].capacityText, 'Bloqué · personne, pas de ménage');
     assert.equal(tiles.properties[1].occupied, false);

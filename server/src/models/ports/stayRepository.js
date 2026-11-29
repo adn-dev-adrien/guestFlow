@@ -50,6 +50,7 @@ function optionRows(db, id) {
   // (`bookingLinesModel`): a minimal test schema predates them.
   const optionColumns = [
     ...lineIdColumn(db, 'reservation_options'), 'optionId', 'quantity',
+    ...(db.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'propertyId') ? ['propertyId'] : []),
     ...cardColumns(db),
     'COALESCE(inComplement, 0) as inComplement', 'COALESCE(offered, 0) as offered',
   ];

@@ -62,6 +62,7 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
     selectedOptions: optionRows.map((r) => ({
       ...(r.lineId != null ? { lineId: r.lineId, offered: r.offered } : {}),
       optionId: r.optionId,
+      ...(r.propertyId != null ? { propertyId: r.propertyId } : {}),
       quantity: r.quantity,
       inComplement: r.inComplement,
       // The engine parses the stored JSON itself (`normalizeCardOccurrences`); a NULL column means

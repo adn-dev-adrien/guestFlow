@@ -13,12 +13,16 @@ const { createStaySave } = require('./save');
 const { createConversion } = require('./conversion');
 const { buildRouter } = require('./routes');
 const { createHolds } = require('./holds');
+const { ensureFeeOption } = require('./feeOption');
+const { createAvailabilityPreview } = require('./availabilityPreview');
 
 const id = 'domain-privatization';
 
 function register(ctx) {
   ctx.migrations(MIGRATIONS);
   ctx.settings.declare(SETTING_KEYS);
+  // Multi-property-stays rule 13 — the install creates the « Forfait privatisation » option, once (found by its tag afterwards, left alone by an uninstall).
+  ctx.onInstall(() => { ensureFeeOption(ctx.db); });
 
   // Built on first use: where the plugin is not installed its tables do not exist, and a statement prepared at register time would fail.
   let model = null;
@@ -43,12 +47,18 @@ function register(ctx) {
     // Rule 20 — the schedule of a privatization fiche is the plugin's, whichever property the fiche is filed under.
     scheduleOf: (db, reservationId) => (lazyModel.isPrivatization(reservationId) ? schedule() : null),
     composes: (db, reservationId) => lazyModel.isPrivatization(reservationId),
+    // Multi-property-stays rule 19 — the caution of a composed stay is the sum of its properties'.
+    cautionOf: display.cautionOf,
     // Rule 1 — while the plugin is off a saved privatization keeps its stored figures: a save that would re-price it is refused with this sentence.
     unavailableMessage: 'Le module Privatisation est désactivé : cette fiche ne peut pas être modifiée.',
   });
 
+  // Phase 4 — the save, the conversion and the fiche payload (rules 3, 5-8, 10, 17, 25); the availability of the tiles of a multi fiche (multi-property-stays rule 7).
+  const conversion = createConversion({ db: ctx.db, model: lazyModel });
+  const availabilityPreview = createAvailabilityPreview({ model: lazyModel, conversion });
+
   ctx.mount('/api/privatizations', buildRouter(createController({
-    db: ctx.db, model: lazyModel, composer, extraBedPrice: () => extraBedPrice((key) => ctx.settings.get(key)),
+    db: ctx.db, model: lazyModel, composer, availabilityPreview, extraBedPrice: () => extraBedPrice((key) => ctx.settings.get(key)),
   })));
 
   // Phase 3 (rules 9, 11) — every property and every hourly resource is closed to the others while the privatization is a reservation.
@@ -56,9 +66,9 @@ function register(ctx) {
   ctx.stayHolds(holds.stayHolds);
   ctx.resourceHolds(holds.resourceHolds);
 
-  // Phase 4 — the save, the conversion and the fiche payload (rules 3, 5-8, 10, 17, 25).
-  const conversion = createConversion({ db: ctx.db, model: lazyModel });
-  const staySave = createStaySave({ model: lazyModel, composer, availability: conversion });
+  const staySave = createStaySave({
+    db: ctx.db, model: lazyModel, composer, availability: conversion, availabilityPreview,
+  });
   ctx.staySave({
     normalize: staySave.normalize, validate: staySave.validate, persist: staySave.persist, availability: staySave.availabilityRefusal,
   });

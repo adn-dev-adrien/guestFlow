@@ -41,12 +41,13 @@ const step = {
         maxNightsBreached: false,
         maxNightsRules: [],
         mergedNightly: { nightlyBreakdown: composedNightly, totalPrice: composedTotal, lockedDates: new Set() },
-        minNightsBreached: false,
-        minNightsRules: [],
+        // Multi-property-stays rule 12 — a multi stay is judged on the strictest minimum of its chosen properties; a privatization only informs (rule 15).
+        minNightsBreached: Boolean(composedStay.minNights) && composedNightly.length < composedStay.minNights.required,
+        minNightsRules: composedStay.minNights ? [{ ...composedStay.minNights, minNights: composedStay.minNights.required }] : [],
         nightlyBreakdown: composedNightly,
         nights: composedNightly.length,
         requiredMaxNights: null,
-        requiredMinNights: 1,
+        requiredMinNights: composedStay.minNights ? composedStay.minNights.required : 1,
         totalPrice: composedTotal,
       };
     }

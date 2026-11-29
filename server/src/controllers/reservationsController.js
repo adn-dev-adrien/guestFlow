@@ -8,7 +8,7 @@ const { platformDisplay } = require('../utils/platformDisplay');
 const { todayIso: localTodayIso, localNow } = require('../utils/localDate');
 const db = require('../database');
 const sessionEquipment = require('../utils/sessionEquipment');
-const { withComposedPropertyLabel } = require('../utils/stayComposers');
+const { withComposedPropertyLabel, cautionDefaultOf } = require('../utils/stayComposers');
 const stayRepository = require('../models/ports/stayRepository').create(db);
 const { nextLineId } = require('../utils/lineRowTarget');
 const { keyLines } = require('../utils/pricing/lineKeys');
@@ -191,7 +191,8 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
   if (!(row && Number(row.cautionReceived || 0) === 1)) {
     const pid = Number(propertyId || (row && row.propertyId) || 0);
     const prop = pid ? db.prepare('SELECT defaultCautionAmount FROM properties WHERE id = ?').get(pid) : null;
-    cautionAmount = Number(row && row.cautionWaived) === 1 ? 0 : (Number(prop && prop.defaultCautionAmount) || 0);
+    const composedCaution = id ? cautionDefaultOf(db, id) : null;
+    cautionAmount = Number(row && row.cautionWaived) === 1 ? 0 : (composedCaution != null ? composedCaution : (Number(prop && prop.defaultCautionAmount) || 0));
   }
   const ledger = buildLedger({
     row,
@@ -3797,7 +3798,9 @@ function updatePaymentCore(req, res) {
     const date = cautionReceivedDate || (cautionReceived ? localTodayIso() : null);
     if (cautionReceived) {
       // specs/payments/caution-live-from-property.md §3 rule 2 — freeze the live property caution on receipt.
-      model.updatePaymentField('UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = ?, cautionAmount = (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId), cautionWaived = 0, updatedAt = datetime(\'now\') WHERE id = ?', date, id);
+      // Multi-property-stays rule 19 — a composed stay freezes the sum of its properties' cautions.
+      const composedCaution = cautionDefaultOf(db, id);
+      model.updatePaymentField('UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = ?, cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime(\'now\') WHERE id = ?', date, composedCaution, id);
     } else {
       // specs/payments/reservation-payment-ledger.md rule 14 — undoing the receipt undoes the return too: a
       // caution never received cannot have been given back.

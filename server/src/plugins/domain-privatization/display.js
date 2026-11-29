@@ -3,7 +3,7 @@
  * (`displayOf`, rules 21–23), its tourist tax split per property and the per-property « Déclaré » (rules 19, 19bis).
  */
 
-const { DISPLAY } = require('./pricing');
+const { displayFor } = require('./pricing');
 
 function createDisplay({ db, model }) {
   const propertyName = (id) => {
@@ -20,7 +20,7 @@ function createDisplay({ db, model }) {
       const stored = model.stored(id);
       if (!stored) return;
       out.set(id, {
-        ...DISPLAY,
+        ...displayFor(stored.mode, stored.properties.map((p) => propertyName(p.propertyId))),
         properties: stored.properties.map((p) => ({
           propertyId: p.propertyId,
           occupied: p.occupied,
@@ -52,9 +52,19 @@ function createDisplay({ db, model }) {
     return rows.length ? rows : null;
   }
 
+  // Multi-property-stays rule 19 — the caution of a composed stay: the sum of the cautions of its occupied or chosen properties.
+  function cautionOf(_db, reservationId) {
+    const stored = model.stored(reservationId);
+    if (!stored) return null;
+    const known = new Map(model.establishmentProperties().map((p) => [p.id, p.defaultCautionAmount]));
+    return stored.properties.filter((p) => p.occupied).reduce((sum, p) => sum + (known.get(p.propertyId) || 0), 0);
+  }
+
   const markDeclared = (reservationId, propertyId, declared) => model.setDeclared(reservationId, propertyId, declared);
 
-  return { displayOf, touristTaxSplit, markDeclared };
+  return {
+    displayOf, touristTaxSplit, markDeclared, cautionOf,
+  };
 }
 
 module.exports = { createDisplay };

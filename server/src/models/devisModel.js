@@ -441,6 +441,8 @@ function createModel(database) {
     const selectedOptions = (body.selectedOptions || []).map((o) => ({
       optionId: Number(o.optionId), quantity: Number(o.quantity || 1),
       unitPrice: o.unitPrice != null ? Number(o.unitPrice) : undefined,
+      // The property a line of a composed stay is sold on (specs/reservations/multi-property-stays.md rule 15).
+      ...(o.propertyId != null && o.propertyId !== '' ? { propertyId: Number(o.propertyId) } : {}),
       ...(o.cardOccurrences !== undefined ? { cardOccurrences: o.cardOccurrences } : {}),
       // Served persons of a card option (specs/options/card-option-served-persons.md §3.2 rule 10): same
       // reason as the moments — dropping it would re-bill the whole party on every recompute.

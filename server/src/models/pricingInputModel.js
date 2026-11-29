@@ -28,6 +28,36 @@ const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
 const { composeStay, composes: composesStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 
+/**
+ * What a composed stay hands the extras step (multi-property-stays rules 13, 15-17): `composedStay.optionProperties` names the properties that sell options, each
+ * with the people placed there; `composedStay.mandatoryOptionIds` the stay-level options every such stay carries (added to the lines when the body left them out).
+ * → null for any other stay.
+ */
+function composedStayOptions(db, composedStay, optionsById, selectedOptions) {
+  if (!composedStay || !Array.isArray(composedStay.optionProperties)) return null;
+  const optionsByProperty = new Map();
+  const defaultOfferedByProperty = new Map();
+  composedStay.optionProperties.forEach((entry) => {
+    const pid = Number(entry.propertyId);
+    const catalogue = getApplicableOptions(db, pid).map((option) => (entry.freeUnits === false ? { ...option, freeUnits: 0 } : option));
+    optionsByProperty.set(pid, new Map(catalogue.map((option) => [Number(option.id), option])));
+    defaultOfferedByProperty.set(pid, new Set(entry.defaultOfferedOptionIds || []));
+  });
+  const mandatory = (composedStay.mandatoryOptionIds || []).map(Number);
+  const stayOptions = mandatory.length
+    ? db.prepare(`SELECT * FROM options WHERE id IN (${mandatory.map(() => '?').join(',')})`).all(...mandatory).map((option) => ({ ...option, price: Number(option.price) || 0, freeUnits: 0, propertyIds: [] }))
+    : [];
+  const asked = Array.isArray(selectedOptions) ? selectedOptions : [];
+  const present = new Set(asked.map((line) => Number(line.optionId)));
+  const added = mandatory.filter((id) => !present.has(id)).map((optionId) => ({ optionId, quantity: 1, mandatory: true }));
+  return {
+    optionsByProperty,
+    defaultOfferedByProperty,
+    stayOptions,
+    selectedOptions: [...asked.map((line) => (mandatory.includes(Number(line.optionId)) ? { ...line, mandatory: true } : line)), ...added],
+  };
+}
+
 function load(input) {
   const {
     db,
@@ -109,9 +139,14 @@ function load(input) {
   const composedStay = composeStay(db, input);
   if (composedStay && composedStay.schedule) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
   if (composedStay && composedStay.stayClock) settings.stayClock = { ...settings.stayClock, ...composedStay.stayClock };
+  // specs/reservations/multi-property-stays.md rules 13, 15-17 — a composed stay sells its options property by property: each property's own catalogue, its own
+  // defaults, and the stay-level articles (the mandatory « Forfait privatisation ») that no property offers.
+  const composedOptions = composedStayOptions(db, composedStay, optionsById, input.selectedOptions);
+  if (composedOptions) composedOptions.stayOptions.forEach((option) => optionsById.set(Number(option.id), option));
 
   return {
     ...input,
+    ...(composedOptions ? { selectedOptions: composedOptions.selectedOptions, optionsByProperty: composedOptions.optionsByProperty, defaultOfferedByProperty: composedOptions.defaultOfferedByProperty } : {}),
     composedStay,
     ...(lockedResourceLines !== input.lockedResourceLines ? { lockedResourceLines } : {}),
     property,

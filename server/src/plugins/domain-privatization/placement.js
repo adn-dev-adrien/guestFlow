@@ -165,18 +165,26 @@ const refusal = (field, code, message) => ({ field, code, message });
 
 /**
  * Rules 4-7 — what refuses a save: no occupied property, a property over its capacity, an extra bed with more people than beds, a gap in a band.
- * `refusals` are `{ field, code, message }`, with `code ∈ NONE_OCCUPIED | OVER_CAPACITY | UNPLACED | OVER_PLACED`; `field` is `properties` (none occupied),
- * `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` or a band (`adults`, `children`, `babies`) — what the client matches its rows with.
+ * Multi mode (multi-property-stays rules 7, 8): `occupied` reads « chosen »; none chosen is `NONE_CHOSEN`, a chosen property nobody sleeps in is
+ * `EMPTY_PROPERTY`, and there are no extra beds.
+ * `refusals` are `{ field, code, message }`, with `code ∈ NONE_OCCUPIED | NONE_CHOSEN | EMPTY_PROPERTY | OVER_CAPACITY | UNPLACED | OVER_PLACED`; `field` is `properties`
+ * (none occupied), `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` or a band (`adults`, `children`, `babies`) — what the client matches its rows with.
  */
-function check({ party, properties, extraBeds = [] }) {
+function check({
+  party, properties, extraBeds = [], mode = 'privatization',
+}) {
+  const multi = mode === 'multi';
   const refusals = [];
-  if (!properties.some((p) => p.occupied)) refusals.push(refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé'));
+  if (!properties.some((p) => p.occupied)) {
+    refusals.push(multi ? refusal('properties', 'NONE_CHOSEN', 'Choisir au moins un logement') : refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé'));
+  }
   properties.forEach((p) => {
     const people = count(p.adults) + count(p.children);
     if (!p.occupied) {
-      if (people + count(p.babies) > 0) refusals.push(refusal(`properties.${p.propertyId}`, 'OVER_CAPACITY', `${p.name} : personne ne peut dormir dans un logement bloqué seulement`));
+      if (people + count(p.babies) > 0) refusals.push(refusal(`properties.${p.propertyId}`, 'OVER_CAPACITY', `${p.name} : personne ne peut dormir dans un logement ${multi ? 'non choisi' : 'bloqué seulement'}`));
       return;
     }
+    if (multi && people + count(p.babies) === 0) refusals.push(refusal(`properties.${p.propertyId}`, 'EMPTY_PROPERTY', `${p.name} : personne n’y dort`));
     if (people > count(p.maxGuests)) refusals.push(refusal(`properties.${p.propertyId}.adults`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxGuests)} personnes au plus`));
     if (count(p.babies) > count(p.maxBabies)) refusals.push(refusal(`properties.${p.propertyId}.babies`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxBabies)} ${count(p.maxBabies) > 1 ? 'lits' : 'lit'} bébé au plus`));
   });
@@ -193,6 +201,20 @@ function check({ party, properties, extraBeds = [] }) {
   return { placement, refusals };
 }
 
+/**
+ * Multi-property-stays rule 5 — the full bed inventory of the occupied (privatization) or chosen (multi) properties, used or not, and the extra beds beside it.
+ * The client never adds it up.
+ */
+function bedInventory({ properties, extraBeds = [] }) {
+  const held = properties.filter((p) => p.occupied);
+  return {
+    doubleBeds: held.reduce((sum, p) => sum + count(p.doubleBeds), 0),
+    singleBeds: held.reduce((sum, p) => sum + count(p.singleBeds), 0),
+    babyBeds: held.reduce((sum, p) => sum + count(p.maxBabies), 0),
+    extraBeds: extraBeds.reduce((sum, bed) => sum + count(bed.beds), 0),
+  };
+}
+
 module.exports = {
-  DEFAULT_BED_LABEL, DEFAULT_BED_LABEL_EN, isUntypedBedLabel, BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals,
+  DEFAULT_BED_LABEL, DEFAULT_BED_LABEL_EN, isUntypedBedLabel, BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals, bedInventory,
 };

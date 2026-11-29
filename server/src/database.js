@@ -1331,6 +1331,11 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   if (!roCols.includes('cardNights')) {
     db.exec('ALTER TABLE reservation_options ADD COLUMN cardNights REAL');
   }
+  // The property a line of a composed stay is sold on (specs/reservations/multi-property-stays.md rule 15). NULL = the fiche's own property,
+  // which is what every line written before this column means — hence no default and no backfill.
+  if (!roCols.includes('propertyId')) {
+    db.exec('ALTER TABLE reservation_options ADD COLUMN propertyId INTEGER');
+  }
 }
 // One-shot data migration: a non-card line's base quantity becomes a stored typed count, at the SAME
 // amount (specs/options/non-card-option-served-persons.md rules 14-16). What cannot be migrated safely stays

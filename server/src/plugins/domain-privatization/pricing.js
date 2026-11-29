@@ -7,8 +7,21 @@
 const sdk = require('../sdk');
 const placementRules = require('./placement');
 
+const { liveFeeOption } = require('./feeOption');
+
 const PLUGIN_ID = 'domain-privatization';
 const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate' });
+
+// Multi-property-stays rule 23 — a multi stay is named by its properties: « La Granja et Aventura Lodge », « La Granja, Estiva et Aventura Lodge ».
+const joinNames = (names, and) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`);
+function displayFor(mode, names) {
+  if (mode !== 'multi') return DISPLAY;
+  const fr = joinNames(names, 'et');
+  const en = joinNames(names, 'and');
+  return {
+    propertyLabel: fr, stayName: fr, stayNameEn: en, documentTitle: 'Plusieurs logements', documentTitleEn: 'Several properties', propertyLabelEn: en,
+  };
+}
 
 const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
 const { allocateDiscount } = sdk.coreModule('pricing');
@@ -44,9 +57,9 @@ function nightsWithSurcharge(nightly, surcharge) {
 }
 
 // Rule 15 — what a property's own stay rules say, as information: the save goes through.
-function infoOf(name, quote) {
+function infoOf(name, quote, multi = false) {
   const info = [];
-  if (quote.minNightsBreached) info.push(`${name} : ${nightsWord(quote.requiredMinNights)} minimum`);
+  if (quote.minNightsBreached && !multi) info.push(`${name} : ${nightsWord(quote.requiredMinNights)} minimum`);
   if (quote.maxNightsBreached) info.push(`${name} : ${nightsWord(quote.requiredMaxNights)} maximum`);
   const { changeover } = quote;
   if (changeover && changeover.arrivalBreached) info.push(`${name} : arrivée le ${String(changeover.requiredArrivalDayLabel).toLowerCase()}`);
@@ -113,6 +126,9 @@ function createComposer({ db, model, schedule }) {
     return body || stored ? { body, stored } : null;
   }
 
+  // `'multi'` (several chosen properties gathered on one fiche) or `'privatization'` (the whole domain): the body's, else the stored fiche's.
+  const modeOf = (composition) => (composition.body ? (composition.body.mode === 'multi' ? 'multi' : 'privatization') : ((composition.stored && composition.stored.mode) || 'privatization'));
+
   function partInput(input, property, party, extra = {}) {
     return {
       db,
@@ -139,36 +155,48 @@ function createComposer({ db, model, schedule }) {
     };
   }
 
-  // The rows the fiche is composed of: every property of the establishment, the largest first, ties by name (rule 28). On a new fiche a property the body leaves out is
-  // closed without being occupied; on a saved one it is a property added after the booking, not part of it (edge case).
+  /**
+   * The rows the fiche is composed of: every property of the establishment, the largest first, ties by name (rule 28). `rows` are the ones priced — all of them in a
+   * privatization (a property the body leaves out is closed without being occupied on a new fiche; on a saved one it is a property added after the booking, not part of
+   * it), the chosen ones in multi mode (multi-property-stays rule 6, where `occupied` reads « chosen »); `all` lists every property for the tiles.
+   */
   function rowsOf(composition) {
+    const mode = modeOf(composition);
+    const multi = mode === 'multi';
     const given = new Map((composition.body ? composition.body.properties || [] : composition.stored.properties)
       .map((r) => [Number(r.propertyId), r]));
-    const savedIds = composition.stored ? new Set(composition.stored.properties.map((r) => r.propertyId)) : null;
+    const savedIds = composition.stored && !multi ? new Set(composition.stored.properties.map((r) => r.propertyId)) : null;
     const info = [];
-    const rows = [];
+    const all = [];
     model.establishmentProperties().forEach((property) => {
       if (savedIds && !savedIds.has(property.id)) {
         info.push(`${property.name} : ajouté après la réservation, non inclus`);
         return;
       }
       const row = given.get(property.id) || {};
-      const occupied = row.occupied === undefined ? !composition.body : Boolean(row.occupied);
-      rows.push({
+      const occupied = multi ? Boolean(row.occupied) : (row.occupied === undefined ? !composition.body : Boolean(row.occupied));
+      all.push({
         propertyId: property.id,
         name: property.name,
         maxGuests: property.maxGuests,
         maxBabies: property.maxBabies,
+        singleBeds: property.singleBeds,
+        doubleBeds: property.doubleBeds,
+        cautionAmount: property.defaultCautionAmount,
         occupied,
         adults: occupied ? wholeNumber(row.adults) : 0,
         children: occupied ? wholeNumber(row.children) : 0,
         babies: occupied ? wholeNumber(row.babies) : 0,
       });
     });
-    return { rows, info };
+    return {
+      rows: multi ? all.filter((row) => row.occupied) : all, all, info, mode,
+    };
   }
 
+  // Multi mode has no extra bed (multi-property-stays rule 9, out of scope): what a body carries there is ignored.
   function extraBedsOf(composition, rows) {
+    if (modeOf(composition) === 'multi') return [];
     const names = new Map(rows.map((r) => [r.propertyId, r.name]));
     return (composition.body ? composition.body.extraBeds || [] : composition.stored.extraBeds).map((bed) => ({
       id: bed.id ?? null,
@@ -190,25 +218,52 @@ function createComposer({ db, model, schedule }) {
     return { lockedNightlyBreakdown: row.nights, ...(row.tariffSnapshot ? { lockedTariff: row.tariffSnapshot } : {}) };
   }
 
+  const defaults = () => sdk.coreModule('propertyOptionDefaultsModel').buildModel(db);
+
+  /**
+   * Multi-property-stays rule 17 — what each included property starts its option group with: its own `property_option_defaults` in multi mode (an option marked
+   * « offered » is included in that group only), nothing in a privatization but the cleaning of each occupied property (pre-selected, billed, Q1).
+   * → `[{ optionId, quantity, offered }]`.
+   */
+  function defaultsOf(mode, propertyId) {
+    if (mode === 'multi') return defaults().listForProperty(propertyId).map((d) => ({ optionId: Number(d.optionId), quantity: 1, offered: Boolean(d.offered) }));
+    const { isCleaningOption } = sdk.coreModule('cleaningOption');
+    const cleaning = db.prepare(`SELECT o.* FROM options o JOIN property_options po ON po.optionId = o.id WHERE po.propertyId = ? AND o.archivedAt IS NULL ORDER BY o.id`)
+      .all(propertyId).find((option) => isCleaningOption(option));
+    return cleaning ? [{ optionId: Number(cleaning.id), quantity: 1, offered: false }] : [];
+  }
+
+  // Multi-property-stays rule 12 — the strictest minimum of the chosen properties at the arrival, which the core judges the nights against (with « Forcer »).
+  function minNightsOf(input, rows) {
+    if (!input.startDate || rows.length === 0) return null;
+    const strictest = sdk.coreModule('strictestMinNights').strictestMinNights(db, input.startDate, rows.map((row) => row.propertyId));
+    return strictest ? {
+      required: strictest.minNights, propertyId: strictest.propertyId, propertyName: strictest.propertyName, seasonLabel: strictest.seasonLabel,
+    } : null;
+  }
+
   function compose({ input }) {
     const composition = compositionOf(input);
     if (!composition) return null;
-    const { rows, info } = rowsOf(composition);
+    const { rows, info, mode } = rowsOf(composition);
+    const multi = mode === 'multi';
     const extraBeds = extraBedsOf(composition, rows);
     const party = { adults: wholeNumber(input.adults), children: wholeNumber(input.children), babies: wholeNumber(input.babies) };
     const negotiated = hasNegotiatedPrice(input.customPrice) ? Number(input.customPrice) : null;
 
-    // Rule 13 — each property priced for its maxGuests, whatever the number placed there; occupied or blocked only.
+    // Rule 13 — a privatization prices each property for its maxGuests, whatever the number placed there; occupied or blocked only.
+    // Multi rule 10 — a multi stay prices each chosen property for the people placed there: the price its own one-property fiche would show.
     const priced = [];
     for (const row of rows) {
-      const quote = calculateReservationQuote(partInput(input, row, { adults: row.maxGuests, children: 0, babies: 0 }, lockOf(input, composition, row.propertyId)));
+      const partParty = multi ? { adults: row.adults, children: row.children, babies: row.babies } : { adults: row.maxGuests, children: 0, babies: 0 };
+      const quote = calculateReservationQuote(partInput(input, row, partParty, lockOf(input, composition, row.propertyId)));
       if (quote && !quote.error) {
         if (!(quote.nights > 0)) return EMPTY;
         const nights = nightsWithSurcharge(quote.nightlyBreakdown, quote.extraGuestSurcharge || 0);
         priced.push({
           row, quote, nights, amount: nights.reduce((sum, n) => sum + n.cents, 0),
         });
-        info.push(...infoOf(row.name, quote));
+        info.push(...infoOf(row.name, quote, multi));
       }
     }
     if (priced.length === 0) return EMPTY;
@@ -249,11 +304,11 @@ function createComposer({ db, model, schedule }) {
       propertyId: p.row.propertyId,
       label: p.row.name,
       detail: propertyDetail(p.nights, nightCount, roundMoney(p.quote.extraGuestSurcharge || 0)),
-      tag: p.row.occupied ? 'Occupé' : 'Bloqué seulement',
+      tag: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
       nights: nightCount,
       amount: fromCentsStrict(p.amount),
       occupied: p.row.occupied,
-      status: p.row.occupied ? 'Occupé' : 'Bloqué seulement',
+      status: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
     }));
     const subtotal = fromCentsStrict([...propertyLines, ...bedLines].reduce((sum, line) => sum + toCents(line.amount), 0));
 
@@ -288,18 +343,48 @@ function createComposer({ db, model, schedule }) {
     });
     const taxTotal = fromCentsStrict(perProperty.reduce((sum, row) => sum + toCents(row.share), 0));
 
-    const checked = placementRules.check({ party, properties: rows, extraBeds });
+    // Rules 13, 15-17, 19 — the options sold property by property, the mandatory forfait of a privatization, the sum of the cautions.
+    const held = priced.filter((p) => p.row.occupied);
+    const fee = !multi && composition.body ? liveFeeOption(db) : null;
+    const optionProperties = held.map((p) => ({
+      propertyId: p.row.propertyId,
+      persons: p.row.adults + p.row.children,
+      adults: p.row.adults,
+      children: p.row.children,
+      babies: p.row.babies,
+      defaultOfferedOptionIds: multi ? defaultsOf(mode, p.row.propertyId).filter((d) => d.offered).map((d) => d.optionId) : [],
+      freeUnits: multi,
+    }));
+    const optionGroups = held.map((p) => ({
+      propertyId: p.row.propertyId,
+      name: p.row.name,
+      adults: p.row.adults,
+      children: p.row.children,
+      babies: p.row.babies,
+      defaults: defaultsOf(mode, p.row.propertyId),
+    }));
+    const cautionAmount = roundMoney(held.reduce((sum, p) => sum + (Number(p.row.cautionAmount) || 0), 0));
+    const minNights = multi ? minNightsOf(input, rows) : null;
+
+    const checked = placementRules.check({
+      party, properties: rows, extraBeds, mode,
+    });
     const detail = {
       plugin: PLUGIN_ID,
+      mode,
       lines: [...propertyLines, ...bedLines],
       subtotal,
       customPrice: negotiated,
       accommodationTotal: negotiated === null ? discountedSubtotal(subtotal, input) : roundMoney(negotiated),
       touristTax: { total: taxTotal, perProperty },
       info,
-      display: DISPLAY,
+      display: displayFor(mode, rows.map((row) => row.name)),
       placement: checked.placement,
       refusals: checked.refusals,
+      optionGroups,
+      fee: fee ? { optionId: fee.id, perNight: fee.perNight, amount: roundMoney(fee.perNight * nightCount) } : null,
+      cautionAmount,
+      minNights,
     };
     const parts = priced.map((p) => ({
       propertyId: p.row.propertyId,
@@ -314,10 +399,11 @@ function createComposer({ db, model, schedule }) {
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
       })),
     }));
-    savedDetail.set(detail, { parts, extraBeds });
+    savedDetail.set(detail, { parts, extraBeds, mode });
     // Rules 8, 8bis — the event's clock is the domain's: its default times are the earliest check-in and the latest check-out, so the defaults bill nothing; an
     // early arrival or a late departure is read against the lead property's own night (the first night, the night after the stay), like a one-property stay.
-    const times = defaultTimesOf(model.establishmentProperties());
+    // Multi rule 21 — the same, billed once, on the lead property (the largest chosen one).
+    const times = defaultTimesOf(multi ? rows.map((row) => model.establishmentProperties().find((p) => p.id === row.propertyId)).filter(Boolean) : model.establishmentProperties());
     const lead = priced.find((p) => p.row.occupied) || priced[0];
     return {
       stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },
@@ -329,12 +415,17 @@ function createComposer({ db, model, schedule }) {
       schedule: schedule(),
       parts,
       extraBeds,
+      optionProperties,
+      mandatoryOptionIds: fee ? [fee.id] : [],
+      ...(minNights ? { minNights } : {}),
       composition: detail,
     };
   }
 
   return {
-    compose, compositionOf, rowsOf, extraBedsOf,
+    compose, compositionOf, rowsOf, extraBedsOf, modeOf,
   };
 }
-module.exports = { createComposer, negotiatedShares, defaultTimesOf, detailOf, PLUGIN_ID, DISPLAY };
+module.exports = {
+  createComposer, negotiatedShares, defaultTimesOf, detailOf, displayFor, PLUGIN_ID, DISPLAY,
+};
