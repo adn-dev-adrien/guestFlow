@@ -344,8 +344,33 @@ function createModel(database) {
     return { ok: true, supplements: supplementsFor(entries, accepted) };
   }
 
+  /**
+   * Resource-ignition-task rule 9 — the first stored session of the reservation that the blocks would move while it is locked (its ignition time
+   * passed, or its « Démarrer » ticked), `{ resourceId, date, start }`, or null. Only the resources the picker showed are judged, as `write` only
+   * replaces those.
+   */
+  function lockedMove({ reservation, blocks = [], resourceIds = [], now = new Date() }) {
+    if (!HAS_SESSIONS) return null;
+    const byResource = new Map(resourceIds.map((id) => [Number(id), []]));
+    for (const block of blocks) {
+      const id = Number(block && block.resourceId);
+      if (id) byResource.set(id, [...(byResource.get(id) || []), block]);
+    }
+    const storedOf = (resourceId) => database.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?')
+      .all(Number(reservation.id), resourceId).flatMap((row) => {
+        try { const list = JSON.parse(row.sessions || '[]'); return Array.isArray(list) ? list.filter((s) => s && s.date) : []; } catch { return []; }
+      });
+    const heatUpOf = (resourceId) => {
+      try { return (database.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
+    };
+    return sdk.coreModule('sessionMoveLock').firstLockedMoveOfLines(
+      [...byResource].map(([resourceId, sessions]) => ({ resourceId, sessions })),
+      { storedOf, heatUpOf, now },
+    );
+  }
+
   return {
-    getSchedulingPayload, getFreeSlots, validateBlocks, soldSchedulableResources, stayBounds,
+    getSchedulingPayload, getFreeSlots, validateBlocks, lockedMove, soldSchedulableResources, stayBounds,
     storedSupplements,
   };
 }

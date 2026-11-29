@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.13.4",
+  "version": "1.13.5",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -16,8 +16,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.41.0",
+  "sdk": "^2.42.0",
   "changelog": {
+    "1.13.5": [
+      "Une séance de bain ne peut plus changer de jour ni d’heure de début dès que l’heure d’allumage est passée, ou que sa tâche « Démarrer » est cochée, même bien avant : la fiche, le sas d’arrivée et le planning répondent « Le bain est déjà en chauffe : l’heure ne peut plus être changée. » Retirer ou annuler une séance reste possible.",
+      "Le sas d’arrivée garde les coches « préparé » et « Démarrer » d’une séance qu’il laisse à sa place.",
+      "Demande le SDK 2.42.0 de GuestFlow."
+    ],
     "1.13.4": [
       "Une séance réservée par le séjour d’une privatisation du domaine n’est plus bloquée par la fermeture que cette privatisation pose sur la ressource (SDK 2.41.0).",
       "Les séances réservées hors séjour sur les dates d’une privatisation peuvent être listées : une privatisation ne peut être acceptée tant qu’elles n’ont pas été déplacées ; seules comptent celles qui chevauchent l’arrivée et le départ de la privatisation, pas une séance du matin d’arrivée ni du soir de départ.",

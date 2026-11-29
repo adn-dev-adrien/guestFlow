@@ -47,6 +47,7 @@ const LABELS = Object.freeze({
     eveningRate: 'tarif soirée',
     eveningExtra: (price) => `+ ${price} soirée`,
     bathClosed: 'Fermé',
+    moveLocked: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.',
     bathFull: 'Complet',
     includedHours: (hours) => `${hours} comprise${hours === '1 h' ? '' : 's'} dans votre séjour, à programmer`,
     perPersonPerMorning: 'par personne et par matin',
@@ -71,6 +72,7 @@ const LABELS = Object.freeze({
     eveningRate: 'evening rate',
     eveningExtra: (price) => `+ ${price} evening`,
     bathClosed: 'Closed',
+    moveLocked: 'The bath is already heating: the time can no longer be changed.',
     bathFull: 'Full',
     includedHours: (hours) => `${hours} included in your stay, to schedule`,
     perPersonPerMorning: 'per person per morning',
@@ -548,8 +550,23 @@ function buildShopController({
     return publicHttp.ok(res, { open: true, hours, days: judged });
   }
 
+  /**
+   * Rule 23 — `GET /shop/resources/:id/move-check`: may the guest still ask for a session of this bath to be moved? The app asks before it opens
+   * the change of time, and shows the sentence when the answer is no (resource-ignition-task rule 9: the server refuses the move either way).
+   */
+  function moveCheck(req, res) {
+    const { stay } = req.guest;
+    const resourceId = positiveId(req.params.id);
+    if (!Number.isInteger(resourceId) || resourceId <= 0) return fail(res, refusal(400, 'INVALID_INPUT', 'invalidId'));
+    const { sold: items, extras } = soldFor(req.guest);
+    const sold = items.find((s) => s.kind === 'resource' && s.hourly && Number(s.row.id) === resourceId);
+    if (!sold) return fail(res, refusal(404, 'ITEM_NOT_FOUND', 'itemNotFound'));
+    const can = bathPlan.movable({ resourceLines: extras.resourceLines, resourceId, heatUpMinutes: sold.row.heatUpMinutes, now: now() });
+    return publicHttp.ok(res, { movable: can, message: can ? null : LABELS[languageOf(req, stay)].moveLocked });
+  }
+
   return {
-    read, slots, blocks, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
+    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
   };
 }
 

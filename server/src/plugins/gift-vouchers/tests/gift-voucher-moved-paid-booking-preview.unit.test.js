@@ -16,7 +16,7 @@ const s = f.setup();
 const bathId = s.ids.bath;
 s.db.prepare('UPDATE resources SET quantity = 6, turnoverMinutes = 0, bookingHorizonMonths = 120, slotDuration = 30, minimumUsageMinutes = 60 WHERE id = ?').run(bathId);
 let visits = null;
-const model = bookingsModule.create(s.db, { standaloneVatRate: () => 20, visits: () => visits });
+const model = bookingsModule.create(s.db, { standaloneVatRate: () => 20, now: () => new Date('2026-11-15T10:00:00Z'), visits: () => visits }); // date-literal-ok: the suite runs on its own clock, never the real today
 visits = createVisitModel({ db: s.db, bookings: () => model });
 s.create({
   ...s.hour, name: 'soir', slug: 'soir', composition: { resourceId: bathId, band: 'evening', minutes: 60, options: [] }, addOns: [], extraTimeMaxMinutes: 120, periods: ['week', 'weekend'],

@@ -1,5 +1,5 @@
 /**
- * ReservationSasDialog — guided check-in / check-out wizard (specs/arrival-departure-sas.md).
+ * ReservationSasDialog — guided check-in / check-out wizard (specs/sas/arrival-departure-sas.md).
  *
  * Launched from the Planning (arrival card → mode 'arrival', departure row → mode 'departure').
  * A forward-only sequence of single-purpose pages; every page has « Quitter » (closes, writes
@@ -7,7 +7,7 @@
  *
  * Props: { open, reservationId, mode: 'arrival'|'departure', onClose, onDone, canOpenReservation }
  *
- * Contributed by the `sas` plugin to the `sas.dialog` slot (specs/plugins-phase-2-hosts.md rule 9).
+ * Contributed by the `sas` plugin to the `sas.dialog` slot (specs/plugins/plugins-phase-2-hosts.md rule 9).
  * Other plugins add read-only pages through `sas.arrival.steps` / `sas.departure.steps` (rule 10).
  */
 
@@ -90,7 +90,7 @@ function CountStepper({ icon, label, value, onChange, step = 1, min = 0, max = n
   );
 }
 
-// Mode accent colours for the header band + the big step icon (specs/arrival-departure-sas.md §6
+// Mode accent colours for the header band + the big step icon (specs/sas/arrival-departure-sas.md §6
 // refonte) — from the « Maison » palette: warm ochre arrival / slate-blue departure.
 const modeColorFor = (theme, mode) => (mode === 'arrival' ? theme.palette.warning.main : theme.palette.info.main);
 
@@ -103,7 +103,7 @@ function stepMeta(key, mode) {
     case 'stayPayment': return { title: 'Séjour', Icon: PaymentsIcon };
     case 'options': return { title: 'Prestations', Icon: RoomServiceIcon };
     case 'breakfast': return { title: 'Petit déjeuner', Icon: FreeBreakfastIcon };
-    // specs/sas-breakfast-and-catering-upsell.md — the two sale steps at the end of the check-in.
+    // specs/sas/sas-breakfast-and-catering-upsell.md — the two sale steps at the end of the check-in.
     case 'breakfastSale':
     case 'breakfastMornings': return { title: 'Petit déjeuner', Icon: BakeryDiningIcon };
     case 'cateringAsk':
@@ -139,7 +139,7 @@ function StepLayout({ Icon, color, children }) {
 }
 
 // The alternative answer of a yes/no page: a neutral tonal button, ink on a light warm fill — never red
-// (specs/ui-review-2026-10-19-operations.md rule 2).
+// (specs/design-system/ui-review-2026-10-19-operations.md rule 2).
 const neutralAnswerSx = (t) => ({
   bgcolor: alpha(t.palette.text.primary, 0.07),
   color: 'text.primary',
@@ -147,7 +147,7 @@ const neutralAnswerSx = (t) => ({
   '&:hover': { bgcolor: alpha(t.palette.text.primary, 0.12), boxShadow: 'none' },
 });
 
-// Yes/No answer buttons (specs/ui-review-2026-10-19-operations.md rules 1-2, decision 5 of the UI/UX
+// Yes/No answer buttons (specs/design-system/ui-review-2026-10-19-operations.md rules 1-2, decision 5 of the UI/UX
 // review): the footer stacks in reading order on a phone, so the alternative (`bad`, rendered first) sits
 // on top and the frequent, reassuring answer (`good`, filled) lands at the bottom, under the thumb — on
 // the right from `sm`. The alternative is neutral; `badTone="error"` is kept for « Dégât / litige » only,
@@ -164,7 +164,7 @@ function AnswerButtons({ goodLabel, onGood, badLabel, onBad, badTone = 'neutral'
   );
 }
 
-// Settlement mode on the recap page (specs/sas-recap-payment-buttons.md). A single-select set of
+// Settlement mode on the recap page (specs/sas/sas-recap-payment-buttons.md). A single-select set of
 // buttons replacing the former « encaissé » + « caisse interne » checkboxes:
 //   - 'card' → « CB / Chèque »   (encaissé, compta normale)
 //   - 'cash' → « Payé en liquide » (caisse interne, hors compta)
@@ -172,7 +172,7 @@ function AnswerButtons({ goodLabel, onGood, badLabel, onBad, badTone = 'neutral'
 // Clicking the active mode again clears it — on the arrival recap that falls back to 'defer' (the
 // default) rather than to nothing, since an unsettled complement is collected at check-out anyway.
 // `deferLabel` — the third button is « En fin de séjour » on a complement, « Pas maintenant » on the
-// stay (specs/collect-stay-payment-at-check-in.md §3.3 rule 10): same fallback semantics, different
+// stay (specs/sas/collect-stay-payment-at-check-in.md §3.3 rule 10): same fallback semantics, different
 // promise. Everything else (single select, click-active-to-fall-back) is shared.
 function PaymentModeButtons({
   value, onChange, showDefer, deferLabel = 'En fin de séjour', disabled = false,
@@ -197,11 +197,15 @@ function PaymentModeButtons({
   );
 }
 
-// specs/sas-arrival-total-server-side.md rule 21 — the arrival recap could not be priced. Said, never
+// specs/sas/sas-arrival-total-server-side.md rule 21 — the arrival recap could not be priced. Said, never
 // hidden: no reachable server → « Total indisponible » + « Réessayer »; a plugin refusing the draft
 // (409, e.g. a slot taken meanwhile) → its reason + the way back to its step.
-const RECAP_REFUSALS = { SLOT_CONFLICT: 'Ce créneau n’est plus libre.' };
-// specs/sas-departure-recap-server-side.md rule 29 — the server's ceiling, mirrored on the steppers as a hint.
+const RECAP_REFUSALS = {
+  SLOT_CONFLICT: 'Ce créneau n’est plus libre.',
+  // specs/resources/resource-ignition-task.md rule 9 — the server's own phrase for a bath already lit.
+  SESSION_MOVE_LOCKED: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.',
+};
+// specs/sas/sas-departure-recap-server-side.md rule 29 — the server's ceiling, mirrored on the steppers as a hint.
 const MAX_SAS_COUNT = 999;
 // Refusals whose reason the server words: retrying sends the same draft, so only that reason is said. Rule 29 (a refused
 // count); recall-unpaid-arrival-complement-at-checkout rule 11 and sas-breakfast-and-catering-upsell rule 17 (audit R26 H1:
@@ -284,8 +288,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const [missingBed, setMissingBed] = useState({});       // arrival: { itemId: qty }
   const [cleaningAdded, setCleaningAdded] = useState(false);
   // Hours the operator placed on real slots during this run. In-memory only until the single commit
-  // at the recap (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 24).
-  // specs/sas-bath-linen-upsell.md — arrival bath-linen upsell: add it or not. Settlement (incl. « en
+  // at the recap (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 24).
+  // specs/linen/sas-bath-linen-upsell.md — arrival bath-linen upsell: add it or not. Settlement (incl. « en
   // fin de séjour ») is chosen once, for the whole complement, on the recap — never at option selection.
   const [bathLinenAdded, setBathLinenAdded] = useState(false);
   const [cleaningOk, setCleaningOk] = useState(null);     // departure: true | false
@@ -295,7 +299,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const [cautionReturned, setCautionReturned] = useState(null); // departure
   const [extinguisherOk, setExtinguisherOk] = useState(true);   // fire-extinguisher — default GOOD CONDITION
   const [extinguisherQty, setExtinguisherQty] = useState({});   // departure: { repairKey: qty } when not OK
-  // arrival breakfast page (specs/sas-breakfast-and-handover-note.md + sas-breakfast-milk-and-food.md
+  // arrival breakfast page (specs/sas/sas-breakfast-and-handover-note.md + sas-breakfast-milk-and-food.md
   // + sas-breakfast-bread-and-push.md — bread in half-baguette steps; the server pre-fills the
   // defaults while the SAS was never committed)
   const [breakfast, setBreakfast] = useState({ coffee: 0, tea: 0, chocolate: 0, milk: 0 });
@@ -304,14 +308,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const [breakfastNote, setBreakfastNote] = useState('');
   const [handoverNote, setHandoverNote] = useState(''); // arrival recap → shown at departure
   const [breakfastWarnOpen, setBreakfastWarnOpen] = useState(false);
-  // specs/sas-breakfast-and-catering-upsell.md — prestations SOLD at the end of the check-in. The
+  // specs/sas/sas-breakfast-and-catering-upsell.md — prestations SOLD at the end of the check-in. The
   // server ships the offer (candidate mornings / moments, per-property prices); these hold the
   // operator's choice until the single commit, like every other SAS decision.
   const [breakfastSold, setBreakfastSold] = useState(false);
   const [breakfastMornings, setBreakfastMornings] = useState([]); // [{ date, time, slot, checked }]
   const [cateringWanted, setCateringWanted] = useState(null);     // true | false | null
   const [cateringUnits, setCateringUnits] = useState({});         // { [optionId]: billed units }
-  // specs/card-option-served-persons.md §3.3 — covers served on each moment of a card option: the
+  // specs/options/card-option-served-persons.md §3.3 — covers served on each moment of a card option: the
   // whole party unless the operator says the children aren't eating.
   const [breakfastServed, setBreakfastServed] = useState(0);      // 0 until the offer is loaded
   const autoSeededFoodRef = useRef(null);                         // pre-fill still owned by the wizard
@@ -320,40 +324,40 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // « Le client prend cette prestation » for a CARD option, which sells nothing until a moment is
   // picked: without it the row carried no control at all next to the switches of the plain options,
   // and an operator had no way to tell that its hour chips were the way to take it
-  // (specs/sas-breakfast-and-catering-upsell.md §3.2 rule 7bis).
+  // (specs/sas/sas-breakfast-and-catering-upsell.md §3.2 rule 7bis).
   const [cateringPicked, setCateringPicked] = useState({});       // { [optionId]: bool }
-  // Re-edit (specs/reopen-completed-sas.md): complement lines from a PRIOR commit whose label no
+  // Re-edit (specs/sas/reopen-completed-sas.md): complement lines from a PRIOR commit whose label no
   // longer maps to a priced item (renamed / deleted since) — kept by their row (`customOptionId`),
-  // whose stored amount the server reads (specs/sas-arrival-total-server-side.md rule 7), so they're
+  // whose stored amount the server reads (specs/sas/sas-arrival-total-server-side.md rule 7), so they're
   // never lost or duplicated.
   const [preservedArrival, setPreservedArrival] = useState([]);
-  // specs/sas-departure-recap-server-side.md rule 9 — the keys the server issued for the stored lines
+  // specs/sas/sas-departure-recap-server-side.md rule 9 — the keys the server issued for the stored lines
   // the check-out carries; the dialog only echoes them back with the operator's decision.
   const [storedKeys, setStoredKeys] = useState([]);
-  // specs/recall-unpaid-arrival-complement-at-checkout.md — explicit « encaissé » confirmations on the
+  // specs/sas/recall-unpaid-arrival-complement-at-checkout.md — explicit « encaissé » confirmations on the
   // recaps (+ caisse-interne flag). Arrival: settles the arrival complement. Departure: settles every
   // positive complement (end-of-stay + recalled arrival).
-  // specs/sas-recap-payment-buttons.md — settlement mode on the recap page (single-select buttons).
+  // specs/sas/sas-recap-payment-buttons.md — settlement mode on the recap page (single-select buttons).
   // Arrival: 'card' | 'cash' | 'defer', pre-selected on 'defer' (« En fin de séjour ») so not choosing
   // anything reads as « encaissé au check-out », which is what the commit already does.
   // Departure: null | 'card' | 'cash' (no defer at check-out).
   const [arrivalPayMode, setArrivalPayMode] = useState('defer');
-  // specs/single-payment-at-check-in.md §3.1 rule 4 — « Régler séparément ». Local to this check-in:
+  // specs/payments/single-payment-at-check-in.md §3.1 rule 4 — « Régler séparément ». Local to this check-in:
   // nothing is persisted about the choice, only about what was actually collected.
   const [splitSettlement, setSplitSettlement] = useState(false);
   const [departurePayMode, setDeparturePayMode] = useState(null);
-  // specs/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » under the payment buttons, closed by
+  // specs/payments/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » under the payment buttons, closed by
   // default: the lines of the check-out settlement and of the single arrival payment.
   const [departureTenderOpen, setDepartureTenderOpen] = useState(false);
   const [departureTenders, setDepartureTenders] = useState(null);
   const [arrivalTenderOpen, setArrivalTenderOpen] = useState(false);
   const [arrivalTenders, setArrivalTenders] = useState(null);
-  // specs/collect-stay-payment-at-check-in.md §3.3 — how the SÉJOUR itself was settled at the door:
+  // specs/sas/collect-stay-payment-at-check-in.md §3.3 — how the SÉJOUR itself was settled at the door:
   // 'card' | 'cash' | 'defer' (« Pas maintenant »). One state, rendered twice (the dedicated step and
   // the recap block), committed once. 'defer' is the default AND the fallback, so validating without
   // touching anything writes nothing on the acompte / solde.
   const [stayPayMode, setStayPayMode] = useState('defer');
-  // specs/sas-offer-complement-lines.md — the lines the operator offers on the recap (geste
+  // specs/sas/sas-offer-complement-lines.md — the lines the operator offers on the recap (geste
   // commercial), as a set of line keys: `option:<id>` / `resource:<id>` / `custom:<id>` for the rows of
   // the complement, `bed:<itemId>` / `cleaning` / `bathLinen` for what the arrival SAS adds,
   // `dep:<itemId>` / `depCleaning` / `ext:<repairKey>` / `carried:<i>` for the check-out lines. In
@@ -366,17 +370,17 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       return next;
     });
   }, []);
-  // specs/plugins-phase-0-foundation.md rule 16 — the hourly-resource step keeps its switch until
+  // specs/plugins/plugins-phase-0-foundation.md rule 16 — the hourly-resource step keeps its switch until
   // phase 3. The linen and towel steps follow the payload instead: the server sends their data only
-  // while `linen` is live (specs/plugins-phase-2-hosts.md rule 11).
-  // Steps of plugin modules (specs/plugins-phase-1-sdk.md rule 13, specs/plugins-phase-2-hosts.md
+  // while `linen` is live (specs/plugins/plugins-phase-2-hosts.md rule 11).
+  // Steps of plugin modules (specs/plugins/plugins-phase-1-sdk.md rule 13, specs/plugins/plugins-phase-2-hosts.md
   // rule 10), e.g. the weather alert: each loads its data in the background when the SAS opens and
   // shows only when `isShown(data)`, after the page its `after` names or just before the recap.
   // Their key doubles as the step key.
   const arrivalPluginSteps = useSlot('sas.arrival.steps');
   const departurePluginSteps = useSlot('sas.departure.steps');
   const pluginSteps = mode === 'arrival' ? arrivalPluginSteps : departurePluginSteps;
-  // specs/guest-app.md rule 9bis (a) — a `sas.portal` contribution marked `leadsStep` takes the « Portail » step
+  // specs/guest-app/guest-app.md rule 9bis (a) — a `sas.portal` contribution marked `leadsStep` takes the « Portail » step
   // over (title included) while its plugin's SAS data says it is available; the other contributions (the gate
   // key) are handed to it as `gateStep`, its fallback.
   const portalContributions = useSlot('sas.portal');
@@ -396,15 +400,15 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     setDataRevision((n) => n + 1);
   }, [reservationId, mode]);
   const pluginStepFor = (key) => pluginSteps.find((c) => c.key === key) || null;
-  // specs/plugins-phase-3c-hourly-resources.md rule 6 — a step without `load` reads what its plugin
+  // specs/plugins/plugins-phase-3c-hourly-resources.md rule 6 — a step without `load` reads what its plugin
   // put in the SAS payload (`pluginData[pluginId]`). A step that collects keeps a value: `initialValue`
   // seeds it, `payloadOf` is what the commit sends under `pluginSteps[key]` when the step ran, and
   // `recapNotes` is what the recap recalls of it, step run or not. What a step BILLS is the server's:
   // its `sasCommit` hook prices it in the preview (SDK 2.0.0 removed the client `recapLines` —
-  // specs/sas-arrival-total-server-side.md rules 10, 13).
+  // specs/sas/sas-arrival-total-server-side.md rules 10, 13).
   const stepDataFor = (step) => (step.load ? pluginStepData[step.key] : data?.pluginData?.[step.pluginId]);
   const [pluginStepValues, setPluginStepValues] = useState({});
-  // specs/sas-arrival-total-server-side.md rule 22 — the commit went through on a total other than the
+  // specs/sas/sas-arrival-total-server-side.md rule 22 — the commit went through on a total other than the
   // one the recap showed: say so before closing.
   const [commitWarning, setCommitWarning] = useState(null);
   const setPluginStepValue = (key) => (update) => setPluginStepValues((prev) => ({
@@ -428,11 +432,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     setBreakfastSold(false); setBreakfastMornings([]); setCateringWanted(null); setCateringUnits({}); setCateringGrids({}); setCateringPicked({});
     setPreservedArrival([]); setStoredKeys([]);
     setArrivalPayMode('defer'); setDeparturePayMode(null); setSplitSettlement(false); setStayPayMode('defer');
-    // specs/mixed-method-payments.md rule 32 (audit R34-C-M1) — the dialog stays mounted between stays: each opening starts
+    // specs/payments/mixed-method-payments.md rule 32 (audit R34-C-M1) — the dialog stays mounted between stays: each opening starts
     // with one method, never the previous stay's lines.
     setDepartureTenderOpen(false); setDepartureTenders(null); setArrivalTenderOpen(false); setArrivalTenders(null);
     setPluginStepData({}); setPluginStepValues({}); setCommitWarning(null); setOffered(new Set());
-    // The mode is part of the QUESTION, not just of the rendering (specs/sas-departure-mode-param.md):
+    // The mode is part of the QUESTION, not just of the rendering (specs/sas/sas-departure-mode-param.md):
     // the server resolves « le ménage est-il déjà vendu ? » differently at check-in (where the SAS may
     // still undo its own upsell) and at check-out (where it can never be billed twice).
     api.getReservationSas(reservationId, mode)
@@ -450,7 +454,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           setBreakfastTime(b.time || '');
           setBreakfastNote(b.note || '');
         }
-        // specs/sas-breakfast-and-catering-upsell.md §3.1-§3.2 — seed the two sale steps from the
+        // specs/sas/sas-breakfast-and-catering-upsell.md §3.1-§3.2 — seed the two sale steps from the
         // server offer. A fresh check-in opens with every morning pre-selected (the natural upsell is
         // « le petit déjeuner pour tout le séjour ») and nothing pre-selected on the catering (a meal
         // is picked moment by moment). A SAS that already sold something reopens on its own choice.
@@ -488,7 +492,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           setCateringUnits(units); setCateringGrids(grids); setCateringServed(served); setCateringPicked(picked);
           setCateringWanted(anySold ? true : null);
         }
-        // specs/sas-offer-complement-lines.md §3.4 rule 13 — the gestes commerciaux already recorded on
+        // specs/sas/sas-offer-complement-lines.md §3.4 rule 13 — the gestes commerciaux already recorded on
         // the reservation reopen as « ✓ Offert », so they stay visible and undoable. Seeded whether or
         // not the SAS was committed: an offered extra may come from the fiche, or from the other SAS.
         const seed = new Set();
@@ -497,7 +501,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // so the commit offers exactly that line, never the article's first one.
           (d.arrivalSeed?.offeredKeys || []).forEach((key) => seed.add(key));
         } else {
-          // specs/sas-departure-recap-server-side.md rule 12 — the server says which stored lines the
+          // specs/sas/sas-departure-recap-server-side.md rule 12 — the server says which stored lines the
           // check-out carries and which lines (carried, recalled, and the SAS's own once committed) are
           // already offered.
           const departureSeed = d.departureSeed || {};
@@ -510,10 +514,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           if (Object.keys(seededMissing).length > 0) setMissingAsk(true);
         }
 
-        // Re-edit pre-fill (specs/reopen-completed-sas.md §2): a SAS already committed reopens with
+        // Re-edit pre-fill (specs/sas/reopen-completed-sas.md §2): a SAS already committed reopens with
         // every decision seeded from the persisted reservation. A fresh SAS keeps the blank defaults.
         const editing = mode === 'arrival' ? !!res.arrivalSasDoneAt : !!res.departureSasDoneAt;
-        // specs/recall-unpaid-arrival-complement-at-checkout.md rule 9bis — le mode de règlement du
+        // specs/sas/recall-unpaid-arrival-complement-at-checkout.md rule 9bis — le mode de règlement du
         // départ se reconstitue TOUJOURS depuis les drapeaux stockés, même au premier passage : le
         // complément de fin de séjour a pu être encaissé ailleurs (le paiement unique de l'arrivée le
         // couvre depuis la v2.10.1). Enfermée dans le `editing` ci-dessous, la reconstitution laissait
@@ -522,7 +526,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         if (mode === 'departure' && Number(res.endOfStayComplementPaid) === 1) {
           setDeparturePayMode(Number(res.endOfStayComplementPaidCash) === 1 ? 'cash' : 'card');
         }
-        // Same reading for the arrival complement (specs/defer-arrival-complement-to-checkout.md rule 21): one paid before
+        // Same reading for the arrival complement (specs/sas/defer-arrival-complement-to-checkout.md rule 21): one paid before
         // check-in hides the buttons, so the mode comes from the stored flags on the first run too — paid + cash → 'cash',
         // paid → 'card', unpaid → 'defer' (recalled at check-out, the fresh default).
         if (mode === 'arrival') {
@@ -533,14 +537,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         if (mode === 'arrival') {
           setCaution(res.cautionReceived ? 'fait' : (Number(res.cautionWaived) === 1 ? 'aucune' : null));
           // Same reconstruction for the stay, but from what THIS SAS recorded (`stayPayment.paid`),
-          // never from a payment made elsewhere — specs/collect-stay-payment-at-check-in.md rule 14.
+          // never from a payment made elsewhere — specs/sas/collect-stay-payment-at-check-in.md rule 14.
           const stay = d.stayPayment || {};
           setStayPayMode(stay.paid ? (stay.paidCash ? 'cash' : 'card') : 'defer');
           setHandoverNote(res.departureHandoverNote || '');
           // Reconstruct the bed-linen complement + cleaning charge from the SAS-origin lines (§5).
           const bedByLabel = new Map((d.linenItems || []).filter((i) => i.category === 'bed').map((i) => [String(i.label), i]));
           const nextBed = {}; const keep = [];
-          // specs/sas-upsells-activate-catalogue-option.md §3.2 rule 7 — the ménage and the linge de
+          // specs/sas/sas-upsells-activate-catalogue-option.md §3.2 rule 7 — the ménage and the linge de
           // toilette are now CATALOGUE options; the server says whether the row is the SAS's own, so
           // the step reopens pre-selected « ajouté » (and « Non merci » removes it).
           let nextCleaning = Boolean(d.cleaning?.sasOrigin);
@@ -551,14 +555,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           if (Number(sasUpsellRow('cleaning')?.offered || 0) === 1) seed.add('cleaning');
           if (Number(sasUpsellRow('bathroom_linen')?.offered || 0) === 1) seed.add('bathLinen');
           // A line a plugin bills (`sasLineKey`) is the plugin's, recomputed by the server at every
-          // preview and commit (specs/plugins-phase-3c-hourly-resources.md rule 7): it is never kept
+          // preview and commit (specs/plugins/plugins-phase-3c-hourly-resources.md rule 7): it is never kept
           // here.
           (res.options || []).filter((o) => o.isCustom && Number(o.sasArrivalOrigin) === 1 && !o.sasLineKey).forEach((o) => {
             const label = String(o.description || o.title || '');
             const lineOffered = Number(o.offered || 0) === 1;
             const item = bedByLabel.get(label);
             if (item && Number(item.price) > 0) {
-              // The count the line stored (specs/arrival-departure-sas.md rule 29) — no division of an
+              // The count the line stored (specs/sas/arrival-departure-sas.md rule 29) — no division of an
               // amount by a price that may have changed since.
               nextBed[item.id] = Math.max(1, Number(o.quantity) || 1);
               if (lineOffered) seed.add(`bed:${item.id}`);
@@ -604,7 +608,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
 
   const r = data?.reservation;
   const modeColor = modeColorFor(theme, mode);
-  // specs/reception-sas-today-only.md §3.3 rule 13 — the reception role reaches this dialog on a locked
+  // specs/sas/reception-sas-today-only.md §3.3 rule 13 — the reception role reaches this dialog on a locked
   // SAS only through a deep-link (Dashboard row / push notification), since the planning ✓ is disabled
   // for them. The server resolves the reason and ships it in `receptionLock` (null for an admin); the
   // wizard then renders a short locked panel instead of the steps. The commit is refused server-side
@@ -632,13 +636,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     // the header drops its progress bar / « Précédent ».
     if (sasLock) return [];
     // On departure, the caution-RETURN step stays reachable when re-editing a completed SAS
-    // (specs/reopen-completed-sas.md §3 rule 3), so a mis-marked return can be corrected.
+    // (specs/sas/reopen-completed-sas.md §3 rule 3), so a mis-marked return can be corrected.
     const isEditing = mode === 'arrival' ? !!r.arrivalSasDoneAt : !!r.departureSasDoneAt;
     const sales = data.sasSales || {};
     // Plugin steps (e.g. the weather alert), each only when its data calls for it.
     const shownPluginSteps = pluginSteps.filter((c) => c.isShown(stepDataFor(c)));
     if (mode === 'arrival') {
-      // Arrival caution is hidden as soon as it's received, even in re-edit (specs/sas-hide-settled-steps.md §3).
+      // Arrival caution is hidden as soon as it's received, even in re-edit (specs/sas/sas-hide-settled-steps.md §3).
       // A caution answered « Non » stays reachable, so the answer can be changed on a re-edit (rule 31).
       const cautionStep = (Number(r.cautionAmount || 0) > 0 || Number(r.cautionWaived) === 1) && !r.cautionReceived;
       const hasOptions = (r.options || []).length > 0 || (r.resources || []).length > 0;
@@ -647,7 +651,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // The keypad code of the property, and/or the key a plugin holds for the stay (rule 17).
         (data.portalCode || data.pluginData?.['gate-access']?.available || portalLead) ? 'portal' : null,
         cautionStep ? 'caution' : null,
-        // specs/collect-stay-payment-at-check-in.md §3.2 rule 5 — the door-money pages are grouped,
+        // specs/sas/collect-stay-payment-at-check-in.md §3.2 rule 5 — the door-money pages are grouped,
         // caution first. Served `applicable: false` when there is nothing to collect (the ordinary
         // prepaid stay) and for a reception-only user, who never sees the stay amounts.
         // pricing-components rule 117 (loop t9 UI9-1): once a preview answered, the PLAN decides — a gesture can raise the stay the
@@ -657,12 +661,12 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         data.breakfast?.applicable ? 'breakfast' : null,
         r.bedLinenAlert ? 'linen' : null,
         (r.bedLinenAlert && linenOk === false) ? 'linenItems' : null,
-        // Ménage step is hidden when the cleaning is already included (specs/sas-hide-settled-steps.md §3);
+        // Ménage step is hidden when the cleaning is already included (specs/sas/sas-hide-settled-steps.md §3);
         // the vaisselle/poubelles reminder then moves to the recap.
         data.cleaning?.included ? null : 'cleaning',
-        // specs/sas-bath-linen-upsell.md §3.1 — offer bath linen when the guest didn't take it.
+        // specs/linen/sas-bath-linen-upsell.md §3.1 — offer bath linen when the guest didn't take it.
         data.bathLinen?.available ? 'bathLinen' : null,
-        // specs/sas-breakfast-and-catering-upsell.md §3.1 — the sale steps close the check-in: the
+        // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — the sale steps close the check-in: the
         // breakfast (offer → mornings → composition) then the « Restauration » catalogue.
         sales.breakfast?.available ? 'breakfastSale' : null,
         (sales.breakfast?.available && breakfastSold) ? 'breakfastMornings' : null,
@@ -677,17 +681,17 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     const cautionReturnStep = Number(r.cautionAmount || 0) > 0 && r.cautionReceived && (!r.cautionReturned || isEditing);
     return placePluginSteps([
       'intro',
-      // specs/defer-arrival-complement-to-checkout.md §3.1 rule 1 — the end-of-stay ménage page is
+      // specs/sas/defer-arrival-complement-to-checkout.md §3.1 rule 1 — the end-of-stay ménage page is
       // dropped when the cleaning is already sold (booked option, « Ménage » added at check-in, or
       // property default), exactly like the arrival one: the host does it, so there is nothing to
       // assess and nothing to bill. Otherwise a « Non » would charge the cleaning a second time. Never
-      // on a channel that forbids billing a chore (specs/airbnb-no-checkout-chores.md rules 7–8).
+      // on a channel that forbids billing a chore (specs/platforms/airbnb-no-checkout-chores.md rules 7–8).
       (data.cleaning?.included || data.cleaning?.billableAtDeparture === false) ? null : 'cleaning',
       'missingAsk',
       missingAsk === true ? 'missingItems' : null,
       'keys',
       cautionReturnStep ? 'cautionReturn' : null,
-      // specs/plugins-phase-p-productisation.md rule 16 — only while the SAS checks the extinguisher.
+      // specs/plugins/plugins-phase-p-productisation.md rule 16 — only while the SAS checks the extinguisher.
       data.extinguisherCheck ? 'extinguisher' : null,
       data.extinguisherCheck && extinguisherOk === false ? 'extinguisherItems' : null,
       'recap',
@@ -709,7 +713,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     const next = activeKeys.slice(i + 1).find((key) => !skipped.includes(key));
     setStepKey(next || 'recap');
   }, [activeKeys]);
-  // « Précédent » — go back one active page (specs/arrival-departure-sas.md §3.0; in-memory
+  // « Précédent » — go back one active page (specs/sas/arrival-departure-sas.md §3.0; in-memory
   // decisions persist, so revisiting a page shows the prior answer).
   const goBack = useCallback(() => {
     const i = activeKeys.indexOf(stepKey);
@@ -756,19 +760,19 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   }, [activeKeys, stepKey]);
 
   // ---- totals ----
-  // specs/sas-offer-complement-lines.md §3.1 — every billable line carries `offerKey` (its identity in
+  // specs/sas/sas-offer-complement-lines.md §3.1 — every billable line carries `offerKey` (its identity in
   // the `offered` set) and `real` (the price it would be billed at). `amount` is what the total counts:
   // 0 € as soon as the line is offered. `isOffered` reads the live in-memory decision. Neither recap
-  // prices anything here (specs/sas-arrival-total-server-side.md rule 15, specs/sas-departure-recap-
+  // prices anything here (specs/sas/sas-arrival-total-server-side.md rule 15, specs/sas-departure-recap-
   // server-side.md rule 13): the lines and the totals come from the server's preview.
   const isOffered = useCallback((key) => Boolean(key) && offered.has(key), [offered]);
-  // specs/sas-breakfast-and-catering-upsell.md §3.3 — what the two sale steps are selling right now.
+  // specs/sas/sas-breakfast-and-catering-upsell.md §3.3 — what the two sale steps are selling right now.
   // `units` are counts (moments × personnes, or the quantity the operator picked): the server prices
   // them, in the preview and again at commit.
   const salesOffer = data?.sasSales || null;
   const salesPersons = Number(salesOffer?.persons || 0);
   // Covers of one card option: the operator's number, falling back to the party the server announced
-  // (specs/card-option-served-persons.md §3.3 rule 11).
+  // (specs/options/card-option-served-persons.md §3.3 rule 11).
   const servedFor = (offer, picked) => Math.max(1, Number(picked) || Number(offer?.defaultPersons) || salesPersons || 1);
   const soldSelections = useMemo(() => {
     if (mode !== 'arrival' || !salesOffer) return [];
@@ -792,7 +796,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         } else {
           const units = Number(cateringUnits[opt.optionId]) || 0;
           if (units > 0 && opt.perPerson) {
-            // specs/non-card-option-served-persons.md rule 12 — it sells people served, as a card does.
+            // specs/options/non-card-option-served-persons.md rule 12 — it sells people served, as a card does.
             const persons = servedFor(opt, cateringServed[opt.optionId]);
             out.push({ offer: opt, occurrences: null, persons });
           } else if (units > 0) out.push({ offer: opt, occurrences: null, persons: null, units });
@@ -803,7 +807,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   }, [mode, salesOffer, salesPersons, breakfastSold, breakfastMornings, breakfastServed,
     cateringWanted, cateringGrids, cateringUnits, cateringServed]);
 
-  // specs/sas-arrival-total-server-side.md rule 4 — the arrival decisions as ONE draft, the very body
+  // specs/sas/sas-arrival-total-server-side.md rule 4 — the arrival decisions as ONE draft, the very body
   // the preview prices and the commit sends. Intent only: no amount leaves the dialog.
   const pluginStepsPayload = useMemo(() => Object.fromEntries(pluginSteps
     .filter((step) => step.payloadOf && activeKeys.includes(step.key))
@@ -821,7 +825,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     pluginSteps: pluginStepsPayload,
   }) : null), [mode, data, activeKeys, missingBed, preservedArrival, cleaningAdded, bathLinenAdded,
     soldSelections, offered, pluginStepsPayload]);
-  // specs/sas-departure-recap-server-side.md rule 4 — the check-out decisions as ONE draft too.
+  // specs/sas/sas-departure-recap-server-side.md rule 4 — the check-out decisions as ONE draft too.
   const extinguisherTariffs = useMemo(
     () => (data?.repairAmounts || []).filter((x) => String(x.repairKey || '').startsWith('extinguisher')),
     [data],
@@ -889,18 +893,18 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       showError(err?.message || 'Lecture du sas impossible.');
     }
   };
-  // specs/mixed-method-payments.md rule 45 — reception never splits; the departure lines only count where the recap has
+  // specs/payments/mixed-method-payments.md rule 45 — reception never splits; the departure lines only count where the recap has
   // something to collect (audit R34-C-M1).
   const canSplitPayment = data ? data.canSplitPayment !== false : false;
   const departureSplitActive = mode === 'departure' && canSplitPayment && departureTenderOpen && Boolean(recap && recap.settleable);
-  // specs/mixed-method-payments.md rule 32 — the arrival lines only stand for the single payment (one amount asked).
+  // specs/payments/mixed-method-payments.md rule 32 — the arrival lines only stand for the single payment (one amount asked).
   const arrivalSplitActive = mode === 'arrival' && arrivalTenderOpen && Boolean(recap && recap.unifiable)
     && activeKeys.includes('stayPayment') && !splitSettlement;
   // Loop t25 — the lines' report counts only for the due on screen (`tendersForDue`): right after the recap's due moved, the older report
   // (and its shortfall choice) is pending, for the button and for the commit.
   const arrivalTendersNow = tendersForDue(arrivalTenders, recap ? Math.round(Number(recap.totalAtArrival) * 100) : null);
   const departureTendersNow = tendersForDue(departureTenders, recap ? Math.round(Number(recap.grandTotal) * 100) : null);
-  // specs/sas-departure-recap-server-side.md rule 9 — a stored line's key is recomputed by the server at
+  // specs/sas/sas-departure-recap-server-side.md rule 9 — a stored line's key is recomputed by the server at
   // every preview (a mid-stay sync can rewrite the detail between the load and the recap): the draft
   // follows the keys of the LAST answer, and a line the server reports offered under a key never seen
   // before keeps its « ✓ Offert ». A key already known is never re-seeded, so withdrawing a gesture holds.
@@ -941,12 +945,12 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     .filter((step) => step.recapNotes && pluginStepValues[step.key] !== undefined)
     .flatMap((step) => step.recapNotes(pluginStepValues[step.key], stepDataFor(step)));
 
-  // specs/sas-breakfast-and-catering-upsell.md §3.1 — selling the breakfast seeds the composition the
+  // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — selling the breakfast seeds the composition the
   // operator is about to fill in: the option's serving hour and the defaults a never-committed
   // check-in gets (one viennoiserie per person, half a baguette each). Without it the commit would
   // store zeros and the kitchen would prepare nothing. An already-filled composition is left alone.
   // The server hands the rule PER PERSON SERVED (1 viennoiserie, ½ baguette); the number of
-  // breakfasts sold turns it into the pre-fill (specs/card-option-served-persons.md §3.4 rule 17).
+  // breakfasts sold turns it into the pre-fill (specs/options/card-option-served-persons.md §3.4 rule 17).
   const breakfastFoodFor = useCallback((served) => {
     const perPerson = data?.sasSales?.breakfast?.compositionPerPerson || {};
     const forServed = (key) => round2((Number(perPerson[key]) || 0) * Math.max(0, Number(served) || 0));
@@ -1024,19 +1028,19 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       if (mode === 'arrival') {
         const payload = {
           // undefined when the caution step isn't shown → server leaves the marker untouched
-          // (specs/reopen-completed-sas.md §6); otherwise faithful set/clear from the answer.
+          // (specs/sas/reopen-completed-sas.md §6); otherwise faithful set/clear from the answer.
           cautionReceived: activeKeys.includes('caution') ? (caution === 'fait') : undefined,
           cautionWaived: activeKeys.includes('caution') ? (caution === 'aucune') : undefined,
-          // specs/sas-arrival-total-server-side.md rules 4-7 — the draft the preview priced: linen
+          // specs/sas/sas-arrival-total-server-side.md rules 4-7 — the draft the preview priced: linen
           // elements by item, kept lines by row, upsells and sales as intent, the offered set. The
           // server prices all of it again; nothing priced here is ever sent.
           ...arrivalDraft,
           departureHandoverNote: handoverNote,
-          // specs/sas-recap-payment-buttons.md — settlement mode → paid flags. 'card'/'cash' settle the
+          // specs/sas/sas-recap-payment-buttons.md — settlement mode → paid flags. 'card'/'cash' settle the
           // arrival complement now ('cash' = caisse interne); 'defer'/null leave it unpaid → recalled at
-          // check-out (specs/recall-unpaid-arrival-complement-at-checkout.md).
-          // specs/single-payment-at-check-in.md §3.1 — one gesture, one mode. Whether one gesture is
-          // possible is the server's call on its own plan (specs/sas-arrival-total-server-side.md
+          // check-out (specs/sas/recall-unpaid-arrival-complement-at-checkout.md).
+          // specs/payments/single-payment-at-check-in.md §3.1 — one gesture, one mode. Whether one gesture is
+          // possible is the server's call on its own plan (specs/sas/sas-arrival-total-server-side.md
           // rule 8): the dialog only says whether the operator chose « Régler séparément ».
           arrivalPaymentMode: arrivalSplitActive ? 'split' : arrivalPayMode,
           arrivalPaymentSplit: splitSettlement,
@@ -1046,7 +1050,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           } : {}),
           complementSettled: arrivalPayMode === 'card' || arrivalPayMode === 'cash',
           complementPaidCash: arrivalPayMode === 'cash',
-          // specs/collect-stay-payment-at-check-in.md §3.3 rule 13 — the séjour settled at the door.
+          // specs/sas/collect-stay-payment-at-check-in.md §3.3 rule 13 — the séjour settled at the door.
           // Tri-state: `undefined` when the step never ran, so a prepaid stay's acompte / solde are
           // left strictly untouched. « Pas maintenant » sends `false`, which also UNDOES a settlement
           // this SAS made on an earlier run.
@@ -1080,13 +1084,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           return;
         }
       } else {
-        // specs/sas-departure-recap-server-side.md rules 4, 22 — the draft the preview priced (intent only:
+        // specs/sas/sas-departure-recap-server-side.md rules 4, 22 — the draft the preview priced (intent only:
         // the server prices it again and keeps the stored lines), the settlement, and the total the
         // recap showed, compared by the server and never used as an amount.
         const result = await withPaidLineConfirm((body) => api.commitDepartureSas(reservationId, body), {
           cautionReturned: activeKeys.includes('cautionReturn') ? (cautionReturned === true) : undefined,
           ...departureDraft,
-          // specs/sas-recap-payment-buttons.md — settlement mode → mark every positive complement paid
+          // specs/sas/sas-recap-payment-buttons.md — settlement mode → mark every positive complement paid
           // (end-of-stay + recalled arrival); 'cash' = caisse interne. No « defer » at check-out.
           complementsSettled: departureSplitActive || departurePayMode === 'card' || departurePayMode === 'cash',
           complementsPaidCash: !departureSplitActive && departurePayMode === 'cash',
@@ -1105,7 +1109,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       if (onDone) onDone();
       if (onClose) onClose();
     } catch (e) {
-      // specs/reception-sas-today-only.md §3.3 rule 14 — the SAS left the reception edit window while
+      // specs/sas/reception-sas-today-only.md §3.3 rule 14 — the SAS left the reception edit window while
       // this wizard was open (committed elsewhere, or the 04:00 boundary crossed): the server refuses
       // with a reason and the raw code would otherwise surface as-is.
       const message = e?.error === 'SAS_LOCKED'
@@ -1140,14 +1144,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   };
 
   // Breakfast coherence: drink and food totals vs the server-resolved morning person count
-  // (soft warnings — specs/sas-breakfast-milk-and-food.md rule 3).
+  // (soft warnings — specs/sas/sas-breakfast-milk-and-food.md rule 3).
   const breakfastTotal = Number(breakfast.coffee) + Number(breakfast.tea) + Number(breakfast.chocolate) + Number(breakfast.milk);
   const breakfastFoodTotal = Number(breakfastFood.pastries) + Number(breakfastFood.cereals);
   // The morning head count: the server-resolved one for a booked breakfast, the party of the sale for
   // one just sold at check-in (the `breakfast` payload block is not applicable yet on that run).
   // Who the composition is for: the mornings already booked serve the count the server resolved
   // (which honours `cardPersons` too), a breakfast sold right here serves the covers the operator
-  // picked (specs/card-option-served-persons.md §3.4 rules 16-17) — so the coherence warning compares
+  // picked (specs/options/card-option-served-persons.md §3.4 rules 16-17) — so the coherence warning compares
   // against the number of breakfasts, never against a table half of which isn't having any.
   const breakfastPersons = Number(data?.breakfast?.applicable
     ? data.breakfast.persons
@@ -1164,7 +1168,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     + ` ne correspond${breakfastMismatch && breakfastFoodMismatch ? 'ent' : ''} pas au nombre de personnes (${breakfastPersons}). Continuer quand même ?`;
 
   // ---- page renderers ----
-  // specs/sas-departure-recap-server-side.md rules 13-15, 18-20, 24 — every amount below is a field of
+  // specs/sas/sas-departure-recap-server-side.md rules 13-15, 18-20, 24 — every amount below is a field of
   // the server's latest preview. A gesture flips its toggle at once (local state); the money follows
   // when the server answers, and until then the last figures stay, dimmed. No figure of ours fills the gap.
   function renderDepartureRecap() {
@@ -1196,12 +1200,12 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     return (
       <Stack spacing={1}>
         <Typography variant="sectionHeader">Récapitulatif fin de séjour</Typography>
-        {/* specs/defer-arrival-complement-to-checkout.md §3.1 rule 2 — the ménage page is hidden
+        {/* specs/sas/defer-arrival-complement-to-checkout.md §3.1 rule 2 — the ménage page is hidden
             when the cleaning is already sold; say so instead of leaving a silent gap. */}
         {data.cleaning?.included && (
           <Typography variant="body2" color="text.secondary">Ménage déjà réglé — aucune facturation de fin de séjour.</Typography>
         )}
-        {/* specs/mid-stay-notes.md §3.5 rule 20 — read-only reminder: these prestations were
+        {/* specs/sas/mid-stay-notes.md §3.5 rule 20 — read-only reminder: these prestations were
             already collected during the stay, they are NOT part of the total to collect here. */}
         {data?.staySales && <StaySalesSection section={data.staySales} onOffer={sasLock ? null : offerPaidSale} />}
         {recap.midStaySettled > 0 && !data?.staySales?.lines?.length && (
@@ -1209,15 +1213,15 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             Déjà réglé en séjour : {shown(recap.midStaySettled)}
           </Typography>
         )}
-        {/* specs/ui-review-2026-10-19-operations.md rule 4 — nothing to collect at the door; the server
+        {/* specs/design-system/ui-review-2026-10-19-operations.md rule 4 — nothing to collect at the door; the server
             decides it on the planned total (rule 14). */}
         {!failed && recap.nothingToCollect && (
           <Box><StatusBadge status="success" label="Rien à percevoir" icon={<CheckIcon sx={{ fontSize: 16 }} />} /></Box>
         )}
         <Box sx={{ ...previewDim, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {/* Every check-out line is offerable (specs/sas-offer-complement-lines.md §3.2 rule 6). */}
+          {/* Every check-out line is offerable (specs/sas/sas-offer-complement-lines.md §3.2 rule 6). */}
           {ownLines.map(renderLine)}
-          {/* specs/recall-unpaid-arrival-complement-at-checkout.md — the arrival complement was never
+          {/* specs/sas/recall-unpaid-arrival-complement-at-checkout.md — the arrival complement was never
               settled. With an end-of-stay complement the arrival lines merge plainly into the same
               « à percevoir » list; alone, it keeps the warning framing, as it then genuinely signals a
               forgotten arrival collection. The server picks (rule 14). */}
@@ -1279,7 +1283,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               // remount with lines of their own (a recovery, the due back from 0) leaves the focus on the control they just used.
               <TenderLines dueCents={Math.round(Number(recap.grandTotal) * 100)} onChange={setDepartureTenders} initialDraft={departureTenders ? departureTenders.draft : null} autoFocus={!departureTenders} />
             )}
-            {/* specs/mixed-method-payments.md rule 45 — reception records the check-out with one method. */}
+            {/* specs/payments/mixed-method-payments.md rule 45 — reception records the check-out with one method. */}
             {canSplitPayment && <Button
               size="small"
               variant="text"
@@ -1347,8 +1351,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         );
       }
       case 'portal': {
-        // specs/plugins-phase-1-sdk.md rule 17 — the keypad code is a SAS fact; when a plugin holds a
-        // key for the stay (Sowel: code + QR, specs/gate-access-sowel-connector.md §3.5 rules 24-25)
+        // specs/plugins/plugins-phase-1-sdk.md rule 17 — the keypad code is a SAS fact; when a plugin holds a
+        // key for the stay (Sowel: code + QR, specs/guest-app/gate-access-sowel-connector.md §3.5 rules 24-25)
         // its component takes the page and keeps the keypad code as the fallback.
         const gateAvailable = Boolean(data.pluginData?.['gate-access']?.available);
         const gateSteps = (portalCode) => portalContributions.filter((c) => !c.leadsStep).map(({ key, pluginId, Component }) => (
@@ -1410,7 +1414,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'breakfast':
         return (
           <Stack spacing={1.5}>
-            {/* Big readable hour (specs/sas-breakfast-milk-and-food.md rule 4). */}
+            {/* Big readable hour (specs/sas/sas-breakfast-milk-and-food.md rule 4). */}
             <TextField
               label="Heure du petit déjeuner"
               type="time"
@@ -1549,7 +1553,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 </span>
               )}
             />
-            {/* specs/card-option-served-persons.md §3.3 — tout le monde ne prend pas le petit
+            {/* specs/options/card-option-served-persons.md §3.3 — tout le monde ne prend pas le petit
                 déjeuner : les enfants souvent pas. */}
             {bf.perPerson && (
               <CountStepper
@@ -1646,7 +1650,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                           </span>
                         ) : 'Moments servis à choisir'}
                       />
-                      {/* specs/card-option-served-persons.md §3.3 — le nombre de couverts, quand les
+                      {/* specs/options/card-option-served-persons.md §3.3 — le nombre de couverts, quand les
                           enfants ne mangent pas. Affiché dès qu'un moment est coché. */}
                       {o.perPerson && chosen > 0 && (
                         <CountStepper
@@ -1752,11 +1756,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         );
       case 'recap':
         if (mode === 'arrival') {
-          // specs/sas-arrival-total-server-side.md rules 15, 19-21 — every amount below is a field of the
+          // specs/sas/sas-arrival-total-server-side.md rules 15, 19-21 — every amount below is a field of the
           // server's latest preview: the lines, the totals, the one-gesture decision. A gesture flips
           // its toggle at once (local state); the money follows when the server answers, and until
           // then the last figures stay, dimmed. No figure of ours ever fills the gap.
-          // specs/collect-stay-payment-at-check-in.md §3.5 — the séjour gets its own block, above the
+          // specs/sas/collect-stay-payment-at-check-in.md §3.5 — the séjour gets its own block, above the
           // complement and settled independently: the two are different accounting objects, and one
           // may be deferred to the check-out while the other is collected at the door.
           const stayStep = activeKeys.includes('stayPayment');
@@ -1768,8 +1772,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           const failed = preview.failed;
           const total = recap.arrivalComplementTotal;
           const stayDue = stayStep ? recap.stayDue : 0;
-          // specs/single-payment-at-check-in.md §3.1 rule 1 — both sides collectible at the door, the
-          // server's call on its own plan (specs/sas-arrival-total-server-side.md rule 9). « Régler
+          // specs/payments/single-payment-at-check-in.md §3.1 rule 1 — both sides collectible at the door, the
+          // server's call on its own plan (specs/sas/sas-arrival-total-server-side.md rule 9). « Régler
           // séparément » opts out.
           const unifiedPayment = recap.unifiable && stayStep && !splitSettlement;
           const shown = (value) => (failed ? '—' : formatCurrency(value));
@@ -1803,14 +1807,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                   <Divider />
                 </>
               )}
-              {/* specs/single-payment-at-check-in.md §3.1 — the guest hands over ONE payment: the
+              {/* specs/payments/single-payment-at-check-in.md §3.1 — the guest hands over ONE payment: the
                   séjour and the complément are listed, then settled together, once. */}
               {unifiedPayment && (
                 <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ...previewDim }}>Séjour : {shown(stayDue)}</Typography>
               )}
-              {/* specs/sas-hide-settled-steps.md §3 rule 4 — when the ménage page is hidden (cleaning
+              {/* specs/sas/sas-hide-settled-steps.md §3 rule 4 — when the ménage page is hidden (cleaning
                   included), its client reminder is carried here so it's not lost — never on a channel that
-                  forbids checkout chores (specs/airbnb-no-checkout-chores.md rules 3, 8). */}
+                  forbids checkout chores (specs/platforms/airbnb-no-checkout-chores.md rules 3, 8). */}
               {data.cleaning?.guestReminder && (
                 <Typography variant="body2" color="text.secondary">
                   Ménage inclus — rappeler au client : la vaisselle doit être faite et rangée, et les poubelles vidées.
@@ -1818,7 +1822,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               )}
               <Box sx={{ ...previewDim, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {/* Detail of what's already due (each complement line with quantity + price), instead of
-                    a lump « Déjà dû ». Each line can be offered (specs/sas-offer-complement-lines.md
+                    a lump « Déjà dû ». Each line can be offered (specs/sas/sas-offer-complement-lines.md
                     §3.2) — except the taxe de séjour, which the server marks as not offerable. */}
                 {existingLines.length > 0
                   ? existingLines.map((l, i) => (
@@ -1841,7 +1845,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 ))}
               </Box>
               <Divider />
-              {/* specs/ui-review-2026-10-19-operations.md rule 4 — nothing to collect reads as such, not
+              {/* specs/design-system/ui-review-2026-10-19-operations.md rule 4 — nothing to collect reads as such, not
                   as « Total : 0,00 € ». Amounts never render in serif → bold sans body. The server says
                   nothing was owed before this run; the caution deferred to the departure is money still
                   to come, so the badge stays away. */}
@@ -1873,7 +1877,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 </Typography>
               )}
               {caution === 'fait' && <Typography variant="body2" color="success.main">Caution marquée comme perçue.</Typography>}
-              {/* specs/arrival-departure-sas.md rule 12 — the status shows « non traité » too (2026-10-27). */}
+              {/* specs/sas/arrival-departure-sas.md rule 12 — the status shows « non traité » too (2026-10-27). */}
               {caution === 'reporte' && <Typography variant="body2" color="warning.main">Caution non perçue : reportée au départ.</Typography>}
               {caution === 'aucune' && <Typography variant="body2" color="text.secondary">Aucune caution pour ce séjour.</Typography>}
               {pluginRecapNotes.map((note) => (
@@ -2020,13 +2024,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           <Button variant="contained" onClick={() => { setCleaningAdded(false); goNext(); }}>Non merci</Button>
         </>;
       case 'bathLinen':
-        // specs/sas-bath-linen-upsell.md §3.2 — neutral upsell, mirroring the « Ménage » step: add it or
+        // specs/linen/sas-bath-linen-upsell.md §3.2 — neutral upsell, mirroring the « Ménage » step: add it or
         // decline. No payment question here — settlement is chosen once, for the whole complement, on the recap.
         return <>{quit}
           <Button variant="outlined" onClick={() => { setBathLinenAdded(true); goNext(); }}>Ajouter le linge de toilette</Button>
           <Button variant="contained" onClick={() => { setBathLinenAdded(false); goNext(); }}>Non merci</Button>
         </>;
-      // specs/sas-breakfast-and-catering-upsell.md §3.1 — same neutral upsell shape as the ménage.
+      // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — same neutral upsell shape as the ménage.
       // « Ajouter » opens the mornings page (navigate explicitly: activeKeys is recomputed after the
       // setState) and seeds the composition the operator is about to fill in.
       case 'breakfastSale':
@@ -2080,13 +2084,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         </>;
       case 'extinguisherItems': return <>{quit}{next()}</>;
       case 'recap': {
-        // specs/sas-arrival-total-server-side.md rule 22 — recorded, on another total than the one shown.
+        // specs/sas/sas-arrival-total-server-side.md rule 22 — recorded, on another total than the one shown.
         if (commitWarning) {
           return <Button variant="contained" onClick={() => { if (onDone) onDone(); if (onClose) onClose(); }}>Fermer</Button>;
         }
         // Rule 20 / rule 19 of the departure spec — never commit against a total the operator has not seen.
         const waiting = !preview.fresh;
-        // specs/mixed-method-payments.md §6 — with the lines open, the button names what it collects.
+        // specs/payments/mixed-method-payments.md §6 — with the lines open, the button names what it collects.
         const tenders = mode === 'departure' ? (departureSplitActive ? departureTendersNow : null) : (arrivalSplitActive ? arrivalTendersNow : null);
         const splitting = mode === 'departure' ? departureSplitActive : arrivalSplitActive;
         const splitDue = recap ? Number(mode === 'departure' ? recap.grandTotal : recap.totalAtArrival) || 0 : 0;
@@ -2130,7 +2134,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         </Stack>
       );
     }
-    // specs/sas-arrival-total-server-side.md rule 22 — the check-in is recorded; the total differs
+    // specs/sas/sas-arrival-total-server-side.md rule 22 — the check-in is recorded; the total differs
     // from the one the recap showed, and the fiche's history keeps both.
     if (commitWarning) {
       return (
@@ -2161,10 +2165,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         open / re-render, leaving the « Suivant » & answer buttons unresponsive (taps do nothing, then
         a burst registers and skips steps — random per step). Disabling auto-focus too stops the trap
         from grabbing focus at all, so taps stay reliable. A SAS wizard needs no auto-focus.
-        (specs/arrival-departure-sas.md §6 — extends the 2026-06-12 "buttons dead after wake" fix.) */}
+        (specs/sas/arrival-departure-sas.md §6 — extends the 2026-06-12 "buttons dead after wake" fix.) */}
     <Dialog open={open} onClose={committing ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreen}
       disableAutoFocus disableEnforceFocus disableRestoreFocus>
-      {/* Mode-coloured header band (specs/arrival-departure-sas.md §6 refonte). The ✕ IS the Quitter. */}
+      {/* Mode-coloured header band (specs/sas/arrival-departure-sas.md §6 refonte). The ✕ IS the Quitter. */}
       <Box ref={bandRef} sx={{ bgcolor: modeColor, color: 'common.white', px: { xs: 2, sm: 3 }, pt: 1.5, pb: stepIdx >= 0 ? 1 : 1.5 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           {stepIdx > 0 && (
@@ -2175,7 +2179,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             <Typography ref={stepTitleRef} tabIndex={-1} data-testid="sas-step-title" data-step={stepKey} variant="sectionHeader" sx={{ display: 'block', lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: 0.5, color: 'inherit', outline: 'none' }}>{bandTitle}</Typography>
             {r && <Typography variant="caption" noWrap sx={{ display: 'block', opacity: 0.9 }}>{r.firstName} {r.lastName} · {r.propertyName}</Typography>}
           </Box>
-          {/* specs/reception-role-checkin-only.md §3.4 — hidden for the reception role (no reservation
+          {/* specs/sas/reception-role-checkin-only.md §3.4 — hidden for the reception role (no reservation
               sheet access); the SAS itself stays fully usable. */}
           {r && canOpenReservation && (
             <Link component="button" type="button" variant="caption" underline="hover"
@@ -2188,7 +2192,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           <Box sx={{ mt: 1 }}>
             <LinearProgress variant="determinate" value={stepNumber ? (stepNumber.number / stepNumber.total) * 100 : 0}
               sx={(t) => ({ height: 6, borderRadius: 3, bgcolor: alpha(t.palette.common.white, 0.3), '& .MuiLinearProgress-bar': { bgcolor: 'common.white' } })} />
-            {/* specs/ui-review-2026-10-19-operations.md rule 3 — « 3 sur 9 »: the total counts the
+            {/* specs/design-system/ui-review-2026-10-19-operations.md rule 3 — « 3 sur 9 »: the total counts the
                 questions, so a page an answer opens never makes it grow. */}
             {stepNumber && (
               <Typography variant="caption" sx={{ opacity: 0.95, mt: 0.5, display: 'block', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
@@ -2198,15 +2202,15 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           </Box>
         )}
       </Box>
-      {/* specs/plugins-phase-1-sdk.md rule 58 (I4) — the body is a focus region too: a page replaced while its control held the focus (the
+      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the body is a focus region too: a page replaced while its control held the focus (the
           recap's commit, a step that changes) leaves the focus in the dialog, never on the page. */}
       <FocusKeeper component={DialogContent} dividers sx={{ p: { xs: 2, sm: 3 }, minHeight: 240 }}>
         {renderBody()}
         {error && data && <Typography color="error" variant="body2" sx={{ mt: 2 }}>{error}</Typography>}
       </FocusKeeper>
       {/* Reading order on a phone: the primary action, rendered last, lands at the bottom under the
-          thumb (specs/ui-review-2026-10-19-operations.md rule 1); on the right from sm. */}
-      {/* specs/plugins-phase-1-sdk.md rule 58 (I4) — the commit goes busy on its click: the focus stays in the footer. */}
+          thumb (specs/design-system/ui-review-2026-10-19-operations.md rule 1); on the right from sm. */}
+      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the commit goes busy on its click: the focus stays in the footer. */}
       <MoneyActions ref={footerRef} sx={{ p: { xs: 2, sm: 2 }, pb: 2, gap: 1, flexDirection: { xs: 'column', sm: 'row' }, justifyContent: { sm: 'flex-end' }, '& > :not(style) ~ :not(style)': { ml: 0 }, '& .MuiButton-root': { width: { xs: '100%', sm: 'auto' }, py: 1.5, fontSize: '1rem', minHeight: 48 } }}>
         {renderActions()}
       </MoneyActions>

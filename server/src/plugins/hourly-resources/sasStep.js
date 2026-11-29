@@ -9,9 +9,12 @@
  *     the picker and the resources it showed, whose sessions the commit REPLACES.
  */
 
-const NO_STEP = { applicable: false, resources: [] };
+const sdk = require('../sdk');
 
-function createSasStep({ scheduling, reservations }) {
+const NO_STEP = { applicable: false, resources: [] };
+const moveLock = () => sdk.coreModule('sessionMoveLock');
+
+function createSasStep({ scheduling, reservations, now = () => new Date() }) {
   const data = (reservationId) => {
     const reservation = reservations.getByIdWithDetails(reservationId);
     return reservation ? scheduling().getSchedulingPayload(reservation) : NO_STEP;
@@ -29,6 +32,9 @@ function createSasStep({ scheduling, reservations }) {
     // Rule 27 of the feature spec — the picker offers bookable slots only, but its payload may be
     // stale by the time it commits: everything is re-checked and a conflict aborts the whole commit.
     validate(reservation, payload) {
+      // Resource-ignition-task rule 9 — a session being lit, or lit, is not moved from the SAS either.
+      const locked = scheduling().lockedMove({ reservation, blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload), now: now() });
+      if (locked) return { ok: false, status: 409, body: { error: moveLock().CODE, message: moveLock().MESSAGE, session: locked } };
       const verdict = verdictFor(reservation, payload);
       return verdict.ok
         ? { ok: true }
@@ -69,7 +75,9 @@ function createSasStep({ scheduling, reservations }) {
         ? db.prepare(`UPDATE reservation_resources SET sessions = '[]' WHERE reservationId = ? AND resourceId = ? AND sessions IS NOT NULL AND TRIM(sessions) NOT IN ('', '[]')
             AND lineId <> (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)`) : null;
       // Loop r3 R3-2 — a block placed where a stored session of a continued bath lay keeps that session's rank origin; the picker never sends it back.
+      // Rule 9 of the ignition task — an unchanged session keeps its ticks too: a re-saved SAS must not lift the lock a « Démarrer » put on it.
       const storedRanks = new Map();
+      const storedTicks = new Map();
       try {
         for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
           const held = JSON.parse(row.sessions) || [];
@@ -81,8 +89,19 @@ function createSasStep({ scheduling, reservations }) {
           }
         }
       } catch { /* no stored ranks, or a schema without the column */ }
+      try {
+        for (const row of db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
+          (JSON.parse(row.sessions) || []).forEach((s) => {
+            if (s && (s.done || s.ignitionDone)) storedTicks.set(`${row.resourceId}|${s.date}|${s.start}`, { ...(s.done ? { done: true } : {}), ...(s.ignitionDone ? { ignitionDone: true } : {}) });
+          });
+        }
+      } catch { /* no stored sessions to carry the ticks of */ }
       for (const [resourceId, sessions] of byResource) {
-        sessions.forEach((s, i) => { const rank = storedRanks.get(`${resourceId}|${s.date}|${s.start}|${s.end}`); if (rank) sessions[i] = { ...s, rankAfterMinutes: rank }; });
+        sessions.forEach((s, i) => {
+          const at = `${resourceId}|${s.date}|${s.start}|${s.end}`;
+          const rank = storedRanks.get(at);
+          sessions[i] = { ...s, ...(rank ? { rankAfterMinutes: rank } : {}), ...(storedTicks.get(`${resourceId}|${s.date}|${s.start}`) || {}) };
+        });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);
         if (emptyOthers) emptyOthers.run(Number(reservation.id), resourceId, Number(reservation.id), resourceId);

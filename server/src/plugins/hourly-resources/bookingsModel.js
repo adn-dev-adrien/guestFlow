@@ -9,6 +9,7 @@
 const crypto = require('node:crypto');
 const sdk = require('../sdk');
 const resourceOccupancyModel = require('./occupancyModel');
+const { formatTimeShort } = sdk.coreModule('dateFr');
 const { priceBookingLines, offeredRefusal, vatOf } = require('./bookingPricing');
 const { bookingCardState } = require('./planningCardsModel');
 
@@ -343,6 +344,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       storedDate = existing.date;
       storedTimes = existing;
       frozenVat = frozenVatOf(existing);
+      const locked = moveLockRefusal({ existing, resource, date, startTime });
+      if (locked) return locked;
       const draftPriced = { date, startTime, endTime, propertyId: propertyId || null, reservationId: existing.reservationId, offeredMinutes: Number(offeredMinutes) || 0 };
       if (!pricedMovedFrom(existing, draftPriced)) stored = existing;
     }
@@ -567,6 +570,17 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
+  // Resource-ignition-task rule 9 — a session whose ignition time has passed, or whose « Démarrer » is ticked, keeps its day and its start: the save refuses
+  // the move, and so does the preview of it.
+  function moveLockRefusal({ existing, resource, date, startTime }) {
+    const moveLock = sdk.coreModule('sessionMoveLock');
+    const startMoved = String(date) !== String(existing.date) || formatTimeShort(startTime) !== formatTimeShort(existing.startTime);
+    if (!startMoved || !moveLock.isLocked({
+      date: existing.date, start: existing.startTime, ignited: Boolean(existing.ignitionDoneAt), heatUpMinutes: resource.heatUpMinutes, now: now(),
+    })) return null;
+    return { error: moveLock.MESSAGE, status: 409, code: moveLock.CODE };
+  }
+
   function update(id, payload) {
     const existing = database.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
     if (!existing) return { error: 'Réservation non trouvée', status: 404 };
@@ -589,6 +603,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
 
     const resource = getResourceForBooking(existing.resourceId);
     if (!resource) return { error: 'Ressource non trouvée', status: 404 };
+    const locked = moveLockRefusal({ existing, resource, date: newDate, startTime: newStart });
+    if (locked) return locked;
 
     const nextPropertyId = propertyId !== undefined ? propertyId : existing.propertyId;
     const nextReservationId = reservationId !== undefined ? (reservationId || null) : existing.reservationId;

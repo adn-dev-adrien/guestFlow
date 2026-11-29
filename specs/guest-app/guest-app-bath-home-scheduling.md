@@ -150,6 +150,13 @@ exact amount due (evening supplement, extra hours), computed by the server.
     _(Amended 2026-11-29, loop R3, RL3-9)_ The floor and the banner follow any drop, not only the drop to 0: when the held hours fall from N to
     N-1 under the page, the lost hour moves into the extra hours (capped at the card's maximum), so the total holds (« 2 sur 2 »), both picks
     stay, the quote is asked again (« Confirmer · 30 € ») and the stale banner is cleared. Test: `BathPlanPage.refusals.test.jsx` (1 more).
+23. **« Changer une séance » asks before it opens** _(added 2026-11-29, Adrien — no mock-up, decided in the dialogue)_. Rule 21 stands (the app moves no session; the
+    button leads to the contacts), but a session being lit, or lit, can no longer be moved by anyone (`specs/resources/resource-ignition-task.md` rule 9: the
+    ignition time — start minus the resource's heat-up — has passed, or its « Démarrer » is ticked). So the button first asks GuestFlow
+    (`GET /shop/resources/:id/move-check` → `{ movable, message }`, the server's answer, fat backend): when no session to come can be moved, the home shows the
+    server's sentence « Le bain est déjà en chauffe : l'heure ne peut plus être changée. » (« The bath is already heating: the time can no longer be changed. »
+    in English) in the app's own error component, above the cards, and the contacts stay closed. A movable session, or a check the app cannot read (offline),
+    opens the contacts as before: the server refuses a move whatever the app did. Tests: `guest-bath-move-check.unit.test.js` (5), `HomePage.change-session-lock.test.jsx` (3).
 
 ## 4. Architecture
 
@@ -168,6 +175,7 @@ dropped for that reason)_.
 | plugins / guest-app | `controllers/ordersController.js` | a bath quote line carries `breakdown` (rule 15); `freeCovers` counts the held hours (rule 17). The stored order snapshot never keeps `breakdown`. |
 | plugins / guest-app | `homeHighlight.js` | the `bath` highlight removed (rule 6). |
 | plugins / guest-app | `routes/public.js`, `index.js` | the `blocks` route; `bathCards` wired into the session controller. |
+| plugin / guest-app | `bathPlan.js`, `controllers/shopController.js`, `routes/public.js` | rule 23 _(2026-11-29)_: `movable` (pure) and `GET /shop/resources/:id/move-check`. |
 | plugins / guest-app | `manifest.json` | 1.2.0 and its French changelog. |
 
 ### 4.2 Client (guest app, `server/src/plugins/guest-app/apps/guest/src/`)
@@ -182,7 +190,8 @@ dropped for that reason)_.
 | components | `SlotGrid.jsx` | optional `refusedKey` (the refused slot shakes); a day chip holding a selected slot carries a dot. |
 | pages | `BathPlanPage.jsx` | **new**, route `/bain/programmer/:id` (`?ajout=1` opens it with one extra hour). |
 | pages | `HomePage.jsx` | renders the cards (Q2 place); the `bath` highlight branch removed. |
-| services | `api.js` | `blocks(resourceId, hours)`. |
+| services | `api.js` | `blocks(resourceId, hours)`; `moveCheck(resourceId)` (rule 23). |
+| pages | `HomePage.jsx` | rule 23: « Changer une séance » asks `moveCheck` first and shows a refusal in `ErrorAlert`. |
 | i18n / styles | `fr.json`, `en.json`, `styles.css` | `bathPlan.*` strings (`hl.bath` removed); `.bathcard`, `.seg`, `.bathplan` rules. |
 
 No change in the GuestFlow admin client: the sessions show on the planning, the fiche and the SAS as today.
@@ -197,6 +206,8 @@ GET  /public/v1/guest/me
 GET  /public/v1/guest/shop/resources/:id/blocks?hours=N      (2 ≤ N ≤ 12)
   → { open: true, hours, days: [{ date, label, starts: [{ start, end, eveningMinutes }] }] }
   | { open: false, closedReason, days: [] } | 400 INVALID_INPUT | 404 ITEM_NOT_FOUND
+GET  /public/v1/guest/shop/resources/:id/move-check      (rule 23)
+  → { movable: boolean, message: string | null } | 404 ITEM_NOT_FOUND
 POST /public/v1/guest/orders/quote   (existing) — a bath line now carries
   breakdown: [{ key: 'held'|'offered'|'evening'|'extra', hours?, label, amount, amountLabel }]
 POST /public/v1/guest/orders         (existing) — unchanged
