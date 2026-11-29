@@ -21,10 +21,10 @@ const EARLY = { date: DAY, start: '10:00', end: '11:00', ignitionDone: true }; /
 const LATE = { date: DAY, start: '17:00', end: '18:00' };
 const price = (selected, sold = false) => contributor.priceLine({ resource, selected, sold });
 
-test('rule 19 — a stored session today\'s hours reject is kept with its ticks, unpriced, beside a valid new one', NEEDS_PLUGIN, () => {
+test('rule 19 — a stored session today\'s hours reject is kept with its ticks, billed as held, beside a valid new one', NEEDS_PLUGIN, () => {
   const out = price({ quantity: 1, sessions: [EARLY, LATE], storedSessions: [EARLY] });
   assert.deepEqual(out.extra.sessions, [EARLY, LATE]);
-  assert.equal(out.totalPrice, 30, 'only the valid session is priced');
+  assert.equal(out.totalPrice, 60, 'the kept hour is billed beside the placed one (hourly-kept-session-billed)');
   assert.equal(out.extra.scheduledHours, 1);
 });
 

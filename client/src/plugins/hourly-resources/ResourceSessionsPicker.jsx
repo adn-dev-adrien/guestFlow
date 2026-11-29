@@ -44,6 +44,8 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
   const addSession = () => {
     if (proposed) onSessionsChange([...sessions, proposed]);
   };
+  // A session the stay already holds, booked before the hours or grid changed, keeps showing its stored start (specs/resources/resource-hourly-scheduling.md rule 19).
+  const outOfHours = (s) => Boolean(s.start) && !times.includes(s.start);
   const isInvalid = (s) => {
     const dur = toMinutes(s.end) - toMinutes(s.start);
     return dur <= 0 || (minMinutes > 0 && dur < minMinutes);
@@ -69,10 +71,13 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
               {days.map((d) => <MenuItem key={d} value={d} sx={{ textTransform: 'capitalize' }}>{dateLabel(d)}</MenuItem>)}
             </TextField>
             <TextField
-              select size="small" label="Début" value={times.includes(s.start) ? s.start : ''}
+              select size="small" label="Début" value={s.start || ''}
               onChange={(e) => setStart(idx, e.target.value)}
-              disabled={disabled} sx={{ width: 110 }}
+              error={outOfHours(s)}
+              helperText={outOfHours(s) ? 'hors des horaires actuels' : ''}
+              disabled={disabled} sx={{ width: outOfHours(s) ? 150 : 110 }}
             >
+              {outOfHours(s) && <MenuItem value={s.start} disabled>{s.start}</MenuItem>}
               {/* A start that can't fit the first whole hour in its day's window is disabled. */}
               {times.map((t) => (
                 <MenuItem
@@ -85,7 +90,7 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
               ))}
             </TextField>
             <TextField
-              select size="small" label="Fin" value={times.includes(s.end) ? s.end : ''}
+              select size="small" label="Fin" value={s.end || ''}
               onChange={(e) => updateSession(idx, { end: e.target.value })}
               error={isInvalid(s)}
               helperText={isInvalid(s) ? `min. ${Math.round(minMinutes / 60 * 10) / 10} h` : ''}
@@ -93,6 +98,7 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
             >
               {/* End options before « début + 1 h » are greyed out; the Select opens centred on the
                   current value (MUI scrolls the selected item into view). */}
+              {s.end && !times.includes(s.end) && <MenuItem value={s.end} disabled>{s.end}</MenuItem>}
               {times.map((t) => (
                 <MenuItem key={t} value={t} disabled={toMinutes(t) < toMinutes(s.start) + firstDur || toMinutes(t) > windowOf(s.date).hi}>
                   {t}

@@ -1533,7 +1533,7 @@ async function calculatePrice(req, res) {
     customPrice: req.body.customPrice,
     selectedOptions: previewLines.options,
     customOptions: previewLines.customOptions,
-    selectedResources: previewLines.resources,
+    selectedResources: reservationId > 0 ? withStoredSessions(previewLines.resources, reservationId) : previewLines.resources,
     depositPaid: previewPaidFlags.depositPaid,
     balancePaid: previewPaidFlags.balancePaid,
     extraGuestSurchargeOffered: req.body.extraGuestSurchargeOffered,

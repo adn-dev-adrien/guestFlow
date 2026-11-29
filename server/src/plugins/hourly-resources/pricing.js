@@ -43,19 +43,40 @@ function rankAfterMinutesOf(selected, sessions) {
 // Loop r5 bath-slots-9 — a session the stay already holds is kept as it was booked, whatever today's opening hours, grid or minimum say: it is not priced
 // (the sold hours are the money) but it still holds its slot and its ticks. `selected.storedSessions` is what the save found stored for the resource.
 const sessionKeyOf = (s) => `${String((s && s.date) || '').slice(0, 10)}|${String((s && s.start) || '').slice(0, 5)}|${String((s && s.end) || '').slice(0, 5)}`;
-function keptStoredSessions(selected, sessions, valid) {
+// Lengthening a stored session on the same start is allowed (resource-ignition-task rule 9) as long as the part it adds is itself in today's hours and on the grid.
+function lengthenedStored(s, stored, resource) {
+  const from = stored.find((t) => String(t.date).slice(0, 10) === String(s.date).slice(0, 10) && String(t.start).slice(0, 5) === String(s.start).slice(0, 5));
+  if (!from) return null;
+  const slot = Math.max(1, Number(resource.slotDuration) || 30);
+  const addedFrom = toMinutes(from.end);
+  const addedTo = toMinutes(s.end);
+  if (!(addedTo > addedFrom)) return null;
+  if (resource.openTime && addedFrom < toMinutes(resource.openTime)) return null;
+  if (resource.closeTime && addedTo > toMinutes(resource.closeTime)) return null;
+  if (addedFrom % slot !== 0 || addedTo % slot !== 0) return null;
+  return { ...from, end: s.end };
+}
+function keptStoredSessions(selected, sessions, valid, resource) {
   const stored = Array.isArray(selected && selected.storedSessions) ? selected.storedSessions : [];
   if (stored.length === 0) return [];
   const priced = new Set(valid.map(sessionKeyOf));
   const storedByKey = new Map(stored.map((s) => [sessionKeyOf(s), s]));
   const seen = new Set();
-  return sessions.filter((s) => {
+  const kept = [];
+  sessions.forEach((s) => {
     const key = sessionKeyOf(s);
-    if (priced.has(key) || seen.has(key) || !storedByKey.has(key)) return false;
+    if (priced.has(key) || seen.has(key)) return;
     seen.add(key);
-    return true;
-  }).map((s) => storedByKey.get(sessionKeyOf(s)));
+    if (storedByKey.has(key)) kept.push(storedByKey.get(key));
+    else {
+      const longer = lengthenedStored(s, stored, resource);
+      if (longer) kept.push(longer);
+    }
+  });
+  return kept;
 }
+// Loop r5 round 5 — the hours a kept session holds are hours the stay carries: they count in the line's quantity (a floor on a sold line, billed at the following-hours rate on an unsold one).
+const keptHoursOf = (kept) => round2(kept.reduce((sum, s) => sum + Math.max(0, toMinutes(s && s.end) - toMinutes(s && s.start)), 0) / 60);
 const byWhen = (a, b) => String(a.date).localeCompare(String(b.date)) || toMinutes(a.start) - toMinutes(b.start);
 
 function createHourlyContributor() {
@@ -77,21 +98,24 @@ function createHourlyContributor() {
         }, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions) })
         : null;
 
-      const kept = priced ? keptStoredSessions(selected, sessions, priced.validSessions) : [];
+      const kept = priced ? keptStoredSessions(selected, sessions, priced.validSessions, resource) : [];
 
       if (priced && priced.validSessions.length > 0) {
         const placed = priced.totalHours;
-        const quantity = sold ? round2(Math.max(declared, placed)) : placed;
+        const keptHours = keptHoursOf(kept);
+        const quantity = sold ? round2(Math.max(declared, placed + keptHours)) : round2(placed + keptHours);
         const extra = { sessions: kept.length > 0 ? [...priced.validSessions, ...kept].sort(byWhen) : priced.validSessions, scheduledHours: placed, detail: detailOf(placed, quantity) };
         // Sold: the engine bills the sold hours through the lock; the sessions only say when.
         if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
         // The evening supplement of the offered minutes is not the line's (rule 37): a saved line replays its free minutes at 0, so that supplement is billed on
         // its own — by the arrival SAS's evening component, or by the charge of an app order (rule 38).
-        const totalPrice = Math.max(0, round2(priced.totalPrice - priced.freeSupplement));
+        const keptRate = keptHours > 0 ? normalizeConfig(rateGridOf(resource, { external: false })).dayNextRate : 0;
+        const totalPrice = Math.max(0, round2(priced.totalPrice - priced.freeSupplement + keptHours * keptRate));
+        const billedUnits = round2(priced.billedHours + keptHours);
         return {
           quantity,
-          unitPrice: priced.billedHours > 0 ? round2(totalPrice / priced.billedHours) : 0,
-          billedUnits: priced.billedHours,
+          unitPrice: billedUnits > 0 ? round2(totalPrice / billedUnits) : 0,
+          billedUnits,
           totalPrice,
           extra,
         };
@@ -99,8 +123,9 @@ function createHourlyContributor() {
 
       // No usable session (none yet, or a resource reconfigured under a saved booking): the hours are
       // still what was sold — derived from the sessions when no quantity came with them.
+      const keptFloor = keptHoursOf(kept);
       const quantity = declared > 0
-        ? declared
+        ? Math.max(declared, keptFloor)
         : round2(sessions.reduce((sum, s) => sum + Math.max(0, toMinutes(s && s.end) - toMinutes(s && s.start)), 0) / 60);
       const extra = { ...(kept.length > 0 ? { sessions: kept.sort(byWhen) } : {}), scheduledHours: 0, detail: detailOf(0, quantity) };
       if (sold) return { quantity, extra, dayRates: soldDayRates(resource, quantity) };
