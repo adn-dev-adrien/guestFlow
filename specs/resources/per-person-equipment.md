@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Approved — amendment « Personne supplémentaire » (§3.H, 2026-11-29); rules 1-26 Implemented |
 | **Branch** | `feature/bathrobe-per-person` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary for review** | [`docs/specs/2026-11-29-per-person-equipment.html`](../../docs/specs/2026-11-29-per-person-equipment.html) |
+| **Summary for review** | [`docs/specs/2026-11-29-per-person-equipment.html`](../../docs/specs/2026-11-29-per-person-equipment.html) · amendment §3.H: [`docs/specs/2026-11-29-extra-person-line.html`](../../docs/specs/2026-11-29-extra-person-line.html) |
 
 ---
 
@@ -90,6 +90,7 @@ is used.
    The engine still produces a distinct line. *(Amended 2026-11-29: for an outside session it is a line of the visit's sale document, `hourly-slot:<id>:equipment`, not part of `resource_bookings.totalPrice`, which stays the session's figure.)* **The team sees it and the invoice prints it**: « Peignoir ×
    2 » on the visit fiche, the voucher fiche, « Nouveau bon » and the customer's invoice, with the
    article's own VAT (Q1, 2026-11-29).
+   > **Replaced 2026-11-29 by §3.H (Adrien, after the 4.10.0 install):** the equipment is no longer merged. An outside customer reads it as its own line « Personne supplémentaire × N », like an option line, on every client-side view and on the invoice (rules 27-34).
 10. The site's « à partir de » prices (offer selector, bath banner on the home page, merchant card
     front) stay the price **for the included people**. They are the lowest price, and that remains true.
 11. Default people in the site forms (booking and voucher purchase): 2 (Q5, 2026-11-29).
@@ -112,7 +113,7 @@ is used.
     refunded in money ([gift-vouchers.md](../gift-vouchers/gift-vouchers.md)).
 17. A voucher without `contents.people` (a voucher of another kind, or one issued before this spec)
     reads as `included`: it gives the included equipment and nothing more.
-    > **Amended 2026-11-29 (implementation):** such a voucher does not lock the people. The recipient types them; a party beyond `included` owes the equipment of the extra people, shown in the recap as « Supplément personnes » (never named), and the voucher covers `min(units frozen, units owed)` of the equipment.
+    > **Amended 2026-11-29 (implementation):** such a voucher does not lock the people. The recipient types them; a party beyond `included` owes the equipment of the extra people, shown in the recap as « Supplément personnes » (never named) *(replaced by rule 31: « Personne supplémentaire × N »)*, and the voucher covers `min(units frozen, units owed)` of the equipment.
 
 ### 3.E Hosted guests: the count on the session
 
@@ -158,6 +159,45 @@ is used.
     booking is paid, the people cannot go **below** the number paid for (refused on the field: « Déjà
     réglé pour 4 personnes. ») — the same freeze as a line sold at arrival; a refund stays a manual
     operation. A voucher session follows rule 16 (locked).
+
+### 3.H Outside customers: the extra people are a line of their own (amendment 2026-11-29)
+
+Adrien, 2026-11-29, after reading the site with the 4.10.0 installed: « sépare la personne supplémentaire du
+montant afin d'avoir une ligne distincte comme pour les options », everywhere client-side, the invoice included.
+This section replaces the merge of rule 9 and the « Supplément personnes » wording of the rule 17 amendment.
+Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' « Peignoir » do not move.
+
+27. **One line, one name.** The equipment an outside customer pays is a line of its own, labelled
+    **« Personne supplémentaire »**, with the billed units as its quantity (`max(0, people − included)`, rule 5),
+    the article's price as its unit price, the article's VAT, and its total. The line carries **no detail
+    line** under its label: the quantity is in the label (« × N »), the amount on the right *(Arbitrage C)*. It is never labelled with the
+    article's name (« Peignoir ») and the included units are still never named (« 2 incluses » never appears).
+    With 0 billed units there is no line.
+28. **Where the customer reads it.** The site session recap and its return (paid) page, the session
+    confirmation mail, the site voucher purchase recap, the voucher purchase mail, the voucher use page and the
+    use mail. In each, the line sits after the session line and before the add-ons, rendered exactly like an
+    add-on line (the connector draws it from the add-on list of the answer: no connector release).
+29. **The payment link lists the same lines.** The Qonto link of a site session, of a voucher purchase and of a
+    voucher use carries one item per line of the recap (session, « Personne supplémentaire », each add-on)
+    instead of one item for the whole basket. The total is unchanged. *(Arbitrage A of the summary.)*
+30. **The session's price is the session's.** The slot buttons of the site session page and the « Période »
+    radios of the voucher purchase show the session line's price, without the extra people — the price the
+    recap's session line then shows. The session line's detail (« Jour · 1 h × 50,00 € ») now matches its
+    amount. Rule 10 (« à partir de ») is unchanged. *(Arbitrage B.)*
+31. **Voucher use.** On the use page and the use mail, the extra people the voucher already paid for read as
+    « Personne supplémentaire × N — compris dans le bon », and the extra people still owed (a voucher without
+    `contents.people`, rule 17) read as their own « Personne supplémentaire × N » line in the amount to pay,
+    apart from the slot supplement. *(Arbitrage D.)*
+32. **The team's documents say the same.** The equipment line of an outside visit's sale document is labelled
+    « Personne supplémentaire »: the visit fiche, the customer's invoice and its PDF print it so. The voucher
+    fiche (« Équipement ») and « Nouveau bon »'s recap say « Personne supplémentaire × N » too. The hosted
+    guests' count keeps the article's name (« Peignoirs », rules 18-21), and so does the planning card, which
+    tells the team how many bathrobes to prepare (rule 22). *(Arbitrage E.)*
+33. **Nothing stored is rewritten.** A sale line or a frozen voucher line written before this amendment keeps
+    its label (on 2026-11-29 production holds none: the article was linked the same day and no outside session
+    or bath voucher with extra people had been paid).
+34. **The card back and the voucher PDF do not change**: they carry the contents (« pour 4 personnes »), never a
+    price (rule 14).
 
 ### 3.G Not in this spec's engine path
 
@@ -262,6 +302,27 @@ All additions are backward compatible for the public API (no `X` change): an old
 
 ---
 
+### 4.6 Amendment §3.H — code map (2026-11-29)
+
+No schema change, no new endpoint, no connector release (the connector already draws add-on lines).
+
+| Side | File | Change |
+|---|---|---|
+| plugin | `plugins/hourly-resources/publicSessionService.js` | `mergedParts` goes; `compose` puts the equipment row first in `view.extras` (label « Personne supplémentaire », quantity, unit, total, detail); `slots` already prices the session alone (rule 30); `confirm` passes the recap's lines to the payment link (rule 29) |
+| plugin | `plugins/hourly-resources/sessionMail.js` | the mail lists the line through `extras` |
+| plugin | `plugins/hourly-resources/equipment.js` | `line()` takes a label: « Personne supplémentaire » for an outside customer, the article's name for the hosted count |
+| plugin | `plugins/hourly-resources/visitModel.js`, `invoicing.js` | the visit's equipment line and the invoice item carry that label (rule 32) |
+| plugin | `plugins/gift-vouchers/offerService.js` | `foldEquipment` goes: the outside views get the equipment as its own line labelled « Personne supplémentaire »; `startPayment` sends one item per line |
+| plugin | `plugins/gift-vouchers/useService.js`, `useMail.js` | « Supplément personnes » splits: covered extra people (« compris dans le bon ») and owed extra people as their own lines (rule 31) |
+| plugin | `plugins/gift-vouchers/mailTemplate.js` | the purchase mail lists the line (frozen contents lines) |
+| plugin | `plugins/gift-vouchers` `partiesOf` | the frozen equipment label of a new voucher is « Personne supplémentaire » |
+| core | `utils/basketPayments.js` | `saleLink` accepts a list of items (title, quantity, unit cents, VAT) besides the single total |
+| client | `plugins/gift-vouchers/GiftVoucherDetail.jsx`, `NewVoucherPage.jsx`, `plugins/hourly-resources/ResourceBookingSummary.jsx` | render the server's label; nothing computed |
+
+Tests: the fold tests of `per-person-equipment.unit.test.js` (hourly-resources l.75, l.141; gift-vouchers l.55, l.86, l.123) are rewritten to assert the distinct line; a new `extra-person-line.unit.test.js` per plugin covers rules 27-33; the client tests reading « Peignoir » on an outside line follow the label.
+
+---
+
 ## 5. Data model
 
 - `resources.equipmentArticleRef TEXT NULL`, `resources.equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0`.
@@ -320,6 +381,14 @@ Decisions taken on 2026-11-29 (AskUserQuestion):
 - **D2** — site: merged into the session price, never named.
 - **D3** — hosted: a count on the session, price shown, settled exactly like an option (now or end of stay).
 - **D4** — no bath voucher sold yet: nothing to migrate.
+- **D2 replaced (2026-11-29, AskUserQuestion)** — the extra people are a distinct line « Personne supplémentaire », everywhere client-side and on the invoice (§3.H).
+
+Resolved on 2026-11-29 (HTML summary of the amendment):
+- **A** — the payment link lists one item per recap line (rule 29).
+- **B** — slot buttons and « Période » radios show the session alone (rule 30).
+- **C** — no detail line under « Personne supplémentaire × N » (rule 27).
+- **D** — a voucher's covered extra people read « Personne supplémentaire × N — compris dans le bon » (rule 31).
+- **E** — the planning card keeps « peignoirs » for the team (rule 32).
 
 Resolved on 2026-11-29 (HTML summary):
 - **Q1** — the equipment line is shown in GuestFlow and on the invoice (rule 9).
