@@ -71,8 +71,8 @@ séance qui ne peut pas être chauffée le jour même.
    accepte `{ bookingId, done, kind: 'ignition' }`. _(2026-11-29, décision d'Adrien, bath-slots-8 — renverse la phrase
    précédente, « la coche suit la réservation »)_ Déplacer la date ou l'heure de début de la réservation **remet la
    coche à zéro** : l'allumage fait valait pour l'ancien créneau, personne n'a chauffé le bain pour le nouveau ; une
-   autre modification (notes, client…) la garde. Une séance de séjour déplacée est déjà reconstruite sans coche par
-   le sélecteur (règle 6). Une réservation « absente » (`noShowAt`) n'a pas de
+   autre modification (notes, client…) la garde. Cette décision ne vise que les réservations hors séjour : une
+   séance de séjour déplacée garde sa coche (règle 6). Une réservation « absente » (`noShowAt`) n'a pas de
    tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `resource-ignition-moved-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
 
 **Edge cases:**
