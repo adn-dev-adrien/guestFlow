@@ -5,13 +5,16 @@
 
 const sdk = require('../sdk');
 const placementRules = require('./placement');
+const placementView = require('./placementView');
 const { PLUGIN_ID } = require('./pricing');
 
 const { stayDatesRefusal, stayDatesRefusalBody } = sdk.coreModule('stayDates');
 
 const invalid = (res, error, code) => res.status(400).json({ error, code });
 
-function createController({ db, model, composer }) {
+function createController({
+  db, model, composer, extraBedPrice,
+}) {
   const compositionOf = (body) => ({
     plugin: PLUGIN_ID,
     properties: Array.isArray(body.properties) ? body.properties : [],
@@ -62,6 +65,11 @@ function createController({ db, model, composer }) {
     });
     if (!composed || !composed.composition) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
     const detail = composed.composition;
+    const composition = composer.compositionOf({ stayComposition: compositionOf(body.stayComposition || {}), bookingId: body.bookingId || null });
+    const { rows } = composer.rowsOf(composition);
+    const view = placementView.describe({
+      party: placementRules.partyOf(body), rows, extraBeds: composer.extraBedsOf(composition, rows), extraBedPrice: extraBedPrice(),
+    });
     return res.json({
       lines: detail.lines,
       subtotal: detail.subtotal,
@@ -72,12 +80,15 @@ function createController({ db, model, composer }) {
       total: sdk.coreModule('money').roundMoney(detail.accommodationTotal + detail.touristTax.total),
       info: detail.info,
       placement: detail.placement,
+      ...view,
       refusals: detail.refusals,
     });
   }
 
-  // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies? }], extraBeds }`
-  // → the placement the server proposes (rule 5). A property the body leaves out is added, occupied; the numbers already there stay unless the party changed.
+  // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies? }], extraBeds,
+  // occupiedFixed?, override?: { propertyId, people } }` → the placement the server proposes (rules 4, 5). Unless the operator fixed the occupied set
+  // (`occupiedFixed`), the server chooses it: the fewest properties that sleep the party. A property the body leaves out is occupied when the set is fixed;
+  // the numbers already on the rows stay unless the party changed; `override` pins one property's people (« Ajuster ») and places the rest around it.
   function placement(req, res) {
     const body = req.body || {};
     const given = new Map((Array.isArray(body.properties) ? body.properties : []).map((r) => [Number(r.propertyId), r]));
@@ -98,12 +109,20 @@ function createController({ db, model, composer }) {
       };
     });
     const party = placementRules.partyOf(body);
-    const placed = placementRules.propose({ party, properties, extraBeds });
+    const override = body.override && Number.isFinite(Number(body.override.propertyId))
+      ? { propertyId: Number(body.override.propertyId), people: body.override.people } : null;
+    const placed = placementRules.propose({
+      party, properties, extraBeds, auto: !body.occupiedFixed, override,
+    });
     const rows = properties.map((property, index) => ({
       ...placed[index], name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies,
     }));
     const checked = placementRules.check({ party, properties: rows, extraBeds });
-    return res.json({ placed: rows, placement: checked.placement, refusals: checked.refusals });
+    const beds = extraBeds.map((bed) => ({ ...bed, propertyName: (rows.find((r) => r.propertyId === Number(bed.propertyId)) || {}).name || '' }));
+    const view = placementView.describe({ party, rows, extraBeds: beds, extraBedPrice: extraBedPrice() });
+    return res.json({
+      placed: rows, placement: checked.placement, ...view, refusals: checked.refusals,
+    });
   }
 
   return { quote, placement };
