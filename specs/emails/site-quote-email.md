@@ -243,6 +243,8 @@ question or extra request.
     for catch-all domains or Gmail dots) and would change the grouping of the abuse spec's rule 7; the IP limiter and the proof of
     work still bound the rate, and no money is at stake.
 
+    > **Sans test** — a documented limit of the cap, not a behaviour to assert.
+
 **Edge cases:**
 - A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
 - Visitor pays 4 minutes after the request → devis converted → no quote mail (rule 5); the
