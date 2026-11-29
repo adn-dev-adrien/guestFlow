@@ -173,6 +173,9 @@ event's dates; the resources stay bookable from the event's guest app.
 - A property deleted while a privatization references it → refused like any property holding a reservation.
 - Party edited after the placement → the server re-proposes a placement only for the difference; unplaced or
   over-placed people block the save (rule 7).
+- A save of a saved privatization that carries no `stayComposition` is judged against the STORED composition: a party that is not
+  the placed one is refused (rule 7), and the fiche stays filed under its lead property (rule 3) whatever `propertyId` it carries;
+  what the body leaves out (party, times) is the stored fiche's.
 - Cancellation → every block lifts at once (properties, iCal, resources); refunds as any fiche.
 - Event dates moved → rule 10's checks run again on the new dates, then rules 9 and 11 follow: creating a privatization reservation
   and moving the dates or times of a saved one answer `409 PRIVATIZATION_CONFLICTS` (the same body as the conversion) when any
