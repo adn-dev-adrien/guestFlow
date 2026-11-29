@@ -224,7 +224,7 @@ function createPublicSessionService({
     // Rules 27-29 — the lines the visitor reads, in order: the session, the extra people (no detail line), the add-ons. The payment link carries one item each.
     const extras = [
       ...(equipmentRow ? [{
-        articleRef: owed.line.articleRef, label: owed.label, detail: null, qty: equipmentRow.quantity, cents: equipmentRow.totalCents,
+        kind: 'equipment', articleRef: owed.line.articleRef, label: owed.label, detail: null, qty: equipmentRow.quantity, cents: equipmentRow.totalCents,
       }] : []),
       ...boughtRows.map((row) => ({
         articleRef: row.articleKey, label: row.label, detail: row.detail || null, qty: row.quantity, cents: row.totalCents,
@@ -235,7 +235,7 @@ function createPublicSessionService({
       ...[...(equipmentRow ? [equipmentRow] : []), ...boughtRows].map((row) => ({
         title: row.label, quantity: row.quantity, totalCents: row.totalCents, vatRatePercent: Number(row.vatRate) || 0, ...(row.detail ? { description: row.detail } : {}),
       })),
-    ];
+    ].filter((item) => item.totalCents > 0); // a 0 € add-on is no item of the link (the provider refuses a 0 € item)
     return {
       ok: true,
       resource,

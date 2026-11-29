@@ -400,7 +400,7 @@ function createUseService({
     const equipmentDue = equipmentRow ? equipmentRow.totalCents - equipmentCovered : 0;
     const unitsDue = equipmentOwed.units - heldUnits;
     const extraPeople = (qty, valueKey, cents) => ({
-      articleRef: equipmentOwed.line && equipmentOwed.line.articleRef, label: EXTRA_PERSON_LABEL, detail: null, qty, [valueKey]: cents,
+      kind: 'equipment', articleRef: equipmentOwed.line && equipmentOwed.line.articleRef, label: EXTRA_PERSON_LABEL, detail: null, qty, [valueKey]: cents,
     });
     if (!sessionRow || (equipmentOwed.line && !equipmentRow) || heldRows.includes(null) || boughtRows.includes(null) || (drink && !drinkRow)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
     const covers = [

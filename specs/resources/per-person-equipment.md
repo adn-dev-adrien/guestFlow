@@ -170,7 +170,9 @@ Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' «
 27. **One line, one name.** The equipment an outside customer pays is a line of its own, labelled
     **« Personne supplémentaire »**, with the billed units as its quantity (`max(0, people − included)`, rule 5),
     the article's price as its unit price, the article's VAT, and its total. The line carries **no detail
-    line** under its label: the quantity is in the label (« × N »), the amount on the right *(Arbitrage C)*. It is never labelled with the
+    line** under its label: the quantity is in the label, the amount on the right *(Arbitrage C)*. The site writes it
+    the way it writes every add-on line, quantity first (« 2 × Personne supplémentaire »); a payment-link item,
+    quantity 1 by the provider's rule, reads « Personne supplémentaire × 2 ». It is never labelled with the
     article's name (« Peignoir ») and the included units are still never named (« 2 incluses » never appears).
     With 0 billed units there is no line.
 28. **Where the customer reads it.** The site session recap and its return (paid) page, the session

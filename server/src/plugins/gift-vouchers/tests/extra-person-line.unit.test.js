@@ -115,3 +115,15 @@ test('rule 34 — the card back and the voucher PDF do not change: the contents 
   assert.match(lines[0], /pour 4 personnes$/);
   assert.doesNotMatch(lines.join(' '), /Personne supplémentaire|Peignoir|€/);
 });
+
+test('rule 27 — in English the use page says « Extra person » for the covered and the owed extra people, never the article\'s translated name', () => {
+  const names = { names: { optionTitle: () => 'Bathrobe', resourceName: (id, fr) => fr } };
+  const held = issue({ slug: 'bain-jour', people: 4, period: 'week' });
+  const covered = api.useService.quote({ code: held.code, start: `${DAY}T10:00`, visitor: VISITOR });
+  assert.equal(covered.ok, true, JSON.stringify(covered));
+  assert.deepEqual(texts.localize(covered.data, 'en', names).included.filter((l) => l.kind === 'equipment').map((l) => l.label), ['Extra person']);
+  const old = issue({ slug: 'bain-jour', period: 'week' });
+  const owed = api.useService.quote({ code: old.code, start: `${DAY}T15:00`, people: 5, visitor: VISITOR });
+  assert.equal(owed.ok, true, JSON.stringify(owed));
+  assert.deepEqual(texts.localize(owed.data, 'en', names).extras.map((l) => l.label), ['Extra person']);
+});

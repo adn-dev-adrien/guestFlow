@@ -77,7 +77,7 @@ test('rules 8, 27 — the site re-quotes with the people: the total moves by the
   const four = quoteFor(bath, 4).data;
   assert.equal(four.dueCents - included.dueCents, 2 * ROBE_PRICE * 100);
   assert.equal(four.parts.reduce((sum, part) => sum + part.cents, 0) + four.extras.reduce((sum, e) => sum + e.cents, 0), four.dueCents);
-  assert.doesNotMatch(JSON.stringify(four), /Peignoir|inclus|equipment|included/i);
+  assert.doesNotMatch(JSON.stringify(four), /Peignoir|inclus|included/i);
   assert.deepEqual(four.extras.map((e) => [e.label, e.qty, e.cents, e.detail]), [['Personne supplémentaire', 2, 2 * ROBE_PRICE * 100, null]]);
 });
 

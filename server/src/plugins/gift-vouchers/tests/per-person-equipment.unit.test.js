@@ -93,7 +93,7 @@ test('rules 15, 16 — the use page opens with the voucher\'s people, and any ot
   const quoted = api.useService.quote({ code, start: `${DAY}T10:00`, visitor: VISITOR });
   assert.equal(quoted.ok, true, JSON.stringify(quoted));
   assert.equal(quoted.data.dueCents, 0, 'what the voucher holds of the equipment is covered');
-  assert.doesNotMatch(JSON.stringify(quoted.data), /Peignoir|equipment/);
+  assert.doesNotMatch(JSON.stringify(quoted.data), /Peignoir/);
   assert.deepEqual(quoted.data.included.filter((l) => l.label === 'Personne supplémentaire').map((l) => [l.qty, l.detail]), [[2, null]]);
   const same = api.useService.quote({
     code, start: `${DAY}T10:00`, people: 4, visitor: VISITOR,

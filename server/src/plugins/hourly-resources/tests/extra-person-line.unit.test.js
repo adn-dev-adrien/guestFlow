@@ -17,9 +17,10 @@ const LABEL = 'Personne supplémentaire';
 const suggested = sdk.coreModule('suggestedArticles');
 const robe = fx.newOption({ title: 'Peignoir', price: ROBE_PRICE, sellableExternally: 0 });
 const board = fx.newOption({ title: 'Planche apéro' });
+const freebie = fx.newOption({ title: 'Carafe d\'eau', price: 0 });
 const bath = fx.newResource({ equipmentArticleRef: `option:${robe}`, equipmentIncludedExternal: 2, sessionMaxPeople: 8 });
 const version = fx.publishTerms();
-suggested.save('resource', bath, [`option:${board}`]);
+suggested.save('resource', bath, [`option:${board}`, `option:${freebie}`]);
 
 const minted = [];
 const mails = [];
@@ -54,7 +55,7 @@ test('rules 27, 28 — 4 people with 2 included: one line « Personne supplémen
   const [line] = view.extras;
   assert.deepEqual([line.qty, line.cents, line.detail], [2, 2 * ROBE_PRICE * 100, null]);
   assert.equal(view.parts.reduce((sum, part) => sum + part.cents, 0) + view.extras.reduce((sum, e) => sum + e.cents, 0), view.dueCents);
-  assert.doesNotMatch(JSON.stringify(view), /Peignoir|inclus|equipment/i);
+  assert.doesNotMatch(JSON.stringify(view), /Peignoir|inclus/i);
 });
 
 test('rule 27 — zero billed units (the included party or fewer) give no line', () => {
@@ -112,4 +113,24 @@ test('rule 32 — the hosted guests\' count keeps the article\'s name; the equip
   assert.equal(fx.offer.limits({ resourceId: bath }).equipment.label, 'Peignoir');
   const outside = fx.offer.equipmentFor({ resourceId: bath, people: 4 });
   assert.deepEqual([outside.units, outside.label, outside.line.label], [2, LABEL, LABEL]);
+});
+
+test('rule 27 — in English the session recap says « Extra person », never the article\'s translated name', () => {
+  const { localize } = require('../publicTextsEn');
+  const quoted = service.quote({ resourceId: bath, start: `${fx.DAY}T17:00`, minutes: 60, people: 4, addOns: BOARD });
+  assert.equal(quoted.ok, true, JSON.stringify(quoted));
+  const view = quoted.data;
+  const names = { optionTitle: (id, fr) => (id === robe ? 'Bathrobe' : fr), resourceName: (id, fr) => fr };
+  assert.deepEqual(localize(view, 'en', names).extras.map((e) => e.label), ['Extra person', 'Planche apéro']);
+});
+
+test('rule 29 — a 0 € add-on is no item of the payment link (the provider refuses a 0 € item); the items still sum to the amount', async () => {
+  const answer = await service.confirm({
+    resourceId: bath, start: `${fx.DAY}T15:00`, minutes: 60, people: 4, addOns: [{ articleRef: `option:${freebie}`, qty: 1 }],
+    firstName: 'Paul', lastName: 'Durand', email: 'paul@example.test', phone: '06 12 34 56 79', termsVersionId: version.id, visitor: { ip: '203.0.113.10', userAgent: 't' },
+  });
+  assert.equal(answer.ok, true, JSON.stringify(answer));
+  const sale = minted[minted.length - 1];
+  assert.equal(sale.items.some((item) => item.totalCents <= 0), false);
+  assert.equal(sale.items.reduce((sum, item) => sum + item.totalCents, 0), sale.amountCents);
 });
