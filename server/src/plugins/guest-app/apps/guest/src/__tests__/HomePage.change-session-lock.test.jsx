@@ -45,3 +45,16 @@ describe('home — « Changer une séance » asks before it opens (rule 23)', ()
     expect(await screen.findByRole('heading', { name: 'Urgences & contacts' })).toBeInTheDocument();
   });
 });
+
+describe('home — where the refusal lands (rule 23, loop r5 guest-demo-bath-10)', () => {
+  it('the refusal sits after the tiles, right before the tapped card', async () => {
+    stubApi(routes({ movable: false, message: SENTENCE }));
+    renderApp('/');
+    const date = await screen.findByText('mar. 7 juil., 18 h – 19 h');
+    change();
+    const alert = await screen.findByRole('alert');
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getAllByText('Boutique')[0], alert)).toBe(true);
+    expect(alert.closest('.pad').nextElementSibling).toContainElement(date);
+  });
+});

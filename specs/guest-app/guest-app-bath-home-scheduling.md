@@ -159,8 +159,9 @@ exact amount due (evening supplement, extra hours), computed by the server.
     ignition time — start minus the resource's heat-up — has passed, or its « Démarrer » is ticked). So the button first asks GuestFlow
     (`GET /shop/resources/:id/move-check` → `{ movable, message }`, the server's answer, fat backend): when no session to come can be moved, the home shows the
     server's sentence « Le bain est déjà en chauffe : l'heure ne peut plus être changée. » (« The bath is already heating: the time can no longer be changed. »
-    in English) in the app's own error component, above the cards, and the contacts stay closed. A movable session, or a check the app cannot read (offline),
-    opens the contacts as before: the server refuses a move whatever the app did. Tests: `guest-bath-move-check.unit.test.js` (5), `HomePage.change-session-lock.test.jsx` (3).
+    in English) in the app's own error component, right above the card that was tapped (the scheduled card sits below the tiles: a banner at the top of the page would be
+    off-screen on a phone), and the contacts stay closed. A fresh `/me` (the session ended, the card changed) drops the sentence. A movable session, or a check the app cannot read (offline),
+    opens the contacts as before: the server refuses a move whatever the app did. Tests: `guest-bath-move-check.unit.test.js` (5), `HomePage.change-session-lock.test.jsx` (4).
 
 ## 4. Architecture
 
@@ -244,7 +245,8 @@ The interactive mock-up is the reference: `docs/specs/2026-11-13-guest-app-bath-
 
 ## 7. Test plan
 
-Server (`server/src/plugins/guest-app/tests/`, 20 cases):
+Server (`server/src/plugins/guest-app/tests/`, 25 cases):
+- `guest-bath-move-check.unit.test.js` (5) — rule 23: the move-check route answers from the stay's sessions, in the stay's language.
 - `guest-bath-plan-units.unit.test.js` (6) — owned minutes, sessions to come, the states, the words of each state, the
   offer's « aujourd'hui / ce soir », the « à la suite » chains.
 - `guest-bath-plan-routes.unit.test.js` (13) — through the real routes and the hourly-resources scheduler: the cards of
@@ -255,8 +257,9 @@ Server (`server/src/plugins/guest-app/tests/`, 20 cases):
 - Existing suites moved to the card: `guest-app-home` (the bath has no highlight), `guest-app-slots` rule 11 (the card's
   « aujourd'hui / ce soir »), `guest-app-first-bath-slot-heat` (`firstSlotToday` counts the heat-up from now).
 
-Guest app (Vitest, `apps/guest/src/__tests__/`, 23 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (6) is rule 22):
+Guest app (Vitest, `apps/guest/src/__tests__/`, 27 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (6) is rule 22):
 - `BathPlanCard.states.test.jsx` (3) — states, place above or below the tiles, stacked buttons, contacts sheet.
+- `HomePage.change-session-lock.test.jsx` (4) — rule 23: the server's sentence beside the tapped card, the contacts of a movable or unreadable check.
 - `BathPlanPage.modes.test.jsx` (4) — no switch at 1 h, blocks asked with `hours=N`, no block → « Réparties », the
   over-count refusal and « ajoutez une heure » (the mode stays « Réparties »).
 - `BathPlanPage.quote.test.jsx` (3) — the server total on the button and the cart, the 0 € order sent with
