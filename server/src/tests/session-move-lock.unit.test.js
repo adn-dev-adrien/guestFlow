@@ -87,6 +87,7 @@ test('rule 9 — the refusal is a 409 body with the sentence and the code', () =
 });
 
 test('rule 9 — a posted session carrying the tick pairs with a ticked removed one: removing a free session does not hide the move', () => {
+  // date-literal-ok: a fixed day of the pairing case, compared with no calendar
   const now = new Date('2026-09-12T12:00:00+02:00');
   const stored = [{ date: '2026-09-12', start: '17:00', ignitionDone: true }, { date: '2026-09-13', start: '17:00' }]; // date-literal-ok: fixed days of the pairing case
   const moved = lock.firstLockedMove({ stored, next: [{ date: '2026-09-12', start: '20:00', ignitionDone: true }], heatUpMinutes: 0, now }); // date-literal-ok: same case
