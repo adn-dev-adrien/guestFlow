@@ -25,7 +25,7 @@ const sdk = require('../sdk');
 const { formatTimeShort } = sdk.coreModule('dateFr');
 
 function buildModel(database) {
-  // The thermal columns landed with specs/hourly-resource-quantity-and-sas-scheduling.md; a minimal
+  // The thermal columns landed with specs/resources/hourly-resource-quantity-and-sas-scheduling.md; a minimal
   // test schema without them simply never produces an ignition card.
   const HAS_THERMAL = (() => {
     try {
@@ -332,7 +332,7 @@ function buildModel(database) {
 }
 
 /**
- * The chip of an outside booking's planning card (specs/outside-booking-sas.md rule 22), the server's answer the card renders:
+ * The chip of an outside booking's planning card (specs/sas/outside-booking-sas.md rule 22), the server's answer the card renders:
  *   « Absent »            the client did not come (rule 27)
  *   « Payé »              nothing left to collect
  *   « Reste 13,00 € »     the visit was opened and left a reste (warning)

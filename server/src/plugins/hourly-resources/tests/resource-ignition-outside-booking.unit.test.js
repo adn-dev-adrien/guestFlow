@@ -10,7 +10,10 @@ const { buildModel } = require('../planningCardsModel');
 const { migrationsFor, hasColumn } = require('../migrations');
 
 const HOT_TUB = 2;
-const RANGE = { from: '2026-11-01', to: '2026-11-30' };
+// date-literal-ok: ignition arithmetic is pure wall-clock, nothing compares these days with today
+const DAY = '2026-11-15'; // date-literal-ok: pure wall-clock arithmetic
+const EVE = '2026-11-14'; // date-literal-ok: the evening before DAY
+const RANGE = { from: '2026-11-01', to: '2026-11-30' }; // date-literal-ok: a window around DAY
 
 function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes = 90 } = {}) {
   const db = new Database(':memory:');
@@ -45,14 +48,14 @@ test('the migration adds a nullable ignitionDoneAt, twice without harm', () => {
   const up = migrationsFor(() => null).find((m) => m.name === 'resource_bookings_ignition_done_v15').up;
   up(db);
   assert.ok(hasColumn(db, 'resource_bookings', 'ignitionDoneAt'));
-  const id = addBooking(db, '2026-11-15', '13:00', '15:00');
+  const id = addBooking(db, DAY, '13:00', '15:00');
   assert.equal(db.prepare('SELECT ignitionDoneAt AS v FROM resource_bookings WHERE id = ?').get(id).v, null);
 });
 
 test('an outside booking at 13:00 with 6 h of heat-up is lit at 07:00 the day before', () => {
   const db = makeDb();
-  const id = addBooking(db, '2026-11-15', '13:00', '15:00');
-  const [card] = ignitionsOn(buildModel(db).cardsInRange(RANGE), '2026-11-14');
+  const id = addBooking(db, DAY, '13:00', '15:00');
+  const [card] = ignitionsOn(buildModel(db).cardsInRange(RANGE), EVE);
   assert.ok(card, 'the « démarrer » card lands on the evening before');
   assert.equal(card.bookingId, id);
   assert.equal(card.reservationId, null);
@@ -64,49 +67,49 @@ test('an outside booking at 13:00 with 6 h of heat-up is lit at 07:00 the day be
 
 test('a booking lit the same morning gets no card', () => {
   const db = makeDb({ heatUpMinutes: 180 });
-  addBooking(db, '2026-11-15', '13:00', '15:00');
-  assert.equal(ignitionsOn(buildModel(db).cardsInRange(RANGE), '2026-11-14').length, 0);
+  addBooking(db, DAY, '13:00', '15:00');
+  assert.equal(ignitionsOn(buildModel(db).cardsInRange(RANGE), EVE).length, 0);
 });
 
 test('a booking within the retention of a stay session gets none, and the stay session after a booking gets none', () => {
   const db = makeDb();
-  addStay(db, [{ date: '2026-11-15', start: '11:00', end: '12:00' }]);
-  addBooking(db, '2026-11-15', '13:00', '14:00');
+  addStay(db, [{ date: DAY, start: '11:00', end: '12:00' }]);
+  addBooking(db, DAY, '13:00', '14:00');
   let cards = buildModel(db).cardsInRange(RANGE);
-  assert.equal(ignitionsOn(cards, '2026-11-14').length, 1, 'only the 11:00 stay session needs lighting');
-  assert.equal(ignitionsOn(cards, '2026-11-14')[0].bookingId, undefined);
+  assert.equal(ignitionsOn(cards, EVE).length, 1, 'only the 11:00 stay session needs lighting');
+  assert.equal(ignitionsOn(cards, EVE)[0].bookingId, undefined);
 
   const db2 = makeDb();
-  addBooking(db2, '2026-11-15', '11:00', '12:00');
-  addStay(db2, [{ date: '2026-11-15', start: '13:00', end: '14:00' }]);
+  addBooking(db2, DAY, '11:00', '12:00');
+  addStay(db2, [{ date: DAY, start: '13:00', end: '14:00' }]);
   cards = buildModel(db2).cardsInRange(RANGE);
-  const cardsOfTheEve = ignitionsOn(cards, '2026-11-14');
+  const cardsOfTheEve = ignitionsOn(cards, EVE);
   assert.equal(cardsOfTheEve.length, 1);
   assert.ok(cardsOfTheEve[0].bookingId, 'the booking is lit, the stay session after it is still hot');
 });
 
 test('a no-show booking is not lit', () => {
   const db = makeDb();
-  addBooking(db, '2026-11-15', '13:00', '15:00', { noShowAt: '2026-11-15T14:00:00Z' });
-  assert.equal(ignitionsOn(buildModel(db).cardsInRange(RANGE), '2026-11-14').length, 0);
+  addBooking(db, DAY, '13:00', '15:00', { noShowAt: `${DAY}T14:00:00Z` });
+  assert.equal(ignitionsOn(buildModel(db).cardsInRange(RANGE), EVE).length, 0);
 });
 
 test('ticking the booking ignition sets ignitionDoneAt, and the card reads it back; untick clears it', () => {
   const db = makeDb();
-  const id = addBooking(db, '2026-11-15', '13:00', '15:00');
+  const id = addBooking(db, DAY, '13:00', '15:00');
   const model = buildModel(db);
   assert.deepEqual(model.setBookingIgnitionDone({ bookingId: id, done: true }), { ok: true, done: true });
   assert.ok(db.prepare('SELECT ignitionDoneAt AS v FROM resource_bookings WHERE id = ?').get(id).v);
-  assert.equal(ignitionsOn(model.cardsInRange(RANGE), '2026-11-14')[0].done, true);
+  assert.equal(ignitionsOn(model.cardsInRange(RANGE), EVE)[0].done, true);
   model.setBookingIgnitionDone({ bookingId: id, done: false });
-  assert.equal(ignitionsOn(model.cardsInRange(RANGE), '2026-11-14')[0].done, false);
+  assert.equal(ignitionsOn(model.cardsInRange(RANGE), EVE)[0].done, false);
   assert.deepEqual(model.setBookingIgnitionDone({ bookingId: 999, done: true }), { error: 'NOT_FOUND' });
 });
 
 test('a database without resource_bookings (or without the column) yields stay cards only', () => {
   const db = makeDb({ withBookings: false });
-  addStay(db, [{ date: '2026-11-15', start: '13:00', end: '14:00' }]);
+  addStay(db, [{ date: DAY, start: '13:00', end: '14:00' }]);
   const model = buildModel(db);
-  assert.equal(ignitionsOn(model.cardsInRange(RANGE), '2026-11-14').length, 1);
+  assert.equal(ignitionsOn(model.cardsInRange(RANGE), EVE).length, 1);
   assert.deepEqual(model.setBookingIgnitionDone({ bookingId: 1, done: true }), { error: 'NO_COLUMN' });
 });
