@@ -279,7 +279,7 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.chips.test.jsx`
-- [ ] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, accept, website blocked, cancel
+- [x] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, place, accept, website blocked, new fiche refused, cancel (runs in the serial `plugin-toggles` project: it closes every property)
 
 ### Manual UI verification
 - [ ] Create a privatization devis on phone (≤600) and desktop; placement refusals; PDF
