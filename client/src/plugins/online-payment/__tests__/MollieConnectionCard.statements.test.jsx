@@ -2,7 +2,7 @@
 // server says the feature exists, a switch that proposes the first day of the month, a date that refuses the future,
 // the counters and the reconnect hint.
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import DialogProvider from '../../../components/DialogProvider';
@@ -65,6 +65,7 @@ test('rule 3: a date in the future is refused on the field and nothing is saved;
   renderCard();
   const field = await screen.findByLabelText('À partir du');
   await waitFor(() => expect(api.getToday).toHaveBeenCalled());
+  await act(() => api.getToday.mock.results.at(-1).value);
   fireEvent.change(field, { target: { value: '2026-12-25' } }); // date-literal-ok: a day after the injected today
   expect(await screen.findByText('La date ne peut pas être dans le futur.')).toBeInTheDocument();
   expect(api.savePluginSettings).not.toHaveBeenCalled();
