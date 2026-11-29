@@ -1,1 +1,1 @@
-- The privatization quote route's accommodation total follows « Remise € » and a discount on everything, so it equals the stored price for every discount form (no sold line).
+- The privatization quote route's accommodation total follows « Remise € » and a discount on everything for a reservation body, so it equals the stored price for every discount form (no sold line); a devis reads only « Remise % » on the nights, so its announced price follows that one form. The plugin requires SDK 2.44.0.

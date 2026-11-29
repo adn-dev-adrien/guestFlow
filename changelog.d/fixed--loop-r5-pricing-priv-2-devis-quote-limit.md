@@ -1,1 +1,0 @@
-- Privatisation du domaine : le prix annoncé d’un devis suit la seule « Remise % » sur les nuits (celle que le devis enregistre) ; le plugin demande le SDK 2.44.0.
