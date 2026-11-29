@@ -441,7 +441,9 @@ installment is no longer the one that always adjusts.
     stores `depositAmount = 0` and `balanceAmount = 0` (apart from an acompte collected before the plan, rule 60); its plan bucket is `installmentsTarget` + that
     acompte (`installmentPlan.storedPlanBucketCents`). `pinSaleDelta`, `pinStoredPricing`, the sale's `bucketsDelta` and `saleDetail`'s `stored.planCents` all read
     it, so a sale, an offer or a removal of a line leaves the target and the instalment rows where they stand (a pre-arrival line moves the target exactly as the fiche
-    save does); a stay without a plan keeps `deposit + balance`.
+    save does); a stay without a plan keeps `deposit + balance`. The fiche save's skip guard (`writePricedLines`: no `syncAfterSave` when the pre-arrival
+    amount already equals the stored plan) reads this same bucket, never `max(SUM(rows), target)`: on a part-paid plan whose rows sum above a lowered target, that
+    maximum made the next rise look like "nothing to do" and left the target stale.
 
 *Choices of 2026-11-26* (summary page [2026-11-26-installment-last-amount-to-arrival-complement.html](../../docs/specs/2026-11-26-installment-last-amount-to-arrival-complement.html)):
 the line is « Reste de l'échéancier »; a rise on a closed plan goes to the arrival complement; an amount above the

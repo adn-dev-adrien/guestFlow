@@ -126,7 +126,7 @@ function collectedDepositCents(stay) {
   return collected ? Math.max(0, Math.round(Number(stay.depositAmount || 0) * 100)) : 0;
 }
 
-// Rule 69 — the bucket a stay stores for its pre-arrival money: a plan stay keeps it as the plan's target beside the collected acompte (its deposit
+// Rule 70 — the bucket a stay stores for its pre-arrival money: a plan stay keeps it as the plan's target beside the collected acompte (its deposit
 // and balance columns are 0 while the plan exists), any other stay as deposit + balance.
 function storedPlanBucketCents(stay) {
   return Number(stay.installmentsTarget || 0) > 0

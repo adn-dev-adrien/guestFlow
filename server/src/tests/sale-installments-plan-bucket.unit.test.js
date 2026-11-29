@@ -59,3 +59,51 @@ test('R3-1 (d) a collected acompte beside a plan: a sale leaves the target and t
   assert.equal(targetOf(id), 240);
   assert.equal(Number(db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(id).depositAmount), 60);
 });
+
+// The fiche PUT on the same stay is the reference: a gesture on a plan-bucket line must leave the stored plan where the save would.
+const probe = (id) => ({ target: targetOf(id), rows: rowsOf(id).map((r) => r.amountCents), final: Number(db.prepare('SELECT finalPrice FROM reservations WHERE id = ?').get(id).finalPrice) });
+
+function planLineStay(opts) {
+  const id = planStay(opts);
+  const sold = extraSale.sell(id, [{ articleRef: 'custom', label: 'Ménage', amount: 80 }], { now: new Date(`${addDaysToIsoDate(todayIso(), 0)}T12:00:00`) });
+  assert.equal(sold.status, 200, JSON.stringify(sold.body));
+  db.prepare("UPDATE reservation_custom_options SET inComplement = 0, collectAt = 'plan', collectAtDefault = 'plan' WHERE reservationId = ? AND description = 'Ménage'").run(id);
+  return id;
+}
+const menage = (id) => extraSale.saleDetailOf(id, new Date()).lines.find((l) => l.label === 'Ménage');
+
+for (const paid of [0, 2]) {
+  test(`R3-1 (c2) offer then un-offer a plan-bucket line, ${paid} instalment(s) paid: the target comes back where it was`, () => {
+    const id = planLineStay({ paid });
+    const base = probe(id);
+    const offered = extraSale.changeLine(id, menage(id).ref, { offered: true }, {});
+    assert.ok(offered.status < 300, JSON.stringify(offered.body));
+    const lowered = probe(id);
+    assert.equal(lowered.final, base.final - 80);
+    assert.equal(lowered.target, base.target - 80);
+    const back = extraSale.changeLine(id, menage(id).ref, { offered: false }, {});
+    assert.ok(back.status < 300, JSON.stringify(back.body));
+    assert.equal(probe(id).final, base.final);
+    assert.equal(probe(id).target, base.target);
+  });
+
+  test(`R3-1 (c3) remove a plan-bucket line, ${paid} instalment(s) paid: the target drops by the line`, () => {
+    const id = planLineStay({ paid });
+    const base = probe(id);
+    const removed = extraSale.removeLine(id, menage(id).ref, {});
+    assert.ok(removed.status < 300, JSON.stringify(removed.body));
+    assert.equal(probe(id).target, base.target - 80);
+  });
+}
+
+test('R3-1 (c4) a note save after offer + un-offer on a part-paid plan keeps the target the un-offer restored', () => {
+  const id = planLineStay({ paid: 2 });
+  const base = probe(id);
+  extraSale.changeLine(id, menage(id).ref, { offered: true }, {});
+  extraSale.changeLine(id, menage(id).ref, { offered: false }, {});
+  const { storedBody } = require('../utils/stayOrderLines');
+  const saved = require('../controllers/reservationsController').performUpdate(id, storedBody(id), {});
+  assert.ok(saved.status < 300, JSON.stringify(saved.body));
+  assert.equal(probe(id).target, base.target);
+  assert.equal(probe(id).final, base.final);
+});
