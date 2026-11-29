@@ -23,6 +23,7 @@ import { withFrom } from '../utils/navigation';
 const LABEL = 'À vérifier';
 const EMPTY = 'Rien à vérifier sur l’exercice.';
 const FAILED = 'Impossible de charger les contrôles.';
+const ACTION_FAILED = 'Impossible d’enregistrer ce choix.';
 
 export default function FinanceDataChecksCard({ fiscalYear, propertyId, refreshKey }) {
   const location = useLocation();
@@ -45,6 +46,17 @@ export default function FinanceDataChecksCard({ fiscalYear, propertyId, refreshK
   }, [fiscalYear, propertyId, currentExercise, begin]);
 
   useEffect(() => { load(); }, [load, refreshKey]);
+
+  // Rule 24 — « Accepter » / « Rétablir » on a stay of the missing-tax checks: stored per stay, the panel reads again.
+  const onItemAction = async (item, check) => {
+    try {
+      await api.setTouristTaxMissingAccepted(item.reservationId, check.key === 'tourist-tax-missing');
+    } catch (err) {
+      setState((s) => ({ ...s, actionError: (err && err.error) || ACTION_FAILED }));
+      return;
+    }
+    await load();
+  };
 
   const itemHref = (item) => {
     if (item.reservationId != null) return withFrom(`/reservations/${item.reservationId}`, from);
@@ -72,12 +84,16 @@ export default function FinanceDataChecksCard({ fiscalYear, propertyId, refreshK
     return <Panel label={LABEL}><LoadingState label="Chargement des contrôles…" py={2} /></Panel>;
   }
   return (
-    <DataChecksPanel
-      checks={state.data.checks}
-      itemHref={itemHref}
-      label={LABEL}
-      caption={`Exercice ${state.data.exercise.label}`}
-      emptyText={EMPTY}
-    />
+    <>
+      {state.actionError && <ErrorAlert message={state.actionError} />}
+      <DataChecksPanel
+        checks={state.data.checks}
+        itemHref={itemHref}
+        onItemAction={onItemAction}
+        label={LABEL}
+        caption={`Exercice ${state.data.exercise.label}`}
+        emptyText={EMPTY}
+      />
+    </>
   );
 }

@@ -102,7 +102,7 @@ function runUpdate({ storedDeadline, startDate = inDays(-109) }) {
     '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
-        const row = { id: 22219, propertyId: 1, startDate, endDate: inDays(-107), balanceDueDate: storedDeadline };
+        const row = { id: 22219, propertyId: 1, platform: 'Booking', startDate, endDate: inDays(-107), balanceDueDate: storedDeadline };
         if (k === 'getRow') return () => ({ ...row });
         if (k === 'getForUpdate') return () => ({ ...row });
         if (k === 'getAuditSnapshotFromDb') return () => dbSnapshot;

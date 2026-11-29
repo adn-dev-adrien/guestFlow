@@ -9,6 +9,7 @@ router.get('/incoming', ctrl.getIncoming);
 router.get('/stay-profile', stayProfile.getStayProfile);
 // specs/accounting/finance-data-checks.md — the « À vérifier » panel of the exercise.
 router.get('/data-checks', require('../controllers/financeDataChecksController').getDataChecks);
+router.patch('/data-checks/tourist-tax-missing/:reservationId', require('../controllers/financeDataChecksController').setTouristTaxMissingAccepted);
 router.get('/pace', ctrl.getPace);
 router.get('/pace/:month', ctrl.getPaceMonth);
 router.get('/goal-context', ctrl.goalContext);

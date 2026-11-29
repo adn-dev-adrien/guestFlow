@@ -7,6 +7,7 @@
  * Props:
  *   checks:     Array<check>                  in display order; a check with count 0 is not drawn
  *   itemHref:   (item, check) => string|null  the in-app path an item links to (null → plain text)
+ *   onItemAction?: (item, check) => void      called by the button an item draws when the server gave it an `actionLabel`
  *   label?:     string                        panel title, default « À vérifier »
  *   caption?:   string                        one muted line under the title (the scope read)
  *   emptyText?: string                        the single line shown when no check holds anything
@@ -14,7 +15,7 @@
  */
 import React, { useId, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Box, ButtonBase, Collapse, Link, Typography, useMediaQuery } from '@mui/material';
+import { Box, Button, ButtonBase, Collapse, Link, Typography, useMediaQuery } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Panel from './Panel';
 import DefinitionButton from './DefinitionButton';
@@ -41,7 +42,7 @@ function SeverityChip({ severity }) {
   );
 }
 
-function CheckRow({ check, itemHref, reduceMotion }) {
+function CheckRow({ check, itemHref, onItemAction, reduceMotion }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   return (
@@ -83,6 +84,11 @@ function CheckRow({ check, itemHref, reduceMotion }) {
               <Box component="li" key={item.reservationId ?? item.clientId ?? item.month ?? i} sx={{ listStyle: 'none', py: 0.5, fontSize: '0.88rem', overflowWrap: 'anywhere' }}>
                 {href ? <Link component={RouterLink} to={href} underline="hover" sx={{ '@media (pointer: coarse)': { display: 'inline-block', py: 0.75 } }}>{item.label}</Link> : item.label}
                 {detail}
+                {item.actionLabel && onItemAction && (
+                  <Button size="small" onClick={() => onItemAction(item, check)} sx={{ display: 'block', minHeight: 44, px: 0, justifyContent: 'flex-start' }}>
+                    {item.actionLabel}
+                  </Button>
+                )}
               </Box>
             );
           })}
@@ -97,7 +103,7 @@ function CheckRow({ check, itemHref, reduceMotion }) {
   );
 }
 
-export default function DataChecksPanel({ checks, itemHref, label = 'À vérifier', caption, emptyText = 'Rien à vérifier.', sx }) {
+export default function DataChecksPanel({ checks, itemHref, onItemAction, label = 'À vérifier', caption, emptyText = 'Rien à vérifier.', sx }) {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const shown = (checks || []).filter((c) => c.count > 0);
   return (
@@ -107,7 +113,7 @@ export default function DataChecksPanel({ checks, itemHref, label = 'À vérifie
         <Typography variant="body2" color="text.secondary">{emptyText}</Typography>
       ) : (
         <Box component="ul" sx={{ m: 0, p: 0, '& > li + li': { mt: 1 } }}>
-          {shown.map((check) => <CheckRow key={check.key} check={check} itemHref={itemHref} reduceMotion={reduceMotion} />)}
+          {shown.map((check) => <CheckRow key={check.key} check={check} itemHref={itemHref} onItemAction={onItemAction} reduceMotion={reduceMotion} />)}
         </Box>
       )}
     </Panel>

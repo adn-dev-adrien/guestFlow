@@ -149,6 +149,12 @@ look, how many, and opens each one from the list.
     one action « Exercice en cours », which reads the checks without `fiscalYear` (the caption then names the
     exercise read); choosing another exercise on the page asks for it again. Any other refusal keeps
     « Réessayer » with the same request. Never a dead end.
+24. **A missing tax can be accepted, per stay** _(Adrien, 2026-11-29, loop r3 prod-data-r3-2; replaces the « no dismissal » of §8 for this one check)_.
+    Each item of « Taxe de séjour manquante » offers « Accepter » (`actionLabel`): `PATCH /api/finance/data-checks/tourist-tax-missing/:reservationId`
+    `{ accepted: boolean }` stores `reservations.touristTaxMissingAcknowledgedAt` (NULL = judged), 404 on an unknown stay, 400 on a non-boolean. An accepted
+    stay leaves the check and is listed in the info check « Taxe de séjour manquante acceptée » with « Rétablir »; an info check never counts in
+    `pendingCount`. Nothing else reads the column: the tax stays 0 €, nothing is declared, no other stay is touched. Tests:
+    `finance-data-checks.accepted-tax.unit.test.js`, `FinanceDataChecksCard.accept-missing-tax.test.jsx`.
 
 **Edge cases:**
 - A cancelled stay → in no stay check (no tax owed, the cancellation has its own books).
@@ -292,7 +298,7 @@ The panel has no action of its own in the `PageActionBar`; the page's « Actuali
 
 ## 8. Out of scope
 
-- Dismissing a check per item with the dismissal remembered (HIPPOCAMP offers it): not now; a dismissal table and
+- Dismissing any other check per item with the dismissal remembered (HIPPOCAMP offers it): not now (only « Taxe de séjour manquante » has it, rule 24); a dismissal table and
   its write route would come with their own spec.
 - A country / provenance field on the client (no such field exists; lot 4's open question).
 - Finished stays without a collected solde (the « En retard » tile), payout gaps (reconciliation).

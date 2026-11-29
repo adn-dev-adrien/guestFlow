@@ -1,0 +1,1 @@
+- **« Détail de la vente » no longer lists more than the stay costs** when the stored plan is short of its lines: the difference reads as plan lines collected at the arrival, not an extra « Complément d’arrivée » line (spec `pricing-components` rule 126).

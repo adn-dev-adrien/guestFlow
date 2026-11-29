@@ -2236,6 +2236,9 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // Tourist-tax declaration marker (specs/tourist-tax/tourist-tax-declared-checkbox.md): set to the server time-stamp
   // when the operator ticks « Déclarée » on the extraction page, NULL = not yet declared.
   if (!rcols.includes('touristTaxDeclaredAt')) db.exec("ALTER TABLE reservations ADD COLUMN touristTaxDeclaredAt TEXT");
+  // « Taxe de séjour manquante » accepted for this stay (specs/accounting/finance-data-checks.md rule 24): the server time-stamp of the
+  // operator's acceptance, NULL = the check judges the stay. Reversible, per stay, read by no other rule.
+  if (!rcols.includes('touristTaxMissingAcknowledgedAt')) db.exec("ALTER TABLE reservations ADD COLUMN touristTaxMissingAcknowledgedAt TEXT");
   // Tourist-tax freeze envelope (specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 10-14):
   // when the instalment carrying the tax is collected — or the line is ticked « Déclarée » — the
   // amount stops moving, and the base / divisor / €-per-adult-night that produced it are pinned

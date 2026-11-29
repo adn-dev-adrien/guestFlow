@@ -79,8 +79,10 @@ function createDataChecksModel(database, finance) {
   // Rule 19 (D-HC10) — only a tax not yet frozen, for a platform stay: a 0 € frozen with the money collected or the
   // declaration made is never ours to remit, whatever the platform's mode became since. A direct stay never changes
   // mode — its tax is always ours — so its frozen 0 € is a miss, not a mode change.
+  // Rule 24 — a stay whose missing tax the operator accepted leaves the check for the « acceptée » one, until restored.
   function touristTaxMissing(ctx, stays) {
     const items = [];
+    const accepted = [];
     for (const stay of stays) {
       if (round2(Number(stay.touristTaxTotal || 0)) !== 0) continue;
       const platform = String(stay.platform || 'direct').toLowerCase();
@@ -89,9 +91,21 @@ function createDataChecksModel(database, finance) {
       const quote = quoteStoredReservation(database, stay, { freezeTouristTax: false });
       if (!quote || quote.error || !quote.touristTaxRemittedByOwner) continue;
       const expected = round2(Number(quote.touristTaxTotal || 0));
-      if (expected > 0) items.push(stayItem(ctx, stay, shape.expectedTaxDetail(expected)));
+      if (expected <= 0) continue;
+      const detail = shape.expectedTaxDetail(expected);
+      if (stay.touristTaxMissingAcknowledgedAt) accepted.push({ ...stayItem(ctx, stay, detail), actionLabel: shape.RESTORE_ACTION_LABEL });
+      else items.push({ ...stayItem(ctx, stay, detail), actionLabel: shape.ACCEPT_ACTION_LABEL });
     }
-    return shape.buildCheck('tourist-tax-missing', items);
+    return [shape.buildCheck('tourist-tax-missing', items), shape.buildCheck('tourist-tax-missing-accepted', accepted)];
+  }
+
+  // Rule 24 — accept (or restore) the missing tax of one stay: stored per stay, nothing else reads it.
+  function setTouristTaxMissingAccepted({ reservationId, accepted }) {
+    const id = Number(reservationId);
+    const stay = Number.isInteger(id) && database.prepare("SELECT id FROM reservations WHERE id = ? AND kind = 'reservation'").get(id);
+    if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée' };
+    database.prepare('UPDATE reservations SET touristTaxMissingAcknowledgedAt = ? WHERE id = ?').run(accepted ? new Date().toISOString() : null, id);
+    return { ok: true, data: { accepted: Boolean(accepted) } };
   }
 
   // Rule 7 — a past month of the exercise whose tax is not all ticked « Déclarée ». Rule 18 — ONE read of the shared
@@ -151,7 +165,7 @@ function createDataChecksModel(database, finance) {
     if (!ctx.ok) return ctx;
     const stays = finishedStays(ctx);
     const { pendingCount, checks } = shape.assemble([
-      touristTaxMissing(ctx, stays),
+      ...touristTaxMissing(ctx, stays),
       touristTaxUndeclared(ctx),
       platformPaymentMissing(ctx, stays),
       guestNameMissing(ctx, stays),
@@ -163,7 +177,7 @@ function createDataChecksModel(database, finance) {
     };
   }
 
-  return { getDataChecks };
+  return { getDataChecks, setTouristTaxMissingAccepted };
 }
 
 const defaultModel = createDataChecksModel(db, financeModel);
