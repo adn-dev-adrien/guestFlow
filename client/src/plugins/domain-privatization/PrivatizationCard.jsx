@@ -26,7 +26,7 @@ import { Alert, Box, Button, Card, CardContent, FormControlLabel, Switch, Typogr
 import AddIcon from '@mui/icons-material/Add';
 import { ErrorAlert, QuantityField, api } from '../sdk';
 import ExtraBedRow from './ExtraBedRow';
-import { BANDS, BLOCKED_LABEL, OCCUPIED_LABEL, PLUGIN_ID } from './constants';
+import { BANDS, BLOCKED_LABEL, OCCUPIED_LABEL, PLUGIN_ID, PARTY_AND_STATUS_SX, STEPPER_ROW_SX } from './constants';
 import { publishPreview, resetPreview } from './previewStore';
 import useCompositionPreview from './useCompositionPreview';
 
@@ -63,7 +63,7 @@ function PropertyRow({ row, meta, refusals, disabled, onChange }) {
         />
       </Box>
       {row.occupied ? (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
+        <Box sx={STEPPER_ROW_SX}>
           <QuantityField label="Adultes" value={row.adults} min={0} max={Math.max(0, maxGuests - Number(row.children || 0))} onCommit={(v) => onChange({ adults: v })} disabled={disabled} fullWidth />
           <QuantityField label="Enfants" value={row.children} min={0} max={Math.max(0, maxGuests - Number(row.adults || 0))} onCommit={(v) => onChange({ children: v })} disabled={disabled} fullWidth />
           <QuantityField label="Bébés" value={row.babies} min={0} max={maxBabies} onCommit={(v) => onChange({ babies: v })} disabled={disabled} fullWidth />
@@ -170,6 +170,7 @@ export default function PrivatizationCard({
   const claim = (list) => { list.forEach((r) => claimed.add(r)); return list; };
   const placement = preview.data && preview.data.placement;
   const gaps = placement ? BANDS.map(({ key }) => placement[key] && placement[key].gapText).filter(Boolean) : [];
+  const remedies = placement ? [...new Set(BANDS.map(({ key }) => placement[key] && placement[key].remedy).filter(Boolean))] : [];
 
   const patchRow = (index, patch) => setDraft((prev) => ({ ...prev, properties: prev.properties.map((row, i) => (i === index ? { ...row, ...patch } : row)) }));
   const patchBed = (index, patch) => setDraft((prev) => ({ ...prev, extraBeds: prev.extraBeds.map((bed, i) => (i === index ? { ...bed, ...patch } : bed)) }));
@@ -233,8 +234,30 @@ export default function PrivatizationCard({
       <CardContent sx={contentSx}>
         <Typography variant="sectionHeader" component="h2" sx={{ mb: 2 }}>Privatisation du domaine</Typography>
 
+        <Box sx={{ ...PARTY_AND_STATUS_SX, mb: 3 }}>
+          <Box>
         <Typography variant="panelLabel" component="h3" sx={{ mb: 1 }}>Groupe</Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5, mb: 3 }}>{bandFields}</Box>
+        <Box sx={STEPPER_ROW_SX}>{bandFields}</Box>
+
+          </Box>
+        <Box id={placementAnchorId} sx={{ scrollMarginTop: 'calc(var(--gf-page-bar-bottom, 64px) + 48px)' }}>
+          <Typography variant="panelLabel" component="h3" sx={{ mb: 1 }}>Couchage du groupe</Typography>
+          {preview.failed && <ErrorAlert message="Le décompte des couchages n'est pas à jour." onRetry={preview.retry} sx={{ mb: 1 }} />}
+          {placement && !preview.failed && (gaps.length > 0 ? (
+            <Alert severity="error" sx={{ mb: 1 }}>
+              {gaps.map((gap) => <Box key={gap}>{gap}</Box>)}
+              {remedies.map((remedy) => <Box key={remedy} sx={{ mt: 0.5 }}>{remedy}</Box>)}
+            </Alert>
+          ) : (
+            <Alert severity="success" sx={{ mb: 1 }}>
+              {`Tout le monde est couché : ${plural(placement.adults.party, 'adulte', 'adultes')}, ${plural(placement.children.party, 'enfant', 'enfants')}, ${plural(placement.babies.party, 'bébé', 'bébés')}.`}
+            </Alert>
+          ))}
+          {otherRefusals.map((r) => <Alert key={`${r.code}-${r.message}`} severity="error" sx={{ mb: 1 }}>{r.message}</Alert>)}
+          {placementError && <Alert severity="error" sx={{ mb: 1 }}>{placementError}</Alert>}
+          <Button variant="text" onClick={place} disabled={readOnly || placing}>Répartir automatiquement</Button>
+        </Box>
+        </Box>
 
         <Typography variant="panelLabel" component="h3" sx={{ mb: 1 }}>Logements — tous inclus</Typography>
         <Box sx={{ mb: 3 }}>{rows}</Box>
@@ -250,23 +273,6 @@ export default function PrivatizationCard({
           </Button>
         </Box>
 
-        <Box id={placementAnchorId} sx={{ scrollMarginTop: 'calc(var(--gf-page-bar-bottom, 64px) + 48px)' }}>
-          <Typography variant="panelLabel" component="h3" sx={{ mb: 1 }}>Couchage du groupe</Typography>
-          {preview.failed && <ErrorAlert message="Le décompte des couchages n'est pas à jour." onRetry={preview.retry} sx={{ mb: 1 }} />}
-          {placement && !preview.failed && (gaps.length > 0 ? (
-            <Alert severity="error" sx={{ mb: 1 }}>
-              {gaps.map((gap) => <Box key={gap}>{gap}</Box>)}
-              <Box sx={{ mt: 0.5 }}>Place-les dans un logement occupé ou un couchage d'appoint.</Box>
-            </Alert>
-          ) : (
-            <Alert severity="success" sx={{ mb: 1 }}>
-              {`Tout le monde est couché : ${plural(placement.adults.party, 'adulte', 'adultes')}, ${plural(placement.children.party, 'enfant', 'enfants')}, ${plural(placement.babies.party, 'bébé', 'bébés')}.`}
-            </Alert>
-          ))}
-          {otherRefusals.map((r) => <Alert key={`${r.code}-${r.message}`} severity="error" sx={{ mb: 1 }}>{r.message}</Alert>)}
-          {placementError && <Alert severity="error" sx={{ mb: 1 }}>{placementError}</Alert>}
-          <Button variant="text" onClick={place} disabled={readOnly || placing}>Répartir automatiquement</Button>
-        </Box>
       </CardContent>
     </Card>
   );

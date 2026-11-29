@@ -86,9 +86,19 @@ if (requirePlugins(['domain-privatization'])) {
   test('rule 24 — the counter reads the party and what is placed per band, with the gap as its reason', () => {
     const rows = [property(1, 'Estiva', 6, 1, { adults: 5, children: 1, babies: 1 })];
     const counter = placement.summarize({ party: { adults: 6, children: 1, babies: 1 }, properties: rows });
-    assert.deepEqual(counter.adults, { party: 6, placed: 5, gapText: '1 adulte sans couchage' });
-    assert.deepEqual(counter.children, { party: 1, placed: 1, gapText: null });
-    assert.deepEqual(counter.babies, { party: 1, placed: 1, gapText: null });
+    assert.deepEqual(counter.adults, { party: 6, placed: 5, gapText: '1 adulte sans couchage', remedy: 'Placer dans un logement occupé ou un couchage d’appoint.' });
+    assert.deepEqual(counter.children, { party: 1, placed: 1, gapText: null, remedy: null });
+    assert.deepEqual(counter.babies, { party: 1, placed: 1, gapText: null, remedy: null });
+  });
+
+  test('rule 7 — the remedy follows the gap: place the unplaced, take back the surplus', () => {
+    const rows = [property(1, 'Estiva', 6, 1, { adults: 3, children: 0, babies: 2 })];
+    const counter = placement.summarize({ party: { adults: 2, children: 0, babies: 1 }, properties: rows });
+    assert.equal(counter.adults.remedy, 'Retirer d’un logement ou d’un couchage d’appoint.');
+    assert.equal(counter.babies.remedy, 'Retirer d’un logement avec lit bébé.');
+    const short = placement.summarize({ party: { adults: 4, children: 0, babies: 3 }, properties: rows });
+    assert.equal(short.adults.remedy, 'Placer dans un logement occupé ou un couchage d’appoint.');
+    assert.equal(short.babies.remedy, 'Placer dans un logement avec lit bébé.');
   });
 
   test('rule 24 — the people on blocked-only properties do not count as placed', () => {

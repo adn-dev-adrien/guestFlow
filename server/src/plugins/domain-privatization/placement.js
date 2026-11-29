@@ -79,13 +79,21 @@ function gapText(band, party, placed) {
   return `${over} ${over > 1 ? 'couchages' : 'couchage'} ${band.one} de trop`;
 }
 
+// What fixes the gap: place the people left out, or take back those placed beyond the party.
+function remedyText(band, party, placed) {
+  const gap = party - placed;
+  if (gap === 0) return null;
+  if (gap > 0) return band.key === 'babies' ? 'Placer dans un logement avec lit bébé.' : 'Placer dans un logement occupé ou un couchage d’appoint.';
+  return band.key === 'babies' ? 'Retirer d’un logement avec lit bébé.' : 'Retirer d’un logement ou d’un couchage d’appoint.';
+}
+
 // The counter's answer (rule 24): per band, the party, what is placed, and the reason when they differ.
 function summarize({ party, properties, extraBeds = [] }) {
   const wanted = partyOf(party);
   const placed = totals({ properties, extraBeds });
   const out = {};
   BANDS.forEach((band) => {
-    out[band.key] = { party: wanted[band.key], placed: placed[band.key], gapText: gapText(band, wanted[band.key], placed[band.key]) };
+    out[band.key] = { party: wanted[band.key], placed: placed[band.key], gapText: gapText(band, wanted[band.key], placed[band.key]), remedy: remedyText(band, wanted[band.key], placed[band.key]) };
   });
   return out;
 }

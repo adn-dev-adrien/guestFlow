@@ -139,11 +139,19 @@ test('a fiche opened with its stored placement is not placed again', async () =>
 });
 
 test('rule 7 — the placement status is the server\'s: a gap reads as the server worded it, no gap reads « Tout le monde est couché »', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ placement: placed({ adults: { party: 4, placed: 2, gapText: '2 adultes sans couchage' } }) }));
+  api.previewPrivatizationQuote.mockResolvedValue(answer({ placement: placed({ adults: { party: 4, placed: 2, gapText: '2 adultes sans couchage', remedy: 'Placer dans un logement occupé ou un couchage d’appoint.' } }) }));
   const { unmount } = render(<Harness />);
   expect(await screen.findByText('2 adultes sans couchage')).toBeInTheDocument();
+  expect(screen.getByText('Placer dans un logement occupé ou un couchage d’appoint.')).toBeInTheDocument();
   expect(screen.queryByText(/Tout le monde est couché/)).toBeNull();
   unmount();
+
+  resetPreview();
+  api.previewPrivatizationQuote.mockResolvedValue(answer({ placement: placed({ adults: { party: 2, placed: 4, gapText: '2 couchages adulte de trop', remedy: 'Retirer d’un logement ou d’un couchage d’appoint.' } }) }));
+  const surplus = render(<Harness />);
+  expect(await screen.findByText('Retirer d’un logement ou d’un couchage d’appoint.')).toBeInTheDocument();
+  expect(screen.queryByText(/Placer dans/)).toBeNull();
+  surplus.unmount();
 
   resetPreview();
   api.previewPrivatizationQuote.mockResolvedValue(answer());
