@@ -99,7 +99,15 @@ event's dates; the resources stay bookable from the event's guest app.
     extra bed, the accommodation subtotal, options and resources as on any fiche, the tourist tax, the total.
     The operator may set a negotiated accommodation price, like any fiche's manual price; the per-property
     detail stays visible, struck through, under the negotiated amount.
-17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`).
+16bis. With a negotiated price, each property's share of it (for a percentage tourist tax, rule 18) is the
+    negotiated amount prorated on the per-property prices, the rounding remainder on the last property.
+17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
+    each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
+
+10bis. A privatization devis's online payment link is refused while rule 10 would refuse the conversion: the
+    link is withdrawn when a conflicting stay or outside resource booking appears, and a payment attempt on it
+    answers that the dates are no longer free. Unlike an ordinary paid devis, the money is never taken over a
+    conflict.
 
 ### Tourist tax
 
@@ -108,7 +116,8 @@ event's dates; the resources stay bookable from the event's guest app.
     none), on the property's share of the accommodation price when the mode is a percentage. Extra beds and
     blocked-only properties owe none.
 19. The tourist-tax report and declaration attribute each property's share to that property — never the whole
-    amount to the fiche's `propertyId`.
+    amount to the fiche's `propertyId`: one report row per occupied property.
+19bis. « Déclaré » is set **per property row**: declaring one property's row leaves the others undeclared.
 
 ### Money and documents
 
@@ -130,6 +139,8 @@ event's dates; the resources stay bookable from the event's guest app.
     client. The bottom of the screen stays the fiche's existing `StickyTotalBar` (« Total du séjour », below lg),
     whose sheet shows the privatization's detail of rule 16.
 
+25. Baby beds placed (rule 5) feed the fiche's usual baby-bed count and option: billed or offered exactly as on
+    any reservation.
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
   (shown as information on the fiche: « Ajouté après la réservation : non inclus »).
@@ -155,13 +166,20 @@ event's dates; the resources stay bookable from the event's guest app.
 | `plugins/domain-privatization/` | `placement.js` | C | Pure: proposes and validates a placement (rules 5, 7) |
 | `plugins/domain-privatization/` | `pricing.js` | C | Pure orchestration over core `pricing`: per-property prices, extra beds, per-property tax (rules 13–18) |
 | `plugins/domain-privatization/` | `holds.js` | C | Stay holds (rule 9) and resource holds with the event exemption (rule 11) |
-| `plugins/sdk/createContext.js` | — | T | New extension point `ctx.stayHolds(fn)` — per-property held ranges; `resourceHolds` gains an exempt reservation id (SDK minor bump) |
+| `plugins/sdk/createContext.js`, `registry.js`, `coreServices.js`, `version.js` | — | T | SDK 2.40.0 (additive): `stayComposer` (composes a stay before the pure pricing pipeline), `stayHolds` (per-property held ranges), `staySave` (normalize/validate/persist inside the core fiche save), `touristTaxSplit` (per-property tax rows), `devisConversion` (refuse + carry plugin rows); resource holds gain `exemptReservationId` |
+| `utils/stayComposers.js`, `utils/stayHolds.js` | — | C | Core side of `stayComposer` / `stayHolds`, asked by the engine input and the availability consumers |
+| `models/pricingInputModel.js`, `utils/pricing/steps/{loadStay,nights,extraGuests,touristTax}.js`, `utils/pricing/compose.js` | — | T | A composed stay replaces nights, extra-guest surcharge and tourist tax; the quote gains a `composition` key only when composed |
+| `models/propertyIcalModel.js`, `models/icalExportRangesModel.js` | — | T | Held ranges are known to the iCal import (no phantom stay from a platform's echo) and to the export tombstones |
+| `utils/paymentLinkLifecycle.js`, `utils/paymentEffectDeps.js` | — | T | A privatization's link withdrawn/refused on conflict (rule 10bis) |
+| `models/devisModel.js`, `controllers/reservationsController.js` | — | T | Run `staySave` and `devisConversion`; payment schedule through a `stayScheduleSettings` helper (rule 20) |
+| `plugins/hourly-resources/scheduler.js`, `schedulingModel.js` | — | T | Pass `forReservationId` so the event's guest app and fiche are exempt (plugin version bump) |
 | `models/reservationsModel.js` | — | T | `validateAvailability` and occupied dates consult stay holds |
 | `utils/blockedDates.js`, `utils/datesTaken.js` | — | T | Website/GVR blocked dates include stay holds |
 | `models/icalModel.js` | — | T | `exportProperty` exports stay holds as busy events |
-| `models/calendarModel.js`, planning controller | — | T | Draws held properties (rule 22) |
+| `models/calendarModel.js`, `controllers/planningController.js`, `models/planningAlertsModel.js` | — | T | Draws held properties; one card per occupied property, one « Bloqué » row per blocked-only property (rule 22) |
+| `models/devisModel.js` list, `controllers/reservationsController.js` list/search | — | T | « Domaine entier » as property label (rule 23) |
 | `plugins/hourly-resources/occupancyModel.js` | — | T | A hold with an exempt reservation does not block that reservation's guest app and fiche |
-| `models/touristTaxReportModel.js` | — | T | Reads a per-property tax split when a plugin provides one (rule 19) |
+| `models/touristTaxReportModel.js` | — | T | Expands a split stay into one row per property, declared per row (rules 19, 19bis) |
 | `utils/devisPdf.js` | — | T | Per-property table block when the fiche carries a privatization block |
 | `constants/plugins.js` | — | T | Catalogue order entry |
 | `database.js` | — | — | (none — plugin migrations) |
@@ -190,8 +208,7 @@ event's dates; the resources stay bookable from the event's guest app.
 
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
-| POST | `/api/privatizations` | `{ kind, clientId, startDate, endDate, party, properties:[{propertyId, occupied, placed}], extraBeds:[…] }` | fiche id | Creates the core fiche + composition |
-| PUT | `/api/privatizations/:reservationId` | same | `{ quote }` | Refusals 400 with field codes (`OVER_CAPACITY`, `UNPLACED`, `OVER_PLACED`, `NONE_OCCUPIED`) |
+| POST/PUT | core `/api/devis`, `/api/reservations` | the usual fiche body + `stayComposition: { plugin:'domain-privatization', properties:[{propertyId, occupied, adults, children, babies}], extraBeds:[…] }` | the usual answer | One Save (PageActionBar); `staySave` refusals 400 with field codes (`OVER_CAPACITY`, `UNPLACED`, `OVER_PLACED`, `NONE_OCCUPIED`) |
 | POST | `/api/privatizations/quote` | same, unsaved | `{ lines, subtotal, touristTax[], total, info[], placement:{ adults, children, babies: { party, placed, gapText } }, refusals[] }` | Live preview while editing; feeds the counter |
 | POST | `/api/privatizations/placement` | `{ party, properties }` | `{ placed[] }` | Server-proposed placement |
 | — | devis convert | — | 409 `PRIVATIZATION_CONFLICTS` `{ properties[], resourceBookings[] }` | Rule 10 |
@@ -199,8 +216,9 @@ event's dates; the resources stay bookable from the event's guest app.
 ## 5. Data model
 
 Plugin-owned tables (plugin migrations, nothing in `database.js`):
-- `privatizations(reservationId PK → reservations.id ON DELETE CASCADE, depositPercent, negotiatedPrice NULL, createdAt)`
-- `privatization_properties(reservationId, propertyId, occupied 0/1, adults, children, teens, babies, price, touristTax, PRIMARY KEY(reservationId, propertyId))`
+- `privatizations(reservationId PK → reservations.id ON DELETE CASCADE, createdAt)` — the negotiated price is the core `customPrice`
+- `privatization_properties(reservationId, propertyId, occupied 0/1, adults, children, babies, price, touristTax, tariffSnapshot, touristTaxDeclaredAt NULL, PRIMARY KEY(reservationId, propertyId))`
+- `privatization_property_nights(reservationId, propertyId, date, seasonLabel, pricingMode, price)` — the per-property lock (rule 17)
 - `privatization_extra_beds(id, reservationId, propertyId, label, beds, adults, children, pricePerPersonNight)`
 
 **Data impact:** none on existing rows. No existing reservation changes.
@@ -226,7 +244,13 @@ See the interactive mock-up. Summary:
 - [ ] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
 - [ ] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal, resource exemption)
-- [ ] `domain-privatization-tourist-tax-report.unit.test.js` — rule 19
+- [ ] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
+- [ ] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
+- [ ] `domain-privatization-schedule.unit.test.js` — rules 20, 25
+- [ ] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
+- [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
+- [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.chips.test.jsx`
+- [ ] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, accept, website blocked, cancel
 
 ### Manual UI verification
 - [ ] Create a privatization devis on phone (≤600) and desktop; placement refusals; PDF
@@ -249,6 +273,7 @@ None open.
 - Resolved 2026-11-28 (A3): an extra bed belongs to a property (rule 6).
 - Resolved 2026-11-28 (A4): one planning row per blocked-only property (rule 22).
 - Resolved 2026-11-28: party in three bands (adults, children 2–17, babies < 2) and a sleeping counter (rules 5, 7, 24).
+- Resolved 2026-11-29: baby beds billed as usual (rule 25); a paid link is refused over a conflict (rule 10bis); « Déclaré » per property row (rule 19bis); one core Save with `stayComposition`, no parallel create/update endpoints.
 - Resolved 2026-11-28: the counter sits in a strip under the page bar; the bottom stays the existing « Total du séjour » bar, reused (rule 24).
 - Resolved 2026-11-28: all properties are always included and blocked; selection = occupied or blocked only.
 - Resolved 2026-11-28: extra beds are free lines per devis, not a catalogue.
