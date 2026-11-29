@@ -1,5 +1,5 @@
 /**
- * The `hourly-resources` HTTP handlers (specs/plugins-phase-3c-hourly-resources.md rule 10), at the
+ * The `hourly-resources` HTTP handlers (specs/plugins/plugins-phase-3c-hourly-resources.md rule 10), at the
  * URLs they always had:
  *   - the external bookings: planning-events / occupied-slots / list / get / create / update / delete.
  *     All booking logic (price, slot-conflict, validation) lives in the bookings model, which returns
@@ -78,7 +78,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
 
   /**
    * POST /api/resource-bookings/preview — the price of a booking draft, written nowhere
-   * (specs/resource-supplements-total-server-side.md rules 4-7). Admin only: it carries money. With `payment`, `invoiceable` too (loop t2 B2-7).
+   * (specs/resources/resource-supplements-total-server-side.md rules 4-7). Admin only: it carries money. With `payment`, `invoiceable` too (loop t2 B2-7).
    */
   function preview(req, res) {
     const body = req.body || {};
@@ -110,7 +110,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
     return res.json({ ok: true });
   }
 
-  // specs/resource-booking-pricing-and-invoicing.md rules 11-12 — POST/DELETE /:id/payment.
+  // specs/resources/resource-booking-pricing-and-invoicing.md rules 11-12 — POST/DELETE /:id/payment.
   function recordPayment(req, res) {
     const body = req.body || {};
     const result = model().recordPayment(req.params.id, { tenders: body.tenders, paidAt: body.paidAt });
@@ -147,7 +147,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
 
   /**
    * Bookable slots of one resource over a reservation's stay, for the arrival SAS picker
-   * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4 rules 21, 25). Every slot comes back
+   * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4 rules 21, 25). Every slot comes back
    * already classified — the client renders states, it never derives them.
    *
    * `pending` carries the blocks on the picker: not persisted yet, but they occupy their slot and
@@ -174,7 +174,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
 
   /**
    * GET /api/planning/resource-cards?from=YYYY-MM-DD&to=YYYY-MM-DD
-   * Resource-driven planning cards (specs/resource-hourly-scheduling.md §3.4): one card per session.
+   * Resource-driven planning cards (specs/resources/resource-hourly-scheduling.md §3.4): one card per session.
    */
   function resourceCards(req, res) {
     const from = (req.query && req.query.from) || '';
@@ -185,7 +185,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
     return res.json({ resourceCardsByDate: planningCards().cardsInRange({ from, to }) });
   }
 
-  // An outside booking's « démarrer » task (specs/resource-ignition-task.md rule 8): addressed by the booking itself.
+  // An outside booking's « démarrer » task (specs/resources/resource-ignition-task.md rule 8): addressed by the booking itself.
   function setBookingIgnitionDone(body, res) {
     const bookingId = wholeNumber(body.bookingId);
     if (!Number.isInteger(bookingId) || bookingId <= 0 || body.kind !== 'ignition'
@@ -200,7 +200,7 @@ function createController({ bookings: model, scheduling, planningCards, reservat
   /**
    * POST /api/planning/resource-cards/done
    * Body: { reservationId, resourceId, date, start, done, kind? } or { bookingId, done, kind: 'ignition' } — toggles one session's « préparé »
-   * flag, or its « démarrer » one with `kind: 'ignition'` (specs/resource-ignition-task.md §3 rule 6).
+   * flag, or its « démarrer » one with `kind: 'ignition'` (specs/resources/resource-ignition-task.md §3 rule 6).
    */
   function setResourceCardDone(req, res) {
     const body = req.body || {};

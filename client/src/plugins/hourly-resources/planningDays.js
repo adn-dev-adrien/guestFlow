@@ -1,4 +1,4 @@
-// The hourly resources on the planning (specs/plugins-phase-3c-hourly-resources.md rules 14, 22): for
+// The hourly resources on the planning (specs/plugins/plugins-phase-3c-hourly-resources.md rules 14, 22): for
 // a window of dates, the timed cards of each day — the ignition and session cards of the stays, and
 // the bookings made outside a stay.
 import { api } from '../sdk';

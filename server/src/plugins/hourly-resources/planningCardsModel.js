@@ -1,6 +1,6 @@
 /**
  * Resource-driven planning cards model — per-session cards for the Planning page.
- * Spec: specs/resource-hourly-scheduling.md §3.4.
+ * Spec: specs/resources/resource-hourly-scheduling.md §3.4.
  *
  * Returns a `{ 'YYYY-MM-DD': { items: [{ reservationId, resourceId, name, clientName, propertyName,
  * date, start, end, done }] } }` map for the requested `[from, to]` window.
@@ -11,12 +11,12 @@
  * reservations).
  *
  * A resource that takes hours to warm up (`resources.heatUpMinutes`) also produces an « allumage » card
- * on the day the operator must START it — specs/resource-ignition-task.md. Only when that moment falls
+ * on the day the operator must START it — specs/resources/resource-ignition-task.md. Only when that moment falls
  * on an EARLIER day: a 17:00 session with 8 h of heat-up is lit the same morning and needs no reminder,
  * a 09:00 one has to be lit the night before.
  *
  * The bookings made outside a stay (`resource_bookings`: the site, « Mon bain », the operator) count the
- * same way (specs/resource-ignition-task.md rule 8): they carry their own ignition card (`bookingId`,
+ * same way (specs/resources/resource-ignition-task.md rule 8): they carry their own ignition card (`bookingId`,
  * ticked on `resource_bookings.ignitionDoneAt`) and they are siblings for the « still hot » check, both ways.
  */
 
@@ -68,7 +68,7 @@ function buildModel(database) {
   })();
 
   // The outside bookings of the planning resources. Prepared on each read: the table belongs to the
-  // plugin and may be absent or older than `ignitionDoneAt` (specs/resource-ignition-task.md rule 8).
+  // plugin and may be absent or older than `ignitionDoneAt` (specs/resources/resource-ignition-task.md rule 8).
   function bookingRows() {
     try {
       const cols = database.prepare('PRAGMA table_info(resource_bookings)').all().map((c) => c.name);
@@ -116,7 +116,7 @@ function buildModel(database) {
       .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s.date));
   }
 
-  // specs/resource-ignition-task.md §3 — when must the operator light this resource, and does that
+  // specs/resources/resource-ignition-task.md §3 — when must the operator light this resource, and does that
   // land on an earlier day? `HH:MM` + a date, minus the heat-up, in plain minutes-since-midnight.
   const MINUTES_PER_DAY = 1440;
   const toMinutes = (hhmm) => {
@@ -136,7 +136,7 @@ function buildModel(database) {
     return Math.round(new Date(`${dateIso}T00:00:00Z`).getTime() / 60000) + minutes;
   };
   // The operator's day starts at 08:00: before that, « allumer le matin même » is not a thing — the
-  // fire has to be lit the evening before (specs/resource-ignition-task.md §3 rule 2). This is the
+  // fire has to be lit the evening before (specs/resources/resource-ignition-task.md §3 rule 2). This is the
   // whole point of issue #13: a 09:00 session with 8 h of heat-up ignites at 01:00, which is « la
   // veille » in practice even though the clock says the same calendar day.
   const DAY_START_MINUTES = 8 * 60;
@@ -176,7 +176,7 @@ function buildModel(database) {
 
   // Toggle one session's « préparé » flag, matched by (reservationId, resourceId, date, start).
   // `kind: 'ignition'` ticks the « démarrer » task instead of the session's own « préparé » — two
-  // distinct gestures on the same session (specs/resource-ignition-task.md §3 rule 6).
+  // distinct gestures on the same session (specs/resources/resource-ignition-task.md §3 rule 6).
   function setSessionDone({ reservationId, resourceId, lineId, date, start, done, kind } = {}) {
     const field = kind === 'ignition' ? 'ignitionDone' : 'done';
     if (!HAS_SESSIONS) return { error: 'NO_COLUMN' };
@@ -224,7 +224,7 @@ function buildModel(database) {
       const hi = String(to || '');
       const rows = stmt.all();
       // Every session of a given resource, whoever booked it: the retention check has to see the
-      // other guests' uses too (specs/resource-ignition-task.md §3 rule 3).
+      // other guests' uses too (specs/resources/resource-ignition-task.md §3 rule 3).
       const sessionsByResource = new Map();
       const parsedRows = rows.map((r) => {
         const sessions = parseSessions(r.sessions);
