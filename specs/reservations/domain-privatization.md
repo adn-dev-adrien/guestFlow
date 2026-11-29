@@ -87,6 +87,7 @@ event's dates; the resources stay bookable from the event's guest app.
    lead property's own defaults. A real early arrival or late departure is billed from the **lead property's** night — the first night for the
    arrival, the night after the stay for the departure (Adrien, 2026-11-29: both, not the composed domain night) — through the option's own mode.
    Each part is quoted at its own default times, so no part carries a timed option into the base of its percentage tourist tax (rule 18).
+   The fiche's price preview and the save read the same lead: the core normalizes the body's `propertyId` to the composer's lead (rule 3) before it prices.
 
 ### Blocking
 
@@ -144,9 +145,12 @@ event's dates; the resources stay bookable from the event's guest app.
 16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
     row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
     devis, the rounding remainder on the last row: rows + tax = TOTAL = the stored price. The composer's `accommodationTotal` (and the quote route's
-    `total`) is the discounted subtotal for a « Remise % » on the nights target only; a negotiated price is not discounted again. Known limit
-    (Adrien, accepted 2026-11-29): the quote route does not receive « Remise € » nor the `all` target, so for those two its total is the
-    undiscounted subtotal while the save stores the discounted price; no client screen reads that total (the card uses tiles, refusals and suggestion).
+    `total`) is the accommodation after the fiche's discount, whatever its form (2026-11-29, loop r5): « Remise % » or « Remise € » (the quote route now
+    receives `discountAmountCents`, as the composer receives `discountFixedAmount`), on the nights or on everything (the engine's own `allocateDiscount`,
+    exposed to plugins as `coreModule('pricing').allocateDiscount`); aimed at the extras it leaves the accommodation whole. A negotiated price is not
+    discounted again. The quote knows no sold line, so a discount on everything is shown on the accommodation alone (the save also shares it over the
+    options); for a stay without options the quote's total is exactly the stored price. The devis PDF's rows follow the « Remise % » only, like a
+    one-property devis.
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
     each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
 17bis. (2026-11-29, R5-3) **The lead property is only the filing of the fiche.** Switching the largest property to « Bloqué seulement » changes the
@@ -154,7 +158,8 @@ event's dates; the resources stay bookable from the event's guest app.
     nights it already had), in the core's save, in the fiche's price preview and in `POST /api/privatizations/quote`, which reads the same lock
     as the save (a reservation: whatever the dates; a devis: its validity and same dates; « Actualiser les tarifs » drops it).
     The sold articles follow: a line of an article only the former lead offers is kept at its sold price after the flip (the options catalogue is the
-    new lead's, but a composed stay restores the lines it sold, whatever the lead).
+    new lead's, but a composed stay restores the lines it sold, whatever the lead). The same holds for a composed **devis** (2026-11-29, loop r5): a plain
+    devis follows its lodging's catalogue, a privatization devis keeps the lines it sold.
 
 10bis. A privatization devis's online payment link is refused while rule 10 would refuse the conversion: the
     link is withdrawn when a conflicting stay or outside resource booking appears, and a payment attempt on it

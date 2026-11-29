@@ -51,4 +51,29 @@ if (requirePlugins(['domain-privatization'])) {
       assert.equal(discounted.total, Math.round((stored.finalPrice + Number(stored.touristTaxTotal)) * 100) / 100);
     });
   });
+
+  // Rule 16ter, widened: every discount form of the fiche reads the same on the quote route as in the save.
+  const FORMS = {
+    'Remise % on the nights': { discountPercent: 10 },
+    'Remise EUR on the nights': { discountAmountCents: 5000 },
+    'Remise % on everything': { discountPercent: 10, discountTarget: 'all' },
+    'Remise EUR on everything': { discountAmountCents: 5000, discountTarget: 'all' },
+    'Remise % on the extras': { discountPercent: 10, discountTarget: 'extras' },
+  };
+  Object.entries(FORMS).forEach(([label, form], index) => {
+    test(`rule 16ter: the quote route's accommodation total is the stored price for ${label}`, async () => {
+      const router = fx.registry.get(fx.ID).mounts.find((m) => m.path === '/api/privatizations').router;
+      const layer = router.stack.find((l) => l.route && l.route.path === '/quote');
+      const dates = { startDate: fx.inDays(200 + index * 3), endDate: fx.inDays(202 + index * 3) };
+      const composition = { properties: fx.FULL.stayComposition.properties, extraBeds: [] };
+      const asked = await new Promise((resolve) => {
+        layer.route.stack[0].handle({ body: { ...fx.body({ ...form, ...dates }), stayComposition: composition } }, { status() { return this; }, json: resolve });
+      });
+      const res = fx.fakeRes();
+      await require('../../../controllers/reservationsController').create({ user: { email: 'a@e.test' }, query: {}, body: fx.body({ ...form, ...dates }) }, res);
+      const stored = fx.db.prepare('SELECT finalPrice, touristTaxTotal FROM reservations WHERE id = ?').get(res.body.id || res.body.data.id);
+      assert.equal(asked.accommodationTotal, stored.finalPrice);
+      assert.equal(asked.total, Math.round((stored.finalPrice + Number(stored.touristTaxTotal)) * 100) / 100);
+    });
+  });
 }

@@ -64,4 +64,20 @@ if (requirePlugins(['domain-privatization'])) {
       db.prepare("UPDATE properties SET touristTaxMode = NULL, touristTaxPercentage = 0 WHERE id = 1").run();
     }
   });
+
+  test('rule 8bis: a fiche preview carrying the former lead\'s propertyId prices the late departure from the composer\'s lead, as the save does', async () => {
+    const rc = require('../../../controllers/reservationsController');
+    const party = (properties) => ({ adults: 4, children: 0, babies: 0, stayComposition: { plugin: fx.ID, properties, extraBeds: [] } });
+    // Estiva (200, the stale propertyId) is blocked only: Granja (150) leads.
+    const GRANJA_LEADS = party([{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: true, adults: 4 }]);
+    const body = fx.body({ ...GRANJA_LEADS, checkOutTime: '14:00' });
+    const res = fx.fakeRes();
+    await rc.calculatePrice({ user: { email: 'a@e.test' }, query: {}, body: { ...body, propertyId: 1 } }, res);
+    assert.equal(res.body.error, undefined, JSON.stringify(res.body));
+    const preview = (res.body.selectedOptions || res.body.optionLines || res.body.options || []).find((o) => o.autoOptionType === 'late_check_out');
+    const saved = autoOf(timedLines({ ...GRANJA_LEADS, checkOutTime: '14:00' }), 'late_check_out');
+    // 3 h of the 6 h window of Granja's 150 € night.
+    assert.equal(saved.totalPrice, 75);
+    assert.equal(preview.totalPrice, saved.totalPrice);
+  });
 }

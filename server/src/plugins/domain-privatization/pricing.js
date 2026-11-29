@@ -11,6 +11,7 @@ const PLUGIN_ID = 'domain-privatization';
 const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' });
 
 const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
+const { allocateDiscount } = sdk.coreModule('pricing');
 const { formatEuros } = sdk.coreModule('reservationLedger');
 
 const hasNegotiatedPrice = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -80,12 +81,17 @@ function taxDetail(quote, share) {
   return quote.touristTaxLabel || '';
 }
 
-// Rule 16ter — the fiche's « Remise % » is taken off the composed price (the engine's own formula, on the nights target), so the figure the card and the
-// quote route total is what the save stores.
+// Rule 16ter — the composed accommodation after the fiche's discount, through the engine's own allocation (« Remise % » or « Remise € », on the nights or on
+// everything; aimed at the extras it leaves the accommodation whole): the figure the card and the quote route total is what the save stores. The composed
+// quote knows no sold line, so a discount on everything is shown on the accommodation alone.
 function discountedSubtotal(subtotal, input) {
-  const percent = Math.max(0, Math.min(100, Number(input.discountPercent || 0)));
-  if (percent === 0 || (input.discountTarget && input.discountTarget !== 'nights')) return subtotal;
-  return roundMoney(subtotal * (1 - percent / 100));
+  const target = ['extras', 'all'].includes(input.discountTarget) ? input.discountTarget : 'nights';
+  const amount = input.discountFixedAmount === undefined || input.discountFixedAmount === null || input.discountFixedAmount === '' ? null : Number(input.discountFixedAmount);
+  return allocateDiscount({
+    discount: { percent: input.discountPercent, amount: Number.isFinite(amount) ? amount : null, target },
+    accommodation: subtotal,
+    lines: [],
+  }).accommodation;
 }
 
 // Rule 8 — one arrival and one departure for the event: the earliest default check-in and the latest default check-out of the domain.

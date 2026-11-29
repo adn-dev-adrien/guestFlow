@@ -60,6 +60,7 @@ function createController({
         customPrice: body.customPrice,
         discountPercent: body.discountPercent,
         discountTarget: body.discountTarget,
+        discountFixedAmount: sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents),
         bookingId: body.bookingId || null,
         lockedNightlyBreakdown: lockedNights,
         kind: body.kind === 'reservation' ? 'reservation' : 'devis',

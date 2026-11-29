@@ -100,4 +100,22 @@ if (requirePlugins(['domain-privatization'])) {
       assert.equal(preview.body.finalPrice, stored);
     });
   });
+
+  test('rule 17bis: a devis keeps an article only the former lead offers when the lead flips', () => {
+    const only = db.prepare("INSERT INTO options (title, priceType, price) VALUES ('Panier devis Estiva', 'per_stay', 40)").run().lastInsertRowid;
+    db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, ?)').run(only);
+    const dates = { startDate: fx.inDays(150), endDate: fx.inDays(152), validUntil: fx.inDays(30) };
+    const selectedOptions = [{ optionId: only, quantity: 1 }];
+    const id = devisModel.create(fx.body({ kind: 'devis', ...ESTIVA_LEADS, ...dates, selectedOptions })).data.id;
+    const lines = () => (devisModel.findById(id).options || []).map((o) => [o.title, o.totalPrice]);
+    const before = devisModel.findById(id).finalPrice;
+    assert.deepEqual(lines(), [['Panier devis Estiva', 40]]);
+    db.prepare('UPDATE options SET price = price * 2').run();
+    try {
+      const flip = devisModel.update(id, { ...fx.body({ kind: 'devis', ...GRANJA_LEADS, ...dates, selectedOptions }), id });
+      assert.ok(flip.ok, JSON.stringify(flip));
+      assert.deepEqual(lines(), [['Panier devis Estiva', 40]]);
+      assert.equal(devisModel.findById(id).finalPrice, before);
+    } finally { db.prepare('UPDATE options SET price = price / 2').run(); }
+  });
 }
