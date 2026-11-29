@@ -16,10 +16,10 @@ const { createVisitModel } = require('../visitModel');
 const { createVisitController } = require('../visitController');
 const { createInvoicing } = require('../invoicing');
 const sales = require('../../../models/standaloneSalesModel');
-const { FAR_YEAR } = require('../../../tests/farYearFixture');
+const { farDay } = require('../../../tests/farYearFixture');
 
-const DAY = `${FAR_YEAR}-02-13`;
-const NEXT_DAY = `${FAR_YEAR}-02-14`;
+const DAY = farDay();
+const NEXT_DAY = farDay(1);
 
 createTables(db);
 bookingsV2(db);

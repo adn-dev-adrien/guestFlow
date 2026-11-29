@@ -5,4 +5,14 @@ const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 const thisYear = new Date().getFullYear();
 const FAR_YEAR = isLeap(thisYear + 3) ? thisYear + 4 : thisYear + 3;
 
-module.exports = { FAR_YEAR };
+// The external grid sells no weekend evening, so a fixture that books an evening needs a weekday that stays one
+// whatever the year: the first Tuesday on or after 10 February, and the day before / after it (Monday / Wednesday).
+const pad = (n) => String(n).padStart(2, '0');
+function farDay(delta = 0, year = FAR_YEAR) {
+  const first = new Date(Date.UTC(year, 1, 10));
+  const toTuesday = (2 - first.getUTCDay() + 7) % 7;
+  const day = new Date(Date.UTC(year, 1, 10 + toTuesday + delta));
+  return `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
+}
+
+module.exports = { FAR_YEAR, farDay };
