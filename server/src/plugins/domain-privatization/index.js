@@ -9,6 +9,8 @@ const { createModel } = require('./privatizationModel');
 const { createComposer } = require('./pricing');
 const { createController } = require('./privatizationController');
 const { createDisplay } = require('./display');
+const { createStaySave } = require('./save');
+const { createConversion } = require('./conversion');
 const { buildRouter } = require('./routes');
 const { createHolds } = require('./holds');
 
@@ -26,15 +28,22 @@ function register(ctx) {
   };
   const lazyModel = new Proxy({}, { get: (_, key) => getModel()[key] });
 
+  const schedule = () => scheduleSettings((key) => ctx.settings.get(key));
   const composer = createComposer({
     db: ctx.db,
     model: lazyModel,
-    schedule: () => scheduleSettings((key) => ctx.settings.get(key)),
+    schedule,
   });
 
   // Rules 13-18, 20 — the core's pipeline prices the fiche from what this composes; a stay it does not recognise is left to the engine.
   const display = createDisplay({ db: ctx.db, model: lazyModel });
-  ctx.stayComposer({ compose: composer.compose, displayOf: display.displayOf });
+  ctx.stayComposer({
+    compose: composer.compose,
+    displayOf: display.displayOf,
+    // Rule 20 — the schedule of a privatization fiche is the plugin's, whichever property the fiche is filed under.
+    scheduleOf: (db, reservationId) => (lazyModel.isPrivatization(reservationId) ? schedule() : null),
+    composes: (db, reservationId) => lazyModel.isPrivatization(reservationId),
+  });
 
   ctx.mount('/api/privatizations', buildRouter(createController({ db: ctx.db, model: lazyModel, composer })));
 
@@ -42,6 +51,12 @@ function register(ctx) {
   const holds = createHolds({ db: ctx.db, model: lazyModel });
   ctx.stayHolds(holds.stayHolds);
   ctx.resourceHolds(holds.resourceHolds);
+
+  // Phase 4 — the save, the conversion and the fiche payload (rules 3, 5-8, 10, 17, 25).
+  const staySave = createStaySave({ model: lazyModel, composer });
+  ctx.staySave({ normalize: staySave.normalize, validate: staySave.validate, persist: staySave.persist });
+  ctx.devisConversion(createConversion({ db: ctx.db, model: lazyModel }));
+  ctx.reservationBlock(id, staySave.block);
 
   // Phase 5 — rules 19, 19bis: the tourist-tax report lists one row per property, « Déclaré » kept per property row.
   ctx.touristTaxSplit(display.touristTaxSplit, { markDeclared: display.markDeclared });

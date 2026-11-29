@@ -11,6 +11,7 @@ const PLUGIN_ID = 'domain-privatization';
 const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' });
 
 const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
+const { formatEuros } = sdk.coreModule('reservationLedger');
 
 const hasNegotiatedPrice = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 const nightsWord = (n) => `${n} nuit${n > 1 ? 's' : ''}`;
@@ -50,6 +51,30 @@ function infoOf(name, quote) {
   if (changeover && changeover.arrivalBreached) info.push(`${name} : arrivée le ${String(changeover.requiredArrivalDayLabel).toLowerCase()}`);
   if (changeover && changeover.departureBreached) info.push(`${name} : départ le ${String(changeover.requiredDepartureDayLabel).toLowerCase()}`);
   return info;
+}
+
+// What the save stores (parts, extra beds) rides each composition without joining the quote the client reads: it is looked up by the composition object.
+const savedDetail = new WeakMap();
+const detailOf = (composition) => savedDetail.get(composition) || null;
+
+const peopleWord = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+// « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » — the line of a property, ready to print.
+function propertyDetail(nights, count, surcharge) {
+  const seasons = [...new Set(nights.map((n) => n.seasonLabel).filter(Boolean))];
+  const parts = [nightsWord(count)];
+  if (seasons.length) parts.push(`saison ${seasons.join(', ')}`);
+  if (surcharge > 0) parts.push(`dont ${formatEuros(surcharge)} pers. sup.`);
+  return parts.join(' · ');
+}
+
+// « 10 adultes × 2 nuits × 1,20 € » when the tax is per person and night; otherwise the engine's own reading of the percentage.
+function taxDetail(quote, adults, nights, share) {
+  const unit = Number(quote.touristTaxUnitAmount || 0);
+  if (String(quote.touristTaxMode || '').startsWith('per_day') && toCents(unit * adults * nights) === toCents(share)) {
+    return `${peopleWord(adults, 'adulte', 'adultes')} × ${nightsWord(nights)} × ${formatEuros(unit)}`;
+  }
+  return quote.touristTaxLabel || '';
 }
 
 const EMPTY = Object.freeze({ nightly: [], touristTax: { total: 0, perProperty: [] }, composition: null });
@@ -171,14 +196,17 @@ function createComposer({ db, model, schedule }) {
     }));
 
     // Rule 14 — an extra bed: people × nights × price per person per night.
-    const bedLines = extraBeds.map((bed) => {
+    const bedLines = extraBeds.map((bed, index) => {
       const people = bed.adults + bed.children;
       const perNight = toCents(bed.pricePerPersonNight) * people;
       nightly.forEach((night) => { night.cents += perNight; });
       return {
         kind: 'extraBed',
+        key: bed.id != null ? `extra-bed-${bed.id}` : `extra-bed-new-${index}`,
         id: bed.id,
         label: bed.label || 'Couchage d’appoint',
+        detail: `${people} pers. × ${nightsWord(nightCount)} × ${formatEuros(bed.pricePerPersonNight)} · sans taxe`,
+        tag: 'Appoint',
         propertyId: bed.propertyId,
         propertyName: bed.propertyName,
         people,
@@ -190,8 +218,11 @@ function createComposer({ db, model, schedule }) {
 
     const propertyLines = priced.map((p) => ({
       kind: 'property',
+      key: `property-${p.row.propertyId}`,
       propertyId: p.row.propertyId,
       label: p.row.name,
+      detail: propertyDetail(p.nights, nightCount, roundMoney(p.quote.extraGuestSurcharge || 0)),
+      tag: p.row.occupied ? 'Occupé' : 'Bloqué seulement',
       nights: nightCount,
       amount: fromCentsStrict(p.amount),
       occupied: p.row.occupied,
@@ -210,6 +241,7 @@ function createComposer({ db, model, schedule }) {
         { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
         { ...lockOf(input, composition, p.row.propertyId), ...(shares ? { customPrice: fromCentsStrict(shares[index]) } : {}) },
       ));
+      const share = quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0;
       perProperty.push({
         propertyId: p.row.propertyId,
         propertyName: p.row.name,
@@ -217,49 +249,55 @@ function createComposer({ db, model, schedule }) {
         children: p.row.children,
         teens: 0,
         babies: p.row.babies,
-        share: quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0,
+        share,
+        label: `Taxe de séjour — ${p.row.name}`,
+        detail: quote && !quote.error ? taxDetail(quote, p.row.adults, nightCount, share) : '',
+        amount: share,
       });
     });
     const taxTotal = fromCentsStrict(perProperty.reduce((sum, row) => sum + toCents(row.share), 0));
 
     const checked = placementRules.check({ party, properties: rows, extraBeds });
+    const detail = {
+      plugin: PLUGIN_ID,
+      lines: [...propertyLines, ...bedLines],
+      subtotal,
+      customPrice: negotiated,
+      accommodationTotal: negotiated === null ? subtotal : roundMoney(negotiated),
+      touristTax: { total: taxTotal, perProperty },
+      info,
+      display: DISPLAY,
+      placement: checked.placement,
+      refusals: checked.refusals,
+    };
+    const parts = priced.map((p) => ({
+      propertyId: p.row.propertyId,
+      occupied: p.row.occupied,
+      adults: p.row.adults,
+      children: p.row.children,
+      babies: p.row.babies,
+      price: fromCentsStrict(p.amount),
+      touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
+      tariffSnapshot: p.quote.tariffSnapshot,
+      nights: p.quote.nightlyBreakdown.map((n) => ({
+        date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
+      })),
+    }));
+    savedDetail.set(detail, { parts, extraBeds });
     return {
       nightly: nightly.map((night) => ({
         date: night.date, price: fromCentsStrict(night.cents), seasonLabel: night.seasonLabel, pricingMode: night.pricingMode,
       })),
       touristTax: { total: taxTotal, perProperty },
       schedule: schedule(),
-      // What the save stores (phase 4): each property's price, tax, frozen nights and tariff.
-      parts: priced.map((p) => ({
-        propertyId: p.row.propertyId,
-        occupied: p.row.occupied,
-        adults: p.row.adults,
-        children: p.row.children,
-        babies: p.row.babies,
-        price: fromCentsStrict(p.amount),
-        touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
-        tariffSnapshot: p.quote.tariffSnapshot,
-        nights: p.quote.nightlyBreakdown.map((n) => ({
-          date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
-        })),
-      })),
+      parts,
       extraBeds,
-      composition: {
-        plugin: PLUGIN_ID,
-        lines: [...propertyLines, ...bedLines],
-        subtotal,
-        customPrice: negotiated,
-        accommodationTotal: negotiated === null ? subtotal : roundMoney(negotiated),
-        touristTax: { total: taxTotal, perProperty },
-        info,
-        display: DISPLAY,
-        placement: checked.placement,
-        refusals: checked.refusals,
-      },
+      composition: detail,
     };
   }
 
-  return { compose };
+  return {
+    compose, compositionOf, rowsOf, extraBedsOf,
+  };
 }
-
-module.exports = { createComposer, negotiatedShares, PLUGIN_ID, DISPLAY };
+module.exports = { createComposer, negotiatedShares, detailOf, PLUGIN_ID, DISPLAY };

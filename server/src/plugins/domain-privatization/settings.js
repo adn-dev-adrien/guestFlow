@@ -26,7 +26,8 @@ const SETTING_KEYS = Object.freeze([
 // The schedule settings the engine reads (`settings.schedule`), from the plugin's stored values.
 function scheduleSettings(get) {
   const read = (key) => {
-    const value = Number(get(key));
+    const raw = get(key);
+    const value = raw === '' || raw == null ? NaN : Number(raw);
     return Number.isFinite(value) ? value : DEFAULTS[key];
   };
   const depositPercent = read('depositPercent');

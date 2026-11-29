@@ -72,7 +72,7 @@ const QUOTE = {
   optionLines: [], resourceLines: [], totalPrice: 100, finalPrice: 100,
   composition: {
     lines: [{ key: 'p1', kind: 'property', propertyId: 1, label: 'Granja', detail: '2 nuits', amount: 100, tag: 'Occupé' }],
-    touristTax: [], info: [], placement: {},
+    touristTax: { total: 0, perProperty: [] }, info: [], placement: {},
     display: { propertyLabel: 'Domaine entier', stayName: 'le domaine', documentTitle: 'Privatisation du domaine' },
   },
 };

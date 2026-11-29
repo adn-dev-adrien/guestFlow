@@ -17,7 +17,7 @@ import { PLUGIN_ID } from './constants';
 const FIELDS = [
   { key: 'depositPercent', label: 'Acompte', unit: '%', help: 'Part du total demandée à la confirmation.' },
   { key: 'depositDueDays', label: 'Échéance de l\'acompte', unit: 'jours', help: 'Jours après la confirmation.' },
-  { key: 'balanceDueDays', label: 'Échéance du solde', unit: 'jours', help: 'Jours avant l\'arrivée.' },
+  { key: 'balanceDaysBefore', label: 'Échéance du solde', unit: 'jours', help: 'Jours avant l\'arrivée.' },
 ];
 
 const toDraft = (settings) => Object.fromEntries(FIELDS.map(({ key }) => [key, String(settings[key] ?? '')]));

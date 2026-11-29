@@ -74,6 +74,30 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(body.refusals, []);
   });
 
+  test('§4.3 — the lines and the tax rows come ready to print: key, detail, tag, label, amount', async () => {
+    const { call } = setup();
+    const placed = (await call('/placement', { ...FICHE, properties: [] })).body.placed;
+    const extraBeds = [{ propertyId: 2, label: 'Salon', beds: 2, adults: 0, children: 0, pricePerPersonNight: 0 }];
+    const { body } = await call('/quote', { ...FICHE, adults: 9, children: 1, babies: 1, stayComposition: { properties: placed.map((r) => ({ ...r, adults: r.maxGuests - r.children })), extraBeds: [{ ...extraBeds[0], adults: 0 }] } });
+    assert.deepEqual(body.lines.map((l) => [l.key, l.label, l.tag]), [['property-1', 'Estiva', 'Occupé'], ['property-2', 'Granja', 'Occupé'], ['extra-bed-new-0', 'Salon', 'Appoint']]);
+    assert.match(body.lines[0].detail, /^2 nuits( · saison .+)?$/u);
+    assert.equal(body.lines[2].detail, '0 pers. × 2 nuits × 0,00\u00a0€ · sans taxe');
+    assert.deepEqual(body.touristTax.map((t) => [t.propertyId, t.label, t.amount, t.detail]), [
+      [1, 'Taxe de séjour — Estiva', 18, '6 adultes × 2 nuits × 1,50\u00a0€'], [2, 'Taxe de séjour — Granja', 6, '3 adultes × 2 nuits × 1,00\u00a0€'],
+    ]);
+  });
+
+  test('§4.3 — a property no one sleeps in is tagged « Bloqué seulement », and the refusals name the property by its id', async () => {
+    const { call } = setup();
+    const { body } = await call('/quote', {
+      ...FICHE, adults: 7, children: 0, babies: 0,
+      stayComposition: { properties: [{ propertyId: 1, occupied: true, adults: 7 }, { propertyId: 2, occupied: false }], extraBeds: [{ propertyId: 1, label: 'Salon', beds: 1, adults: 1, children: 1 }] },
+    });
+    assert.deepEqual(body.lines.filter((l) => l.kind === 'property').map((l) => l.tag), ['Occupé', 'Bloqué seulement']);
+    assert.ok(body.refusals.some((r) => r.field === 'properties.1.adults' && r.code === 'OVER_CAPACITY'));
+    assert.ok(body.refusals.some((r) => r.field === 'extraBeds.0' && r.code === 'OVER_CAPACITY'));
+  });
+
   test('rule 24 — the counter numbers come from the server: an unplaced adult shows in the quote answer', async () => {
     const { call } = setup();
     const { body } = await call('/quote', { ...FICHE, stayComposition: { properties: [{ propertyId: 1, occupied: true, adults: 5 }], extraBeds: [] } });

@@ -4,7 +4,7 @@
  * composed the stay — it renders the lines, tax rows and information lines it is given, no arithmetic.
  *
  * Props:
- *   composition   { lines: [{ key, label, detail, amount, tag }], touristTax: [{ propertyId, label, detail, amount }], info: [string] }
+ *   composition   { lines: [{ key, label, detail, amount, tag }], touristTax: { perProperty: [{ propertyId, label, detail, amount }] }, info: [string] }
  *   struck        true under a negotiated accommodation price: the detail stays visible, struck through (rule 16)
  */
 import React from 'react';
@@ -33,14 +33,14 @@ function Row({ label, detail, amount, tag, struck }) {
 
 export default function CompositionLines({ composition, struck = false }) {
   const lines = (composition && composition.lines) || [];
-  const taxRows = (composition && composition.touristTax) || [];
+  const taxRows = (composition && composition.touristTax && composition.touristTax.perProperty) || [];
   const info = (composition && composition.info) || [];
   if (!lines.length && !taxRows.length && !info.length) return null;
   return (
     <Box data-testid="composition-lines" sx={{ display: 'grid', gap: 1 }}>
       {lines.map((line) => <Row key={line.key} label={line.label} detail={line.detail} amount={line.amount} tag={line.tag} struck={struck} />)}
       {taxRows.map((row) => (
-        <Row key={`tax-${row.propertyId}`} label={`Taxe de séjour — ${row.label}`} detail={row.detail} amount={row.amount} />
+        <Row key={`tax-${row.propertyId}`} label={row.label} detail={row.detail} amount={row.amount} />
       ))}
       {info.map((text) => <Typography key={text} variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{text}</Typography>)}
     </Box>

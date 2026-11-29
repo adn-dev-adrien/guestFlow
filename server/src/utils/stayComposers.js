@@ -8,6 +8,7 @@
  *   touristTax    { total, perProperty: [{ propertyId, propertyName, adults, children, teens, babies, share }] }
  *   schedule      { depositPercent?, depositEnabled?, depositDueDays?, balanceDaysBefore? } | undefined — replaces the property's schedule settings
  *   composition   what the quote carries under `quote.composition` (the plugin's own detail: lines, info, display…)
+ * A composer may also answer `displayOf(db, ids)`, `scheduleOf(db, reservationId)` and `composes(db, reservationId)` (whether a stored fiche is a stay it composes).
  * No live composer, or one that answers null (not a composed stay), leaves the stay to the one-property engine. A composer is never asked
  * about the parts it prices itself (`input.stayCompositionPart`): it prices them through the same engine.
  */
@@ -56,4 +57,21 @@ function scheduleOf(db, reservationId) {
   return composer.scheduleOf(db, Number(reservationId)) || null;
 }
 
-module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf };
+// Whether a stored fiche is a stay a plugin composes (its guests are placed per property, not against its lead property's capacity).
+function composes(db, reservationId) {
+  const composer = liveComposer();
+  if (!composer || typeof composer.composes !== 'function' || !reservationId) return false;
+  return Boolean(composer.composes(db, Number(reservationId)));
+}
+
+/**
+ * The `property` a schedule is read from (`depositPercent`, `depositEnabled`, `depositDueDays`, `balanceDaysBefore`), with the schedule of a composed
+ * stay laid over it (rule 20): the property itself for a plain stay. `row` is the fiche's row (`id` is what is asked); `db` may be null where the caller
+ * has none — a composer reads its own database.
+ */
+function stayScheduleSettings(db, row, property) {
+  const schedule = row && row.id ? scheduleOf(db, row.id) : null;
+  return schedule ? { ...property, ...schedule } : property;
+}
+
+module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, stayScheduleSettings };

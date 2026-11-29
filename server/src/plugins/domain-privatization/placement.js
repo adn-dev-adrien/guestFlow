@@ -94,23 +94,24 @@ const refusal = (field, code, message) => ({ field, code, message });
 
 /**
  * Rules 4-7 — what refuses a save: no occupied property, a property over its capacity, an extra bed with more people than beds, a gap in a band.
- * `refusals` are `{ field, code, message }`, with `code ∈ NONE_OCCUPIED | OVER_CAPACITY | UNPLACED | OVER_PLACED`.
+ * `refusals` are `{ field, code, message }`, with `code ∈ NONE_OCCUPIED | OVER_CAPACITY | UNPLACED | OVER_PLACED`; `field` is `properties` (none occupied),
+ * `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` or a band (`adults`, `children`, `babies`) — what the client matches its rows with.
  */
 function check({ party, properties, extraBeds = [] }) {
   const refusals = [];
   if (!properties.some((p) => p.occupied)) refusals.push(refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé'));
-  properties.forEach((p, index) => {
+  properties.forEach((p) => {
     const people = count(p.adults) + count(p.children);
     if (!p.occupied) {
-      if (people + count(p.babies) > 0) refusals.push(refusal(`properties[${index}]`, 'OVER_CAPACITY', `${p.name} : personne ne peut dormir dans un logement bloqué seulement`));
+      if (people + count(p.babies) > 0) refusals.push(refusal(`properties.${p.propertyId}`, 'OVER_CAPACITY', `${p.name} : personne ne peut dormir dans un logement bloqué seulement`));
       return;
     }
-    if (people > count(p.maxGuests)) refusals.push(refusal(`properties[${index}].adults`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxGuests)} personnes au plus`));
-    if (count(p.babies) > count(p.maxBabies)) refusals.push(refusal(`properties[${index}].babies`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxBabies)} ${count(p.maxBabies) > 1 ? 'lits' : 'lit'} bébé au plus`));
+    if (people > count(p.maxGuests)) refusals.push(refusal(`properties.${p.propertyId}.adults`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxGuests)} personnes au plus`));
+    if (count(p.babies) > count(p.maxBabies)) refusals.push(refusal(`properties.${p.propertyId}.babies`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxBabies)} ${count(p.maxBabies) > 1 ? 'lits' : 'lit'} bébé au plus`));
   });
   extraBeds.forEach((bed, index) => {
     if (count(bed.adults) + count(bed.children) > count(bed.beds)) {
-      refusals.push(refusal(`extraBeds[${index}].adults`, 'OVER_CAPACITY', `${bed.label || 'Couchage d’appoint'} : plus de personnes que de lits`));
+      refusals.push(refusal(`extraBeds.${index}`, 'OVER_CAPACITY', `${bed.label || 'Couchage d’appoint'} : plus de personnes que de lits`));
     }
   });
   const placement = summarize({ party, properties, extraBeds });

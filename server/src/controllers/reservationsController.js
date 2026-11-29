@@ -78,6 +78,8 @@ const insuranceOffer = require('../utils/insuranceOffer');
 const { bookingDayOf } = require('../utils/vatRegime');
 const resourceOffer = require('../utils/resourceOffer');
 const { reservationBlocks } = require('../utils/pluginReservationBlocks');
+const staySeams = require('../utils/staySeams');
+const { composes: composesStay } = require('../utils/stayComposers');
 const { roundMoneyStrict, toCentsStrict, toCents } = require('../utils/pricing/money');
 
 // specs/plugins/plugins-phase-3b-neat.md rule 5 — while no plugin offers the cancellation insurance, a booking
@@ -406,6 +408,11 @@ function hasBedLinenOption(reservationOptions) {
   ).get(...ids);
   return Boolean(row);
 }
+
+// specs/reservations/domain-privatization.md — a refusal of the stay a plugin composes, as the saves answer it.
+const compositionRefusalBody = ({ error, code, field, refusals }) => ({
+  error, code, ...(field ? { field } : {}), ...(refusals ? { refusals } : {}),
+});
 
 // Shared capacity/bed validation for create & update. Returns an error string or null.
 // The guest rule itself lives in utils/capacity.js — ONE total (adults + children + teens ≤
@@ -1378,6 +1385,8 @@ async function calculatePrice(req, res) {
   // the fiche of a stay or devis quotes its stored dates even past the horizon.
   const quotedRowId = Number(req.body.reservationId || 0) || Number(req.body.devisId || 0);
   const quotedStored = quotedRowId > 0 ? model.getRow(quotedRowId) : null;
+  // A stay a plugin composes (rule 3): its own columns (lead property, party, times) are set before anything below reads them.
+  req.body = staySeams.normalized(req.body, quotedStored);
   // specs/tech/reservations-backend-mvc.md rule 19 — the money the save would refuse, refused here too.
   const financeError = validateStayFinance(req.body, quotedStored);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
@@ -1483,6 +1492,7 @@ async function calculatePrice(req, res) {
     offeredOptionIds: req.body.offeredOptionIds,
     lockedOptionUnits: req.body.lockedOptionUnits,
     lockedResourceUnits: req.body.lockedResourceUnits,
+    stayComposition: req.body.stayComposition,
     lockedNightlyBreakdown: lockedPricing.lockedNightlyBreakdown,
     // specs/pricing/tariff-recipes.md §3.2 rule 12bis — replay the tariff the reservation was sold
     // under. « Utiliser les tarifs actuels » (refreshPricingToCurrent) drops it with the rest of the
@@ -1762,6 +1772,11 @@ function createStay(req, res) {
   // specs/tech/reservations-backend-mvc.md rule 20 — the shape of the fields, before anything reads them.
   const shapeRefusal = stayShapeRefusal(req.body);
   if (shapeRefusal) return res.status(400).json(shapeRefusal);
+  // Rules 3, 5-8 of domain-privatization — a body that composes a stay is normalized and judged by its plugin before anything reads it.
+  const judged = staySeams.judge(req.body, null);
+  if (judged.refusal) return res.status(judged.refusal.status).json(compositionRefusalBody(judged.refusal));
+  req.body = judged.body;
+  const composedStay = Boolean(req.body.stayComposition);
   const financeError = validateStayFinance(req.body);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
 
@@ -1865,6 +1880,7 @@ function createStay(req, res) {
     selectedOptions: reservationOptions,
     customOptions: reservationCustomOptions,
     selectedResources: reservationResources,
+    stayComposition: req.body.stayComposition,
     extraGuestSurchargeOffered: req.body.extraGuestSurchargeOffered,
     depositAmount: req.body.depositAmount,
     depositAmountOverride: req.body.depositAmountOverride,
@@ -1959,14 +1975,15 @@ function createStay(req, res) {
   );
   if (validationError) return res.status(409).json(validationError);
 
-  const capacityError = checkCapacity({
+  // A stay a plugin composes places its guests property by property (the plugin judged it above): the lead property's capacity and cots are not its own.
+  const capacityError = composedStay ? null : checkCapacity({
     propertyId, adults, children, teens, babies,
     singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
     forceCapacity: forceCapacity || !judgement.capacityJudged,
   });
   if (capacityError) return res.status(400).json({ error: capacityError });
 
-  const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null });
+  const babyError = composedStay ? null : checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: null });
   if (babyError) return res.status(400).json({ error: babyError });
 
   // specs/reservations/reservation-number-and-search.md rule 13 — the row, its number and its lines are written as
@@ -1984,6 +2001,7 @@ function createStay(req, res) {
     model.insertOptions(id, quote.optionLines);
     if (reservationCustomOptions && reservationCustomOptions.length > 0) model.insertCustomOptions(id, quote.optionLines);
     model.insertNights(id, quote.nightlyBreakdown);
+    staySeams.persist(id, req.body, quote, db);
 
     if (reservationResources && reservationResources.length > 0) {
       const resourceError = insertResourceLines(id, quote, { propertyId, startDate, endDate, excludeId: null });
@@ -2477,6 +2495,11 @@ function applyUpdate(req, res, pastUnlocked, {
   // them; what the stay already stores is not re-judged.
   const inputRefusal = lineInputRefusal(req.body, bookingLinesModel.getStoredTypedCounts(Number(req.params.id)), storedBefore);
   if (inputRefusal) return res.status(400).json(inputRefusal);
+  // Rules 3, 5-8 of domain-privatization — the plugin's judgement of the composition the body carries (a save with none leaves the stored one as it is).
+  const judged = staySeams.judge(req.body, storedBefore);
+  if (judged.refusal) return res.status(judged.refusal.status).json(compositionRefusalBody(judged.refusal));
+  req.body = judged.body;
+  const composedStay = Boolean(req.body.stayComposition) || composesStay(db, Number(req.params.id));
 
   // specs/tech/reservations-backend-mvc.md rule 11 — sound dates before any pricing or availability check; rule 13 —
   // only an edited date is held to the horizon.
@@ -2646,6 +2669,7 @@ function applyUpdate(req, res, pastUnlocked, {
     selectedOptions: reservationOptions,
     customOptions: reservationCustomOptions,
     selectedResources: reservationResources,
+    stayComposition: req.body.stayComposition,
     extraGuestSurchargeOffered: req.body.extraGuestSurchargeOffered,
     depositPaid: effectiveDepositPaid,
     balancePaid: effectiveBalancePaid,
@@ -2978,14 +3002,15 @@ function applyUpdate(req, res, pastUnlocked, {
 
     // The guest capacity follows the judgement (a platform stay switched to direct is judged again with the same party); the beds part
     // of `checkCapacity` runs on every move of the occupancy or the channel, and is never lifted.
-    if (!occupancyUnchanged || judgement.capacityJudged) {
+    // A stay a plugin composes was placed property by property when the plugin judged the body: the lead property's capacity and cots are not its own.
+    if (!composedStay && (!occupancyUnchanged || judgement.capacityJudged)) {
       const capacityError = checkCapacity({
         propertyId, adults, children, teens, babies,
         singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
         forceCapacity: forceCapacity || !judgement.capacityJudged,
       });
       if (capacityError) return res.status(400).json({ error: capacityError });
-    } else if (!sameNum(prev.singleBeds, effectiveSingleBeds) || !sameNum(prev.doubleBeds, effectiveDoubleBeds)) {
+    } else if (!composedStay && (!sameNum(prev.singleBeds, effectiveSingleBeds) || !sameNum(prev.doubleBeds, effectiveDoubleBeds))) {
       // A NULL stored count (an import) is « not set » for the comparison above, so a raise from NULL must still meet the beds
       // guard: NULL reads as 0 here, only the beds part runs, and a stored excess sent back unchanged is not a move.
       const bedsError = checkCapacity({
@@ -2999,7 +3024,7 @@ function applyUpdate(req, res, pastUnlocked, {
     const cotRangeUnchanged = existingReservation
       && sameNum(prev.propertyId, propertyId)
       && sameStr(prev.startDate, startDate) && sameStr(prev.endDate, endDate);
-    if (!occupancyUnchanged || !cotRangeUnchanged) {
+    if (!composedStay && (!occupancyUnchanged || !cotRangeUnchanged)) {
       const babyError = checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyBeds: effectiveBabyBeds, excludeId: id });
       if (babyError) return res.status(400).json({ error: babyError });
     }
@@ -3049,6 +3074,7 @@ function applyUpdate(req, res, pastUnlocked, {
     model.updateReservation(id, modelPayload, quote, nightBlocks, nextIcalSyncLocked, { keepPricing, stayPinned });
     model.storePlatformOptionsAmount(id, req.body.platformOptionsAmount);
     if (!keepPricing) writePricedLines();
+    staySeams.persist(id, req.body, quote, db);
     // Rule 102 — the open arrival complement's keys hold, in the baseline, what its arrival lines hold once written.
     if (!keepPricing && midStayWindow && midStayWindow.rebaseKeys.length) model.rebaseArrivalExtrasKeys(id, midStayWindow.rebaseKeys);
     else if (customTextChanges.length > 0) model.renameCustomOptions(id, customTextChanges);
