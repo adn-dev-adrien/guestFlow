@@ -69,13 +69,14 @@ function propertyDetail(nights, count, surcharge) {
 }
 
 // « 10 adultes × 2 nuits × 1,20 € » when the tax is per person and night — the engine's own counts, read back, never recomputed; otherwise the
-// engine's own reading of the percentage.
+// engine's own reading of the percentage; « Aucun adulte » when nobody taxable sleeps there, instead of the engine's « 0,00 € × 0 adulte × … ».
 function taxDetail(quote, share) {
   const adults = Number(quote.touristTaxAdultsCount || 0);
   const nights = Number(quote.touristTaxNights || 0);
   if (String(quote.touristTaxMode || '').startsWith('per_day') && adults > 0 && nights > 0 && toCents(quote.touristTaxTotal) === toCents(share)) {
     return `${peopleWord(adults, 'adulte', 'adultes')} × ${nightsWord(nights)} × ${formatEuros(Number(quote.touristTaxUnitAmount || 0))}`;
   }
+  if (String(quote.touristTaxMode || '').startsWith('per_day') && adults === 0 && toCents(share) === 0) return 'Aucun adulte';
   return quote.touristTaxLabel || '';
 }
 

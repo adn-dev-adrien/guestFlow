@@ -70,7 +70,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(body.touristTax.map((t) => [t.propertyName, t.share]), [['Estiva', 18], ['Granja', 4]]);
     assert.equal(body.touristTaxTotal, 22);
     assert.equal(body.total, 722);
-    assert.deepEqual(body.placement.babies, { party: 1, placed: 1, gapText: null });
+    assert.deepEqual(body.placement.babies, { party: 1, placed: 1, gapText: null, remedy: null });
     assert.deepEqual(body.refusals, []);
   });
 
@@ -85,6 +85,15 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(body.touristTax.map((t) => [t.propertyId, t.label, t.amount, t.detail]), [
       [1, 'Taxe de séjour — Estiva', 18, '6 adultes × 2 nuits × 1,50\u00a0€'], [2, 'Taxe de séjour — Granja', 6, '3 adultes × 2 nuits × 1,00\u00a0€'],
     ]);
+  });
+
+  test('§4.3 — a property with no adult reads « Aucun adulte », in the same words whatever the engine labelled', async () => {
+    const { call } = setup();
+    const { body } = await call('/quote', {
+      ...FICHE, adults: 4, children: 2, babies: 0,
+      stayComposition: { properties: [{ propertyId: 1, occupied: true, adults: 4 }, { propertyId: 2, occupied: true, adults: 0, children: 2 }], extraBeds: [] },
+    });
+    assert.deepEqual(body.touristTax.map((t) => [t.propertyId, t.detail]), [[1, '4 adultes × 2 nuits × 1,50\u00a0€'], [2, 'Aucun adulte']]);
   });
 
   test('§4.3 — a property no one sleeps in is tagged « Bloqué seulement », and the refusals name the property by its id', async () => {
