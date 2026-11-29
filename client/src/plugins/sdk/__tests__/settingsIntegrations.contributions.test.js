@@ -21,6 +21,8 @@ test('rule 4: each contributing plugin declares a short tab label', () => {
     'guest-app': 'Application clients',
     // specs/resources/resource-booking-pricing-and-invoicing.md rule 5 — « TVA des ventes hors séjour ».
     'hourly-resources': 'Ressources à l’heure',
+    // specs/reservations/domain-privatization.md rule 20 — the payment schedule of a privatization fiche.
+    'domain-privatization': 'Privatisation',
   };
   const shipped = shippedPlugins();
   expect(Object.fromEntries(byPlugin)).toEqual(Object.fromEntries(Object.entries(expected).filter(([id]) => shipped.includes(id))));

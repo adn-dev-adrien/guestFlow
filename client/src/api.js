@@ -508,6 +508,10 @@ const api = {
   // Admin-only: guestFlow's address + both secrets, for the Sowel plugin's settings (§3.6 rule 29b).
   getGateConnectorSecrets: () => request('/settings/gate-connector/secrets'),
   getGateKeysAlerts: () => request('/dashboard/gate-keys'),
+  // domain-privatization (specs/reservations/domain-privatization.md §4.3): the live preview of the composition (feeds the sleeping
+  // counter) and the server's proposed placement. Both write nothing.
+  previewPrivatizationQuote: (body, options = {}) => request('/privatizations/quote', { method: 'POST', body, readOnly: true, ...options }),
+  proposePrivatizationPlacement: (body) => request('/privatizations/placement', { method: 'POST', body, readOnly: true }),
   // Admin-only: the address and the key the WordPress plugin is given (specs/plugins/plugins-phase-2-hosts.md
   // rules 30-31).
   getWebsiteConnection: () => request('/settings/website-connection'),
