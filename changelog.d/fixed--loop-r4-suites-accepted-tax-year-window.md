@@ -1,0 +1,1 @@
+- Test suite: the accepted-tax data-check test no longer goes red on 20 days of every year (its two stays are anchored on one month).

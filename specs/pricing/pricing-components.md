@@ -2819,6 +2819,11 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     finite `amount` or `percent` (`{ type, value }`, `{}`, a string) answers 400 `INVALID_DISCOUNT` and the stored discount is untouched
     (`lowerLine`). Test: `server/src/tests/extra-sale-discount-shape.unit.test.js`.
 
+128. **The formula guards judge source code, never a build output** _(loop r4 suites-ci-11, 2026-11-29; completes rule 66)_. The guards' `sources()` walked
+    every `.js` under `server/src`, including the minified guest-app bundles in `plugins/guest-app/apps/*/dist` that a checkout keeps after a release
+    build; their sRGB `/1.055` matched the VAT guard and the server suite went red locally. `helpers/formulaSources.js` (shared by the suite and
+    `regenerateFormulaAllowLists.js`) skips `dist` as it skips `tests` and `node_modules`. Test: `no-duplicate-formulas.unit.test.js`.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Every amount, status, discount share and grouping in this spec is computed

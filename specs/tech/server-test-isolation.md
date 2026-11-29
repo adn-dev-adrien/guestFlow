@@ -603,7 +603,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
     fall in different months are anchored on a month (`first of the month of today + 480`, then +5 and +45 days), not on `today + N` (the
     hidden-tax test was red on about 30 days of every quarter; round 3 moved the anchor to +480 because +420 put it on the +400..403 stay of rule 19 on the 24th to 27th of a month); a conflict judgement is also run under `mock.timers` on a Saturday and on
     11 November, so a day-of-week or public-holiday rule cannot hide in it. Tests: `gift-voucher-english-answers.unit.test.js`,
-    `finance-data-checks.hidden-tax.unit.test.js`, `resource-occupancy-conflicts.unit.test.js` (rule 25 cases).
+    `finance-data-checks.hidden-tax.unit.test.js`, `finance-data-checks.accepted-tax.unit.test.js` (its stays were on `today + 500` and `+520`, so 31 December fell between them on 20 days of every year, first 2027-07-29 to 2027-08-17: loop r4 suites-ci-10, 2026-11-29; now anchored on a month), `resource-occupancy-conflicts.unit.test.js` (rule 25 cases).
 
 **Edge cases:**
 - A targeted `node --test <file>` used to open and migrate `server/guestflow.db` for 389 test files (audit R2,
