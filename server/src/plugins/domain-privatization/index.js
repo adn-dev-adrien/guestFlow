@@ -22,7 +22,11 @@ function register(ctx) {
   ctx.migrations(MIGRATIONS);
   ctx.settings.declare(SETTING_KEYS);
   // Multi-property-stays rule 13 — the install creates the « Forfait privatisation » option, once (found by its tag afterwards, left alone by an uninstall).
-  ctx.onInstall(() => { ensureFeeOption(ctx.db); });
+  // Also at every boot and activation: a database that installed the plugin before this option existed gets it too (found by its tag, so never twice).
+  const ensureFee = () => { ensureFeeOption(ctx.db); };
+  ctx.onInstall(ensureFee);
+  ctx.onBoot(ensureFee);
+  ctx.onActivate(ensureFee);
 
   // Built on first use: where the plugin is not installed its tables do not exist, and a statement prepared at register time would fail.
   let model = null;

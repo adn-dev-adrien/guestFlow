@@ -80,10 +80,11 @@ test('a privatization: placed band by band, accepted, it closes every property t
   expect((await request.post('/api/plugins/domain-privatization/activate')).status()).toBe(200);
   expect(await blockedNights(request, key, blockedId)).toEqual([]);
 
-  await page.goto('/devis');
-  await page.getByRole('button', { name: 'Nouvelle privatisation' }).click();
+  // Multi-property-stays rule 1 — the privatization is picked in the « Logement » field of a new devis (the devis list has no dedicated button any more).
+  await page.goto('/reservations/new?mode=devis');
   await expect(page.getByRole('heading', { name: 'Nouveau devis' })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('textbox', { name: 'Logement' })).toHaveValue('Domaine entier');
+  await page.getByRole('combobox', { name: 'Logement' }).click();
+  await page.getByRole('option', { name: 'Privatisation du domaine' }).click();
   await expect(page.getByRole('heading', { name: 'Privatisation du domaine' })).toBeVisible();
 
   await page.getByLabel('Date d\'arrivée').fill(START);
@@ -126,6 +127,9 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await expect(page.getByRole('heading', { name: 'Modifier la réservation' })).toBeVisible({ timeout: 15_000 });
   const reservationId = Number(new URL(page.url()).pathname.split('/').pop());
   expect((await (await request.get(`/api/devis/${devisId}`)).json()).status).toBe('converted');
+  // Multi-property-stays rule 13 — the mandatory « Forfait privatisation » rode along on the stay.
+  const stored = await (await request.get(`/api/reservations/${reservationId}`)).json();
+  expect(stored.options.some((line) => line.autoOptionType === 'privatization_fee')).toBe(true);
 
   // Rule 9 — the property nobody sleeps in is closed on the website for every night of the event, and a new fiche there is refused.
   expect(await blockedNights(request, key, blockedId)).toEqual(nights);
@@ -147,4 +151,41 @@ test('a privatization: placed band by band, accepted, it closes every property t
   expect((await (await request.get(`/api/reservations/${reservationId}`)).json()).kind).toBe('cancelled');
   expect(await blockedNights(request, key, blockedId)).toEqual([]);
   expect(await blockedNights(request, key, leadId)).toEqual([]);
+});
+
+
+// multi-property-stays rules 6, 7, 11 — a multi devis of two properties: accepted, it blocks the two chosen properties only; the third stays on sale.
+test('several properties: a multi stay blocks its chosen properties and leaves the others bookable', async ({ request }) => {
+  test.setTimeout(90_000);
+  const run = String(99_999_999_999_999 - Date.now());
+  const firstId = await createLodging(request, `!E2E multi ${run} A`, 12);
+  const secondId = await createLodging(request, `!E2E multi ${run} B`, 11);
+  const thirdId = await createLodging(request, `!E2E multi ${run} C`, 3);
+  const client = await createClient({ firstName: 'Lou', lastName: `Multi${run}` });
+  const key = (await (await request.get('/api/settings/website-connection')).json()).apiKey;
+  const nights = [START, iso(EVENT_OFFSET + 1), iso(EVENT_OFFSET + 2)];
+
+  expect((await request.post('/api/plugins/domain-privatization/activate')).status()).toBe(200);
+  const devis = await request.post('/api/devis', {
+    data: {
+      clientId: client.id, startDate: START, endDate: END, adults: 14, children: 0, babies: 0, platform: 'direct', checkInTime: '15:00', checkOutTime: '10:00',
+      selectedOptions: [], customOptions: [], selectedResources: [],
+      stayComposition: {
+        plugin: 'domain-privatization', mode: 'multi',
+        properties: [{ propertyId: firstId, occupied: true, adults: 8 }, { propertyId: secondId, occupied: true, adults: 6 }],
+        extraBeds: [],
+      },
+    },
+  });
+  expect(devis.ok(), await devis.text()).toBeTruthy();
+  const devisId = (await devis.json()).id;
+
+  // Rule 11 — a devis blocks nothing.
+  expect(await blockedNights(request, key, secondId)).toEqual([]);
+
+  const converted = await request.post(`/api/devis/${devisId}/convert-to-reservation`);
+  expect(converted.ok(), await converted.text()).toBeTruthy();
+
+  expect(await blockedNights(request, key, secondId)).toEqual(nights);
+  expect(await blockedNights(request, key, thirdId)).toEqual([]);
 });
