@@ -401,6 +401,8 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-gv-amt input.gf-gv-amount-input { font-size: max(16px, 1.75rem); font-weight: 600; min-height: 60px; padding-right: 2.75rem; font-variant-numeric: tabular-nums; }
 .gf-gv-amt span { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--gfb-muted); pointer-events: none; }
 .gf-gv-group-label { font-size: .9rem; font-weight: 600; margin-bottom: .35rem; }
+/* « Personnes » of the purchase form: the label above its stepper, like the other groups. */
+.gf-gv-people { margin: .75rem 0; }
 .gf-gv-ideas { display: grid; gap: .25rem; }
 .gf-gv-idea { display: grid; gap: .4rem; padding: .6rem 0; border-top: 1px solid var(--gfb-border); }
 .gf-gv-idea b { font-size: .95rem; overflow-wrap: anywhere; }
@@ -660,6 +662,8 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-sb-lbl { min-width: 0; }
 .gf-sb-lbl b { display: block; }
 .gf-sb-lbl span { font-size: .86rem; color: var(--gfb-muted); }
+/* A voucher fixes its party: read-only text where the stepper would be, as tall as one. */
+.gf-sb-locked { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; font-weight: 600; }
 .gf-sb-code { display: flex; gap: .5rem; }
 .gf-sb-code input { flex: 1; min-width: 0; padding: .65rem .75rem; min-height: 46px; border: 1px solid var(--gfb-border); border-radius: 8px; font: inherit; font-size: max(16px, 1em); text-transform: uppercase; letter-spacing: .06em; background: #fff; color: inherit; }
 .gf-sb-code input:focus { outline: 2px solid transparent; border-color: var(--gfb-accent); box-shadow: 0 0 0 3px var(--gfb-focus); }
