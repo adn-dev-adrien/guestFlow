@@ -147,6 +147,9 @@ exact amount due (evening supplement, extra hours), computed by the server.
     _(Amended 2026-11-28, loop R2)_ The stepper's floor follows the card: when a re-read brings the held hours to 0, the extra hours are clamped
     to 1 (« 1 sur 1 », never « 0 sur 0 ») and the refusal banner is cleared; any later change of selection (slot, block, stepper, mode) also clears a
     stale banner, and « ajoutez une heure » then counts from the hours shown (2 sur 2, not 2 sur 1). Tests: `BathPlanPage.refusals.test.jsx` (3 more).
+    _(Amended 2026-11-29, loop R3, RL3-9)_ The floor and the banner follow any drop, not only the drop to 0: when the held hours fall from N to
+    N-1 under the page, the lost hour moves into the extra hours (capped at the card's maximum), so the total holds (« 2 sur 2 »), both picks
+    stay, the quote is asked again (« Confirmer · 30 € ») and the stale banner is cleared. Test: `BathPlanPage.refusals.test.jsx` (1 more).
 
 ## 4. Architecture
 
@@ -237,13 +240,13 @@ Server (`server/src/plugins/guest-app/tests/`, 20 cases):
 - Existing suites moved to the card: `guest-app-home` (the bath has no highlight), `guest-app-slots` rule 11 (the card's
   « aujourd'hui / ce soir »), `guest-app-first-bath-slot-heat` (`firstSlotToday` counts the heat-up from now).
 
-Guest app (Vitest, `apps/guest/src/__tests__/`, 20 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (5) is rule 22):
+Guest app (Vitest, `apps/guest/src/__tests__/`, 21 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (6) is rule 22):
 - `BathPlanCard.states.test.jsx` (3) — states, place above or below the tiles, stacked buttons, contacts sheet.
 - `BathPlanPage.modes.test.jsx` (4) — no switch at 1 h, blocks asked with `hours=N`, no block → « Réparties », the
   over-count refusal and « ajoutez une heure » (the mode stays « Réparties »).
 - `BathPlanPage.quote.test.jsx` (3) — the server total on the button and the cart, the 0 € order sent with
   `payment: 'none'`, a refused quote said with the button closed.
-- `BathPlanPage.refusals.test.jsx` (2) — rule 22 (loop R4): `SLOT_TAKEN` asks the quote and the card again, drops the ghost pick and closes the button; a price that moved under a 0 € quote (`choosePayment`) asks the quote again and the button follows the new total.
+- `BathPlanPage.refusals.test.jsx` (6) — rule 22 (loop R4, R2, R3): `SLOT_TAKEN` asks the quote and the card again, drops the ghost pick and closes the button; a price that moved under a 0 € quote (`choosePayment`) asks the quote again and the button follows the new total; held hours dropping to 0 or from 2 to 1 keep the count and the picks and clear the banner; the banner goes once another slot is picked.
 - `BathPlanPage.terms.test.jsx` (5) — rule 17 (2026-11-27): the terms shown and the button closed until ticked, `acceptedTerms` sent, « Lire »,
   nothing owed → nothing asked, `TERMS_OUTDATED` re-asks, above 0 € the page asks nothing.
 
