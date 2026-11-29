@@ -19,6 +19,8 @@ import { useAppDialogs, useToast } from '../components/DialogProvider';
 import api from '../api';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { usePlugin } from '../hooks/usePlugins';
+import Slot from '../plugins/sdk/Slot';
+import { useSlot } from '../plugins/sdk/useSlot';
 import { WEBSITE_BOOKING } from '../constants/plugins';
 import { displayDate, displayLocalDate, displayLocalTime, formatCurrency } from '../utils/formatters';
 import { devisPath } from '../utils/devisPath';
@@ -69,6 +71,9 @@ export default function DevisPage() {
       return next;
     }, { replace: true });
   };
+
+  // specs/reservations/domain-privatization.md §4.2 — what plugins offer beside « Nouveau devis » (« Nouvelle privatisation »).
+  const hasPluginActions = useSlot('devis.actions').length > 0;
 
   const handleCreateDevis = () => {
     navigate('/reservations/new?mode=devis');
@@ -309,6 +314,7 @@ export default function DevisPage() {
       actionLabel="Nouveau devis"
       actionIcon={<AddIcon />}
       onAction={handleCreateDevis}
+      barActions={hasPluginActions ? <Slot name="devis.actions" /> : null}
       topContent={filters}
       loading={loading}
       error={loadError}

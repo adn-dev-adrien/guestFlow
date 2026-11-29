@@ -9,6 +9,7 @@
  *   actionLabel?: string       create CTA label (French) — rendered as a labeled button in the bar
  *   actionIcon?:  ReactNode    CTA icon
  *   onAction?:    () => void   CTA handler
+ *   barActions?:  ReactNode    more actions in the bar, after the CTA (what plugins contribute to the page)
  *   barTabs?:   ReactNode    a <PageTabs> node for the bar — centred on sm+, second row on xs
  *   topContent?:  ReactNode    optional filters/summary card above the table
  *   loading?:     bool         true → LoadingState skeleton instead of the table
@@ -55,6 +56,7 @@ export default function DataPageScaffold({
   hasItems,
   emptyColSpan,
   emptyText,
+  barActions,
   children,
   body: customBody,
   items,
@@ -78,6 +80,7 @@ export default function DataPageScaffold({
       </Button>
     ),
   }] : [];
+  if (barActions) actionsBefore.push({ node: <React.Fragment key="scaffold-extra">{barActions}</React.Fragment> });
 
   const mobileCardsMode = Array.isArray(items) && !!renderRow && !!renderMobileCard && !!getKey;
 
