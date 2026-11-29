@@ -453,7 +453,7 @@ installment is no longer the one that always adjusts.
     closed plan has none, so rule 56 stands for it (the complement carries the drop). Only the part nothing can give (target below what is already paid, or
     pinned rows) stays `gapCents` = « Échéancier au-dessus du séjour ». Every reader reads the stored rows after `applyAmounts`, so the aggregates, the request mail,
     the open payment link (retired by `retireChangedLinks`, rule 17), the SAS and « Reste à percevoir » follow. `planClaimOf` never goes below 0. Stay #22306
-    (603 + 603 paid, 628,20 due) offering « Ménage » (80 €) now asks 548,20. A floor (1 €) that refuses a row's share sends the rest to the other floating rows, the last first. A rise is spread the same way (rule 8), so a drop then an equal rise restores the instalments exactly.
+    (603 + 603 paid, 628,20 due) offering « Ménage » (80 €) now asks 548,20. A floor (1 €) that refuses a row's share sends the rest to the other floating rows, the last first. A rise is spread the same way (rule 8), so a drop then an equal rise restores the instalments exactly, unless a row was held at the 1 € floor.
 
 *Choices of 2026-11-26* (summary page [2026-11-26-installment-last-amount-to-arrival-complement.html](../../docs/specs/2026-11-26-installment-last-amount-to-arrival-complement.html)):
 the line is « Reste de l'échéancier »; a rise on a closed plan goes to the arrival complement; an amount above the
@@ -681,7 +681,7 @@ fiche's Save button.
 Baseline 6 264 → **6 373** (+109 net, all green; 5 cron tests of money templates replaced by one, rule 43).
 - [x] `tests/direct-installments.unit.test.js` (44) — rule 6 split (1 001,50 / 3; 1 000 / 3; total < N refused)
 - [x] same file — rule 10 default dates (even spacing, last at J-30, short stay refused)
-- [x] same file — rule 7 recompute before payment; rule 8 rise spread on unpaid, drop taken off the last unpaid (rule 71), all paid → complement
+- [x] same file — rule 7 recompute before payment; rule 8 rise spread on unpaid, drop spread over the unpaid floating ones like a rise (rule 71, R5-8), all paid → complement
 - [x] same file — rule 9a pinned amount (rest spread, last adjusts, refusals, pins kept on recompute and rise, cleared on count change)
 - [x] same file — rule 14 « En retard » at due date + 3 days
 - [x] same file — rules 1–3 eligibility (`isDirectChannel`, Lodgify-as-direct, devis, money already in)

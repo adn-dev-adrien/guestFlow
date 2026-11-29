@@ -26,7 +26,7 @@ test('rule 71 — a drop is spread over the unpaid floating installments like a 
   assert.equal(deeper.gapCents, 0);
 });
 
-test('rule 71 — R5-8: a drop then the equal rise restores the instalments exactly, nothing is stamped as added', () => {
+test('rule 71 — R5-8: a drop then the equal rise restores the instalments exactly', () => {
   const rows = [row(1, 30000, { paid: 1 }), row(2, 30000), row(3, 30000), row(4, 30000)];
   const dropped = plan.rebalance({ installments: rows, targetCents: 120000 - 20000 });
   assert.equal(dropped.gapCents, 0);
@@ -37,8 +37,7 @@ test('rule 71 — R5-8: a drop then the equal rise restores the instalments exac
 test('rule 71 — R5-8: the even share of a drop that one row cannot give comes from the others, last first', () => {
   const rows = [row(1, 10000, { paid: 1 }), row(2, 10000), row(3, 150), row(4, 10000)];
   const result = plan.rebalance({ installments: rows, targetCents: 30150 - 9000 });
-  assert.equal(amountsOf(result).reduce((a, b) => a + b, 0), 21150);
-  assert.ok(amountsOf(result).every((c) => c >= 100));
+  assert.deepEqual(amountsOf(result), [10000, 7000, 100, 4050]);
   assert.equal(result.gapCents, 0);
 });
 
