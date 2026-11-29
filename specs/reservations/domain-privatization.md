@@ -110,7 +110,10 @@ event's dates; the resources stay bookable from the event's guest app.
     The operator may set a negotiated accommodation price, like any fiche's manual price; the per-property
     detail stays visible, struck through, under the negotiated amount.
 16bis. With a negotiated price, each property's share of it (for a percentage tourist tax, rule 18) is the
-    negotiated amount prorated on the per-property prices, the rounding remainder on the last property.
+    negotiated amount prorated on the per-property prices AND the extra beds' prices, the rounding remainder
+    on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
+    property is the price it is billed at (maxGuests, surcharge included, discount applied), never the price
+    of the party placed in it.
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
     each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
 

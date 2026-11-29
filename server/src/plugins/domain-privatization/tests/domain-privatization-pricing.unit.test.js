@@ -180,6 +180,37 @@ if (requirePlugins(['domain-privatization'])) {
     assert.ok(share(half) > 0 && share(half) < share(full), `${share(half)} < ${share(full)}`);
   });
 
+  test('rule 18 — without a negotiated price the percentage base is the price the property is billed at (maxGuests, surcharge included), not the party placed', () => {
+    const db = seed();
+    db.prepare('UPDATE properties SET basePriceIncludedGuests = 1, extraGuestPrice = 20 WHERE id = 3').run();
+    register(db);
+    const placed = composition([{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: false }, { propertyId: 3, occupied: true, adults: 1 }]);
+    const quote = quoteOf(db, { adults: 1, stayComposition: placed });
+    const billed = priceOf(engine(db, 3, 2));
+    assert.equal(billed, 2 * 80 + 20);
+    const alone = calculateReservationQuote({
+      ...FICHE, db, propertyId: 3, adults: 1, children: 0, teens: 0, babies: 0, platform: 'direct', customPrice: billed,
+    });
+    assert.equal(quote.composition.touristTax.perProperty[0].share, alone.touristTaxTotal);
+  });
+
+  test('rule 16bis — a negotiated price is prorated over the properties AND the extra beds; the beds\' share owes no tax', () => {
+    const db = seed();
+    db.prepare('UPDATE properties SET basePriceIncludedGuests = 1, extraGuestPrice = 20 WHERE id = 3').run();
+    register(db);
+    const placed = composition(
+      [{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: false }, { propertyId: 3, occupied: true, adults: 2 }],
+      [{ label: 'Salon', propertyId: 3, beds: 2, adults: 2, children: 0, pricePerPersonNight: 10 }],
+    );
+    const billed = priceOf(engine(db, 3, 2));
+    const beds = 2 * 2 * 10;
+    const quote = quoteOf(db, { adults: 4, stayComposition: placed, customPrice: 110 });
+    const alone = calculateReservationQuote({
+      ...FICHE, db, propertyId: 3, adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct', customPrice: (110 * billed) / (billed + beds + priceOf(engine(db, 1, 6)) + priceOf(engine(db, 2, 4))),
+    });
+    assert.equal(quote.composition.touristTax.perProperty[0].share, alone.touristTaxTotal);
+  });
+
   test('rule 20 — the schedule is the plugin\'s own, not the lead property\'s', () => {
     const db = seed();
     register(db, { depositPercent: '20' });
