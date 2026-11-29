@@ -48,6 +48,15 @@ function judge(body, existing) {
   return refusalOf(normalizeAndValidate(body, existing));
 }
 
+/**
+ * Rule 29 — a write that stores a figure of the fiche outside its save (a plan gesture, the SAS commit) is refused while the plugin that composes the stay is off:
+ * → `{ status: 400, code, error }`, or null. Reads are never refused.
+ */
+function writeRefusal(database, reservationId) {
+  const error = unavailableMessageOf(database, reservationId);
+  return error ? { status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE', error } : null;
+}
+
 function refusalOf(judged) {
   if (!judged.refusals) return { body: judged.body };
   const [first] = judged.refusals;
@@ -129,5 +138,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
+  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, writeRefusal, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };

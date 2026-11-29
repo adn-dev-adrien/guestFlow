@@ -1,0 +1,1 @@
+- Deleting a converted privatization devis now judges its single-payment promise with the plugin's balance delay, the one the pricing engine reads, instead of the lead property's.

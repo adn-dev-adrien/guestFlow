@@ -207,6 +207,16 @@ event's dates; the resources stay bookable from the event's guest app.
     stored composition — they come **the most people first** (`maxGuests`), ties by name. Extra beds follow their
     property's position, then their order of creation. The lead property (rule 3) is the first occupied one of
     that order.
+29. **While the plugin is off, the plan gestures and the arrival SAS commit are refused too** (loop r5, schedule-r5-1, 2026-11-28).
+    Rule 1's refusal covers every write that stores a figure quoted from the fiche, not only the fiche's own saves: creating,
+    resizing or removing the installment plan, typing its dates or amounts or releasing an amount (`PUT` / `DELETE
+    /api/reservations/:id/installments`), and the arrival SAS commit (which restates the complement) answer
+    `400 STAY_COMPOSITION_UNAVAILABLE` before anything is written (`staySeams.writeRefusal`). Reads stay open, and a payment
+    received (an installment ticked or a link paid) is still recorded — but it no longer restates the stored arrival complement
+    from a one-property quote while the plugin is off. The SAS plan (the recap) still reads, showing the stored arithmetic.
+30. **Deleting a converted devis judges its single-payment promise with the schedule of the stay it became** (loop r5,
+    schedule-r5-3): the delay compared with the promise is the plugin's `balanceDaysBefore` (rule 20), the one the engine reads,
+    never the lead property's.
 
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked
