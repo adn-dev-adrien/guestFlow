@@ -1,1 +1,0 @@
-- **Session tunnel touch targets** (`site-outside-resource-booking.md` rule 40): « Retirer » and the duration / people steppers are 44 px at every width. Connector 1.27.1.

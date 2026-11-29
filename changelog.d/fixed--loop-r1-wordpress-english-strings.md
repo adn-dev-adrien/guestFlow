@@ -1,1 +1,0 @@
-- **The session tunnel is English on an English page** (`site-english-version.md` rule 59). 54 strings of the session block, the gift-voucher block and the admin pages had no English in the connector's catalogue (« Choose a time » sat beside « Réserver une séance »); the guard now reads every block of `GF_Blocks::BLOCKS` and the shared scripts. Connector 1.27.1.

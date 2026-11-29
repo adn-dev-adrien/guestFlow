@@ -1,1 +1,0 @@
-- While the domain-privatization plugin is off, the installment-plan gestures (create, resize, remove, amounts, dates) and the arrival SAS commit are refused (`400 STAY_COMPOSITION_UNAVAILABLE`) instead of re-pricing a privatization as a one-property stay; a payment is still recorded without restating the stored arrival complement.

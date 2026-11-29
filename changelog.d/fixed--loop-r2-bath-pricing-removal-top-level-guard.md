@@ -1,1 +1,0 @@
-- Tests: the quantity-path suite no longer crashes at load when `hourly-resources` is removed, and a static guard refuses any test file that uses an `optionalPlugin` binding at its top level without a guard (loop r2, RR2-11).

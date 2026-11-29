@@ -1,1 +1,0 @@
-- The platform statement written after the payout keeps the « Hébergement » sale line in step with the final price it moved.

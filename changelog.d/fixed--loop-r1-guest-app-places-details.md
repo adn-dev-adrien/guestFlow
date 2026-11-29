@@ -1,1 +1,0 @@
-- guest app: a booklet button aimed at a « Pratique » category with no published place is no longer drawn; the endless tiles row waits for the scroll to settle even where `scrollend` exists; the Studio's phone preview draws the endless row beyond six tiles; the Studio reads a deleted place as « Ce lieu n’existe plus. » and reloads the list.

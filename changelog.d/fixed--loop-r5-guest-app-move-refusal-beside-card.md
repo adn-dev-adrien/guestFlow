@@ -1,1 +1,0 @@
-- Guest app 1.8.5: the « Changer une séance » refusal (session being lit) now shows right above the tapped card instead of at the top of the home, and is dropped when `/me` is re-read.

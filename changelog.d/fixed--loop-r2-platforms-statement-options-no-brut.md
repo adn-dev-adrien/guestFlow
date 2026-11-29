@@ -1,1 +1,0 @@
-- After the payout, « Options (relevé) » on a platform stay with no host amount is refused (409) instead of raising the price and the received solde; the drifted-stay refusal now says how to get out (a different host amount, or unlock the fiche).

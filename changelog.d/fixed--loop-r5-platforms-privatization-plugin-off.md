@@ -1,1 +1,0 @@
-- A domain-privatization plugin with a privatization still to come can no longer be deactivated or uninstalled (409 `PRIVATIZATIONS_UPCOMING`): its non-lead properties would have gone back on sale on every channel.

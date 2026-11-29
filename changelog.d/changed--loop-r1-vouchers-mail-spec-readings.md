@@ -1,1 +1,0 @@
-- **Specs:** rule 11 of the e-mail approval policy lists the two plugin mails that also leave by themselves (« Mon bain », site session confirmation); the voucher back's long-title behaviour (the period survives in the contents line) is recorded as accepted.

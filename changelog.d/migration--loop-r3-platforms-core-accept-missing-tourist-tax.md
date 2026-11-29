@@ -1,1 +1,0 @@
-- New nullable column `reservations.touristTaxMissingAcknowledgedAt` (additive, NULL for every existing stay: nothing changes until the operator accepts a stay).

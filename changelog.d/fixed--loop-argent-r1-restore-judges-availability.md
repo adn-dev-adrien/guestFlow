@@ -1,1 +1,0 @@
-- **« Rétablir » on a duplicate set aside still judges availability**: only the keeper is forgiven; a closure or a changeover/cleaning conflict with another stay refuses the restore (`calendar-property-parity.md` rule 32).

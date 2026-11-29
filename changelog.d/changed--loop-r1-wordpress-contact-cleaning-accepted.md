@@ -1,1 +1,0 @@
-- **Accepted limit recorded** (`site-outside-resource-booking.md` rule 42): the session and « Mon bain » contact fields are trimmed and bounded, not cleaned of control and format characters like the lodging form (D13); no money moves, extending D13 would need a new SDK entry.

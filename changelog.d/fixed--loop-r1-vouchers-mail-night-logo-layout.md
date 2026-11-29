@@ -1,1 +1,0 @@
-- **Guest e-mails, dark mode:** the logo tile no longer overflows its column and the night logo is capped at 56 px on a phone, like the day one.

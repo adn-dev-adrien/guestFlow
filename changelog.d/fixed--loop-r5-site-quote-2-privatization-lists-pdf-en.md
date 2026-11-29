@@ -1,1 +1,0 @@
-- The English devis PDF of a privatization now reads « Estate privatization », « Entire estate » and « Extra bed »; the « Emails à envoyer » list and the e-mail history show « Domaine entier » for a privatization, like the other lists.

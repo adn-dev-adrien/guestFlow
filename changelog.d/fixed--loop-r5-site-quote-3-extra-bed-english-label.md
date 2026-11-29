@@ -1,1 +1,0 @@
-- Privatization: an extra bed created from the fiche or from the placement suggestion now prints « Extra bed » in the English devis PDF (its default label is no longer taken for a typed one).

@@ -1,1 +1,0 @@
-- Tests no longer turn red with the calendar: the English-answers voucher test asks for a day inside its own clock's horizon, the hidden-tax data-check test anchors its stays on a month, and the bath conflict test also runs under a pinned Saturday and 11 November. The toggle sweep writes the Google Vacation Rentals seed back before each group holding it (shard 2/2).

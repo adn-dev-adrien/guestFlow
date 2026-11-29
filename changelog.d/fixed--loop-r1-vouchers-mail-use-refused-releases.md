@@ -1,1 +1,0 @@
-- **« Mon bain »: a payment refused after confirmation gives the voucher back.** A remainder paid with the wrong amount, for a changed slot or a cancelled voucher is flagged « à rembourser » and the slot and the voucher are released at once, instead of leaving the voucher at 0 (gift-vouchers 1.10.2).

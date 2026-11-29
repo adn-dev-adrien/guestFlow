@@ -1,1 +1,0 @@
-- Tooling: a plugin removal cell run from a normal clone gets a `.git` file pointing at the source, so `plugins-bundled-admit-release` no longer fails there.

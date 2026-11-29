@@ -1,1 +1,0 @@
-- **« Transformer en devis » on a platform or paid stay with bath sessions now says why the stay is locked** (platform / already paid) instead of asking to remove the sessions first (spec `devis-accept-to-reservation` rule 12).

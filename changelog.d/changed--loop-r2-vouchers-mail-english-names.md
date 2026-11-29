@@ -1,1 +1,0 @@
-- English voucher and bath pages: an option, add-on or campaign text written by the operator is never rewritten by the service sentence table; the bath, option and add-on names follow the translation catalogue (English when it exists, French otherwise).

@@ -1,1 +1,0 @@
-- Test suite: the formula guards of `no-duplicate-formulas` skip build outputs (`dist`), so the server suite stays green in a checkout that holds a guest-app build.

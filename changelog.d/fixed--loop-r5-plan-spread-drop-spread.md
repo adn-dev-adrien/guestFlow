@@ -1,1 +1,0 @@
-- A price drop on a part-paid instalment plan is now spread over all unpaid floating instalments, like a rise, so a drop then an equal rise restores the instalments exactly, unless a row was held at the 1 € floor.

@@ -1,1 +1,0 @@
-- Hourly bath hours sold on a stay and not yet placed are priced like the same hours placed in the day band (first hour, then the following-hours rate, ranks after the free minutes), instead of every hour at the first-hour rate.

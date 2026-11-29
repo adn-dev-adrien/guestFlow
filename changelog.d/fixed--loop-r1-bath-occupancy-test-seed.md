@@ -1,1 +1,0 @@
-- The occupancy-conflicts test seeds the weekend outside rates, so it stays green on Saturdays, Sundays and Mondays.

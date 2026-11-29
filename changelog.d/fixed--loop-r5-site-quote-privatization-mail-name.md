@@ -1,1 +1,0 @@
-- Guest mails of a privatization now name the stay « au domaine » (« the estate » in English) instead of the raw « le domaine », in subjects, bodies and stay paragraphs.

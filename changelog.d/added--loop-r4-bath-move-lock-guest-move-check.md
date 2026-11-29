@@ -1,1 +1,0 @@
-- Guest app: « Changer une séance » asks `GET /shop/resources/:id/move-check` first; while the bath is heating or lit, the home shows the server's sentence in the app's error component instead of opening the contacts. (`specs/guest-app/guest-app-bath-home-scheduling.md` rule 23.)

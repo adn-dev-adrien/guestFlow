@@ -1,1 +1,0 @@
-- **« Taxe de séjour manquante » can be accepted stay by stay** in the Suivi financier « À vérifier » panel: « Accepter » moves the stay to an information check « Taxe de séjour manquante acceptée », where « Rétablir » undoes it. Stored per stay (`reservations.touristTaxMissingAcknowledgedAt`), nothing else reads it (spec `finance-data-checks` rule 24).

@@ -1,1 +1,0 @@
-- Changing a privatization's lead property (the largest one switched to « Bloqué seulement ») keeps its locked prices on a devis and a reservation instead of re-pricing the whole domain at today's tariff; the fiche's price preview now reads the same lock as the save, and a line of an article only the former lead offers is no longer dropped by the flip.

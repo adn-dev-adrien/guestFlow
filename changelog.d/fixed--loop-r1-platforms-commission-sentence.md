@@ -1,1 +1,0 @@
-- The commission booking sentence of the platform block follows what the journal books: « sans TVA » under the franchise regime, no self-assessed amount when the export leaves those lines out.

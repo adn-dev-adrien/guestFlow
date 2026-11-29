@@ -1,1 +1,0 @@
-- Test suites: the privatization tourist-tax report test, the far-year resource-booking fixtures (weekend-proof from 2028) and the privatization E2E event (inside the booking horizon) no longer depend on the day the suite runs; the client initial-JS budget gains 1 kB for the CI/local measurement gap.

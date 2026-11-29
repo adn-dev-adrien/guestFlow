@@ -1,1 +1,0 @@
-- Gift vouchers: on an English page the time-band sentence reads « Day session, from 11:00 to 20:00. » (the block capitalises the first letter of the sentence) instead of « Session in the day, … » (WordPress connector 1.27.2). The `gift-voucher-plugin` rule 1 test now asserts the pepper inside the callback, so it passes with `GIFT_VOUCHER_PEPPER` set.

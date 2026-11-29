@@ -1,1 +1,0 @@
-- A save of a stay with a closed installment plan and a hand-set arrival complement is no longer refused (409 COMPLEMENT_OVERRIDDEN) when it moves no money: the guard now reads the quote the save stores, and a save that changes no pricing input keeps the plan's stored target.

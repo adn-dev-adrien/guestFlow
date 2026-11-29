@@ -1,3 +1,0 @@
-- **Public session and voucher answers follow the page's language** (`site-outside-resource-booking.md` rule 41, Adrien 2026-11-28). With `lang=en` the refusals of `/public/v1/sessions/*`, « Mon bain » and the voucher sale, the « journée / soirée » bands of a recap, the period labels and hints (public holidays named) and the supplement labels are English; French stays the default and what is stored, mailed and read in the back-office. +9 server tests.
-- plugin:hourly-resources The public session answers are said in English when the site page is English.
-- plugin:gift-vouchers The public voucher answers are said in English when the site page is English.

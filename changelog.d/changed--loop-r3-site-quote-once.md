@@ -1,1 +1,0 @@
-- The automatic quote e-mail of a website request now leaves once per request: a later request (a message, a change of party) never sends another, a delivery that fails is logged and not retried, and an address receives at most one automatic quote mail per 24 h (website-booking 1.10.1; site-quote-email rule 23).

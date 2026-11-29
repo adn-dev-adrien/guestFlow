@@ -1,1 +1,0 @@
-- A deleted stay's reservation number is retired: the next stay never receives it again (numbers may have gaps, never a repeat). Migration: one small table and trigger, no existing data touched.
