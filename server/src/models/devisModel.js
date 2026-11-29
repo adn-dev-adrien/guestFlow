@@ -1173,8 +1173,24 @@ function createModel(database) {
     const row = database.prepare("SELECT depositAmount, balanceAmount FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
     const open = database.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
     const hasSplit = row && row.depositAmount != null && row.balanceAmount != null;
-    const stale = hasSplit ? staleLinks(open, row) : [];
-    if (stale.length === 0) return [];
+    let stale = hasSplit ? staleLinks(open, row) : [];
+    // Prepaid money held (a gift voucher) lowers what the site's « Payer » charges below the devis's own acompte: the public
+    // links are then judged by that amount, so a link already reduced is kept (site-quote-email rule 14d).
+    const pay = require('../utils/publicDevisPaymentLink');
+    if (open.some(pay.isPublicLink) && require('../utils/prepaidSources').heldCentsFor(devisId) > 0) {
+      const full = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
+      stale = stale.filter((l) => !pay.isPublicLink(l)).concat(pay.mismatchedPublicLinks(full, open));
+    }
+    return retireLinks(devisId, stale);
+  }
+
+  /**
+   * Retires the given open links the way a re-pricing does: cancelled locally at once (reason `amount-changed`,
+   * remote-deactivation marker), a history entry, then settled after the commit — a link the guest paid meanwhile is booked by
+   * the poll, one the provider cannot answer for is retried by it.
+   */
+  function retireLinks(devisId, stale) {
+    if (!stale || stale.length === 0) return [];
     const at = new Date().toISOString();
     const retire = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'");
     const fmt = (cents) => require('../utils/reservationLedger').formatEuros(Number(cents || 0) / 100);
@@ -1639,6 +1655,7 @@ function createModel(database) {
     list,
     updateFromPublicRequest,
     __retireStaleLinks: retireStaleLinks,
+    retireLinks,
     appendPublicMessage,
     markOperatorSeen,
     purgePublicRequest,

@@ -101,6 +101,19 @@ function amountCentsFor(row, plan) {
   return (plan.mode === 'deposit' ? depositPaymentCents(db, id, row) : fullCents(id, row)) - plan.prepaidReduction;
 }
 
+// The links the public flow mints (the quote mail's, « Payer »'s): judged by what a link of the plan charges, not by the
+// devis's own amounts. A guest-order basket link is its own thing.
+const PUBLIC_ORIGINS = ['site-quote-mail', 'public-payment'];
+const isPublicLink = (link) => Boolean(link) && PUBLIC_ORIGINS.includes(link.origin) && ['deposit', 'full'].includes(link.type) && !link.basketJson;
+
+// The open public links that « Payer » would no longer mint as they are: the plan's own type at another amount, or the other type.
+function mismatchedPublicLinks(row, openLinks) {
+  const plan = planFor(row);
+  const expected = amountCentsFor(row, plan);
+  return (openLinks || []).filter((l) => l.status === 'open' && isPublicLink(l)
+    && (l.type !== plan.linkType || Number(l.amountCents) !== expected));
+}
+
 function ensureLink({ row, plan, provider, redirectUrl }) {
   const id = Number(row.id);
   const { mode, linkType, prepaidReduction } = plan;
@@ -121,4 +134,4 @@ function ensureLink({ row, plan, provider, redirectUrl }) {
   }, id, linkType);
 }
 
-module.exports = { returnUrlFor, payRefusal, planFor, amountCentsFor, retireOtherPublicLink, ensureLink };
+module.exports = { returnUrlFor, payRefusal, planFor, amountCentsFor, retireOtherPublicLink, isPublicLink, mismatchedPublicLinks, ensureLink };

@@ -164,10 +164,13 @@ question or extra request.
     next mail (the old URL stays in the visitor's inbox): the devis model's re-pricing does it for every open link
     (`devisModel.retireStaleLinks`, payment-ledger rule 29), pinned for the mail link by `site-quote-email.stale-link.unit.test.js`;
     a link still at the right amount stays. *(Amended 2026-11-29, loop r4 R4-4.)* A voucher the request holds moves no devis amount
-    (the link charges the bucket minus the prepaid money held), so after an in-place update the controller also judges every open
-    `deposit` / `full` link by `publicDevisPaymentLink.amountCentsFor(row, planFor(row))` (`siteQuoteMail.retireMismatchedLinks`) and
-    retires the one that differs, reason `amount-changed`; no new mail goes (rule 23). Accepted: a voucher kept unchanged still
-    retires the link through the model's re-pricing (the site's « Payer » mints a fresh one). Test: `site-quote-email.stale-link.unit.test.js`.
+    (the link charges the bucket minus the prepaid money held), after an in-place update the controller judges every open public link
+    (`site-quote-mail`, `public-payment`; never a basket link) by `publicDevisPaymentLink.amountCentsFor(row, planFor(row))`
+    (`siteQuoteMail.retireMismatchedLinks`, SDK 2.41.0): the plan's own type at another amount, or the other type, is retired through the
+    devis model's own `retireLinks` (cancelled locally at once, remote cancel marked, history entry « Lien de paiement — retiré », the
+    poll books a link paid meanwhile and retries an unreachable provider); a link already at that amount stays, a voucher kept
+    unchanged included. The model's re-pricing (`retireStaleLinks`) judges public links the same way whenever prepaid money is held, so an
+    operator's re-save of such a devis keeps the reduced mail link. No new mail goes (rule 23). Tests: `site-quote-email.stale-link.unit.test.js`.
     Only the clock's own mail and link leave a quote « untouched »:
     a quote the operator sent from « Emails à envoyer », marked as sent there (« Marquer comme envoyé ») or dismissed (« Ignorer »)
     stamps `operatorSeenAt` like opening it, so the next request only adds its message and the purge keeps it.

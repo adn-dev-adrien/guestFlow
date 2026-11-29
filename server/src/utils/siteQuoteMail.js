@@ -142,32 +142,22 @@ async function resolveLink(devisId) {
 }
 
 /**
- * Rule 14d — the open acompte / full link of a devis is judged by what the site's « Payer » would charge now
- * (`amountCentsFor`: the bucket minus the prepaid money held), so a voucher added by an in-place request, which moves no
- * devis amount, still withdraws the link the mail sent at the un-reduced price. A refused retirement (link just paid)
- * is left to the poll, which books it. Resolves the ids retired; never throws.
+ * Rule 14d — the open public link of a devis is judged by what the site's « Payer » would charge now (`amountCentsFor`: the
+ * bucket minus the prepaid money held), so a voucher added by an in-place request, which moves no devis amount, still withdraws
+ * the link the mail sent at the un-reduced price, and a link already at that amount stays. The retirement is the model's own
+ * (local at once, remote cancel marked, a link paid meanwhile booked by the poll). Resolves the ids retired; never throws.
  */
 async function retireMismatchedLinks(devisId) {
-  const row = loadRow(devisId);
-  if (!row || row.kind !== 'devis') return [];
-  const pay = require('./publicDevisPaymentLink');
-  const paymentLinksModel = require('../models/paymentLinksModel');
-  const { retireOpenLink } = require('./paymentLinkDeactivation');
-  const { LINK_REASONS } = require('../constants/paymentLinks');
-  const provider = require('./paymentProviders').declared();
-  const expected = pay.amountCentsFor(row, pay.planFor(row));
-  const retired = [];
-  for (const type of ['deposit', 'full']) {
-    const link = paymentLinksModel.findOpenForReservation(row.id, type);
-    if (!link || Number(link.amountCents) === expected) continue;
-    try {
-      await retireOpenLink(link, { paymentLinksModel, provider, reason: LINK_REASONS.AMOUNT_CHANGED });
-      retired.push(link.id);
-    } catch (err) {
-      console.warn(`[site-quote] link ${link.id} of devis ${row.id} not retired:`, (err && (err.error || err.message)) || err);
-    }
+  try {
+    const row = loadRow(devisId);
+    if (!row || row.kind !== 'devis') return [];
+    const pay = require('./publicDevisPaymentLink');
+    const open = require('../database').prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(row.id);
+    return require('../models/devisModel').retireLinks(row.id, pay.mismatchedPublicLinks(row, open)).map((l) => l.id);
+  } catch (err) {
+    console.warn(`[site-quote] links of devis ${devisId} not retired:`, (err && (err.error || err.message)) || err);
+    return [];
   }
-  return retired;
 }
 
 /** True once a `site_quote` left for this devis: the next one is « Votre devis mis à jour » (rule 4). */

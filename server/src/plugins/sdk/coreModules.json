@@ -1152,6 +1152,7 @@
   "siteQuoteMail": [
     "defaultDeps",
     "dispatch",
-    "pruneQueue"
+    "pruneQueue",
+    "retireMismatchedLinks"
   ]
 }
