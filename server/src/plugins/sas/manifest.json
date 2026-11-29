@@ -222,7 +222,8 @@
       "Plein écran sur iPhone : les marges de sécurité (encoche, barre d’accueil) sont gérées une seule fois, par la fenêtre (SDK 2.34.0)."
     ],
     "1.11.3": [
-      "Le récapitulatif dit pourquoi un bain déjà en chauffe ne peut plus changer d’heure, au lieu d’un simple refus."
+      "Le récapitulatif dit pourquoi un bain déjà en chauffe ne peut plus changer d’heure, au lieu d’un simple refus.",
+      "Demande le SDK 2.33.0 de GuestFlow."
     ]
   }
 }
