@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/domain-privatization` |
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |

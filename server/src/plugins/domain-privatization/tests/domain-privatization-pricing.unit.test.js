@@ -1,4 +1,4 @@
-// specs/reservations/domain-privatization.md rules 13, 14, 15, 16, 16bis, 17, 18, 20 — the price of the whole domain: each property's normal engine price at its
+// specs/reservations/domain-privatization.md rules 2, 13, 14, 15, 16, 16bis, 17, 18, 20 — the price of the whole domain: each property's normal engine price at its
 // maxGuests, the extra beds, the stay rules as information, the negotiated price, the lock, and a tourist tax per occupied property.
 
 const test = require('node:test');
@@ -87,7 +87,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(quote.nightlyBreakdown.reduce((s, n) => s + n.price, 0), quote.composition.subtotal);
   });
 
-  test('rule 13 — a property the body leaves out is closed to others on a new fiche, without being occupied', () => {
+  test('rules 2, 13 — every property is included: one the body leaves out is priced and closed to others, without being occupied', () => {
     const db = seed();
     register(db);
     const quote = quoteOf(db, { stayComposition: composition([{ propertyId: 1, occupied: true, adults: 5 }]) });
