@@ -60,6 +60,12 @@ function postpone(devisId, { now = Date.now(), db } = {}) {
   }
 }
 
+// The address a devis's mail would go to, as the per-address cap compares it ('' when it has none).
+function addressOf(handle, devisId) {
+  const row = handle.prepare('SELECT lower(trim(c.email)) AS email FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(devisId));
+  return (row && row.email) || '';
+}
+
 let running = false;
 
 /**
@@ -75,13 +81,22 @@ async function flushDue({ now = Date.now(), db, deps } = {}) {
     const siteQuote = sdk.coreModule('siteQuoteMail');
     const senderDeps = deps || siteQuote.defaultDeps();
     siteQuote.pruneQueue(senderDeps);
-    const due = handle.prepare(`SELECT * FROM ${TABLE} WHERE sentAt IS NULL AND dueAt <= ? ORDER BY dueAt`).all(iso(now));
+    // Rule 23 — of the requests from one address still waiting for their mail, only the most recent leaves: the visitor who
+    // corrected their dates, or asked for the other lodging, gets the quote they want now.
+    const waiting = handle.prepare(`SELECT * FROM ${TABLE} WHERE sentAt IS NULL ORDER BY dueAt, reservationId`).all();
+    const newest = new Map();
+    for (const entry of waiting) {
+      entry.address = addressOf(handle, entry.reservationId);
+      if (entry.address) newest.set(entry.address, entry);
+    }
+    const due = waiting.filter((entry) => entry.dueAt <= iso(now));
     for (const entry of due) {
       // `settle` writes only where `dueAt` is still the one read: a visitor who changed the request meanwhile re-armed it, and keeps that.
       let result;
       try {
+        const superseded = Boolean(entry.address) && newest.get(entry.address) !== entry;
         // eslint-disable-next-line no-await-in-loop
-        result = await siteQuote.dispatch(entry.reservationId, senderDeps);
+        result = await siteQuote.dispatch(entry.reservationId, senderDeps, { superseded });
       } catch (err) {
         result = { outcome: 'dropped', reason: err && err.message ? err.message : String(err) };
       }

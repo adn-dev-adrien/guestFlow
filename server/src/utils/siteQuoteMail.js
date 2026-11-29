@@ -266,11 +266,11 @@ function sentToAddressLastDay(deps, email) {
 /**
  * Rules 5, 8, 20, 23 — at the end of the window: nothing for a devis that is no longer open or whose template is off; the
  * « Emails à envoyer » queue when the template is `manual`; the mail itself when it is `auto`, ONCE per devis, at most one per
- * address in 24 h, and never retried: a delivery that fails is logged `failed` and given up (rule 23). The link and the PDF are
+ * address in 24 h (the clock says when a later request of the address has superseded this one), and never retried: a delivery that fails is logged `failed` and given up (rule 23). The link and the PDF are
  * made only by the send (rule 14f).
  * → { outcome: 'sent' | 'queued' | 'dropped', reason? }
  */
-async function dispatch(devisId, deps = defaultDeps()) {
+async function dispatch(devisId, deps = defaultDeps(), { superseded = false } = {}) {
   const { stableKeyAutoSends } = require('./autoSendPolicy');
   const queueModel = deps.queueModel || require('../models/emailManualQueueModel');
   const template = deps.templatesModel.findByStableKey(STABLE_KEY);
@@ -293,6 +293,8 @@ async function dispatch(devisId, deps = defaultDeps()) {
     return { outcome: 'dropped', reason };
   };
   if (alreadySent(devisId, deps)) return { outcome: 'dropped', reason: 'already-sent' };
+  // Rule 23 (2026-11-29) — a later request from the same address replaces this one: its automatic mail is given up.
+  if (superseded) return failed('SUPERSEDED');
   if (sentToAddressLastDay(deps, client.email) >= AUTO_MAILS_PER_ADDRESS_PER_DAY) return failed('RECIPIENT_CAP');
   if (!deps.settingsModel.smtpConfigured()) return failed('EMAIL_NOT_CONFIGURED');
   let result;

@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.41.0",
+  "sdk": "^2.43.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -182,7 +182,8 @@
     ],
     "1.10.2": [
       "Un bon cadeau ajouté en renvoyant la demande retire le lien de paiement du mail de devis, qui réclamait encore le montant sans le bon ; un lien déjà au montant réduit reste valable, et un retrait que le prestataire ne peut pas confirmer est repris plus tard.",
-      "Demande le SDK 2.41.0 de GuestFlow."
+      "Quand une même adresse a plusieurs demandes du site en attente de leur devis, seule la plus récente part par email : le visiteur qui corrige ses dates reçoit le devis qu’il veut.",
+      "Demande le SDK 2.43.0 de GuestFlow."
     ]
   }
 }
