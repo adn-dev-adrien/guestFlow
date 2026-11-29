@@ -70,7 +70,10 @@ event's dates; the resources stay bookable from the event's guest app.
 7. Every person of the party must sleep somewhere, **band by band**: placed adults = adults, placed children =
    children, placed babies = babies. Any gap refuses the save with its reason, per band: « 2 adultes sans
    couchage », « 1 enfant sans couchage », « 1 bébé sans lit bébé », or the opposite « 1 couchage adulte de
-   trop » / « 1 lit bébé de trop ».
+   trop » / « 1 lit bébé de trop ». Each gap comes with its remedy from the server (`placement.<band>.remedy`),
+   which follows the direction of the gap: « Placer dans un logement occupé ou un couchage d'appoint. » (babies:
+   « … avec lit bébé ») when people are unplaced, « Retirer d'un logement ou d'un couchage d'appoint. » when too
+   many are placed.
 8. Dates and times: one arrival and one departure for the whole event (default times = earliest default
    check-in / latest default check-out among the properties, editable).
 
@@ -94,7 +97,8 @@ event's dates; the resources stay bookable from the event's guest app.
     everybody but the event**: the website's sessions, gift-voucher redemption, outside bookings from the back
     office and the guest app of any other stay show those slots as taken. The event's own guest app books them
     like any stay (« tarif logés », paid through the app or offered from the fiche); the back office still
-    schedules sessions on the privatization fiche.
+    schedules sessions on the privatization fiche. The event's guest app is the one of the fiche's lead property
+    (rule 3): that property must be enabled in « Mon séjour » for the link to be issued, like any stay.
 12. Platform reservations imported by iCal that overlap a privatization are not refused (they come from outside):
     they get the existing `bookingConflictAt` flag and the dashboard's conflict alert, like any double booking.
     The held ranges join the stays the import judges (`bookingCover`, `otherStays`) and the iCal export's
@@ -140,7 +144,8 @@ event's dates; the resources stay bookable from the event's guest app.
 18. The tourist tax is computed **per occupied property, on the people placed there**, with that property's own
     tax mode and rate (the engine's `computeTouristTaxBreakdown`, ages and exemptions unchanged — minors owe
     none), on the property's share of the accommodation price when the mode is a percentage. Extra beds and
-    blocked-only properties owe none.
+    blocked-only properties owe none. Each row reads « 10 adultes × 2 nuits × 1,20 € » (the engine's counts), or
+    « Aucun adulte » for an occupied property with no taxable adult.
 19. The tourist-tax report and declaration attribute each property's share to that property — never the whole
     amount to the fiche's `propertyId`: one report row per occupied property.
     The stay's amount (the engine's) is spread over the rows by each property's stored share, in whole cents, the rounding
@@ -281,11 +286,18 @@ See the interactive mock-up. Summary:
 - `PrivatizationCard`: one row per property (name, capacity in beds and baby beds, `Occupé` / `Bloqué seulement`
   switch, Adultes / Enfants / Bébés steppers), then « Couchages d'appoint » (add line), then the placement status (« Tout le monde est couché » or
   the refusal), then the price detail (rule 16).
-- **xs:** property rows stack as cards, the switch and the stepper on their own line, full-width « Ajouter un
-  couchage » button; price detail as label/amount lines. **md+:** rows as a table inside the card.
+- Layout (resolved 2026-11-29 with the operator): each property is two lines — [name + capacity] [Occupé switch],
+  then the Adultes / Enfants / Bébés steppers on one row whose columns align from one property to the next; extra
+  beds the same (Lits / Adultes / Enfants). The steppers keep 44 px buttons, so on xs the row wraps to 2 + 1; from
+  ≈ 450 px of card width the three sit side by side. The party block and the « Couchage du groupe » status sit
+  side by side when the card is wide enough, stacked otherwise. On md+ the card keeps sharing the width with the
+  « Résumé tarifaire » column, so the price stays visible beside the input (a full-width card was declined).
+- Full-width « Ajouter un couchage » on xs; price detail as label/amount lines.
+- The « Annuler le séjour » dialog names the stay « Domaine entier » (`composition.display.propertyLabel`).
 - `PageActionBar` unchanged: Save (refused with the reason while rule 7 fails), Cancel, PDF.
 - Sleeping counter (rule 24): `PrivatizationSleepingCounter`, three `StatusBadge` chips in a strip stuck under the
-  page bar, contributed through a new `reservation.stickyStrip` client slot; the save refusal reason sits under
+  page bar, contributed through a new `reservation.stickyStrip` client slot; the whole strip is one ≥ 44 px tap
+  target (it scrolls to the placement), the chips stay compact on one line; the save refusal reason sits under
   the chips. Bottom: the existing `StickyTotalBar`, unchanged, its sheet carrying the per-property detail.
 
 ## 7. Test plan
