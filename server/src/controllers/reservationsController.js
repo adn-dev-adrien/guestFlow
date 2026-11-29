@@ -3065,12 +3065,9 @@ function applyUpdate(req, res, pastUnlocked, {
     // writes no instalment row (pricing-components rule 93).
     // Rule 60 — beside a collected acompte the plan plus the acompte make the pre-arrival amount; rule 54 — a closed plan holds its
     // own installments and leaves the rest to the arrival complement: what it stands for is the target it was last made for.
-    const planCents = () => {
-      const scheduled = db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS cents FROM reservation_installments WHERE reservationId = ?').get(id).cents;
-      const stay = db.prepare('SELECT depositPaid, depositPaidCash, depositAmount, installmentsTarget FROM reservations WHERE id = ?').get(id) || {};
-      return Math.max(scheduled, Math.round(Number(stay.installmentsTarget || 0) * 100))
-        + require('../utils/installmentPlan').collectedDepositCents(stay);
-    };
+    // Rule 70 — the skip reads the very bucket the sale helpers pin (`storedPlanBucketCents`), so a lowering never leaves a stale target behind.
+    const planCents = () => require('../utils/installmentPlan').storedPlanBucketCents(
+      db.prepare('SELECT depositPaid, depositPaidCash, depositAmount, balanceAmount, installmentsTarget FROM reservations WHERE id = ?').get(id) || {});
     if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) installments.syncAfterSave(id, quote);
 
     // Nights are never rewritten on a locked fiche, but its extras are while the window is open.

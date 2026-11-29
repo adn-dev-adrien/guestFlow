@@ -437,6 +437,14 @@ installment is no longer the one that always adjusts.
     passes. The plan card's `arrivalRest` is 0 once the closed plan's rest is collected (`restCollected`): the footer « Reste à régler à
     l'arrivée » is gone with it.
 
+70. **A sale reads the plan bucket a plan stay really stores** (loop r3 R3-1, 2026-11-29; reads rules 54, 60, 69 and pricing-components rule 93). A plan stay
+    stores `depositAmount = 0` and `balanceAmount = 0` (apart from an acompte collected before the plan, rule 60); its plan bucket is `installmentsTarget` + that
+    acompte (`installmentPlan.storedPlanBucketCents`). `pinSaleDelta`, `pinStoredPricing`, the sale's `bucketsDelta` and `saleDetail`'s `stored.planCents` all read
+    it, so a sale, an offer or a removal of a line leaves the target and the instalment rows where they stand (a pre-arrival line moves the target exactly as the fiche
+    save does); a stay without a plan keeps `deposit + balance`. The fiche save's skip guard (`writePricedLines`: no `syncAfterSave` when the pre-arrival
+    amount already equals the stored plan) reads this same bucket, never `max(SUM(rows), target)`: on a part-paid plan whose rows sum above a lowered target, that
+    maximum made the next rise look like "nothing to do" and left the target stale.
+
 *Choices of 2026-11-26* (summary page [2026-11-26-installment-last-amount-to-arrival-complement.html](../../docs/specs/2026-11-26-installment-last-amount-to-arrival-complement.html)):
 the line is « Reste de l'échéancier »; a rise on a closed plan goes to the arrival complement; an amount above the
 stay is refused; the SAS shows two blocks (installments due, then the complement with its line); with a collected
@@ -690,6 +698,7 @@ Baseline 6 264 → **6 373** (+109 net, all green; 5 cron tests of money templat
 - [x] `tests/direct-installments-takeback-guard.unit.test.js` (5) — rules 64, 68: the caisse-interne ticks and the take-back of the acompte refused beside a plan
 - [x] `tests/direct-installments-open-plan-rise.unit.test.js` (2) — rule 63: a rise on an open plan is the plain complement
 - [x] `tests/direct-installments-override-guard-pinned.unit.test.js` (3, loop r2) — rule 69: a no-money save passes the guard after the pin, a real rise is refused, `arrivalRest` 0 once the rest is collected
+- [x] `tests/sale-installments-plan-bucket.unit.test.js` (4, loop r3) — rule 70: a sale or a line gesture keeps the target of a plan stay (real stored shape), unpaid or part-paid, with an acompte.
 
 ### Client tests
 Baseline 2 153 → **2 176** (+23, all green).

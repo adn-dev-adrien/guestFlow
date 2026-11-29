@@ -115,7 +115,7 @@ function pinStoredPricing(quote, stored) {
   // A stay with a plan stores its plan bucket as the plan's target beside the acompte collected: that is what a save that moved no pricing input
   // keeps, whatever the engine of today restates (the plan sync and the rule-62 guard read it — direct-installments rule 62, loop r2 R2-3).
   if (Number(stored.installmentsTarget || 0) > 0 && quote.preArrivalAmount != null) {
-    pinned.preArrivalAmount = (toCents(stored.installmentsTarget) + require('./installmentPlan').collectedDepositCents(stored)) / 100;
+    pinned.preArrivalAmount = require('./installmentPlan').storedPlanBucketCents(stored) / 100;
   }
   return pinned;
 }
@@ -157,7 +157,7 @@ function pinSaleDelta(quote, stored, base, { owedCents = 0 } = {}) {
   }
   // The instalment plan follows the pinned plan bucket, never the engine's restated one (rule 93: a sale never rewrites a plan the stay stores at its own figure).
   if (quote.preArrivalAmount != null && base.preArrivalAmount != null) {
-    pinned.preArrivalAmount = (toCents(stored.depositAmount) + toCents(stored.balanceAmount) + toCents(quote.preArrivalAmount) - toCents(base.preArrivalAmount)
+    pinned.preArrivalAmount = (require('./installmentPlan').storedPlanBucketCents(stored) + toCents(quote.preArrivalAmount) - toCents(base.preArrivalAmount)
       - keptBy.depositAmount - keptBy.balanceAmount) / 100;
   }
   return pinned;
