@@ -40,7 +40,8 @@ test('an hourly resource enabled on a devis lands in the summary AND in the tota
   await expect(card).toBeVisible();
 
   await page.locator('input[type=date]').first().fill(`${FAR_YEAR}-10-04`);
-  await page.locator('input[type=date]').nth(1).fill(`${FAR_YEAR}-10-07`);
+  // The departure is proposed from the minimum stay of the season (multi-property-stays rule 24): wait for it so the baseline is read on the settled stay.
+  await expect(page.getByText(/Départ posé à/)).toBeVisible({ timeout: 10_000 });
   await expect(summary(page).getByText(/Total du séjour/)).toBeVisible();
   // Read the baseline only once the quote has actually landed. Reading it eagerly caught the label
   // with no amount behind it yet, and the delta below then compared against 0.

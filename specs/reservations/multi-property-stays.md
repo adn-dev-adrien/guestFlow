@@ -207,8 +207,8 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] `ExtrasSection.property-groups.test.jsx` — rules 15, 17
 
 ### E2E
-- [ ] Multi devis of two properties → accept → the third property is still bookable; iCal of a chosen property is busy.
-- [ ] Privatization from « Logement », with the forfait on the PDF.
+- [x] Multi devis of two properties → accept → the third property is still bookable; iCal of a chosen property is busy.
+- [x] Privatization from « Logement », with the forfait on the PDF.
 
 ### Manual UI verification
 - [ ] ≤ 600, ~900, ≥ 1200: composition at the top, no bed drawing, option groups, strip, total bar.
