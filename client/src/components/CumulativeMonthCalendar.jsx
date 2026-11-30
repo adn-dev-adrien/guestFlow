@@ -88,7 +88,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
   const failure = data && data.sessionsFailed ? (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 0.5 }} role="alert">
       <Typography variant="caption" color="text.secondary">Les séances n'ont pas pu être chargées.</Typography>
-      <Button size="small" variant="text" onClick={onRetry} sx={{ minHeight: 32 }}>Réessayer</Button>
+      <Button size="small" variant="text" onClick={onRetry} sx={{ minHeight: 32, '@media (pointer: coarse)': { minHeight: 44 } }}>Réessayer</Button>
     </Stack>
   ) : null;
   // A stay spans two month lists; only the block of today's month marks where « now » starts.
