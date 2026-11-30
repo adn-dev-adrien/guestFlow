@@ -23,7 +23,7 @@ const { templateAutoSends, sendModeLocked } = require('../utils/autoSendPolicy')
 const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
 const { todayIso } = require('../utils/localDate');
 const { PLUGIN_OF_TEMPLATE, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
-const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
+const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS } = require('../utils/outsideMailTemplates');
 const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/templateWhen');
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
 const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
@@ -116,7 +116,7 @@ function fixedSendMode(stableKey) {
     return {
       sendModeLocked: true,
       sendModeLabel: stableKey === 'voucher_receipt' ? 'Automatique — réponse à l’achat' : 'Automatique — réponse à la réservation en ligne',
-      sendModeHint: 'Part seul, en réponse à l’action du client. Désactivé : le client ne reçoit pas ce mail.',
+      sendModeHint: 'Part seul, en réponse à l’action du client.',
     };
   }
   if (PAYMENT_STABLE_KEYS.includes(stableKey)) {
@@ -171,6 +171,8 @@ function buildController(model, settingsModel, deps = {}) {
     hasEnglish: hasEnglishVersion(row),
     // specs/payments/payment-link-lifecycle.md rule 45 — the one exception to the validation rule: its mode is shown, never edited.
     ...fixedSendMode(row.stableKey),
+    // specs/emails/outside-stay-email-log.md rule 20 — what the editor says under the switch of a mail the customer is owed.
+    ...(OUTSIDE_AUTOMATIC_KEYS.includes(row.stableKey) ? { disabledHint: 'Désactivé : le client ne reçoit pas ce mail.' } : {}),
   });
 
   const withoutBodies = ({ body, bodyEn, ...rest }) => rest; // eslint-disable-line no-unused-vars

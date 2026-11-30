@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,15 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.48.0",
+  "sdk": "^2.51.0",
   "changelog": {
+    "1.13.0": [
+      "Les mails du bon cadeau (reçu d’achat avec le PDF, lien de paiement envoyé par l’exploitant) et la confirmation « Mon bain » apparaissent dans « Historique des emails », envoyés ou en échec, avec un bouton « Renvoyer ».",
+      "Leurs textes se modifient dans « Modèles » (Bain et bons cadeaux : Bon cadeau, Lien de paiement du bon, Confirmation Mon bain), en français et en anglais ; un modèle désactivé n’est pas envoyé.",
+      "La langue de la page où le bain est réservé avec un bon est retenue : la confirmation part en anglais depuis la page anglaise.",
+      "Une confirmation « Mon bain » qui ne part pas, ou un reçu qui n’est pas parti au bout de trois jours de nouvelles tentatives, prévient l’exploitant (« Mail non envoyé »).",
+      "Demande le SDK 2.51.0 de GuestFlow."
+    ],
     "1.12.0": [
       "Les personnes en plus d’un bon du bain sont une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance : dans le récapitulatif du site, le mail d’achat, la fiche du bon et « Nouveau bon ».",
       "Les prix par période restent ceux de la séance seule ; le lien de paiement d’un achat et d’une utilisation liste une ligne par article.",

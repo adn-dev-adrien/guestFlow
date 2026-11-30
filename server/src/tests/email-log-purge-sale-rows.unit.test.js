@@ -19,15 +19,17 @@ const log = (saleId, sentAt) => {
 };
 const left = () => db.prepare('SELECT saleRef FROM email_log WHERE saleRef IS NOT NULL ORDER BY id').all().map((r) => r.saleRef);
 
-test('rule 42 — a sale\'s e-mail sent today survives the purge; one past the window after its sale and send is purged', () => {
+const { OUTSIDE_STAY_RETENTION_DAYS } = buildModel;
+test('rule 42, then rule 15 of specs/emails/outside-stay-email-log.md — a sale\'s e-mail is kept 30 days after it was sent, whatever the day of its sale; an older one is purged', () => {
   const recent = sale('2027-03-10T09:00:00.000Z'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const old = sale('2027-02-01T09:00:00.000Z'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   log(recent, '2027-03-10 09:05:00'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   log(old, '2027-02-01 09:05:00'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   model.purgeRealizedStays('2027-03-10'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
-  assert.deepEqual(left(), [`standalone:${recent}`], `kept ${STAY_RETENTION_DAYS} days, the old one gone`);
-  model.purgeRealizedStays(`2027-03-${10 + STAY_RETENTION_DAYS}`);
+  assert.deepEqual(left(), [`standalone:${recent}`], 'the old one is gone, the one sent today is kept');
+  assert.equal(OUTSIDE_STAY_RETENTION_DAYS, 30);
+  model.purgeRealizedStays('2027-04-09'); // date-literal-ok — 30 days after the send of the recent row
   assert.deepEqual(left(), [`standalone:${recent}`], 'still inside the window on its last day');
-  model.purgeRealizedStays(`2027-03-${11 + STAY_RETENTION_DAYS}`);
+  model.purgeRealizedStays('2027-04-10'); // date-literal-ok — the day after the window
   assert.deepEqual(left(), []);
 });

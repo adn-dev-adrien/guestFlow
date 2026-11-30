@@ -646,7 +646,7 @@ const VOUCHER_RECEIPT_BODY_EN = [
   '{{#if hasVoucherParties}}{{voucherParties}}',
   '{{/if}}{{#if hasVoucherMessage}}« {{voucherMessage}} »',
   '{{/if}}',
-  'The voucher code: {{voucherCode}}',
+  'The voucher code : {{voucherCode}}',
   'The attached PDF prints as it is. If you have the shop’s card, you can also copy the code into its white box.',
   '',
   'The voucher includes:',
