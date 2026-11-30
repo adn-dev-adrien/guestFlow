@@ -9,6 +9,7 @@
  *
  * « Autres fiches » (specs/accounting/reconciliation-link-any-fiche.md): in credit mode, a search by name, number or property also lists
  * the rows of ANY fiche (finished, already perçue…); from a fiche outside the period, the fiche's own rows are offered the same way.
+ * Without a text token the server proposes « Fiches au montant exact » (rule 15, `otherFiches.exactAmount`) and the dialog announces the search (rule 16).
  *
  * Props: open, onClose, busy, onSubmit(pairs[{ transactionId, reservationId, ledgerKey, amountCents }]),
  *        reservationId? (fiche mode), credit? ({ transactionId, remainingCents, dateLabel, counterparty }, credit mode)
@@ -195,9 +196,13 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
   const others = base ? [...base.others.items, ...more] : [];
   const noLikely = base && base.likely.length === 0;
   const searching = Boolean(q.trim());
-  const fiches = creditMode && base && base.otherFiches ? [...base.otherFiches.items, ...moreFiches] : null;
+  // Rule 15 — without a text token the server proposes the fiches whose row matches the credit to the cent; a text token gives « Autres fiches ».
+  const exactMode = Boolean(creditMode && base && base.otherFiches && base.otherFiches.exactAmount === true);
+  const exactFiches = exactMode ? base.otherFiches.items : [];
+  const fiches = creditMode && base && base.otherFiches && !exactMode ? [...base.otherFiches.items, ...moreFiches] : null;
+  const showHint = Boolean(creditMode && base && !(base.otherFiches && !exactMode));
   const nextFiches = fichesNext === undefined ? (base && base.otherFiches ? base.otherFiches.nextOffset : null) : fichesNext;
-  const empty = base && base.likely.length === 0 && base.others.total === 0 && !(fiches && fiches.length > 0);
+  const empty = base && base.likely.length === 0 && base.others.total === 0 && !(fiches && fiches.length > 0) && exactFiches.length === 0;
   const atLimit = (key) => !tickedIds.includes(key) && tickedIds.length >= MAX_TICKED;
   const renderOtherRow = (row) => (
     <FicheRow key={row.key} row={row} checked={tickedIds.includes(row.key)} disabled={row.linkableCents === 0 || atLimit(row.key)} onToggle={() => toggle(row.key)} />
@@ -272,12 +277,20 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
         )}
         {base && !empty && (
           <>
-            <Typography variant="subtitle2" sx={{ mt: 1 }}>{creditMode ? 'Échéances probables' : 'Correspondances probables'}</Typography>
+            {(!noLikely || exactFiches.length === 0) && (
+              <Typography variant="subtitle2" sx={{ mt: 1 }}>{creditMode ? 'Échéances probables' : 'Correspondances probables'}</Typography>
+            )}
             {noLikely
-              ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>{creditMode ? 'Aucune échéance proche du montant du virement.' : 'Aucun virement proche du montant attendu.'}</Typography>
+              ? exactFiches.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>{creditMode ? 'Aucune échéance proche du montant du virement.' : 'Aucun virement proche du montant attendu.'}</Typography>
               : <Box>{base.likely.map(renderItem)}</Box>}
+            {exactFiches.length > 0 && (
+              <Box sx={{ mt: 1.5 }}>
+                <Typography variant="subtitle2">Fiches au montant exact</Typography>
+                <OtherFicheGroup fiches={exactFiches} renderRow={renderOtherRow} />
+              </Box>
+            )}
             {base.others.total > 0 && (
-              <Box component="details" open={noLikely || searching} sx={{ mt: 1 }}>
+              <Box component="details" open={(noLikely && exactFiches.length === 0) || searching} sx={{ mt: 1 }}>
                 <Box component="summary" sx={{ cursor: 'pointer', color: 'primary.main', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center', gap: 0.5, listStyle: 'none', '&::-webkit-details-marker': { display: 'none' }, '& .chev': { transition: 'transform 150ms' }, 'details[open] > & .chev': { transform: 'rotate(180deg)' }, '@media (prefers-reduced-motion: reduce)': { '& .chev': { transition: 'none' } } }}>
                   <ExpandMoreIcon className="chev" fontSize="small" />
                   {creditMode ? `Toutes les échéances ouvertes (${base.others.total})` : `Tous les virements disponibles (${base.others.total})`}
@@ -291,20 +304,21 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
           </>
         )}
 
-        {creditMode && base && searching && (
-          fiches ? (
-            <Box sx={{ mt: 1.5 }}>
-              <Typography variant="subtitle2">{`Autres fiches (${nextFiches == null ? fiches.length : base.otherFiches.total})`}</Typography>
-              {fiches.length === 0
-                ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>Aucune fiche ne correspond à « {q.trim()} ».</Typography>
-                : <OtherFicheGroup fiches={fiches} renderRow={renderOtherRow} />}
-              {nextFiches != null && (
-                <Button fullWidth variant="text" disabled={moreBusy} onClick={showMoreFiches} sx={{ textTransform: 'none', minHeight: 44 }}>Afficher plus</Button>
-              )}
-            </Box>
-          ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Taper un nom, un numéro ou un logement pour chercher dans toutes les fiches.</Typography>
-          )
+        {fiches && searching && (
+          <Box sx={{ mt: 1.5 }}>
+            <Typography variant="subtitle2">{`Autres fiches (${nextFiches == null ? fiches.length : base.otherFiches.total})`}</Typography>
+            {fiches.length === 0
+              ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>Aucune fiche ne correspond à « {q.trim()} ».</Typography>
+              : <OtherFicheGroup fiches={fiches} renderRow={renderOtherRow} />}
+            {nextFiches != null && (
+              <Button fullWidth variant="text" disabled={moreBusy} onClick={showMoreFiches} sx={{ textTransform: 'none', minHeight: 44 }}>Afficher plus</Button>
+            )}
+          </Box>
+        )}
+        {showHint && (
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>
+            Pas trouvé ? Tapez le nom du client : les fiches de toutes dates apparaissent.
+          </Typography>
         )}
 
         {tickedIds.length > 0 && (
