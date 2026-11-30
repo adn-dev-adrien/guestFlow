@@ -22,8 +22,11 @@ export const PICK_SETTLE_MS = 100;
  *   Chromium drops a half-typed date when a bound moves, and callers often derive a bound from the value
  *   being typed.
  *
+ * - The title always stays raised: the browser shows its own placeholder (`jj/mm/aaaa`), which a title resting
+ *   inside the box would overprint.
+ *
  * Props: identical to MUI `TextField` (the caller's `onChange`, `onKeyDown`, `onPointerDown` and `onBlur`
- * still fire, with the same event). `type="date"` is forced.
+ * still fire, with the same event). `type="date"` and `slotProps.inputLabel.shrink` are forced.
  */
 export default function DateField({ onChange, onKeyDown, onPointerDown, onBlur, slotProps, ...props }) {
   const lastKeyAt = useRef(null);
@@ -66,9 +69,13 @@ export default function DateField({ onChange, onKeyDown, onPointerDown, onBlur, 
     }, PICK_SETTLE_MS);
   };
 
-  const effectiveSlotProps = typingBounds && htmlInput && typeof htmlInput === 'object'
-    ? { ...slotProps, htmlInput: { ...htmlInput, min: typingBounds.min, max: typingBounds.max } }
-    : slotProps;
+  const effectiveSlotProps = {
+    ...slotProps,
+    inputLabel: { ...slotProps?.inputLabel, shrink: true },
+    ...(typingBounds && htmlInput && typeof htmlInput === 'object'
+      ? { htmlInput: { ...htmlInput, min: typingBounds.min, max: typingBounds.max } }
+      : {}),
+  };
 
   return (
     <TextField

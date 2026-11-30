@@ -224,6 +224,15 @@ const theme = createTheme({
         '.MuiStack-root > :is(.MuiTypography-sectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 4 },
       },
     },
+    // The notch of an outlined field opens and closes at once. MUI animates the legend's max-width; Safari does not repaint
+    // the fieldset border when that transition ends, so the border kept the previous state (gap under a title sitting in
+    // the box, line through a raised title). The title itself still slides: only the legend is frozen. The selector is
+    // `.css-x legend`, which outranks MUI's own legend class in both the closed and the notched state.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        notchedOutline: { '& legend': { transition: 'none' } },
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: { boxShadow: '0 3px 16px rgba(60, 54, 36, 0.09)' },
