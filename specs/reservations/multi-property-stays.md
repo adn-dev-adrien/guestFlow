@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented — amendment of rules 16 and 32 (baby beds typed per property, 2026-11-30): Approved |
 | **Branch** | `feature/multi-property-stays` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | [`docs/specs/2026-11-29-multi-property-stays.html`](../../docs/specs/2026-11-29-multi-property-stays.html) |
+| **Mock-up** | [`docs/specs/2026-11-29-multi-property-stays.html`](../../docs/specs/2026-11-29-multi-property-stays.html) · baby beds per property: [`docs/specs/2026-11-30-composed-stay-baby-beds.html`](../../docs/specs/2026-11-30-composed-stay-baby-beds.html) |
 | **Amends** | [`domain-privatization.md`](domain-privatization.md) (entry, page layout, price, options, cleaning, caution) |
 
 ---
@@ -106,7 +106,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
     - A group lists **that property's catalogue only**: its `property_options` links and its `property_option_prices` overrides.
     - Each selected line is stored with its `propertyId`.
     - An option is never applied to a property that does not offer it.
-16. **Quantities per property.** A per-person article counts the people placed in that property, and a per-person-per-night article counts them times the nights. A baby-bed line counts the babies placed there, at that property's price **and from that property's own cot option**: a property with no cot option bills none, whatever the other does, and a stored cot line keeps the unit price it was sold at (the price lock of the plain path). Extra beds (privatization) are counted in their property's group.
+16. **Quantities per property.** A per-person article counts the people placed in that property, and a per-person-per-night article counts them times the nights. A baby-bed line counts the **cots of that property** (rule 32: typed on its tile, one per baby placed there until then), at that property's price **and from that property's own cot option**: a property with no cot option bills none, whatever the other does, and a stored cot line keeps the unit price it was sold at (the price lock of the plain path). Extra beds (privatization) are counted in their property's group.
 17. **Defaults:**
     - **Multi:** each property's `property_option_defaults` apply to its own group, exactly as on its own fiche. An option offered there (« Comprise ») is offered in that group only.
     - **Privatization:** nothing is offered and nothing is pre-selected, except the cleaning of each occupied property, which is pre-selected and billed, and can be unticked per property (Q1).
@@ -134,6 +134,15 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 29. **One article, two properties, one save.** The line validation counts a line as (article, line, property): the same article on two properties is accepted, the same article twice on one property is still refused.
 30. **Sold lines are kept per property.** A line a stored composed fiche sold on a property keeps its sold price when that property no longer offers the article (the sold-article fallback applies to each property's catalogue, not to the lead's alone); a new line of it is still refused.
 31. **« Répartir automatiquement » fills every chosen property (multi).** The operator chose the properties, so the automatic placement leaves none of them empty when the party allows it: once the party is placed largest property first, an empty chosen property takes one person (an adult first, else a child) from the property holding the most, as long as that one keeps at least one. The property pinned by « Ajuster » neither gives nor takes. A party smaller than the chosen set still leaves a property empty, and rule 8 refuses it. A privatization keeps the largest-first fill (2026-11-29, visual check: 7 adults on Gite + Aventura went all to Gite, then « personne n'y dort »).
+
+32. **Baby beds are typed per property** (Adrien, 2026-11-30). On a composed fiche the « Voyageurs » card and its « Lits bébé » counter are gone, and the cots used to follow the babies placed, one each, with no way to change it.
+    - Each occupied (privatization) or chosen (multi) property that has cots (`maxBabies > 0`) shows a « Lits bébé » counter on its tile, under the switch, when people its cots could serve are placed there (Q8).
+    - The counter starts at one cot per baby placed there. A number the operator types replaces it and drives everything downstream: the cot line of rule 16, the fiche's `reservations.babyBeds` (sum of the properties), the cot stock check, the laundry and the mails.
+    - Bounds, the server's: `0 ≤ cots ≤ min(maxBabies, babies + children placed there)` — the one-property fiche's rule (babies + children) bounded by that property's cots. Above it the save is refused on the tile (`properties.<id>.babyBeds`, « 2 au plus : 2 lits bébé dans ce logement. »); the stepper's own bound is ergonomic only.
+    - When the party or the placement changes, a typed number is kept and lowered to the new bound when it exceeds it, with a note under the counter (Q9). « Répartir automatiquement » puts every property back to one cot per baby (Q10).
+    - The helper says the price: « Un par bébé · 5,00 € / lit », « 5,00 € / lit · tapé à la main ».
+    - Stored composed fiches carry no typed number (`babyBeds` NULL): they keep reading one cot per baby placed, so nothing they sold moves.
+    - A one-property fiche is unchanged: its « Lits bébé » counter in « Voyageurs » already lets the operator type the number.
 
 ### Edge cases
 
@@ -201,6 +210,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
 - `privatizations.mode TEXT NOT NULL DEFAULT 'privatization'` (plugin migration).
 - One catalogue row created by the plugin's install: the « Forfait privatisation » option (`autoOptionType = 'privatization_fee'`, per night, price 0).
+- `privatization_properties.babyBeds INTEGER NULL` (plugin migration, rule 32). NULL = one cot per baby placed there, which is how every stored row reads.
 - `reservation_options.propertyId INTEGER NULL` (core migration in `database.js`). NULL = the fiche's own property, so every existing row keeps its meaning.
 
 **Data impact:** none on existing rows. Existing privatizations read as mode `privatization` without a forfait line, and their options attach to the lead.
@@ -260,6 +270,9 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 
 None open.
 
+- Resolved 2026-11-30 (Q8): a property's « Lits bébé » counter shows as soon as a baby or a child is placed there (bound: babies + children placed, within its cots).
+- Resolved 2026-11-30 (Q9): a typed number survives a change of the party or of the placement; it is lowered to the new bound when it exceeds it, with a note under the counter.
+- Resolved 2026-11-30 (Q10): « Répartir automatiquement » puts every property back to one cot per baby placed.
 - Resolved 2026-11-29 (Q1): cleaning is pre-selected per occupied property in a privatization.
 - Resolved 2026-11-29 (Q2): a blocked-only property gets neither options nor cleaning.
 - Resolved 2026-11-29 (Q3): caution = sum of the chosen (multi) or occupied (privatization) properties.
