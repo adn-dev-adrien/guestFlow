@@ -41,6 +41,16 @@ function rowView(fr, usage) {
   };
 }
 
+/** One fiche of the group: its brief (dates labelled, out-of-period flagged) and the rows to show. */
+const ficheItem = (b, rows, startDate) => ({
+  reservation: {
+    id: b.id, clientName: b.clientName, reservationNumber: b.reservationNumber, propertyName: b.propertyName, platform: b.platform,
+    platformDisplay: b.platformDisplay || b.platform, startDate: b.startDate, endDate: b.endDate,
+    datesLabel: `${frShort(b.startDate)} → ${frFull(b.endDate)}`, outOfPeriod: Boolean(day(b.endDate)) && day(b.endDate) < startDate,
+  },
+  rows,
+});
+
 /**
  * @param {object} p
  * @param {object[]} p.tokens          `parseSearch(q)`
@@ -49,11 +59,12 @@ function rowView(fr, usage) {
  * @param {Function} p.rowsOf          `(reservationId) → incomingRows`
  * @param {Function} p.usageOf         `(reservationId, ledgerKey) → { linkedCents, reserveCents, covered }`
  * @param {Function} p.hidden          `(reservationId, row) → boolean` — a row the other groups already show (rule 4)
+ * @param {Function} [p.accepts]       `(row) → boolean` — a row the credit may be linked to (rule 17)
  * @param {string} p.startDate         the reconciliation start date (« Hors période »)
- * @returns {null | { total: number, offset: number, nextOffset: number|null, items: object[] }} null = no text token, no group (rule 1).
+ * @returns {null | { total: number, offset: number, nextOffset: number|null, exactAmount: false, items: object[] }} null = no text token, no group (rule 1).
  *   `offset` / `nextOffset` index the fiches the text matches: a fiche left with no row is skipped, never counted as a page slot.
  */
-function searchFiches({ tokens, count, page, rowsOf, usageOf, hidden, startDate, offset = 0, pageSize = PAGE_SIZE }) {
+function searchFiches({ tokens, count, page, rowsOf, usageOf, hidden, accepts = () => true, startDate, offset = 0, pageSize = PAGE_SIZE }) {
   const needles = needlesOf(tokens);
   if (needles.length === 0) return null;
   const filters = filtersOf(tokens);
@@ -67,24 +78,48 @@ function searchFiches({ tokens, count, page, rowsOf, usageOf, hidden, startDate,
     for (const b of chunk) {
       cursor += 1;
       const rows = rowsOf(b.id)
-        .filter((fr) => !hidden(b.id, fr))
+        .filter((fr) => accepts(fr) && !hidden(b.id, fr))
         .map((fr) => rowView(fr, usageOf(b.id, fr.ledgerKey)))
         .filter((v) => filters.every((t) => (t.kind === 'date'
           ? [v.paidDate, v.dueDate].some((d) => dateMatches(t, d)) : amountMatches(t, v.amountCents, v.linkableCents))));
-      if (rows.length > 0) {
-        items.push({
-          reservation: {
-            id: b.id, clientName: b.clientName, reservationNumber: b.reservationNumber, propertyName: b.propertyName, platform: b.platform,
-            platformDisplay: b.platformDisplay || b.platform, startDate: b.startDate, endDate: b.endDate,
-            datesLabel: `${frShort(b.startDate)} → ${frFull(b.endDate)}`, outOfPeriod: Boolean(day(b.endDate)) && day(b.endDate) < startDate,
-          },
-          rows,
-        });
-      }
+      if (rows.length > 0) items.push(ficheItem(b, rows, startDate));
       if (items.length >= pageSize) break;
     }
   }
-  return { total, offset: start, nextOffset: cursor < total ? cursor : null, items };
+  return { total, offset: start, nextOffset: cursor < total ? cursor : null, exactAmount: false, items };
 }
 
-module.exports = { searchFiches, rowView, needlesOf, filtersOf, PAGE_SIZE, SCAN_CAP };
+const EXACT_MAX_FICHES = 5;
+
+/**
+ * Rule 15 — « Fiches au montant exact »: the fiches that have a row whose linkable amount equals the credit's remaining amount to
+ * the cent, and only those rows. The controller hands over the fiches of the date window, the stay closest to the credit first;
+ * the reading stops at the fifth fiche that has such a row (a lazy iterable keeps the ledgers built to the strict minimum).
+ *
+ * @param {object} p
+ * @param {number} p.remainingCents  the credit's remaining amount
+ * @param {Iterable<object>} p.fiches  briefs, closest stay first
+ * @param {Function} p.rowsOf          `(reservationId) → incomingRows`
+ * @param {Function} p.usageOf         `(reservationId, ledgerKey) → { linkedCents, reserveCents, covered }`
+ * @param {Function} p.hidden          `(reservationId, row) → boolean` — a row the other groups already show (rule 4)
+ * @param {Function} [p.accepts]       `(row) → boolean` — a row the credit may be linked to (rule 17)
+ * @param {object[]} [p.filters]       `filtersOf(tokens)`: an amount or a date typed beside no text
+ * @param {string} p.startDate         the reconciliation start date (« Hors période »)
+ * @returns {null | { total: number, offset: 0, nextOffset: null, exactAmount: true, items: object[] }} null = no fiche.
+ */
+function exactAmountFiches({ remainingCents, fiches, rowsOf, usageOf, hidden, accepts = () => true, filters = [], startDate, max = EXACT_MAX_FICHES }) {
+  const items = [];
+  for (const b of fiches) {
+    const rows = rowsOf(b.id)
+      .filter((fr) => accepts(fr) && !hidden(b.id, fr))
+      .map((fr) => rowView(fr, usageOf(b.id, fr.ledgerKey)))
+      .filter((v) => v.linkableCents > 0 && v.linkableCents === remainingCents)
+      .filter((v) => filters.every((t) => (t.kind === 'date'
+        ? [v.paidDate, v.dueDate].some((d) => dateMatches(t, d)) : amountMatches(t, v.amountCents, v.linkableCents))));
+    if (rows.length > 0) items.push(ficheItem(b, rows, startDate));
+    if (items.length >= max) break;
+  }
+  return items.length === 0 ? null : { total: items.length, offset: 0, nextOffset: null, exactAmount: true, items };
+}
+
+module.exports = { searchFiches, exactAmountFiches, EXACT_MAX_FICHES, rowView, needlesOf, filtersOf, PAGE_SIZE, SCAN_CAP };

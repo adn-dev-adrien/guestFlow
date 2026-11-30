@@ -11,7 +11,7 @@ const { stateOfReceipt, trancheDaysLate, fixText, isGap, euros } = require('./re
 const {
   expectedReceipts, expectedReceiptsOfReservation, RESERVATION_SQL, RESERVATION_ANY_SQL, installmentsReader, settlementsReader, incomingRows, linkedRowReceipts, trancheReceipts, baseKeyOf, reservationBrief,
 } = require('./expectedReceipts');
-const { searchFiches, rowView } = require('./fichesSearch');
+const { searchFiches, exactAmountFiches, needlesOf, filtersOf, rowView, SCAN_CAP } = require('./fichesSearch');
 const { cardCandidates, salesSince, sourcesOfSales } = require('./mollieCardSources');
 const { ficheCredits, creditReceipts, receiptMatches, anchorOf, parseSearch } = require('./ficheCredits');
 const { allocateFifo, summarize, validatePairs } = require('./allocation');
@@ -411,7 +411,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   /** Every stored credit by id, with what is left to allocate — the validation's view (zero left included). */
   const creditIndex = (data) => new Map([...data.txById.values()].map((t) => [String(t.id), {
     transactionId: String(t.id), remainingCents: t.amountCents - (data.allocatedOf.get(t.id) || 0),
-    settledAt: t.settledAt, dateLabel: frDate(t.settledAt),
+    settledAt: t.settledAt, dateLabel: frDate(t.settledAt), mollieCredit: isMollieCredit(t),
   }]));
 
   /** A credit as the dialogs read it: bank fields for the search, `proposedElsewhere` for the badge. */
@@ -601,12 +601,46 @@ function createReconciliationController({ db, settings, transactions, model, wri
     };
   }
 
-  /** Rules 1–5 — the « Autres fiches » group of a search, or null without a text token. `open` = the open receipts the first groups search. */
-  function otherFiches(data, q, offset, open) {
+  // Rule 15 — the window a credit's date looks for fiches in: a stay ended at most 90 days before, starting at most 365 days after.
+  const EXACT_DAYS_BEFORE = 90;
+  const EXACT_DAYS_AFTER = 365;
+
+  /**
+   * Rule 15 — the fiches of the date window, the stay closest to the credit's date first, handed over lazily: the
+   * caller stops reading at the fifth fiche that has a matching row, so the ledger of the others is never built (only the cheap
+   * fiche row is read here, at most SCAN_CAP of them).
+   */
+  function* fichesAround(creditDay) {
+    const rows = db.prepare(`${RESERVATION_ANY_SQL} AND substr(r.endDate, 1, 10) >= ? AND substr(r.startDate, 1, 10) <= ?
+      ORDER BY CASE WHEN ? BETWEEN substr(r.startDate, 1, 10) AND substr(r.endDate, 1, 10) THEN 0
+        WHEN ? < substr(r.startDate, 1, 10) THEN julianday(substr(r.startDate, 1, 10)) - julianday(?)
+        ELSE julianday(?) - julianday(substr(r.endDate, 1, 10)) END, r.id LIMIT ?`)
+      .all(addDaysIso(creditDay, -EXACT_DAYS_BEFORE), addDaysIso(creditDay, EXACT_DAYS_AFTER), creditDay, creditDay, creditDay, creditDay, SCAN_CAP);
+    for (const row of rows) yield { ...reservationBrief(row), platformDisplay: core.platformDisplay(row.platform || 'direct') };
+  }
+
+  /**
+   * Rules 1–5, 15, 17 — the « Autres fiches » group of a search, or, without a text token, the fiches whose row matches the credit
+   * to the cent (« Fiches au montant exact »); null when there is nothing to show. `open` = the open receipts the first groups search.
+   */
+  function otherFiches(data, q, offset, open, credit = null) {
     const tokens = parseSearch(q);
     const shown = new Set(open.filter((r) => receiptMatches(r, tokens)).map((r) => r.key));
+    // Rule 17 — a row a Mollie payment is split into only takes a Mollie credit.
+    const accepts = (fr) => !credit || credit.mollieCredit || !fr.tranched;
+    const readers = {
+      rowsOf: (id) => { const found = ficheRowsOf(id); return found ? found.rows : []; },
+      usageOf: (id, key) => usageOf(data, id, key),
+      hidden: (id, fr) => listedElsewhere(data, id, fr, shown),
+      accepts,
+    };
+    if (needlesOf(tokens).length === 0) {
+      const creditDay = credit ? day(credit.settledAt) : null;
+      if (!creditDay) return null;
+      return exactAmountFiches({ remainingCents: credit.remainingCents, fiches: fichesAround(creditDay), filters: filtersOf(tokens), startDate: data.startDate, ...readers });
+    }
     return searchFiches({
-      tokens, offset, startDate: data.startDate,
+      tokens, offset, startDate: data.startDate, ...readers,
       count: (needles) => {
         const { sql, params } = ficheFilter(needles);
         return db.prepare(`SELECT COUNT(*) AS n FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
@@ -617,9 +651,6 @@ function createReconciliationController({ db, settings, transactions, model, wri
         return db.prepare(`${RESERVATION_ANY_SQL}${sql} ORDER BY substr(r.endDate, 1, 10) DESC, r.id DESC LIMIT ? OFFSET ?`).all(...params, limit, from)
           .map((row) => ({ ...reservationBrief(row), platformDisplay: core.platformDisplay(row.platform || 'direct') }));
       },
-      rowsOf: (id) => { const found = ficheRowsOf(id); return found ? found.rows : []; },
-      usageOf: (id, key) => usageOf(data, id, key),
-      hidden: (id, fr) => listedElsewhere(data, id, fr, shown),
     });
   }
 
@@ -953,7 +984,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
           const receipt = fr && !fr.tranched && fr.receipt ? rowReceipt(data, found, fr, 1000 + n, netOf) : null;
           return receipt && receipt.openCents > 0 ? [receipt] : [];
         });
-        chosen = allocateFifo({ credits: ids.map((id) => index.get(id)).filter((c) => c.remainingCents > 0), receipts: [...pool, ...rows] });
+        // Rule 17 — a Mollie tranche takes a Mollie credit only.
+        chosen = allocateFifo({
+          credits: ids.map((id) => index.get(id)).filter((c) => c.remainingCents > 0), receipts: [...pool, ...rows],
+          accepts: (c, r) => !(r.mollie && r.mollie.tranche) || c.mollieCredit,
+        });
       }
       const resolved = resolveOtherRows(data, chosen);
       chosen = resolved.pairs;
@@ -1086,10 +1121,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
       if (transactionId && (!credit || credit.remainingCents <= 0)) {
         return { status: 404, body: { error: 'Virement introuvable ou déjà réparti.', code: 'UNKNOWN_TRANSACTION' } };
       }
-      const open = data.openReceipts.filter((r) => r.openCents > 0 && !r.alreadyCovered);
+      // Rule 17 — a Mollie tranche is offered to a Mollie credit only.
+      const open = data.openReceipts.filter((r) => r.openCents > 0 && !r.alreadyCovered && !(credit && !credit.mollieCredit && r.mollie && r.mollie.tranche));
       const slot = credit ? data.byTransaction[credit.transactionId] : null;
       const suggested = new Set(slot && slot.proposal ? slot.proposal.allocations.map((a) => `${a.reservationId}|${a.ledgerKey}`) : []);
-      return { status: 200, body: { ...creditReceipts({ credit, receipts: open, suggestedKeys: suggested, q, offset }), otherFiches: otherFiches(data, q, othersOffset, open) } };
+      return { status: 200, body: { ...creditReceipts({ credit, receipts: open, suggestedKeys: suggested, q, offset }), otherFiches: otherFiches(data, q, othersOffset, open, credit) } };
     },
 
     /** GET /bank-accounts — the settings select (no IBAN). */

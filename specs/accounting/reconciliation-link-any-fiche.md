@@ -77,6 +77,21 @@ expected on that fiche and is linked by itself when Mollie pays it.
    (a fiche left with no row by the amount/date filters is skipped, not a page slot; the response carries
    `nextOffset`, the cursor over the fiches the text matches, `null` on the last page).
 5. **Cancelled stays are excluded** from the search (`cancelledAt` set), as they are from the reconciliation today (Q3, 2026-11-30).
+15. **A fiche whose row matches the credit to the cent is proposed without a search** (2026-11-30). With no text
+    token in the search, « Autres fiches » is not absent any more: it lists the fiches that have a row whose
+    linkable amount (rule 6) **equals the credit's remaining amount exactly**, and only those rows. A fiche is
+    looked at when its stay is not cancelled and not a devis, ended at most 90 days before the credit's date
+    and starts at most 365 days after it (a deposit is paid long before the stay, a payout soon after it). At
+    most 5 fiches, the stay closest to the credit's date first; no « Afficher plus ». Rule 4 still applies (a row
+    the first two groups already show is not repeated). The group is then titled « Fiches au montant exact »
+    and is shown **right under « Échéances probables »**, before « Toutes les échéances ouvertes », which stays
+    folded when this group is not empty. As soon as a text token is typed, the group goes back to rule 1
+    (« Autres fiches », the text decides). Case that motivated it: the three production credits of 2026-11-30
+    (730,66 € GreenGo → Gruat's payout, 704,22 € Airbnb → Fraisse's payout, 75,86 € card → Maisonnette's arrival
+    complement) each matched one row to the cent, yet the operator only saw « Aucune échéance proche du montant »
+    and fourteen unrelated receipts.
+16. **The search is announced.** Under the groups, when no text token is typed, one muted line says
+    « Pas trouvé ? Tapez le nom du client : les fiches de toutes dates apparaissent. »
 
 ### 3.2 Linking
 
@@ -132,6 +147,17 @@ expected on that fiche and is linked by itself when Mollie pays it.
     « en retard » (Mollie spec rule 13), out-of-period fiche included.
 13. **Undo.** « Défaire » on the immediate link removes the split with it. When the reserve is already
     linked, it is refused (409 `RESERVE_LINKED`): « Défaire d'abord la retenue du JJ/MM. »
+17. **A Mollie tranche takes a Mollie credit only** (2026-11-30). A receipt that is a tranche of a Mollie
+    payment (`<row>#immediat` or `<row>#retenue`, of a paid link or of a split stored by rule 10) is money
+    Mollie pays out: only a credit the reconciliation reads as a Mollie settlement (`isMollieCredit`) may be
+    linked to it. For any other credit (a platform payout, a transfer, a card-terminal payout) such a receipt
+    is never offered — not in « Échéances probables », not in « Toutes les échéances ouvertes », not as a row
+    of « Autres fiches » — and a pair aimed at it is refused by the preview and by `POST /links/batch` (and the
+    legacy `POST /links`): 422 `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT`, on the pair, « Cette ligne attend un
+    versement Mollie : ce virement n'en est pas un. » Nothing is written. The automatic pairing never proposed
+    it (its Mollie matcher reads Mollie credits only); this rule closes the hand path. Case that motivated it:
+    on 2026-11-30, 2,80 € of Gruat's 730,66 € GreenGo payout were linked to the 2,80 € reserve expected on her
+    end-of-stay complement, leaving the payout short of its row (line removed by hand the same day).
 
 ### 3.4 From the fiche
 
@@ -191,6 +217,8 @@ Existing components reused: `FormDialog`, `StatusBadge`, `PlatformChip`, `Amount
   New refusals: 422 `ROW_AMOUNT_EXCEEDED`, 404 `UNKNOWN_ROW`, 409 `MOLLIE_PAYMENT_ATTACHED`.
   `total` is the number of fiches the text matches (read in SQL); `offset` / `nextOffset` index them (`othersOffset` of the request = the previous `nextOffset`).
 - `DELETE /links/:transactionId` → 409 `RESERVE_LINKED` (rule 13).
+- `GET /candidates` without a text token → `otherFiches: { total, offset: 0, nextOffset: null, exactAmount: true, items }` (rule 15; `null` when no fiche matches), with a text token → as above, `exactAmount: false`.
+- `POST /allocation-preview`, `POST /links/batch`, `POST /links` → 422 `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT` (rule 17).
 - `GET /reservations/:id/credits` → no more 422 `RESERVATION_OUT_OF_SCOPE` (404 `UNKNOWN_RESERVATION` for a devis, a cancelled or an unknown fiche).
 
 ## 5. Data model
@@ -207,6 +235,10 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Each row: label, amount, state words (« Perçue le 06/11 · 11,20 € déjà rattachés »), checkbox; a row
   with nothing linkable is shown disabled with « Déjà entièrement rattachée ».
 - Footer: the server's summary plus the reserve line (rule 11), muted.
+- Without a search (rule 15): « Échéances probables », then « Fiches au montant exact » (same fiche headings
+  and rows as « Autres fiches », « Hors période » badge included), then « Toutes les échéances ouvertes »
+  folded. « Aucune échéance proche du montant du virement. » shows only when both are empty. The hint of
+  rule 16 closes the list.
 - **Mobile**: the dialog is full screen (FormDialog); headings wrap, the badges go under the name;
   touch targets 44 px; the sticky footer stays above the safe area.
 
