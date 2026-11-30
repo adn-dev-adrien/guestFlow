@@ -92,11 +92,10 @@ if (requirePlugins(['domain-privatization'])) {
     const quote = quoteOf(db, MULTI, {
       selectedOptions: [{ optionId: MENAGE, propertyId: GRANJA, quantity: 1, offered: false }, { optionId: MENAGE, propertyId: AVENTURA, quantity: 1, offered: true }],
     });
-    assert.equal(lineOn(quote, GRANJA, MENAGE).offered, false, 'the operator un-offered the default');
-    assert.equal(lineOn(quote, GRANJA, MENAGE).totalPrice, 90);
-    assert.equal(lineOn(quote, AVENTURA, MENAGE).offered, true, 'a geste at Aventura');
-    assert.equal(lineOn(quote, AVENTURA, MENAGE).totalPrice, 0);
-    assert.equal(lineOn(quote, AVENTURA, MENAGE).includedInRate, undefined, 'a geste is « Offert », not « Comprise »');
+    assert.equal(lineOn(quote, GRANJA, MENAGE).offered, true, 'the cleaning is mandatory: the property\'s « Comprise » stays offered whatever the body says');
+    assert.equal(lineOn(quote, GRANJA, MENAGE).totalPrice, 0);
+    assert.equal(lineOn(quote, AVENTURA, MENAGE).offered, false, 'the body\'s « offered » is ignored on a mandatory line');
+    assert.equal(lineOn(quote, AVENTURA, MENAGE).totalPrice, 60);
   });
 
   test('rule 17 — a privatization offers nothing by itself: the page-wide set does not offer a line of the whole domain', () => {
@@ -132,7 +131,7 @@ if (requirePlugins(['domain-privatization'])) {
     const db = seed();
     register(db);
     const first = quoteOf(db, MULTI, { selectedOptions: [{ optionId: PACK, propertyId: AVENTURA, quantity: 1 }, { optionId: PACK, propertyId: GRANJA, quantity: 1 }] });
-    assert.deepEqual(first.tariffSnapshot.grantedFreeUnitsByOption, { [`${AVENTURA}:${PACK}`]: 0, [`${GRANJA}:${PACK}`]: 1 });
+    assert.deepEqual(first.tariffSnapshot.grantedFreeUnitsByOption, { [`${AVENTURA}:${MENAGE}`]: 0, [`${GRANJA}:${MENAGE}`]: 0, [`${AVENTURA}:${PACK}`]: 0, [`${GRANJA}:${PACK}`]: 1 });
     assert.deepEqual(first.tariffSnapshot.freeUnitsByOption, { [`${GRANJA}:${PACK}`]: 1 });
   });
 
@@ -220,10 +219,9 @@ if (requirePlugins(['domain-privatization'])) {
     });
   });
 
-  test('rule 18 — one cleaning alone needs no merging, and a one-property fiche has none', () => {
+  test('rule 18 — a one-property fiche has no merged cleaning', () => {
     const db = seed();
     register(db);
-    assert.equal(quoteOf(db, MULTI, { selectedOptions: [{ optionId: MENAGE, propertyId: GRANJA, quantity: 1 }] }).composedCleaning, undefined);
     assert.equal(calculateReservationQuote({ ...FICHE, propertyId: GRANJA, db, selectedOptions: [{ optionId: MENAGE, quantity: 1 }] }).composedCleaning, undefined);
   });
 }

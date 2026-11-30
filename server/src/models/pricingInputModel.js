@@ -27,12 +27,20 @@ const { isNamedChannel } = require('../utils/saleChannel');
 const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
 const { composeStay, composes: composesStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
+const { buildStayWide } = require('../utils/composedStayWide');
+const { isCleaningOption } = require('../utils/cleaningOption');
+
+const isBedLinenOption = (option) => Number(option.countsAsBedLinen || 0) === 1 && option.autoOptionType !== 'baby_bed';
+const { groupOptionsByCategory } = require('../utils/optionGrouping');
+const { isClientVisibleOption } = require('../utils/optionVisibility');
 
 /**
  * What a composed stay hands the extras step (multi-property-stays rules 13, 15-17): `composedStay.optionProperties` names the properties that sell options, each
  * with the people placed there; `composedStay.mandatoryOptionIds` the stay-level options every such stay carries (added to the lines when the body left them out).
  * A property's catalogue keeps the articles a stored stay SOLD on it even when it no longer offers them (rules 13, 74: sold lines are kept). The mandatory lines are
  * the server's, whatever the body says: never offered, never a typed quantity — their count follows the option's own price type.
+ * Composed-stay-shared-options rules 3-8 — the articles flagged « Commune à tout le séjour » are read once for the whole stay (`utils/composedStayWide.js`): `stayWide`
+ * answers `{ optionsById, timedIds, group }`, the stay-wide catalogue the extras step prices a stay line from and the group the fiche renders.
  * → null for any other stay.
  */
 function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
@@ -59,12 +67,26 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     // Rule 32 — cots typed on the tile are this property's own count: they open the gate whatever the stay's total says.
     return { ...entry, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds: entry.cotsTyped ? entry.babyBeds : babyBeds }) };
   });
+  const stayWide = stayWideOf(db, composedStay, optionProperties, optionsByProperty, { bookingId, keepSold });
   const mandatory = (composedStay.mandatoryOptionIds || []).map(Number);
   const stayOptions = mandatory.length
     ? db.prepare(`SELECT * FROM options WHERE id IN (${mandatory.map(() => '?').join(',')})`).all(...mandatory).map((option) => ({ ...option, price: Number(option.price) || 0, freeUnits: 0, propertyIds: [] }))
     : [];
-  const asked = Array.isArray(selectedOptions) ? selectedOptions : [];
-  const present = new Set(asked.map((line) => Number(line.optionId)));
+  const perProperty = composedStay.mandatoryPerProperty
+    ? mandatoryPropertyLines(db, optionProperties, optionsByProperty, { bookingId, keepSold, leadId })
+    : [];
+  const sameLine = (line, forcedLine) => Number(line.optionId) === forcedLine.optionId
+    && Number(line.propertyId ?? leadId) === forcedLine.propertyId && !line.stayWide;
+  // Rule « Ménage et Linge de lit obligatoires » — the server forces each property's own cleaning and bed-linen line: added when the body omits it, quantity and
+  // « offered » never the body's (a « Comprise » of the property stays offered, nothing else is).
+  const forcedOf = (line) => {
+    const { cardNights: _n, cardPersons: _c, cardOccurrences: _o, ...kept } = line;
+    return perProperty.find((f) => sameLine(line, f)) ? { ...kept, ...perProperty.find((f) => sameLine(line, f)), quantity: 1, mandatory: true } : line;
+  };
+  const submitted = (Array.isArray(selectedOptions) ? selectedOptions : []).map(forcedOf);
+  const missingForced = perProperty.filter((f) => !submitted.some((line) => sameLine(line, f))).map((f) => ({ ...f, quantity: 1, mandatory: true }));
+  const asked = [...submitted, ...missingForced];
+  const present = new Set(asked.filter((line) => line.propertyId == null).map((line) => Number(line.optionId)));
   const added = mandatory.filter((id) => !present.has(id)).map((optionId) => ({ optionId, quantity: 1, mandatory: true, offered: false }));
   // Rule 13 — the forfait is the stay's, not a property's: one unit of the option, never offered, no typed count, whatever the body carries.
   const forced = (line) => {
@@ -78,7 +100,77 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     defaultOfferedByProperty,
     stayOptions,
     optionProperties,
+    stayWide,
     selectedOptions: [...asked.map((line) => (mandatory.includes(Number(line.optionId)) ? forced(line) : line)), ...added],
+  };
+}
+
+// The cleaning and the bed linen of each included property, when its catalogue offers them. A stored stay keeps only the lines it already holds (never added to a
+// stored fiche, as the forfait): the rest of the stay is untouched.
+function mandatoryPropertyLines(db, optionProperties, optionsByProperty, { bookingId, keepSold, leadId }) {
+  const stored = keepSold && Number(bookingId) > 0;
+  return optionProperties.flatMap((entry) => {
+    const pid = Number(entry.propertyId);
+    const catalogue = Array.from((optionsByProperty.get(pid) || new Map()).values());
+    const picked = [catalogue.find((o) => isCleaningOption(o)), catalogue.find((o) => isBedLinenOption(o))].filter(Boolean);
+    const held = stored ? new Set(soldOptionIdsOn(db, Number(bookingId), pid, Number(leadId) === pid)) : null;
+    return picked.filter((o) => !held || held.has(Number(o.id))).map((o) => ({
+      optionId: Number(o.id),
+      propertyId: pid,
+      offered: (entry.defaultOfferedOptionIds || []).map(Number).includes(Number(o.id)),
+    }));
+  });
+}
+
+// The stay-wide catalogue of the stay (rules 3-8) and the group the fiche reads: the options as the fiche renders them (the first offering property's row, at the stay's
+// price and free units), their category sections and the articles an included property's defaults pre-select.
+function stayWideOf(db, composedStay, optionProperties, optionsByProperty, { bookingId, keepSold }) {
+  const nights = Array.isArray(composedStay.nightly) ? composedStay.nightly.length : 0;
+  const soldIds = new Set();
+  if (keepSold && Number(bookingId) > 0) {
+    try {
+      db.prepare('SELECT DISTINCT optionId FROM reservation_options WHERE reservationId = ? AND stayWide = 1').all(Number(bookingId))
+        .forEach((row) => soldIds.add(Number(row.optionId)));
+    } catch { /* a schema that predates the column sold nothing stay-wide */ }
+  }
+  const built = buildStayWide({
+    properties: optionProperties.map((entry) => ({
+      propertyId: Number(entry.propertyId),
+      persons: entry.persons,
+      freeUnits: entry.freeUnits,
+      catalogue: optionsByProperty.get(Number(entry.propertyId)) || new Map(),
+      defaultOptionIds: new Set((entry.defaultOptionIds || []).map(Number)),
+      defaultOfferedOptionIds: new Set((entry.defaultOfferedOptionIds || []).map(Number)),
+    })),
+    nights,
+    soldIds,
+  });
+  // The row as the fiche renders a catalogue option: the stored JSON columns read back, the stay's price and free units on top.
+  const asJson = (value) => {
+    if (typeof value !== 'string') return Array.isArray(value) ? value : [];
+    try { const parsed = JSON.parse(value || '[]'); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+  };
+  const shown = new Map();
+  [...built.options.values(), ...built.timedOptions.values()].forEach((option) => {
+    shown.set(Number(option.id), {
+      ...option,
+      planningCardTimes: asJson(option.planningCardTimes),
+      optionProgressiveTiers: asJson(option.optionProgressiveTiers),
+      freeUnits: option.freeUnits || 0,
+      stayWide: 1,
+    });
+  });
+  const visible = [...shown.values()].filter(isClientVisibleOption);
+  return {
+    optionsById: built.options,
+    timedOptions: built.timedOptions,
+    timedIds: new Set(built.timedOptions.keys()),
+    group: {
+      options: visible,
+      optionGroups: groupOptionsByCategory(visible),
+      defaultOptionIds: [...built.defaultOptionIds],
+      persons: optionProperties.reduce((sum, entry) => sum + Math.max(0, Number(entry.persons) || 0), 0),
+    },
   };
 }
 
@@ -177,10 +269,17 @@ function load(input) {
     bookingId, keepSold: Boolean(storedLodging), leadId: propertyId, babyBeds,
   });
   if (composedOptions) composedOptions.stayOptions.forEach((option) => optionsById.set(Number(option.id), option));
+  // Rule 3 — « Arrivée anticipée » / « Départ tardif » are the stay's: the common option, at the highest price, is what the engine derives the line from.
+  if (composedOptions) composedOptions.stayWide.timedOptions.forEach((option, optionId) => optionsById.set(Number(optionId), option));
 
   return {
     ...input,
-    ...(composedOptions ? { selectedOptions: composedOptions.selectedOptions, optionsByProperty: composedOptions.optionsByProperty, defaultOfferedByProperty: composedOptions.defaultOfferedByProperty } : {}),
+    ...(composedOptions ? {
+      selectedOptions: composedOptions.selectedOptions,
+      optionsByProperty: composedOptions.optionsByProperty,
+      defaultOfferedByProperty: composedOptions.defaultOfferedByProperty,
+      stayWide: composedOptions.stayWide,
+    } : {}),
     composedStay: composedOptions ? { ...composedStay, optionProperties: composedOptions.optionProperties } : composedStay,
     ...(lockedResourceLines !== input.lockedResourceLines ? { lockedResourceLines } : {}),
     property,

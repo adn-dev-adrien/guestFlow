@@ -23,7 +23,10 @@ const originalTouristTax = (touristTaxBreakdown) => Number(touristTaxBreakdown.t
 const withheldTouristTax = ({ withheldTouristTaxEntered, withheldTouristTaxInBrut }) => (withheldTouristTaxEntered ? withheldTouristTaxInBrut : null);
 
 // The snapshot key of a line's free units: the article, and on a composed stay the property it is sold on (multi-property-stays rule 17).
-const freeUnitsKeyOf = (line) => (line.propertyId != null ? `${line.propertyId}:${line.optionId}` : String(line.optionId));
+const freeUnitsKeyOf = (line) => {
+  if (line.stayWide) return `stay:${line.optionId}`;
+  return line.propertyId != null ? `${line.propertyId}:${line.optionId}` : String(line.optionId);
+};
 
 function shape(ctx) {
   const {
@@ -51,7 +54,7 @@ function shape(ctx) {
     totalPrice, totalStayPrice, totalVatAmount, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount,
     touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxIncludedInRateDeduction,
     touristTaxReversedByPlatform, touristTaxTotal, vatPercentageAccommodation, vatPercentageOptions,
-    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay, optionsByProperty,
+    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay, optionsByProperty, stayWide,
   } = ctx;
 
   const quote = {
@@ -172,7 +175,7 @@ function shape(ctx) {
         ...Object.fromEntries(
           finalOptionLines
             .filter((line) => line && line.optionId != null)
-            .map((line) => [freeUnitsKeyOf(line), grantedFreeUnitsFor(line.optionId, line.propertyId)]),
+            .map((line) => [freeUnitsKeyOf(line), grantedFreeUnitsFor(line.optionId, line.stayWide ? 'stay' : line.propertyId)]),
         ),
       },
     },
@@ -284,6 +287,8 @@ function shape(ctx) {
     // Rule 18 — the merged « Ménage » line of the summary, decided here (the client renders it).
     const cleaning = cleaningSummaryOf({ optionLines: finalOptionLines, optionsByProperty, groups: composedStay.composition && composedStay.composition.optionGroups });
     if (cleaning) quote.composedCleaning = cleaning;
+    // Composed-stay-shared-options rules 3-8 — the stay-wide catalogue the fiche's « Options du séjour » card renders: priced, free units summed, the client sums nothing.
+    if (stayWide) quote.composedStayOptions = stayWide.group;
   }
   quote.headline = quoteHeadline(quote, { isPlatform: channel.platformSale });
   quote.summaryCascade = summaryCascade(quote);

@@ -68,8 +68,11 @@ function releaseAllowance(line) {
 
 // `scope` (a property id, multi-property-stays rule 17): the ledger of ONE property of a composed stay. Its grants and its consumption live under
 // `<scope>:<optionId>` in the tariff snapshot and in the units taken, so one article sold on two properties is two allowances, never one.
+//
+// `liveGrants` (composed-stay-shared-options rule 6): the grant of the stay-wide lines is the SUM of the included properties' own, so it follows the composition
+// — it is the catalogue's, never the snapshot's. What a stored line consumed still rides the snapshot (the add-back of a sold line).
 function createFreeUnitsLedger({
-  lockedTariff, optionsById, lockedOptionsById, isDirectBooking, scope = null,
+  lockedTariff, optionsById, lockedOptionsById, isDirectBooking, scope = null, liveGrants = false,
 }) {
   const keyOf = (optionId) => (scope == null ? String(optionId) : `${scope}:${optionId}`);
   // specs/pricing/tariff-recipes.md §3 rules 12bis + 66 — the free units of an option are read from two
@@ -92,7 +95,7 @@ function createFreeUnitsLedger({
   const grantedFreeUnitsFor = (optionId) => {
     const key = keyOf(optionId);
     const live = Math.max(0, Number(optionsById.get(Number(optionId))?.freeUnits || 0));
-    if (!lockedTariff) return live;                       // no snapshot → sold now, at the catalogue
+    if (!lockedTariff || liveGrants) return live;         // no snapshot → sold now, at the catalogue
     if (soldGrantMap) return Object.prototype.hasOwnProperty.call(soldGrantMap, key)
       ? Math.max(0, Number(soldGrantMap[key] || 0))
       : live;

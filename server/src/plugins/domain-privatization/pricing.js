@@ -254,6 +254,11 @@ function createComposer({ db, model, schedule }) {
     return cleaning ? [{ optionId: Number(cleaning.id), quantity: 1, offered: false }] : [];
   }
 
+  // Composed-stay-shared-options rule 3 — the ids of the articles read once for the whole stay: a property's own group never pre-selects them (the stay's group does, rule 8).
+  const stayWideIds = () => {
+    try { return new Set(db.prepare('SELECT id FROM options WHERE stayWide = 1').all().map((row) => Number(row.id))); } catch { return new Set(); }
+  };
+
   // Multi-property-stays rule 12 — the strictest minimum of the chosen properties at the arrival, which the core judges the nights against (with « Forcer »).
   function minNightsOf(input, rows) {
     if (!input.startDate || rows.length === 0) return null;
@@ -369,6 +374,7 @@ function createComposer({ db, model, schedule }) {
     // Rule 13 — the forfait is pre-added to a privatization that is not stored yet, or whose stored lines already hold it: a stored privatization without it never
     // gets it, whatever the body (the client re-sends the composition on every load), even on a re-save.
     const fee = !multi && composition.body && (!composition.stored || storedHoldsFee(db, input.bookingId)) ? liveFeeOption(db) : null;
+    const stayWide = stayWideIds();
     const optionProperties = held.map((p) => ({
       propertyId: p.row.propertyId,
       persons: p.row.adults + p.row.children,
@@ -378,6 +384,7 @@ function createComposer({ db, model, schedule }) {
       // Rule 32 — the cots of this property: what it bills, and whether the operator typed them (the cot gate then reads this number, not the stay's).
       babyBeds: placementRules.cotsOf(p.row),
       cotsTyped: placementRules.cotsTyped(p.row),
+      defaultOptionIds: multi ? defaultsOf(mode, p.row.propertyId).map((d) => d.optionId) : [],
       defaultOfferedOptionIds: multi ? defaultsOf(mode, p.row.propertyId).filter((d) => d.offered).map((d) => d.optionId) : [],
       freeUnits: multi,
     }));
@@ -387,7 +394,7 @@ function createComposer({ db, model, schedule }) {
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
-      defaults: defaultsOf(mode, p.row.propertyId),
+      defaults: defaultsOf(mode, p.row.propertyId).filter((d) => !stayWide.has(d.optionId)),
     }));
     const cautionAmount = roundMoney(held.reduce((sum, p) => sum + (Number(p.row.cautionAmount) || 0), 0));
     const minNights = multi ? minNightsOf(input, rows) : null;
@@ -444,6 +451,8 @@ function createComposer({ db, model, schedule }) {
       extraBeds,
       optionProperties,
       mandatoryOptionIds: fee ? [fee.id] : [],
+      // The cleaning and the bed linen of each included property are the server's too (a stored fiche keeps only the lines it holds).
+      mandatoryPerProperty: true,
       ...(minNights ? { minNights } : {}),
       composition: detail,
     };

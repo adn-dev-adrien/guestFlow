@@ -722,6 +722,8 @@ function migrateOptionsColumns() {
     // one option at most carries it. The public API and the website key on this flag, never on a
     // title, so the operator can rename the article without breaking the booking funnel.
     ['isCancellationInsurance', 'INTEGER NOT NULL DEFAULT 0'],
+    // « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rule 1): on a composed fiche the article is one line for the whole stay.
+    ['stayWide',                'INTEGER NOT NULL DEFAULT 0'],
   ];
   const existing = new Set(db.prepare('PRAGMA table_info(options)').all().map((c) => c.name));
   const added = [];
@@ -1336,6 +1338,11 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   if (!roCols.includes('propertyId')) {
     db.exec('ALTER TABLE reservation_options ADD COLUMN propertyId INTEGER');
   }
+  // A line of a composed stay sold for the whole stay (specs/reservations/composed-stay-shared-options.md rule 3). 0 = a property line, which is what every
+  // line written before this column means.
+  if (!roCols.includes('stayWide')) {
+    db.exec('ALTER TABLE reservation_options ADD COLUMN stayWide INTEGER NOT NULL DEFAULT 0');
+  }
 }
 // One-shot data migration: a non-card line's base quantity becomes a stored typed count, at the SAME
 // amount (specs/options/non-card-option-served-persons.md rules 14-16). What cannot be migrated safely stays
@@ -1705,6 +1712,22 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
       // eslint-disable-next-line no-console
       console.log(`[migration:breakfast-restauration] moved ${moved} breakfast option(s) into Restauration (pinned)`);
     }
+  }
+}
+
+// One-shot seed (specs/reservations/composed-stay-shared-options.md rule 2): the articles bought for the party, not for a house, are ticked « Commune à tout le séjour ».
+// Recorded, never re-run: an option the operator unticks stays unticked.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'option_stay_wide_v1';
+  const optCols = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
+  if (optCols.includes('stayWide') && !db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { seedStayWideOptions } = require('./utils/stayWideOptions');
+    const ticked = db.transaction(() => {
+      const count = seedStayWideOptions(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    if (ticked > 0) console.log(`[migration:${migrationName}] ${ticked} option(s) ticked « Commune à tout le séjour »`);
   }
 }
 
