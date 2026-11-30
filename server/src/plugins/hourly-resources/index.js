@@ -15,6 +15,7 @@ const bookingsModel = require('./bookingsModel');
 const schedulingModel = require('./schedulingModel');
 const planningCardsModel = require('./planningCardsModel');
 const { createController } = require('./controller');
+const { create: createCalendarItemsModel } = require('./calendarItemsModel');
 const { createVisitModel } = require('./visitModel');
 const { createVisitController } = require('./visitController');
 const { buildRouter } = require('./routes');
@@ -81,8 +82,9 @@ function register(ctx) {
   const planningCards = lazy(() => planningCardsModel.buildModel(ctx.db));
   const reservations = sdk.coreModule('reservationsModel');
   const invoicing = lazy(() => createInvoicing({ bookings, visits }));
+  const calendarItems = lazy(() => createCalendarItemsModel(ctx.db));
   const controller = lazy(() => createController({
-    bookings, scheduling, planningCards, reservations, invoicing, equipment: equipmentRules,
+    bookings, calendarItems, scheduling, planningCards, reservations, invoicing, equipment: equipmentRules,
   }));
   const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
@@ -126,6 +128,8 @@ function register(ctx) {
   ctx.reception([
     { method: 'POST', re: /^\/planning\/resource-cards\/done$/ },
     { method: 'GET', re: /^\/resource-bookings\/planning-events$/ },
+    // specs/planning/calendar-bath-sessions.md rule 10 — the sessions of the all-logements calendar (names, hours, logement).
+    { method: 'GET', re: /^\/resource-bookings\/calendar-items$/ },
     // specs/sas/outside-booking-sas.md rule 7 — the reception runs the mini SAS inside the day window; paid lines and refunds stay the administrator's (403 in the controller).
     { method: 'GET', re: /^\/resource-bookings\/\d+\/visit(\/articles)?$/ },
     { method: 'POST', re: /^\/resource-bookings\/\d+\/visit(\/quote|\/payment)?$/ },

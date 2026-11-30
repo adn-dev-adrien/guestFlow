@@ -10,6 +10,7 @@ function buildRouter(controller, visitController = null) {
   const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
   // Specific routes before /:id to avoid conflicts.
   router.get('/planning-events', (req, res) => controller().planningEvents(req, res));
+  router.get('/calendar-items', (req, res) => controller().calendarItems(req, res));
   router.get('/occupied-slots', (req, res) => controller().occupiedSlots(req, res));
   router.post('/preview', (req, res) => controller().preview(req, res));
   router.get('/', (req, res) => controller().list(req, res));
