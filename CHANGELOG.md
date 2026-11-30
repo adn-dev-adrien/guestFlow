@@ -4,6 +4,36 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.11.0] - 2026-11-30
+
+### Summary
+- Séjours à plusieurs logements : options communes à tout le séjour, une carte par logement, lits et lits bébé saisis par logement.
+- Un changement de dates d’une plateforme sur des nuits libres s’applique seul ; « Montants à mettre à jour » rappelle de reprendre les montants.
+- Rapprochement : un crédit se rattache à n’importe quelle fiche, et la retenue Mollie est attendue puis rattachée à sa libération.
+- Site : un formulaire de contact envoie les messages par e-mail à l’adresse de notification (connecteur WordPress 1.29.0).
+- Les lits bébé ne sont plus facturés sur les réservations Booking.com ; les autres canaux restent à 5 € le lit.
+- Safari : le titre d’une case ne bute plus sur sa bordure, et les notes sous les champs ne glissent plus dessous.
+
+### Added
+- **Composed stays — stay-wide options, one card per property, beds per property** (spec `composed-stay-shared-options.md`, 2026-11-30). A new « Commune à tout le séjour » flag on options (seeded on Boissons, Animations, Restauration, early arrival, late departure and the cancellation insurance): on a « Plusieurs logements » fiche or a privatization the article is one line for the whole stay, priced at the highest of the included properties that offer it, counting the whole party, its free units summed (multi) and a property's « Comprise » giving free units for the people placed there. The fiche reads one card per property, then « Options du séjour »; « Ménage » and « Linge de lit » are mandatory for each included property that offers them; the doubles and singles are typed per property (server suggestion, inventory bounds) and their sum feeds the laundry. Card titles are larger (`sectionHeader` 1.3 rem) and sub-titles use the new `subsectionHeader` everywhere. Server and client tests.
+- **A platform's date change is applied by itself onto free nights**: when a platform lengthens, shortens or moves a stay that has not started and the new nights are free (other stays, closures, privatization holds), the iCal sync applies the new dates without waiting for « Approuver » — only the dates and the payout deadline move, the history says « Dates modifiées par <plateforme>, appliquées automatiquement », plugins and Google Calendar hear of it. A change onto taken nights, or on a stay that has started, still raises the orange « dates modifiées » alert, and an alert raised earlier is closed by the next change that qualifies. Nothing is ever sent to the guest.
+- **« Montants à mettre à jour »**: every applied date change (automatic or approved by hand) on a platform stay opens a subject of « À traiter » listing the stay, its old and new dates, « Ouvrir sur <plateforme> » (Booking: the reservation page of the extranet; Airbnb: the page of its confirmation mail), « Voir la fiche » and « Montants à jour ». It closes by itself when a platform amount is saved or when the Booking script finds the fiche already up to date. The operator also gets a push (opening the platform page in a new window when its link is known, else the fiche) and an e-mail. SDK 2.50.0: `ctx.platformLinks.provide`, `ctx.core.reservations.platformAmountsChecked`; saisie Booking 1.4.0, saisie Airbnb 1.2.0.
+- **Reconciliation:** « Rattacher à des fiches » now finds any fiche by name, booking number or property (« Autres fiches »), finished stays and rows already marked received included. A row that carries a bank line joins the reconciliation even outside the period, and a Mollie credit linked to a row of a fiche or to an open receipt of the period records its payment — a due row becomes received, the reserve Mollie kept is expected and links itself when Mollie releases it. A received row linked short of its amount is no longer a gap. « Rattacher des virements » on a fiche outside the period no longer answers « hors du périmètre ».
+- **Site contact form**: a message typed in the website's contact form (`POST /public/v1/contact-messages`, `[guestflow_contact]` shortcode in the WordPress connector 1.29.0) is e-mailed at once to the notification address, Reply-To the visitor. GuestFlow keeps no message, name or address: when the e-mail cannot leave the visitor is told so. Same proof of work as the booking request, 5 messages per hour per visitor and 3 per e-mail address per 24 h (website-booking 1.11.0, SDK 2.49.0).
+
+### Changed
+- Baby cots are no longer billed on Booking.com reservations (the supplement was against the platform's rules); a Booking reservation that already holds a cot line keeps it, and every other channel still pays 5 € per cot.
+- **Reservations**: on a composed stay (several properties or a privatization), the beds typed in a property's card now decide how many people sleep there (a double counts 2 places, a single 1, a baby bed 1 baby); the party that does not fit goes to the next property or is named as unplaced. « Répartir automatiquement » puts every property's beds back to the suggestion. The « Lits bébé » counter moves from the property tile to the property's card, next to the doubles and singles; the « Ajuster » / « Personnes ici » control of the tiles is removed.
+
+### Fixed
+- Composed stays (privatization, several properties): the baby beds are now typed per property on its tile (« Lits bébé »), one per baby placed until the operator types a number; the cot line, the stock check, the laundry and the mails follow it. Stored fiches are unchanged.
+- **Field titles on Safari** — the border gap of an outlined field now opens and closes in step with its title (the notch no longer animates; the title still slides), and every native date / time field keeps its title raised through the shared `DateField` / `TimeField` (spec `field-labels-and-notes.md`).
+- **Notes under fields** — the « Départ posé à N nuits… » note is now the helper of « Date de départ », and the other notes pulled up under a field or a switch use a shared `FieldNote`: none slides under the field's border any more.
+
+### Migration
+- **`options.stayWide`, `reservation_options.stayWide`, `privatization_properties.doubleBeds / singleBeds`** (composed-stay-shared-options). New columns, existing rows keep their meaning (0 = a property line, NULL = the suggestion); the one-shot `option_stay_wide_v1` ticks the flag on the Boissons / Animations / Restauration options, the early-arrival and late-departure options and the cancellation insurance, and is never re-run. No stored line, price or quantity changes; `reservations.doubleBeds / singleBeds` of a stored composed stay are set at its next save.
+- `ical_date_drift_alerts.amountsUpdatedAt` (nullable) is added at boot; existing rows are backfilled with their own `acknowledgedAt` so past approvals do not appear in « Montants à mettre à jour ». Nothing else changes for existing data.
+
 ## [4.10.1] - 2026-11-29
 
 ### Summary

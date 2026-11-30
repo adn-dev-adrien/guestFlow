@@ -1,2 +1,0 @@
-- **Field titles on Safari** — the border gap of an outlined field now opens and closes in step with its title (the notch no longer animates; the title still slides), and every native date / time field keeps its title raised through the shared `DateField` / `TimeField` (spec `field-labels-and-notes.md`).
-- **Notes under fields** — the « Départ posé à N nuits… » note is now the helper of « Date de départ », and the other notes pulled up under a field or a switch use a shared `FieldNote`: none slides under the field's border any more.

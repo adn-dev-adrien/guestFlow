@@ -1,1 +1,0 @@
-- `ical_date_drift_alerts.amountsUpdatedAt` (nullable) is added at boot; existing rows are backfilled with their own `acknowledgedAt` so past approvals do not appear in « Montants à mettre à jour ». Nothing else changes for existing data.
