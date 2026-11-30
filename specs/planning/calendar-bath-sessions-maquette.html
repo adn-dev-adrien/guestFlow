@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bain nordique dans le calendrier — maquette</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1); --hover: rgba(60,54,36,.04); --selected: rgba(47,93,70,.08);
+    --info: #31556E; --info-soft: rgba(49,85,110,.12); --neutral-soft: rgba(110,106,94,.12);
+    --card: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-weight: 600; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  h3 { font-size: 1rem; margin: 16px 0 6px; }
+  p { margin: 0 0 8px; max-width: 75ch; }
+  .muted { color: var(--muted); }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--card); padding: 20px; margin-top: 20px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  ul { margin: 0; padding-left: 20px; } li { margin: 2px 0; }
+  .label { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-bottom: 16px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--divider); border-radius: 22px; padding: 2px; background: var(--white); }
+  .seg button { border: 0; background: none; font: inherit; font-size: .875rem; padding: 6px 14px; border-radius: 999px; cursor: pointer; color: var(--muted); min-height: 36px; }
+  .seg button[aria-pressed="true"] { background: var(--selected); color: var(--fir); font-weight: 600; }
+  .seg button:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+
+  /* Calendar (desktop) */
+  .cal { min-width: 560px; }
+  .calwrap { overflow-x: auto; }
+  .month { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.1rem; margin: 4px 0; text-transform: capitalize; }
+  .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); padding: 4px 0; }
+  .weekdays span { text-align: center; font-size: .75rem; font-weight: 700; color: var(--muted); }
+  .week { position: relative; margin-bottom: 4px; }
+  .days { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .day { border: 1px solid var(--divider); border-radius: 14px; background: var(--white); position: relative; overflow: hidden; cursor: pointer; }
+  .day:hover { background: var(--selected); }
+  .day.out { background: var(--hover); }
+  .day.today { border: 2px solid var(--fir); }
+  .num { display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 2px 6px 0; font-size: .75rem; line-height: 1.4; font-weight: 500; }
+  .day.today .num { color: var(--fir); font-weight: 800; }
+  .day.out .num { color: rgba(39,37,31,.38); }
+  .bar { position: absolute; height: 18px; display: flex; align-items: center; padding: 0 4px 0 8px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; z-index: 1; }
+  .bar span { overflow: hidden; text-overflow: ellipsis; }
+  .bar.past { color: var(--ink) !important; }
+  .bar:hover { filter: brightness(.92); }
+
+  .pill { position: absolute; height: 17px; display: flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; cursor: pointer; z-index: 1; font-variant-numeric: tabular-nums; }
+  .pill .t { flex-shrink: 0; }
+  .pill .n { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .pill.out-stay { background: var(--info-soft); color: var(--info); }
+  .pill.in-stay { background: var(--white); color: var(--ink); border: 1px solid rgba(60,54,36,.22); }
+  .pill.same { background: var(--info-soft); color: var(--info); border: 0; }
+  .pill.past { opacity: .55; }
+  .pill:hover { filter: brightness(.94); }
+  .more { position: absolute; height: 17px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--neutral-soft); color: var(--muted); display: flex; align-items: center; cursor: pointer; z-index: 1; }
+  .sep { position: absolute; left: 4px; right: 4px; border-top: 1px dashed var(--divider); z-index: 0; }
+  .count { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 999px; background: var(--info-soft); color: var(--info); font-weight: 700; font-size: 11px; cursor: pointer; }
+  .count svg, .pill svg { width: 12px; height: 12px; fill: currentColor; flex-shrink: 0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: .8rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: 4px; }
+
+  /* Phone */
+  .phone { width: 360px; max-width: 100%; margin: 0 auto; border: 10px solid #1c1c1c; border-radius: 34px; background: var(--paper); height: 640px; overflow-y: auto; padding: 12px; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: var(--white); min-height: 48px; cursor: pointer; margin-bottom: 8px; }
+  .row.stay { box-shadow: var(--card); border-left: 5px solid; }
+  .row.bath { border: 1px solid var(--divider); }
+  .row .main { flex: 1; min-width: 0; }
+  .row .main b, .row .main small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .main small { color: var(--muted); font-size: .75rem; }
+  .row .side { text-align: right; flex-shrink: 0; font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; margin-top: 2px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 20px; }
+  .glyph { width: 32px; height: 32px; border-radius: 10px; background: var(--info-soft); color: var(--info); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .glyph svg { width: 18px; height: 18px; fill: currentColor; }
+  .row.pastrow { opacity: .6; }
+  .grouplabel { margin: 16px 0 8px; }
+  @media (max-width: 600px) {
+    main { padding: 16px 12px 48px; }
+    h1 { font-size: 1.35rem; }
+    .card { padding: 14px; }
+    .toolbar { gap: 10px; }
+    .toolbar > div { width: 100%; }
+    .seg { display: flex; }
+    .seg button { flex: 1 1 auto; min-height: 44px; }
+    .phone { width: 100%; border: 0; border-radius: 0; height: auto; padding: 0; background: none; }
+    .hint-desktop { display: none; }
+  }
+
+  /* Popover & toast */
+  .pop { position: fixed; z-index: 20; background: var(--white); border-radius: 14px; box-shadow: 0 6px 24px rgba(60,54,36,.18); padding: 8px; min-width: 240px; max-width: 320px; }
+  .pop .it { display: flex; gap: 8px; padding: 6px 8px; border-radius: 10px; cursor: pointer; font-size: .85rem; align-items: baseline; }
+  .pop .it:hover { background: var(--selected); }
+  .pop .it b { font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .tip { position: fixed; z-index: 30; background: rgba(39,37,31,.92); color: #fff; font-size: .78rem; padding: 4px 8px; border-radius: 6px; pointer-events: none; max-width: 300px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(47,93,70,.12); backdrop-filter: none; background-color: #E7EEE9; color: var(--fir-dark); padding: 10px 16px; border-radius: 14px; box-shadow: var(--card); font-size: .9rem; opacity: 0; transition: opacity 160ms ease-out; pointer-events: none; max-width: 90vw; }
+  .toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+  /* Questions */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-weight: 600; margin-bottom: 6px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 14px; margin-bottom: 6px; cursor: pointer; background: var(--white); }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--selected); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); }
+  .opt small { display: block; color: var(--muted); }
+  textarea { width: 100%; min-height: 150px; font: 13px/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; background: var(--paper); color: var(--ink); }
+  .btn { background: var(--fir); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 500; cursor: pointer; min-height: 44px; }
+  .btn:hover { background: var(--fir-dark); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bain nordique dans le calendrier</h1>
+  <p><b>Choix d’Adrien (30/11) appliqués :</b> une pastille par séance, même style pour séjour et hors séjour, nom du client, téléphone mêlé par date avec « Bain nordique » en titre et le client dessous, séances passées estompées.</p>
+  <p class="muted">Maquette à manipuler — calendrier « tous logements » (Dashboard et page Calendrier, même composant). Spec : <code>specs/planning/calendar-bath-sessions.md</code>.</p>
+
+  <section class="card">
+    <div class="grid2">
+      <div>
+        <h3>Constat</h3>
+        <p>Le calendrier montre les séjours et les fermetures, rien d’autre. Une séance de bain ne se voit que dans Calendrier › Ressources (semaine par semaine) ou dans le planning du jour : on ne voit pas d’un coup d’œil les soirs déjà pris sur le mois.</p>
+        <h3>Ce qu’on propose</h3>
+        <ul>
+          <li>Chaque séance de bain du mois apparaît dans son jour : <b>hors séjour</b> (site, bon cadeau, comptoir) et <b>séances placées dans un séjour</b>.</li>
+          <li>Clic : séance hors séjour → sa fiche passage ; séance d’un séjour → la fiche du séjour.</li>
+          <li>Sur téléphone, les séances rejoignent la liste du mois.</li>
+          <li>« Bain nordique » ajouté à la Légende.</li>
+          <li>Le serveur fournit libellés, heures et état « passé » ; le calendrier ne fait qu’afficher.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ce qu’on ne fait pas</h3>
+        <ul>
+          <li>Pas de séances dans la vue d’un seul logement.</li>
+          <li>Pas de créneaux réservés en attente de paiement (ils expirent seuls).</li>
+          <li>Pas de création ni de déplacement de séance depuis le calendrier : un clic sur un jour vide crée toujours une réservation de séjour.</li>
+          <li>Pas de changement pour Calendrier › Ressources ni pour le planning du jour.</li>
+        </ul>
+        <h3>Risque</h3>
+        <p>Les semaines chargées deviennent plus hautes. Testez le jeu « Semaine chargée » ci-dessous. Si le plugin Ressources à l’heure est désactivé, le calendrier reste tel qu’aujourd’hui.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Essayer</h2>
+    <div class="toolbar">
+      <div><div class="label">Écran</div><div class="seg" data-key="device"><button data-v="desktop">Ordinateur</button><button data-v="phone">Téléphone</button></div></div>
+      <div><div class="label">Forme sur ordinateur (Q1)</div><div class="seg" data-key="form"><button data-v="B">Une pastille par séance</button><button data-v="A">Une ligne « bain »</button><button data-v="C">Compteur</button></div></div>
+      <div><div class="label">Données</div><div class="seg" data-key="data"><button data-v="normal">Semaine normale</button><button data-v="heavy">Semaine chargée</button></div></div>
+    </div>
+    <div class="toolbar">
+      <div><div class="label">Séjour vs hors séjour (Q2)</div><div class="seg" data-key="distinct"><button data-v="style">Deux styles</button><button data-v="same">Même style</button></div></div>
+      <div><div class="label">Nom d’une séance de séjour (Q3)</div><div class="seg" data-key="stayLabel"><button data-v="client">Client</button><button data-v="property">Logement</button></div></div>
+      <div><div class="label">Téléphone (Q4)</div><div class="seg" data-key="phone"><button data-v="group">Groupe « Bain nordique »</button><button data-v="mixed">Mêlé aux séjours</button></div></div>
+      <div><div class="label">Séances passées (Q5)</div><div class="seg" data-key="past"><button data-v="fade">Estompées</button><button data-v="hide">Masquées</button></div></div>
+    </div>
+    <p class="muted">Aujourd’hui = mercredi 2 décembre. Touchez une séance pour voir où elle mène. <span class="hint-desktop">Survolez une séance pour son détail, cliquez pour voir où elle mène. Un clic sur un jour vide crée un séjour, comme aujourd’hui.</span><br>Sur téléphone, « Ordinateur » montre le calendrier large : faites-le défiler de côté.</p>
+    <div id="stage"></div>
+  </section>
+
+  <section class="card">
+    <h2>Arbitrages</h2>
+    <form id="qs"></form>
+    <h3>Résumé à coller dans la conversation</h3>
+    <textarea id="summary" readonly></textarea>
+    <p style="margin-top:10px"><button class="btn" id="copy" type="button">Copier</button></p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const TUB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm13 6V4.83C20 3.27 18.73 2 17.17 2c-.75 0-1.47.3-2 .83l-1.25 1.25c-.16-.05-.33-.08-.51-.08-.4 0-.77.12-1.08.32l2.76 2.76c.2-.31.32-.68.32-1.08 0-.18-.03-.34-.07-.51l1.25-1.25a.83.83 0 0 1 1.41.59V13h-6.85c-.3-.21-.57-.45-.82-.72l-1.4-1.55c-.19-.21-.43-.38-.69-.5-.31-.15-.65-.23-1-.23C6.01 10 5 11.01 5 12.25V13H2v6c0 1.1.9 2 2 2 0 .55.45 1 1 1h14c.55 0 1-.45 1-1 1.1 0 2-.9 2-2v-6h-2Z"/></svg>';
+  const PLAT = {
+    booking: { name: 'Booking.com', color: '#1F4E8C', text: '#fff' },
+    airbnb: { name: 'Airbnb', color: '#C9454B', text: '#fff' },
+    direct: { name: 'Direct', color: '#2F5D46', text: '#fff' },
+    gdf: { name: 'Gîtes de France', color: '#7A8F2E', text: '#fff' },
+  };
+  const PROPS = ['Granja', 'Estiva', 'Lodge'];
+  const TODAY = '2026-12-02';
+  const STAYS = [
+    { id: 101, prop: 'Granja', name: 'Martin Leroy', plat: 'booking', start: '2026-11-27', end: '2026-12-03' },
+    { id: 102, prop: 'Granja', name: 'Sophie Bernard', plat: 'airbnb', start: '2026-12-04', end: '2026-12-07' },
+    { id: 103, prop: 'Estiva', name: 'Famille Rossi', plat: 'direct', start: '2026-12-01', end: '2026-12-06' },
+    { id: 104, prop: 'Lodge', name: 'Jean Dupuis', plat: 'gdf', start: '2026-12-05', end: '2026-12-09' },
+    { id: 105, prop: 'Estiva', name: 'Anne-Charlotte de La Rochefoucauld', plat: 'booking', start: '2026-12-10', end: '2026-12-13' },
+  ];
+  const BASE = [
+    { date: '2026-11-30', s: '18:00', e: '20:00', stay: 101 },
+    { date: '2026-12-01', s: '10:00', e: '12:00', client: 'Claire Fontaine', id: 41 },
+    { date: '2026-12-02', s: '18:00', e: '20:00', stay: 103 },
+    { date: '2026-12-02', s: '20:30', e: '22:30', client: 'Paul Garnier', id: 42, note: 'Bon cadeau' },
+    { date: '2026-12-04', s: '17:00', e: '19:00', stay: 102 },
+    { date: '2026-12-05', s: '11:00', e: '13:00', client: 'Lucie Morel', id: 43 },
+    { date: '2026-12-05', s: '15:00', e: '17:00', stay: 104 },
+    { date: '2026-12-05', s: '19:00', e: '21:00', client: 'Thomas Petit', id: 44 },
+    { date: '2026-12-06', s: '18:00', e: '20:00', stay: 103 },
+    { date: '2026-12-08', s: '18:00', e: '20:00', stay: 104 },
+    { date: '2026-12-12', s: '16:00', e: '18:00', client: 'Marie-Hélène Delacroix-Vasseur', id: 45 },
+    { date: '2026-12-12', s: '19:30', e: '21:30', stay: 105 },
+  ];
+  const HEAVY = [
+    { date: '2026-12-05', s: '09:00', e: '11:00', client: 'Hugo Lambert', id: 46 },
+    { date: '2026-12-05', s: '13:00', e: '15:00', client: 'Groupe Rando du Niolu', id: 47 },
+    { date: '2026-12-05', s: '21:30', e: '23:30', stay: 102 },
+    { date: '2026-12-03', s: '18:00', e: '20:00', stay: 103 },
+    { date: '2026-12-03', s: '20:30', e: '22:30', client: 'Inès Carpentier', id: 48 },
+  ];
+
+  const state = { device: matchMedia('(max-width: 600px)').matches ? 'phone' : 'desktop', form: 'B', data: 'normal', distinct: 'same', stayLabel: 'client', phone: 'mixed', past: 'fade' };
+  const stage = document.getElementById('stage');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  const say = (msg) => { toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), 2600); };
+
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+  const fr = (s, opts) => new Date(s + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...opts });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function sessions() {
+    const list = (state.data === 'heavy' ? BASE.concat(HEAVY) : BASE).map((b) => {
+      const stay = b.stay ? STAYS.find((x) => x.id === b.stay) : null;
+      const past = b.date < TODAY || (b.date === TODAY && b.e <= '17:30');
+      return {
+        ...b, stay, past,
+        outside: !stay,
+        name: stay ? (state.stayLabel === 'client' ? stay.name : stay.prop) : b.client,
+        detail: stay ? `Séjour ${stay.prop} · ${stay.name}` : `Hors séjour${b.note ? ' · ' + b.note : ''} · ${b.client}`,
+      };
+    }).sort((a, b) => (a.date + a.s).localeCompare(b.date + b.s));
+    return state.past === 'hide' ? list.filter((s) => !s.past) : list;
+  }
+  const open = (s) => say(`${s.s}–${s.e} · ${s.detail} → ` + (s.outside ? `ouvrirait la fiche du passage #${s.id}` : `ouvrirait la fiche du séjour`));
+  const pillClass = (s) => `pill ${state.distinct === 'same' ? 'same' : (s.outside ? 'out-stay' : 'in-stay')}${s.past ? ' past' : ''}`;
+  const tipText = (s) => `Bain nordique · ${fr(s.date, { weekday: 'short', day: 'numeric', month: 'short' })} ${s.s}–${s.e} · ${s.detail}`;
+
+  /* Tooltip */
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+  document.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false; const r = t.getBoundingClientRect(); tip.style.left = Math.min(r.left, innerWidth - 310) + 'px'; tip.style.top = (r.top - 30) + 'px'; });
+  document.addEventListener('scroll', () => { tip.hidden = true; }, true);
+
+  /* Popover */
+  let pop = null;
+  const closePop = () => { if (pop) { pop.remove(); pop = null; } };
+  document.addEventListener('click', (e) => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop]')) closePop(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+  function openPop(anchor, list) {
+    closePop();
+    pop = document.createElement('div'); pop.className = 'pop'; pop.setAttribute('role', 'dialog');
+    pop.innerHTML = `<div class="label" style="padding:4px 8px">Bain nordique · ${fr(list[0].date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>` +
+      list.map((s, i) => `<div class="it" tabindex="0" data-i="${i}" style="${s.past ? 'opacity:.55' : ''}"><b>${s.s}–${s.e}</b><span>${esc(s.detail)}</span></div>`).join('');
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect();
+    pop.style.left = Math.min(r.left, innerWidth - 330) + 'px'; pop.style.top = (r.bottom + 6) + 'px';
+    pop.querySelectorAll('.it').forEach((el) => {
+      const go = () => { open(list[Number(el.dataset.i)]); closePop(); };
+      el.addEventListener('click', go); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    });
+    pop.querySelector('.it').focus();
+  }
+
+  /* Desktop */
+  function weekLanes(days) {
+    const first = days[0], last = days[6];
+    const bars = []; let laneBase = 0;
+    PROPS.forEach((p) => {
+      const mine = STAYS.filter((s) => s.prop === p && s.end >= first && s.start <= last).sort((a, b) => a.start.localeCompare(b.start));
+      const lanesEnd = [];
+      mine.forEach((s) => {
+        const sc = Math.max(0, days.indexOf(s.start) === -1 ? (s.start < first ? -1 : 7) : days.indexOf(s.start));
+        const ec = days.indexOf(s.end) === -1 ? (s.end > last ? 7.5 : -1) : days.indexOf(s.end);
+        const left = s.start < first ? 0 : sc + 0.5;
+        const right = s.end > last ? 7 : ec + 0.5;
+        let lane = lanesEnd.findIndex((end) => end <= left);
+        if (lane === -1) { lane = lanesEnd.length; lanesEnd.push(right); } else lanesEnd[lane] = right;
+        bars.push({ s, left, right, lane: laneBase + lane, roundStart: s.start >= first, roundEnd: s.end <= last });
+      });
+      laneBase += lanesEnd.length;
+    });
+    return { bars, laneCount: laneBase };
+  }
+
+  function renderWeek(days, all, monthIdx) {
+    const { bars, laneCount } = weekLanes(days);
+    const per = days.map((d) => all.filter((s) => s.date === d));
+    const maxN = Math.max(0, ...per.map((l) => l.length));
+    const HEADER = 24, BAR = 22, PILL = 19;
+    let bathRows = 0;
+    if (state.form === 'B') bathRows = maxN;
+    if (state.form === 'A') bathRows = maxN > 0 ? 1 : 0;
+    const stayH = Math.max(1, laneCount) * BAR;
+    const sepH = bathRows ? 5 : 0;
+    const height = HEADER + stayH + sepH + bathRows * PILL + 6;
+    const w = document.createElement('div'); w.className = 'week'; w.style.height = height + 'px';
+    const grid = document.createElement('div'); grid.className = 'days';
+    days.forEach((d, i) => {
+      const cell = document.createElement('div');
+      const inMonth = Number(d.slice(5, 7)) === monthIdx;
+      cell.className = `day${inMonth ? '' : ' out'}${d === TODAY ? ' today' : ''}`;
+      cell.setAttribute('data-date', d);
+      let count = '';
+      if (state.form === 'C' && per[i].length) count = `<span class="count" data-pop="1" tabindex="0" role="button" aria-label="${per[i].length} séance(s) de bain nordique" data-tip="${per[i].length} séance${per[i].length > 1 ? 's' : ''} de bain nordique">${TUB}${per[i].length}</span>`;
+      cell.innerHTML = `<div class="num">${count}<span>${Number(d.slice(8))}</span></div>`;
+      cell.addEventListener('click', (e) => {
+        const c = e.target.closest('.count');
+        if (c) { e.stopPropagation(); openPop(c, per[i]); return; }
+        say(`Nouveau séjour à partir du ${fr(d, { day: 'numeric', month: 'long' })}`);
+      });
+      cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.count')) { e.stopPropagation(); openPop(e.target, per[i]); } });
+      grid.appendChild(cell);
+    });
+    w.appendChild(grid);
+    bars.forEach((b) => {
+      const p = PLAT[b.s.plat]; const past = b.s.end < TODAY;
+      const el = document.createElement('div'); el.className = `bar${past ? ' past' : ''}`; el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.style.left = `calc(${(b.left / 7) * 100}% + 1px)`; el.style.width = `calc(${((b.right - b.left) / 7) * 100}% - 2px)`;
+      el.style.top = (HEADER + b.lane * BAR) + 'px';
+      el.style.borderRadius = `${b.roundStart ? 6 : 0}px ${b.roundEnd ? 6 : 0}px ${b.roundEnd ? 6 : 0}px ${b.roundStart ? 6 : 0}px`;
+      if (past) { el.style.background = p.color + '24'; el.style.boxShadow = `inset 3px 0 0 ${p.color}`; } else { el.style.background = p.color; el.style.color = p.text; }
+      el.innerHTML = `<span>${esc(b.s.prop)} · ${esc(b.s.name)}</span>`;
+      el.dataset.tip = `${b.s.prop} · ${b.s.name} — ${p.name}, ${fr(b.s.start, { day: 'numeric', month: 'short' })} → ${fr(b.s.end, { day: 'numeric', month: 'short' })}`;
+      el.addEventListener('click', (e) => { e.stopPropagation(); say(`Ouvrirait la fiche du séjour ${b.s.prop} — ${b.s.name}`); });
+      w.appendChild(el);
+    });
+    if (bathRows) {
+      const sep = document.createElement('div'); sep.className = 'sep'; sep.style.top = (HEADER + stayH + 2) + 'px'; w.appendChild(sep);
+    }
+    const top0 = HEADER + stayH + sepH;
+    per.forEach((list, i) => {
+      if (state.form === 'C' || !list.length) return;
+      const shown = state.form === 'A' ? list.slice(0, 1) : list;
+      shown.forEach((s, k) => {
+        const el = document.createElement('div'); el.className = pillClass(s); el.tabIndex = 0; el.setAttribute('role', 'button');
+        const extra = state.form === 'A' && list.length > 1 ? 34 : 0;
+        el.style.left = `calc(${(i / 7) * 100}% + 4px)`; el.style.maxWidth = `calc(${(1 / 7) * 100}% - ${8 + extra}px)`;
+        el.style.top = (top0 + k * 19) + 'px';
+        el.innerHTML = `${state.distinct === 'style' && s.outside ? '' : ''}<span class="t">${s.s}</span><span class="n">${esc(s.name)}</span>`;
+        el.dataset.tip = tipText(s); el.setAttribute('aria-label', tipText(s));
+        el.addEventListener('click', (e) => { e.stopPropagation(); open(s); });
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); open(s); } });
+        w.appendChild(el);
+      });
+      if (state.form === 'A' && list.length > 1) {
+        const m = document.createElement('div'); m.className = 'more'; m.tabIndex = 0; m.setAttribute('role', 'button'); m.dataset.pop = '1';
+        m.textContent = `+${list.length - 1}`; m.style.left = `calc(${((i + 1) / 7) * 100}% - 36px)`; m.style.top = top0 + 'px';
+        m.dataset.tip = `${list.length} séances ce jour`;
+        m.addEventListener('click', (e) => { e.stopPropagation(); openPop(m, list); });
+        m.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); openPop(m, list); } });
+        w.appendChild(m);
+      }
+    });
+    return w;
+  }
+
+  function renderDesktop() {
+    const all = sessions();
+    const wrap = document.createElement('div'); wrap.className = 'calwrap';
+    const cal = document.createElement('div'); cal.className = 'cal';
+    cal.innerHTML = `<div class="month">décembre 2026</div><div class="weekdays">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((d) => `<span>${d}</span>`).join('')}</div>`;
+    ['2026-11-30', '2026-12-07'].forEach((mon) => cal.appendChild(renderWeek([0, 1, 2, 3, 4, 5, 6].map((n) => addDays(mon, n)), all, 12)));
+    const legend = document.createElement('div'); legend.className = 'legend';
+    legend.innerHTML = Object.values(PLAT).map((p) => `<span><i style="background:${p.color}"></i>${p.name}</span>`).join('') +
+      (state.distinct === 'style'
+        ? `<span><i style="background:rgba(49,85,110,.12)"></i>Bain nordique · hors séjour</span><span><i style="background:#fff;border:1px solid rgba(60,54,36,.22)"></i>Bain nordique · séjour</span>`
+        : `<span><i style="background:rgba(49,85,110,.12)"></i>Bain nordique</span>`);
+    cal.appendChild(legend);
+    wrap.appendChild(cal);
+    return wrap;
+  }
+
+  /* Phone */
+  function renderPhone() {
+    const all = sessions();
+    const phone = document.createElement('div'); phone.className = 'phone';
+    const stays = STAYS.filter((s) => s.end >= '2026-11-30' && s.start <= '2026-12-13')
+      .sort((a, b) => PROPS.indexOf(a.prop) - PROPS.indexOf(b.prop) || a.start.localeCompare(b.start))
+      .map((s) => ({ kind: 'stay', key: s.start, s }));
+    const baths = all.map((b) => ({ kind: 'bath', key: b.date + b.s, b }));
+    const range = (a, b) => `${fr(a, { day: 'numeric', month: 'short' })} → ${fr(b, { day: 'numeric', month: 'short' })}`;
+    const stayRow = ({ s }) => { const p = PLAT[s.plat]; const past = s.end < TODAY;
+      return `<div class="row stay${past ? ' pastrow' : ''}" style="border-left-color:${p.color}" data-stay="${s.id}"><div class="main"><b>${esc(s.prop)}</b><small>${esc(s.name)}</small></div><div class="side">${range(s.start, s.end)}<br><span class="chip" style="background:${p.color};color:${p.text}">${p.name}</span></div></div>`; };
+    const bathRow = ({ b }) => {
+      const chip = b.outside ? 'Hors séjour' : esc(b.stay.prop);
+      return `<div class="row stay${b.past ? ' pastrow' : ''}" style="border-left-color:#31556E" data-bath="${esc(b.date + b.s)}"><div class="main"><b>Bain nordique</b><small>${esc(b.outside ? b.client : b.stay.name)}</small></div><div class="side">${fr(b.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${b.s}–${b.e}<br><span class="chip" style="background:rgba(49,85,110,.12);color:#31556E">${chip}</span></div></div>`; };
+    let html = `<div class="month" style="margin-bottom:8px">décembre 2026</div>`;
+    if (state.phone === 'group') {
+      html += stays.map(stayRow).join('');
+      if (baths.length) html += `<div class="label grouplabel">Bain nordique</div>` + baths.map(bathRow).join('');
+    } else {
+      html += stays.concat(baths).sort((a, b) => a.key.localeCompare(b.key)).map((it) => (it.kind === 'stay' ? stayRow(it) : bathRow(it))).join('');
+    }
+    phone.innerHTML = html;
+    phone.addEventListener('click', (e) => {
+      const r = e.target.closest('.row'); if (!r) return;
+      if (r.dataset.stay) { const s = STAYS.find((x) => x.id === Number(r.dataset.stay)); say(`Ouvrirait la fiche du séjour ${s.prop} — ${s.name}`); }
+      else open(all.find((b) => b.date + b.s === r.dataset.bath));
+    });
+    return phone;
+  }
+
+  function render() {
+    closePop(); tip.hidden = true;
+    stage.innerHTML = '';
+    stage.appendChild(state.device === 'phone' ? renderPhone() : renderDesktop());
+    document.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(state[seg.dataset.key] === b.dataset.v))));
+    syncForm();
+  }
+
+  /* Questions */
+  const QS = [
+    { key: 'form', q: 'Q1 — Forme des séances sur ordinateur', opts: [
+      ['B', 'Une pastille par séance (recommandé)', 'Tout se lit sans clic ; la semaine grandit seulement de la hauteur du jour le plus chargé.'],
+      ['A', 'Une ligne « bain » par semaine', 'Hauteur fixe : la 1re séance du jour + « +n » qui ouvre la liste.'],
+      ['C', 'Compteur à côté du numéro du jour', 'Aucune hauteur en plus ; il faut cliquer pour savoir qui et quand.']] },
+    { key: 'distinct', q: 'Q2 — Distinguer séjour et hors séjour', opts: [
+      ['style', 'Deux styles (recommandé)', 'Hors séjour en bleu doux, séance d’un séjour en blanc bordé : on voit les ventes hors séjour d’un coup d’œil.'],
+      ['same', 'Même style', 'Une seule couleur « bain » ; la différence n’apparaît qu’au survol.']] },
+    { key: 'stayLabel', q: 'Q3 — Nom affiché pour une séance de séjour', opts: [
+      ['client', 'Le client (recommandé)', 'Comme le hors séjour : on cherche une personne, et la barre du séjour juste au-dessus donne le logement.'],
+      ['property', 'Le logement', 'Granja, Estiva… ; le client n’apparaît qu’au survol.']] },
+    { key: 'phone', q: 'Q4 — Sur téléphone', opts: [
+      ['group', 'Groupe « Bain nordique » après les séjours (recommandé)', 'La liste reste groupée par logement, comme aujourd’hui, avec les séances du mois à la suite.'],
+      ['mixed', 'Mêlé aux séjours par date', 'Une seule liste chronologique ; perd le regroupement par logement.']] },
+    { key: 'past', q: 'Q5 — Séances passées', opts: [
+      ['fade', 'Estompées (recommandé)', 'Comme les séjours passés : visibles mais en retrait.'],
+      ['hide', 'Masquées', 'Le calendrier ne montre que les séances à venir.']] },
+  ];
+  const form = document.getElementById('qs');
+  form.innerHTML = QS.map((q) => `<fieldset><legend>${q.q}</legend>${q.opts.map(([v, l, d]) => `<label class="opt"><input type="radio" name="${q.key}" value="${v}"><span><b>${l}</b><small>${d}</small></span></label>`).join('')}</fieldset>`).join('') +
+    `<fieldset><legend>Remarque libre (facultatif)</legend><textarea id="note" style="min-height:70px" placeholder="Autre chose à changer ?"></textarea></fieldset>`;
+  form.addEventListener('change', (e) => { if (e.target.name) { state[e.target.name] = e.target.value; render(); } });
+  document.getElementById('note').addEventListener('input', syncForm);
+  function syncForm() {
+    QS.forEach((q) => { const r = form.querySelector(`input[name="${q.key}"][value="${state[q.key]}"]`); if (r) r.checked = true; });
+    const lines = ['Choix — Bain nordique dans le calendrier :'];
+    QS.forEach((q) => { const o = q.opts.find(([v]) => v === state[q.key]); lines.push(`- ${q.q.split(' — ')[0]} ${q.q.split(' — ')[1]} : ${o[1].replace(' (recommandé)', '')}`); });
+    const note = document.getElementById('note').value.trim(); if (note) lines.push(`- Remarque : ${note}`);
+    document.getElementById('summary').value = lines.join('\n');
+  }
+  document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state[seg.dataset.key] = b.dataset.v; render(); }));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const t = document.getElementById('summary');
+    try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); }
+    say('Résumé copié.');
+  });
+  render();
+})();
+</script>
+</body>
+</html>
