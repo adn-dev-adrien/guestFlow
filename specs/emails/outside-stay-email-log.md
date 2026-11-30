@@ -187,7 +187,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 | `controllers/` | `emailsController.js` | T | `history` shapes out-of-stay rows (label, caption, link, `resendable` + reason); `resendOutsideStay` (rules 9–11) |
 | `routes/` | `emails.js` | T | `POST /history/:id/resend` |
 | `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.mail.send({ record })`, `ctx.mail.sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, onEnglishMissing })` → `{ sent, skipped? }` (rule 17), `ctx.mail.onResend(kind, handler)`; SDK **2.51.0** (MINOR, added entry points); `registry.js` keeps `resendHandlers`; the core module `emailMoney` (`coreModules.json`, `coreModuleHistory.json`) lets a plugin write an English amount |
-| plugin | `hourly-resources/publicSessionService.js`, `index.js` | T | `confirm` stores the page's `lang` on the order (migration `resource_session_orders_language_v17`); A goes through `sendTemplate` (facts of `sessionFacts.js`, in the order's language), `sessionMail.js` removed; failure → `notify` (`mailFailedNotice`, rule 13); registers the `session-booking` resend (`resendConfirmation`); **1.16.0**, `sdk ^2.51.0` |
+| plugin | `hourly-resources/publicSessionService.js`, `index.js` | T | `confirm` stores the page's `lang` on the order (migration `resource_session_orders_language_v17`); A goes through `sendTemplate` (facts of `sessionFacts.js`, in the order's language), `sessionMail.js` removed; failure → `notify` (`mailFailedNotice`, rule 13); registers the `session-booking` resend (`resendConfirmation`); **1.17.0**, `sdk ^2.51.0` |
 | plugin | `gift-vouchers/useService.js`, `receipt.js`, `controllers/adminController.js`, `index.js` | T | `confirm` stores `lang` on the use (migrations `gift_voucher_uses_language_v6`, `gift_vouchers_mail_gave_up_v7`); B, C, D, E go through `sendTemplate` in the stored language (facts: `useFacts.js`; `mailTemplate.js` reduced to facts), `useMail.js` removed; B failure and C retry-window end → notify; registers `voucher-use`, `voucher-receipt`, `voucher-link` resends; **1.13.0**, `sdk ^2.51.0` |
 | `scheduledTasks.js` | — | — | (none — the C retry job already exists) |
 
@@ -281,7 +281,7 @@ No open question left.
 
 ## 10. Implementation progress
 
-Implemented 2026-11-30 on `feature/outside-stay-email-log`: SDK **2.51.0**, hourly-resources **1.16.0**, gift-vouchers **1.13.0**.
+Implemented 2026-11-30 on `feature/outside-stay-email-log`: SDK **2.51.0**, hourly-resources **1.17.0**, gift-vouchers **1.13.0**.
 
 **Amendments made at implementation (2026-11-30)** — each the option closest to the spec's intent:
 - A seventh `email_log` column, `placeLabel` (the words of « where »), because the number of a voucher cannot be read back from a sale by the core (rules 2, 6; §5).
