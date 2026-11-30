@@ -39,6 +39,7 @@ test('rule 7: a fiche that has been read opens its reservation page, with the ho
   const { provider, intakes } = registered();
   intakes.insert({ resId: '6300000001', hotelId: '14407976', reservationId: 22309, status: 'applied' });
   assert.equal(
+    // date-literal-ok: only builds a link
     provider.resolve({ id: 22309, propertyId: 1, startDate: '2026-11-06' }),
     'https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/booking.html?hotel_id=14407976&res_id=6300000001',
   );
@@ -47,6 +48,7 @@ test('rule 7: a fiche that has been read opens its reservation page, with the ho
 test('rule 7: a fiche never read falls back to the extranet search on its arrival date', () => {
   const { provider } = registered();
   assert.equal(
+    // date-literal-ok: only builds a link
     provider.resolve({ id: 22309, propertyId: 1, startDate: '2026-11-06' }),
     'https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/search_reservations.html?hotel_id=14407976&date_type=arrival&date_from=2026-11-06&date_to=2026-11-06',
   );
@@ -54,6 +56,7 @@ test('rule 7: a fiche never read falls back to the extranet search on its arriva
 
 test('rule 7: a logement tied to no establishment and never read has no link', () => {
   const { provider } = registered({ hotelIds: {} });
+  // date-literal-ok: only builds a link
   assert.equal(provider.resolve({ id: 22309, propertyId: 1, startDate: '2026-11-06' }), null);
 });
 
@@ -62,6 +65,7 @@ test('rule 12: a page identical to the fiche answers « Déjà à jour » and te
   db.exec(TABLE_SQL);
   const checked = [];
   const FILLED = {
+    // date-literal-ok: the service reads its injected today
     id: 22309, kind: 'reservation', propertyId: 1, clientId: 700, platform: 'Booking', startDate: '2026-11-06', endDate: '2026-11-08',
     firstName: 'Camille', lastName: 'Sierra', email: 'csierra.123456@guest.booking.com', phone: '06 12 34 56 78', adults: 10, children: 0, teens: 0, babies: 0,
     reservationNumber: '6300000001', checkInTime: '20:00', platformGrossAmount: 701.8, platformTouristTaxAmount: 20.02, platformPayoutAmount: 606.44,
@@ -99,6 +103,7 @@ test('rule 12: a page that differs proposes and checks nothing, until its propos
     today: () => '2026-10-16', // date-literal-ok: the intake reads this injected today, never the calendar
     findReservations: () => [{ id: 22309 }],
     getReservation: () => ({
+      // date-literal-ok: the service reads its injected today
       id: 22309, kind: 'reservation', propertyId: 1, platform: 'Booking', startDate: '2026-11-06', endDate: '2026-11-08', firstName: 'Camille', lastName: 'Sierra',
       adults: 10, platformGrossAmount: 500, reservationNumber: '6300000001',
     }),
@@ -126,8 +131,8 @@ test('rule 13: « À compléter » still lists only the fiches never filled — 
       sourceType TEXT, sourceIcalSourceId INTEGER, platformGrossAmount REAL);
     INSERT INTO properties VALUES (1, 'La Granja');
     INSERT INTO ical_sources VALUES (1, 'booking', 1);
-    INSERT INTO reservations VALUES (10, 1, 'reservation', '2026-11-06', '2026-11-09', 'Booking', 'ical', 1, 701.8);
-    INSERT INTO reservations VALUES (11, 1, 'reservation', '2026-11-20', '2026-11-22', 'Booking', 'ical', 1, NULL);`);
+    INSERT INTO reservations VALUES (10, 1, 'reservation', '2026-11-06', '2026-11-09', 'Booking', 'ical', 1, 701.8); -- date-literal-ok: compared with the injected today below
+    INSERT INTO reservations VALUES (11, 1, 'reservation', '2026-11-20', '2026-11-22', 'Booking', 'ical', 1, NULL);`); -- date-literal-ok: compared with the injected today below
   const rows = listPending({ db, hotelIds: { 1: '14407976' }, today: '2026-10-16' }); // date-literal-ok: injected today
   assert.deepEqual(rows.map((r) => r.reservationId), [11]);
 });

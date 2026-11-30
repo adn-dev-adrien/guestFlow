@@ -211,7 +211,7 @@ test('rule 11-12: a cancelled stay, a past stay and a backfilled row drop out of
   assert.deepEqual(past.drifts.listAmountsToUpdate({ today: inDays(34) }), []);
   const old = seed();
   old.db.prepare(`INSERT INTO ical_date_drift_alerts (reservationId, previousStartDate, previousEndDate, newStartDate, newEndDate, acknowledgedAt, outcome, amountsUpdatedAt)
-    VALUES (?, ?, ?, ?, ?, '2026-01-01 10:00:00', 'approved', '2026-01-01 10:00:00')`).run(old.id, inDays(30), inDays(32), inDays(30), inDays(33));
+    VALUES (?, ?, ?, ?, ?, '2026-01-01 10:00:00', 'approved', '2026-01-01 10:00:00')`).run(old.id, inDays(30), inDays(32), inDays(30), inDays(33)); -- date-literal-ok: past timestamps of an already-closed row
   assert.deepEqual(old.drifts.listAmountsToUpdate(), []);
 });
 
@@ -293,6 +293,7 @@ test('rule 14: the notification never writes to the guest — one operator e-mai
 test('rule 9: a manual « Approuver » notifies too, with auto: false', async () => {
   const calls = [];
   const controller = buildController({
+    // date-literal-ok: values of a stubbed model
     icalDateDriftModel: { approve: () => ({ ok: true, reservationId: 7, previousStart: '2027-01-01', previousEnd: '2027-01-03' }) },
     emitPluginEvent: () => {},
     notifyIcalDateChange: async (id, options) => { calls.push({ id, ...options }); },
@@ -300,6 +301,7 @@ test('rule 9: a manual « Approuver » notifies too, with auto: false', async ()
   const res = { status() { return this; }, json() { return this; } };
   controller.approveIcalDateDrift({ params: { id: '1' } }, res);
   await new Promise((resolve) => setImmediate(resolve));
+  // date-literal-ok: values of a stubbed model
   assert.deepEqual(calls, [{ id: 7, previousStart: '2027-01-01', previousEnd: '2027-01-03', auto: false }]);
 });
 

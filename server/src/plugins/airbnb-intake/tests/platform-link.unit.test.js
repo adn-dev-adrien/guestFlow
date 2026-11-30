@@ -38,6 +38,7 @@ test('rule 7: the plugin provides the airbnb platform', () => {
 
 test('rule 7: a stay with a verified confirmation mail opens the reservation page that mail named', () => {
   const { db, provider, intakes } = registered();
+  // date-literal-ok: a mail timestamp, never compared with today
   intakes.insert({ messageId: '<m1>', receivedAt: '2026-11-01T10:00:00Z', confirmationCode: 'HMABCDE12', parsed: { reservationUrl: PAGE }, status: 'applied', senderVerified: true });
   db.prepare('UPDATE airbnb_intakes SET reservationId = 31').run();
   assert.equal(provider.resolve({ id: 31 }), PAGE);
@@ -46,6 +47,7 @@ test('rule 7: a stay with a verified confirmation mail opens the reservation pag
 test('rule 7: a stay with no intake, or whose sender could not be verified, has no link', () => {
   const { db, provider, intakes } = registered();
   assert.equal(provider.resolve({ id: 31 }), null);
+  // date-literal-ok: a mail timestamp, never compared with today
   intakes.insert({ messageId: '<m2>', receivedAt: '2026-11-01T10:00:00Z', parsed: { reservationUrl: PAGE }, status: 'proposed', senderVerified: false });
   db.prepare('UPDATE airbnb_intakes SET reservationId = 31').run();
   assert.equal(provider.resolve({ id: 31 }), null);
