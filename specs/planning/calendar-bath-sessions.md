@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/calendar-bath-sessions` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | [`calendar-bath-sessions-maquette.html`](calendar-bath-sessions-maquette.html) |
+| **Mock-up** | [`2026-11-30-calendar-bath-sessions.html`](../../docs/specs/2026-11-30-calendar-bath-sessions.html) |
 
 ---
 
@@ -148,21 +148,21 @@ séances n'ont pas pu être chargées. », « Réessayer ».
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `tests/calendar-bath-sessions.unit.test.js` — outside + stay sessions in the window, holds and
+- [x] `tests/calendar-bath-sessions.unit.test.js` — outside + stay sessions in the window, holds and
       cancelled stays excluded (rule 1); item shape, labels, ordering (rule 2); `path` per kind and null
       for reception on outside bookings (rules 5, 10); past rule at the day/time edge (rule 6); range
       refused (400).
 
 ### Client tests (Vitest)
-- [ ] `components/__tests__/CumulativeMonthCalendar.bath-sessions.test.jsx` — pills per day and week
+- [x] `components/__tests__/CumulativeMonthCalendar.bath-sessions.test.jsx` — pills per day and week
       height, phone chronological order with stay first on the same day, click → path, failure line +
       retry, no slot → unchanged.
 
 ### Manual UI verification
-- [ ] Dashboard and `/calendar` at ≤ 600, ~900, ≥ 1200 with real sessions (outside + stay).
-- [ ] Click a pill of each kind; reception account: outside pill not clickable.
-- [ ] Plugin disabled → no pills, no legend entry.
-- [ ] Regression: stay bars, closures, « Aujourd'hui », infinite scroll.
+- [x] Dashboard and `/calendar` at ≤ 600, ~900, ≥ 1200 with real sessions (outside + stay).
+- [x] Click a pill of each kind; reception account: outside pill not clickable.
+- [x] Plugin disabled → no pills, no legend entry.
+- [x] Regression: stay bars, closures, « Aujourd'hui », infinite scroll.
 
 ## 8. Out of scope
 
