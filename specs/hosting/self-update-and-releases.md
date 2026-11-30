@@ -281,6 +281,13 @@ signed-off releases over HTTPS, when the operator asks for it.
     lesson). No new public endpoint is added, and the running version stays behind authentication:
     the liveness probe says "alive", the version file says "which one", and only the second is
     sensitive.
+    The probe targets the loopback listener with **the scheme the listener actually speaks**
+    (`listenerUsesTls()` in `utils/securityConfig.js`, the same function the boot uses): HTTPS only
+    when `HTTPS_ENABLED=true` **and** TLS does not end at a proxy. With `GUESTFLOW_TLS_UPSTREAM=1`
+    (Caddy terminates TLS, the session cookie stays `Secure`) the probe is plain HTTP. Added
+    2026-11-30: production switched to that setting and every update to 4.11.0 was rolled back
+    because the probe spoke HTTPS to a plain-HTTP listener. The version that *performs* an update
+    builds the probe, so the first install of a release carrying this fix is done by hand.
 30b. **The application concludes what the helper could not.** A killed helper leaves the status on
     a non-terminal phase, and a non-terminal phase is exactly what the client overlay waits on —
     it never stops spinning, and reloading the page brings it straight back, because nothing in the
@@ -298,6 +305,31 @@ signed-off releases over HTTPS, when the operator asks for it.
     before the rollback restarts the app. The history is corrected when it does — the run's line is
     replaced, never doubled (§5). The boot's verdict carries `concludedBy: 'boot'` (the helper's own write
     drops it), so a step that must wait for the helper's verification can tell the two apart (rule 57).
+
+    > **Approved 2026-11-30 (Adrien; mock-up `self-update-failure-visible-maquette.html`).**
+    > That seam is closed: on 2026-11-30 it showed « terminé » twice for a 4.11.0 that the helper rolled back
+    > two minutes later, silently. The helper writes its own PID (`helperPid`) into every status it writes,
+    > and the boot concludes **only when that process is gone** (`process.kill(pid, 0)` fails). While it is
+    > alive the boot writes nothing and the helper alone gives the verdict; after the restart it writes the
+    > new phase `confirming` (« Vérification que la X.Y.Z répond… (jusqu'à 2 min) »), and `rolling_back`
+    > while it restores the previous release.
+
+30c. **(Approved 2026-11-30.) A failed or rolled-back update stays visible until it is read.** The overlay
+    is not enough: the operator may have closed the page. A home subject `update-failed` (rank above
+    `update-available`, which it replaces for that version) words the failure from the server — title
+    « Mise à jour X.Y.Z annulée », detail = the reason + « La A.B.C a repris ; rien n'est perdu » — with
+    « Voir le journal » (primary, the log tail inline), « Réessayer la X.Y.Z » and « J'ai compris »
+    (`POST /api/system/update/acknowledge`, stores the acknowledged run). Réglages › Système shows the
+    badge « Dernière mise à jour annulée » meanwhile. It goes away on « J'ai compris » or on the next
+    successful install. Mock-up choices settled by Adrien on 2026-11-30: Q1 home card + Réglages badge (not
+    a banner on every page, not Réglages only); Q2 gone on « J'ai compris » **or** on the next successful install;
+    Q3 « Voir le journal » is the primary action, « Réessayer » secondary.
+
+30d. **(Approved 2026-11-30.) A rollback the running application proves is never reported as failed.**
+    When the status says `failed` / `ROLLBACK_FAILED` but the process answering is the `fromVersion`, the
+    status endpoint reports `rolled_back` with the original cause: the rollback worked, only its probe
+    did not. On 2026-11-30 the screen would have said « l'application peut être arrêtée » while 4.10.1
+    was serving.
 
 31. On verification failure the helper **rolls back**: `current` → previous release, restart, wait
     for health again, and record the status `rolled_back` with the last 50 log lines. The database

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise à jour annulée : la voir, ne plus croire qu'elle a réussi — maquette</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6F0E8; --warn: #8F6A1D; --warn-soft: #F6EEDC; --err: #A8433A; --err-soft: #F6E4E1;
+    --info: #31556E; --info-soft: #E3ECF2;
+    --r: 14px; --card: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-weight: 600; margin: 0; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.25rem; margin-bottom: 8px; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 0 0 6px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  .lede { color: var(--muted); max-width: 75ch; margin: 6px 0 0; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--card); padding: 16px; }
+  @media (min-width: 600px) { .card { padding: 20px; } }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  section { margin-top: 24px; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .facts { grid-template-columns: repeat(4, 1fr); } }
+  .facts .card p { margin: 0; color: var(--muted); font-size: .9rem; }
+  .panelLabel { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  button { font: inherit; font-weight: 500; border-radius: 10px; padding: 8px 14px; min-height: 44px; cursor: pointer; border: 1px solid var(--divider); background: var(--white); color: var(--ink); transition: background-color .15s ease-out, border-color .15s ease-out; }
+  button:hover { background: #F3EFE6; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  button.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  button.primary:hover { background: var(--fir-dark); }
+  button.text { border-color: transparent; background: transparent; color: var(--fir); }
+  button.text:hover { background: rgba(47,93,70,.07); }
+  button[disabled] { opacity: .45; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 12px; padding: 3px; background: var(--white); flex-wrap: wrap; gap: 2px; }
+  .seg button { border: 0; min-height: 40px; }
+  .seg button[aria-pressed="true"] { background: var(--fir); color: #fff; font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+  /* simulated screen */
+  .screen { position: relative; border: 1px solid var(--divider); border-radius: var(--r); background: var(--paper); min-height: 330px; overflow: hidden; }
+  .appbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--white); border-bottom: 1px solid var(--divider); font-size: .85rem; }
+  .appbar b { font-family: "Source Serif 4", Georgia, serif; color: var(--fir); }
+  .ver { font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: .8rem; }
+  .appbody { padding: 14px; color: var(--muted); font-size: .9rem; }
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; transition: opacity .2s ease-out; }
+  .overlay[hidden] { display: none; }
+  .ov { background: var(--white); border-radius: var(--r); padding: 22px; max-width: 420px; width: 100%; text-align: center; box-shadow: var(--card); }
+  .ov h3 { font-size: 1.05rem; }
+  .ov p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(47,93,70,.18); border-top-color: var(--fir); margin: 0 auto 12px; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--fir); } }
+  .alert { text-align: left; border-radius: 10px; padding: 12px; font-size: .9rem; }
+  .alert.warn { background: var(--warn-soft); color: var(--warn); }
+  .alert.err { background: var(--err-soft); color: var(--err); }
+  .alert.ok { background: var(--ok-soft); color: var(--ok); }
+  .alert b { display: block; }
+  .clock { font-variant-numeric: tabular-nums; font-size: .8rem; color: var(--muted); }
+  .timeline { list-style: none; margin: 10px 0 0; padding: 0; font-size: .85rem; max-height: 220px; overflow: auto; }
+  .timeline li { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--divider); }
+  .timeline .t { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .timeline .bad { color: var(--err); font-weight: 600; }
+  .timeline .good { color: var(--ok); font-weight: 600; }
+  .verdict { margin-top: 10px; font-size: .9rem; padding: 10px 12px; border-radius: 10px; }
+  /* attention card */
+  .att { display: grid; grid-template-columns: 32px 1fr; gap: 12px; background: var(--white); border: 1px solid var(--divider); border-radius: var(--r); padding: 14px; text-align: left; }
+  .att.urgent { border-color: var(--err); }
+  .glyph { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; }
+  .glyph.err { background: var(--err-soft); color: var(--err); }
+  .glyph.info { background: var(--info-soft); color: var(--info); }
+  .att h3 { margin: 0; color: var(--ink); }
+  .att .detail { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .att .acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .att .acts button { min-height: 40px; padding: 6px 10px; }
+  pre.log { margin: 8px 0 0; padding: 10px; background: #F1EDE4; border-radius: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .8rem; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.err { background: var(--err-soft); color: var(--err); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: .9rem; margin-top: 10px; }
+  .sum span:nth-child(odd) { color: var(--muted); }
+  .sum span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .banner { background: var(--err-soft); color: var(--err); padding: 8px 14px; font-size: .85rem; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .banner button { min-height: 36px; padding: 4px 10px; color: var(--err); border-color: transparent; background: transparent; }
+  .empty { color: var(--muted); font-size: .9rem; padding: 18px 0; text-align: center; }
+  /* questions */
+  fieldset { border: 0; margin: 0 0 18px; padding: 0; }
+  legend { font-weight: 600; margin-bottom: 6px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 12px; margin-top: 6px; background: var(--white); cursor: pointer; }
+  .opt:has(input:checked) { border-color: var(--fir); box-shadow: 0 2px 10px rgba(60,54,36,.07); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; }
+  .opt small { display: block; color: var(--muted); }
+  .rec { color: var(--fir); font-weight: 600; }
+  textarea { width: 100%; min-height: 150px; font: 13px/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; background: #FCFBF8; color: var(--ink); }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ok-soft); color: var(--ok); font-weight: 600; padding: 10px 16px; border-radius: 12px; box-shadow: var(--card); opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  ul.plain { margin: 6px 0 0; padding-left: 18px; }
+  ul.plain li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mise à jour annulée : la voir, ne plus croire qu'elle a réussi</h1>
+  <p class="lede">Le 30/11, la 4.11.0 a été installée deux fois. Les deux fois, l'écran a dit « terminé »,
+  puis la mise à jour a été annulée deux minutes plus tard sans que rien ne s'affiche. Cette page montre ce qui se passe
+  aujourd'hui, ce que la correction change, et les trois choix à trancher.</p>
+
+  <section class="facts">
+    <div class="card"><div class="panelLabel">Constat</div><p>Au démarrage, la nouvelle version écrit « terminé » dès qu'elle tourne, même si l'assistant de mise à jour vérifie encore. L'écran se recharge, puis le retour arrière se fait en silence.</p></div>
+    <div class="card"><div class="panelLabel">Proposé</div><p>La nouvelle version ne conclut que si l'assistant est mort. Sinon, l'écran attend son verdict. Un échec reste affiché jusqu'à ce qu'il soit lu, et le message dit quelle version tourne.</p></div>
+    <div class="card"><div class="panelLabel">Pas fait</div><p>Pas de restauration automatique de la base (règle 31 inchangée). Pas d'e-mail ni de notification. Le contenu de la page « Système » ne change pas en dehors du badge.</p></div>
+    <div class="card"><div class="panelLabel">Risque</div><p>Si l'assistant ne répond plus sans être mort, l'écran attend jusqu'à 2 min (délai de vérification) + le retour arrière. Après 5 min, « Recharger la page » apparaît, comme aujourd'hui.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>1. Pendant l'installation</h2>
+    <p class="lede">Choisis un cas et une version de l'écran, puis lance. Le temps est accéléré (2 min ≈ 6 s).</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Cas">
+        <button data-case="ok" aria-pressed="false">Installation réussie</button>
+        <button data-case="noanswer" aria-pressed="true">La nouvelle version ne répond pas</button>
+        <button data-case="killed" aria-pressed="false">Assistant interrompu</button>
+      </div>
+      <div class="seg" role="group" aria-label="Version">
+        <button data-mode="today" aria-pressed="true">Aujourd'hui</button>
+        <button data-mode="fix" aria-pressed="false">Proposé</button>
+      </div>
+      <button class="primary" id="play">Lancer l'installation</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="panelLabel">Ce que voit l'opérateur</div>
+        <div class="screen" id="screen">
+          <div id="bannerSlot"></div>
+          <div class="appbar"><b>GuestFlow</b><span class="ver" id="runVer">v4.10.1</span></div>
+          <div class="appbody" id="appBody">Réglages › Système et mises à jour</div>
+          <div class="overlay" id="overlay" hidden><div class="ov" id="ov"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="panelLabel">Ce qui se passe sur le serveur</div>
+        <div class="clock" id="clock">—</div>
+        <ul class="timeline" id="timeline"></ul>
+        <div id="verdict"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>2. Après coup — Accueil</h2>
+      <p class="lede" id="homeLede">La carte apparaît à la place de « GuestFlow 4.11.0 disponible » tant que l'échec n'a pas été lu.</p>
+      <div id="home" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>3. Après coup — Réglages › Système</h2>
+      <div id="settings" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Les choix à trancher</h2>
+    <p class="lede">Chaque choix met la maquette à jour. Le résumé en bas se copie et se colle dans le dialogue.</p>
+    <form id="qs" style="margin-top:14px">
+      <fieldset>
+        <legend>Q1. Où l'échec reste-t-il affiché ?</legend>
+        <label class="opt"><input type="radio" name="q1" value="home+settings" checked><span>Carte sur l'Accueil + badge dans Réglages › Système <span class="rec">(recommandé)</span><small>Les deux endroits où l'on regarde déjà les mises à jour : la carte « disponible » est à l'Accueil, l'historique est dans Réglages.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="settings"><span>Seulement dans Réglages › Système<small>Discret : il faut aller voir.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="banner"><span>Bandeau rouge en haut de toutes les pages<small>Impossible à rater, mais il couvre aussi le travail courant.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Q2. Quand disparaît-il ?</legend>
+        <label class="opt"><input type="radio" name="q2" value="ack-or-success" checked><span>Au clic sur « J'ai compris », ou dès qu'une installation réussit <span class="rec">(recommandé)</span><small>Un échec déjà réparé par une installation réussie n'a plus rien à dire.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="ack"><span>Seulement au clic sur « J'ai compris »</span></label>
+        <label class="opt"><input type="radio" name="q2" value="success"><span>Seulement quand une installation réussit<small>Pas de bouton pour le fermer.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Q3. Action principale de la carte</legend>
+        <label class="opt"><input type="radio" name="q3" value="log" checked><span>« Voir le journal » ; « Réessayer » en action secondaire <span class="rec">(recommandé)</span><small>Un échec a une cause : la lire d'abord évite de relancer deux fois la même chose, comme le 30/11.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="retry"><span>« Réessayer » en action principale<small>Plus rapide si l'échec était passager.</small></span></label>
+      </fieldset>
+    </form>
+    <div class="panelLabel">Résumé des choix</div>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <div class="controls"><button class="primary" id="copy">Copier</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Aussi dans la 4.11.1 (sans choix à faire)</h2>
+    <ul class="plain">
+      <li><b>Sonde en http derrière Caddy.</b> La vérification interroge le serveur dans le protocole qu'il parle vraiment. C'est la cause des deux échecs du 30/11. Le site reste en https.</li>
+      <li><b>« Le retour à la version précédente a échoué » n'est plus affiché à tort.</b> Si l'application qui répond est l'ancienne version, le message devient « La 4.10.1 a repris ». Le 30/11, ce message disait que l'application était peut-être arrêtée alors qu'elle tournait.</li>
+      <li><b>Pendant la vérification,</b> l'écran affiche « Vérification que la 4.11.0 répond… (jusqu'à 2 min) » au lieu de rester sur « Redémarrage de l'application… ».</li>
+    </ul>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const state = { case: 'noanswer', mode: 'today', running: false, failed: false, acknowledged: false, lastResult: null, logOpen: false };
+  const FROM = '4.10.1', TO = '4.11.0';
+  const LOG = '[17:55:30Z] pointing current -> releases/4.11.0\n[17:55:30Z] restarting via pm2\n[17:57:33Z] verification FAILED — rolling back\n[17:57:36Z] 4.10.1 is serving';
+  const answers = () => Object.fromEntries(new FormData($('qs')));
+
+  document.querySelectorAll('[data-case]').forEach((b) => b.addEventListener('click', () => { if (state.running) return; state.case = b.dataset.case; press('[data-case]', b); }));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (state.running) return; state.mode = b.dataset.mode; press('[data-mode]', b); }));
+  function press(sel, el) { document.querySelectorAll(sel).forEach((x) => x.setAttribute('aria-pressed', String(x === el))); }
+
+  function overlay(html) { $('overlay').hidden = !html; $('ov').innerHTML = html || ''; }
+  const spin = (title, line) => `<div class="spinner"></div><h3>${title}</h3><p>${line}</p><p style="font-size:.8rem;margin-top:12px">La page se rechargera automatiquement. Ne fermez pas cette fenêtre.</p>`;
+  function log(t, text, cls) { const li = document.createElement('li'); li.innerHTML = `<span class="t">${t}</span><span class="${cls || ''}">${text}</span>`; $('timeline').appendChild(li); li.scrollIntoView({ block: 'nearest' }); }
+
+  // Each step: [seconds of simulated time, fn]
+  function script() {
+    const c = state.case, fix = state.mode === 'fix';
+    const s = [];
+    s.push([0, () => { overlay(spin(`Mise à jour vers la ${TO} en cours`, 'Téléchargement de l’archive…')); log('0:00', 'Téléchargement, signature, dépendances, sauvegarde : OK'); }]);
+    s.push([8, () => { overlay(spin(`Mise à jour vers la ${TO} en cours`, 'Redémarrage de l’application…')); log('0:08', `Bascule vers ${TO}, redémarrage PM2`); }]);
+    s.push([11, () => {
+      $('runVer').textContent = 'v' + TO;
+      if (c === 'killed') log('0:11', 'L’assistant est tué par le redémarrage (il ne pourra rien conclure)', 'bad');
+      log('0:11', `${TO} démarre`);
+      if (!fix || c === 'killed') {
+        log('0:11', fix ? 'Assistant mort → la nouvelle version conclut elle-même : « terminé »' : 'Le démarrage écrit « terminé » (règle 30b actuelle)', fix ? 'good' : '');
+        overlay(null); $('appBody').textContent = 'Page rechargée — tout semble à jour.';
+        if (!fix && c === 'noanswer') toast('Mise à jour terminée');
+      } else {
+        log('0:11', 'Assistant vivant → la nouvelle version n’écrit rien et attend son verdict');
+        overlay(spin(`Mise à jour vers la ${TO} en cours`, `Vérification que la ${TO} répond… (jusqu’à 2 min)`));
+      }
+    }]);
+    if (c === 'ok') {
+      s.push([14, () => { log('0:14', 'Sonde : 200, version 4.11.0 → « terminé »', 'good'); overlay(null); $('appBody').textContent = 'Page rechargée sur la 4.11.0.'; finish('done'); }]);
+    } else if (c === 'killed') {
+      s.push([12, () => finish('done')]);
+    } else {
+      s.push([131, () => { log('2:11', 'Sonde : pas de réponse en 120 s → retour arrière', 'bad'); if (fix) overlay(spin(`Mise à jour vers la ${TO} en cours`, `La ${TO} ne répond pas : retour à la ${FROM}…`)); }]);
+      s.push([134, () => {
+        $('runVer').textContent = 'v' + FROM; log('2:14', `${FROM} redémarre et répond`);
+        if (fix) {
+          log('2:14', '« annulée » écrite, message conservé jusqu’à lecture', 'good');
+          overlay(`<div class="alert warn"><b>Mise à jour annulée : la ${FROM} a repris</b>La ${TO} n’a pas répondu dans le délai imparti. Rien n’est perdu ; la base n’a pas été touchée.</div><div style="margin-top:12px"><button class="primary" id="ovClose">Fermer</button></div>`);
+          $('ovClose').addEventListener('click', () => overlay(null));
+        } else {
+          log('2:14', '« le retour arrière a échoué » écrit à tort (sonde https)', 'bad');
+          $('appBody').textContent = 'Rien ne s’affiche. L’Accueil propose de nouveau « GuestFlow 4.11.0 disponible ».';
+        }
+        finish('rolled_back');
+      }]);
+    }
+    return s;
+  }
+
+  let timers = [];
+  $('play').addEventListener('click', () => {
+    timers.forEach(clearTimeout); timers = [];
+    $('timeline').innerHTML = ''; $('verdict').innerHTML = ''; $('runVer').textContent = 'v' + FROM; $('appBody').textContent = 'Réglages › Système et mises à jour';
+    state.running = true; $('play').disabled = true;
+    const speed = 6000 / 120; // 2 min → 6 s
+    script().forEach(([sec, fn]) => timers.push(setTimeout(() => { $('clock').textContent = `Temps simulé : ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; fn(); }, sec * speed)));
+  });
+
+  function finish(result) {
+    state.running = false; $('play').disabled = false; state.lastResult = result;
+    const fix = state.mode === 'fix';
+    let v;
+    if (result === 'done') v = `<div class="verdict alert ok"><b>Résultat juste</b>La ${TO} tourne et l’écran le dit.</div>`;
+    else if (fix) v = `<div class="verdict alert ok"><b>Résultat juste</b>L’écran n’a jamais dit « terminé » ; l’échec reste visible à l’Accueil et dans Réglages.</div>`;
+    else v = `<div class="verdict alert err"><b>Ce qui s’est passé le 30/11</b>L’écran a dit « terminé », la ${FROM} est revenue en silence, et l’échec n’apparaît que dans l’historique replié.</div>`;
+    $('verdict').innerHTML = v;
+    state.failed = result === 'rolled_back'; state.acknowledged = false; state.logOpen = false;
+    render();
+  }
+
+  function render() {
+    const a = answers();
+    const fix = state.mode === 'fix';
+    const showFail = fix && state.failed && !state.acknowledged;
+    const where = a.q1;
+    // banner
+    $('bannerSlot').innerHTML = showFail && where === 'banner'
+      ? `<div class="banner"><span>Mise à jour ${TO} annulée : la ${FROM} a repris.</span>${a.q2 === 'success' ? '' : '<button id="banAck">J’ai compris</button>'}</div>` : '';
+    if ($('banAck')) $('banAck').addEventListener('click', ack);
+    // home
+    let home;
+    if (!state.lastResult) home = '<div class="empty">Lance une installation ci-dessus.</div>';
+    else if (state.lastResult === 'done') home = '<div class="empty">Rien à traiter.</div>';
+    else if (!fix) home = card('info', 'i', `GuestFlow ${TO} disponible`, `Version installée : ${FROM}`, [['Voir les nouveautés', true], ['Plus tard'], ['Ouvrir']], false);
+    else if (showFail && where === 'home+settings') {
+      const retryFirst = a.q3 === 'retry';
+      const acts = [[ 'Voir le journal', !retryFirst, 'log' ], [ `Réessayer la ${TO}`, retryFirst, 'retry' ]];
+      if (a.q2 !== 'success') acts.push(['J’ai compris', false, 'ack']);
+      home = card('err', '!', `Mise à jour ${TO} annulée`, `La ${TO} n’a pas répondu dans le délai imparti. La ${FROM} a repris ; rien n’est perdu.`, acts, true);
+    } else if (showFail) home = `<div class="empty">${where === 'banner' ? 'L’échec est dans le bandeau en haut de l’écran simulé.' : 'Rien à l’Accueil : l’échec n’est visible que dans Réglages.'}</div>`;
+    else home = card('info', 'i', `GuestFlow ${TO} disponible`, `Version installée : ${FROM}`, [['Voir les nouveautés', true], ['Plus tard'], ['Ouvrir']], false);
+    $('home').innerHTML = home;
+    $('home').querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.act === 'log') { state.logOpen = !state.logOpen; render(); }
+      if (b.dataset.act === 'ack') ack();
+      if (b.dataset.act === 'retry') { state.case = 'ok'; press('[data-case]', document.querySelector('[data-case="ok"]')); $('play').click(); }
+    }));
+    // settings
+    const badge = !state.lastResult ? '<span class="badge warn">Version 4.11.0 disponible</span>'
+      : state.lastResult === 'done' ? '<span class="badge ok">À jour</span>'
+      : (fix && state.failed && !state.acknowledged && where !== 'banner') ? '<span class="badge err">Dernière mise à jour annulée</span>'
+      : '<span class="badge warn">Version 4.11.0 disponible</span>';
+    const installed = state.lastResult === 'done' ? TO : FROM;
+    const hist = state.lastResult === 'rolled_back' ? `30/11 18:57 — ${FROM} → ${TO} : annulée (retour arrière)` : state.lastResult === 'done' ? `30/11 18:55 — ${FROM} → ${TO} : installée` : '—';
+    $('settings').innerHTML = `<div class="att" style="grid-template-columns:1fr"><div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>Système et mises à jour</h3>${badge}</div>
+      <div class="sum"><span>Version installée</span><span>${installed}</span><span>Version publiée</span><span>${TO}${installed === TO ? ' (déjà installée)' : ''}</span><span>Dernière installation</span><span>${hist}</span></div></div></div>`;
+    // summary
+    const labels = {
+      q1: { 'home+settings': 'Accueil + badge Réglages', settings: 'Réglages seulement', banner: 'bandeau sur toutes les pages' },
+      q2: { 'ack-or-success': '« J’ai compris » ou une installation réussie', ack: '« J’ai compris » seulement', success: 'une installation réussie seulement' },
+      q3: { log: '« Voir le journal » en principal, « Réessayer » en secondaire', retry: '« Réessayer » en principal' },
+    };
+    $('summary').value = `Choix — mise à jour annulée visible (maquette self-update-failure-visible)\nQ1 Où : ${labels.q1[a.q1]}\nQ2 Disparaît : ${labels.q2[a.q2]}\nQ3 Action principale : ${labels.q3[a.q3]}`;
+  }
+
+  function card(sev, glyph, title, detail, acts, urgent) {
+    const buttons = acts.map(([l, primary, act]) => `<button class="${primary ? 'primary' : 'text'}" ${act ? `data-act="${act}"` : 'disabled'}>${l}</button>`).join('');
+    const logHtml = state.logOpen && urgent ? `<pre class="log">${LOG}</pre>` : '';
+    return `<div class="att ${urgent ? 'urgent' : ''}"><div class="glyph ${sev}">${glyph}</div><div><h3>${title}</h3><div class="detail">${detail}</div><div class="acts">${buttons}</div>${logHtml}</div></div>`;
+  }
+  function ack() { state.acknowledged = true; render(); toast('Message lu — retiré de l’Accueil'); }
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); }
+
+  $('qs').addEventListener('change', render);
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('summary').value); } catch { $('summary').select(); document.execCommand('copy'); }
+    toast('Résumé copié');
+  });
+  render();
+})();
+</script>
+</body>
+</html>
