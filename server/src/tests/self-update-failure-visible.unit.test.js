@@ -141,11 +141,10 @@ test('rule 30b: a PID owned by another user (EPERM) is not our helper', () => {
   } finally {
     process.kill = original;
   }
-// date-literal-ok: the clock this test pins; only offsets from it are compared
 });
 
 test('rule 30b: a helper silent for longer than its longest wait is gone, whatever its PID names now', () => {
-  const now = Date.parse('2026-11-30T12:00:00Z');
+  const now = Date.now();
   const status = { phase: 'confirming', fromVersion: '1.0.0', targetVersion: '1.1.0', errorCode: null, helperPid: 4242 };
   const fresh = { ...status, updatedAt: new Date(now - 60 * 1000).toISOString() };
   const stale = { ...status, updatedAt: new Date(now - HELPER_SILENCE_MS - 1000).toISOString() };
