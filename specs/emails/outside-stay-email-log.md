@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/outside-stay-email-log` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | [`outside-stay-email-log-maquette.html`](outside-stay-email-log-maquette.html) |
+| **Mock-up** | [`2026-11-30-outside-stay-email-log.html`](../../docs/specs/2026-11-30-outside-stay-email-log.html) |
 
 ---
 
@@ -43,14 +43,15 @@ text of each of these e-mails on « Modèles », like every other e-mail.
    failed: subject, text body, recipient, time, status, error. Mails A–F are in scope. Staff-account mails
    (`accountMailer`, users) and the operator's own notifications stay out.
 2. **The core records, not the plugin.** `ctx.mail.send` gains an optional `record` argument:
-   `{ kind, label, mailKey, saleId?, ficheUrl?, clientLabel? }`. With `record`, the core writes the row
+   `{ kind, label, mailKey, saleId?, ficheUrl?, clientLabel?, placeLabel? }`. With `record`, the core writes the row
    (then throws as today on failure); without it, nothing changes. A plugin cannot write `email_log` itself.
    - `kind` — stable slug of the mail (`session-booking`, `voucher-use`, `voucher-receipt`, `voucher-link`).
    - `label` — French name shown in the « Modèle » column, stored on the row (it survives the plugin's removal).
    - `mailKey` — the message's identity (`session-booking:<order ref>`, `gift-voucher-use:<use id>`,
      `gift-voucher:<voucher id>`, `gift-voucher-link:<order id>`), the same key the plugins log today.
    - `saleId` — the standalone sale the mail belongs to (A, B; F through its existing `saleRef`) → `saleRef`.
-   - `ficheUrl` / `clientLabel` — where the row leads and whose it is, as the server shapes them.
+   - `ficheUrl` / `clientLabel` / `placeLabel` — where the row leads, whose it is and the words of « where » (« Passage du 12/12/2026 », « Bon n° 2026-014 », « Commande de bon »), as the plugin shapes them.
+     *(`placeLabel` added at implementation, 2026-11-30: the number of a voucher cannot be derived from a sale by the core.)*
 3. **Labels** are the template names (rule 16): A « Confirmation de séance » · B « Confirmation Mon bain » ·
    C and D « Bon cadeau » · E « Lien de paiement du bon » · F « Lien de paiement d'un passage ». Every
    recorded row carries its `templateId`.
@@ -65,11 +66,11 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 ### History page
 
 6. Out-of-stay rows are listed **with** stay rows, newest first, same columns. « Modèle » shows the
-   `label`; the caption under it shows `clientLabel · {where}`, where is « Passage du 12/12/2026 »,
-   « Bon n° 2026-014 » or « Commande de bon » — a link to `ficheUrl` when there is one (E has no fiche
+   `label`; the caption under it shows `clientLabel · {where}`, where is the row's `placeLabel` (« Passage du 12/12/2026 »,
+   « Bon n° 2026-014 » or « Commande de bon »; for the link of a visit, read from its sale) — a link to `ficheUrl` when there is one (E has no fiche
    until the order is paid: plain text).
 7. **Filters.** « Statut » applies to every row. « Modèle » lists every template, the five out-of-stay ones
-   included — one entry per mail (decision 2026-11-30). « Réservation # » set → only that stay's rows, as today.
+   included — one entry per mail (decision 2026-11-30); it is the existing picker (`GET /api/email-templates?view=picker`), which already lists them: no `filters.models` was added to the history payload. « Réservation # » set → only that stay's rows, as today.
 8. « Voir l'email » shows the stored subject and body, as for any row.
 
 ### Sending again
@@ -78,7 +79,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
    the same address, not editable (decision 2026-11-30) → `POST /api/emails/history/:id/resend`. The core hands the row to the
    **owner of its `kind`**, which re-sends with current data through its own path (so the voucher keeps
    its PDF, the link its current state) and records a new row. Success → toast « Email renvoyé à {email}. »
-10. **Owners register themselves:** `ctx.mail.onResend(kind, async ({ mailKey, to }) => …)` (plugins);
+10. **Owners register themselves:** `ctx.mail.onResend(kind, async ({ mailKey, to, row }) => …)` (plugins);
     the core owns `visit_payment_request`. The handler may refuse with a French sentence, shown in a toast:
     the link is no longer open (« Le lien n'est plus ouvert. »), the voucher is used, expired or cancelled
     (existing gift-vouchers rule 48 message), the order no longer exists.
@@ -92,7 +93,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 13. **An automatic mail that fails for good notifies the operator** — push on `online-sales` (« Bons
     cadeaux et séances en ligne ») and e-mail to the notification address, through `notifyOperator`:
     - A, B: at the failure (no retry follows).
-    - C: when the 3-day retry window closes without a success — not at each attempt.
+    - C: when the 3-day retry window closes without a success — not at each attempt (once per voucher: `gift_vouchers.mailGaveUpAt`, backfilled at the migration so no old voucher is announced; a voucher whose last attempt left no failure — template switched off, no address — is closed without a notice).
     - Title « Mail non envoyé »; body « {label} pour {client}, {date} — à renvoyer depuis l'historique des
       emails. »; url `/emails/historique?status=failed`.
 14. D, E, F are operator clicks: their error is already shown on the click; no notification.
@@ -123,8 +124,8 @@ text of each of these e-mails on « Modèles », like every other e-mail.
     calculated in the template. Each name is scoped to its template (chips), validated by the one token
     validator (unknown name refused on the field, as today):
     - Session (A, B): `{{resourceName}}`, `{{sessionDate}}` (12/12/2026), `{{sessionWhen}}` (« samedi 12 décembre 2026, de 18:00 à 20:00 »),
-      `{{sessionPeople}}` (« 2 personnes »), `{{sessionRecap}}` (the paid lines, one per line), `{{companyAddress}}` + `hasCompanyAddress`, `{{companyName}}`.
-    - Mon bain (B) adds `{{voucherTitle}}`, `{{voucherNumber}}`, `{{sessionIncluded}}` (what the session includes, one per line).
+      `{{sessionPeople}}` (« 2 personnes »), `{{sessionRecap}}` (the paid lines, one per line; for B, the lines that follow « Réglé par le bon cadeau n° … »), `{{companyAddress}}` + `hasCompanyAddress`, `{{companyName}}`.
+    - Mon bain (B) adds `{{voucherTitle}}`, `{{voucherNumber}}`, `{{sessionIncluded}}` (what the session includes, one `- line` each) and `hasSessionPeople` (a use may carry no people: « Le …, pour N personnes » loses its second half).
     - Voucher (C): `{{voucherTitle}}`, `{{voucherParties}}` (« Pour Marie de la part de Paul ») + `hasVoucherParties`,
       `{{voucherMessage}}` + `hasVoucherMessage`, `{{voucherCode}}`, `{{voucherIncluded}}`, `{{voucherValidUntil}}`,
       `{{voucherLink}}` + `hasVoucherLink`, `{{voucherRecap}}` (payment recap with VAT) + `hasVoucherRecap` (not for an offered voucher).
@@ -145,14 +146,14 @@ text of each of these e-mails on « Modèles », like every other e-mail.
       automatic answers (A, B, C); E and F keep refusing `ENGLISH_VERSION_MISSING` on the click, as today.
 20. **Disabled template.** The editor's switch applies: a disabled A, B or C is not sent and nothing is
     recorded; the editor says it under the switch: « Désactivé : le client ne reçoit pas ce mail. » A
-    disabled E refuses the operator's click « Le modèle de l'e-mail est désactivé. » (as F today).
-21. **« Modèles » page.** A new section « Bain et bons cadeaux » (« Envoyés à la réservation ou à l'achat,
-    hors séjour ») lists the five templates (A, B, C, E, F). The preview uses **sample facts** (« Exemple »:
+    disabled E refuses the operator's click « Le modèle de l'e-mail est désactivé. » (as F today). A disabled C is not retried (its voucher is closed at once, « Renvoyer » stays), and nobody is told it failed.
+21. **« Modèles » page.** A new group « Bain et bons cadeaux » (« Envoyés à la réservation ou à l'achat,
+    hors séjour ») — a *moment* of the page's timeline; « Textes des emails » is untouched — lists the five templates (A, B, C, E, F). The preview uses **sample facts** (« Exemple »:
     a bath on the next Saturday 18:00–20:00 for 2, a 120 € voucher) since there is no stay to read.
 22. **Named exceptions.** A, B, C join the named exceptions of
     `no-automatic-email-without-approval.md` rule 11: they answer the customer's own action and ask for nothing.
 23. **No text change at the switch.** Rendering each seeded default with the facts of a fixture gives,
-    byte for byte, what today's renderer gives (a test per template), so the release changes nothing a
+    byte for byte, what today's renderer gives (a test per template, against an oracle that is the former renderers copied verbatim, `gift-vouchers/tests/outsideMailLegacy.oracle.js`; it caught « The voucher code **:** » — the English template had lost the space before the colon), so the release changes nothing a
     customer reads.
 
 **Edge cases:**
@@ -172,28 +173,30 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration `email_log_outside_stay_v1`: adds `kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`, `ficheUrl` |
+| `database.js` | `database.js` | T | Idempotent migration `email_log_outside_stay_v1`: adds `kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`, `placeLabel`, `ficheUrl` (+ an index on `mailKey`) |
 | `models/` | `emailLogModel.js` | T | `insert` takes the new columns; `history()` LEFT JOINs reservations and returns out-of-stay rows; failed-row dedup by `mailKey`; purge rule 15; `findById` for resend |
 | `utils/` | `outsideStayMailLog.js` | C | Records one out-of-stay attempt (row + fiche history line, rule 5) and keeps the `kind → resend handler` registry (rules 2, 4, 10) |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Seeds the four templates FR + EN (rule 16), `PLUGIN_OF_TEMPLATE`, `PAYMENT_STABLE_KEYS` + `voucher_payment_link` |
-| `utils/` | `templateTokens.js` | T | Section « Bain et bons cadeaux »; the variables and conditions of rule 18, scoped |
+| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Seeds the four templates FR + EN (rule 16), `PLUGIN_OF_TEMPLATE`, `EVENT_TRIGGERED_STABLE_KEYS`, `PAYMENT_STABLE_KEYS` + `voucher_payment_link` |
+| `utils/` | `outsideMailTemplates.js` | C | The five keys, the three automatic ones, and `renderOutsideMail` (the core renders a stored template from a plugin's facts; French fallback or refusal on an empty English side) |
+| `utils/` | `templateTokens.js` | T | The variables and conditions of rule 18, scoped to their own template (`templates`) under the chip section `outside` (`SECTIONS`, the « Textes des emails » list, is unchanged) |
+| `utils/` | `emailTimeline.js`, `templateWhen.js` | T | The moment « Bain et bons cadeaux » of the « Modèles » timeline, the names and the « Quand » of the five |
 | `utils/` | `outsideMailSamples.js` | C | Sample facts for the preview of the five templates (rule 21) |
 | `utils/` | `emailDraftPreview.js` | T | Out-of-stay templates preview on sample facts, not a stay |
-| `controllers/` | `emailTemplatesController.js` | T | Locked mode labels of rule 16, disabled hint (rule 20) |
+| `controllers/` | `emailTemplatesController.js` | T | Locked mode labels of rule 16, `disabledHint` (rule 20), the mode of A, B, C refused 409 `SEND_MODE_LOCKED` |
 | `utils/` | `standaloneSaleLinks.js` | T | `emailLink` records through `outsideStayMailLog`, failure history line, registers the `visit_payment_request` resend |
 | `controllers/` | `emailsController.js` | T | `history` shapes out-of-stay rows (label, caption, link, `resendable` + reason); `resendOutsideStay` (rules 9–11) |
 | `routes/` | `emails.js` | T | `POST /history/:id/resend` |
-| `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.mail.send({ record })`, `ctx.mail.sendTemplate({ stableKey, to, lang, vars, flags, attachments, record })` → `{ sent, skipped? }` (rule 17), `ctx.mail.onResend(kind, handler)`; SDK **2.51.0** (MINOR, added entry points) |
-| plugin | `hourly-resources/publicSessionService.js`, `index.js` | T | `confirm` stores the page's `lang` on the order (migration); A goes through `sendTemplate` (facts of rule 18, in the order's language), `sessionMail.js` removed; failure → `notify` (rule 13); registers the `session-booking` resend; **1.16.0**, `sdk ^2.51.0` |
-| plugin | `gift-vouchers/useService.js`, `receipt.js`, `controllers/adminController.js`, `index.js` | T | `confirm` stores `lang` on the use (migration); B, C, D, E go through `sendTemplate` in the stored language, `useMail.js` and the text of `mailTemplate.js` removed; B failure and C retry-window end → notify; registers `voucher-use`, `voucher-receipt`, `voucher-link` resends; **1.13.0**, `sdk ^2.51.0` |
+| `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.mail.send({ record })`, `ctx.mail.sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, onEnglishMissing })` → `{ sent, skipped? }` (rule 17), `ctx.mail.onResend(kind, handler)`; SDK **2.51.0** (MINOR, added entry points); `registry.js` keeps `resendHandlers`; the core module `emailMoney` (`coreModules.json`, `coreModuleHistory.json`) lets a plugin write an English amount |
+| plugin | `hourly-resources/publicSessionService.js`, `index.js` | T | `confirm` stores the page's `lang` on the order (migration `resource_session_orders_language_v17`); A goes through `sendTemplate` (facts of `sessionFacts.js`, in the order's language), `sessionMail.js` removed; failure → `notify` (`mailFailedNotice`, rule 13); registers the `session-booking` resend (`resendConfirmation`); **1.16.0**, `sdk ^2.51.0` |
+| plugin | `gift-vouchers/useService.js`, `receipt.js`, `controllers/adminController.js`, `index.js` | T | `confirm` stores `lang` on the use (migrations `gift_voucher_uses_language_v6`, `gift_vouchers_mail_gave_up_v7`); B, C, D, E go through `sendTemplate` in the stored language (facts: `useFacts.js`; `mailTemplate.js` reduced to facts), `useMail.js` removed; B failure and C retry-window end → notify; registers `voucher-use`, `voucher-receipt`, `voucher-link` resends; **1.13.0**, `sdk ^2.51.0` |
 | `scheduledTasks.js` | — | — | (none — the C retry job already exists) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `EmailHistoryPage.jsx` | T | Renders the out-of-stay caption/link and the « Renvoyer » branch (confirm → resend endpoint) from the payload; « Modèle » filter options from the server |
-| `pages/` | `EmailTemplatesPage.jsx` | — | No change expected: sections, chips, locked mode and preview come from the server |
+| `pages/` | `EmailHistoryPage.jsx` | T | Renders the out-of-stay caption/link and the « Renvoyer » branch (confirm → resend endpoint) from the payload; the « Modèle » filter keeps the picker |
+| `pages/` | `EmailTemplatesPage.jsx` | T | Shows the moment's « Quand » under its title and the `disabledHint` under the switch; chips, locked mode and preview come from the server |
 | `api.js` | `api.js` | T | `resendHistoryEmail(id)` |
 
 **Component reuse declaration:**
@@ -208,17 +211,17 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
-| GET | `/api/emails/history` | unchanged query | rows gain `outsideStay: { kind, label, caption, ficheUrl, resendable, resendBlockedReason } \| null`; `filters.models: [{ value, label }]` | auth as today |
+| GET | `/api/emails/history` | unchanged query | rows gain `outsideStay: { kind, label, caption, ficheUrl, resendable, resendBlockedReason } \| null` | auth as today |
 | POST | `/api/emails/history/:id/resend` | `{}` | `{ sent: true, recipientEmail }` | 404 unknown row; 409 `{ code: 'NOT_OUTSIDE_STAY' \| 'NO_OWNER' \| 'REFUSED', error }` (French `error`); 502 `MAIL_FAILED` |
 
 ## 5. Data model
 
-`email_log` gains six nullable `TEXT` columns: `kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`,
-`ficheUrl`. Idempotent `ALTER TABLE … ADD COLUMN` behind marker `email_log_outside_stay_v1`; existing rows
+`email_log` gains seven nullable `TEXT` columns: `kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`,
+`placeLabel`, `ficheUrl`. Idempotent `ALTER TABLE … ADD COLUMN` behind marker `email_log_outside_stay_v1`; existing rows
 keep `NULL` and behave as today. Existing F rows (`saleRef`, `templateId` set) need no backfill: they show
 through their template name. Plugin migrations: `resource_session_orders.language` (hourly-resources) and `gift_voucher_uses.language`
 (gift-vouchers), `TEXT NOT NULL DEFAULT 'fr'`, CHECK `IN ('fr','en')`; existing rows → `fr` (their mail is
-already sent). **Data impact:** none lost; the purge change (rule 15) keeps F rows longer.
+already sent). `gift_vouchers.mailGaveUpAt` (`TEXT`, NULL) closes the retry of a receipt once its window ended or its template was off; every voucher whose receipt had not left is closed at the migration. **Data impact:** none lost; the purge change (rule 15) keeps F rows longer.
 
 ## 6. UI / UX
 
@@ -236,20 +239,20 @@ See the interactive mock-up. « Historique des emails » keeps its `PageActionBa
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `tests/outside-stay-email-log.unit.test.js` — record sent/failed (1, 2), dedup (4), fiche line (5),
-  history includes out-of-stay rows + caption + filters (6, 7), resend dispatch, refusal, no owner (9–11),
-  purge at 30 days and F rows kept (15)
-- [ ] `tests/sdk-mail-record.unit.test.js` — `ctx.mail.send` with/without `record`, `sendTemplate` (renders, disabled → skipped, unknown key refused), `onResend` registry
-- [ ] `tests/outside-stay-email-templates.unit.test.js` — seeds (16), byte-for-byte parity with today's texts (23), scoped tokens + unknown refused (18), section + sample preview (21), locked modes (16, 22), disabled (20)
-- [ ] `hourly-resources` — `lang=en` on confirm → order `en` → English mail at payment and on resend; English facts with French fallback (19); session mail recorded, failure recorded + notified (A, 13), resend
-- [ ] `gift-vouchers` — `lang=en` → use `en` → English Mon bain; empty EN side → French (19); Mon bain recorded + notified (B), receipt retry: one failed row, notify at window
-  end only (C, 4, 13), resend refusals (rule 48), link mail recorded (E)
+- [x] `tests/outside-stay-email-log.unit.test.js` (10) — record sent/failed (1, 2), dedup (4), fiche line (5), history includes out-of-stay rows + caption + filters (6, 7), resend dispatch, refusal, no owner (9–11), the resend endpoint, purge at 30 days (15)
+- [x] `tests/email-log-purge-sale-rows.unit.test.js` (1, amended) — a sale's row is kept 30 days after its send (15)
+- [x] `tests/sdk-mail-record.unit.test.js` (8) — `ctx.mail.send` with/without `record`, `sendTemplate` (renders, disabled → skipped, foreign key refused, French fallback or refusal), `onResend` registry
+- [x] `tests/outside-stay-email-templates.unit.test.js` (11) — seeds (16), modes and the cron never armed (16, 22), the « Modèles » group (21), scoped chips + unknown refused (18), preview on sample facts and on a draft (21), locked modes, hint and switch (16, 20)
+- [x] `plugins/gift-vouchers/tests/outside-stay-template-parity.unit.test.js` (6) — byte-for-byte parity of A, B, C (both languages) and E with the former renderers (23); English facts (19); French fallback
+- [x] `plugins/hourly-resources/tests/public-session-confirmation-mail.unit.test.js` (6) — `lang=en` → order `en` → English mail, also paid late and on resend; recorded with sale, fiche, client; failure notified once (A, 13); template off silent (20); resend and its refusals
+- [x] `plugins/gift-vouchers/tests/gift-voucher-outside-stay-mails.unit.test.js` (11) — B: language, record, French fallback, failure notified, resend; C: record, window end notified once, template off never retried, resend refusals (rule 48); E: record, English refused without an English side, template off refuses, resend; D
+- [x] The suites that read the former texts now render the shipped templates (`tests/outsideMailFixtures.js`), and pin the new registry facts (`event-templates-rollback-anchor`, `default-email-templates-registry`, `route-census`, `payment-link-valid-until-token`)
 
 ### Client
-- [ ] `pages/__tests__/EmailHistoryPage.outside-stay.test.jsx` — caption/link, resend confirm, refusal
-  toast, disabled tooltip, mobile card
+- [x] `pages/__tests__/EmailHistoryPage.outside-stay.test.jsx` (6) — caption/link, resend confirm, success and refusal toast, disabled-but-focusable tooltip, a stay's row untouched, mobile card with full-screen dialog
 
 ### Manual UI verification
+Not done by the implementing session (no browser run; E2E left to the lead). To do before release:
 - [ ] Book a session on the website (dev) with SMTP OK → row « Confirmation de séance » + fiche line
 - [ ] Same with SMTP broken → « Échec », push received, « Renvoyer » after fixing SMTP → new « Envoyé » row
 - [ ] Book a session from the English site page → English confirmation
@@ -259,7 +262,6 @@ See the interactive mock-up. « Historique des emails » keeps its `PageActionBa
 
 ## 8. Out of scope
 
-- Language of these mails (still French only).
 - Bounce detection after the server accepted the mail.
 - Staff-account and operator-notification mails.
 - An automatic retry for A and B (decision 2026-11-30).
@@ -276,3 +278,16 @@ Q2 « Modèle » filter → one entry per mail · Q3 retention → 30 days after
 added: the out-of-stay mails become editable templates (rules 16–23).
 
 No open question left.
+
+## 10. Implementation progress
+
+Implemented 2026-11-30 on `feature/outside-stay-email-log`: SDK **2.51.0**, hourly-resources **1.16.0**, gift-vouchers **1.13.0**.
+
+**Amendments made at implementation (2026-11-30)** — each the option closest to the spec's intent:
+- A seventh `email_log` column, `placeLabel` (the words of « where »), because the number of a voucher cannot be read back from a sale by the core (rules 2, 6; §5).
+- No `filters.models` in the history payload: the existing template picker already lists one entry per template (rule 7; API table).
+- The group « Bain et bons cadeaux » is a *moment* of the « Modèles » timeline, not a section of « Textes des emails » (rule 21): that page and its readiness checks do not list these mails.
+- `hasSessionPeople` for B (a use may carry no people), and `sessionIncluded` / `voucherIncluded` arrive as `- line` lists (rule 18).
+- C's notification needs a marker: `gift_vouchers.mailGaveUpAt` (rule 13); a disabled C closes its retry (rule 20).
+- The core module `emailMoney` joins the SDK contract so a plugin can write an English amount (rule 19); C's English keeps the voucher's own format to stay byte for byte identical (rule 23).
+- A repeated failure of a link e-mail's English refusal (`ENGLISH_VERSION_MISSING`) keeps its row but adds no fiche line: it is a refusal, not a send.

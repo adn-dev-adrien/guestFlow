@@ -335,7 +335,7 @@ Rules are identities: a rule is never renumbered, new rules are appended
     accounting sees the voucher money once, never twice.
 31. A confirmation mail goes to the recipient's e-mail: date, hours, address, what is included, what
     was paid. It is an automatic mail, in the same exception as rule 20, because it answers the
-    recipient's own action.
+    recipient's own action. *Amended 2026-11-30 (`specs/emails/outside-stay-email-log.md`):* its words are the stored template `voucher_use_confirmation`, it leaves in the language of the page the bath was booked on (`gift_voucher_uses.language`), it is recorded in « Historique des emails » (with « Renvoyer ») and a failure is told to the operator.
 32. Refusals, each with its sentence: unknown code; code with a typing error; voucher expired (with
     its date); voucher already used (with its date); voucher of the other kind (rule 12); voucher
     cancelled; slot no longer free; session past `closeTime`; date beyond the horizon (rule 51);

@@ -20,6 +20,8 @@
 
 > **Reviewed 2026-11-26 (spec reorganization).** Added rule 11 (the current policy and its two named exceptions, which were only in other specs); rules 1-4, 7-9 and §4-§6 stay as history of the removed master switch.
 
+> **Amended 2026-11-30 (`outside-stay-email-log`).** The receipt of a voucher and the two bath confirmations become stored templates, named exceptions A, B and C of rule 11 (still the same three mails: only their wording moves to « Modèles »).
+
 > **Amended 2026-11-28 (`site-quote-email`).** A fourth named exception in rule 11: the quote e-mail of a website request (`site_quote`), the only automatic e-mail that carries a payment link.
 
 ---
@@ -106,7 +108,10 @@ in one click.
    *Reading, 2026-11-28 (loop R17):* the gift-voucher exception covers its whole family, so two more plugin mails also leave by themselves, each granted in its own spec: the « Mon bain »
    booking mail (`specs/gift-vouchers/gift-voucher-campaigns.md` rule 31) and the confirmation of a bath session booked from the site
    (`specs/site/site-outside-resource-booking.md` rule 17). They are mails of a purchase or booking the guest has just made themselves. « Exactly three » was the count before `site_quote`: four grants (the fourth being the quote mail above), and six mails leave
-   without validation today. Rule 11 wins over any shorter formula elsewhere (« the single auto-send exception » in older notes is superseded).
+   without validation today. *Amended 2026-11-30 (`specs/emails/outside-stay-email-log.md` rules 16, 22):* those three mails — the voucher receipt (C), the « Mon bain » confirmation (B) and the session confirmation (A) —
+   are now stored templates, named exceptions A, B and C: each answers the customer's own action and asks for nothing. They ship `auto` on the anchor `outsideStay`, are event-triggered (never listed by a cron, never arm the
+   08:00 pass), their mode is shown and locked, and the editor's switch is the only way to stop one (a disabled template sends nothing and records nothing). The payment link of a voucher (E) asks for money: it ships
+   `manual`, in `PAYMENT_STABLE_KEYS`. Rule 11 wins over any shorter formula elsewhere (« the single auto-send exception » in older notes is superseded).
    > **Sans test** — policy statement; pinned by the tests citing rules 1 and 4 and by the test that scans `AUTO_SEND_EXCEPTIONS`.
 
 **Edge cases:**

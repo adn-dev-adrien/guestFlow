@@ -415,7 +415,7 @@ once on the server by the refonte's components.
     valid-until label, `{{senderName}}`). It is **not** in `AUTO_SEND_EXCEPTIONS` (lifecycle rule 44): `autoSendPolicy`
     answers `false` for it, a test asserts it, and the cron and the queue never list it. The send is logged in `email_log` like every other
     e-mail: **amended 2026-11-12 (lead's call, PR C)** — `email_log.reservationId` becomes nullable and the table gains `saleRef`, in the same
-    migration as `payment_links` (`pricing_sales_v1`, pricing-components rule 86). The document's history also shows « Lien envoyé à {e-mail} »
+    migration as `payment_links` (`pricing_sales_v1`, pricing-components rule 86). *Amended 2026-11-30 (`specs/emails/outside-stay-email-log.md`):* the row carries `kind`, `label`, `mailKey`, the client and the fiche, is listed in « Historique des emails » (a link to the fiche, « Renvoyer » through the core), kept 30 days after it was sent, and a failed send adds « échec de l'envoi » to the document's history. The document's history also shows « Lien envoyé à {e-mail} »
     (« Lien copié » is not traced).
     > _Amended 2026-11-15 (end review R1-4):_ the rolling purge of `email_log` (email-history-rolling-window rule 3) keeps a sale's row like a
     > stay's: until the retention window (3 days) after the later of its sale day and its send — the row of a failed send is no longer purged as

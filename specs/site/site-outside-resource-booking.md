@@ -113,7 +113,7 @@ online in full or with a gift voucher code — with the operator told, by push a
 16. **The return page** (`?gf_session=<ref>`) polls the booking status and shows « Séance réservée », the date, the slot, the people
     and the paid recap — not a bare « Paiement reçu ». The remainder of a voucher returns to `?gf_use=paid&gf_ref=<ref>` and reads the same
     answer from `GET /public/v1/gift-vouchers/use/status/:ref` (the use's unguessable reference, the recap chosen, no name, no e-mail).
-17. **Confirmation e-mail to the visitor** as the voucher one (campaigns rule 31): date, slot, people, recap, terms, address.
+17. **Confirmation e-mail to the visitor** as the voucher one (campaigns rule 31): date, slot, people, recap, terms, address. *Amended 2026-11-30 (`specs/emails/outside-stay-email-log.md`):* its words are the stored template `session_booking_confirmation` (« Modèles › Bain et bons cadeaux », French and English), the plugin handing over only the facts; it is recorded in « Historique des emails » with a « Renvoyer », and a failure is told to the operator.
 
 ### 3.D One page for both, old links kept
 
@@ -274,8 +274,7 @@ lets a voucher fill the form (§3.G).
     sessions and of « Mon bain » and of the sale, the band words of a recap (« journée / soirée » → « day / evening »), the period labels and
     period hints of an offer, the labels of a session's contents and the supplement labels (« Supplément soirée », « Heure offerte », « Boisson offerte », « Temps
     supplémentaire ») are English when `lang=en`, as are the priced lines of `/offer/price` (« <name> · journée · week-end » → « <name> · day · weekend », the
-    « Jour / Soir · HH:MM–HH:MM · 1 h × … » detail segments of a price or of a `/use/quote` recap → « Day / Evening · … ») and the `ADDON_NOT_OFFERED` refusal. The services keep writing French — the recap stored with an order, the mails and the back-office
-    stay French — and the controllers localise the answer (`hourly-resources/publicTextsEn.js`, `gift-vouchers/publicTextsEn.js`): an exact
+    « Jour / Soir · HH:MM–HH:MM · 1 h × … » detail segments of a price or of a `/use/quote` recap → « Day / Evening · … ») and the `ADDON_NOT_OFFERED` refusal. The services keep writing French — the recap stored with an order and the back-office stay French; *since 2026-11-30 the mails follow the language stated at the confirmation, stored on the order* (`resource_session_orders.language`, `gift_voucher_uses.language`) — and the controllers localise the answer (`hourly-resources/publicTextsEn.js`, `gift-vouchers/publicTextsEn.js`): an exact
     French sentence → its English, a pattern for the sentences that carry a figure, a date or a name, then a generic sentence per code, and a
     sentence the table does not know is left as written, never invented. An absent or unknown `lang` is French. The week hints name public
     holidays (rule 6 of the week-weekend spec). The operator's own texts (campaign titles, option and resource names) are not translated.
