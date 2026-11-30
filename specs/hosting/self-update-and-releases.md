@@ -306,7 +306,7 @@ signed-off releases over HTTPS, when the operator asks for it.
     replaced, never doubled (§5). The boot's verdict carries `concludedBy: 'boot'` (the helper's own write
     drops it), so a step that must wait for the helper's verification can tell the two apart (rule 57).
 
-    > **Approved 2026-11-30 (Adrien; mock-up `self-update-failure-visible-maquette.html`).**
+    > **Approved 2026-11-30 (Adrien; mock-up `docs/specs/2026-11-30-self-update-failure-visible.html`).**
     > That seam is closed: on 2026-11-30 it showed « terminé » twice for a 4.11.0 that the helper rolled back
     > two minutes later, silently. The helper writes its own PID (`helperPid`) into every status it writes,
     > and the boot concludes **only when that process is gone** (`process.kill(pid, 0)` fails). While it is
