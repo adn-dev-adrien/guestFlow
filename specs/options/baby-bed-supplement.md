@@ -181,7 +181,8 @@ saved keeps exactly the price it was sold at.
 | `models/` | `devisModel.js` | T | Passes `babyBeds` (`body ?? existing`) + `bookingId` (the devis on update) |
 | `models/` | `propertiesModel.js` | — | (none — the seed re-links on every boot, so a logement created later is covered without a hook) |
 | `middleware/` | — | — | (none) |
-| `utils/` | `babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14) |
+| `utils/` | `babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `isBabyBedFreePlatform` + the `BABY_BED_FREE_PLATFORM` constant (rules 20-21: `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 for Booking unless a cot line is already stored) |
+| `models/` | `pricingInputModel.js` | M | Passes the engine input's `platform` to `resolveBillableBabyBeds`, for the lead property and for each property of a composed stay — the same input feeds the preview and the save, so both give the same verdict (rule 20) |
 | `utils/` | `babyBedSupplementSeed.js` | C | `ensureBabyBedSupplementOption(db)` — the idempotent boot seed (§5) |
 | `utils/` | `pricing.js` | T | Two new inputs (`babyBeds`, `bookingId`); resolves the billable cot count once, then builds the line **inside** the existing auto-option pipeline so it inherits offered / Complément / contribs / locked-snapshot handling with no new branch |
 | `utils/` | `forceItemContribsCapture.js` | T | `buildEngineInput` forwards `babyBeds` + `bookingId` — a contrib capture must reprice identically or the conservation invariant breaks |
@@ -339,6 +340,7 @@ No page-level action added. `ReservationPage` keeps its existing bar.
     false (rules 10-14).
   - `resolveBillableBabyBeds` as the single gate.
 - [x] `tests/pricing-baby-bed-supplement.unit.test.js` (+15) — the engine
+- [x] `tests/baby-bed-free-on-booking.unit.test.js` (+6) — rules 20-21: Booking free (any case), stored line kept and following the count, Airbnb/direct unchanged, preview = save
   - 2 cots on a direct booking → one 10 € line, `finalPrice` +10.
   - Price independent of the stay length; no cot → no line; a caller that ignores `babyBeds` prices
     exactly as before.
