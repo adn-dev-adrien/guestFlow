@@ -210,8 +210,7 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 
 ### E2E — `e2e/specs/plugins/reconciliation-link-any-fiche.spec.js`
 - Unmatched Mollie credit → search the client → « Autres fiches » → tick the perçue complement →
-  Rattacher → the credit leaves « Non rattachés », the fiche's block shows it and the reserve « retenue
-  jusqu'au … ». The settlement is seeded with `seedMollieSettlement` (`e2e/fixtures/dbSeed.js`).
+  Rattacher → the credit leaves « Non rattachés », the fiche's block shows the immediate line and, apart, the expected « retenue Mollie » line. The settlement is seeded with `seedMollieSettlement` (`e2e/fixtures/dbSeed.js`).
 
 ### Manual verification (after the release is installed)
 - The four unmatched production credits of 2026-11-30, one by one, on a phone and on a laptop.

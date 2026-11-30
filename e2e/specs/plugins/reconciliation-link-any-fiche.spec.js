@@ -1,7 +1,7 @@
 // @ts-check
 // specs/accounting/reconciliation-link-any-fiche.md rules 1–3, 7, 9–11 — an unmatched Mollie credit is linked, from the page, to the
 // end-of-stay complement of a finished platform stay found by name: the credit leaves « Non rattachés », the fiche shows the line and
-// the 2,80 € reserve Mollie kept is expected. The credit and Mollie's account of its settlement are loaded straight into the plugin's
+// the 2,80 € reserve Mollie kept is a line of its own, expected. The credit and Mollie's account of its settlement are loaded straight into the plugin's
 // tables: no Qonto or Mollie call is ever made.
 import { test, expect } from '../../fixtures/test.js';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
@@ -53,5 +53,6 @@ test('a Mollie credit is linked to a perçue complement of a finished fiche foun
 
   await page.goto(`/reservations/${id}`);
   await expect(page.getByText('Rapprochement bancaire').first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/retenue jusqu'au 08\/02\/2027|retenus jusqu'au 08\/02\/2027/).first()).toBeVisible();
+  await expect(page.getByText('Complément de fin de séjour · versement immédiat')).toBeVisible();
+  await expect(page.getByText('Complément de fin de séjour · retenue Mollie')).toBeVisible();
 });
