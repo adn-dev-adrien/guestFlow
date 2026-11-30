@@ -96,6 +96,8 @@ function emptyRecord(id) {
     touristTaxSplit: null,
     touristTaxSplitMark: null,
     devisConversion: null,
+    // specs/platforms/ical-date-change-auto-approval.md rule 7 (SDK 2.50.0) — [{ platformKey, resolve, updatesAmountsItself }].
+    platformLinks: [],
   };
 }
 

@@ -159,7 +159,8 @@ test('approve: applies narrow override, flips outcome, writes history, preserves
   });
   const result = model.approve(rec.id);
   // reservationId feeds the Google Calendar push hook (specs/settings/google-calendar-oauth-rework.md rule 20).
-  assert.deepEqual(result, { ok: true, reservationId: 10 });
+  assert.equal(result.ok, true);
+  assert.equal(result.reservationId, 10);
   const r = db.prepare('SELECT * FROM reservations WHERE id = 10').get();
   assert.equal(r.startDate, inDays(-111));
   assert.equal(r.endDate, inDays(-108));

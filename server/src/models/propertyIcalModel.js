@@ -744,6 +744,9 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         const createdReservationIds = [];
         // specs/payments/payment-link-lifecycle.md rule 32 — stays known before this run whose dates the feed moved.
         const redatedReservationIds = [];
+        // Rule 1-5 of the date-change auto-approval spec — locked stays whose new dates were applied by this run: the plugins,
+        // the operator and the Google calendar hear of them after the sync commits.
+        const autoAppliedDates = [];
 
         const syncTx = database.transaction((eventList) => {
           const seenUids = new Set(eventList.map((event) => event.uid));
@@ -1033,7 +1036,15 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
               // record a pending drift so the user can approve / reject from the Dashboard
               // (specs/platforms/ical-sync-override-locked-dates.md §3 rules 1-3). Other locked diffs
               // (summary / adults only) are skipped silently as before.
-              if (isLockedDateDrift(mappedReservation, event)) {
+              // specs/platforms/ical-date-change-auto-approval.md rule 1 — onto free nights the platform's change is applied
+              // by itself; anything else waits for the operator, as before.
+              const drifted = isLockedDateDrift(mappedReservation, event);
+              const auto = drifted
+                ? driftModel.applyIfFree({ reservationId: mapping.reservationId, newStart: event.startDate, newEnd: event.endDate })
+                : { applied: false };
+              if (auto.applied) {
+                autoAppliedDates.push({ reservationId: Number(mapping.reservationId), previousStart: auto.previousStart, previousEnd: auto.previousEnd });
+              } else if (drifted) {
                 driftModel.recordPending({
                   reservationId: mapping.reservationId,
                   previousStartDate: mappedReservation.startDate,
@@ -1043,7 +1054,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 });
               }
               upsertMapping.run(source.id, event.uid, mapping.reservationId, eventHash, event.startDate, event.endDate, summaryNormalized);
-              lockedCount += 1;
+              if (auto.applied) updatedCount += 1; else lockedCount += 1;
               continue;
             }
 
@@ -1161,6 +1172,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           takenOverCount,
           conflictReservationIds,
           movedIntoConflictIds,
+          autoAppliedDates,
           repeatedUidCount,
           rawIcal: icsText,
           parsedEvents: events,
@@ -1243,6 +1255,10 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           } else {
             Promise.resolve(notificationService.notifyNewIcalReservation(reservationId)).catch(() => {});
           }
+        }
+        for (const applied of result.autoAppliedDates || []) {
+          emitPluginEvent('reservation.updated', { reservationId: applied.reservationId });
+          Promise.resolve(notificationService.notifyIcalDateChange(applied.reservationId, { previousStart: applied.previousStart, previousEnd: applied.previousEnd, auto: true })).catch(() => {});
         }
         for (const reservationId of result.movedIntoConflictIds || []) {
           Promise.resolve(notificationService.notifyBookingConflict(reservationId, { origin: 'ical' })).catch(() => {});

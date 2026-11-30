@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changement de dates plateforme — décision</title>
+<style>
+  :root{--fir:#2F5D46;--fir-d:#214131;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:#E4DED2;
+    --ok:#3E7D54;--ok-s:#E3EFE6;--warn:#8F6A1D;--warn-s:#F5ECD8;--err:#A8433A;--err-s:#F6E3E0;--info:#31556E;--info-s:#E2EAF0;--r:14px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif}
+  main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+  h1{font-size:1.55rem;margin:0 0 4px;letter-spacing:-.01em}
+  h2{font-size:1.1rem;margin:32px 0 10px}
+  .muted{color:var(--muted)}
+  .card{background:#fff;border:1px solid var(--div);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(39,37,31,.05)}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .summary b{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+  .seg button{border:1px solid var(--div);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+  .seg button[aria-pressed=true]{background:var(--fir);border-color:var(--fir);color:#fff}
+  .demo{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  @media (max-width:760px){.demo{grid-template-columns:1fr}}
+  .phone{background:#1d1c19;border-radius:28px;padding:14px;min-height:150px}
+  .push{background:rgba(255,255,255,.93);border-radius:16px;padding:10px 12px;cursor:pointer;transition:transform .15s}
+  .push:active{transform:scale(.98)}
+  .push small{color:var(--muted)} .push strong{display:block;font-size:.9rem}
+  .push p{margin:2px 0 0;font-size:.85rem}
+  .target{margin-top:10px;color:#ddd;font-size:.8rem;min-height:1.2em}
+  .att{border:1px solid var(--div);border-radius:var(--r);background:#fff;padding:14px}
+  .att-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .glyph{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700}
+  .glyph.w{background:var(--warn-s);color:var(--warn)} .glyph.i{background:var(--info-s);color:var(--info)}
+  .count{background:var(--paper);border-radius:999px;padding:0 8px;font-size:.8rem;font-variant-numeric:tabular-nums}
+  .row{border-top:1px solid var(--div);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .row .what{min-width:0}
+  .row .what a{color:var(--fir);font-weight:600;text-decoration:none}
+  .acts{display:flex;gap:6px;flex-wrap:wrap}
+  @media (max-width:600px){.acts{width:100%;flex-direction:column}.acts button{width:100%}}
+  .btn{border:0;background:none;color:var(--fir);font:inherit;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+  .btn:hover{background:rgba(47,93,70,.08)}
+  .btn.fill{background:var(--fir);color:#fff} .btn.fill:hover{background:var(--fir-d)}
+  .empty{color:var(--muted);padding:6px 0;font-size:.9rem}
+  .fiche{margin-top:12px}
+  .fiche label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:4px}
+  .fiche input{font:inherit;padding:10px 12px;border:1px solid var(--div);border-radius:10px;width:160px;font-variant-numeric:tabular-nums}
+  .fiche input[aria-invalid=true]{border-color:var(--err)}
+  .err{color:var(--err);font-size:.82rem;min-height:1.2em;margin-top:4px}
+  .hist{font-size:.85rem;color:var(--muted);margin-top:8px}
+  .log{font-size:.82rem;color:var(--muted);margin-top:8px;min-height:1.2em}
+  fieldset{border:1px solid var(--div);border-radius:var(--r);background:#fff;padding:14px 16px;margin:0 0 12px}
+  legend{font-weight:600;padding:0 4px}
+  fieldset label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;cursor:pointer}
+  .rec{color:var(--ok);font-size:.8rem;font-weight:600}
+  textarea{width:100%;min-height:120px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;background:#fff}
+  .copy{margin-top:8px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Changement de dates par la plateforme</h1>
+  <p class="muted">Spec <code>specs/platforms/ical-date-change-auto-approval.md</code> · 30/11/2026 · brouillon</p>
+
+  <div class="grid summary">
+    <div class="card"><b>Constat</b>Une fiche remplie attend ton clic pour tout changement de dates, même sur des nuits libres. Ensuite, rien ne signale que les montants plateforme sont périmés.</div>
+    <div class="card"><b>Proposition</b>Nouvelles nuits libres → dates appliquées automatiquement. Tout changement appliqué ouvre « Montants à mettre à jour » : notification + lien direct vers la réservation sur la plateforme.</div>
+    <div class="card"><b>On ne fait pas</b>Écrire les montants sans ton « Appliquer ». Pousser vers les plateformes : l'iCal est en lecture seule, chaque plateforme le relit à son rythme.</div>
+    <div class="card"><b>Risque</b>Une erreur dans le contrôle des conflits laisserait passer un surbooking. On garde le même contrôle que « Approuver », tests sur chaque cas de refus.</div>
+  </div>
+
+  <h2>Essayer</h2>
+  <p class="muted">Choisis un cas, touche la notification, puis traite la ligne : bouton, ou saisie du nouveau montant dans la fiche.</p>
+  <div class="seg" role="group" aria-label="Cas">
+    <button data-case="booking" aria-pressed="true">Booking · nuit ajoutée</button>
+    <button data-case="airbnb" aria-pressed="false">Airbnb · séjour déplacé</button>
+    <button data-case="gdf" aria-pressed="false">Gîtes de France · raccourci</button>
+    <button data-case="conflict" aria-pressed="false">Booking · nuit déjà prise</button>
+  </div>
+
+  <div class="demo">
+    <div>
+      <div class="phone">
+        <div id="push" class="push" role="button" tabindex="0"></div>
+        <div id="target" class="target" aria-live="polite"></div>
+      </div>
+    </div>
+    <div>
+      <div id="driftCard" class="att" hidden>
+        <div class="att-h"><span class="glyph w">!</span><strong>Dates modifiées à approuver</strong><span class="count">1</span></div>
+        <div class="row"><div class="what"><a href="#" onclick="return false">Martin · La Granja</a><br><span class="muted">11/06 → 12/06 devient 11/06 → 13/06 · nuit du 12/06 déjà prise</span></div>
+          <div class="acts"><button class="btn fill" id="approve">Approuver</button><button class="btn">Voir la fiche</button></div></div>
+      </div>
+      <div id="amountsCard" class="att" style="margin-top:12px">
+        <div class="att-h"><span class="glyph i">€</span><strong>Montants à mettre à jour</strong><span class="count" id="count">1</span></div>
+        <div id="rows"></div>
+      </div>
+      <div class="card fiche" id="fiche">
+        <label for="gross">Fiche · Paiement plateforme · Montant total payé par le client</label>
+        <input id="gross" inputmode="decimal" value="">
+        <button class="btn" id="save">Enregistrer</button>
+        <div class="err" id="err" aria-live="polite"></div>
+        <div class="hist" id="hist"></div>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <h2>Arbitrages</h2>
+  <form id="q">
+    <fieldset><legend>1. Où mène la notification ?</legend>
+      <label><input type="radio" name="q1" value="Directement la réservation sur la plateforme quand le lien est connu, sinon la fiche" checked> <span>Directement la réservation sur la plateforme (Booking, Airbnb), sinon la fiche <span class="rec">Recommandé</span></span></label>
+      <label><input type="radio" name="q1" value="Toujours la fiche, le lien plateforme y est"> <span>Toujours la fiche GuestFlow ; le bouton « Ouvrir sur Booking » est dans « À traiter »</span></label>
+    </fieldset>
+    <fieldset><legend>2. Après un « Approuver » manuel (cas du conflit) ?</legend>
+      <label><input type="radio" name="q2" value="Ouvre aussi « Montants à mettre à jour »" checked> <span>Ouvre aussi « Montants à mettre à jour » <span class="rec">Recommandé</span></span></label>
+      <label><input type="radio" name="q2" value="Seulement les changements appliqués automatiquement"> <span>Seulement les changements appliqués automatiquement</span></label>
+    </fieldset>
+    <fieldset><legend>3. Comment la ligne disparaît ?</legend>
+      <label><input type="radio" name="q3" value="Dès qu'un montant plateforme est enregistré, ou « Déjà à jour » du script, ou le bouton" checked> <span>Toute seule dès qu'un montant plateforme change (saisie ou « Appliquer »), ou « Déjà à jour » du script, ou le bouton « Montants à jour » <span class="rec">Recommandé</span></span></label>
+      <label><input type="radio" name="q3" value="Uniquement avec le bouton « Montants à jour »"> <span>Uniquement avec le bouton « Montants à jour »</span></label>
+    </fieldset>
+  </form>
+  <textarea id="out" readonly aria-label="Résumé des choix"></textarea>
+  <button class="btn fill copy" id="copy">Copier</button>
+</main>
+<script>
+const CASES = {
+  booking:{platform:'Booking',client:'Martin',property:'La Granja',old:'11/06 → 12/06',neu:'11/06 → 13/06',delta:'1 nuit de plus',url:'admin.booking.com/…/booking.html?hotel_id=14407976&res_id=6300000001',tail:'Ouvrir la réservation et relancer la saisie',auto:true,gross:'180,00'},
+  airbnb:{platform:'Airbnb',client:'Rossi',property:'Estiva',old:'03/07 → 07/07',neu:'05/07 → 09/07',delta:'séjour déplacé',url:'airbnb.fr/hosting/reservations/details/HMN2HQHJAQ',tail:'Ouvrir la réservation sur Airbnb',auto:true,gross:'640,00'},
+  gdf:{platform:'Gîtes de France',client:'Durand',property:'La Granja',old:'14/08 → 21/08',neu:'14/08 → 19/08',delta:'2 nuits de moins',url:null,tail:'À mettre à jour à la main dans la fiche',auto:true,gross:'1 120,00'},
+  conflict:{platform:'Booking',client:'Martin',property:'La Granja',old:'11/06 → 12/06',neu:'11/06 → 13/06',delta:'1 nuit de plus',url:'admin.booking.com/…/booking.html?hotel_id=14407976&res_id=6300000001',tail:'Ouvrir la réservation et relancer la saisie',auto:false,gross:'180,00'}
+};
+let cur='booking', open=true, approved=false;
+const $=(id)=>document.getElementById(id);
+function render(){
+  const c=CASES[cur];
+  const live=c.auto||approved;
+  $('driftCard').hidden=c.auto||approved;
+  $('push').innerHTML = live
+    ? `<small>GuestFlow · maintenant</small><strong>Dates modifiées · ${c.platform} — montants à mettre à jour</strong><p>${c.client} · ${c.property} — ${c.old} devient ${c.neu} (${c.delta}). ${c.tail}.</p>`
+    : `<small>GuestFlow · maintenant</small><strong>Dates modifiées à approuver · ${c.platform}</strong><p>${c.client} · ${c.property} — la nuit du 12/06 est déjà prise.</p>`;
+  $('target').textContent='';
+  const rows=$('rows');
+  if(live&&open){
+    const plat = c.url?`<button class="btn fill" data-act="plat">Ouvrir sur ${c.platform}</button>`:'';
+    rows.innerHTML=`<div class="row"><div class="what"><a href="#" onclick="return false">${c.client} · ${c.property}</a><br><span class="muted">${c.old} devient ${c.neu} · ${c.auto?'appliqué automatiquement':'approuvé'}${c.url?'':' · à saisir à la main'}</span></div><div class="acts">${plat}<button class="btn" data-act="fiche">Voir la fiche</button><button class="btn" data-act="done">Montants à jour</button></div></div>`;
+    $('count').textContent='1';
+  } else {
+    rows.innerHTML=`<div class="empty">${live?'Rien à mettre à jour.':'Rien tant que le changement n’est pas approuvé.'}</div>`;
+    $('count').textContent='0';
+  }
+  $('gross').value=c.gross; $('err').textContent=''; $('gross').removeAttribute('aria-invalid');
+  $('hist').textContent = live ? `Historique : « Dates modifiées par ${c.platform}, ${c.auto?'appliquées automatiquement':'approuvées'} » ${c.old} → ${c.neu}` : '';
+}
+function reset(k){cur=k;open=true;approved=false;$('log').textContent='';
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.case===k));render();}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>reset(b.dataset.case));
+function tapPush(){const c=CASES[cur];const live=c.auto||approved;
+  const direct=document.querySelector('input[name=q1]:checked').value.startsWith('Directement');
+  $('target').textContent = !live ? '→ ouvre GuestFlow, « À traiter »' : (c.url&&direct ? `→ ouvre ${c.url} dans une nouvelle fenêtre` : '→ ouvre la fiche GuestFlow');}
+$('push').onclick=tapPush; $('push').onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapPush();}};
+$('approve').onclick=()=>{approved=true;
+  open=document.querySelector('input[name=q2]:checked').value.startsWith('Ouvre');render();
+  $('log').textContent=open?'Approuvé : la ligne « Montants à mettre à jour » s’ouvre.':'Approuvé : rien d’autre (choix 2).';};
+$('rows').onclick=(e)=>{const a=e.target.dataset.act;if(!a)return;const c=CASES[cur];
+  if(a==='plat')$('log').textContent=`→ ouvre ${c.url}`;
+  if(a==='fiche')$('log').textContent='→ ouvre la fiche';
+  if(a==='done'){open=false;render();$('log').textContent='Fermée à la main.';}};
+$('save').onclick=()=>{const c=CASES[cur];const v=$('gross').value.trim();
+  const n=Number(v.replace(/\s/g,'').replace(',','.'));
+  if(v===''||!isFinite(n)||n<0||!/^\d+([.,]\d{1,2})?$/.test(v.replace(/\s/g,''))){$('gross').setAttribute('aria-invalid','true');$('err').textContent='Montant invalide : un nombre positif, 2 décimales au plus.';return;}
+  $('gross').removeAttribute('aria-invalid');$('err').textContent='';
+  const auto=document.querySelector('input[name=q3]:checked').value.startsWith('Dès');
+  const changed = n.toFixed(2)!==Number(c.gross.replace(/\s/g,'').replace(',','.')).toFixed(2);
+  if(!changed){$('log').textContent='Enregistré, montant inchangé : la ligne reste.';return;}
+  if(auto&&open){open=false;render();$('gross').value=v;$('log').textContent='Montant enregistré : la ligne se ferme toute seule.';}
+  else $('log').textContent=open?'Montant enregistré : la ligne reste jusqu’au bouton (choix 3).':'Montant enregistré.';};
+function summary(){const f=new FormData($('q'));
+  $('out').value=`Spec ical-date-change-auto-approval — choix\n1. Notification : ${f.get('q1')}\n2. Approbation manuelle : ${f.get('q2')}\n3. Fermeture : ${f.get('q3')}`;}
+$('q').onchange=()=>{summary();render();}; summary();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copié';}catch{$('out').select();document.execCommand('copy');$('copy').textContent='Copié';}setTimeout(()=>$('copy').textContent='Copier',1500);};
+render();
+</script>
+</body>
+</html>

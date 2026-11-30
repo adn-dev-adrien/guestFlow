@@ -11,6 +11,11 @@
  *     reservation_history audit entry. Returns a `{ ok }` / `{ error, status }` shape so the
  *     controller maps to the right HTTP status.
  *   - `reject(id)` — flips the row to `outcome='rejected'` without touching the reservation.
+ *   - `applyIfFree(...)` — the sync applies a date change by itself when the new nights are free, through
+ *     the same transaction body as `approve` (specs/platforms/ical-date-change-auto-approval.md rules 1-4).
+ *
+ * « Montants à mettre à jour » (same spec, rules 6, 11, 12): an applied change on a platform stay leaves
+ * `amountsUpdatedAt` NULL until the amounts are updated — `listAmountsToUpdate`, `markAmountsUpdated`.
  *
  * One read path:
  *   - `listPending()` — returns rows joined with reservation + client + property for the
@@ -26,10 +31,31 @@ const { heldStays, EVER } = require('../utils/stayHolds');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { stayDatesRefusal } = require('../utils/stayDates');
+const { platformDisplay } = require('../utils/platformDisplay');
+const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { dayReached } = require('../utils/pricing/stayClock');
+
+const APPLIED_OUTCOMES = "('approved', 'auto_approved')";
+
+// Rule 12 — the amounts of a platform stay were updated: its open entries close (also called by the reservation save). A minimal database without
+// the drift table has nothing to close.
+function closeAmountsEntry(database, reservationId) {
+  try {
+    return database.prepare(`
+      UPDATE ical_date_drift_alerts SET amountsUpdatedAt = datetime('now')
+       WHERE reservationId = ? AND amountsUpdatedAt IS NULL AND outcome IN ${APPLIED_OUTCOMES}
+    `).run(Number(reservationId)).changes;
+  } catch (err) {
+    if (/no such (table|column)/.test(String(err && err.message))) return 0;
+    throw err;
+  }
+}
 
 function buildModel(database) {
   const reservationColumns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
   const has = (name) => reservationColumns.has(name);
+  // A database predating `amountsUpdatedAt` (the minimal schemas of unit suites) still applies and rejects drifts.
+  const hasAmountsColumn = database.prepare('PRAGMA table_info(ical_date_drift_alerts)').all().some((c) => c.name === 'amountsUpdatedAt');
   const selectPending = database.prepare(`
     SELECT id, reservationId, newStartDate, newEndDate
       FROM ical_date_drift_alerts
@@ -132,7 +158,7 @@ function buildModel(database) {
      WHERE id = ?
   `);
   const getReservationCore = database.prepare(`
-    SELECT ${['id', 'startDate', 'endDate', 'kind', 'propertyId', 'platform', 'bookingConflictAt']
+    SELECT ${['id', 'startDate', 'endDate', 'kind', 'propertyId', 'platform', 'bookingConflictAt', 'cancelledAt']
     .filter((c) => c === 'id' || c === 'startDate' || c === 'endDate' || c === 'propertyId' || has(c)).join(', ')}
       FROM reservations
      WHERE id = ?
@@ -170,9 +196,10 @@ function buildModel(database) {
        SET startDate = ?, endDate = ?, updatedAt = datetime('now')
      WHERE id = ?
   `);
-  const ackApproved = database.prepare(`
+  // `amountsUpdatedAt` stays NULL (« Montants à mettre à jour » is open) unless the stay has no platform amounts to update.
+  const ackApplied = database.prepare(`
     UPDATE ical_date_drift_alerts
-       SET acknowledgedAt = datetime('now'), outcome = 'approved'
+       SET acknowledgedAt = datetime('now'), outcome = ?${hasAmountsColumn ? ", amountsUpdatedAt = CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END" : ''}
      WHERE id = ? AND acknowledgedAt IS NULL
   `);
   const ackRejected = database.prepare(`
@@ -185,7 +212,7 @@ function buildModel(database) {
     VALUES (?, 'update', ?)
   `);
 
-  function buildDateHistoryPayload(prevStart, prevEnd, newStart, newEnd) {
+  function buildDateHistoryPayload(prevStart, prevEnd, newStart, newEnd, origin) {
     const changes = [];
     if (prevStart !== newStart) {
       changes.push({ field: 'startDate', label: 'Date d\'arrivée', from: prevStart, to: newStart });
@@ -193,8 +220,45 @@ function buildModel(database) {
     if (prevEnd !== newEnd) {
       changes.push({ field: 'endDate', label: 'Date de départ', from: prevEnd, to: newEnd });
     }
-    changes.push({ field: 'icalDateDriftApproved', label: 'Origine', from: null, to: 'Dates iCal approuvées' });
+    changes.push({ field: 'icalDateDriftApproved', label: 'Origine', from: null, to: origin });
     return JSON.stringify(changes);
+  }
+
+  const providers = () => require('../utils/platformLinks');
+
+  // The body of an approval, shared by « Approuver » and the sync's own application of a free change (rule 2): only
+  // the dates move, the drift row closes with `outcome`, and a platform stay opens « Montants à mettre à jour » (rule 6).
+  function applyDrift(drift, reservation, outcome) {
+    // specs/tech/reservations-backend-mvc.md rules 11, 13 — the proposal stays pending: Reject still clears it.
+    const datesRefusal = stayDatesRefusal(drift.newStartDate, drift.newEndDate, { stored: reservation });
+    if (datesRefusal) return datesRefusal;
+    narrowDateUpdate.run(drift.newStartDate, drift.newEndDate, drift.reservationId);
+    const deadline = payoutDeadlineFor(reservation, drift.newEndDate);
+    if (deadline) database.prepare('UPDATE reservations SET balanceDueDate = ? WHERE id = ?').run(deadline, drift.reservationId);
+    const conflict = overlapsTakenNights(reservation, drift.newStartDate, drift.newEndDate);
+    if (has('bookingConflictAt')) {
+      if (conflict) database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND bookingConflictAt IS NULL').run(new Date().toISOString(), drift.reservationId);
+      else if (reservation.bookingConflictAt) database.prepare('UPDATE reservations SET bookingConflictAt = NULL WHERE id = ?').run(drift.reservationId);
+    }
+    // specs/payments/payment-link-lifecycle.md rule 32 — the platform stay moved onto nights: unpaid requests there lose their links.
+    require('../utils/datesTaken').withdrawForStay(database, drift.reservationId);
+    const auto = outcome === 'auto_approved';
+    insertHistoryStmt.run(drift.reservationId, buildDateHistoryPayload(
+      reservation.startDate, reservation.endDate, drift.newStartDate, drift.newEndDate,
+      auto ? `Dates modifiées par ${platformDisplay(reservation.platform) || 'la plateforme'}, appliquées automatiquement` : 'Dates iCal approuvées',
+    ));
+    const platformStay = Boolean(reservation.platform) && !isDirectChannel(reservation.platform);
+    const nothingToUpdate = !platformStay || providers().updatesAmountsItself(reservation.platform);
+    if (hasAmountsColumn) ackApplied.run(outcome, nothingToUpdate ? 1 : 0, drift.id);
+    else ackApplied.run(outcome, drift.id);
+    // reservationId feeds the controller's Google Calendar push hook (additive, spec rule 20).
+    return {
+      ok: true,
+      reservationId: drift.reservationId,
+      previousStart: reservation.startDate,
+      previousEnd: reservation.endDate,
+      ...(conflict && has('bookingConflictAt') && !reservation.bookingConflictAt ? { conflict: true } : {}),
+    };
   }
 
   const approveTx = database.transaction((id) => {
@@ -210,29 +274,51 @@ function buildModel(database) {
     if (has('kind') && reservation.kind !== 'reservation') {
       return { error: 'RESERVATION_NON_ACTIVE', status: 409 };
     }
-    // specs/tech/reservations-backend-mvc.md rules 11, 13 — the proposal stays pending: Reject still clears it.
-    const datesRefusal = stayDatesRefusal(drift.newStartDate, drift.newEndDate, { stored: reservation });
-    if (datesRefusal) return datesRefusal;
-    narrowDateUpdate.run(drift.newStartDate, drift.newEndDate, drift.reservationId);
-    const deadline = payoutDeadlineFor(reservation, drift.newEndDate);
-    if (deadline) database.prepare('UPDATE reservations SET balanceDueDate = ? WHERE id = ?').run(deadline, drift.reservationId);
-    const conflict = overlapsTakenNights(reservation, drift.newStartDate, drift.newEndDate);
-    if (has('bookingConflictAt')) {
-      if (conflict) database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND bookingConflictAt IS NULL').run(new Date().toISOString(), drift.reservationId);
-      else if (reservation.bookingConflictAt) database.prepare('UPDATE reservations SET bookingConflictAt = NULL WHERE id = ?').run(drift.reservationId);
-    }
-    // specs/payments/payment-link-lifecycle.md rule 32 — the platform stay moved onto nights: unpaid requests there lose their links.
-    require('../utils/datesTaken').withdrawForStay(database, drift.reservationId);
-    insertHistoryStmt.run(drift.reservationId, buildDateHistoryPayload(
-      reservation.startDate, reservation.endDate, drift.newStartDate, drift.newEndDate,
-    ));
-    ackApproved.run(id);
-    // reservationId feeds the controller's Google Calendar push hook (additive, spec rule 20).
-    return { ok: true, reservationId: drift.reservationId, ...(conflict && has('bookingConflictAt') && !reservation.bookingConflictAt ? { conflict: true } : {}) };
+    return applyDrift(drift, reservation, 'approved');
   });
 
   function approve(id) {
     return approveTx(id);
+  }
+
+  const rewriteDrift = database.prepare(`
+    UPDATE ical_date_drift_alerts
+       SET previousStartDate = ?, previousEndDate = ?, newStartDate = ?, newEndDate = ?
+     WHERE id = ?
+  `);
+
+  // Rule 1 — the platform moved a stay that has not started onto nights nobody holds: the platform is the authority on
+  // its own guest's dates, so the change is applied now instead of waiting for a click. Anything else answers
+  // `{ applied: false }` and the caller records the pending drift as before. Rule 4 — an earlier pending row of the
+  // stay is closed by this application, with the dates actually applied.
+  const applyIfFreeTx = database.transaction(({ reservationId, newStart, newEnd, today }) => {
+    const reservation = getReservationCore.get(reservationId);
+    if (!reservation) return { applied: false };
+    if (has('kind') && reservation.kind !== 'reservation') return { applied: false };
+    if (has('cancelledAt') && reservation.cancelledAt) return { applied: false };
+    if (dayReached(reservation.startDate, today) || dayReached(newStart, today)) return { applied: false };
+    if (stayDatesRefusal(newStart, newEnd, { stored: reservation, today })) return { applied: false };
+    if (overlapsTakenNights(reservation, newStart, newEnd)) return { applied: false };
+    const pending = selectPending.get(reservationId);
+    let driftId;
+    if (pending) {
+      driftId = pending.id;
+      rewriteDrift.run(reservation.startDate, reservation.endDate, newStart, newEnd, driftId);
+    } else {
+      driftId = Number(insertDrift.run(reservationId, reservation.startDate, reservation.endDate, newStart, newEnd).lastInsertRowid);
+    }
+    const result = applyDrift({ id: driftId, reservationId, newStartDate: newStart, newEndDate: newEnd }, reservation, 'auto_approved');
+    if (!result.ok) throw Object.assign(new Error('auto-apply refused'), { refusal: true });
+    return { applied: true, ...result };
+  });
+
+  function applyIfFree({ reservationId, newStart, newEnd, today = getTodayIsoDate() }) {
+    try {
+      return applyIfFreeTx({ reservationId, newStart, newEnd, today });
+    } catch (err) {
+      if (err && err.refusal) return { applied: false };
+      throw err;
+    }
   }
 
   function reject(id) {
@@ -243,11 +329,56 @@ function buildModel(database) {
     return { ok: true };
   }
 
-  return { recordPending, listPending, approve, reject };
+  const listAmountsSql = `
+    SELECT d.id AS driftId, r.id AS id, d.reservationId, d.previousStartDate, d.previousEndDate, d.newStartDate, d.newEndDate,
+           d.acknowledgedAt, d.outcome,
+           r.propertyId, r.platform, r.startDate, r.endDate, ${has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber'},
+           c.firstName, c.lastName, p.name AS propertyName
+      FROM ical_date_drift_alerts d
+      JOIN reservations r ON r.id = d.reservationId
+      LEFT JOIN clients c ON c.id = r.clientId
+      LEFT JOIN properties p ON p.id = r.propertyId
+     WHERE d.amountsUpdatedAt IS NULL AND d.outcome IN ${APPLIED_OUTCOMES}
+       AND r.kind = 'reservation' ${has('cancelledAt') ? 'AND r.cancelledAt IS NULL' : ''}
+       AND r.endDate >= ?
+     ORDER BY r.startDate, d.id
+  `;
+
+  // Rule 11 — one row per stay: the dates it had before the first open change, the ones it has now.
+  function listAmountsToUpdate({ today = getTodayIsoDate() } = {}) {
+    const byStay = new Map();
+    database.prepare(listAmountsSql).all(today).forEach((row) => {
+      const first = byStay.get(row.reservationId);
+      byStay.set(row.reservationId, first ? { ...row, previousStartDate: first.previousStartDate, previousEndDate: first.previousEndDate } : row);
+    });
+    return [...byStay.values()].sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)) || a.reservationId - b.reservationId).map((row) => {
+      const clientName = `${String(row.firstName || '').trim()} ${String(row.lastName || '').trim()}`.trim();
+      return {
+        reservationId: row.reservationId,
+        clientName: clientName || `#${row.reservationId}`,
+        propertyName: row.propertyName || '',
+        platform: row.platform || '',
+        previousStartDate: row.previousStartDate,
+        previousEndDate: row.previousEndDate,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        changedAt: row.acknowledgedAt,
+        auto: row.outcome === 'auto_approved',
+        platformUrl: providers().linkFor(row),
+        platformLabel: platformDisplay(row.platform) || '',
+      };
+    });
+  }
+
+  return {
+    recordPending, listPending, approve, reject, applyIfFree, listAmountsToUpdate,
+    markAmountsUpdated: (reservationId) => closeAmountsEntry(database, reservationId),
+  };
 }
 
 const db = require('../database');
 const defaultModel = buildModel(db);
 defaultModel.buildModel = buildModel;
+defaultModel.closeAmountsEntry = closeAmountsEntry;
 
 module.exports = defaultModel;

@@ -62,6 +62,11 @@ const CORE_SUMMARIES = {
     const n = listOf(payload, 'alerts').length;
     return n ? { count: n, title: 'Dates iCal à valider', detail: plural(n, 'changement de dates', 'changements de dates'), severity: 'todo' } : null;
   },
+  // specs/platforms/ical-date-change-auto-approval.md rule 11 — the stays whose dates moved and whose platform amounts are still to update.
+  'amounts-to-update': (payload) => {
+    const n = listOf(payload, 'items').length;
+    return n ? { count: n, title: 'Montants à mettre à jour', detail: `${plural(n, 'séjour aux dates modifiées', 'séjours aux dates modifiées')}`, severity: 'todo' } : null;
+  },
   'ical-cancellation': (payload) => {
     const n = listOf(payload, 'alerts').length;
     return n ? {

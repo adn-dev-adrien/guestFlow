@@ -2,6 +2,7 @@
 // the server gives them. Plugin subjects come from their `dashboard.alerts(.urgent)` contributions.
 import PaymentDeadlinesAlert from './PaymentDeadlinesAlert';
 import IcalDateDriftAlert from './IcalDateDriftAlert';
+import AmountsToUpdateAlert from './AmountsToUpdateAlert';
 import IcalCancellationAlert from './IcalCancellationAlert';
 import CancellationCompensationsPendingAlert from './CancellationCompensationsPendingAlert';
 import RepairedReservationNumbersAlert from './RepairedReservationNumbersAlert';
@@ -19,6 +20,7 @@ import TwoFactorNudgeCard from './TwoFactorNudgeCard';
 export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'payment-deadlines': PaymentDeadlinesAlert,
   'ical-date-drift': IcalDateDriftAlert,
+  'amounts-to-update': AmountsToUpdateAlert,
   'ical-cancellation': IcalCancellationAlert,
   'cancellation-compensations': CancellationCompensationsPendingAlert,
   'repaired-reservation-numbers': RepairedReservationNumbersAlert,

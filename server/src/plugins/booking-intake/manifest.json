@@ -1,7 +1,7 @@
 {
   "id": "booking-intake",
   "name": "Saisie Booking",
-  "version": "1.3.19",
+  "version": "1.4.0",
   "description": "Remplit les fiches Booking depuis la page de la réservation, ouverte dans l’extranet.",
   "icon": "bookmark",
   "surfaces": [
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.37.0",
+  "sdk": "^2.50.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet : un script du navigateur envoie la page de la réservation ouverte dans l’extranet Booking, et la fiche iCal se remplit.",
@@ -110,6 +110,11 @@
     ],
     "1.3.19": [
       "La fiche reçoit le sous-total du relevé comme montant hôte, la taxe de séjour dans sa case (SDK 2.37.0)."
+    ],
+    "1.4.0": [
+      "Un changement de dates de Booking s’applique de lui-même quand les nouvelles nuits sont libres ; la notification ouvre directement la réservation dans l’extranet.",
+      "Quand la page lue est identique à la fiche, « Montants à mettre à jour » se ferme tout seul.",
+      "Demande le SDK 2.50.0 de GuestFlow."
     ]
   }
 }

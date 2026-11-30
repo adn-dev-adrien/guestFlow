@@ -134,7 +134,7 @@ test('rule 1 — UID fallback re-claims a reservation after the mapping memory i
     db.prepare('SELECT id FROM reservations').get().id);
 });
 
-test('rule 1 — UID-re-claimed LOCKED reservation with changed feed dates → date-drift alert, no update', async () => {
+test('rule 1 — UID-re-claimed LOCKED reservation with changed feed dates onto free nights → no duplicate, the new dates are applied (ical-date-change-auto-approval rule 1)', async () => {
   const { db, model, source } = freshModel();
   const stay = { start: isoOffset(30).compact, end: isoOffset(33).compact };
   stubFetch([{ uid: 'GDF1', start: stay.start, end: stay.end, summary: 'BOOKED' }]);
@@ -146,9 +146,9 @@ test('rule 1 — UID-re-claimed LOCKED reservation with changed feed dates → d
   stubFetch([{ uid: 'GDF1', start: moved.start, end: moved.end, summary: 'BOOKED' }]);
   const result = await model.syncSource(source);
   assert.equal(result.createdCount, 0, 'no duplicate created');
-  assert.equal(result.lockedCount, 1);
-  assert.equal(db.prepare('SELECT startDate FROM reservations').get().startDate, isoOffset(30).dash, 'locked dates untouched');
-  assert.equal(db.prepare('SELECT COUNT(*) c FROM ical_date_drift_alerts WHERE acknowledgedAt IS NULL').get().c, 1);
+  assert.equal(result.lockedCount, 0);
+  assert.equal(db.prepare('SELECT startDate FROM reservations').get().startDate, isoOffset(40).dash, 'free nights: the platform\'s dates are applied');
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM ical_date_drift_alerts WHERE acknowledgedAt IS NULL').get().c, 0);
 });
 
 test('rule 2 — a 200 response with a non-ICS body is a sync error, nothing is touched', async () => {

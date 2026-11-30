@@ -175,6 +175,8 @@ function createIntakeService(deps) {
     intakes.setGuestMessagePending(reservation.id, booking.guestMessagePending);
     if (diffs.length === 0) {
       intakes.insert({ ...withFiche, status: 'same' });
+      // specs/platforms/ical-date-change-auto-approval.md rule 12 — the page matches the fiche: its « Montants à mettre à jour » is done.
+      core.platformAmountsChecked(reservation.id);
       return { status: 'same', message: 'GuestFlow : déjà à jour', reservationId: reservation.id };
     }
     intakes.insert({ ...withFiche, status: 'proposed', parsed: { booking, differences: diffs }, guestMessagePending: booking.guestMessagePending });
@@ -193,6 +195,8 @@ function createIntakeService(deps) {
     if (!reservation || reservation.kind !== 'reservation') return { status: 'error', error: 'Fiche introuvable' };
     const done = write(intake.parsed.booking, reservation);
     if (!done.ok) return { status: 'error', error: done.message };
+    // specs/platforms/ical-date-change-auto-approval.md rule 12 — the page was read and accepted, its amounts included.
+    core.platformAmountsChecked(reservation.id);
     intakes.setStatus(intake.id, 'applied');
     return { status: 'applied' };
   }

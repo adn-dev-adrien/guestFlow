@@ -424,6 +424,22 @@ function createContext(id, {
       if (other) throw new Error(`${prefix} a devis conversion is already declared by ${other.id}`);
       record.devisConversion = hooks;
     },
+    // SDK 2.50.0 (specs/platforms/ical-date-change-auto-approval.md rules 7-8) — `provide(platformKey, (reservation) => url | null, { updatesAmountsItself })`:
+    // how one stay of the platform opens on the platform (`https://…` or null), asked when a date change is applied and when
+    // « Montants à mettre à jour » is listed. `updatesAmountsItself: true` — the platform follows its own date change: nothing to update.
+    // `actionLabel` — the sentence ending the push when the link exists (« Ouvrir la réservation et relancer la saisie »).
+    // One provider per platform key (`booking`, `airbnb`, `gitesdefrance`).
+    platformLinks: Object.freeze({
+      provide(platformKey, resolve, { updatesAmountsItself = false, actionLabel = '' } = {}) {
+        if (typeof platformKey !== 'string' || !/^[a-z0-9]+$/.test(platformKey)) throw new Error(`${prefix} platformLinks.provide needs a lowercase platform key`);
+        if (typeof resolve !== 'function') throw new Error(`${prefix} platformLinks.provide needs a function`);
+        const other = registry.all().find((r) => (r.platformLinks || []).some((e) => e.platformKey === platformKey));
+        if (other) throw new Error(`${prefix} the platform "${platformKey}" already has a link provider (${other.id})`);
+        record.platformLinks.push({
+          platformKey, resolve, updatesAmountsItself: updatesAmountsItself === true, actionLabel: String(actionLabel || '').slice(0, 80),
+        });
+      },
+    }),
     // A subject of the home's « À traiter » (specs/planning/shell-and-home-day-first.md rule 9): `handler` is the
     // plugin's own handler of the card's list, `summarize(payload)` → { count, title, detail, severity }
     // or null. The key is the one of its client contribution to `dashboard.alerts(.urgent)`.

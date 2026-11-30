@@ -17,6 +17,10 @@ router.get('/ical-date-drift', controller.icalDateDrift);
 router.post('/ical-date-drift/:id/approve', controller.approveIcalDateDrift);
 router.post('/ical-date-drift/:id/reject', controller.rejectIcalDateDrift);
 
+// specs/platforms/ical-date-change-auto-approval.md rule 11 — the platform amounts to update after a date change.
+router.get('/amounts-to-update', controller.amountsToUpdate);
+router.post('/amounts-to-update/:reservationId/done', controller.markAmountsToUpdateDone);
+
 router.get('/ical-cancellation', controller.icalCancellation);
 router.post('/ical-cancellation/:id/approve', controller.approveIcalCancellation);
 router.post('/ical-cancellation/:id/reject', controller.rejectIcalCancellation);
@@ -58,6 +62,7 @@ function coreAttentionSources() {
       skip: () => !franchiseApplies(vatRegimeModel.inForceBlock(db)),
     },
     { key: 'ical-date-drift', rank: 10, handler: controller.icalDateDrift },
+    { key: 'amounts-to-update', rank: 15, handler: controller.amountsToUpdate },
     { key: 'ical-cancellation', rank: 20, handler: controller.icalCancellation },
     {
       key: 'cancellation-compensations',

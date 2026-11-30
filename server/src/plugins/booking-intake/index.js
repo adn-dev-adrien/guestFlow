@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const { buildModel, TABLE_SQL } = require('./intakesModel');
 const { createIntakeService } = require('./intakeService');
-const { listPending } = require('./pendingFiches');
+const { listPending, extranetUrl, reservationUrl } = require('./pendingFiches');
 const { findFiches } = require('./ficheFinder');
 const { buildUserscript } = require('./userscript');
 const { publicRouter, adminRouter } = require('./routes');
@@ -78,8 +78,19 @@ function register(ctx) {
       suggestBeds: ctx.core.reservations.suggestBeds,
       platformCommission: ctx.core.reservations.platformCommission,
       touristTaxMode: (propertyId) => ctx.core.reservations.touristTaxMode(propertyId, 'booking'),
+      platformAmountsChecked: ctx.core.reservations.platformAmountsChecked,
     },
   });
+
+  // specs/platforms/ical-date-change-auto-approval.md rule 7 — a stay moved by Booking opens on its page of the extranet (its booking
+  // number came from a read page), else on the extranet search of its arrival date; no establishment tied to the logement → no link.
+  ctx.platformLinks.provide('booking', (reservation) => {
+    const mapped = String(hotelIds()[reservation.propertyId] || '').trim();
+    const intake = intakes().latestForReservation(reservation.id);
+    const hotelId = mapped || (intake && intake.hotelId) || '';
+    if (!hotelId) return null;
+    return intake ? reservationUrl(hotelId, intake.resId) : extranetUrl(hotelId, reservation.startDate);
+  }, { actionLabel: 'Ouvrir la réservation et relancer la saisie' });
 
   const pending = () => listPending({
     db: ctx.db,

@@ -25,7 +25,7 @@ function setup({ reservation = PLACEHOLDER, rows = [{ id: 22309 }], hotels = { 1
   db.exec(TABLE_SQL);
   const intakes = buildModel(db);
   const state = { reservation };
-  const calls = { reservation: [], client: [], searches: [], mails: 0 };
+  const calls = { reservation: [], client: [], searches: [], mails: 0, checked: [] };
   const service = createIntakeService({
     intakes,
     hotelIds: () => hotels,
@@ -46,6 +46,7 @@ function setup({ reservation = PLACEHOLDER, rows = [{ id: 22309 }], hotels = { 1
       // Like the core: the box adds to the host amount only for a platform that reverses the tax.
       platformCommission: (f) => Math.round((f.gross + (mode === 'platform_reversed' ? f.touristTax : 0) - f.payout) * 100) / 100,
       touristTaxMode: (propertyId) => { calls.taxProperty = propertyId; return mode; },
+      platformAmountsChecked: (id) => { calls.checked.push(id); },
     },
   });
   return { service, intakes, calls, db, state };

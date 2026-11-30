@@ -67,6 +67,7 @@ function setup() {
       suggestBeds: () => ({ singleBeds: 6, doubleBeds: 4 }),
       platformCommission: (f) => Math.round((f.gross - f.payout) * 100) / 100,
       touristTaxMode: () => 'platform',
+      platformAmountsChecked: () => {},
     },
   });
   const guestOf = (id) => db.prepare('SELECT c.id, c.firstName, c.lastName, c.email FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(id);

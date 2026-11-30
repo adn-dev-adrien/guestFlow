@@ -152,7 +152,8 @@ CREATE TABLE IF NOT EXISTS ical_date_drift_alerts (
     newEndDate TEXT NOT NULL,
     detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
     acknowledgedAt TEXT,
-    outcome TEXT
+    outcome TEXT,
+    amountsUpdatedAt TEXT
   );
 
 CREATE TABLE IF NOT EXISTS ical_import_events (
