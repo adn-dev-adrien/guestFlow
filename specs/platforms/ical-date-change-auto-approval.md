@@ -140,7 +140,11 @@ they are. A change that lands on taken nights still waits for the operator, exac
       `platformTouristTaxAmount`, `platformCommissionAmount`) is saved with a new value — by hand, or by
       « Appliquer » on an intake proposal;
     - the Booking script reads the page and finds it identical (`same`, « Déjà à jour »): the plugin
-      calls `ctx.core.reservations.platformAmountsChecked(reservationId)`.
+      calls `ctx.core.reservations.platformAmountsChecked(reservationId)`;
+    - « Appliquer » on a Booking intake proposal, even when its differences are not amounts: the page was
+      read and accepted, amounts included (review 2026-11-30).
+    The platform link is resolved for the **reservation**, never the drift row (review 2026-11-30: the
+    provider was handed the drift's id).
     A later date change opens a new one (new drift row); a stay cancelled or past drops out of the alert.
 13. **Booking « À compléter » is unchanged.** It keeps listing fiches never filled (intake rule 21); a
     filled fiche whose dates changed is in « Montants à mettre à jour » instead — one alert per need.

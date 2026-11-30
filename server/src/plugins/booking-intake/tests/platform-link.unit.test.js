@@ -89,7 +89,7 @@ test('rule 12: a page identical to the fiche answers « Déjà à jour » and te
   assert.deepEqual(checked, [22309]);
 });
 
-test('rule 12: a page that differs proposes, and checks nothing', () => {
+test('rule 12: a page that differs proposes and checks nothing, until its proposal is applied', () => {
   const db = new Database(':memory:');
   db.exec(TABLE_SQL);
   const checked = [];
@@ -108,8 +108,12 @@ test('rule 12: a page that differs proposes, and checks nothing', () => {
       platformCommission: () => 0, touristTaxMode: () => 'platform', platformAmountsChecked: (id) => checked.push(id),
     },
   });
-  assert.equal(service.handlePage({ hotelId: '14407976', resId: '6300000001', text: PAGE_6300000001 }).status, 'proposed');
+  const proposed = service.handlePage({ hotelId: '14407976', resId: '6300000001', text: PAGE_6300000001 });
+  assert.equal(proposed.status, 'proposed');
   assert.deepEqual(checked, []);
+  const [intake] = db.prepare("SELECT id FROM booking_intakes WHERE status = 'proposed'").all();
+  assert.equal(service.applyProposal(intake.id).status, 'applied');
+  assert.deepEqual(checked, [22309], '« Appliquer » accepts the page, amounts included: the entry closes even when they did not change');
 });
 
 test('rule 13: « À compléter » still lists only the fiches never filled — a filled fiche whose dates changed is not there', () => {

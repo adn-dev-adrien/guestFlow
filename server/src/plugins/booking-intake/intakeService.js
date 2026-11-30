@@ -195,6 +195,8 @@ function createIntakeService(deps) {
     if (!reservation || reservation.kind !== 'reservation') return { status: 'error', error: 'Fiche introuvable' };
     const done = write(intake.parsed.booking, reservation);
     if (!done.ok) return { status: 'error', error: done.message };
+    // specs/platforms/ical-date-change-auto-approval.md rule 12 — the page was read and accepted, its amounts included.
+    core.platformAmountsChecked(reservation.id);
     intakes.setStatus(intake.id, 'applied');
     return { status: 'applied' };
   }

@@ -329,7 +329,7 @@ function buildModel(database) {
   }
 
   const listAmountsSql = `
-    SELECT d.id, d.reservationId, d.previousStartDate, d.previousEndDate, d.newStartDate, d.newEndDate,
+    SELECT d.id AS driftId, r.id AS id, d.reservationId, d.previousStartDate, d.previousEndDate, d.newStartDate, d.newEndDate,
            d.acknowledgedAt, d.outcome,
            r.propertyId, r.platform, r.startDate, r.endDate, ${has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber'},
            c.firstName, c.lastName, p.name AS propertyName

@@ -85,6 +85,11 @@ test('rule 7: the provider of the stay\'s platform gives the link; no provider, 
   const some = seed();
   some.change(inDays(30), inDays(33));
   assert.equal(some.drifts.listAmountsToUpdate()[0].platformUrl, `https://admin.example.test/res/${some.id}`);
+  const shifted = seed();
+  shifted.db.prepare("INSERT INTO ical_date_drift_alerts (reservationId, previousStartDate, previousEndDate, newStartDate, newEndDate, acknowledgedAt, outcome, amountsUpdatedAt) VALUES (?, ?, ?, ?, ?, datetime('now'), 'rejected', NULL)")
+    .run(shifted.id, inDays(30), inDays(32), inDays(30), inDays(34));
+  shifted.change(inDays(30), inDays(33));
+  assert.equal(shifted.drifts.listAmountsToUpdate()[0].platformUrl, `https://admin.example.test/res/${shifted.id}`, 'the provider gets the reservation, never the drift row');
   registry.discard(PLUGIN);
   providePlatform('booking', () => null);
   const nothing = seed();
