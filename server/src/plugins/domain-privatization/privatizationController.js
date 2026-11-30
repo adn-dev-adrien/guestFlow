@@ -147,7 +147,6 @@ function createController({
         children: row.children,
         babies: row.babies,
         babyBeds: row.babyBeds,
-        cotPrice: composer.cotPriceOf(property.id),
       };
     });
     const party = placementRules.partyOf(body);
@@ -163,7 +162,10 @@ function createController({
       ...placed[index], maxBabies: property.maxBabies, babyBeds: property.babyBeds,
     })), { reset: Boolean(body.resetBabyBeds) });
     const rows = properties.map((property, index) => ({
-      ...placed[index], babyBeds: cots[index].babyBeds, babyBedsNote: cots[index].babyBedsNote || null, cotPrice: property.cotPrice, name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies, singleBeds: property.singleBeds, doubleBeds: property.doubleBeds,
+      ...placed[index], babyBeds: cots[index].babyBeds, babyBedsNote: cots[index].babyBedsNote || null,
+      // Only a property that can show the counter needs its cot price: reading every property's catalogue is slow on a large establishment.
+      cotPrice: placed[index].occupied && Number(property.maxBabies) > 0 ? composer.cotPriceOf(property.id) : 0,
+      name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies, singleBeds: property.singleBeds, doubleBeds: property.doubleBeds,
     }));
     const checked = placementRules.check({
       party, properties: rows, extraBeds, mode,

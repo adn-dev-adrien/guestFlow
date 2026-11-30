@@ -206,7 +206,8 @@ function createComposer({ db, model, schedule }) {
         babyBeds: occupied && placementRules.cotsTyped(row) && placementRules.cotsQualify({
           occupied, maxBabies: property.maxBabies, babies: wholeNumber(row.babies), children: wholeNumber(row.children),
         }) ? wholeNumber(row.babyBeds) : null,
-        cotPrice: cotPriceOf(property.id),
+        // Only a property that can show the counter needs its cot price: reading every property's catalogue is slow on a large establishment.
+        cotPrice: occupied && Number(property.maxBabies) > 0 ? cotPriceOf(property.id) : 0,
       });
     });
     return {
