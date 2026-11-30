@@ -7,6 +7,9 @@
  * summed here: the footer is the server's preview (`/allocation-preview`), « Rattacher » stays disabled
  * until that preview is valid.
  *
+ * « Autres fiches » (specs/accounting/reconciliation-link-any-fiche.md): in credit mode, a search by name, number or property also lists
+ * the rows of ANY fiche (finished, already perçue…); from a fiche outside the period, the fiche's own rows are offered the same way.
+ *
  * Props: open, onClose, busy, onSubmit(pairs[{ transactionId, reservationId, ledgerKey, amountCents }]),
  *        reservationId? (fiche mode), credit? ({ transactionId, remainingCents, dateLabel, counterparty }, credit mode)
  */
@@ -19,6 +22,7 @@ import {
   api, FormDialog, FocusKeeper, PlatformChip, LoadingState, useLatestPreview, PreviewFailure, isRetryable, useMoneyCommit,
 } from '../sdk';
 import AmountPairFields from './AmountPairFields';
+import OtherFicheGroup from './OtherFicheGroup';
 import { money, parseEuroInput, centsToInput } from './reconciliationShared';
 
 const MAX_TICKED = 10;
@@ -58,6 +62,17 @@ function CreditRow({ credit, checked, disabled, onToggle }) {
   );
 }
 
+function FicheRow({ row, checked, disabled, onToggle }) {
+  return (
+    <Row checked={checked} disabled={disabled} onToggle={onToggle}>
+      <Typography component="div" variant="body2" sx={{ fontWeight: 600 }}>
+        {row.label} · <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{money(row.amountCents)}</span>
+      </Typography>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ overflowWrap: 'anywhere' }}>{row.detailLabel}</Typography>
+    </Row>
+  );
+}
+
 function ReceiptRow({ receipt, checked, disabled, onToggle }) {
   return (
     <Row checked={checked} disabled={disabled} onToggle={onToggle}>
@@ -79,12 +94,14 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
   const [q, setQ] = useState('');
   const [ticked, setTicked] = useState([]);
   const [more, setMore] = useState([]);
+  const [moreFiches, setMoreFiches] = useState([]);
+  const [rowsTicked, setRowsTicked] = useState([]);
   const [moreBusy, setMoreBusy] = useState(false);
   const [manual, setManual] = useState(null);
 
   useEffect(() => {
     if (!open) return;
-    setQ(''); setTicked([]); setMore([]); setManual(null);
+    setQ(''); setTicked([]); setMore([]); setMoreFiches([]); setRowsTicked([]); setManual(null);
   }, [open, reservationId, credit]);
 
   const list = useLatestPreview({
@@ -98,10 +115,16 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
     delay: 250,
   });
   const base = list.data;
-  useEffect(() => { setMore([]); }, [base]);
+  useEffect(() => { setMore([]); setMoreFiches([]); }, [base]);
+  // A fiche outside the period offers its own rows: the credit alone would not say which row the money belongs to.
+  const needsRow = Boolean(base && !creditMode && base.rows && base.rows.length > 0);
 
   const keyOf = (item) => (creditMode ? item.key : item.transactionId);
   const tickedIds = ticked;
+  const toggleRow = (key) => {
+    setManual(null);
+    setRowsTicked((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
+  };
   const toggle = (id) => {
     setManual(null);
     setTicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : (cur.length < MAX_TICKED ? [...cur, id] : cur)));
@@ -122,11 +145,12 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
 
   const preview = useLatestPreview({
     fetcher: (d) => api.previewReconciliationAllocation(d.pairs ? { pairs: d.pairs }
-      : (creditMode ? { transactionIds: [credit.transactionId], receiptKeys: d.ids } : { reservationId, transactionIds: d.ids })),
+      : (creditMode ? { transactionIds: [credit.transactionId], receiptKeys: d.ids }
+        : { reservationId, transactionIds: d.ids, ...(d.rows && d.rows.length > 0 ? { receiptKeys: d.rows } : {}) })),
     // A split with an unreadable amount is still the split on screen (not asked): never the ticked transfers' draft, whose answer it
     // would show as its own (loop t25 UI25-1).
-    draft: manualPairs ? { pairs: manualPairs } : { ids: tickedIds },
-    enabled: open && !manualInvalid && (manualPairs ? manualPairs.length > 0 : tickedIds.length > 0),
+    draft: manualPairs ? { pairs: manualPairs } : { ids: tickedIds, rows: rowsTicked },
+    enabled: open && !manualInvalid && (manualPairs ? manualPairs.length > 0 : tickedIds.length > 0 && (!needsRow || rowsTicked.length > 0)),
     scope: creditMode ? credit.transactionId : reservationId,
     resetKey: runKey,
     delay: 150,
@@ -147,6 +171,15 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
     } finally { setMoreBusy(false); }
   };
 
+  const showMoreFiches = async () => {
+    setMoreBusy(true);
+    try {
+      const offset = base.otherFiches.items.length + moreFiches.length;
+      const page = await api.getReconciliationCandidates({ transactionId: credit.transactionId, q, othersOffset: offset });
+      setMoreFiches((cur) => [...cur, ...page.otherFiches.items]);
+    } finally { setMoreBusy(false); }
+  };
+
   const startManual = () => {
     if (!shown || !shown.pairs) return;
     setManual(shown.pairs.map((p) => ({ ...p, text: centsToInput(p.amountCents) })));
@@ -160,7 +193,12 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
   const others = base ? [...base.others.items, ...more] : [];
   const noLikely = base && base.likely.length === 0;
   const searching = Boolean(q.trim());
-  const empty = base && base.likely.length === 0 && base.others.total === 0;
+  const fiches = creditMode && base && base.otherFiches ? [...base.otherFiches.items, ...moreFiches] : null;
+  const empty = base && base.likely.length === 0 && base.others.total === 0 && !(fiches && fiches.length > 0);
+  const atLimit = (key) => !tickedIds.includes(key) && tickedIds.length >= MAX_TICKED;
+  const renderOtherRow = (row) => (
+    <FicheRow key={row.key} row={row} checked={tickedIds.includes(row.key)} disabled={row.linkableCents === 0 || atLimit(row.key)} onToggle={() => toggle(row.key)} />
+  );
   const renderItem = (item) => (creditMode
     ? <ReceiptRow key={keyOf(item)} receipt={item} checked={tickedIds.includes(keyOf(item))} disabled={!tickedIds.includes(keyOf(item)) && tickedIds.length >= MAX_TICKED} onToggle={() => toggle(keyOf(item))} />
     : <CreditRow key={keyOf(item)} credit={item} checked={tickedIds.includes(keyOf(item))} disabled={!tickedIds.includes(keyOf(item)) && tickedIds.length >= MAX_TICKED} onToggle={() => toggle(keyOf(item))} />);
@@ -210,6 +248,14 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
             ))}
           </Box>
         )}
+        {needsRow && (
+          <Box sx={{ mb: 1 }}>
+            <Typography variant="subtitle2">Ligne de la fiche</Typography>
+            {base.rows.map((row) => (
+              <FicheRow key={row.key} row={row} checked={rowsTicked.includes(row.key)} disabled={row.linkableCents === 0} onToggle={() => toggleRow(row.key)} />
+            ))}
+          </Box>
+        )}
         {empty && searching && (
           <Box sx={{ py: 2 }}>
             <Typography variant="body2">Aucun virement ne correspond à « {q.trim()} ».</Typography>
@@ -242,6 +288,22 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
           </>
         )}
 
+        {creditMode && base && searching && (
+          fiches ? (
+            <Box sx={{ mt: 1.5 }}>
+              <Typography variant="subtitle2">{`Autres fiches (${base.otherFiches.total})`}</Typography>
+              {fiches.length === 0
+                ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>Aucune fiche ne correspond à « {q.trim()} ».</Typography>
+                : <OtherFicheGroup fiches={fiches} renderRow={renderOtherRow} />}
+              {fiches.length < base.otherFiches.total && (
+                <Button fullWidth variant="text" disabled={moreBusy} onClick={showMoreFiches} sx={{ textTransform: 'none', minHeight: 44 }}>Afficher plus</Button>
+              )}
+            </Box>
+          ) : (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Taper un nom, un numéro ou un logement pour chercher dans toutes les fiches.</Typography>
+          )
+        )}
+
         {tickedIds.length > 0 && (
           <Box sx={{ position: 'sticky', bottom: 0, bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider', mt: 1.5, py: 1.25 }} aria-live="polite">
             {shown ? (
@@ -252,6 +314,7 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
                     {r.label} · {r.statusLabel}
                   </Typography>
                 ))}
+                {(shown.reserves || []).map((r) => <Typography key={`${r.reservationId}|${r.ledgerKey}`} variant="caption" component="div" color="text.secondary">{r.message}</Typography>)}
                 {shown.leftover.map((l) => <Typography key={l.transactionId} variant="caption" component="div" color="warning.main">{l.message}</Typography>)}
                 {shown.errors.filter((e) => !refusalsInFields.has(e.field) && (!String(e.field || '').startsWith('pairs.') || !manual)).map((e) => (
                   <Typography key={`${e.code}-${e.field}`} variant="caption" component="div" color="error.main" role="alert">{e.message}</Typography>
@@ -267,7 +330,7 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
                   {isRetryable(preview.error) && <Button size="small" onClick={preview.retry} sx={{ textTransform: 'none', minHeight: 44 }}>Réessayer</Button>}
                 </Typography>
               )
-              : <Typography variant="caption" color="text.secondary">{manualInvalid ? '—' : 'Calcul de la répartition…'}</Typography>)}
+              : <Typography variant="caption" color="text.secondary">{manualInvalid ? '—' : (needsRow && rowsTicked.length === 0 ? 'Choisir la ligne de la fiche à rattacher.' : 'Calcul de la répartition…')}</Typography>)}
             {manual && (
               <AmountPairFields
                 pairs={manual.map((m) => ({ id: `${m.transactionId}|${m.reservationId}|${m.ledgerKey}`, label: nameOfPair(m), text: m.text }))}
