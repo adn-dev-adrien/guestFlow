@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rule 16, baby beds in the linen line, is phase 2: it waits for `fix/composed-stay-baby-beds`) |
+| **Status** | Phase 1 implemented (rules 1–15, 17–20) · Phase 2 approved, in progress (rules 16, 21, 22; `fix/composed-stay-baby-beds` merged as #1160) |
 | **Branch** | `feature/composed-stay-shared-options` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -63,18 +63,29 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 
 ### Beds per property
 
-12. **Doubles and singles are typed per property, in that property's « Linge de lit » line** (Adrien, Q6), exactly as on a one-property fiche (bed-config-in-linen-card rules 2, 3): the « Lits doubles » / « Lits simples » counters show under the line when it is on, and a property whose linen is off counts 0.
+12. **Doubles and singles are typed per property, in that property's « Linge de lit » line** (Adrien, Q6), exactly as on a one-property fiche (bed-config-in-linen-card rules 2, 3): the « Lits doubles » / « Lits simples » counters show under the line. The line is mandatory on a composed stay (rule 20), so they always show for a property that offers bed linen; a property whose catalogue has no linen option shows them on its card under « Options », and counts 0 sheets.
     - Each counter shows the property's inventory as helper: « 4 dans le logement ».
     - **Bounds, the server's:** `0 ≤ doubles ≤ properties.doubleBeds`, `0 ≤ singles ≤ properties.singleBeds`. Above it the save is refused on the field (`properties.<id>.doubleBeds` / `.singleBeds`, « 4 au plus : 4 lits doubles dans ce logement. »). The stepper's own bound is ergonomic only.
-    - Too few beds for the people placed there (2 × doubles + singles < people) is a warning under the counters, « 2 personnes sans lit. », not a refusal (as on a one-property fiche).
+    - Too few beds for the party is no longer a per-property warning: from phase 2 the beds decide the placement (rule 21), and a person left without a bed is the composition's refusal « 2 personnes sans lit ».
 13. **Starting values: the server's suggestion** (Adrien, Q7): `suggestBedDistribution` for the people placed in that property, within its inventory — the same calculation as « Suggérer les lits ». The helper reads « Suggéré pour 6 personnes ». While the operator has not typed them, they follow the placement; a typed number is kept (« Tapé à la main ») and lowered to the inventory when it exceeds it. « Répartir automatiquement » puts every property back to the suggestion.
 14. **Storage:** `privatization_properties.doubleBeds INTEGER NULL`, `singleBeds INTEGER NULL` (plugin migration `linen_beds_v1`, after the other session's `baby_beds_v1`). NULL = the suggestion, so every stored row reads the suggestion.
 15. **The fiche's own counts are the sum.** The save sets `reservations.doubleBeds / singleBeds` = the sum over the included properties **whose bed-linen line is on**. The laundry (`laundryModel`, explicit-option rule) then counts a composed stay with no change of its own. The bed-config invariant (no linen line → 0) keeps holding.
 16. **Baby beds join the same line — phase 2, after the other session's merge** (Adrien, 2026-11-30). The « Lits bébé » counter of multi-property-stays rule 32 leaves the property tile for that property's card:
-    - when the property's « Linge de lit » line is on, under the doubles and singles, as the third counter;
-    - when it is off and people its cots could serve are placed there, on that property's « Lit bébé » row. The cot stays billed and counted in the stock without linen (bed-config follow-up #6).
+    - under the doubles and singles of the property's « Linge de lit » line, as the third counter (the line is mandatory, rule 20);
+    - for a property whose catalogue has no linen option, on that property's « Lit bébé » row. The cot stays billed and counted in the stock without linen (bed-config follow-up #6).
+    - The cot price is still computed only for the occupied properties that have cots (`cotPrice`, the E2E time budget of #1160).
     - Rule 32's bounds, defaults, notes and storage are unchanged: only the place of the counter moves.
     - Phase 2 is a second commit on this branch if the other session has merged by then, else a follow-up PR.
+
+### Mandatory lines and placement from the beds (Adrien, 2026-11-30)
+
+20. **« Ménage » and « Linge de lit » are mandatory for every included property** that offers them, in multi and in a privatization. The server adds them when the body leaves them out and ignores a body that turns them off; their switch is locked ON with the badge « Obligatoire ». A « Comprise » default stays offered. A stored composed fiche without one of these lines never gets it (as the forfait, multi-property-stays rule 13). This replaces multi-property-stays Q1 (cleaning could be unticked per property). *(Phase 1.)*
+21. **The beds decide how many people sleep in each property** *(phase 2)*. A double counts 2 places, a single 1, a cot 1 baby.
+    - A property whose beds were typed holds at most `2 × doubles + singles` people and as many babies as its typed cots; a property with untyped beds holds up to its `maxGuests` / `maxBabies`, as today.
+    - The server places the party largest property first, adults then children, within those places (privatization rule 5 with the typed places as the bound), then multi-property-stays rule 31's spread among the properties with untyped beds.
+    - Untyped beds are then the suggestion for the people placed (rule 13). Typing a bed count re-places the party.
+    - A person left without a place is refused at save and named in the strip, « 2 personnes sans lit » (privatization rule 7). More places than people is accepted: the laundry counts the beds typed.
+22. **« Ajuster » / « Personnes ici » leave the property tiles** *(phase 2)*. The placement is always the server's. The operator acts on it through the party, the « Occupé / Bloqué seulement » switch, the extra beds, the beds of rule 21, and « Répartir automatiquement » (which puts every property's beds back to the suggestion and re-places). The `override` of `/api/privatizations/placement` and `propose()` is removed. domain-privatization rule 5 and multi-property-stays rules 3, 8 and 31 are amended (the rule numbers stay).
 
 ### Titles (whole application)
 
@@ -180,4 +191,6 @@ None open.
 - Resolved 2026-11-30 (Q7): beds start at the server's suggestion.
 - Resolved 2026-11-30 (Q8): the common card is titled « Options du séjour ».
 - Resolved 2026-11-30: a « Comprise » at one property gives free units for the people placed there (rule 7).
-- Resolved 2026-11-30: with linen off, the cot counter sits on the property's « Lit bébé » row (rule 16).
+- Resolved 2026-11-30: with linen off, the cot counter sits on the property's « Lit bébé » row (rule 16); superseded the same day by rule 20 (linen mandatory), kept for a property with no linen option.
+- Resolved 2026-11-30: cleaning and bed linen are mandatory per property on a composed stay (rule 20).
+- Resolved 2026-11-30: the beds typed decide the placement, double = 2, single = 1, cot = 1 baby (rule 21); « Ajuster » is removed (rule 22).
