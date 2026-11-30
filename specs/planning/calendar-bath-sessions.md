@@ -48,8 +48,10 @@ laptop and on the phone, and opens its fiche in one tap.
    booking or the stay's logement name, `past` per rule 6, `path` per rule 5. Sorted by date then start
    time. The client computes none of it.
 3. **Laptop (≥ sm) — one pill per session.** In each week row, under the stay lanes and a thin separator,
-   each day lists its sessions as stacked pills, one per session, in time order: `HH:MM` (tabular) +
-   `label`, truncated with an ellipsis. The week grows by the height of its busiest day only; a week with
+   each day lists its sessions as stacked pills, one per session, in time order: the contribution's icon
+   (the hot tub for `hourly-resources`, decorative) + `HH:MM` (tabular) + `label`, truncated with an
+   ellipsis. *(Icon added 2026-11-30 at Adrien's request, laptop only — the phone row keeps the stay row's
+   layout.)* The week grows by the height of its busiest day only; a week with
    no session keeps today's height. Stay and outside sessions share **one style** (the info soft tint).
    Tooltip and `aria-label`: `title · day date startTime–endTime · label — sublabel`.
 4. **Phone (< sm) — mixed by date.** The month list becomes **one chronological list**: stays at their
@@ -108,7 +110,7 @@ No core server change: the calendar's `GET /api/calendar` is untouched.
 |---|---|---|---|
 | `components/` | `CumulativeMonthCalendar.jsx` | T | Reads slot `calendar.items`; loads each contribution beside `api.getCalendar` per month; draws pills (laptop), mixed rows (phone), legend entry, failure line. |
 | `utils/` | `calendarLayout.js` | T | Per-week session columns + week height; chronological phone list (stays + items). Pure layout, no business rule. |
-| `plugins/hourly-resources/` | `index.js` | T | Contributes `calendar.items: [{ key: 'resources', title, load(range) }]`. |
+| `plugins/hourly-resources/` | `index.js` | T | Contributes `calendar.items: [{ key: 'resources', Icon: HotTubIcon, load(range) }]`. |
 | `plugins/hourly-resources/` | `calendarItems.js` | C | `load({ from, to })` → `GET /api/resource-bookings/calendar-items`. |
 
 **Component reuse declaration:**

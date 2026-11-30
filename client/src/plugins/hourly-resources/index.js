@@ -60,6 +60,7 @@ export default {
     // specs/planning/calendar-bath-sessions.md — the sessions drawn in the all-logements calendar.
     'calendar.items': [{
       key: 'resources',
+      Icon: HotTubIcon,
       load: (range) => import('./calendarItems').then((m) => m.loadCalendarItems(range)),
     }],
     'planning.days': [{

@@ -347,7 +347,7 @@
         const extra = state.form === 'A' && list.length > 1 ? 34 : 0;
         el.style.left = `calc(${(i / 7) * 100}% + 4px)`; el.style.maxWidth = `calc(${(1 / 7) * 100}% - ${8 + extra}px)`;
         el.style.top = (top0 + k * 19) + 'px';
-        el.innerHTML = `${state.distinct === 'style' && s.outside ? '' : ''}<span class="t">${s.s}</span><span class="n">${esc(s.name)}</span>`;
+        el.innerHTML = `${TUB}<span class="t">${s.s}</span><span class="n">${esc(s.name)}</span>`;
         el.dataset.tip = tipText(s); el.setAttribute('aria-label', tipText(s));
         el.addEventListener('click', (e) => { e.stopPropagation(); open(s); });
         el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); open(s); } });

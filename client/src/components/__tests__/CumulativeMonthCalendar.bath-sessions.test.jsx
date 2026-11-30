@@ -40,7 +40,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   const renderCal = (props = {}) => render(
     <ThemeProvider theme={theme}><CumulativeMonthCalendar onReservationClick={() => {}} {...props} /></ThemeProvider>,
   );
-  const contribute = (load) => { state.slot = [{ pluginId: 'hourly-resources', key: 'resources', load }]; };
+  const contribute = (load, Icon) => { state.slot = [{ pluginId: 'hourly-resources', key: 'resources', load, Icon }]; };
 
   it('rule 3 — one pill per session in its day, the week grows by its busiest day only', async () => {
     api.getCalendar.mockResolvedValue(payload());
@@ -52,6 +52,18 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
     const quiet = parseFloat(getComputedStyle(week('2026-07-08')).height);
     expect(busy - quiet).toBe(5 + 2 * 20);
     expect(screen.getAllByLabelText(/Bain nordique · .* 15:00–17:00 · Client b — Hors séjour/).length).toBeGreaterThan(0);
+  });
+
+  it("rule 3 — a pill opens with its contribution's icon, before the time", async () => {
+    api.getCalendar.mockResolvedValue(payload());
+    const Icon = (props) => <svg data-testid="tub" {...props} />;
+    contribute(async () => [session('a', '2026-07-21', '10:00')], Icon);
+    const { container } = renderCal({ onItemClick: () => {} });
+    await waitFor(() => expect(container.querySelector('[data-session="a"]')).not.toBeNull());
+    const pill = container.querySelector('[data-session="a"]');
+    expect(pill.firstElementChild.getAttribute('data-testid')).toBe('tub');
+    expect(pill.firstElementChild.getAttribute('aria-hidden')).toBe('true');
+    expect(pill.textContent).toBe('10:00Client a');
   });
 
   it('rule 5 — a pill opens its path, and never creates a reservation; Enter does the same', async () => {

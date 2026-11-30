@@ -271,6 +271,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
                         }}
                       >
+                        {it.Icon && <it.Icon aria-hidden data-session-icon sx={{ fontSize: 13, flexShrink: 0 }} />}
                         <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{it.startTime}</Box>
                         <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.label}</Box>
                       </Box>
@@ -373,7 +374,8 @@ export default function CumulativeMonthCalendar({
     const range = monthGridRange(year, month);
     const loaders = contributionsRef.current.map((c) => Promise.resolve()
       .then(() => c.load({ ...range, signal }))
-      .then((list) => ({ list: Array.isArray(list) ? list : [] }), () => ({ failed: true })));
+      // The contribution's icon rides on each of its items: it opens their pill on the laptop (rule 3).
+      .then((list) => ({ list: (Array.isArray(list) ? list : []).map((it) => ({ ...it, Icon: c.Icon })) }), () => ({ failed: true })));
     // A failed contribution never costs the stays (rule 9).
     const [calendar, ...extras] = await Promise.all([api.getCalendar({ ...range, signal }), ...loaders]);
     return {
