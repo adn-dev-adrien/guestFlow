@@ -1,5 +1,5 @@
 /**
- * LinkTransactionDialog — « Rattacher des virements » (specs/reconciliation-assisted-matching.md rules
+ * LinkTransactionDialog — « Rattacher des virements » (specs/accounting/reconciliation-assisted-matching.md rules
  * 1–8, 14). One dialog, both directions:
  *   - from a fiche: `reservationId` → the account's credits, plausible ones first, the rest folded;
  *   - from a credit (the page): `credit` fixed → the open receipts, plausible ones first, the rest folded.

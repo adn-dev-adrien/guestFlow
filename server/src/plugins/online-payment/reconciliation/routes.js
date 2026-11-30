@@ -1,5 +1,5 @@
 /**
- * The reconciliation routes (specs/qonto-bank-reconciliation.md §4.3), under `/api/payments/reconciliation`.
+ * The reconciliation routes (specs/accounting/qonto-bank-reconciliation.md §4.3), under `/api/payments/reconciliation`.
  * Thin: parse, call the controller, send its `{ status, body }`. Auth is the global `/api` guard and the
  * deny-by-default role guard — admin only, no allowlist entry.
  */
@@ -38,7 +38,7 @@ function buildRouter(controller, statements) {
   router.get('/reserve-attention', wrap(() => ({ status: 200, body: controller.reserveAttention() })));
   router.get('/bank-accounts', wrap(() => controller.bankAccounts()));
 
-  // specs/mollie-settlement-receipts.md §4.3 — the statement of a Mollie credit.
+  // specs/accounting/mollie-settlement-receipts.md §4.3 — the statement of a Mollie credit.
   router.get('/mollie-statements/status', wrap(() => ({ status: 200, body: statements.status() })));
   router.get(/^\/mollie-statements\/([^/]+)\.pdf$/, (req, res) => {
     Promise.resolve(statements.pdf(req.params[0])).then((answer) => {

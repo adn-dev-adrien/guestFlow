@@ -1,5 +1,5 @@
 /**
- * The bank reconciliation, end to end (specs/qonto-bank-reconciliation.md): read the credits, expect the
+ * The bank reconciliation, end to end (specs/accounting/qonto-bank-reconciliation.md): read the credits, expect the
  * receipts of the fiches, propose, state, and — on the operator's confirmation — mark the fiche.
  *
  * Fat backend: every figure, state, wording and allowed action of the page and of the fiche's card is
@@ -81,10 +81,10 @@ const mollieMeta = (r, lines, today) => {
  * @param {() => boolean} deps.qontoConfigured  the Qonto credentials are there (rule 50: the job waits for them)
  * @param {Function} deps.withQonto      `(fn) → Promise`
  * @param {object} deps.core             `{ buildLedger, parseGroup, listLinks, platformDisplay, todayIso }`
- * @param {object} [deps.splits]         the Mollie splits model (`sync`, `forLink`, `forSource`) — specs/mollie-rolling-reserve-and-incoming-payments.md rule 1
+ * @param {object} [deps.splits]         the Mollie splits model (`sync`, `forLink`, `forSource`) — specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 1
  * @param {object} [deps.mollieSettlements] the settlements model (`byReference`) — rule 10
  * @param {object} [deps.mollie]         the optional Mollie connection (`status`, `sync`) — rules 14-17
- * @param {object} [deps.mollieStatements] the Mollie statements (`lineOf`) — specs/mollie-settlement-receipts.md rule 11
+ * @param {object} [deps.mollieStatements] the Mollie statements (`lineOf`) — specs/accounting/mollie-settlement-receipts.md rule 11
  */
 // Hosting-h2 rule 68, reading of 2026-11-05 — the routes' wrap answers a throw with a 500: what `String()` cannot read stops
 // here, and every other value keeps the refusal it always had.
@@ -100,7 +100,7 @@ const unknownTransaction = () => ({ status: 404, body: { error: 'Virement introu
 
 function createReconciliationController({ db, settings, transactions, model, writer, read, connected, qontoConfigured, withQonto, core, splits = null, mollieSettlements = null, mollie = null, mollieStatements = null }) {
   let lastAttemptAt = 0;
-  // specs/mollie-settlement-receipts.md rule 11 — the statement of a Mollie credit rides on its bank side.
+  // specs/accounting/mollie-settlement-receipts.md rule 11 — the statement of a Mollie credit rides on its bank side.
   const bankSide = (t, molliePayment = null) => ({ ...baseBankSide(t, molliePayment), statement: mollieStatements && isMollieCredit(t) ? mollieStatements.lineOf(t) : null });
   // One computed pass serves the journal of every month of a request (the synthesis asks month after month); any write drops it.
   let journalCache = null;
@@ -146,7 +146,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   /**
    * Rule 1 — the split of every paid link, and of every card payment taken on site (from « CB sur place via Mollie
    * depuis »), stored once with the settings of that moment. The ONLY writer of the splits besides the Mollie read: a
-   * reading path never calls it (specs/mollie-rolling-reserve-and-incoming-payments.md rule 1, « no write on a read »).
+   * reading path never calls it (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 1, « no write on a read »).
    */
   function splitsSync({ startDate, today }) {
     lastSplitsSyncAt = Date.now();
@@ -288,7 +288,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       .filter((t) => t.remainingCents > 0);
 
     const openReceipts = receipts.map((r, order) => toOpenReceipt(r, order, linesByReceipt.get(keyOf(r)) || [], netOf));
-    // specs/resource-booking-pricing-and-invoicing.md rule 20 — the card sales made outside any stay, over the days the
+    // specs/resources/resource-booking-pricing-and-invoicing.md rule 20 — the card sales made outside any stay, over the days the
     // credits cover.
     const days = matchable.map((t) => String(t.settledAt).slice(0, 10)).sort();
     // A sale that went through Mollie (rule 1) is in a Mollie credit, never in the day's card batch.

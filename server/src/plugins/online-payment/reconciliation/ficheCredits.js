@@ -1,6 +1,6 @@
 /**
  * The credits a fiche can be linked to, and the search of the linking dialog
- * (specs/reconciliation-assisted-matching.md rules 1–4, 14).
+ * (specs/accounting/reconciliation-assisted-matching.md rules 1–4, 14).
  *
  * Pure: available credits × the fiche's open receipts → plausible first, the rest folded. Plausible =
  * settled within ±15 days of a receipt's anchor date AND (an amount within ±5,00 € of a receipt, or of

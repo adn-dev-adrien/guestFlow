@@ -1,5 +1,5 @@
 /**
- * The split of a Mollie card payment in two bank tranches (specs/mollie-rolling-reserve-and-incoming-payments.md
+ * The split of a Mollie card payment in two bank tranches (specs/payments/mollie-rolling-reserve-and-incoming-payments.md
  * rules 1-7): the immediate share and the reserve Mollie keeps for a while.
  *
  * Pure core (`computeSplit`, `afterRefund`, `expectedDates`, `linkLedgerKey`, the settings checks) and the model that

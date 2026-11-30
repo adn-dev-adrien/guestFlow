@@ -1,5 +1,5 @@
 /**
- * Allocation of ticked credits over open receipts (specs/reconciliation-assisted-matching.md rules 5–9, 18).
+ * Allocation of ticked credits over open receipts (specs/accounting/reconciliation-assisted-matching.md rules 5–9, 18).
  *
  * Pure: credits × receipts → pairs, the state each receipt would reach, and what is left on each credit.
  * A credit that fits one receipt to the cent goes there; the rest is first in, first out — the oldest
