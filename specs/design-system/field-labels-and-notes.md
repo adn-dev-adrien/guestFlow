@@ -7,7 +7,7 @@
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary to validate** | [`field-labels-and-notes-maquette.html`](field-labels-and-notes-maquette.html) — open in Safari |
+| **Summary to validate** | [`docs/specs/2026-11-30-field-labels-and-notes.html`](../../docs/specs/2026-11-30-field-labels-and-notes.html) — open in Safari |
 
 ---
 
