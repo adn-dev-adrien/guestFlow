@@ -82,8 +82,13 @@ Fixed `rem` scale, never `clamp`/`vw`; hierarchy = weight + size + leading, emph
   `panelLabel` row + optional action · **AttentionCard** — the one "needs the operator" recipe: 32 px
   severity glyph (radius 10, soft bg, `main` icon), 600 title + `CountChip` (pill, tabular), muted detail,
   text actions with ≤ 1 filled, border `divider` or `error.main` if urgent; words from the server.
-- **Fields:** MUI outlined. The theme keeps 12 px above floating labels — no local margins. Reuse
-  `DateField`, `QuantityField`, `BoundedNumberField`, `ArithmeticTextField`, `MaskedTextField`,
+- **Fields:** MUI outlined. The theme keeps 12 px above floating labels — no local margins — and snaps
+  the notch (no legend transition: Safari does not repaint the border after it); the title still slides.
+  Never `shrink: false` / `notched={false}`; a local `shrink: true` only for a field showing a `placeholder`,
+  with a one-line comment. Native date/time inputs only through `DateField` / `TimeField` (they own the
+  raised title). A note about one field is its `helperText`; about a group or a switch, a `FieldNote`;
+  never a negative top margin (`specs/design-system/field-labels-and-notes.md`). Reuse
+  `DateField`, `TimeField`, `FieldNote`, `QuantityField`, `BoundedNumberField`, `ArithmeticTextField`, `MaskedTextField`,
   `HelpedTextField`, `SearchField`, `ClientPickerField`. Refusals shown on the field, validated inline
   (on type/blur), never only in a toast.
 - **Feedback homes:** status → `StatusBadge` / bar `progress` · completion → `useToast()` (bottom-centre,

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `fix/field-labels-and-notes` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -47,7 +47,7 @@ sliding animation — without any page having to do anything, and a new page can
 2. **Date and time fields own their raised title.** A native date/time input always shows its own
    placeholder (`jj/mm/aaaa`, `--:--`), so its title must stay up:
    - `DateField` (existing) forces `slotProps.inputLabel.shrink = true` itself;
-   - new `TimeField` (`type="time"`, or `type="datetime-local"` via a prop) does the same;
+   - new `TimeField` (`type="time"`, or `datetime-local` via the `dateTime` prop) does the same;
    - every `TextField` with `type="date"` becomes a `DateField`, every `type="time"` / `"datetime-local"`
      becomes a `TimeField`, and their call sites drop their local `shrink: true`.
 3. **Other fields float.** A local `shrink: true` remains only where the field shows a `placeholder`
@@ -111,7 +111,10 @@ Docs: `DESIGN.md` « Fields » and `specs/design-system/ds-components.md` gain r
 
 ## 7. Test plan
 
-- **Client unit:** `FieldNote`, `TimeField`, `DateField` raised title; guard test (rule 8).
+- **Client unit (done, 15 new tests):** `FieldNote.test.jsx` (3), `TimeField.test.jsx` (3), `DateField.shrink.test.jsx` (3),
+  guard `field-labels-and-notes.guard.test.js` (6: rules 1, 2, 4, 7 + allow-list not stale + pattern self-check).
+  Client suite: 5233 → 5248 tests, all green. `TimeField` / `FieldNote` are exported by the plugin SDK (plugins import
+  through `../sdk`).
 - **Existing suites:** Vitest client suite + E2E (`DateField` blurs on a calendar pick: sites that become
   a `DateField` are checked for it).
 - **Manual, Safari for Mac (the only engine that shows defect 1):** option editor « Catégorie » empty →
