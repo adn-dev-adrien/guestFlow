@@ -1,1 +1,0 @@
-- Self-update: the post-install health check now probes plain HTTP when TLS ends at the reverse proxy (`GUESTFLOW_TLS_UPSTREAM=1`). It used to speak HTTPS to the plain-HTTP listener, so every update failed its verification and rolled back a healthy release.
