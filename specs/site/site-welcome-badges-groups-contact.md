@@ -71,13 +71,29 @@ copy of it.
    counterpart): eyebrow « Comme vous venez », heading « À moto, à vélo, en famille ou en tribu », then three
    medallions, in this order:
 
-   | Title (h3) | Image | Line under the medallion |
-   |---|---|---|
-   | Moto & vélo | a motorbike and a bicycle in the hills | Un hangar sécurisé pour la nuit, et l’outillage pour les petites réparations. |
-   | Enfants & bébés | a child and a baby lying in the grass | Ils entrent dans les enclos et nourrissent les chèvres. Pas une voiture sur treize hectares. |
-   | Groupes & amis | three generations, seen from behind, facing the hills | Toutes générations, jusqu’à 26 personnes sur le domaine. |
+   | Title (h3) | Image |
+   |---|---|
+   | Moto & vélo | a motorbike and a bicycle in the hills |
+   | Enfants & bébés | a child and a baby lying in the grass |
+   | Groupes & amis | three generations, seen from behind, facing the hills |
 
-   No intro sentence under the heading. The « 26 » of the third line is `capacite_saison` (rule 1).
+   Under each medallion, a short list of four lines (Adrien's wording, 2026-11-30, the « Moto & vélo » one
+   proposed to match):
+
+   - **Moto & vélo** — « Un hangar sécurisé pour vélos et motos » · « L’outillage pour les petites
+     réparations : clés, compresseur… » · « Les routes de l’Ardèche verte au départ du domaine » · « Un
+     domaine au calme pour souffler après la route »
+   - **Enfants & bébés** — « L’accueil des bébés (lit bébé, chaise haute, équipements) » · « Des équipements
+     et des espaces adaptés aux enfants » · « Les séjours en famille » · « Un domaine pensé pour accueillir
+     petits et grands »
+   - **Groupes & amis** — « Toutes générations : familles, grands-parents, enfants, cousins… » · « Groupes
+     d’amis : retrouvailles, week-ends, moments partagés » · « Un cadre nature : on se retrouve, on ralentit,
+     on profite » · « Jusqu’à 26 personnes : une capacité qui évolue en fonction de vos demandes »
+
+   No intro sentence under the heading. The « 26 » is `capacite_saison` (rule 1). Each list is a `<ul>`,
+   left-aligned under the centred medallion, Karla 0.95 rem, a small ochre dot as bullet, 6 px between
+   lines; the three lists start at the same height.
+
 6. **The title is real HTML text set inside the medallion**, over the top of the image (an `<h3>`
    absolutely positioned in the medallion, with a short ochre rule under it) — never text drawn into the
    image. Search engines and AI crawlers read it as an ordinary heading; it stays sharp and translatable.
@@ -345,9 +361,13 @@ No screen changes (rule 32).
 ### 6.3 English copy
 
 - Section: eyebrow « However you come », heading « By motorbike, by bike, with family or with the whole
-  tribe ». Medallions: « Motorbike & bike » — « A secure shed for the night, and tools for small
-  repairs. » · « Children & babies » — « They go into the enclosures and feed the goats. Not a single car
-  on thirteen hectares. » · « Groups & friends » — « All generations, up to 26 people on the estate. »
+  tribe ». « Motorbike & bike » — « A secure shed for bikes and motorbikes » · « Tools for small repairs:
+  spanners, compressor… » · « The roads of green Ardèche from the estate » · « A quiet estate to unwind
+  after the ride ». « Children & babies » — « A welcome for babies (cot, high chair, equipment) » ·
+  « Equipment and spaces suited to children » · « Family stays » · « An estate designed for young and old ».
+  « Groups & friends » — « All generations: families, grandparents, children, cousins… » · « Groups of
+  friends: reunions, weekends, shared moments » · « A natural setting: get together, slow down, enjoy » ·
+  « Up to 26 people: a capacity that adapts to your requests ».
 - FAQ: « Can we come by bike? » — « Yes, gladly. Your bikes spend the night in a secure shed, and we have
   what it takes for small repairs: spanners, a compressor, enough to tighten or pump up before you set off
   again. Just let us know you are arriving by bike. » · « And by motorbike? » — « Same welcome: motorbikes
