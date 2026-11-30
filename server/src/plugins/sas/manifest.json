@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.12.1",
+  "version": "1.12.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -13,9 +13,6 @@
   "guestflow": ">=3.9.0",
   "sdk": "^2.44.0",
   "changelog": {
-    "1.12.1": [
-      "Aucun changement visible : le sas suit le nouveau réglage des titres de la fiche."
-    ],
     "1.0.0": [
       "Première version publiée en paquet."
     ],

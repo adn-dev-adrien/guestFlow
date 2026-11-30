@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../../sdk/testing');
 
-if (requirePlugins(['domain-privatization'])) {
+if (requirePlugins(['domain-privatization', 'linen'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../models/devisModel');
   const reservationsController = require('../../../controllers/reservationsController');
