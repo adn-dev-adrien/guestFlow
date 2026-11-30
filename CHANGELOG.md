@@ -4,6 +4,17 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.11.1] - 2026-11-30
+
+### Summary
+- Les mises à jour s’installent de nouveau derrière le proxy HTTPS : la vérification ne les annule plus à tort.
+- Une mise à jour annulée reste affichée à l’Accueil et dans Réglages, avec son journal, jusqu’à « J’ai compris ».
+- L’écran n’annonce plus « terminé » avant que la nouvelle version ait été vérifiée.
+
+### Fixed
+- Self-update: a failed or rolled-back update is no longer silent. The new version's boot waits for the helper's verdict while the helper is alive (no more premature "done" before a rollback), the helper reports `confirming` / `rolling_back` phases, a rollback proven by the running version is reported as rolled back with its original cause instead of "may be stopped", and the failure stays on the home page (with its log) and in Settings until acknowledged or until a later update succeeds.
+- Self-update: the post-install health check now probes plain HTTP when TLS ends at the reverse proxy (`GUESTFLOW_TLS_UPSTREAM=1`). It used to speak HTTPS to the plain-HTTP listener, so every update failed its verification and rolled back a healthy release.
+
 ## [4.11.0] - 2026-11-30
 
 ### Summary
