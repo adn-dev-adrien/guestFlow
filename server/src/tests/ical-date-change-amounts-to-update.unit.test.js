@@ -211,7 +211,7 @@ test('rule 11-12: a cancelled stay, a past stay and a backfilled row drop out of
   assert.deepEqual(past.drifts.listAmountsToUpdate({ today: inDays(34) }), []);
   const old = seed();
   old.db.prepare(`INSERT INTO ical_date_drift_alerts (reservationId, previousStartDate, previousEndDate, newStartDate, newEndDate, acknowledgedAt, outcome, amountsUpdatedAt)
-    VALUES (?, ?, ?, ?, ?, '2026-01-01 10:00:00', 'approved', '2026-01-01 10:00:00')`).run(old.id, inDays(30), inDays(32), inDays(30), inDays(33)); -- date-literal-ok: past timestamps of an already-closed row
+    VALUES (?, ?, ?, ?, ?, '2026-01-01 10:00:00', 'approved', '2026-01-01 10:00:00')`).run(old.id, inDays(30), inDays(32), inDays(30), inDays(33)); // date-literal-ok: past timestamps of an already-closed row
   assert.deepEqual(old.drifts.listAmountsToUpdate(), []);
 });
 

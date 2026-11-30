@@ -132,7 +132,8 @@ test('rule 13: « À compléter » still lists only the fiches never filled — 
     INSERT INTO properties VALUES (1, 'La Granja');
     INSERT INTO ical_sources VALUES (1, 'booking', 1);
     INSERT INTO reservations VALUES (10, 1, 'reservation', '2026-11-06', '2026-11-09', 'Booking', 'ical', 1, 701.8); -- date-literal-ok: compared with the injected today below
-    INSERT INTO reservations VALUES (11, 1, 'reservation', '2026-11-20', '2026-11-22', 'Booking', 'ical', 1, NULL);`); -- date-literal-ok: compared with the injected today below
+    INSERT INTO reservations VALUES (11, 1, 'reservation', '2026-11-20', '2026-11-22', 'Booking', 'ical', 1, NULL);  -- date-literal-ok: compared with the injected today below
+  `);
   const rows = listPending({ db, hotelIds: { 1: '14407976' }, today: '2026-10-16' }); // date-literal-ok: injected today
   assert.deepEqual(rows.map((r) => r.reservationId), [11]);
 });
