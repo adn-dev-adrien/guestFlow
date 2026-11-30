@@ -765,11 +765,12 @@ argument-array spawning (never a shell string), and every interpolated value is 
 | Method | Endpoint | Auth | Request | Response |
 |---|---|---|---|---|
 | GET | `/api/version` | none | — | **unchanged** — the pre-existing liveness probe (`env`, `commitSha`), reused by the swap helper. No app version is added to it: that would publish which release a public deployment runs |
-| GET | `/api/system/version` | admin | — | `{ current, latest, updateAvailable, publishedAt, versions[], versionsTruncated, lastCheckAt, dismissedVersion, selfUpdateSupported, selfUpdateReason, updateInProgress, history[] }` |
+| GET | `/api/system/version` | admin | — | `{ current, latest, updateAvailable, publishedAt, versions[], versionsTruncated, lastCheckAt, dismissedVersion, selfUpdateSupported, selfUpdateReason, updateInProgress, history[], lastFailure }` — `lastFailure` is `null` or `{ from, to, at, title, detail, logTail[] }`, worded by the server (rule 30c) |
 | GET | `/api/system/update/status` | admin | — | `{ phase, label, terminal, fromVersion, targetVersion, startedAt, updatedAt, errorCode, error, logTail[] }` |
 | POST | `/api/system/version/check` | admin | — | same shape as `GET /system/version`; `429` with `Retry-After` when called within 10 s |
 | POST | `/api/system/update/start` | admin | `{ targetVersion }` | `202 { started: true, targetVersion }`; `409` update in progress; `400` version mismatch / unknown target; `412` `selfUpdateSupported: false`; `507` insufficient disk (`INSUFFICIENT_STORAGE`) or memory (`INSUFFICIENT_MEMORY`) |
 | POST | `/api/system/update/dismiss` | admin | `{ version }` | `{ dismissedVersion }` |
+| POST | `/api/system/update/acknowledge` | admin | — | `{ acknowledged: true }` — clears `lastFailure` (rule 30c) |
 
 The release notes travel **inside the version payload** rather than behind a dedicated endpoint: the
 hourly check already fetched and parsed them, so the dialog needs no second round-trip. The update
@@ -977,7 +978,13 @@ expected and shown as "Redémarrage en cours…", not as a failure. On `done` �
 `window.location.reload()`. After 5 minutes without resolution, a "Recharger la page" button
 appears. On `failed` / `rolled_back`: the overlay turns into an error card with the French reason,
 the log tail behind a `CollapsibleSection`, and a "Fermer" button — the app is still usable, it is
-simply still on the old version.
+simply still on the old version. The two helper phases added by rule 30b read from the server label:
+`confirming` (« Vérification que la X.Y.Z répond… (jusqu'à 2 min) ») and `rolling_back`; a
+`failed` / `ROLLBACK_FAILED` that the running `fromVersion` disproves is shown as `rolled_back`
+(« Mise à jour annulée : la A.B.C a repris », rule 30d). The overlay holds no wording of its own.
+After it is closed, the failure stays visible as the home subject `update-failed`
+(`UpdateFailedAlert`: « Voir le journal » primary, « Réessayer la X.Y.Z », « J'ai compris ») until
+acknowledged or until a later install succeeds (rule 30c).
 
 ### 6.4 Settings — `SettingsSystemUpdateSection`
 
@@ -1046,7 +1053,12 @@ save flow.
 
 ## 7. Test plan
 
-### Server unit tests (62 new, `cd server && npm test` → 3499 green)
+### Server unit tests (72 new, `cd server && npm test` → see PR)
+
+- [x] `tests/self-update-failure-visible.unit.test.js` (10) — rules 30b, 30c, 30d: the boot waits for a live
+      helper, `confirming` / `rolling_back` phases, `ROLLBACK_FAILED` proven wrong by the running version,
+      `lastFailure` kept / acknowledged / cleared by a later `done`, the `update-failed` home subject and
+      `update-available` stepping aside.
 
 - [x] `tests/self-update-semver.unit.test.js` — strict parsing, numeric (not lexicographic) ordering,
       and "no update" for every unparseable or rolled-back input (rules 2, 13).
@@ -1094,7 +1106,11 @@ save flow.
       environment, so the file is green whatever the shell exports, and one test passes
       `GUESTFLOW_SELF_UPDATE: 'off'` to prove the payload reads that environment (rule 51, reading of 2026-11-01).
 
-### Client tests (37 new, `cd client && npm test` → 1105 green)
+### Client tests (42 new, `cd client && npm test` → see PR)
+
+- [x] `UpdateFailedAlert.test.jsx` (3) — server wording and the three actions, the log unfolding inline,
+      « J'ai compris » acknowledging then refreshing; `SettingsSystemUpdateSection.failure.test.jsx` (2) —
+      the « Dernière mise à jour annulée » badge (rule 30c).
 
 - [x] `UpdateDialog.test.jsx` (rule 20c) — the digest is what is shown and the sections are absent
       until « Tout le changelog » is clicked, the detail folds back, a release without a digest shows

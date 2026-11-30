@@ -31,7 +31,32 @@ const HISTORY_MAX = 5;
 const RELEASES_MAX = 30;
 
 // Phases where the swap has physically happened and only its *outcome* is still unwritten.
-const SWAP_PHASES = new Set(['swapping', 'restarting']);
+const SWAP_PHASES = new Set(['swapping', 'restarting', 'confirming', 'rolling_back']);
+
+/** `kill(pid, 0)` signals nothing: ESRCH = gone, EPERM = alive but not ours. */
+function isProcessAlive(pid) {
+  try {
+    process.kill(Number(pid), 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
+  }
+}
+
+/**
+ * What a terminal status really says, given the version answering (rule 30d). `failed` /
+ * `ROLLBACK_FAILED` while the `fromVersion` is the one serving means the rollback worked and only
+ * its probe did not: it is a `rolled_back`, carrying the cause the helper recorded first.
+ */
+function normalizeOutcome(status, runningVersion) {
+  const phase = status && status.phase;
+  const errorCode = (status && status.errorCode) || null;
+  if (phase === 'failed' && errorCode === 'ROLLBACK_FAILED'
+    && status.fromVersion && status.fromVersion === runningVersion) {
+    return { phase: 'rolled_back', errorCode: status.firstFailureCode || null };
+  }
+  return { phase, errorCode };
+}
 
 /**
  * The verdict the swap helper would have written, had it lived long enough — or null when the
@@ -44,9 +69,11 @@ const SWAP_PHASES = new Set(['swapping', 'restarting']);
  * out. The version that actually came up settles it: the target means the swap worked; the version
  * we were coming *from*, with a failure already recorded, means the rollback worked.
  */
-function concludeAbandonedSwap(status, runningVersion) {
+function concludeAbandonedSwap(status, runningVersion, isAlive = isProcessAlive) {
   if (!status || isTerminal(status.phase) || !SWAP_PHASES.has(status.phase)) return null;
   if (!runningVersion) return null;
+  // A helper still alive is still verifying: its verdict is the only one that counts (rule 30b).
+  if (status.helperPid && isAlive(status.helperPid)) return null;
   if (!status.errorCode && status.targetVersion === runningVersion) return 'done';
   if (status.errorCode && status.fromVersion === runningVersion) return 'rolled_back';
   return null;
@@ -75,6 +102,9 @@ const EMPTY_STATE = {
   latestPlugin: null,
   lastCheckAt: null,
   dismissedVersion: null,
+  // The last failed / rolled-back run, kept until acknowledged or until a later run ends `done` (rule 30c).
+  lastFailure: null,
+  acknowledgedRun: null,
   history: [],
 };
 
@@ -152,6 +182,28 @@ function createUpdateStateModel(paths = resolvePaths()) {
     const rest = sameRun ? state.history.filter((e) => e !== sameRun) : state.history;
     writeState({ history: [entry, ...rest].slice(0, HISTORY_MAX) });
     return entry;
+  }
+
+  /**
+   * Keep the failed run on the books (rule 30c). `entry` is `{ from, to, at, startedAt, errorCode,
+   * errorMessage, rolledBack, logTail }`; the wording is built when read, by the controller.
+   */
+  function recordFailure(entry) {
+    // The helper rewrites the status after a boot already settled it; a failure the operator has read
+    // must not come back with that second pass.
+    if (entry.startedAt && entry.startedAt === readState().acknowledgedRun) return readState();
+    return writeState({ lastFailure: entry });
+  }
+
+  /** A later successful install: nothing left to read. */
+  function clearFailure() {
+    return writeState({ lastFailure: null });
+  }
+
+  /** « J'ai compris » — remembers which run was read so a re-settled status cannot resurrect it. */
+  function acknowledgeFailure() {
+    const failure = readState().lastFailure;
+    return writeState({ lastFailure: null, acknowledgedRun: failure ? failure.startedAt || null : null });
   }
 
   // ---- live status -----------------------------------------------------------------------------
@@ -241,13 +293,14 @@ function createUpdateStateModel(paths = resolvePaths()) {
    * Called once at boot: conclude a swap the helper never reported, turn a finished update into a
    * history entry exactly once, and drop the lock the dead process could not release itself.
    */
-  function reconcileOnBoot(runningVersion, now = new Date()) {
+  function reconcileOnBoot(runningVersion, now = new Date(), isAlive = isProcessAlive) {
     let status = readStatus();
 
-    // We are the proof the helper was waiting for. If it never got to write the outcome, write it.
+    // We are the proof the helper was waiting for. If it never got to write the outcome, write it —
+    // but only once the helper is gone: while it lives, its verdict is the only one (rule 30b).
     // `concludedBy: 'boot'` says the verdict is ours, not the helper's: the helper's own write replaces the whole file without it, which is
     // how a step waiting for the helper's verification tells the two apart (utils/updateVerification.js).
-    const verdict = concludeAbandonedSwap(status, runningVersion);
+    const verdict = concludeAbandonedSwap(status, runningVersion, isAlive);
     if (verdict) status = writeStatus({ phase: verdict, concludedBy: 'boot' });
 
     if (!isTerminal(status.phase) || status.phase === 'idle') {
@@ -256,18 +309,44 @@ function createUpdateStateModel(paths = resolvePaths()) {
       if (status.phase !== 'idle') releaseLock();
       return null;
     }
+    return settleTerminal(runningVersion, now);
+  }
+
+  /**
+   * Turn a terminal status into its history line and, for a failure, the unacknowledged
+   * `lastFailure` — exactly once. Called at boot and whenever the status is read, because a helper
+   * that outlives the boot writes its verdict after it (rule 30b).
+   */
+  function settleTerminal(runningVersion, now = new Date()) {
+    const status = readStatus();
+    if (!isTerminal(status.phase) || status.phase === 'idle') return null;
     releaseLock();
     if (status.historyRecorded) return null;
+    const outcome = normalizeOutcome(status, runningVersion);
     const entry = {
       from: status.fromVersion || null,
       to: status.targetVersion || null,
-      result: status.phase,
+      result: outcome.phase,
       at: status.updatedAt || now.toISOString(),
       startedAt: status.startedAt || null,
-      errorCode: status.errorCode || null,
+      errorCode: outcome.errorCode,
       runningVersion,
     };
     const recorded = recordHistory(entry);
+    if (outcome.phase === 'done') {
+      clearFailure();
+    } else {
+      recordFailure({
+        from: entry.from,
+        to: entry.to,
+        at: entry.at,
+        startedAt: entry.startedAt,
+        errorCode: outcome.errorCode,
+        errorMessage: status.errorMessage || null,
+        rolledBack: Boolean(entry.from) && entry.from === runningVersion,
+        logTail: readLogTail(status.logFile),
+      });
+    }
     writeStatus({ historyRecorded: true });
     return recorded;
   }
@@ -299,6 +378,10 @@ function createUpdateStateModel(paths = resolvePaths()) {
     releaseLock,
     writeRuntimeState,
     reconcileOnBoot,
+    settleTerminal,
+    recordFailure,
+    clearFailure,
+    acknowledgeFailure,
     readLogTail,
     HISTORY_MAX,
     LOCK_STALE_MS,
@@ -309,5 +392,7 @@ function createUpdateStateModel(paths = resolvePaths()) {
 module.exports = createUpdateStateModel();
 module.exports.createUpdateStateModel = createUpdateStateModel;
 module.exports.concludeAbandonedSwap = concludeAbandonedSwap;
+module.exports.normalizeOutcome = normalizeOutcome;
+module.exports.isProcessAlive = isProcessAlive;
 module.exports.notesForVersion = notesForVersion;
 module.exports.SWAP_PHASES = SWAP_PHASES;

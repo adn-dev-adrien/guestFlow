@@ -146,8 +146,15 @@ const CORE_SUMMARIES = {
       severity: 'info',
     };
   },
+  // specs/hosting/self-update-and-releases.md rule 30c — a failed or rolled-back run stays until it is read.
+  'update-failed': (info) => {
+    if (!info || !info.lastFailure || info.updateInProgress) return null;
+    return { count: 1, title: info.lastFailure.title, detail: info.lastFailure.detail, severity: 'urgent' };
+  },
   'update-available': (info) => {
     if (!info || !info.updateAvailable || info.updateInProgress) return null;
+    // The failure card already speaks of that version and offers to retry it.
+    if (info.lastFailure && info.lastFailure.to === info.latest) return null;
     if (info.dismissedVersion && info.dismissedVersion === info.latest) return null;
     return { count: 1, title: `GuestFlow ${info.latest} disponible`, detail: `Version installée : ${info.current}`, severity: 'info' };
   },

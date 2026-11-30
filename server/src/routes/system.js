@@ -15,5 +15,6 @@ router.post('/version/check', controller.checkNow);
 router.get('/update/status', controller.getUpdateStatus);
 router.post('/update/start', controller.startUpdate);
 router.post('/update/dismiss', controller.dismissUpdate);
+router.post('/update/acknowledge', controller.acknowledgeFailure);
 
 module.exports = router;

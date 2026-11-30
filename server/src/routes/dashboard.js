@@ -83,6 +83,12 @@ function coreAttentionSources() {
     { key: 'new-reservations', rank: 10, handler: controller.newReservations },
     { key: 'payments-received', rank: 12, handler: controller.paymentsReceived },
     { key: 'email-pending', rank: 30, handler: require('./emails').controller.pending },
+    {
+      key: 'update-failed',
+      rank: 38,
+      handler: require('../controllers/systemController').getVersion,
+      skip: (req) => !userHasRole(req.user, ADMIN),
+    },
     { key: 'update-available', rank: 40, handler: require('../controllers/systemController').getVersion },
     {
       key: 'plugins-switched-off',
