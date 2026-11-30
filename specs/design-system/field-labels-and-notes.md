@@ -118,9 +118,9 @@ Docs: `DESIGN.md` « Fields » and `specs/design-system/ds-components.md` gain r
 
 ## 7. Test plan
 
-- **Client unit (done, 16 new tests):** `FieldNote.test.jsx` (4), `TimeField.test.jsx` (3), `DateField.shrink.test.jsx` (3),
-  guard `field-labels-and-notes.guard.test.js` (6: rules 1, 2, 4, 7 + allow-list not stale + pattern self-check).
-  Client suite: 5233 → 5249 tests, all green. `TimeField` / `FieldNote` are exported by the plugin SDK (plugins import
+- **Client unit (done, 19 new tests):** `StaySection.departure-note-under-field.test.jsx` (2, rule 5), `FieldNote.test.jsx` (4), `TimeField.test.jsx` (3), `DateField.shrink.test.jsx` (3),
+  guard `field-labels-and-notes.guard.test.js` (7: rules 1, 2, 3, 4, 7 + allow-list not stale + pattern self-check).
+  Client suite: 5233 → 5252 tests, all green. `TimeField` / `FieldNote` are exported by the plugin SDK (plugins import
   through `../sdk`).
 - **Existing suites:** Vitest client suite + E2E (`DateField` blurs on a calendar pick: sites that become
   a `DateField` are checked for it).

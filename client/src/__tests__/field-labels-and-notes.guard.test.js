@@ -71,6 +71,17 @@ test('rule 7 — every allow-listed file still needs its entry', () => {
   expect(stale).toEqual([]);
 });
 
+test('rule 3 — a local shrink: true outside DateField / TimeField says why, on its line or just above', () => {
+  const silent = files
+    .filter(({ rel }) => !NATIVE_TYPE_OWNERS.includes(rel))
+    .flatMap(({ rel, text }) => {
+      const lines = text.split('\n');
+      return lines.map((line, i) => (/shrink\s*:\s*true/.test(line)
+        && !lines.slice(Math.max(0, i - 3), i + 1).some((l) => /\/\/|\{\/\*|\/\*/.test(l)) ? `${rel}:${i + 1}` : null)).filter(Boolean);
+    });
+  expect(silent).toEqual([]);
+});
+
 test('rule 4 — no field contradicts the theme (shrink: false, notched={false})', () => {
   expect(offenders(FIELD_CONTRADICTION)).toEqual([]);
 });
