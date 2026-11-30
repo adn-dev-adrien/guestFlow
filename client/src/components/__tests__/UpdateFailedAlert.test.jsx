@@ -33,6 +33,7 @@ function versionInfo(overrides = {}) {
   return {
     current: '4.10.1', latest: '4.11.0', updateAvailable: true, versions: [], versionsTruncated: false,
     selfUpdateSupported: true, updateInProgress: false, history: [], dismissedVersion: null,
+    // date-literal-ok: a display stamp of the failed run, never compared with today
     lastFailure: { from: '4.10.1', to: '4.11.0', at: '2026-11-30T10:00:00Z', title: ATTENTION.title, detail: ATTENTION.detail, retryLabel: 'Réessayer la 4.11.0', logTail: ['verification FAILED', 'rolling back'] },
     ...overrides,
   };

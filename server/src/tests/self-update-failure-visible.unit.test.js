@@ -24,6 +24,7 @@ function freshModel() {
 }
 
 function writeFailedStatus(model, extra = {}) {
+  // date-literal-ok: a run identity stamp, never compared with today
   model.startStatus({ fromVersion: RUNNING, targetVersion: '99.0.0', startedAt: '2026-11-30T10:00:00Z' });
   model.writeStatus({ phase: 'failed', errorCode: 'ROLLBACK_FAILED', firstFailureCode: 'HEALTHCHECK_TIMEOUT', historyRecorded: false, ...extra });
 }
@@ -51,6 +52,7 @@ test('rule 30b: the boot concludes when the helper is gone, or left no pid', () 
 
 test('rule 30b: reconcileOnBoot writes nothing while the helper lives, then settles once it is gone', () => {
   const { model, cleanup } = freshModel();
+  // date-literal-ok: a run identity stamp, never compared with today
   model.startStatus({ fromVersion: '1.0.0', targetVersion: '1.1.0', startedAt: '2026-11-30T10:00:00Z' });
   model.writeStatus({ phase: 'confirming', helperPid: 4242 });
   assert.equal(model.reconcileOnBoot('1.1.0', new Date(), alive), null);
@@ -108,6 +110,7 @@ test('rule 30c: a later run that ends done clears the failure', () => {
   const { model, cleanup } = freshModel();
   writeFailedStatus(model);
   assert.ok(buildVersionInfo(model, {}).lastFailure);
+  // date-literal-ok: a run identity stamp, never compared with today
   model.startStatus({ fromVersion: RUNNING, targetVersion: '99.1.0', startedAt: '2026-12-01T10:00:00Z' });
   model.writeStatus({ phase: 'done', historyRecorded: false });
   assert.equal(buildVersionInfo(model, {}).lastFailure, null);
@@ -138,6 +141,7 @@ test('rule 30b: a PID owned by another user (EPERM) is not our helper', () => {
   } finally {
     process.kill = original;
   }
+// date-literal-ok: the clock this test pins; only offsets from it are compared
 });
 
 test('rule 30b: a helper silent for longer than its longest wait is gone, whatever its PID names now', () => {
@@ -151,6 +155,7 @@ test('rule 30b: a helper silent for longer than its longest wait is gone, whatev
 
 test('rule 30b: a helper alive at boot that dies without a verdict is concluded on the next read', () => {
   const { model, cleanup } = freshModel();
+  // date-literal-ok: a run identity stamp, never compared with today
   model.startStatus({ fromVersion: '1.0.0', targetVersion: '1.1.0', startedAt: '2026-11-30T10:00:00Z' });
   model.writeStatus({ phase: 'confirming', helperPid: 4242 });
   model.reconcileOnBoot('1.1.0', new Date(), alive);
@@ -164,6 +169,7 @@ test('rule 30b: a helper alive at boot that dies without a verdict is concluded 
 test('rule 30b: the lock outlives the boot while the helper is still at work, and goes with its verdict', () => {
   const { model, cleanup } = freshModel();
   assert.equal(model.acquireLock('1.1.0'), true);
+  // date-literal-ok: a run identity stamp, never compared with today
   model.startStatus({ fromVersion: '1.0.0', targetVersion: '1.1.0', startedAt: '2026-11-30T10:00:00Z' });
   model.writeStatus({ phase: 'rolling_back', errorCode: 'HEALTHCHECK_TIMEOUT', helperPid: 4242 });
   model.reconcileOnBoot('1.0.0', new Date(), alive);
@@ -182,6 +188,7 @@ test('rules 31, 57: a release being confirmed or rolled back still awaits its ve
 
 test('rule 30c: a failure before any swap says the installed version stayed, and is not « annulée »', () => {
   const { model, cleanup } = freshModel();
+  // date-literal-ok: a run identity stamp, never compared with today
   model.recordFailure({ from: RUNNING, to: '99.0.0', at: '2026-11-30T10:00:00Z', errorCode: 'HEALTHCHECK_TIMEOUT', rolledBack: false, swapped: false, logTail: [] });
   const { lastFailure } = buildVersionInfo(model, {});
   assert.equal(lastFailure.title, 'Mise à jour 99.0.0 échouée');
