@@ -1082,8 +1082,9 @@ function createModel(database) {
     const restoredIncludedLines = payload.stayComposition && payload.stayCompositionMode === 'multi'
       ? carriedIncludedServicesToRestore({
         leadPropertyId: Number(payload.propertyId || existing.propertyId),
-        carriedLines: database.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(numId),
+        carriedLines: database.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(numId),
         submittedLines: payload.selectedOptions || [],
+        includedPropertyIds: (payload.stayComposition.properties || []).filter((row) => row.occupied).map((row) => Number(row.propertyId)),
         defaultsModel: propertyOptionDefaultsModel.buildModel(database),
       })
       : [];
@@ -1092,7 +1093,7 @@ function createModel(database) {
       selectedOptions: [
         ...(payload.selectedOptions || []),
         ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
-        ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
+        ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: !line.stayWide })),
       ],
       offeredOptionIds: Array.from(new Set([
         ...((payload.offeredOptionIds || []).map((optId) => Number(optId))),

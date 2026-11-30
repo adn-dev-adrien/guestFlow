@@ -12,6 +12,7 @@
  *   timedOptions   Map<optionId, option> — « Arrivée anticipée » / « Départ tardif », matched by type across the properties (rule 3), at the highest price; the lead's option when
  *                  the lead offers one, else the first property's
  *   defaultOptionIds  the stay-wide articles an included property's defaults pre-select (rule 8), once each
+ *   includedOptionIds the ones an included property marks « Comprise » (rule 7): the guard keeps them on the stay
  */
 const articles = require('./pricing/articles');
 const { isCleaningOption } = require('./cleaningOption');
@@ -31,6 +32,7 @@ function buildStayWide({ properties, nights, soldIds = new Set() }) {
   const options = new Map();
   const timedOptions = new Map();
   const defaultOptionIds = new Set();
+  const includedOptionIds = new Set();
   const asStayWide = (option, ownerId) => flag(option.stayWide) || soldIds.has(Number(ownerId));
 
   // The articles by id across the properties, the lead's own row first.
@@ -55,6 +57,7 @@ function buildStayWide({ properties, nights, soldIds = new Set() }) {
       propertyIds: offers.map(({ property }) => property.propertyId),
     });
     if (offers.some(({ property }) => property.defaultOptionIds.has(optionId))) defaultOptionIds.add(optionId);
+    if (comprise > 0) includedOptionIds.add(optionId);
   });
 
   TIMED_TYPES.forEach((type) => {
@@ -69,7 +72,7 @@ function buildStayWide({ properties, nights, soldIds = new Set() }) {
     timedOptions.set(Number(common.id), common);
   });
 
-  return { options, timedOptions, defaultOptionIds };
+  return { options, timedOptions, defaultOptionIds, includedOptionIds };
 }
 
 module.exports = { buildStayWide, isStayWideEligible, TIMED_TYPES };

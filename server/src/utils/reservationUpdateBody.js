@@ -75,6 +75,8 @@ function toUpdateBody(reservation, autoEnabledOptionIds = new Set()) {
     options: catalogueLines.filter((o) => !isAuto(o)).map((o) => ({
       ...(o.lineId != null ? { lineId: Number(o.lineId), offered: Boolean(o.offered) } : {}),
       optionId: o.optionId,
+      ...(o.propertyId != null ? { propertyId: Number(o.propertyId) } : {}),
+      ...(Number(o.stayWide || 0) === 1 ? { stayWide: true } : {}),
       quantity: o.quantity,
       inComplement: Number(o.inComplement || 0) === 1 ? 1 : 0,
       ...(Array.isArray(o.cardOccurrences) && o.cardOccurrences.length ? { cardOccurrences: o.cardOccurrences } : {}),

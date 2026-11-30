@@ -169,6 +169,7 @@ function stayWideOf(db, composedStay, optionProperties, optionsByProperty, { boo
       options: visible,
       optionGroups: groupOptionsByCategory(visible),
       defaultOptionIds: [...built.defaultOptionIds],
+      includedOptionIds: [...built.includedOptionIds],
       persons: optionProperties.reduce((sum, entry) => sum + Math.max(0, Number(entry.persons) || 0), 0),
     },
   };

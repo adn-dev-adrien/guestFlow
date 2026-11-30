@@ -30,6 +30,30 @@ const { formatEuros } = sdk.coreModule('reservationLedger');
 const hasNegotiatedPrice = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 const nightsWord = (n) => `${n} nuit${n > 1 ? 's' : ''}`;
 const wholeNumber = (value) => Math.max(0, Math.floor(Number(value) || 0));
+// A bed count the operator typed (composed-stay-shared-options rule 13): null = none typed, the server suggests; anything else is kept as sent for the save to judge.
+const typedBeds = (value) => (value === null || value === undefined || value === '' ? null : Number(value));
+
+// Rules 12, 13 — the doubles and singles of one property's « Linge de lit » line: what was typed (lowered to the inventory), else the suggestion for the people placed there.
+function bedsOf(row) {
+  const people = row.adults + row.children;
+  const maxDoubleBeds = wholeNumber(row.doubleBeds);
+  const maxSingleBeds = wholeNumber(row.singleBeds);
+  const suggested = sdk.core.reservations.suggestBeds(row.propertyId, { adults: row.adults, children: row.children, teens: 0 });
+  const fit = (typed, max, fallback) => (Number.isFinite(typed) ? Math.max(0, Math.min(Math.floor(typed), max)) : fallback);
+  const doubleBeds = fit(row.typedDoubleBeds, maxDoubleBeds, suggested.doubleBeds);
+  const singleBeds = fit(row.typedSingleBeds, maxSingleBeds, suggested.singleBeds);
+  const uncovered = Math.max(0, people - (2 * doubleBeds + singleBeds));
+  return {
+    doubleBeds,
+    singleBeds,
+    typed: Number.isFinite(row.typedDoubleBeds) || Number.isFinite(row.typedSingleBeds),
+    suggested: { doubleBeds: suggested.doubleBeds, singleBeds: suggested.singleBeds },
+    suggestedFor: people,
+    maxDoubleBeds,
+    maxSingleBeds,
+    ...(uncovered > 0 ? { note: `${uncovered} ${uncovered > 1 ? 'personnes sans lit' : 'personne sans lit'}.` } : {}),
+  };
+}
 
 // Rule 16bis — the negotiated price shared over the properties on their own prices (in cents), the remainder on the last one.
 function negotiatedShares(prices, negotiated) {
@@ -198,6 +222,8 @@ function createComposer({ db, model, schedule }) {
         doubleBeds: property.doubleBeds,
         cautionAmount: property.defaultCautionAmount,
         occupied,
+        typedDoubleBeds: typedBeds(row.doubleBeds),
+        typedSingleBeds: typedBeds(row.singleBeds),
         adults: occupied ? wholeNumber(row.adults) : 0,
         children: occupied ? wholeNumber(row.children) : 0,
         babies: occupied ? wholeNumber(row.babies) : 0,
@@ -394,6 +420,7 @@ function createComposer({ db, model, schedule }) {
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
+      beds: bedsOf(p.row),
       defaults: defaultsOf(mode, p.row.propertyId).filter((d) => !stayWide.has(d.optionId)),
     }));
     const cautionAmount = roundMoney(held.reduce((sum, p) => sum + (Number(p.row.cautionAmount) || 0), 0));
@@ -428,6 +455,9 @@ function createComposer({ db, model, schedule }) {
       babyBeds: p.row.babyBeds,
       price: fromCentsStrict(p.amount),
       touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
+      // Rule 14 — what the operator typed (null = the suggestion), kept lowered to the inventory.
+      doubleBeds: p.row.occupied && bedsOf(p.row).typed && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
+      singleBeds: p.row.occupied && bedsOf(p.row).typed && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
       tariffSnapshot: p.quote.tariffSnapshot,
       nights: p.quote.nightlyBreakdown.map((n) => ({
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
