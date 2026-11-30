@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rapprochement — rattacher un crédit à n'importe quelle fiche</title>
+<style>
+:root{--fir:#2F5D46;--fird:#214131;--firs:rgba(47,93,70,.08);--honey:#C99038;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--oks:#E4EFE7;--okt:#2C5E3D;--errs:#F6E3E0;--errt:#86342C;--err:#A8433A;--warns:#F5ECD8;--warnt:#6E5114;--infos:#E2EAF0;--infot:#264456;--card:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--div);padding:max(10px,env(safe-area-inset-top)) 12px 0}
+header h1{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.2rem;margin:0 0 6px}
+nav{display:flex;gap:4px;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;font:inherit;font-size:.9rem;color:var(--muted);padding:10px 12px;min-height:44px;border-bottom:2px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:var(--fir);font-weight:600;border-bottom-color:var(--fir)}
+main{max-width:900px;margin:0 auto;padding:14px 12px calc(40px + env(safe-area-inset-bottom))}
+section.tab[hidden]{display:none}
+.card{background:#fff;border-radius:14px;box-shadow:var(--card);padding:14px;margin-bottom:20px}
+@media(min-width:600px){.card{padding:16px}}
+.h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.3rem;line-height:1.25;margin:0 0 12px}
+@media(max-width:599px){.h2{font-size:1.2rem}}
+.muted{color:var(--muted)}.small{font-size:.85rem}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+p{margin:.4em 0}ul{margin:.3em 0;padding-left:1.2em}li{margin:.25em 0}
+code{font-size:.85em;background:var(--paper);padding:1px 4px;border-radius:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--div);border-radius:12px;padding:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:.88rem;padding:8px 12px;min-height:40px;border-radius:10px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--firs);color:var(--fir);font-weight:600}
+.badge{display:inline-flex;align-items:center;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--muted);white-space:nowrap}
+.badge.ok{background:var(--oks);color:var(--okt)}.badge.info{background:var(--infos);color:var(--infot)}.badge.warn{background:var(--warns);color:var(--warnt)}.badge.err{background:var(--errs);color:var(--errt)}
+.plat{display:inline-flex;font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid #6b8f3a;color:#4d6b25;margin-left:6px;vertical-align:1px}
+
+/* dialog */
+.stage{display:flex;justify-content:center}
+.dialog{background:#fff;border-radius:14px;box-shadow:0 8px 40px rgba(60,54,36,.18);width:100%;max-width:600px;display:flex;flex-direction:column;max-height:820px}
+.stage.phone .dialog{max-width:390px;border-radius:0;min-height:760px}
+.dhead{padding:16px 20px 4px;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.3rem}
+.dbody{padding:0 20px;overflow:auto;flex:1}
+.stage.phone .dhead,.stage.phone .dbody{padding-left:14px;padding-right:14px}
+.field{position:relative;margin:16px 0 8px}
+.field label{position:absolute;top:-8px;left:10px;background:#fff;padding:0 4px;font-size:.75rem;color:var(--muted)}
+.field input{width:100%;font:inherit;font-size:16px;border:1px solid rgba(60,54,36,.3);border-radius:10px;padding:10px 12px;min-height:44px}
+.field input:focus{outline:2px solid var(--fir);outline-offset:-1px;border-color:var(--fir)}
+.field input.bad{border-color:var(--err)}
+.field .helper{font-size:.78rem;margin-top:3px;color:var(--muted)}.field .helper.err{color:var(--errt)}
+.sub{font-weight:600;font-size:1rem;margin:14px 0 4px}
+.row{display:flex;gap:6px;align-items:flex-start;min-height:44px;padding:6px 0;border-top:1px solid var(--div);cursor:pointer}
+.row:first-child{border-top:0}
+.row input{width:20px;height:20px;margin:10px 8px 0 4px;accent-color:var(--fir);flex:none}
+.row.dis{cursor:default;opacity:.55}
+.row .t{font-weight:600;font-size:.92rem}.row .d{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.row .d.ok{color:var(--okt)}
+details{margin-top:8px}
+summary{list-style:none;cursor:pointer;color:var(--fir);font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}
+summary::-webkit-details-marker{display:none}
+.chev{display:inline-block;transition:transform .15s cubic-bezier(.2,0,0,1)}details[open] .chev{transform:rotate(180deg)}
+.fiche{border:1px solid var(--div);border-radius:14px;padding:8px 10px 4px;margin:8px 0;background:#fff}
+.fiche.new{border-color:var(--fir)}
+.fhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-bottom:4px}
+.fhead .n{font-weight:600}.fhead .m{font-size:.8rem;color:var(--muted)}
+.fhead .bs{display:flex;gap:4px;flex-wrap:wrap}
+.stage.phone .fhead{flex-direction:column}
+.empty{padding:14px 0;font-size:.9rem}
+.linkbtn{border:0;background:none;color:var(--fir);font:inherit;font-weight:500;min-height:44px;padding:0 4px;cursor:pointer}
+.foot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--div);padding:10px 0;margin-top:10px}
+.foot .s{font-weight:600;font-size:.92rem}.foot .l{font-size:.78rem;color:var(--muted)}
+.foot .l.err{color:var(--errt)}.foot .l.res{color:var(--infot)}
+.pair{margin-top:6px}
+.dactions{display:flex;justify-content:flex-end;gap:8px;padding:10px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--div)}
+.stage.phone .dactions{flex-direction:column-reverse}
+.stage.phone .dactions .btn{width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--fir);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--fird)}.btn:disabled{background:#c9c4b8;cursor:default}
+.btn.out{background:#fff;color:var(--ink);border:1px solid var(--div)}
+.toast{margin:10px auto 0;max-width:600px;background:var(--oks);color:var(--okt);border-radius:12px;padding:10px 14px;font-size:.9rem}
+
+/* après */
+.ledger .l{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--div);font-size:.92rem;align-items:flex-start}
+.ledger .l:first-child{border-top:0}
+.ledger .l .d{display:block;color:var(--muted);font-size:.8rem}
+.ledger .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+
+/* questions */
+.q{border:1px solid var(--div);border-radius:14px;padding:12px;margin-bottom:12px;background:#fff}
+.q h3{font-size:1rem;margin:0 0 4px}
+.q .why{font-size:.85rem;color:var(--muted);margin:0 0 8px}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:10px;cursor:pointer;min-height:44px}
+.q label:hover{background:var(--paper)}
+.q input{margin-top:3px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+.q label small{display:block;color:var(--muted);font-size:.8rem}
+.q label:has(input:checked){background:var(--firs)}
+textarea{width:100%;min-height:210px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.note{background:var(--warns);color:var(--warnt);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-bottom:14px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rapprochement — rattacher un crédit à n'importe quelle fiche</h1>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="resume">Résumé</button>
+    <button role="tab" aria-selected="false" data-tab="dialog">Maquette du rattachement</button>
+    <button role="tab" aria-selected="false" data-tab="apres">Après : fiche et retenue</button>
+    <button role="tab" aria-selected="false" data-tab="choix">Arbitrages</button>
+  </nav>
+</header>
+<main>
+
+<section class="tab" id="tab-resume">
+  <div class="card">
+    <h2 class="h2">Le constat</h2>
+    <ul>
+      <li>« Rattacher à des fiches » ne propose que les <b>échéances encore attendues</b> par le rapprochement. Un crédit qui correspond à autre chose reste bloqué dans « Non rattachés » : la recherche répond « Aucune échéance ».</li>
+      <li>Le cas du 10/11 : <b class="num">11,20 €</b> versés par Mollie = 80 % des 14,00 € du complément de fin de séjour de Manoé Gruat (Granja, GreenGo), payé par carte sur une facture Qonto F-2026-013 faite hors GuestFlow. Trois raisons le rendaient introuvable :
+        <ul>
+          <li>le séjour s'est terminé le 26/10, avant la mise en service (02/11), alors que l'argent est arrivé après ;</li>
+          <li>sur un séjour plateforme, seul le versement de la plateforme est attendu, jamais un complément ;</li>
+          <li>le numéro de facture, inconnu de GuestFlow, ne s'apparie à rien.</li>
+        </ul></li>
+      <li>Et une fois ce crédit rattaché à la main, les <b class="num">2,80 €</b> que Mollie garde en retenue ne sont attendus nulle part : à leur versement, dans trois mois, ils seraient de nouveau « non rattachés ».</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Ce qu'on propose</h2>
+    <ul>
+      <li>Dès qu'on tape un nom, un numéro de réservation ou un logement, un troisième groupe <b>« Autres fiches »</b> liste les fiches qui correspondent, <b>quelles que soient leurs dates</b>, avec leurs lignes d'argent entrant (acompte, solde ou versement plateforme, échéances, compléments, notes, commandes, caution reçue).</li>
+      <li>Chaque ligne dit où elle en est : « Perçue le 06/11 », « 11,20 € déjà rattachés ». On coche, on répartit, on rattache : <b>le même geste qu'aujourd'hui</b>.</li>
+      <li>Une ligne <b>déjà perçue</b> reçoit la preuve bancaire sans que la fiche bouge ; une ligne <b>encore due</b> passe perçue, comme aujourd'hui.</li>
+      <li>Plafond : ce qui est rattaché à une ligne ne dépasse jamais son montant (11,20 € + 2,80 € tiennent dans 14,00 €).</li>
+      <li><b>Retenue Mollie</b> : quand le crédit est un versement Mollie, GuestFlow retrouve le paiement dans le détail Mollie, et la retenue devient attendue sur la fiche (« Retenue Mollie 2,80 € attendue vers le 08/02/2027 »). À son versement, Mollie nomme le paiement : le rattachement est « sûr » et se fait tout seul.</li>
+      <li>Depuis une fiche hors période, « Rattacher des virements » marche aussi.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Ce qu'on ne fait pas</h2>
+    <ul>
+      <li>Pas d'appariement automatique des factures Qonto faites hors GuestFlow : le rattachement manuel est la réponse.</li>
+      <li>Le complément d'un séjour plateforme ne devient pas un encaissement attendu par défaut (spec à part si le cas revient).</li>
+      <li>La date de mise en service ne bouge pas, et les fiches hors période ne lèvent aucun écart : seules leurs lignes rattachées entrent dans le rapprochement.</li>
+      <li>Aucune écriture comptable ne bouge.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Le risque</h2>
+    <ul>
+      <li><b>Mauvais rattachement</b> plus facile, puisque toutes les fiches sont accessibles : il est borné par le plafond par ligne et reste annulable avec « Défaire ».</li>
+      <li><b>Argent</b> : une ligne encore due passe perçue au rattachement. C'est la règle actuelle, inchangée, couverte par des tests serveur.</li>
+      <li><b>Performance</b> : la recherche ne construit les lignes que pour 20 fiches au plus, et jamais sans un texte.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Vérification en prod après installation</h2>
+    <p>Les 4 crédits encore non rattachés serviront de test réel : 30,00 € Mollie du 09/11, 730,66 € Stripe GreenGo du 26/10, 704,22 € Airbnb du 12/10, 75,86 € Mollie du 12/10. Plus celui de Manoé Gruat si on retire la ligne posée à la main (question 7).</p>
+  </div>
+  <div class="card">
+    <h2 class="h2">Arbitrages en attente</h2>
+    <p>Sept questions dans l'onglet <b>Arbitrages</b>. Les réponses changent la maquette en direct ; le bouton « Copier » donne le résumé à coller dans le dialogue.</p>
+    <button class="btn" data-go="choix">Aller aux arbitrages</button>
+  </div>
+</section>
+
+<section class="tab" id="tab-dialog" hidden>
+  <div class="note">Maquette manipulable : tape « gruat » (ou « 202609004 », « granja »), coche une ligne, puis « Modifier la répartition » pour essayer un montant refusé.</div>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Largeur">
+      <button aria-pressed="true" data-w="desk">Ordinateur</button>
+      <button aria-pressed="false" data-w="phone">Téléphone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Crédit">
+      <button aria-pressed="true" data-credit="c1">Mollie 11,20 € du 10/11</button>
+      <button aria-pressed="false" data-credit="c2">Mollie 2,80 € du 08/02 (retenue)</button>
+    </div>
+  </div>
+  <div class="stage" id="stage"><div class="dialog" id="dlg"></div></div>
+  <div id="toast"></div>
+</section>
+
+<section class="tab" id="tab-apres" hidden>
+  <div class="card">
+    <h2 class="h2">Fiche #202609004 · Manoé Gruat — Rapprochement bancaire</h2>
+    <div class="ledger" id="after"></div>
+  </div>
+  <div class="card">
+    <h2 class="h2">Le 08/02/2027, Mollie verse la retenue</h2>
+    <div id="release"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-choix" hidden>
+  <p class="muted small">L'option recommandée est en premier. Les réponses aux questions 1, 2, 4 et 5 se voient tout de suite dans la maquette.</p>
+  <div id="questions"></div>
+  <div class="card">
+    <h2 class="h2">Résumé des choix</h2>
+    <textarea id="summary" readonly></textarea>
+    <p style="margin-top:10px"><button class="btn" id="copy">Copier</button> <span id="copied" class="small muted" aria-live="polite"></span></p>
+  </div>
+</section>
+</main>
+
+<script>
+const QUESTIONS = [
+  { id: 'q1', title: 'Lignes déjà perçues', why: 'Le complément de Manoé est marqué perçu depuis le 06/11 : sans cette possibilité, son crédit reste impossible à rattacher.', options: [
+    { v: 'all', l: 'Toute ligne d’argent entrant, perçue ou due (Recommandé)', d: 'Une ligne perçue reçoit la preuve bancaire, la fiche ne bouge pas.' },
+    { v: 'due', l: 'Seulement les lignes encore dues', d: 'Les lignes perçues sont affichées grisées, non cochables.' } ] },
+  { id: 'q2', title: 'Quand le groupe « Autres fiches » apparaît', why: 'Toutes les fiches de tous les temps : on ne les liste jamais sans recherche.', options: [
+    { v: 'type', l: 'Dès qu’on tape un nom, un numéro ou un logement (Recommandé)', d: 'Un montant seul ne suffit pas.' },
+    { v: 'button', l: 'Derrière un bouton « Chercher dans toutes les fiches »', d: 'Un geste de plus, mais le groupe n’apparaît jamais sans le demander.' } ] },
+  { id: 'q3', title: 'Séjours annulés', why: 'Des frais d’annulation ou un no-show peuvent être payés après coup.', options: [
+    { v: 'in', l: 'Inclus, avec le badge « Annulé » (Recommandé)' },
+    { v: 'out', l: 'Exclus de la recherche' } ] },
+  { id: 'q4', title: 'Versement de la retenue Mollie', why: 'Mollie nomme le paiement dans son versement : l’appariement est certain.', options: [
+    { v: 'auto', l: 'Rattachée toute seule (« sûr », confirmation automatique) (Recommandé)' },
+    { v: 'manual', l: 'Proposée « sûr », à confirmer à la main' } ] },
+  { id: 'q5', title: 'Rattacher à une ligne encore due', why: 'Aujourd’hui, rattacher une échéance ouverte la marque perçue à la date du crédit.', options: [
+    { v: 'write', l: 'La ligne passe perçue, comme aujourd’hui (Recommandé)' },
+    { v: 'never', l: 'Ne jamais toucher la fiche : preuve bancaire seulement' } ] },
+  { id: 'q6', title: 'Depuis une fiche hors période', why: 'Aujourd’hui la fiche répond « hors du périmètre du rapprochement ».', options: [
+    { v: 'yes', l: '« Rattacher des virements » marche sur toute fiche (Recommandé)' },
+    { v: 'no', l: 'Seulement depuis la page Rapprochement' } ] },
+  { id: 'q7', title: 'Le rattachement posé à la main pour Manoé le 30/11', why: 'Posé directement en base, il ne connaît pas le paiement Mollie : sa retenue de 2,80 € ne serait pas attendue.', options: [
+    { v: 'redo', l: 'Le retirer juste avant l’installation et le refaire à l’écran (Recommandé)', d: 'Un 5e cas de vérification, et la retenue devient attendue.' },
+    { v: 'keep', l: 'Le garder tel quel', d: 'La retenue arrivera « non rattachée » ; on la rattachera à la main.' } ] },
+];
+const answers = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.options[0].v]));
+
+const eur = (c) => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const parse = (t) => { const s = String(t).trim().replace(/\s|€/g, '').replace(',', '.'); if (!/^\d+(\.\d{1,2})?$/.test(s)) return null; return Math.round(Number(s) * 100); };
+
+const FICHES = [
+  { id: 22293, name: 'Manoé Gruat', number: '202609004', property: 'Granja', dates: '23/10 → 26/10/2026', plat: 'GreenGo', out: true, cancelled: false, rows: [
+    { key: 'balance', label: 'Versement GreenGo', amount: 84960, state: 'Perçu le 26/10', paid: true, linked: 0 },
+    { key: 'endOfStayComplement', label: 'Complément de fin de séjour', amount: 1400, state: 'Perçu le 06/11', paid: true, linked: 0 },
+    { key: 'cautionReceived', label: 'Caution reçue', amount: 50000, state: 'Perçue le 23/10', paid: true, linked: 0 } ] },
+  { id: 90001, name: 'Exemple — Paul Durand', number: '202610012', property: 'Granja', dates: '14/11 → 16/11/2026', plat: null, out: false, cancelled: false, rows: [
+    { key: 'balance', label: 'Solde', amount: 31000, state: 'Due le 14/11', paid: false, linked: 0 },
+    { key: 'checkoutComplement', label: 'Complément de fin de séjour', amount: 2650, state: 'Dû au départ', paid: false, linked: 0 } ] },
+  { id: 90002, name: 'Exemple — Inès Martin', number: '202608031', property: 'Granja', dates: '02/09 → 05/09/2026', plat: 'Booking', out: true, cancelled: true, rows: [
+    { key: 'balance', label: 'Frais d’annulation', amount: 9000, state: 'Dus', paid: false, linked: 0 } ] },
+];
+const CREDITS = {
+  c1: { id: 'c1', amount: 1120, date: '10/11', who: 'Stichting Mollie Payments', mollie: { payment: 'tr_hKGp…', gross: 1400, immediate: 1120, reserve: 280, due: '08/02/2027' } },
+  c2: { id: 'c2', amount: 280, date: '08/02/2027', who: 'Stichting Mollie Payments', release: true },
+};
+let st = { w: 'desk', credit: 'c1', q: '', ticked: [], manual: null, linked: false, showAll: false };
+
+function matchingFiches() {
+  const toks = st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const text = toks.filter((t) => !/^\d+([.,]\d{1,2})?$/.test(t) || t.length >= 9);
+  if (!text.some((t) => t.length >= 2)) return null;
+  if (answers.q2 === 'button' && !st.showAll) return 'button';
+  return FICHES.filter((f) => (answers.q3 === 'in' || !f.cancelled)
+    && text.every((t) => [f.name, f.number, f.property].some((s) => s.toLowerCase().includes(t))));
+}
+const rowKey = (f, r) => `${f.id}|${r.key}`;
+const findRow = (k) => { const [id, key] = k.split('|'); const f = FICHES.find((x) => String(x.id) === id); return { f, r: f.rows.find((x) => x.key === key) }; };
+function linkedOn(r) { return r.linked + (st.linked && r.key === 'endOfStayComplement' && st.credit === 'c1' ? 0 : 0); }
+function linkable(f, r) { const reserve = (f.id === 22293 && r.key === 'endOfStayComplement' && st.credit === 'c2') ? 0 : 0; return Math.max(0, r.amount - linkedOn(r) - reserve); }
+function rowAllowed(r) { return answers.q1 === 'all' || !r.paid; }
+
+function pairs() {
+  const c = CREDITS[st.credit];
+  if (st.manual) return st.manual.map((m) => ({ ...m, cents: parse(m.text) }));
+  let left = c.amount;
+  return st.ticked.map((k) => { const { f, r } = findRow(k); const a = Math.min(left, linkable(f, r)); left -= a; return { k, cents: a, text: eur(a).replace(' €', '') }; });
+}
+function preview() {
+  const c = CREDITS[st.credit]; const ps = pairs(); const errs = {}; const lines = []; let sum = 0; let bad = false;
+  ps.forEach((p, i) => {
+    const { f, r } = findRow(p.k);
+    if (p.cents == null || p.cents <= 0) { errs[i] = 'Montant illisible.'; bad = true; return; }
+    if (p.cents > linkable(f, r)) { errs[i] = `Dépasse la ligne : ${eur(r.amount)}${linkedOn(r) ? ` dont ${eur(linkedOn(r))} déjà rattachés` : ''}.`; bad = true; }
+    sum += p.cents;
+    const after = r.paid ? 'reste perçue, preuve bancaire ajoutée' : (answers.q5 === 'write' ? `passe perçue le ${c.date}` : 'reste due, preuve bancaire ajoutée');
+    lines.push({ cls: '', t: `${f.name.replace('Exemple — ', '')} · ${r.label} : ${eur(p.cents)} — ${after}` });
+    if (c.mollie) {
+      if (p.cents === c.mollie.immediate) lines.push({ cls: 'res', t: `Retenue Mollie ${eur(c.mollie.reserve)} attendue sur cette ligne vers le ${c.mollie.due}.` });
+      else lines.push({ cls: '', t: 'Aucune retenue attendue : ce montant ne correspond à aucun paiement Mollie du versement.' });
+    }
+  });
+  if (sum > c.amount) { lines.push({ cls: 'err', t: `La répartition dépasse le virement (${eur(c.amount)}).` }); bad = true; }
+  const rest = c.amount - sum;
+  const head = bad ? 'Répartition refusée' : (rest > 0 ? `${eur(sum)} rattachés · ${eur(rest)} restent non rattachés` : `${eur(c.amount)} entièrement rattachés`);
+  return { ps, errs, lines, bad, head };
+}
+
+function rowHtml(f, r) {
+  const k = rowKey(f, r); const allowed = rowAllowed(r); const can = linkable(f, r) > 0 && allowed; const on = st.ticked.includes(k);
+  const state = r.paid ? `<span class="ok">${r.state}</span>` : r.state;
+  const extra = !allowed ? ' · Perçue — non proposée' : (linkable(f, r) === 0 ? ' · Déjà entièrement rattachée' : (linkedOn(r) ? ` · ${eur(linkedOn(r))} déjà rattachés` : ''));
+  return `<label class="row ${can ? '' : 'dis'}"><input type="checkbox" data-tick="${k}" ${on ? 'checked' : ''} ${can ? '' : 'disabled'}><div><div class="t">${r.label} · <span class="num">${eur(r.amount)}</span></div><div class="d">${state}${extra}</div></div></label>`;
+}
+function ficheHtml(f) {
+  const badges = [f.out ? '<span class="badge warn">Hors période</span>' : '', f.cancelled ? '<span class="badge err">Annulé</span>' : ''].join('');
+  return `<div class="fiche"><div class="fhead"><div><div class="n">${f.name} · <span class="num">${f.number}</span>${f.plat ? `<span class="plat">${f.plat}</span>` : ''}</div><div class="m">${f.property} · <span class="num">${f.dates}</span></div></div><div class="bs">${badges}</div></div>${f.rows.map((r) => rowHtml(f, r)).join('')}</div>`;
+}
+function render() {
+  document.getElementById('stage').className = 'stage' + (st.w === 'phone' ? ' phone' : '');
+  const c = CREDITS[st.credit];
+  const dlg = document.getElementById('dlg');
+  if (c.release) {
+    dlg.innerHTML = `<div class="dhead">Rattacher des virements</div><div class="dbody"><p class="small" style="margin-top:6px"><b class="num">${eur(c.amount)}</b> · ${c.date} · ${c.who}</p>
+      <p class="small muted" style="margin:14px 0">${answers.q4 === 'auto'
+        ? 'Ce crédit n’arrive jamais ici : Mollie nomme le paiement libéré, il est rattaché tout seul à la retenue de Manoé Gruat (voir l’onglet « Après »).'
+        : 'Le crédit est déjà proposé « sûr » sur la retenue de Manoé Gruat : « Confirmer » sur la page suffit (voir l’onglet « Après »).'}</p></div>
+      <div class="dactions"><button class="btn out" data-close>Fermer</button></div>`;
+    return;
+  }
+  const others = matchingFiches();
+  const searching = st.q.trim().length > 0;
+  let body = `<p class="small" style="margin-top:6px"><b class="num">${eur(c.amount)}</b> · ${c.date} · ${c.who}</p>
+    <div class="field"><label for="q">Client, logement, numéro, date (12/03) ou montant</label><input id="q" type="search" autocomplete="off" value="${st.q.replace(/"/g, '&quot;')}"></div>
+    <div class="sub">Échéances probables</div><div class="empty muted">Aucune échéance proche du montant du virement.</div>
+    <details><summary><span class="chev">⌄</span> Toutes les échéances ouvertes (${searching ? 0 : 14})</summary><div class="empty muted">${searching ? `Aucune échéance ouverte ne correspond à « ${st.q.trim()} ».` : '14 échéances ouvertes de la période (non représentées ici).'}</div></details>`;
+  if (others === 'button') {
+    body += `<div class="sub">Autres fiches</div><button class="linkbtn" data-showall>Chercher « ${st.q.trim()} » dans toutes les fiches</button>`;
+  } else if (others) {
+    body += `<div class="sub">Autres fiches (${others.length})</div>`;
+    body += others.length ? others.map(ficheHtml).join('') : `<div class="empty">Aucune fiche ne correspond à « ${st.q.trim()} ». <button class="linkbtn" data-clear>Effacer la recherche</button></div>`;
+  } else if (searching) {
+    body += `<p class="small muted" style="margin-top:10px">Tape un nom, un numéro ou un logement pour chercher dans toutes les fiches.</p>`;
+  }
+  const pv = st.ticked.length ? preview() : null;
+  if (pv) {
+    body += `<div class="foot" aria-live="polite"><div class="s">${pv.head}</div>${pv.lines.map((l) => `<div class="l ${l.cls}">${l.t}</div>`).join('')}`;
+    if (!st.manual) body += `<button class="linkbtn" data-manual>Modifier la répartition</button>`;
+    else body += pv.ps.map((p, i) => { const { f, r } = findRow(p.k); return `<div class="field pair"><label for="p${i}">${c.date} · ${eur(c.amount)} → ${r.label}</label><input id="p${i}" data-pair="${i}" inputmode="decimal" class="${pv.errs[i] ? 'bad' : ''}" value="${st.manual[i].text}"><div class="helper ${pv.errs[i] ? 'err' : ''}" role="${pv.errs[i] ? 'alert' : ''}">${pv.errs[i] || 'Montant en euros'}</div></div>`; }).join('');
+    body += `</div>`;
+  }
+  const ok = pv && !pv.bad;
+  dlg.innerHTML = `<div class="dhead">Rattacher des virements</div><div class="dbody">${body}</div><div class="dactions"><button class="btn out" data-close>Annuler</button><button class="btn" data-submit ${ok ? '' : 'disabled'}>Rattacher</button></div>`;
+}
+function restoreFocus(id, pos) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+
+function renderAfter() {
+  const linked = st.linked;
+  const reserveAuto = answers.q4 === 'auto';
+  document.getElementById('after').innerHTML = linked ? `
+    <div class="l"><div>Complément de fin de séjour · Versement immédiat<span class="d">Mollie 10/11 · rattaché à la main · fiche hors période</span></div><div class="r"><span class="num">${eur(1120)}</span><span class="badge ok">reçu le 10/11</span><button class="linkbtn" data-undo>Défaire</button></div></div>
+    <div class="l"><div>Complément de fin de séjour · Retenue Mollie 20 %<span class="d">prévue vers le 08/02/2027</span></div><div class="r"><span class="num">${eur(280)}</span><span class="badge">retenue jusqu'au 08/02/2027</span></div></div>`
+    : `<p class="muted small">Rien encore : rattache le crédit de 11,20 € dans l'onglet « Maquette du rattachement ».</p>`;
+  document.getElementById('release').innerHTML = linked
+    ? (reserveAuto
+      ? `<p><span class="badge ok">Rapproché</span> <b class="num">${eur(280)}</b> · Mollie · rattaché automatiquement à la retenue de Manoé Gruat (« sûr » : le versement nomme le paiement). Visible dans « Voir » des confirmations automatiques, « Défaire » possible.</p>`
+      : `<p><span class="badge info">À confirmer</span> <b class="num">${eur(280)}</b> · Mollie · proposé « sûr » sur la retenue de Manoé Gruat. Un clic sur « Confirmer ».</p>`)
+    : `<p class="muted small">Sans rattachement fait à l'écran, la retenue n'est attendue nulle part : ce crédit arriverait dans « Non rattachés »${answers.q7 === 'keep' ? ' — c’est ce qui arrivera pour Manoé si on garde la ligne posée à la main (question 7).' : '.'}</p>`;
+}
+
+function renderQuestions() {
+  document.getElementById('questions').innerHTML = QUESTIONS.map((q, i) => `<div class="q"><h3>${i + 1}. ${q.title}</h3><p class="why">${q.why}</p>${q.options.map((o) => `<label><input type="radio" name="${q.id}" value="${o.v}" ${answers[q.id] === o.v ? 'checked' : ''}><span>${o.l}${o.d ? `<small>${o.d}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+}
+function renderSummary() {
+  document.getElementById('summary').value = 'Arbitrages — rattacher un crédit à n’importe quelle fiche (specs/accounting/reconciliation-link-any-fiche.md)\n'
+    + QUESTIONS.map((q, i) => `Q${i + 1} ${q.title} : ${q.options.find((o) => o.v === answers[q.id]).l.replace(' (Recommandé)', '')}`).join('\n');
+}
+function all() { render(); renderAfter(); renderSummary(); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button,[data-tick]'); if (!t) return;
+  if (t.dataset.tab || t.dataset.go) {
+    const tab = t.dataset.tab || t.dataset.go;
+    document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
+    document.querySelectorAll('section.tab').forEach((s) => { s.hidden = s.id !== `tab-${tab}`; });
+    window.scrollTo(0, 0); return;
+  }
+  if (t.dataset.w) { st.w = t.dataset.w; document.querySelectorAll('[data-w]').forEach((b) => b.setAttribute('aria-pressed', b === t)); render(); }
+  if (t.dataset.credit) { st = { ...st, credit: t.dataset.credit, q: '', ticked: [], manual: null, showAll: false }; document.querySelectorAll('[data-credit]').forEach((b) => b.setAttribute('aria-pressed', b === t)); document.getElementById('toast').innerHTML = ''; render(); }
+  if (t.hasAttribute('data-showall')) { st.showAll = true; render(); }
+  if (t.hasAttribute('data-clear')) { st.q = ''; st.ticked = []; st.manual = null; render(); restoreFocus('q', 0); }
+  if (t.hasAttribute('data-manual')) { st.manual = pairs().map((p) => ({ k: p.k, text: p.text })); render(); }
+  if (t.hasAttribute('data-close')) { st.ticked = []; st.manual = null; st.q = ''; render(); }
+  if (t.hasAttribute('data-submit')) {
+    const pv = preview(); if (pv.bad) return;
+    st.linked = pv.ps.some((p) => p.k === '22293|endOfStayComplement' && p.cents === 1120);
+    document.getElementById('toast').innerHTML = `<div class="toast" role="status">Virement rattaché${st.linked ? ' · retenue de 2,80 € attendue' : ''}. Voir l’onglet « Après ».</div>`;
+    st.ticked = []; st.manual = null; st.q = ''; all();
+  }
+  if (t.hasAttribute('data-undo')) { st.linked = false; document.getElementById('toast').innerHTML = ''; all(); }
+  if (t.id === 'copy') { navigator.clipboard.writeText(document.getElementById('summary').value).then(() => { document.getElementById('copied').textContent = 'Copié'; }, () => { document.getElementById('summary').select(); document.getElementById('copied').textContent = 'Sélectionné : ⌘C pour copier'; }); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.tick) { const k = t.dataset.tick; st.manual = null; st.ticked = st.ticked.includes(k) ? st.ticked.filter((x) => x !== k) : [...st.ticked, k]; render(); }
+  if (t.type === 'radio') { answers[t.name] = t.value; st.ticked = st.ticked.filter((k) => rowAllowed(findRow(k).r)); st.manual = null; st.showAll = false; all(); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'q') { const pos = t.selectionStart; st.q = t.value; st.showAll = false; st.ticked = []; st.manual = null; render(); restoreFocus('q', pos); }
+  if (t.dataset.pair) { const i = Number(t.dataset.pair); const pos = t.selectionStart; st.manual[i].text = t.value; render(); restoreFocus(`p${i}`, pos); }
+});
+renderQuestions(); all();
+</script>
+</body>
+</html>
