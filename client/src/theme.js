@@ -4,7 +4,7 @@ import { dialogTitleClasses } from '@mui/material/DialogTitle';
 import { COARSE_POINTER, TOUCH_TARGET, touchHitArea } from './utils/touchHitArea';
 
 /**
- * GuestFlow theme — « Maison » direction (specs/design-system.md §3.1-§3.2).
+ * GuestFlow theme — « Maison » direction (specs/design-system/design-system.md §3.1-§3.2).
  *
  * Single source of design tokens: hospitality identity — fir-green primary, honey accent, warm paper
  * background, humanist-serif titles, radius 14, warm shadows. Semantic colors carry a `soft` background
@@ -12,18 +12,20 @@ import { COARSE_POINTER, TOUCH_TARGET, touchHitArea } from './utils/touchHitArea
  *
  * Typography roles (custom variants — use these, not raw h4/h6, for the roles they name):
  *   pageTitle     serif 600 — the one page title (rendered by PageActionBar)
- *   sectionHeader serif 600 — section headings inside a page
+ *   sectionHeader serif 600 — the h2 of every card and empty state (1.3rem, 1.2rem on xs)
+ *   subsectionHeader sans 600 — the h3 inside a card (« Options », « Paiements », a category)
  *   kpiValue      sans 700, tabular-nums — KPI figures (amounts/dates NEVER render in serif)
  *   kpiLabel      sans 600, muted — KPI captions
- *   panelLabel    sans 600, uppercase, tracked — the small title of a report panel (specs/report-grammar.md)
+ *   panelLabel    sans 600, uppercase, tracked — the small title of a report panel (specs/design-system/report-grammar.md)
  */
 
 const SERIF = "'Source Serif 4', 'Iowan Old Style', Charter, Georgia, serif";
 const SANS = "'Inter', sans-serif";
 // Shared by the palette and by the component overrides below (which run before the theme exists).
 const FIR = '#2F5D46';
+const INK = '#27251F';
 const INK_MUTED = '#6E6A5E';
-// Chart palette (specs/finance-dashboard-redesign.md rule 45): every chart colour of the app, kept
+// Chart palette (specs/accounting/finance-dashboard-redesign.md rule 45): every chart colour of the app, kept
 // apart from the semantic palette. Contrast on white, WCAG 1.4.11 (3:1 for a mark), 1.4.3 (4.5:1 for
 // a tick): checked by components/__tests__/chartPalette.contrast.test.js.
 const CHART = {
@@ -44,10 +46,10 @@ const CHART = {
   // One per logement, in the server's slot order; each ≥ 3:1 and told apart under the three
   // colour-vision deficiencies (dataviz validator, adjacent pairs).
   series: [FIR, '#B07F2E', '#2F6690', '#A8433A', '#6A4F86', '#71792B'],
-  // The categories of a report chart (specs/report-grammar.md rule 13): the same hues without the
+  // The categories of a report chart (specs/design-system/report-grammar.md rule 13): the same hues without the
   // red, which stays for alerts — sapin, miel, bleu, olive, prune.
   categorical: [FIR, '#B07F2E', '#2F6690', '#71792B', '#6A4F86'],
-  // The « Autres » of a part-to-whole past five categories (specs/report-grammar.md rule 32): a warm
+  // The « Autres » of a part-to-whole past five categories (specs/design-system/report-grammar.md rule 32): a warm
   // grey, never a recycled hue — 3.7:1.
   other: '#8E8470',
 };
@@ -59,9 +61,9 @@ const theme = createTheme({
     primary: { main: FIR },
     secondary: { main: '#C99038' },
     background: { default: '#F8F5EF', paper: '#ffffff' },
-    text: { primary: '#27251F', secondary: INK_MUTED },
+    text: { primary: INK, secondary: INK_MUTED },
     // `text` — the colour of text written on `soft`, every one ≥ 4.5:1 there
-    // (specs/shell-and-home-day-first.md rule 14): `main` itself is 4.2:1 on soft for success/warning.
+    // (specs/planning/shell-and-home-day-first.md rule 14): `main` itself is 4.2:1 on soft for success/warning.
     success: { main: '#3E7D54', soft: '#E6EFE7', text: '#2F6A43' },
     warning: { main: '#8F6A1D', soft: '#F6EDD7', text: '#6F5112' },
     error: { main: '#A8433A', soft: '#F7E8E5', text: '#A8433A' },
@@ -77,7 +79,8 @@ const theme = createTheme({
     h5: { fontWeight: 600 },
     h6: { fontWeight: 600 },
     pageTitle: { fontFamily: SERIF, fontWeight: 600, fontSize: '1.35rem', lineHeight: 1.25 },
-    sectionHeader: { fontFamily: SERIF, fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.3 },
+    sectionHeader: { fontFamily: SERIF, fontWeight: 600, fontSize: '1.3rem', lineHeight: 1.25, '@media (max-width:599.95px)': { fontSize: '1.2rem' } },
+    subsectionHeader: { fontFamily: SANS, fontWeight: 600, fontSize: '1rem', lineHeight: 1.35, color: INK },
     kpiValue: { fontFamily: SANS, fontWeight: 700, fontSize: '1.6rem', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' },
     kpiLabel: { fontFamily: SANS, fontWeight: 600, fontSize: '0.72rem', lineHeight: 1.4 },
     panelLabel: { fontFamily: SANS, fontWeight: 600, fontSize: '0.74rem', lineHeight: 1.4, letterSpacing: '0.09em', textTransform: 'uppercase', color: INK_MUTED },
@@ -87,10 +90,10 @@ const theme = createTheme({
     MuiTypography: {
       defaultProps: {
         // Custom role variants need an element mapping; kpiLabel is a caption-like block.
-        variantMapping: { pageTitle: 'h1', sectionHeader: 'h2', kpiValue: 'p', kpiLabel: 'p', panelLabel: 'p' },
+        variantMapping: { pageTitle: 'h1', sectionHeader: 'h2', subsectionHeader: 'h3', kpiValue: 'p', kpiLabel: 'p', panelLabel: 'p' },
       },
     },
-    // Tabs — house style for every strip, whatever draws it (specs/ds-tabs.md rules 5, 6, 9).
+    // Tabs — house style for every strip, whatever draws it (specs/design-system/ds-tabs.md rules 5, 6, 9).
     // Structure and behaviour live in the PageTabs component.
     MuiTabs: {
       styleOverrides: {
@@ -117,7 +120,7 @@ const theme = createTheme({
         root: { textTransform: 'none', fontWeight: 500, [COARSE_POINTER]: { minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET } },
       },
     },
-    // Touch targets (specs/ds-components.md rule 21): on a finger-driven screen every icon button,
+    // Touch targets (specs/design-system/ds-components.md rule 21): on a finger-driven screen every icon button,
     // checkbox, radio and toggle button is at least 44 × 44, whatever `size` the page asked for. The
     // icon buttons inside a text field are left as the field sets them (the field itself is the
     // target, and a stepper like QuantityField already sizes its own).
@@ -131,7 +134,7 @@ const theme = createTheme({
       },
     },
     // An inline link (a client's name, « Fiche », « Plan comptable ») keeps its size in the text and gets a
-    // 44 px hit area on touch (specs/plugins-phase-p-productisation.md rule 39, ds-components.md rule 21).
+    // 44 px hit area on touch (specs/plugins/plugins-phase-p-productisation.md rule 39, ds-components.md rule 21).
     MuiLink: {
       styleOverrides: {
         root: touchHitArea,
@@ -143,7 +146,7 @@ const theme = createTheme({
         clickable: touchHitArea,
       },
     },
-    // The sidebar rows are 36-40 px tall on a desktop-sized tablet: 44 px on touch (specs/ds-components.md rule 21).
+    // The sidebar rows are 36-40 px tall on a desktop-sized tablet: 44 px on touch (specs/design-system/ds-components.md rule 21).
     MuiListItemButton: {
       styleOverrides: {
         root: { [COARSE_POINTER]: { minHeight: TOUCH_TARGET } },
@@ -151,7 +154,7 @@ const theme = createTheme({
     },
     // A switch is 24 or 38 px tall: on touch its (invisible) input, which takes the tap, is 44 px tall around
     // the thumb, so the track keeps its look. Only the height sticks out: the input is 300 % wide, and past the
-    // sides it scrolled its container sideways and took taps meant for the row's text (specs/ds-components.md rule 30).
+    // sides it scrolled its container sideways and took taps meant for the row's text (specs/design-system/ds-components.md rule 30).
     MuiSwitch: {
       styleOverrides: {
         root: { [COARSE_POINTER]: { overflowX: 'clip', overflowY: 'visible' } },
@@ -160,7 +163,7 @@ const theme = createTheme({
         },
       },
     },
-    // Sentence case like every button (specs/plugins-phase-p-productisation.md rule 39), 44 px on touch.
+    // Sentence case like every button (specs/plugins/plugins-phase-p-productisation.md rule 39), 44 px on touch.
     MuiToggleButton: {
       styleOverrides: {
         root: { textTransform: 'none', [COARSE_POINTER]: { minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET } },
@@ -187,7 +190,7 @@ const theme = createTheme({
           width: 'calc(100% - 16px)',
           margin: 8,
           // fullScreen dialogs (xs) must actually cover the viewport — don't let the mobile
-          // margin above shrink them (specs/ds-components.md §3.3).
+          // margin above shrink them (specs/design-system/ds-components.md §3.3).
           '&.MuiDialog-paperFullScreen': {
             width: '100%',
             margin: 0,
@@ -219,9 +222,9 @@ const theme = createTheme({
     // rule for the whole app, not a margin hand-added on each page.
     MuiCssBaseline: {
       styleOverrides: {
-        ':is(.MuiTypography-sectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 12 },
+        ':is(.MuiTypography-sectionHeader, .MuiTypography-subsectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 12 },
         // In a Stack the gap already separates the siblings: the margin would add to it (a heading drifting 28 px from its fields).
-        '.MuiStack-root > :is(.MuiTypography-sectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 4 },
+        '.MuiStack-root > :is(.MuiTypography-sectionHeader, .MuiTypography-subsectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 4 },
       },
     },
     MuiCard: {

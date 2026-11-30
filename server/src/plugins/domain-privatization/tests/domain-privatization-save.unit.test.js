@@ -71,7 +71,8 @@ if (requirePlugins(['domain-privatization'])) {
     const block = reservationBlocks(devisModel.findById(created.data.id))[fx.ID];
     assert.equal(block.stayComposition.plugin, fx.ID);
     assert.deepEqual(block.stayComposition.properties, [
-      { propertyId: 1, occupied: true, adults: 5, children: 1, babies: 1 }, { propertyId: 2, occupied: true, adults: 3, children: 1, babies: 0 },
+      { propertyId: 1, occupied: true, adults: 5, children: 1, babies: 1, doubleBeds: null, singleBeds: null },
+      { propertyId: 2, occupied: true, adults: 3, children: 1, babies: 0, doubleBeds: null, singleBeds: null },
     ]);
     assert.deepEqual(block.stayComposition.extraBeds.map((b) => [b.label, b.propertyId, b.beds, b.adults, b.pricePerPersonNight]), [['Salon', 2, 1, 1, 10]]);
     assert.ok(block.stayComposition.extraBeds[0].id > 0);

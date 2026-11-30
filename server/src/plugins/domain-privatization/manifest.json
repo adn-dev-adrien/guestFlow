@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,13 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.47.0",
   "changelog": {
+    "1.2.0": [
+      "Sur une fiche à plusieurs logements, les options communes à tout le séjour (boissons, animations, restauration, arrivée anticipée, départ tardif, assurance) sont lues une seule fois, au prix le plus haut des logements qui les proposent.",
+      "Le ménage et le linge de lit sont obligatoires pour chaque logement du séjour qui les propose.",
+      "Les lits doubles et simples se saisissent logement par logement (suggérés pour les personnes placées) ; la blanchisserie compte leur somme.",
+      "Les lits saisis décident du placement : un double compte 2 places, un simple 1, un lit bébé 1 bébé ; le reste du groupe passe au logement suivant. Le compteur « Lits bébé » se saisit dans la carte du logement, et « Ajuster » disparaît des tuiles.",
+      "Demande le SDK 2.47.0 de GuestFlow."
+    ],
     "1.1.1": [
       "Les lits bébé se saisissent logement par logement : un compteur « Lits bébé » sur chaque logement où dort un bébé ou un enfant, qui part d’un lit par bébé et se modifie à la main ; le nombre saisi fixe le prix et le total de lits bébé de la fiche.",
       "Demande le SDK 2.47.0 de GuestFlow."

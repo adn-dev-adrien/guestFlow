@@ -1,6 +1,6 @@
 // @ts-check
 // plugins/domain-privatization — specs/reservations/domain-privatization.md rules 4, 5 (the server occupies the fewest properties and places the
-// party; « Ajuster » moves one property), 7, 26 (the gap and its ready suggestion), 9 (an accepted privatization closes every property to everybody
+// party; the beds typed in a property's card re-place it, composed-stay-shared-options rule 21), 9 (an accepted privatization closes every property to everybody
 // else), 10 (a devis blocks nothing; « Accepté » converts it), 24 (the sleeping strip under the page bar), 27 (the tiles) and the cancellation edge
 // case (every block lifts at once).
 //
@@ -102,15 +102,15 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await expect(tileOf(page, leadName).getByRole('switch', { name: 'Occupé' })).toBeChecked();
   await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
-  // Rules 5, 26 — « Ajuster » takes one person off the lead (« Personnes ici » counts adults and children, not the baby: 4 → 3): the strip names the gap, the suggestion comes ready; « Répartir automatiquement » fills it.
-  await tileOf(page, leadName).getByRole('button', { name: 'Ajuster' }).click();
-  await tileOf(page, leadName).getByLabel('Personnes ici').fill('3');
+  // Composed-stay-shared-options rule 21 — the beds typed in the lead's card bound what it holds: three single beds hold three of the four people, so the server takes the
+  // second property too (the lead's card is the group named after it, in the options). « Répartir automatiquement » puts the beds back and the lead alone sleeps the party.
+  const leadCard = page.getByRole('group', { name: leadName });
+  await leadCard.getByLabel('Lits simples').fill('3');
   await page.keyboard.press('Tab');
-  await expect(counter(page)).toContainText('1 personne sans couchage');
-  await expect(page.getByText('Il manque 1 couchage.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Couchage d’appoint (1 lit)' })).toBeVisible();
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 2 logements occupés', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Répartir automatiquement' }).click();
-  await expect(counter(page)).toContainText('5 personnes, toutes couchées');
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé');
+  await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
   await page.getByRole('button', { name: 'Enregistrer le devis' }).click();
   await expect(page.getByRole('heading', { name: 'Modifier le devis' })).toBeVisible({ timeout: 15_000 });

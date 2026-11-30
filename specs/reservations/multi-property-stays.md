@@ -50,8 +50,8 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
    - one tile per property, then the extra-bed tiles (privatization only);
 
    It is rendered through a new client slot `reservation.compositionCard`. The `reservation.cards` slot (bottom of the page) is no longer used by the plugin.
-3. **Tiles show no drawn beds.** `BedStrip` is deleted. A tile reads the name, « 8 / 10 personnes · 1 / 2 bébé », the property's inventory « 4 doubles · 5 simples · 2 lits bébé », and its switch or checkbox. « Ajuster » is unchanged.
-4. **What a composed fiche hides:**
+3. **Tiles show no drawn beds.** `BedStrip` is deleted. A tile reads the name, « 8 / 10 personnes · 1 / 2 bébé », the property's inventory « 4 doubles · 5 simples · 2 lits bébé », and its switch or checkbox. « Ajuster » is gone (composed-stay-shared-options rule 22).
+4. **What a composed fiche hides:** _(amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rule 12: the linen card's single/double bed inputs are no longer hidden — they move into each property's « Linge de lit » line, typed per property.)_
    - « Voyageurs » (as today);
    - the single/double bed inputs of the linen card (`OptionRow`'s bed configuration), for each property group;
    - the « Plateforme » card. A composed fiche is a direct stay, and its channel is the own-channel default.
@@ -69,7 +69,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
    - The server judges availability as for a one-property stay (`validateAvailability`: overlap, cleaning window, closures), and answers it in the composition preview.
    - Without dates, every property can be ticked.
    - At least one property must be chosen: « Choisir au moins un logement ».
-8. **Placement** follows privatization rule 5 inside the chosen properties: largest first, adults and children up to `maxGuests`, babies up to `maxBabies`, « Ajuster » to pin one property, « Répartir automatiquement » to release it.
+8. **Placement** follows privatization rule 5 inside the chosen properties: largest first, adults and children up to the property's places (its typed beds, else `maxGuests`), babies up to its typed cots (else `maxBabies`), « Répartir automatiquement » to put the beds back to the suggestion (composed-stay-shared-options rules 21, 22).
    - Every person must sleep somewhere (privatization rule 7).
    - **Every chosen property must host at least one person.** Otherwise the property is refused on its tile and in the strip: « Aventura Lodge : personne n'y dort ». A rental with nobody in it is a property to untick, not a price to pay.
 9. **No extra beds in multi.** When people are unplaced, the suggestion offers « Ajouter <logement> » for the largest free property, and nothing else.
@@ -102,7 +102,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
 **Option state is keyed by (property, option), never by option alone.** One article (« Ménage ») can be linked to two properties with their own prices, defaults and free units: on a composed fiche that is two lines, each with its own « offered », its own free units, its own stored snapshot, its own cot. The server owns this (it reads each line against its property's catalogue); the client only sends each line's property.
 
-15. **Options are sold per property.** On a composed fiche, « Options et ressources » shows one group per property included: chosen properties in multi, occupied properties in a privatization, never the blocked-only ones (Q2: nobody sleeps there; switch the property to « Occupé » to sell it something). A last group, « Séjour », holds the resources and the custom options.
+15. **Options are sold per property.** On a composed fiche, « Options et ressources » shows one group per property included: chosen properties in multi, occupied properties in a privatization, never the blocked-only ones (Q2: nobody sleeps there; switch the property to « Occupé » to sell it something). A last group, « Séjour », holds the resources and the custom options. _(Amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rule 9: the groups are sibling cards, one per property, then « Options du séjour » which also holds the articles bought for the whole stay.)_
     - A group lists **that property's catalogue only**: its `property_options` links and its `property_option_prices` overrides.
     - Each selected line is stored with its `propertyId`.
     - An option is never applied to a property that does not offer it.
@@ -115,7 +115,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 18. **Cleaning = the sum of the properties' cleanings.** Each included property contributes its own « Ménage » line (its own price). The summary shows one « Ménage » line whose detail reads « La Granja 90,00 € + Aventura Lodge 60,00 € ». The PDF and the invoice keep one line per property. **The merge is the server's:** the quote carries `composedCleaning: { total, lines: [{ optionId, propertyId, propertyName, totalPrice }] }` (two cleanings or more, cleaning judged by `isCleaningOption`, the same test as everywhere); the client renders it and sums nothing.
 19. **Caution** = the sum of the `defaultCautionAmount` of the chosen (multi) or occupied (privatization) properties, editable on the fiche as today (Q3).
 20. **Tourist tax** stays per occupied or chosen property, on the people placed there (privatization rules 18 and 19). Multi uses the same per-property rows and the same report split.
-21. **Early arrival and late departure** (Q6): billed once, from the lead property's night, as privatization rule 8bis already does. The fiche's default clock in multi is the chosen properties' own (earliest check-in, latest check-out of the chosen rows), at the save as in the composer.
+21. **Early arrival and late departure** (Q6): billed once, from the lead property's night, as privatization rule 8bis already does. _(Amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rules 3-4: the common line is matched by type across the properties and priced at the highest of them.)_ The fiche's default clock in multi is the chosen properties' own (earliest check-in, latest check-out of the chosen rows), at the save as in the composer.
 22. **The lead property** (filing, guest app, arrival facts in the mails) is the largest included one in both modes. The client follows the server's lead as soon as the composition preview answers. It never shows the defaults or the caution of `props[0]`.
 23. **Naming:** a privatization is « le domaine » / « Domaine entier » (unchanged). A multi fiche is named by its properties, « La Granja et Aventura Lodge » (« La Granja, Estiva et Aventura Lodge »). This applies to the lists, the PDF title (« Plusieurs logements ») and the mails (Q7). The address, access and wifi in the mails stay the lead property's.
 
@@ -133,12 +133,12 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 28. **An included service cannot be dropped, per property.** On a multi fiche the server puts back a line that is included in its property's rate (that property's default marked « offerte ») when a save drops it, exactly as on a one-property fiche (tourist-tax-included-services-deduction rules 4-5). It reads each line's own property (a line naming none is the lead's), so an article included at La Granja and paid at Aventura is restored at La Granja only. Nothing is added that the fiche did not already carry. A privatization offers nothing, so it restores nothing.
 29. **One article, two properties, one save.** The line validation counts a line as (article, line, property): the same article on two properties is accepted, the same article twice on one property is still refused.
 30. **Sold lines are kept per property.** A line a stored composed fiche sold on a property keeps its sold price when that property no longer offers the article (the sold-article fallback applies to each property's catalogue, not to the lead's alone); a new line of it is still refused.
-31. **« Répartir automatiquement » fills every chosen property (multi).** The operator chose the properties, so the automatic placement leaves none of them empty when the party allows it: once the party is placed largest property first, an empty chosen property takes one person (an adult first, else a child) from the property holding the most, as long as that one keeps at least one. The property pinned by « Ajuster » neither gives nor takes. A party smaller than the chosen set still leaves a property empty, and rule 8 refuses it. A privatization keeps the largest-first fill (2026-11-29, visual check: 7 adults on Gite + Aventura went all to Gite, then « personne n'y dort »).
+31. **« Répartir automatiquement » fills every chosen property (multi).** The operator chose the properties, so the automatic placement leaves none of them empty when the party allows it: once the party is placed largest property first, an empty chosen property takes one person (an adult first, else a child) from the property holding the most, as long as that one keeps at least one. A property whose beds were typed neither gives nor takes (composed-stay-shared-options rule 21). A party smaller than the chosen set still leaves a property empty, and rule 8 refuses it. A privatization keeps the largest-first fill (2026-11-29, visual check: 7 adults on Gite + Aventura went all to Gite, then « personne n'y dort »).
 
 32. **Baby beds are typed per property** (Adrien, 2026-11-30). On a composed fiche the « Voyageurs » card and its « Lits bébé » counter are gone, and the cots used to follow the babies placed, one each, with no way to change it.
-    - Each occupied (privatization) or chosen (multi) property that has cots (`maxBabies > 0`) shows a « Lits bébé » counter on its tile, under the switch, when people its cots could serve are placed there (Q8).
+    - Each occupied (privatization) or chosen (multi) property that has cots (`maxBabies > 0`) shows a « Lits bébé » counter when people its cots could serve are placed there (Q8) — in that property's card, as the third counter of its « Linge de lit » line, or on its « Lit bébé » row when its catalogue has no linen option (composed-stay-shared-options rule 16; it sat on the tile before).
     - The counter starts at one cot per baby placed there. A number the operator types replaces it and drives everything downstream: the cot line of rule 16, the fiche's `reservations.babyBeds` (sum of the properties), the cot stock check, the laundry and the mails.
-    - Bounds, the server's: `0 ≤ cots ≤ min(maxBabies, babies + children placed there)` — the one-property fiche's rule (babies + children) bounded by that property's cots. Above it the save is refused on the tile (`properties.<id>.babyBeds`, « 2 au plus : 2 lits bébé dans ce logement. »); the stepper's own bound is ergonomic only.
+    - Bounds, the server's: `0 ≤ cots ≤ min(maxBabies, babies + children placed there)` — the one-property fiche's rule (babies + children) bounded by that property's cots. Above it the save is refused on the property (`properties.<id>.babyBeds`, shown at the tile's foot, « 2 au plus : 2 lits bébé dans ce logement. »); the stepper's own bound is ergonomic only.
     - When the party or the placement changes, a typed number is kept and lowered to the new bound when it exceeds it, with a note under the counter (Q9). « Répartir automatiquement » puts every property back to one cot per baby (Q10).
     - The helper says the price: « Un par bébé · 5,00 € / lit », « 5,00 € / lit · tapé à la main ».
     - Stored composed fiches carry no typed number (`babyBeds` NULL): they keep reading one cot per baby placed, so nothing they sold moves.
@@ -163,7 +163,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `plugins/domain-privatization/` | `pricing.js` | T | Mode-aware composer: multi prices each chosen property for its placed people; privatization keeps `maxGuests`; per-property option lines (rules 15–18) priced from each property's catalogue |
 | `plugins/domain-privatization/` | `placement.js`, `placementView.js` | T | Multi placement inside the chosen set, the « personne n'y dort » refusal, the multi suggestion (no extra bed), tiles with each property's bed inventory, the strip's `bedInventory` (rule 5) |
 | `plugins/domain-privatization/` | `placement.js` | T | Rule 32: `cotsQualify` / `cotBound` / `cotsOf` (typed number, else one per baby placed), the `properties.<id>.babyBeds` refusal in `check`, `reconcileCots` (keep, lower with a note, drop, reset) |
-| `plugins/domain-privatization/` | `placementView.js` | T | Rule 32: the tile's `cots` `{ value, max, typed, price, helper }` — the counter's bound and texts are the server's |
+| `plugins/domain-privatization/` | `placementView.js` | T | Rule 32: the counter's `cots` `{ value, max, typed, price, helper }` (`cotsOf`, exported) — its bound and texts are the server's; it rides each option group's `beds` (composed-stay-shared-options rule 16), no longer the tile |
 | `plugins/domain-privatization/` | `privatizationController.js` | T | `POST /placement` takes each row's `babyBeds` and `resetBabyBeds`, answers the reconciled `babyBeds` and `babyBedsNote` per placed row (rule 32) |
 | `plugins/domain-privatization/` | `privatizationModel.js`, `migrations.js` (`baby_beds_v1`) | T | `privatization_properties.babyBeds INTEGER NULL`: written by `replace`, copied by `carry` (conversion), read by `stored` |
 | `plugins/domain-privatization/` | `pricing.js`, `save.js` | T | Rule 32: rows carry the typed cots and the property's cot price; `optionProperties[].babyBeds` drives the cot line; `reservations.babyBeds` is the sum; the fiche block returns `babyBeds` only when typed |
@@ -199,7 +199,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `services/api.js` | — | T | `getMinNights(arrival, propertyIds)` |
 | `plugins/domain-privatization/index.js` | — | T | Contributes `reservation.propertyChoices` and `reservation.compositionCard`; drops `devis.actions` and `reservation.cards` |
 | `plugins/domain-privatization/PrivatizationCard.jsx` | — | T | Becomes `CompositionCard.jsx`: both modes, checkbox tiles in multi, no `BedStrip` |
-| `plugins/domain-privatization/CompositionCard.jsx` | — | T | Rule 32: the « Lits bébé » `QuantityField` on a tile that carries `cots` (draft row `babyBeds`), the refusal and the « Ramené à N » note under it, `resetBabyBeds` on « Répartir automatiquement » |
+| `plugins/domain-privatization/CompositionCard.jsx` | — | T | Rule 32: the typed cots ride the draft row `babyBeds` and re-place the party; the « Ramené à N » note is written on the row (`babyBedsNote`); `resetBeds` on « Répartir automatiquement ». The counter itself moved to the property's card (`OptionRow.jsx`, composed-stay-shared-options rule 16) |
 | `plugins/domain-privatization/BedStrip.jsx`, `NewPrivatizationButton.jsx` | — | D | Deleted |
 
 **Component reuse:** consumes `QuantityField`, `ArithmeticTextField`, `StatusBadge`, `AttentionCard`, `DateField`, existing `OptionRow`. No new generic component. `CompositionCard` is plugin-specific.
@@ -212,7 +212,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | POST/PUT | `/api/devis`, `/api/reservations` | `stayComposition` gains `mode: 'privatization'\|'multi'`; option lines gain `propertyId` | unchanged | Refusal codes add `EMPTY_PROPERTY`, `NONE_CHOSEN`, `PROPERTY_TAKEN` |
 | POST | `/api/devis`, `/api/reservations` quote bodies | an option line of a composed stay may carry its own `offered` | option lines carry `propertyId` and their own `offered`; the quote adds `composedCleaning: { total, lines[] }` (rule 18); the tariff snapshot keys a composed line's free units by `<propertyId>:<optionId>` | Rule 17 |
 | POST | `/api/privatizations/placement` | each `properties[]` row may carry `babyBeds` (null/absent = one per baby); `resetBabyBeds: true` for « Répartir automatiquement » | `placed[]` rows gain `babyBeds` (null = untyped) and `babyBedsNote` | Rule 32 |
-| POST | `/api/privatizations/quote` | same + `mode`; rows may carry `babyBeds` | tiles gain `cots: { value, max, typed, price, helper } \| null`; a typed number above its bound adds the refusal `properties.<id>.babyBeds` | adds `availability:[{ propertyId, taken:{ label, startDate, endDate }\|null }]`, `bedInventory:{ doubleBeds, singleBeds, babyBeds, extraBeds }`, `optionGroups:[{ propertyId, name, lines[] }]`, `fee:{ perNight, amount }` | Live preview |
+| POST | `/api/privatizations/quote` | same + `mode`; rows may carry `babyBeds` | each `optionGroups[].beds` gains `cots: { value, max, typed, price, helper } \| null`; a typed number above its bound adds the refusal `properties.<id>.babyBeds` | adds `availability:[{ propertyId, taken:{ label, startDate, endDate }\|null }]`, `bedInventory:{ doubleBeds, singleBeds, babyBeds, extraBeds }`, `optionGroups:[{ propertyId, name, lines[] }]`, `fee:{ perNight, amount }` | Live preview |
 
 ## 5. Data model
 
@@ -267,7 +267,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - Extra beds in multi.
 - Different arrival/departure times per property.
 - Multi or privatization from a platform (iCal) or from the website.
-- Linen counts per property for the laundry.
+- ~~Linen counts per property for the laundry.~~ _(In scope since 2026-11-30: [composed-stay-shared-options](composed-stay-shared-options.md) rules 12-15.)_
 
 ## 8bis. Implementation notes (2026-11-29)
 

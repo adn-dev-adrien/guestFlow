@@ -57,6 +57,7 @@ export function emptyOptionForm({ propertyIds = [], category = '' } = {}) {
     planningCardTimes: ['09:00'],
     category,
     alwaysVisible: false,
+    stayWide: false,
     isCancellationInsurance: false,
     autoOptionType: null,
     autoEnabled: 0,
@@ -98,6 +99,7 @@ export function formFromOption(item) {
     cardRepeat: item.cardRepeat === 'multiple_per_day' || item.cardRepeat === 'daily' ? 'multiple_per_day' : 'once_per_day',
     planningCardTimes: Array.isArray(item.planningCardTimes) && item.planningCardTimes.length > 0 ? item.planningCardTimes : ['09:00'],
     alwaysVisible: Boolean(item.alwaysVisible),
+    stayWide: Boolean(item.stayWide),
     ...externalSaleFromItem(item),
   };
 }
@@ -146,6 +148,7 @@ export function optionPayload(form) {
     planningCardTimes: Array.isArray(form.planningCardTimes) ? form.planningCardTimes.filter(Boolean) : [],
     category: form.category || '',
     alwaysVisible: Boolean(form.alwaysVisible),
+    stayWide: Boolean(form.stayWide),
     isCancellationInsurance: Boolean(form.isCancellationInsurance),
     ...externalSalePayload(form),
   };

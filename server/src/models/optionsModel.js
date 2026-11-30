@@ -105,6 +105,15 @@ function createOptionsModel(database) {
     database.prepare('UPDATE options SET alwaysVisible = ? WHERE id = ?')
       .run(payload.alwaysVisible ? 1 : 0, optionId);
   }
+  // « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rule 1). Same guarded write; `undefined` leaves it as-is.
+  const HAS_OPTION_STAY_WIDE = (() => {
+    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'stayWide'); }
+    catch { return false; }
+  })();
+  function persistStayWide(optionId, payload) {
+    if (!HAS_OPTION_STAY_WIDE || payload.stayWide === undefined) return;
+    database.prepare('UPDATE options SET stayWide = ? WHERE id = ?').run(payload.stayWide ? 1 : 0, optionId);
+  }
   // THE cancellation insurance (specs/payments/cancellation-insurance.md §3.2 rules 11-12). Same guarded
   // write; `undefined` leaves it as-is so a caller unaware of the flag can't silently clear it.
   // Setting it clears every other row: the flag is exclusive, and the public API resolves it by
@@ -421,6 +430,7 @@ function createOptionsModel(database) {
         persistDisplayToClient(id, payload);
         persistCategory(id, payload);
         persistAlwaysVisible(id, payload);
+        persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
         return id;
       })();
@@ -473,6 +483,7 @@ function createOptionsModel(database) {
         persistDisplayToClient(id, payload);
         persistCategory(id, payload);
         persistAlwaysVisible(id, payload);
+        persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
       })();
       return { ok: true };

@@ -18,6 +18,7 @@ import { ARRIVAL_LINE_CAPTION, OFFERED_LINE_CAPTION } from '../../constants/rese
 import { optionLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 import { typedCountKind, typedCountValue, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
 import TypedCountField from './TypedCountField';
+import StatusBadge from '../StatusBadge';
 
 const MANAGED_BY_SESSIONS_CAPTION = 'Réglé par les séances.';
 
@@ -156,6 +157,66 @@ function BedLinenInputsBlock() {
   );
 }
 
+// The « Lits bébé » counter of ONE property of a composed fiche (composed-stay-shared-options rule 16, multi-property-stays rule 32): the number, its bound, its price and
+// helper are the server's (`composedBeds.cots`, null where no counter belongs); a lowered number's note rides the property's draft row.
+function CotCounter({ locked }) {
+  const { composedBeds } = useReservationForm();
+  const { cots, cotsNote, onChange } = composedBeds;
+  return (
+    <QuantityField
+      label="Lits bébé"
+      min={0}
+      max={cots.max}
+      value={cots.value}
+      onCommit={(v) => onChange({ babyBeds: v === '' || v == null ? null : Number(v) })}
+      fullWidth
+      helperText={cotsNote || cots.helper}
+      disabled={locked}
+    />
+  );
+}
+
+/**
+ * The doubles, singles and baby beds of ONE property of a composed fiche, under that property's « Linge de lit » line (specs/reservations/composed-stay-shared-options.md rules
+ * 12, 13, 16). Everything is the server's: the counts, the inventory, the suggestion and the warning come with the quote (`composedBeds`, the property's `beds`); typing a number
+ * rides the property's row of the composition draft.
+ */
+export function ComposedBedCounters() {
+  const { composedBeds, isReservationLocked, extrasWindowOpen } = useReservationForm();
+  const locked = Boolean(isReservationLocked) && !extrasWindowOpen;
+  const fields = [
+    { key: 'doubleBeds', label: 'Lits doubles', max: composedBeds.maxDoubleBeds },
+    { key: 'singleBeds', label: 'Lits simples', max: composedBeds.maxSingleBeds },
+  ];
+  const people = composedBeds.suggestedFor;
+  return (
+    <Box data-testid="composed-beds" sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: `repeat(${composedBeds.cots ? 3 : 2}, minmax(0, 1fr))` }, gap: 2 }}>
+        {fields.map(({ key, label, max }) => (
+          <QuantityField
+            key={key}
+            label={label}
+            min={0}
+            max={max}
+            value={composedBeds[key]}
+            onCommit={(v) => composedBeds.onChange({ [key]: v === '' || v == null ? null : Number(v) })}
+            fullWidth
+            helperText={`${max} dans le logement`}
+            disabled={locked}
+          />
+        ))}
+        {composedBeds.cots && <CotCounter locked={locked} />}
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+        {composedBeds.typed ? 'Tapé à la main' : `Suggéré pour ${people} personne${people > 1 ? 's' : ''}`}
+      </Typography>
+      {composedBeds.note && (
+        <Typography variant="body2" color="warning.main" role="status" sx={{ mt: 0.5 }}>{composedBeds.note}</Typography>
+      )}
+    </Box>
+  );
+}
+
 /**
  * One catalogue option card on the reservation form — activation Switch, quantity, "Compl."
  * override, planning-card occurrences, bed-linen block and the auto-timed (early check-in / late
@@ -174,6 +235,8 @@ export default function OptionRow({ opt }) {
     setOptionInComplement, setAutoOptionInComplement,
     setOptionCardPersons, setOptionTypedCount, maxGuestsAllowed, pricingQuote,
     firstEnabledBedLinenOptionId, bedLinenForcedOptionIds, lockedIncludedOptionIds,
+    // composed fiche — the ids the server makes mandatory for this property, and this property's own bed counts (specs/reservations/composed-stay-shared-options.md)
+    mandatoryOptionIds, composedBeds,
     isDevisMode, isPlatformSale, displayableResources,
     // specs/plugins/plugins-phase-3b-neat.md rule 16 — what live plugins draw under a line, fed by the
     // payload's `pluginBlocks`.
@@ -218,7 +281,8 @@ export default function OptionRow({ opt }) {
   const isForcedByPropertyDefault = bedLinenForcedOptionIds?.has(opt.id)
     || lockedIncludedOptionIds?.has(opt.id)
     || false;
-  const enabled = explicitlyEnabled || isForcedByPropertyDefault;
+  const isMandatory = Boolean(mandatoryOptionIds && mandatoryOptionIds.has(Number(opt.id)));
+  const enabled = explicitlyEnabled || isForcedByPropertyDefault || isMandatory;
   // "Auto-timed" = the option is derived by the pricing engine itself (early
   // check-in / late check-out). The right discriminator is `autoEnabled === 1`,
   // NOT `autoOptionType` — since 2026-06-02 the latter is also used as a
@@ -265,6 +329,7 @@ export default function OptionRow({ opt }) {
   let switchCaption = '';
   if (readOnly) switchCaption = opt.readOnlyReason || 'Lecture seule';
   else if (isAutoTimedOption) switchCaption = 'Ajout automatique';
+  else if (isMandatory) switchCaption = '';
   else if (isForcedByPropertyDefault) switchCaption = 'Inclus';
 
   return (
@@ -282,6 +347,7 @@ export default function OptionRow({ opt }) {
           <Box flex={1}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
               <Typography sx={{ fontWeight: 600 }}>{opt.title}</Typography>
+              {isMandatory && <StatusBadge status="info" label="Obligatoire" />}
               {/* specs/options/welcome-pack-auto-options.md §6 — says why this option ticked itself. */}
               {isWelcomePackLine(selected) && (
                 <Chip size="small" color="success" variant="outlined" label="Pack de bienvenue" />
@@ -319,7 +385,7 @@ export default function OptionRow({ opt }) {
               control={(
                 <Switch
                   checked={enabled}
-                  disabled={readOnly || isAutoTimedOption || isForcedByPropertyDefault || Boolean(arrivalLine) || managedBySessions}
+                  disabled={readOnly || isAutoTimedOption || isForcedByPropertyDefault || isMandatory || Boolean(arrivalLine) || managedBySessions}
                   onChange={(e) => setOptionEnabled(opt.id, e.target.checked)}
                   slotProps={{ input: { 'aria-label': opt.title } }}
                 />
@@ -344,7 +410,7 @@ export default function OptionRow({ opt }) {
             {/* Card-option (specs/options/option-planning-card.md §3.4): the occurrence
                 checklist below replaces the manual Qté — the selection drives the
                 billed quantity server-side. */}
-            {hasServedPersons ? (
+            {hasServedPersons && !isMandatory ? (
               <TypedCountField
                 label="Personnes servies"
                 min={1}
@@ -357,7 +423,7 @@ export default function OptionRow({ opt }) {
                 onApply={() => setOptionCardPersons(opt.id, quantityPersons)}
                 sx={{ width: { xs: '100%', sm: 240 } }}
               />
-            ) : opt.showsPlanningCard || hasNoQuantity ? (
+            ) : opt.showsPlanningCard || hasNoQuantity || isMandatory ? (
               <Box sx={{ flex: 1 }} />
             ) : typedKind ? (
               <TypedCountField
@@ -440,11 +506,9 @@ export default function OptionRow({ opt }) {
 
         {/* specs/linen/bed-config-in-linen-card.md §3 rules 2 + 10 — bed counters
             sit inside the first enabled `countsAsBedLinen = 1` option card. */}
-        {enabled
-          && Number(opt.countsAsBedLinen || 0) === 1
-          && firstEnabledBedLinenOptionId === opt.id && (
-            <BedLinenInputsBlock />
-        )}
+        {enabled && Number(opt.countsAsBedLinen || 0) === 1 && (composedBeds
+          ? <ComposedBedCounters />
+          : firstEnabledBedLinenOptionId === opt.id && <BedLinenInputsBlock />)}
 
         {enabled && isAutoTimedOption && (
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', flexWrap: 'wrap' }}>

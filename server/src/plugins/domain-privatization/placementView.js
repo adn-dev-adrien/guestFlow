@@ -75,8 +75,8 @@ function inventoryText(row) {
   return [plural(count(row.doubleBeds), 'double', 'doubles'), plural(count(row.singleBeds), 'simple', 'simples'), plural(count(row.maxBabies), 'lit bébé', 'lits bébé')].join(' · ');
 }
 
-// Rule 32 — the « Lits bébé » counter of a tile: shown when the property has baby beds and someone they could serve is placed there; the bound and the helper are
-// the server's. → null when the tile has no counter.
+// Rule 32, moved to the property's card by composed-stay-shared-options rule 16 — the « Lits bébé » counter: shown when the property has baby beds and someone they could serve is placed there; the bound and the helper are
+// the server's. → null when the property has no counter.
 function cotsOf(row) {
   if (!placementRules.cotsQualify(row)) return null;
   const price = Number(row.cotPrice) || 0;
@@ -100,15 +100,14 @@ function propertyTile(row, mode = 'privatization') {
     propertyId: row.propertyId,
     name: row.name,
     occupied: row.occupied,
-    beds: count(row.maxGuests),
+    beds: placementRules.placesOf(row),
     taken,
     babyBeds: count(row.maxBabies),
     babiesTaken,
     doubleBeds: count(row.doubleBeds),
     singleBeds: count(row.singleBeds),
     inventoryText: inventoryText(row),
-    cots: cotsOf(row),
-    capacityText: row.occupied ? `${taken} / ${plural(count(row.maxGuests), 'personne', 'personnes')}${babyText}` : idleText,
+    capacityText: row.occupied ? `${taken} / ${plural(placementRules.placesOf(row), 'personne', 'personnes')}${babyText}` : idleText,
   };
 }
 
@@ -164,4 +163,4 @@ function describe({
   };
 }
 
-module.exports = { describe, EXTRA_BED_LABEL };
+module.exports = { describe, cotsOf, EXTRA_BED_LABEL };

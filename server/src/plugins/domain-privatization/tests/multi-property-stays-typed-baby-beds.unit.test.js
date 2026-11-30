@@ -48,9 +48,11 @@ if (requirePlugins(['domain-privatization'])) {
     ...range(), adults: 7, children: 2, babies: 2, stayComposition: composition(propertyRows),
   });
   // The euro sign comes with non-breaking spaces.
-  const tileOf = (answer, propertyId) => {
-    const tile = answer.tiles.properties.find((t) => t.propertyId === propertyId);
-    return tile.cots ? { ...tile, cots: { ...tile.cots, helper: tile.cots.helper.replace(/\s/g, ' ') } } : tile;
+  // composed-stay-shared-options rule 16 — the counter is the property card's: its option group carries it.
+  const cotsOf = (answer, propertyId) => {
+    const group = answer.optionGroups.find((g) => g.propertyId === propertyId);
+    const counter = group && group.beds.cots;
+    return counter ? { ...counter, helper: counter.helper.replace(/\s/g, ' ') } : null;
   };
   const cotLine = (quote, propertyId) => (quote.optionLines || []).find((l) => l.optionId === cot && l.propertyId === propertyId);
   const priced = (propertyRows) => calculateReservationQuote({
@@ -60,21 +62,21 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 32 — untyped, the counter starts at one cot per baby placed and says the price', async () => {
     const { body } = await call('/quote', quoteBody(rows()));
-    assert.deepEqual(tileOf(body, 1).cots, { value: 1, max: 1, typed: false, price: 12, helper: 'Un par bébé · 12,00 € / lit' });
-    assert.equal(tileOf(body, 2).cots.value, 1);
-    assert.equal(tileOf(body, 2).cots.max, 2, 'a baby and a child here, two cots in the property');
+    assert.deepEqual(cotsOf(body, 1), { value: 1, max: 1, typed: false, price: 12, helper: 'Un par bébé · 12,00 € / lit' });
+    assert.equal(cotsOf(body, 2).value, 1);
+    assert.equal(cotsOf(body, 2).max, 2, 'a baby and a child here, two cots in the property');
   });
 
   test('rule 32 — the counter shows only when someone the cots could serve is placed there, and the helper says so', async () => {
     const answer = (await call('/quote', quoteBody(rows({ babies: 0, children: 0 }, { babies: 0, children: 1 })))).body;
-    assert.equal(tileOf(answer, 1).cots, null, 'nobody under 18 here');
-    assert.equal(tileOf(answer, 2).cots.helper, 'Aucun bébé ici · 7,00 € / lit');
-    assert.equal(tileOf(answer, 2).cots.value, 0);
+    assert.equal(cotsOf(answer, 1), null, 'nobody under 18 here');
+    assert.equal(cotsOf(answer, 2).helper, 'Aucun bébé ici · 7,00 € / lit');
+    assert.equal(cotsOf(answer, 2).value, 0);
   });
 
   test('rule 32 — a typed number is shown as typed, with its price', async () => {
     const answer = (await call('/quote', quoteBody(rows({}, { babyBeds: 2 })))).body;
-    assert.deepEqual(tileOf(answer, 2).cots, { value: 2, max: 2, typed: true, price: 7, helper: '7,00 € / lit · tapé à la main' });
+    assert.deepEqual(cotsOf(answer, 2), { value: 2, max: 2, typed: true, price: 7, helper: '7,00 € / lit · tapé à la main' });
     assert.deepEqual(answer.refusals.filter((r) => /babyBeds/.test(r.field)), []);
   });
 
@@ -104,7 +106,8 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(created.status, 201, JSON.stringify(created));
     assert.equal(stored(created.data.id).babyBeds, 3, '1 untyped (the baby) + 2 typed');
     assert.deepEqual(storedRows(created.data.id).map((r) => [r.propertyId, r.babyBeds]), [[1, null], [2, 2]]);
-    const none = devisModel.create(fiche(composition(rows({ babyBeds: 0 }, { babyBeds: 0 }))));
+    // Rule 21: a property whose cots are typed at 0 holds no baby, so the babies are not on the party here.
+    const none = devisModel.create(fiche(composition(rows({ babies: 0, babyBeds: 0 }, { babies: 0, babyBeds: 0 })), { babies: 0 }));
     assert.equal(stored(none.data.id).babyBeds, 0);
   });
 
@@ -152,7 +155,7 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 32 — a typed number on a property that no longer qualifies is dropped, never a refusal with no counter to fix it on', async () => {
     const answer = (await call('/quote', quoteBody(rows({ babies: 0, children: 0, babyBeds: 1 })))).body;
-    assert.equal(tileOf(answer, 1).cots, null, 'no counter on Estiva: nobody under 18 is placed there');
+    assert.equal(cotsOf(answer, 1), null, 'no counter on Estiva: nobody under 18 is placed there');
     assert.deepEqual(answer.refusals.filter((r) => /babyBeds/.test(r.field)), []);
   });
 
@@ -162,7 +165,7 @@ if (requirePlugins(['domain-privatization'])) {
     };
     const kept = (await call('/placement', asked)).body.placed.map((r) => r.babyBeds);
     assert.deepEqual(kept, [1, 2]);
-    const reset = (await call('/placement', { ...asked, resetBabyBeds: true })).body.placed.map((r) => r.babyBeds);
+    const reset = (await call('/placement', { ...asked, resetBeds: true })).body.placed.map((r) => r.babyBeds);
     assert.deepEqual(reset, [null, null]);
   });
 }

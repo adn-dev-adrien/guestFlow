@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fiche à plusieurs logements — options communes, un cadre par logement, lits par logement</title>
+<style>
+:root{--fir:#2F5D46;--fird:#214131;--firs:rgba(47,93,70,.08);--honey:#C99038;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--oks:#E4EFE7;--okt:#2C5E3D;--errs:#F6E3E0;--errt:#86342C;--err:#A8433A;--warns:#F5ECD8;--warnt:#6E5114;--infos:#E2EAF0;--infot:#264456;--card:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.serif{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--div);padding:max(10px,env(safe-area-inset-top)) 12px 0}
+header h1{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.2rem;margin:0 0 6px}
+nav{display:flex;gap:4px;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;font:inherit;font-size:.9rem;color:var(--muted);padding:10px 12px;min-height:44px;border-bottom:2px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:var(--fir);font-weight:600;border-bottom-color:var(--fir)}
+main{max-width:900px;margin:0 auto;padding:14px 12px calc(40px + env(safe-area-inset-bottom))}
+section.tab[hidden]{display:none}
+.card{background:#fff;border-radius:14px;box-shadow:var(--card);padding:14px;margin-bottom:20px}
+@media(min-width:600px){.card{padding:16px}}
+.muted{color:var(--muted)}.small{font-size:.85rem}.num{font-variant-numeric:tabular-nums}
+p{margin:.4em 0}ul{margin:.3em 0;padding-left:1.2em}li{margin:.2em 0}
+
+/* Title styles — current vs proposed (driven by Q5 / the toggle) */
+.h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;margin:0 0 12px;overflow-wrap:anywhere}
+.h3{margin:0 0 10px}
+body.titles-old .h2{font-size:1.05rem;line-height:1.3}
+body.titles-old .h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:.95rem}
+body.titles-old .h3.prop{font-size:1.05rem}
+body.titles-new .h2{font-size:1.3rem;line-height:1.25}
+@media(max-width:599px){body.titles-new .h2{font-size:1.2rem}}
+body.titles-new .h3{font-family:inherit;font-weight:600;font-size:1rem;line-height:1.35}
+.cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cardhead .h2{margin:0}
+.cardhead .sub{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--div);border-radius:12px;padding:2px}
+.seg button{border:0;background:none;font:inherit;font-size:.88rem;padding:8px 12px;min-height:40px;border-radius:10px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--firs);color:var(--fir);font-weight:600}
+.badge{display:inline-flex;align-items:center;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--muted);white-space:nowrap}
+.badge.ok{background:var(--oks);color:var(--okt)}.badge.info{background:var(--infos);color:var(--infot)}.badge.warn{background:var(--warns);color:var(--warnt)}.badge.err{background:var(--errs);color:var(--errt)}
+
+/* party + tiles */
+.party{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:600px){.party{grid-template-columns:repeat(3,1fr)}}
+.minirow{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--paper);border-radius:12px;padding:4px 4px 4px 12px}
+.minirow .t{font-size:.92rem}.minirow .t small{display:block;color:var(--muted);font-size:.75rem}
+.ministep{display:inline-flex;align-items:center}
+.ministep button{width:44px;height:44px;border:0;background:none;font-size:1.25rem;cursor:pointer;color:var(--ink);border-radius:10px}
+.ministep button:disabled{color:#c9c4b8;cursor:default}
+.ministep input{width:46px;text-align:center;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid rgba(60,54,36,.25);border-radius:8px;min-height:36px;font-size:16px}
+.ministep input.bad{border-color:var(--err);background:var(--errs)}
+.tiles{display:grid;gap:10px;grid-template-columns:1fr;margin-top:12px}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{border:1px solid var(--div);border-radius:14px;padding:10px 12px;background:#fff;transition:border-color .15s ease-out,background-color .15s ease-out}
+.tile.on{border-color:var(--fir);background:var(--firs)}
+.tile .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile .name{font-weight:600}
+.tile .cap{font-size:.86rem;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .inv{font-size:.8rem;color:var(--muted)}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-size:.88rem}
+.chk input{width:20px;height:20px;accent-color:var(--fir)}
+.other{border:1px dashed var(--honey);border-radius:10px;padding:6px 8px;margin-top:8px;font-size:.8rem;color:var(--warnt);background:#fffaf0}
+
+/* option rows */
+.opt{border:1px solid var(--div);border-radius:14px;padding:10px 12px;background:#fff;margin-bottom:8px;transition:border-color .15s ease-out}
+.opt.on{border-color:var(--fir)}
+.opt .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.opt .ttl{font-weight:600}
+.opt .det{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.opt .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{position:relative;display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:12px;background:#d6d1c4;position:relative;cursor:pointer;transition:background-color .15s ease-out;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s cubic-bezier(.2,0,0,1);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw input:checked{background:var(--fir)}.sw input:checked::after{transform:translateX(18px)}
+.sw input:disabled{opacity:.6;cursor:default}
+.beds{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+@media(min-width:600px){.beds{grid-template-columns:1fr 1fr}}
+.help{font-size:.8rem;color:var(--muted);margin-top:4px}.help.err{color:var(--errt)}.help.ok{color:var(--okt)}.help.warn{color:var(--warnt)}
+.cat{border-top:1px solid var(--div);padding-top:10px;margin-top:10px}
+.cat > button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:none;font:inherit;padding:6px 0;min-height:44px;cursor:pointer;color:var(--ink)}
+.cat .body{display:none;padding-top:6px}.cat.open .body{display:block}
+.chev{transition:transform .2s cubic-bezier(.2,0,0,1);color:var(--muted)}.cat.open .chev{transform:rotate(90deg)}
+.panel{border:1px solid var(--div);border-radius:14px;padding:12px;margin-bottom:12px;background:#fff}
+.lines .l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:.92rem}
+.lines .l .d{color:var(--muted);font-size:.8rem;display:block}
+.lines .l b,.lines .l span.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lines .tot{border-top:1px solid var(--div);margin-top:6px;padding-top:8px;font-weight:700}
+
+/* summary / questions */
+.q{border:1px solid var(--div);border-radius:14px;padding:12px;margin-bottom:12px;background:#fff}
+.q h3{font-size:1rem;margin:0 0 4px}
+.q .why{font-size:.85rem;color:var(--muted);margin:0 0 8px}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:10px;cursor:pointer;min-height:44px}
+.q label:hover{background:var(--paper)}
+.q input{margin-top:3px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+.q label small{display:block;color:var(--muted);font-size:.8rem}
+.q label:has(input:checked){background:var(--firs)}
+textarea{width:100%;min-height:200px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--fir);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--fird)}
+.btn.out{background:#fff;color:var(--ink);border:1px solid var(--div)}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+.typo{display:grid;gap:10px}
+@media(min-width:600px){.typo{grid-template-columns:1fr 1fr}}
+.typo .col{border:1px solid var(--div);border-radius:14px;padding:12px;background:#fff}
+.note{background:var(--warns);color:var(--warnt);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-bottom:14px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="titles-new">
+<header>
+  <h1>Fiche à plusieurs logements — options communes, un cadre par logement</h1>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="resume">Résumé</button>
+    <button role="tab" aria-selected="false" data-tab="fiche">Maquette de la fiche</button>
+    <button role="tab" aria-selected="false" data-tab="titres">Titres</button>
+    <button role="tab" aria-selected="false" data-tab="choix">Arbitrages</button>
+  </nav>
+</header>
+<main>
+
+<!-- ============ RÉSUMÉ ============ -->
+<section class="tab" id="tab-resume">
+  <div class="card">
+    <h2 class="h2">Le constat</h2>
+    <ul>
+      <li>Sur une fiche à plusieurs logements ou une privatisation, chaque logement répète <b>toutes</b> ses options : Boissons, Animations, Restauration, Arrivée anticipée, Départ tardif, Assurance annulation. Avec trois logements, on lit trois fois la carte des bières.</li>
+      <li>Les groupes par logement sont de simples titres dans une même carte « Options et ressources » : on ne voit pas où s'arrête un logement.</li>
+      <li>Les titres de la fiche (« Finance », le nom du logement, « Options ») ont presque la même taille que le texte : 1,05 rem pour une carte, 1,05 rem pour un logement, 0,95 rem pour « Options ».</li>
+      <li>Les lits simples et doubles ne se saisissent pas sur une fiche composée (le champ du « Linge de lit » y est masqué). <b>Le linge n'est donc pas compté</b> pour ces séjours.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Ce qu'on propose</h2>
+    <ul>
+      <li><b>Options communes</b> : une option marquée « Commune à tout le séjour » ne s'affiche qu'une fois, dans une dernière carte « Pour tout le séjour », avec Arrivée anticipée, Départ tardif, Assurance annulation, Restauration, Boissons, Animations, puis le forfait privatisation, les options personnalisées et les ressources.</li>
+      <li>Une option commune compte <b>tout le groupe</b> (un petit déjeuner par personne et par nuit, où qu'elle dorme). Son prix vient du logement principal (le plus grand) ; l'assurance en pourcentage porte sur tout le séjour.</li>
+      <li><b>Une carte par logement</b>, au même niveau que « Finance » : nom, personnes placées, inventaire des lits, puis ses options propres (Ménage, Linge de lit, Linge de toilette, Lit bébé…).</li>
+      <li><b>Titres plus lisibles sur toute l'application</b> : titre de carte 1,3 rem (1,2 sur téléphone), sous-titre (« Options », « Paiements », catégories) en Inter 600 1 rem. <code>DESIGN.md</code> et <code>theme.js</code> changent ensemble.</li>
+      <li><b>Lits doubles et simples par logement</b>, saisis à la main dans la ligne « Linge de lit » de chaque logement, comme sur une fiche à un logement, pré-remplis par la suggestion du serveur, bornés par l'inventaire du logement. Leur somme alimente la blanchisserie.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Ce qu'on ne fait pas</h2>
+    <ul>
+      <li><b>Les lits bébé</b> : une autre session les traite (compteur « Lits bébé » sur la vignette du logement, règle 32, branche <code>fix/composed-stay-baby-beds</code>). Ici on ne touche ni au compteur, ni à la ligne « Lit bébé », ni à la colonne <code>babyBeds</code>. La branche part de la leur une fois mergée, pour ne pas croiser les migrations du plugin.</li>
+      <li>Rien ne change sur une fiche à un seul logement, hormis la taille des titres.</li>
+      <li>Les fiches composées déjà enregistrées gardent leurs lignes, leurs prix et leurs quantités : une ligne vendue par logement reste une ligne de ce logement.</li>
+      <li>Pas de nouvelle carte sur le PDF ou la facture : les options communes s'y impriment comme les autres options.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Le risque</h2>
+    <ul>
+      <li><b>Argent</b> : une option commune change de base de calcul (tout le groupe au lieu des personnes d'un logement) et de prix (celui du logement principal). Tests serveur sur chaque type de prix, sur les gratuités et sur les fiches enregistrées.</li>
+      <li><b>Titres</b> : le changement de <code>sectionHeader</code> touche toutes les pages. À vérifier sur les écrans denses (Réglages, rapports) aux trois largeurs.</li>
+      <li><b>Conflit avec l'autre session</b> : même plugin, même composant de vignette. On attend son merge avant de coder.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2 class="h2">Arbitrages en attente</h2>
+    <p>Huit questions dans l'onglet <b>Arbitrages</b>. Les réponses changent la maquette en direct ; le bouton « Copier » donne le résumé à coller dans le dialogue.</p>
+    <button class="btn" data-go="choix">Aller aux arbitrages</button>
+  </div>
+</section>
+
+<!-- ============ MAQUETTE ============ -->
+<section class="tab" id="tab-fiche" hidden>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Type de fiche">
+      <button aria-pressed="true" data-mode="multi">Plusieurs logements</button>
+      <button aria-pressed="false" data-mode="priv">Privatisation</button>
+    </div>
+    <div class="seg" role="group" aria-label="Titres">
+      <button aria-pressed="false" data-titles="old">Titres actuels</button>
+      <button aria-pressed="true" data-titles="new">Titres proposés</button>
+    </div>
+  </div>
+  <div id="fiche"></div>
+</section>
+
+<!-- ============ TITRES ============ -->
+<section class="tab" id="tab-titres" hidden>
+  <div class="card">
+    <h2 class="h2">Hiérarchie des titres</h2>
+    <p class="muted small">Le changement va dans <code>client/src/theme.js</code> (variantes) et dans <code>DESIGN.md</code> § Typography. Les tailles locales (<code>fontSize</code> en dur sur un titre) disparaissent des cartes de la fiche.</p>
+    <div class="typo">
+      <div class="col">
+        <div class="badge">Aujourd'hui</div>
+        <p style="font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:1.05rem;margin:10px 0 4px">Finance</p>
+        <p style="font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:1.05rem;margin:4px 0">La Granja</p>
+        <p style="font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:.95rem;margin:4px 0">Options</p>
+        <p class="small">Linge de lit · 7,00 € / pers.</p>
+        <p class="muted small">Trois niveaux presque de la même taille que le texte.</p>
+      </div>
+      <div class="col">
+        <div class="badge ok">Proposé</div>
+        <p style="font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:1.3rem;margin:10px 0 4px">Finance</p>
+        <p style="font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:1.3rem;margin:4px 0">La Granja <span class="small muted" style="font-family:inherit;font-weight:400">· 6 personnes</span></p>
+        <p style="font-weight:600;font-size:1rem;margin:4px 0">Options</p>
+        <p class="small">Linge de lit · 7,00 € / pers.</p>
+        <p class="muted small">Carte = serif 1,3 rem (1,2 sur téléphone). Sous-titre = Inter 600 1 rem, sans serif : DESIGN.md réserve le serif aux deux rôles de titre.</p>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="h2">Ce qui change dans DESIGN.md</h2>
+    <ul class="small">
+      <li><code>sectionHeader</code> serif 600 <b>1,3 rem (1,2 sur xs)</b> — <code>h2</code>, titre d'une carte (Séjour, Client, un logement, Pour tout le séjour, Finance), titres d'état vide.</li>
+      <li>Nouveau <code>subsectionHeader</code> Inter 600 1 rem, encre — <code>h3</code> dans une carte (Options, Paiements, Options personnalisées, Ressources, une catégorie).</li>
+      <li>Règle : jamais de <code>fontSize</code> local sur un titre ; une carte = un <code>h2</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ ARBITRAGES ============ -->
+<section class="tab" id="tab-choix" hidden>
+  <p class="muted small">L'option recommandée est en premier. Chaque réponse se voit tout de suite dans « Maquette de la fiche ».</p>
+  <div id="questions"></div>
+  <div class="card">
+    <h2 class="h2">Résumé des choix</h2>
+    <textarea id="summary" readonly></textarea>
+    <p style="margin-top:10px"><button class="btn" id="copy">Copier</button> <span id="copied" class="small muted" aria-live="polite"></span></p>
+  </div>
+</section>
+</main>
+
+<script>
+const eur = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const plural = (n, a, b) => `${n} ${n > 1 ? b : a}`;
+const NIGHTS = 3;
+
+const PROPS = [
+  { id: 'granja', name: 'La Granja', max: 10, doubles: 4, singles: 5, cots: 3, cleaning: 80, linen: 7, towel: 8, early: 30, late: 30, insurance: 8, breakfast: 8, breakfastFree: 0 },
+  { id: 'aventura', name: 'Aventura Lodge', max: 5, doubles: 1, singles: 3, cots: 1, cleaning: 30, linen: 7, towel: 8, early: 20, late: 20, insurance: 8, breakfast: 10, breakfastFree: 2 },
+  { id: 'estiva', name: 'Estiva', max: 4, doubles: 1, singles: 2, cots: 1, cleaning: 60, linen: 7, towel: 8, early: 20, late: 20, insurance: 8, breakfast: 9, breakfastFree: 0 },
+];
+
+const QUESTIONS = [
+  { id: 'q1', title: 'Quelles options sont communes à tout le séjour ?', why: 'Boissons, Animations, Restauration, Arrivée anticipée, Départ tardif et Assurance annulation, dites-vous. Reste à savoir comment le logiciel le sait.',
+    options: [
+      { v: 'flag', l: 'Une case « Commune à tout le séjour » sur chaque option (Recommandé)', d: 'Dans Réglages → Options. Cochée à l\'installation sur ces six familles ; une nouvelle bière rangée dans Boissons la reçoit cochée. Chaque option reste réglable.' },
+      { v: 'category', l: 'Par catégorie', d: 'Toute option rangée dans une catégorie est commune, plus les trois options d\'arrivée, de départ et d\'assurance. Pas de case, mais pas d\'exception possible.' },
+      { v: 'fixed', l: 'Liste fixe dans le code', d: 'Les six familles, sans réglage. Une nouvelle catégorie resterait par logement.' },
+    ] },
+  { id: 'q2', title: 'Quel prix pour une option commune quand les logements n\'ont pas le même ?', why: 'Ex. petit déjeuner 8 € à La Granja, 10 € à Aventura Lodge.',
+    options: [
+      { v: 'lead', l: 'Le prix du logement principal, le plus grand (Recommandé)', d: 'Comme l\'arrivée anticipée et le départ tardif aujourd\'hui (règle 21). Simple à expliquer au client.' },
+      { v: 'max', l: 'Le prix le plus élevé des logements choisis', d: 'Ne vend jamais sous le tarif d\'un logement.' },
+      { v: 'min', l: 'Le prix le plus bas', d: 'Le plus favorable au client.' },
+    ] },
+  { id: 'q3', title: 'Les gratuités d\'une option commune (ex. 2 petits déjeuners offerts à Aventura Lodge) ?', why: 'Aujourd\'hui chaque logement d\'une fiche multiple apporte ses propres gratuités ; une privatisation n\'en donne aucune (règle 17).',
+    options: [
+      { v: 'sum', l: 'Somme des gratuités des logements choisis ; aucune en privatisation (Recommandé)', d: 'Le client garde ce qu\'il aurait eu en réservant chaque logement à part.' },
+      { v: 'lead', l: 'Celles du logement principal seulement', d: 'Cohérent avec le prix du principal ; Aventura Lodge perd ses 2 offerts.' },
+      { v: 'none', l: 'Aucune gratuité sur une option commune', d: 'Le plus simple, mais retire un avantage annoncé.' },
+    ] },
+  { id: 'q4', title: 'Comment présenter chaque logement ?', why: 'DESIGN.md interdit une carte dans une carte.',
+    options: [
+      { v: 'cards', l: 'Une carte par logement, au même niveau que Finance (Recommandé)', d: 'Séjour → Logements de la fiche → Client → La Granja → Aventura Lodge → Pour tout le séjour → Finance.' },
+      { v: 'panels', l: 'Une seule carte « Options et ressources » avec un cadre fin par logement', d: 'Moins de cartes, mais le cadre fin est moins net et frôle la carte dans la carte.' },
+    ] },
+  { id: 'q5', title: 'Où changer la taille des titres ?', why: 'Vous demandez des titres plus visibles sur la fiche et la mise à jour du fichier de design.',
+    options: [
+      { v: 'global', l: 'Partout : la variante sectionHeader passe à 1,3 rem + un sous-titre Inter 1 rem (Recommandé)', d: 'Une seule règle dans DESIGN.md et theme.js ; toutes les pages gagnent la même hiérarchie.' },
+      { v: 'fiche', l: 'Sur la fiche seulement', d: 'Une variante propre à la fiche ; les autres pages gardent 1,05 rem. Deux tailles de titre de carte coexistent.' },
+    ] },
+  { id: 'q6', title: 'Où saisir les lits doubles et simples d\'un logement ?', why: 'Sur une fiche à un logement, ils se saisissent dans la ligne « Linge de lit » ; les lits bébé sont sur la vignette (autre session).',
+    options: [
+      { v: 'linen', l: 'Dans la ligne « Linge de lit » de la carte du logement (Recommandé)', d: 'Exactement comme une fiche à un logement : linge coupé = 0 lit, et la blanchisserie suit.' },
+      { v: 'tile', l: 'Sur la vignette du logement, à côté des lits bébé', d: 'Les trois compteurs ensemble, en haut de fiche, même sans linge. Diffère de la fiche à un logement.' },
+    ] },
+  { id: 'q7', title: 'Valeur de départ des lits doubles et simples ?', why: 'Aujourd\'hui une fiche composée n\'en enregistre aucun.',
+    options: [
+      { v: 'suggest', l: 'Pré-remplis par la suggestion du serveur pour les personnes placées, modifiables (Recommandé)', d: 'Même calcul que « Suggérer les lits ». Recalculés tant qu\'on ne les a pas tapés ; un nombre tapé est gardé.' },
+      { v: 'empty', l: 'Vides, avec un bouton « Suggérer les lits » par logement', d: 'Comme la fiche à un logement ; le linge reste à 0 si on oublie.' },
+    ] },
+  { id: 'q8', title: 'Titre de la carte commune ?', why: '« Séjour » est déjà pris par la carte des dates.',
+    options: [
+      { v: 'tout', l: '« Pour tout le séjour »', d: 'Dit ce que la carte contient.' },
+      { v: 'commun', l: '« Commun aux logements »', d: '' },
+      { v: 'options', l: '« Options du séjour »', d: '' },
+    ] },
+];
+const answers = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.options[0].v]));
+
+const state = {
+  mode: 'multi', chosen: { granja: true, aventura: true, estiva: false }, adults: 8, children: 2, babies: 0,
+  beds: {}, opts: { 'granja:cleaning': true, 'granja:linen': true, 'granja:towel': false, 'aventura:cleaning': true, 'aventura:linen': true, 'aventura:towel': false, 'estiva:cleaning': true, 'estiva:linen': true, 'estiva:towel': false,
+    early: false, late: true, insurance: true, breakfast: true, forfait: true }, openCats: {},
+};
+
+function included() { return PROPS.filter((p) => state.mode === 'priv' || state.chosen[p.id]); }
+function placement() {
+  const inc = included().slice().sort((a, b) => b.max - a.max);
+  let a = state.adults, c = state.children;
+  const out = inc.map((p) => ({ p, adults: 0, children: 0 }));
+  out.forEach((row) => { const ta = Math.min(a, row.p.max); row.adults = ta; a -= ta; const tc = Math.min(c, row.p.max - ta); row.children = tc; c -= tc; });
+  if (state.mode === 'multi') out.forEach((row) => { if (row.adults + row.children === 0) { const donor = out.filter((r) => r.adults + r.children > 1).sort((x, y) => (y.adults + y.children) - (x.adults + x.children))[0]; if (donor) { if (donor.adults > 0) { donor.adults--; row.adults++; } else { donor.children--; row.children++; } } } });
+  return { rows: out, unplaced: a + c };
+}
+function suggestBeds(row) {
+  const people = row.adults + row.children;
+  const doubles = Math.min(row.p.doubles, Math.floor(row.adults / 2));
+  const singles = Math.min(row.p.singles, people - doubles * 2);
+  return { doubles, singles };
+}
+function bedsOf(row) {
+  const s = suggestBeds(row); const typed = state.beds[row.p.id] || {};
+  if (answers.q7 === 'empty') return { doubles: typed.doubles ?? '', singles: typed.singles ?? '', typedD: typed.doubles != null, typedS: typed.singles != null };
+  return { doubles: typed.doubles ?? s.doubles, singles: typed.singles ?? s.singles, typedD: typed.doubles != null, typedS: typed.singles != null };
+}
+const lead = () => placement().rows[0]?.p;
+function sharedPrice(key) {
+  const inc = included(); if (!inc.length) return 0;
+  if (answers.q2 === 'max') return Math.max(...inc.map((p) => p[key]));
+  if (answers.q2 === 'min') return Math.min(...inc.map((p) => p[key]));
+  return lead()[key];
+}
+function breakfastFree() {
+  if (state.mode === 'priv' || answers.q3 === 'none') return 0;
+  if (answers.q3 === 'lead') return lead()?.breakfastFree || 0;
+  return included().reduce((s, p) => s + p.breakfastFree, 0);
+}
+const commonTitle = () => ({ tout: 'Pour tout le séjour', commun: 'Commun aux logements', options: 'Options du séjour' }[answers.q8]);
+
+function stepper(id, value, max, label, bad) {
+  return `<span class="ministep"><button type="button" data-step="${id}" data-d="-1" aria-label="Retirer ${label}" ${value === '' || value <= 0 ? 'disabled' : ''}>−</button><input inputmode="numeric" aria-label="${label}" data-type="${id}" value="${value}" class="${bad ? 'bad' : ''}"><button type="button" data-step="${id}" data-d="1" aria-label="Ajouter ${label}" ${value !== '' && value >= max ? 'disabled' : ''}>+</button></span>`;
+}
+function optRow(key, title, detail, amount, { on, locked, badge, extra = '' } = {}) {
+  return `<div class="opt ${on ? 'on' : ''}"><div class="top"><div style="min-width:0"><div class="ttl">${title} ${badge ? `<span class="badge ${badge[1]}">${badge[0]}</span>` : ''}</div><div class="det">${detail}</div></div>
+  <div style="display:flex;align-items:center;gap:10px">${on ? `<span class="amt">${eur(amount)}</span>` : ''}<label class="sw"><input type="checkbox" role="switch" aria-label="${title}" data-opt="${key}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''}></label></div></div>${on ? extra : ''}</div>`;
+}
+
+function bedsBlock(row) {
+  const b = bedsOf(row); const people = row.adults + row.children;
+  const badD = b.doubles !== '' && b.doubles > row.p.doubles; const badS = b.singles !== '' && b.singles > row.p.singles;
+  const sleeps = (Number(b.doubles) || 0) * 2 + (Number(b.singles) || 0);
+  let help = '';
+  if (badD) help = `<div class="help err">${row.p.doubles} au plus : ${plural(row.p.doubles, 'lit double', 'lits doubles')} dans ce logement.</div>`;
+  else if (badS) help = `<div class="help err">${row.p.singles} au plus : ${plural(row.p.singles, 'lit simple', 'lits simples')} dans ce logement.</div>`;
+  else if (b.doubles === '' && b.singles === '') help = `<div class="help warn">Aucun lit saisi : la blanchisserie compte 0 drap. <button type="button" class="btn out" style="min-height:36px;padding:0 10px;font-size:.85rem;margin-left:6px" data-suggest="${row.p.id}">Suggérer les lits</button></div>`;
+  else if (sleeps < people) help = `<div class="help warn">${plural(people - sleeps, 'personne', 'personnes')} sans lit.</div>`;
+  else help = `<div class="help">${(b.typedD || b.typedS) ? 'Tapé à la main' : 'Suggéré pour ' + plural(people, 'personne', 'personnes')} · ${plural(Number(b.doubles) || 0, 'double', 'doubles')} · ${plural(Number(b.singles) || 0, 'simple', 'simples')}</div>`;
+  return `<div class="beds"><div class="minirow"><span class="t">Lits doubles<small>${row.p.doubles} dans le logement</small></span>${stepper(row.p.id + ':doubles', b.doubles, row.p.doubles, 'lits doubles ' + row.p.name, badD)}</div>
+    <div class="minirow"><span class="t">Lits simples<small>${row.p.singles} dans le logement</small></span>${stepper(row.p.id + ':singles', b.singles, row.p.singles, 'lits simples ' + row.p.name, badS)}</div></div>${help}`;
+}
+
+function propertyBody(row) {
+  const p = row.p; const people = row.adults + row.children; const k = (s) => `${p.id}:${s}`;
+  let h = `<h3 class="h3">Options</h3>`;
+  h += optRow(k('cleaning'), 'Ménage', `${eur(p.cleaning)} / séjour`, p.cleaning, { on: state.opts[k('cleaning')] });
+  h += optRow(k('linen'), 'Linge de lit', `${eur(p.linen)} / pers. · ×${people} pers.`, p.linen * people, { on: state.opts[k('linen')], extra: answers.q6 === 'linen' ? bedsBlock(row) : '' });
+  h += optRow(k('towel'), 'Linge de toilette', `${eur(p.towel)} / pers. · ×${people} pers.`, p.towel * people, { on: state.opts[k('towel')] });
+  h += `<div class="other">Lit bébé : ligne et compteur traités par l'autre session (règle 32) — non dessinés ici.</div>`;
+  return h;
+}
+
+function commonBody() {
+  const pl = placement(); const people = pl.rows.reduce((s, r) => s + r.adults + r.children, 0);
+  const bp = sharedPrice('breakfast'); const free = breakfastFree(); const bqty = people * NIGHTS; const bAmt = Math.max(0, bqty - free) * bp;
+  const priceNote = answers.q2 === 'lead' ? `prix de ${lead()?.name}` : answers.q2 === 'max' ? 'prix le plus élevé' : 'prix le plus bas';
+  let h = '';
+  if (state.mode === 'priv') h += optRow('forfait', 'Forfait privatisation', `${eur(250)} / nuit · ×${NIGHTS} nuits`, 250 * NIGHTS, { on: true, locked: true, badge: ['Obligatoire', 'info'] });
+  h += optRow('early', 'Arrivée anticipée', `${eur(sharedPrice('early'))} / séjour · ${priceNote}`, sharedPrice('early'), { on: state.opts.early });
+  h += optRow('late', 'Départ tardif', `${eur(sharedPrice('late'))} / séjour · ${priceNote}`, sharedPrice('late'), { on: state.opts.late });
+  h += optRow('insurance', 'Assurance annulation', `${eur(sharedPrice('insurance'))} / nuit · ×${NIGHTS} nuits · tout le séjour`, sharedPrice('insurance') * NIGHTS, { on: state.opts.insurance });
+  const cat = (id, name, inner, count) => `<div class="cat ${state.openCats[id] ? 'open' : ''}"><button type="button" data-cat="${id}" aria-expanded="${Boolean(state.openCats[id])}"><span class="h3" style="margin:0">${name}</span><span class="small muted">${count} <span class="chev">›</span></span></button><div class="body">${inner}</div></div>`;
+  h += `<div class="cat open" style="border-top:1px solid var(--div)"><div class="h3" style="margin:6px 0 8px">Restauration</div>`
+    + optRow('breakfast', 'Petit déjeuner', `${eur(bp)} / pers. / nuit · ×${people} pers. ×${NIGHTS} nuits${free ? ` · ${free} offerts` : ''} · ${priceNote}`, bAmt, { on: state.opts.breakfast, badge: free ? [`${free} offerts`, 'ok'] : null })
+    + `<p class="small muted" style="margin:4px 0 0">+ 6 autres options (planches, repas des trappeurs) repliées</p></div>`;
+  h += cat('boissons', 'Boissons', `<p class="small muted">Blonde du Pilat, Biscanna, Mad Max, jus, champagne… — une seule fois pour la fiche.</p>`, '9 options');
+  h += cat('animations', 'Animations', `<p class="small muted">Visite animaux, balade nocturne, chasse aux œufs… — une seule fois pour la fiche.</p>`, '5 options');
+  h += `<div class="cat"><div class="h3" style="margin:6px 0 8px">Options personnalisées</div><p class="small muted">Aucune option personnalisée.</p></div>`;
+  h += `<div class="cat"><div class="h3" style="margin:6px 0 8px">Ressources</div>${optRow('bath', 'Bain nordique', `${eur(50)} / heure`, 50, { on: false })}</div>`;
+  return { html: h, total: (state.mode === 'priv' ? 750 : 0) + (state.opts.early ? sharedPrice('early') : 0) + (state.opts.late ? sharedPrice('late') : 0) + (state.opts.insurance ? sharedPrice('insurance') * NIGHTS : 0) + (state.opts.breakfast ? bAmt : 0) };
+}
+
+function propTotal(row) {
+  const p = row.p; const people = row.adults + row.children; const k = (s) => state.opts[`${p.id}:${s}`];
+  return (k('cleaning') ? p.cleaning : 0) + (k('linen') ? p.linen * people : 0) + (k('towel') ? p.towel * people : 0);
+}
+
+function render() {
+  const pl = placement(); const multi = state.mode === 'multi';
+  let h = '';
+  h += `<div class="card"><div class="cardhead"><h2 class="h2">Séjour</h2><span class="sub">12 → 15 juin · ${NIGHTS} nuits</span></div><p class="small muted">Logement : ${multi ? 'Plusieurs logements' : 'Privatisation du domaine'}</p></div>`;
+  // composition card
+  h += `<div class="card"><h2 class="h2">${multi ? 'Logements de la fiche' : 'Privatisation du domaine'}</h2><div class="party">`
+    + [['adults', 'Adultes', ''], ['children', 'Enfants', '2–17 ans'], ['babies', 'Bébés', '< 2 ans']].map(([key, l, s]) => `<div class="minirow"><span class="t">${l}${s ? `<small>${s}</small>` : ''}</span><span class="ministep"><button type="button" data-party="${key}" data-d="-1" aria-label="Retirer ${l}" ${state[key] <= 0 ? 'disabled' : ''}>−</button><input readonly aria-label="${l}" value="${state[key]}"><button type="button" data-party="${key}" data-d="1" aria-label="Ajouter ${l}">+</button></span></div>`).join('')
+    + `</div><div class="tiles">` + PROPS.map((p) => {
+      const row = pl.rows.find((r) => r.p.id === p.id); const on = Boolean(row);
+      const tileBeds = answers.q6 === 'tile' && row ? bedsBlock(row) : '';
+      return `<div class="tile ${on ? 'on' : ''}"><div class="top"><span class="name">${p.name}</span>${multi ? `<label class="chk"><input type="checkbox" data-choose="${p.id}" ${state.chosen[p.id] ? 'checked' : ''}> Inclure</label>` : '<span class="badge ok">Occupé</span>'}</div>
+        <div class="cap">${row ? row.adults + row.children : 0} / ${p.max} personnes</div><div class="inv">${plural(p.doubles, 'double', 'doubles')} · ${plural(p.singles, 'simple', 'simples')} · ${plural(p.cots, 'lit bébé', 'lits bébé')}</div>${tileBeds}
+        ${row ? '<div class="other">« Lits bébé » : compteur de l\'autre session</div>' : ''}</div>`;
+    }).join('') + `</div>${pl.unplaced ? `<p class="help err">${plural(pl.unplaced, 'personne', 'personnes')} sans logement.</p>` : ''}</div>`;
+  h += `<div class="card"><h2 class="h2">Client</h2><p class="small muted">Martin Dupont · martin@exemple.fr</p></div>`;
+  // properties + common
+  const common = commonBody();
+  if (answers.q4 === 'cards') {
+    pl.rows.forEach((row) => {
+      h += `<div class="card" role="group" aria-label="${row.p.name}"><div class="cardhead"><h2 class="h2">${row.p.name}</h2><span class="sub">${plural(row.adults + row.children, 'personne', 'personnes')}${row.p === lead() ? ' · logement principal' : ''}</span></div>${propertyBody(row)}</div>`;
+    });
+    h += `<div class="card"><div class="cardhead"><h2 class="h2">${commonTitle()}</h2><span class="sub">${plural(pl.rows.reduce((s, r) => s + r.adults + r.children, 0), 'personne', 'personnes')} · ${plural(pl.rows.length, 'logement', 'logements')}</span></div>${common.html}</div>`;
+  } else {
+    h += `<div class="card"><h2 class="h2">Options et ressources</h2>` + pl.rows.map((row) => `<div class="panel"><div class="cardhead"><h3 class="h3 prop serif" style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:1.15rem">${row.p.name}</h3><span class="sub">${plural(row.adults + row.children, 'personne', 'personnes')}</span></div>${propertyBody(row)}</div>`).join('')
+      + `<div class="panel"><div class="cardhead"><h3 class="h3 serif" style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:1.15rem">${commonTitle()}</h3></div>${common.html}</div></div>`;
+  }
+  // finance
+  const lines = pl.rows.map((row) => ({ l: `Hébergement ${row.p.name}`, d: `${plural(row.adults + row.children, 'personne', 'personnes')} · ${NIGHTS} nuits`, a: (multi ? 150 : 180) * NIGHTS * (row.p.max / 5) }));
+  const cleaning = pl.rows.filter((r) => state.opts[`${r.p.id}:cleaning`]);
+  const optsByProp = pl.rows.map((row) => ({ l: `Options ${row.p.name}`, a: propTotal(row) - (state.opts[`${row.p.id}:cleaning`] ? row.p.cleaning : 0) }));
+  let fin = lines.map((x) => `<div class="l"><span>${x.l}<span class="d">${x.d}</span></span><span class="n">${eur(x.a)}</span></div>`).join('');
+  if (cleaning.length) fin += `<div class="l"><span>Ménage<span class="d">${cleaning.map((r) => `${r.p.name} ${eur(r.p.cleaning)}`).join(' + ')}</span></span><span class="n">${eur(cleaning.reduce((s, r) => s + r.p.cleaning, 0))}</span></div>`;
+  fin += optsByProp.filter((x) => x.a).map((x) => `<div class="l"><span>${x.l}</span><span class="n">${eur(x.a)}</span></div>`).join('');
+  fin += `<div class="l"><span>${commonTitle()}<span class="d">options communes, une fois pour la fiche</span></span><span class="n">${eur(common.total)}</span></div>`;
+  const total = lines.reduce((s, x) => s + x.a, 0) + cleaning.reduce((s, r) => s + r.p.cleaning, 0) + optsByProp.reduce((s, x) => s + x.a, 0) + common.total;
+  fin += `<div class="l tot"><span>Total</span><span class="n">${eur(total)}</span></div>`;
+  h += `<div class="card"><h2 class="h2">Finance</h2><div class="lines">${fin}</div><p class="help">Les montants d'hébergement sont fictifs ; seule la structure compte.</p></div>`;
+  document.getElementById('fiche').innerHTML = h;
+}
+
+function renderQuestions() {
+  document.getElementById('questions').innerHTML = QUESTIONS.map((q, i) => `<div class="q"><h3>${i + 1}. ${q.title}</h3><p class="why">${q.why}</p>${q.options.map((o) => `<label><input type="radio" name="${q.id}" value="${o.v}" ${answers[q.id] === o.v ? 'checked' : ''}><span>${o.l}${o.d ? `<small>${o.d}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+  summary();
+}
+function summary() {
+  const txt = ['Choix — options communes / cartes par logement / lits par logement (2026-11-30)']
+    .concat(QUESTIONS.map((q, i) => `${i + 1}. ${q.title}\n   → ${q.options.find((o) => o.v === answers[q.id]).l}`)).join('\n');
+  document.getElementById('summary').value = txt;
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button,input'); if (!t) return;
+  if (t.dataset.tab || t.dataset.go) {
+    const id = t.dataset.tab || t.dataset.go;
+    document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+    document.querySelectorAll('section.tab').forEach((s) => { s.hidden = s.id !== `tab-${id}`; });
+    if (id === 'fiche') render(); window.scrollTo(0, 0); return;
+  }
+  if (t.dataset.mode) { state.mode = t.dataset.mode; document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); render(); return; }
+  if (t.dataset.titles) { document.body.className = `titles-${t.dataset.titles}`; document.querySelectorAll('[data-titles]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); return; }
+  if (t.dataset.party) { state[t.dataset.party] = Math.max(0, state[t.dataset.party] + Number(t.dataset.d)); render(); return; }
+  if (t.dataset.choose) { state.chosen[t.dataset.choose] = t.checked; render(); return; }
+  if (t.dataset.opt) { state.opts[t.dataset.opt] = t.checked; render(); return; }
+  if (t.dataset.cat) { state.openCats[t.dataset.cat] = !state.openCats[t.dataset.cat]; render(); return; }
+  if (t.dataset.suggest) { const row = placement().rows.find((r) => r.p.id === t.dataset.suggest); state.beds[row.p.id] = suggestBeds(row); render(); return; }
+  if (t.dataset.step) {
+    const [pid, kind] = t.dataset.step.split(':'); const row = placement().rows.find((r) => r.p.id === pid); const cur = bedsOf(row)[kind];
+    state.beds[pid] = { ...(state.beds[pid] || {}), [kind]: Math.max(0, (Number(cur) || 0) + Number(t.dataset.d)) }; render(); return;
+  }
+  if (t.id === 'copy') { navigator.clipboard.writeText(document.getElementById('summary').value).then(() => { document.getElementById('copied').textContent = 'Copié'; }, () => { document.getElementById('summary').select(); document.getElementById('copied').textContent = 'Sélectionné : ⌘C pour copier'; }); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.type === 'radio') { answers[t.name] = t.value; summary(); render(); }
+  if (t.dataset.type) {
+    const [pid, kind] = t.dataset.type.split(':'); const v = t.value.trim();
+    state.beds[pid] = { ...(state.beds[pid] || {}), [kind]: v === '' ? undefined : Math.max(0, parseInt(v, 10) || 0) }; render();
+  }
+});
+renderQuestions(); render();
+</script>
+</body>
+</html>

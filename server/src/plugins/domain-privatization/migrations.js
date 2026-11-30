@@ -59,6 +59,14 @@ const MIGRATIONS = [{
     const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
     if (!columns.includes('babyBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN babyBeds INTEGER');
   },
+}, {
+  // specs/reservations/composed-stay-shared-options.md rule 14 — the doubles and singles typed for each property; NULL = the server's suggestion.
+  name: 'linen_beds_v1',
+  up: (db) => {
+    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
+    if (!columns.includes('doubleBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN doubleBeds INTEGER');
+    if (!columns.includes('singleBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN singleBeds INTEGER');
+  },
 }];
 
 const TABLES = Object.freeze([

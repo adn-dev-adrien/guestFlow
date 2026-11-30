@@ -2,7 +2,7 @@
 // server's texts), the placement is the server's (proposed on the party, on demand), every refusal shows on the tile it names, the extra beds are
 // tiles too, the ready suggestion adds a pre-filled extra bed on a click. Nothing is computed by the card.
 import React, { useCallback, useState } from 'react';
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent, act } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
@@ -69,6 +69,7 @@ function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = nu
   const [form, setForm] = useState({ startDate: '2027-06-25', endDate: '2027-06-27', ...party });
   const setPluginDraft = useCallback((id, value) => setDrafts((prev) => ({ ...prev, [id]: typeof value === 'function' ? value(prev[id]) : value })), []);
   seen.drafts = drafts;
+  seen.setDraft = (value) => setPluginDraft(ID, value);
   return (
     <ThemeProvider theme={theme}>
       <CompositionCard
@@ -116,12 +117,12 @@ test('rule 4 — a tile is Occupé or Bloqué seulement; closing a property drop
 
   expect(within(tileOf('Granja')).getByText('Bloqué seulement')).toBeInTheDocument();
   expect(seen.drafts[ID].properties[0]).toEqual({
-    propertyId: 1, occupied: false, adults: 0, children: 0, babies: 0, babyBeds: null,
+    propertyId: 1, occupied: false, adults: 0, children: 0, babies: 0, doubleBeds: null, singleBeds: null, babyBeds: null, babyBedsNote: null,
   });
   expect(seen.drafts[ID].occupiedAuto).toBe(false);
 });
 
-test('rule 27 — a blocked-only tile reads the server\'s sentence and draws no beds or « Ajuster »', async () => {
+test('rule 27 — a blocked-only tile reads the server\'s sentence and draws no beds', async () => {
   api.previewPrivatizationQuote.mockResolvedValue(answer({
     tiles: { ...TILES, properties: [TILES.properties[0], { ...TILES.properties[1], occupied: false, taken: 0, capacityText: 'Bloqué · personne, pas de ménage' }] },
   }));
@@ -129,37 +130,29 @@ test('rule 27 — a blocked-only tile reads the server\'s sentence and draws no 
   await screen.findAllByTestId('privatization-property-tile');
   const estiva = tileOf('Estiva');
   expect(within(estiva).getByText('Bloqué · personne, pas de ménage')).toBeInTheDocument();
-  expect(within(estiva).queryByRole('button', { name: 'Ajuster' })).toBeNull();
 });
 
-test('rule 5 — « Ajuster » opens one stepper and asks the server to place the others around it', async () => {
+test('composed-stay-shared-options rule 22 — a tile has no « Ajuster » and no « Personnes ici »: the placement is the server\'s', async () => {
+  render(<Harness />);
+  await screen.findAllByTestId('privatization-property-tile');
+  expect(screen.queryByRole('button', { name: 'Ajuster' })).toBeNull();
+  expect(screen.queryByLabelText('Personnes ici')).toBeNull();
+});
+
+test('composed-stay-shared-options rule 21 — typing a bed count in a property\'s card re-places the party, and the answer is applied', async () => {
   api.proposePrivatizationPlacement.mockResolvedValue({
-    placed: [{ propertyId: 1, occupied: true, adults: 2, children: 1, babies: 1 }, { propertyId: 2, occupied: true, adults: 2, children: 1, babies: 0 }],
+    placed: [{ propertyId: 1, occupied: true, adults: 2, children: 0, babies: 1 }, { propertyId: 2, occupied: true, adults: 2, children: 2, babies: 0 }],
   });
   render(<Harness />);
   await screen.findAllByTestId('privatization-property-tile');
-  fireEvent.click(within(tileOf('Granja')).getByRole('button', { name: 'Ajuster' }));
-  const field = within(tileOf('Granja')).getByLabelText('Personnes ici');
-  fireEvent.change(field, { target: { value: '3' } });
-  fireEvent.blur(field);
+  act(() => { seen.setDraft((prev) => ({ ...prev, properties: prev.properties.map((row) => (row.propertyId === 1 ? { ...row, doubleBeds: 1, singleBeds: 0 } : row)) })); });
 
+  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  expect(api.proposePrivatizationPlacement.mock.calls[0][0].properties[0]).toMatchObject({ propertyId: 1, doubleBeds: 1, singleBeds: 0 });
   await waitFor(() => expect(seen.drafts[ID].properties[1].adults).toBe(2));
-  expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith(expect.objectContaining({ override: { propertyId: 1, people: 3 }, occupiedFixed: true }));
-});
-
-test('rule 5 — « Ajuster » while the server still chooses the set pins that set (occupiedFixed, occupiedAuto off)', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
-    placed: [{ propertyId: 1, occupied: true, adults: 3, children: 1, babies: 0 }, { propertyId: 2, occupied: true, adults: 0, children: 0, babies: 0 }],
-  });
-  render(<Harness initialDraft={{ ...DRAFT, occupiedAuto: true }} />);
-  await screen.findAllByTestId('privatization-property-tile');
-  fireEvent.click(within(tileOf('Granja')).getByRole('button', { name: 'Ajuster' }));
-  const field = within(tileOf('Granja')).getByLabelText('Personnes ici');
-  fireEvent.change(field, { target: { value: '4' } });
-  fireEvent.blur(field);
-
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith(expect.objectContaining({ override: { propertyId: 1, people: 4 }, occupiedFixed: true })));
-  await waitFor(() => expect(seen.drafts[ID].occupiedAuto).toBe(false));
+  expect(seen.drafts[ID].properties[0]).toMatchObject({ doubleBeds: 1, singleBeds: 0 });
+  await new Promise((resolve) => { setTimeout(resolve, 500); });
+  expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1);
 });
 
 test('rule 5 — « Répartir automatiquement » hands the occupied set back to the server and applies its placement, occupied included', async () => {
@@ -175,7 +168,7 @@ test('rule 5 — « Répartir automatiquement » hands the occupied set back to 
   expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith({
     // date-literal-ok: the harness's dates echoed back to the mocked API
     mode: 'privatization', startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
-    properties: DRAFT.properties, extraBeds: [], occupiedFixed: false, resetBabyBeds: true,
+    properties: DRAFT.properties, extraBeds: [], occupiedFixed: false, resetBeds: true,
   });
 });
 

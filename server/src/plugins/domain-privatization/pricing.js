@@ -6,6 +6,7 @@
 
 const sdk = require('../sdk');
 const placementRules = require('./placement');
+const placementView = require('./placementView');
 
 const { liveFeeOption, FEE_TAG } = require('./feeOption');
 
@@ -30,6 +31,30 @@ const { formatEuros } = sdk.coreModule('reservationLedger');
 const hasNegotiatedPrice = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 const nightsWord = (n) => `${n} nuit${n > 1 ? 's' : ''}`;
 const wholeNumber = (value) => Math.max(0, Math.floor(Number(value) || 0));
+// A bed count the operator typed (composed-stay-shared-options rule 13): null = none typed, the server suggests; anything else is kept as sent for the save to judge.
+const typedBeds = (value) => (value === null || value === undefined || value === '' ? null : Number(value));
+
+// Rules 12, 13 — the doubles and singles of one property's « Linge de lit » line: what was typed (lowered to the inventory), else the suggestion for the people placed there.
+function bedsOf(row) {
+  const people = row.adults + row.children;
+  const maxDoubleBeds = wholeNumber(row.doubleBeds);
+  const maxSingleBeds = wholeNumber(row.singleBeds);
+  const suggested = sdk.core.reservations.suggestBeds(row.propertyId, { adults: row.adults, children: row.children, teens: 0 });
+  const fit = (typed, max, fallback) => (Number.isFinite(typed) ? Math.max(0, Math.min(Math.floor(typed), max)) : fallback);
+  const doubleBeds = fit(row.typedDoubleBeds, maxDoubleBeds, suggested.doubleBeds);
+  const singleBeds = fit(row.typedSingleBeds, maxSingleBeds, suggested.singleBeds);
+  const uncovered = Math.max(0, people - (2 * doubleBeds + singleBeds));
+  return {
+    doubleBeds,
+    singleBeds,
+    typed: Number.isFinite(row.typedDoubleBeds) || Number.isFinite(row.typedSingleBeds),
+    suggested: { doubleBeds: suggested.doubleBeds, singleBeds: suggested.singleBeds },
+    suggestedFor: people,
+    maxDoubleBeds,
+    maxSingleBeds,
+    ...(uncovered > 0 ? { note: `${uncovered} ${uncovered > 1 ? 'personnes sans lit' : 'personne sans lit'}.` } : {}),
+  };
+}
 
 // Rule 16bis — the negotiated price shared over the properties on their own prices (in cents), the remainder on the last one.
 function negotiatedShares(prices, negotiated) {
@@ -198,6 +223,8 @@ function createComposer({ db, model, schedule }) {
         doubleBeds: property.doubleBeds,
         cautionAmount: property.defaultCautionAmount,
         occupied,
+        typedDoubleBeds: typedBeds(row.doubleBeds),
+        typedSingleBeds: typedBeds(row.singleBeds),
         adults: occupied ? wholeNumber(row.adults) : 0,
         children: occupied ? wholeNumber(row.children) : 0,
         babies: occupied ? wholeNumber(row.babies) : 0,
@@ -253,6 +280,11 @@ function createComposer({ db, model, schedule }) {
       .all(propertyId).find((option) => isCleaningOption(option));
     return cleaning ? [{ optionId: Number(cleaning.id), quantity: 1, offered: false }] : [];
   }
+
+  // Composed-stay-shared-options rule 3 — the ids of the articles read once for the whole stay: a property's own group never pre-selects them (the stay's group does, rule 8).
+  const stayWideIds = () => {
+    try { return new Set(db.prepare('SELECT id FROM options WHERE stayWide = 1').all().map((row) => Number(row.id))); } catch { return new Set(); }
+  };
 
   // Multi-property-stays rule 12 — the strictest minimum of the chosen properties at the arrival, which the core judges the nights against (with « Forcer »).
   function minNightsOf(input, rows) {
@@ -369,6 +401,7 @@ function createComposer({ db, model, schedule }) {
     // Rule 13 — the forfait is pre-added to a privatization that is not stored yet, or whose stored lines already hold it: a stored privatization without it never
     // gets it, whatever the body (the client re-sends the composition on every load), even on a re-save.
     const fee = !multi && composition.body && (!composition.stored || storedHoldsFee(db, input.bookingId)) ? liveFeeOption(db) : null;
+    const stayWide = stayWideIds();
     const optionProperties = held.map((p) => ({
       propertyId: p.row.propertyId,
       persons: p.row.adults + p.row.children,
@@ -378,6 +411,7 @@ function createComposer({ db, model, schedule }) {
       // Rule 32 — the cots of this property: what it bills, and whether the operator typed them (the cot gate then reads this number, not the stay's).
       babyBeds: placementRules.cotsOf(p.row),
       cotsTyped: placementRules.cotsTyped(p.row),
+      defaultOptionIds: multi ? defaultsOf(mode, p.row.propertyId).map((d) => d.optionId) : [],
       defaultOfferedOptionIds: multi ? defaultsOf(mode, p.row.propertyId).filter((d) => d.offered).map((d) => d.optionId) : [],
       freeUnits: multi,
     }));
@@ -387,7 +421,9 @@ function createComposer({ db, model, schedule }) {
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
-      defaults: defaultsOf(mode, p.row.propertyId),
+      persons: p.row.adults + p.row.children,
+      beds: { ...bedsOf(p.row), cots: placementView.cotsOf(p.row) },
+      defaults: defaultsOf(mode, p.row.propertyId).filter((d) => !stayWide.has(d.optionId)),
     }));
     const cautionAmount = roundMoney(held.reduce((sum, p) => sum + (Number(p.row.cautionAmount) || 0), 0));
     const minNights = multi ? minNightsOf(input, rows) : null;
@@ -421,6 +457,9 @@ function createComposer({ db, model, schedule }) {
       babyBeds: p.row.babyBeds,
       price: fromCentsStrict(p.amount),
       touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
+      // Rule 14 — what the operator typed (null = the suggestion), kept lowered to the inventory.
+      doubleBeds: p.row.occupied && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
+      singleBeds: p.row.occupied && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
       tariffSnapshot: p.quote.tariffSnapshot,
       nights: p.quote.nightlyBreakdown.map((n) => ({
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
@@ -444,6 +483,8 @@ function createComposer({ db, model, schedule }) {
       extraBeds,
       optionProperties,
       mandatoryOptionIds: fee ? [fee.id] : [],
+      // The cleaning and the bed linen of each included property are the server's too (a stored fiche keeps only the lines it holds).
+      mandatoryPerProperty: true,
       ...(minNights ? { minNights } : {}),
       composition: detail,
     };

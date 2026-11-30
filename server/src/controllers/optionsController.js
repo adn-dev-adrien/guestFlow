@@ -8,6 +8,7 @@ const externalFields = require('../utils/externalArticleFields');
 const { scopePayload, withStoredScope } = require('../utils/optionPayloadScope');
 const { buildCatalogueView, buildArchivedItems } = require('../utils/optionCatalogueView');
 const { emitPricingChanged } = require('../utils/pricingChanged');
+const { stayWideCategoriesOf } = require('../utils/stayWideOptions');
 
 // The early-arrival / late-departure options are edited on each property (specs/settings/settings-rationalization.md
 // rule 15): the catalogue view (`GET /catalogue-view`) leaves them out; the plain list gets them all.
@@ -29,7 +30,8 @@ function catalogueView(req, res) {
     if (!properties.some((p) => Number(p.id) === propertyId)) return res.status(404).json({ error: 'Logement non trouvé' });
   }
   const view = buildCatalogueView(catalogueOptions(), properties, { propertyId, insuranceDynamic: dynamicInsurance() });
-  return res.json({ ...view, archived: buildArchivedItems(model.listArchived(), { propertyId }) });
+  // Composed-stay-shared-options rule 2 — the categories that already hold a stay-wide option: the form's default for a new option.
+  return res.json({ ...view, stayWideCategories: stayWideCategoriesOf(model.list()), archived: buildArchivedItems(model.listArchived(), { propertyId }) });
 }
 
 function getOne(req, res) {

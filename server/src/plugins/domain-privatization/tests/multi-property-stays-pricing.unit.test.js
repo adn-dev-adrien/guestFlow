@@ -101,7 +101,7 @@ if (requirePlugins(['domain-privatization'])) {
     const db = seed();
     register(db);
     const quote = quoteOf(db, MULTI, { selectedOptions: [{ optionId: 3, propertyId: 1, quantity: 1 }, { optionId: 3, propertyId: 2, quantity: 1 }] });
-    assert.deepEqual(quote.optionLines.map((l) => [l.optionId, l.propertyId]), [[3, 2]], 'the bar is Granja\'s only');
+    assert.deepEqual(quote.optionLines.filter((l) => l.optionId === 3).map((l) => [l.optionId, l.propertyId]), [[3, 2]], 'the bar is Granja\'s only');
   });
 
   test('rule 16 — a per-person-per-night article counts the people placed in its property, times the nights', () => {

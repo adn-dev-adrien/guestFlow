@@ -160,6 +160,8 @@ const SAVE_BLOCKED_REASON = 'Fiche à relire.';
 const COMPOSED_QUOTE_DELAY_MS = 300;
 const STAY_PLACEMENT_ANCHOR_ID = 'stay-composition-placement';
 const EMPTY_GROUPS = [];
+// The scope of a line sold for the whole stay of a composed fiche (composed-stay-shared-options rule 3).
+const STAY_SCOPE = 'stay';
 // The property a composed fiche opens on until the server names its lead: the largest one (rule 22).
 const largestProperty = (list) => list.reduce((best, p) => (Number(p.maxGuests || 0) > Number(best.maxGuests || 0) ? p : best), list[0]);
 // specs/reservations/domain-privatization.md §4.3 — the save refusals of a composed stay, each shown on the field it names.
@@ -690,6 +692,8 @@ export default function ReservationPage() {
   const composedDetail = (pricingQuote || heldQuote)?.composition || null;
   const composedGroups = stayComposed && composedDetail && Array.isArray(composedDetail.optionGroups) ? composedDetail.optionGroups : EMPTY_GROUPS;
   const composedLeadId = composedGroups.length ? Number(composedGroups[0].propertyId) : null;
+  // composed-stay-shared-options rules 3-8 — the stay-wide catalogue the quote answers, already priced: the « Options du séjour » card renders it as it comes.
+  const composedStayCatalogue = stayComposed ? (pricingQuote || heldQuote)?.composedStayOptions || null : null;
   const composedGroupsKey = composedGroups.map((g) => g.propertyId).join(',');
   const composedDefaultOf = (propertyId, optionId) => {
     const group = composedGroups.find((g) => Number(g.propertyId) === Number(propertyId));
@@ -773,6 +777,11 @@ export default function ReservationPage() {
           line.propertyId = Number(item.propertyId);
           if (item.offered != null) line.offered = Boolean(item.offered);
         }
+        // composed-stay-shared-options rule 3 — an article bought for the whole stay is one line, naming no property.
+        if (item.stayWide) {
+          line.stayWide = true;
+          if (item.offered != null) line.offered = Boolean(item.offered);
+        }
         // Include the checked occurrences so the live preview re-fetches when the selection changes.
         if (Array.isArray(item.cardOccurrences)) line.cardOccurrences = toWireCardOccurrences(item.cardOccurrences);
         // …and how many covers they serve (specs/options/card-option-served-persons.md §3.2 rule 9).
@@ -782,7 +791,7 @@ export default function ReservationPage() {
         if (item.typedAtNights != null) line.typedAtNights = item.typedAtNights;
         return line;
       })
-      .sort((a, b) => a.optionId - b.optionId || Number(a.propertyId || 0) - Number(b.propertyId || 0))
+      .sort((a, b) => a.optionId - b.optionId || Number(a.propertyId || 0) - Number(b.propertyId || 0) || Number(Boolean(a.stayWide)) - Number(Boolean(b.stayWide)))
       // The later lines of an article (rule 85) ride as they are, each naming its own stored line.
       .concat(form.laterOptions || []),
     customOptions: (form.customOptions || [])
@@ -1856,6 +1865,7 @@ export default function ReservationPage() {
   const { reset: resetGroupDefaults } = useComposedOptionDefaults({
     composed: stayComposed,
     groups: composedGroups,
+    stayDefaults: composedStayCatalogue ? composedStayCatalogue.defaultOptionIds || [] : [],
     mode: (composedDetail && composedDetail.mode) || 'privatization',
     leadId: composedLeadId,
     freezeFirstGroups: Boolean(editingReservationId || editingDevisId) && !(compositionChoice && compositionChoice.plugin),
@@ -2008,8 +2018,25 @@ export default function ReservationPage() {
   // ==================== OPTIONS & RESOURCES ====================
   // specs/reservations/multi-property-stays.md rule 15 — a line of a composed stay is the line of one article on one property: `propertyId`
   // undefined means « any » (a one-property fiche); a line stored before the change names no property and belongs to the lead's group.
+  // composed-stay-shared-options rule 3 — `STAY_SCOPE` names the line of an article bought for the whole stay (no property).
   const lineIs = (line, optionId, propertyId) => Number(line.optionId) === Number(optionId)
-    && (propertyId === undefined || Number(line.propertyId ?? composedLeadId) === Number(propertyId));
+    && (propertyId === undefined
+      || (propertyId === STAY_SCOPE ? Boolean(line.stayWide) : (!line.stayWide && Number(line.propertyId ?? composedLeadId) === Number(propertyId))));
+  // What a NEW line of a composed stay carries to say where it is sold.
+  const placementOf = (propertyId, optionId, { withOffered = false } = {}) => {
+    if (propertyId === undefined) return {};
+    if (propertyId === STAY_SCOPE) return { stayWide: true };
+    return { propertyId: Number(propertyId), ...(withOffered ? { offered: Boolean(composedDefaultOf(propertyId, optionId)?.offered) } : {}) };
+  };
+  // composed-stay-shared-options rules 12-13, 16 — the doubles / singles / cots the operator types for ONE property ride its row of the composition draft; null puts it back
+  // to the server's suggestion. Typing cots clears the server's « Ramené à N » note about the previous number.
+  const setPropertyBeds = (propertyId, patch) => {
+    if (!stayComposition) return;
+    setPluginDraft(stayComposition.plugin, (draft) => (draft ? {
+      ...draft,
+      properties: (draft.properties || []).map((row) => (Number(row.propertyId) === Number(propertyId) ? { ...row, ...patch, ...('babyBeds' in patch ? { babyBedsNote: null } : {}) } : row)),
+    } : draft));
+  };
   const setOptionQuantity = (optionId, quantity, propertyId) => {
     // Snapshot the transition outcome so we can react to it OUTSIDE of the setForm updater
     // (e.g. mirror the property's `offered` default into offeredOptionIds). React forbids
@@ -2035,7 +2062,7 @@ export default function ReservationPage() {
         // Absent → present transition. Mark for the offered-mirror side effect below.
         didAdd = true;
         newOpts = [...selected, {
-          optionId, quantity: normalizedQty, totalPrice: 0, ...(propertyId !== undefined ? { propertyId: Number(propertyId), offered: Boolean(composedDefaultOf(propertyId, optionId)?.offered) } : {}),
+          optionId, quantity: normalizedQty, totalPrice: 0, ...placementOf(propertyId, optionId, { withOffered: true }),
         }];
       }
       return { ...prev, selectedOptions: newOpts };
@@ -2071,7 +2098,7 @@ export default function ReservationPage() {
       const exists = selected.some((so) => lineIs(so, optionId, propertyId));
       const next = exists
         ? selected.map((so) => (lineIs(so, optionId, propertyId) ? { ...so, cardOccurrences: occurrences } : so))
-        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, cardOccurrences: occurrences, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
+        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, cardOccurrences: occurrences, ...placementOf(propertyId, optionId) }];
       return { ...prev, selectedOptions: next };
     });
     if (didReleasePack) releaseFromWelcomePack(optionId, propertyId);
@@ -2101,7 +2128,7 @@ export default function ReservationPage() {
       const exists = selected.some((so) => lineIs(so, optionId, propertyId));
       const base = exists
         ? selected
-        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, ...(propertyId !== undefined ? { propertyId: Number(propertyId) } : {}) }];
+        : [...selected, { optionId: Number(optionId), quantity: 1, totalPrice: 0, ...placementOf(propertyId, optionId) }];
       const next = base.map((so) => {
         if (!lineIs(so, optionId, propertyId)) return so;
         const { [column]: dropped, [tag]: previousTag, servedPersons, servedNights, ...line } = so;
@@ -2153,7 +2180,7 @@ export default function ReservationPage() {
     // on save (rule 7). Baby beds are NOT cleared (§10 follow-up 2026-06-08): they are independent
     // of the bed-linen option and stay editable in the Voyageurs card whenever babies > 0.
     const opt = propertyOptions.find((o) => o.id === optionId);
-    if (opt && Number(opt.countsAsBedLinen || 0) === 1) {
+    if (opt && Number(opt.countsAsBedLinen || 0) === 1 && propertyId === undefined) {
       updateForm({ singleBeds: '', doubleBeds: '' });
     }
   };
@@ -2209,7 +2236,10 @@ export default function ReservationPage() {
     checkInTime: form.checkInTime,
     checkOutTime: form.checkOutTime,
   });
-  const welcomePackLines = stayComposed ? composedWelcomePackLines : singleWelcomePackLines;
+  // A stay-wide article is bought for the whole stay: no property's pack pre-sells it (composed-stay-shared-options rule 3).
+  const stayWideOptionIds = useMemo(() => new Set(propertyOptions.filter((o) => Number(o.stayWide || 0) === 1).map((o) => Number(o.id))), [propertyOptions]);
+  const composedPackLines = useMemo(() => composedWelcomePackLines.filter((line) => !stayWideOptionIds.has(Number(line.optionId))), [composedWelcomePackLines, stayWideOptionIds]);
+  const welcomePackLines = stayComposed ? composedPackLines : singleWelcomePackLines;
 
   useEffect(() => {
     if (!isBlankNewBooking) return;
@@ -4225,11 +4255,18 @@ export default function ReservationPage() {
         adults: Number(g.adults || 0),
         children: Number(g.children || 0),
         babies: Number(g.babies || 0),
+        persons: Number(g.persons || 0),
         defaults: g.defaults || [],
+        // Rule 16 — the « Lits bébé » counter lives with the beds; the note of a lowered number rides the property's draft row.
+        beds: g.beds ? { ...g.beds, cotsNote: ((stayComposition?.properties || []).find((r) => Number(r.propertyId) === Number(g.propertyId)) || {}).babyBedsNote || null } : null,
         catalogue: groupCatalogues[Number(g.propertyId)] || null,
       }))
       : null,
-    mandatoryOptionLines: stayComposed ? ((pricingQuote || heldQuote)?.optionLines || []).filter((line) => line.mandatory) : [],
+    composedStayCatalogue,
+    setPropertyBeds,
+    // The forfait is the stay's; the cleaning and the bed linen of a property are mandatory lines of that property (named by `propertyId`).
+    mandatoryOptionLines: stayComposed ? ((pricingQuote || heldQuote)?.optionLines || []).filter((line) => line.mandatory && line.propertyId == null) : [],
+    propertyMandatoryLines: stayComposed ? ((pricingQuote || heldQuote)?.optionLines || []).filter((line) => line.mandatory && line.propertyId != null) : [],
     pluginLineContext: {
       reservationId: editingReservationId,
       locked: Boolean(isReservationLocked),

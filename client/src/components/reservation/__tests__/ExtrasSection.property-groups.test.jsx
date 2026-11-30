@@ -1,5 +1,5 @@
 // specs/reservations/multi-property-stays.md rules 13, 15, 17 — « Options et ressources » of a composed fiche: one group per property included (its own
-// catalogue, its own defaults, the people placed there), every toggle naming its property, a last « Séjour » group with the locked « Obligatoire »
+// catalogue, its own defaults, the people placed there), every toggle naming its property, a last « Options du séjour » card (composed-stay-shared-options rule 9) with the locked « Obligatoire »
 // forfait, and none of the linen card's single/double bed inputs. A group's defaults are applied once, when the group appears.
 import React from 'react';
 import { render, screen, within, renderHook, act } from '@testing-library/react';
@@ -19,11 +19,11 @@ const LINEN = { id: 11, title: 'Linge de lit', price: 15, priceType: 'per_person
 const BREAKFAST = { id: 12, title: 'Petit-déjeuner', price: 12, priceType: 'per_person_per_night' };
 
 const GRANJA = {
-  propertyId: 1, name: 'La Granja', adults: 5, children: 1, babies: 0, defaults: [],
+  propertyId: 1, name: 'La Granja', adults: 5, children: 1, babies: 0, persons: 6, defaults: [],
   catalogue: { options: [CLEANING, LINEN], optionGroups: null },
 };
 const LODGE = {
-  propertyId: 2, name: 'Aventura Lodge', adults: 2, children: 0, babies: 0, defaults: [{ optionId: 11, quantity: 1, offered: true }],
+  propertyId: 2, name: 'Aventura Lodge', adults: 2, children: 0, babies: 0, persons: 2, defaults: [{ optionId: 11, quantity: 1, offered: true }],
   catalogue: { options: [LODGE_CLEANING, LINEN, BREAKFAST], optionGroups: null },
 };
 const FORFAIT = { optionId: 99, title: 'Forfait privatisation', totalPrice: 450, mandatory: true };
@@ -40,11 +40,11 @@ function renderExtras(overrides) {
   render(<ReservationFormProvider value={ctx}><ExtrasSection /></ReservationFormProvider>);
   return ctx;
 }
-const groupOf = (name) => screen.getAllByTestId('option-property-group').find((g) => within(g).queryByRole('heading', { name }));
+const groupOf = (name) => screen.getAllByTestId('option-property-card').find((g) => within(g).queryByRole('heading', { name }));
 
 test('rule 15 — one group per property, headed by its name, each listing that property\'s catalogue only', () => {
   renderExtras();
-  expect(screen.getAllByTestId('option-property-group')).toHaveLength(2);
+  expect(screen.getAllByTestId('option-property-card')).toHaveLength(2);
   expect(within(groupOf('La Granja')).getByText('Ménage')).toBeInTheDocument();
   expect(within(groupOf('La Granja')).getByText('Linge de lit')).toBeInTheDocument();
   expect(within(groupOf('La Granja')).queryByText('Petit-déjeuner')).toBeNull();
@@ -97,10 +97,10 @@ test('rule 13 — the « Séjour » group holds the mandatory forfait: switch lo
   expect(within(forfait).queryByText('Offrir')).toBeNull();
   expect(within(forfait).queryByRole('spinbutton')).toBeNull();
   expect(within(forfait).queryByRole('textbox')).toBeNull();
-  expect(screen.getByRole('heading', { name: 'Séjour' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Options du séjour' })).toBeInTheDocument();
 });
 
-test('rule 4 — no single/double bed inputs in any group, even when a linen option is on', () => {
+test('rule 4 — no single/double bed inputs of the one-property linen card in a property card, even when a linen option is on (the per-property counters need the server\'s `beds`)', () => {
   renderExtras({
     firstEnabledBedLinenOptionId: 11,
     bedLinenOptionEnabled: true,
@@ -113,7 +113,7 @@ test('rule 4 — no single/double bed inputs in any group, even when a linen opt
 
 test('a fiche that is not composed keeps its single list of options, with no group heading', () => {
   renderExtras({ stayComposed: false, optionPropertyGroups: null });
-  expect(screen.queryByTestId('option-property-group')).toBeNull();
+  expect(screen.queryByTestId('option-property-card')).toBeNull();
   expect(screen.getByText('Petit-déjeuner')).toBeInTheDocument();
 });
 

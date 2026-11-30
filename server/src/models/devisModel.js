@@ -444,6 +444,8 @@ function createModel(database) {
       unitPrice: o.unitPrice != null ? Number(o.unitPrice) : undefined,
       // The property a line of a composed stay is sold on (specs/reservations/multi-property-stays.md rule 15).
       ...(o.propertyId != null && o.propertyId !== '' ? { propertyId: Number(o.propertyId) } : {}),
+      // A line sold for the whole stay (specs/reservations/composed-stay-shared-options.md rule 3).
+      ...(o.stayWide ? { stayWide: true } : {}),
       ...(o.cardOccurrences !== undefined ? { cardOccurrences: o.cardOccurrences } : {}),
       // Served persons of a card option (specs/options/card-option-served-persons.md §3.2 rule 10): same
       // reason as the moments — dropping it would re-bill the whole party on every recompute.
@@ -1080,8 +1082,9 @@ function createModel(database) {
     const restoredIncludedLines = payload.stayComposition && payload.stayCompositionMode === 'multi'
       ? carriedIncludedServicesToRestore({
         leadPropertyId: Number(payload.propertyId || existing.propertyId),
-        carriedLines: database.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(numId),
+        carriedLines: database.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(numId),
         submittedLines: payload.selectedOptions || [],
+        includedPropertyIds: (payload.stayComposition.properties || []).filter((row) => row.occupied).map((row) => Number(row.propertyId)),
         defaultsModel: propertyOptionDefaultsModel.buildModel(database),
       })
       : [];
@@ -1090,7 +1093,7 @@ function createModel(database) {
       selectedOptions: [
         ...(payload.selectedOptions || []),
         ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
-        ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
+        ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: !line.stayWide })),
       ],
       offeredOptionIds: Array.from(new Set([
         ...((payload.offeredOptionIds || []).map((optId) => Number(optId))),

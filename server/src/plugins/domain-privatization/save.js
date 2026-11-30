@@ -91,7 +91,22 @@ function createStaySave({
         problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : prix par personne et par nuit positif ou nul`));
       }
     });
-    return [...checked.refusals, ...problems, ...optionProblems];
+    return [...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
+  }
+
+  // Composed-stay-shared-options rule 12 — a typed count of doubles or singles is a whole number within the property's own inventory.
+  function bedRefusals(rows) {
+    const problems = [];
+    rows.filter((row) => row.occupied).forEach((row) => {
+      [['doubleBeds', row.typedDoubleBeds, row.doubleBeds, 'lit double', 'lits doubles'], ['singleBeds', row.typedSingleBeds, row.singleBeds, 'lit simple', 'lits simples']].forEach(([field, typed, max, one, many]) => {
+        if (typed === null || typed === undefined) return;
+        const limit = Math.max(0, Math.floor(Number(max) || 0));
+        if (Number.isInteger(typed) && typed >= 0 && typed <= limit) return;
+        const inventory = limit === 0 ? `aucun ${one}` : `${limit} ${limit > 1 ? many : one}`;
+        problems.push(refusal(`properties.${row.propertyId}.${field}`, 'INVALID_BEDS', `${limit} au plus : ${inventory} dans ce logement.`));
+      });
+    });
+    return problems;
   }
 
   // Rules 9, 10, 32 and the « dates moved » edge case — a privatization reservation is judged on every property of its composition, at creation and whenever its
@@ -126,6 +141,16 @@ function createStaySave({
   function persist(reservationId, body, quote, tx) {
     const detail = detailOf(quote && quote.composition);
     if (detail) model.replace(tx, reservationId, detail);
+    if (detail) setBedsFromLinenLines(tx, reservationId, quote);
+  }
+
+  // Composed-stay-shared-options rule 15 — the fiche's own counts are the sum over the included properties whose bed-linen line is on: the laundry reads them.
+  function setBedsFromLinenLines(tx, reservationId, quote) {
+    const linenIds = new Set(tx.prepare('SELECT id FROM options WHERE countsAsBedLinen = 1').all().map((row) => Number(row.id)));
+    const withLinen = new Set((quote.optionLines || []).filter((line) => !line.isCustom && linenIds.has(Number(line.optionId)) && line.propertyId != null).map((line) => Number(line.propertyId)));
+    const groups = (quote.composition && quote.composition.optionGroups) || [];
+    const sum = (key) => groups.filter((g) => withLinen.has(Number(g.propertyId))).reduce((total, g) => total + (g.beds ? g.beds[key] : 0), 0);
+    tx.prepare('UPDATE reservations SET doubleBeds = ?, singleBeds = ? WHERE id = ?').run(sum('doubleBeds'), sum('singleBeds'), Number(reservationId));
   }
 
   // The block of the fiche payload (`pluginBlocks['domain-privatization']`): the composition as the client's draft holds it, extra beds with their `id`.
@@ -137,7 +162,7 @@ function createStaySave({
         plugin: PLUGIN_ID,
         mode: stored.mode || 'privatization',
         properties: stored.properties.map((row) => ({
-          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies, ...(row.babyBeds === null ? {} : { babyBeds: row.babyBeds }),
+          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies, ...(row.babyBeds === null ? {} : { babyBeds: row.babyBeds }), doubleBeds: row.doubleBeds, singleBeds: row.singleBeds,
         })),
         extraBeds: stored.extraBeds.map((bed) => ({
           id: bed.id, propertyId: bed.propertyId, label: bed.label, beds: bed.beds, adults: bed.adults, children: bed.children, pricePerPersonNight: bed.pricePerPersonNight,

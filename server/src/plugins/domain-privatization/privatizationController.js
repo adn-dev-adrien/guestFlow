@@ -121,10 +121,11 @@ function createController({
     });
   }
 
-  // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies?, babyBeds? }], extraBeds, resetBabyBeds?,
-  // occupiedFixed?, override?: { propertyId, people } }` → the placement the server proposes (rules 4, 5). Unless the operator fixed the occupied set
+  // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies?, doubleBeds?, singleBeds?, babyBeds? }],
+  // extraBeds, resetBeds?, occupiedFixed? }` → the placement the server proposes (rules 4, 5). Unless the operator fixed the occupied set
   // (`occupiedFixed`), the server chooses it: the fewest properties that sleep the party. A property the body leaves out is occupied when the set is fixed;
-  // the numbers already on the rows stay unless the party changed; `override` pins one property's people (« Ajuster ») and places the rest around it.
+  // the numbers already on the rows stay unless the party changed. The beds typed on a row (`doubleBeds`, `singleBeds`, `babyBeds`; null = untyped) bound what the
+  // property holds (composed-stay-shared-options rule 21); `resetBeds` (« Répartir automatiquement ») ignores them all.
   function placement(req, res) {
     const body = req.body || {};
     const given = new Map((Array.isArray(body.properties) ? body.properties : []).map((r) => [Number(r.propertyId), r]));
@@ -133,6 +134,7 @@ function createController({
     const extraBeds = (multi || !Array.isArray(body.extraBeds) ? [] : body.extraBeds).map((bed) => ({
       ...bed, adults: placementRules.count(bed.adults), children: placementRules.count(bed.children), beds: placementRules.count(bed.beds),
     }));
+    const resetBeds = Boolean(body.resetBeds);
     const properties = model.establishmentProperties().map((property) => {
       const row = given.get(property.id) || {};
       return {
@@ -146,26 +148,32 @@ function createController({
         adults: row.adults,
         children: row.children,
         babies: row.babies,
-        babyBeds: row.babyBeds,
+        typedDoubleBeds: resetBeds ? null : row.doubleBeds,
+        typedSingleBeds: resetBeds ? null : row.singleBeds,
+        babyBeds: resetBeds ? null : row.babyBeds,
       };
     });
     const party = placementRules.partyOf(body);
-    const override = body.override && Number.isFinite(Number(body.override.propertyId))
-      ? { propertyId: Number(body.override.propertyId), people: body.override.people } : null;
     const placed = placementRules.propose({
       // Multi: the operator chooses the properties, the server only places the party inside them.
-      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, override, spread: multi,
+      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, spread: multi,
     });
     const mode = multi ? 'multi' : 'privatization';
     // Rule 32 — a typed number of cots follows the new placement (lowered, with a note, or dropped); « Répartir automatiquement » puts every property back to one per baby.
     const cots = placementRules.reconcileCots(properties.map((property, index) => ({
       ...placed[index], maxBabies: property.maxBabies, babyBeds: property.babyBeds,
-    })), { reset: Boolean(body.resetBabyBeds) });
+    })), { reset: resetBeds });
     const rows = properties.map((property, index) => ({
       ...placed[index], babyBeds: cots[index].babyBeds, babyBedsNote: cots[index].babyBedsNote || null,
       // Only a property that can show the counter needs its cot price: reading every property's catalogue is slow on a large establishment.
       cotPrice: placed[index].occupied && Number(property.maxBabies) > 0 ? composer.cotPriceOf(property.id) : 0,
-      name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies, singleBeds: property.singleBeds, doubleBeds: property.doubleBeds,
+      name: property.name,
+      maxGuests: property.maxGuests,
+      maxBabies: property.maxBabies,
+      singleBeds: property.singleBeds,
+      doubleBeds: property.doubleBeds,
+      typedDoubleBeds: property.typedDoubleBeds,
+      typedSingleBeds: property.typedSingleBeds,
     }));
     const checked = placementRules.check({
       party, properties: rows, extraBeds, mode,
@@ -174,8 +182,12 @@ function createController({
     const view = placementView.describe({
       party, rows, extraBeds: beds, extraBedPrice: extraBedPrice(), mode,
     });
+    // The inventory (`doubleBeds`, `singleBeds`) stays on the server: a client that sent a row back would read it as beds the operator typed.
+    const answered = rows.map(({
+      doubleBeds, singleBeds, typedDoubleBeds, typedSingleBeds, ...row
+    }) => row);
     return res.json({
-      placed: rows, placement: checked.placement, ...view, refusals: checked.refusals,
+      placed: answered, placement: checked.placement, ...view, refusals: checked.refusals,
     });
   }
 

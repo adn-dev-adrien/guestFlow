@@ -107,7 +107,7 @@ function repeatedLineList(body) {
     for (const line of body[field] || []) {
       const id = readNumber(line[key]);
       if (!id) continue;
-      const slot = `${id}:${readNumber(line.lineId) || ''}:${readNumber(line.propertyId) || ''}`;
+      const slot = `${id}:${readNumber(line.lineId) || ''}:${readNumber(line.propertyId) || ''}:${line.stayWide ? 'stay' : ''}`;
       if (seen.has(slot)) return field;
       seen.add(slot);
     }
@@ -127,6 +127,14 @@ function lineInputRefusal(body, storedCounts = {}, storedRow = null) {
     if (sent(body[field]) && !isLineList(body[field])) return { ...INVALID_LINES, field };
   }
   if (sent(body.offeredOptionIds) && !Array.isArray(body.offeredOptionIds)) return { ...INVALID_LINES, field: 'offeredOptionIds' };
+  // Composed-stay-shared-options rule 3 — a line for the whole stay only exists on a composed stay: the body's, or the stored one a server-side re-save
+  // (extra sale, guest-app order, stored-figures migration) re-sends without its composition.
+  const storedComposed = () => Boolean(storedRow && storedRow.id) && require('./stayComposers').composes(require('../database'), Number(storedRow.id));
+  if (!body.stayComposition && !storedComposed()) {
+    for (const field of ['options', 'selectedOptions']) {
+      if ((body[field] || []).some((line) => line && line.stayWide)) return { error: 'Une option commune à tout le séjour ne se vend que sur un séjour à plusieurs logements.', code: 'OPTION_STAY_WIDE', field };
+    }
+  }
   const repeated = repeatedLineList(body);
   if (repeated) return { ...INVALID_LINES, field: repeated };
   for (const field of PARTY_FIELDS) {

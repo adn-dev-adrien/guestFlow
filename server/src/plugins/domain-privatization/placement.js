@@ -55,6 +55,15 @@ function settle(current, capacities, target) {
 const fillOrder = (properties) => [...properties].sort((a, b) => count(b.maxGuests) - count(a.maxGuests)
   || String(a.name).localeCompare(String(b.name), 'fr', { sensitivity: 'base' }));
 
+// Composed-stay-shared-options rule 21 — the beds the operator typed decide how many people a property holds: a double is 2 places, a single 1 (each typed counter is
+// lowered to the property's inventory); a property whose beds were not typed holds up to its `maxGuests`. A counter left untyped beside a typed one counts none.
+const bedTyped = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+const bedsTyped = (p) => bedTyped(p.typedDoubleBeds) || bedTyped(p.typedSingleBeds);
+const typedCount = (typed, inventory) => (bedTyped(typed) ? Math.min(count(typed), inventory === undefined || inventory === null ? Infinity : count(inventory)) : 0);
+const placesOf = (p) => (bedsTyped(p) ? 2 * typedCount(p.typedDoubleBeds, p.doubleBeds) + typedCount(p.typedSingleBeds, p.singleBeds) : count(p.maxGuests));
+// The babies a property holds: its typed cots (rule 32, bounded by its baby beds), else its `maxBabies`.
+const babyPlacesOf = (p) => (cotsTyped(p) ? Math.min(count(p.babyBeds), count(p.maxBabies)) : count(p.maxBabies));
+
 /**
  * Rule 4 — the fewest properties that sleep the adults and children (after the people on extra beds), largest capacity first; then, while the babies
  * exceed the baby beds of that set, the next property that has some. → the set of property ids to occupy.
@@ -68,28 +77,29 @@ function chooseOccupied(properties, wanted, onBeds) {
   order.forEach((p) => {
     if (chosen.length > 0 && guestCap >= need) return;
     chosen.push(p);
-    guestCap += count(p.maxGuests);
-    babyCap += count(p.maxBabies);
+    guestCap += placesOf(p);
+    babyCap += babyPlacesOf(p);
   });
   order.filter((p) => !chosen.includes(p)).forEach((p) => {
-    if (babyCap >= wanted.babies || count(p.maxBabies) === 0) return;
+    if (babyCap >= wanted.babies || babyPlacesOf(p) === 0) return;
     chosen.push(p);
-    babyCap += count(p.maxBabies);
+    babyCap += babyPlacesOf(p);
   });
   return new Set(chosen.map((p) => p.propertyId));
 }
 
 /**
  * Multi-property-stays rule 31 — every chosen property sleeps someone when the party allows it: an empty chosen property takes one person (an adult
- * first) from the property holding the most, as long as that one keeps at least one. The pinned property (« Ajuster ») neither gives nor takes.
+ * first) from the property holding the most, as long as that one keeps at least one. A property whose beds were typed (composed-stay-shared-options rule 21)
+ * neither gives nor takes: its places are the operator's.
  */
-function spreadOverChosen(rows, guestCap, adults, children, pin) {
+function spreadOverChosen(rows, guestCap, adults, children) {
   const people = (i) => adults[i] + children[i];
   rows.forEach((row, i) => {
-    if (!row.occupied || i === pin || guestCap[i] <= 0 || people(i) > 0) return;
+    if (!row.occupied || bedsTyped(row) || guestCap[i] <= 0 || people(i) > 0) return;
     let donor = -1;
     rows.forEach((other, j) => {
-      if (j === i || j === pin || !other.occupied || people(j) < 2) return;
+      if (j === i || bedsTyped(other) || !other.occupied || people(j) < 2) return;
       if (donor < 0 || people(j) > people(donor)) donor = j;
     });
     if (donor < 0) return;
@@ -99,13 +109,12 @@ function spreadOverChosen(rows, guestCap, adults, children, pin) {
 
 /**
  * Rules 4, 5 — the server's placement: band by band over the occupied properties, largest capacity first, after the people on extra beds. A property
- * that is not occupied holds nobody. With `auto` the server also chooses which properties are occupied (rule 4); with `override`
- * (`{ propertyId, people }`, « Ajuster ») that property holds exactly that many people, children first, and the others are placed around it —
- * the occupied set stays the party's, so what the others cannot hold is a gap the suggestion answers.
+ * that is not occupied holds nobody. With `auto` the server also chooses which properties are occupied (rule 4). A property's places are its typed beds
+ * (`typedDoubleBeds` / `typedSingleBeds`, composed-stay-shared-options rule 21) or its `maxGuests`; its baby places are its typed cots or its `maxBabies`.
  * Starting from the numbers the rows already carry, only the difference with the party moves.
  */
 function propose({
-  party, properties, extraBeds = [], auto = false, override = null, spread = false,
+  party, properties, extraBeds = [], auto = false, spread = false,
 }) {
   const wanted = partyOf(party);
   const onBeds = extraBedPlaced(extraBeds);
@@ -116,27 +125,19 @@ function propose({
       ...p, occupied, adults: occupied ? count(p.adults) : 0, children: occupied ? count(p.children) : 0, babies: occupied ? count(p.babies) : 0,
     };
   });
-  const guestCap = rows.map((p) => (p.occupied ? count(p.maxGuests) : 0));
-  const babyCap = rows.map((p) => (p.occupied ? count(p.maxBabies) : 0));
-  const pin = override ? rows.findIndex((p) => p.occupied && Number(p.propertyId) === Number(override.propertyId)) : -1;
+  const guestCap = rows.map((p) => (p.occupied ? placesOf(p) : 0));
+  const babyCap = rows.map((p) => (p.occupied ? babyPlacesOf(p) : 0));
   const poolAdults = Math.max(0, wanted.adults - onBeds.adults);
   const poolChildren = Math.max(0, wanted.children - onBeds.children);
-  const pinned = { adults: 0, children: 0 };
-  if (pin >= 0) {
-    const people = Math.min(count(override.people), guestCap[pin]);
-    pinned.children = Math.min(people, poolChildren);
-    pinned.adults = Math.min(people - pinned.children, poolAdults);
-    guestCap[pin] = 0;
-  }
 
-  const adults = settle(rows.map((p) => p.adults), guestCap.map((cap, i) => Math.max(0, cap - rows[i].children)), Math.max(0, poolAdults - pinned.adults));
-  const children = settle(rows.map((p) => p.children), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), Math.max(0, poolChildren - pinned.children));
-  const babies = settle(rows.map((p) => p.babies), babyCap, wanted.babies);
-  if (pin >= 0) {
-    adults[pin] = pinned.adults;
-    children[pin] = pinned.children;
-  }
-  if (spread) spreadOverChosen(rows, guestCap, adults, children, pin);
+  // Composed-stay-shared-options rule 21 — once a property's beds are typed, the beds decide: the party is placed afresh, largest property first, so a property fills up
+  // to its typed places instead of keeping the people an earlier placement gave it.
+  const fresh = rows.some(bedsTyped);
+  const from = (key) => rows.map((p) => (fresh ? 0 : p[key]));
+  const adults = settle(from('adults'), guestCap.map((cap, i) => Math.max(0, cap - (fresh ? 0 : rows[i].children))), poolAdults);
+  const children = settle(from('children'), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), poolChildren);
+  const babies = settle(from('babies'), babyCap, wanted.babies);
+  if (spread) spreadOverChosen(rows, guestCap, adults, children);
   const byId = new Map(rows.map((p, i) => [p.propertyId, {
     propertyId: p.propertyId, occupied: p.occupied, adults: adults[i], children: children[i], babies: babies[i],
   }]));
@@ -232,9 +233,9 @@ function check({
       return;
     }
     if (multi && people + count(p.babies) === 0) refusals.push(refusal(`properties.${p.propertyId}`, 'EMPTY_PROPERTY', `${p.name} : personne n’y dort`));
-    if (people > count(p.maxGuests)) refusals.push(refusal(`properties.${p.propertyId}.adults`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxGuests)} personnes au plus`));
+    if (people > placesOf(p)) refusals.push(refusal(`properties.${p.propertyId}.adults`, 'OVER_CAPACITY', `${p.name} : ${placesOf(p)} ${placesOf(p) > 1 ? 'personnes' : 'personne'} au plus${bedsTyped(p) ? ' (lits tapés)' : ''}`));
     if (cotsTyped(p) && count(p.babyBeds) > cotBound(p)) refusals.push(refusal(`properties.${p.propertyId}.babyBeds`, 'OVER_CAPACITY', `${cotBound(p)} au plus : ${cotBound(p) > 0 ? cotLimitText(p) : 'personne ici ne peut y dormir'}.`));
-    if (count(p.babies) > count(p.maxBabies)) refusals.push(refusal(`properties.${p.propertyId}.babies`, 'OVER_CAPACITY', `${p.name} : ${count(p.maxBabies)} ${count(p.maxBabies) > 1 ? 'lits' : 'lit'} bébé au plus`));
+    if (count(p.babies) > babyPlacesOf(p)) refusals.push(refusal(`properties.${p.propertyId}.babies`, 'OVER_CAPACITY', `${p.name} : ${babyPlacesOf(p)} ${babyPlacesOf(p) > 1 ? 'lits' : 'lit'} bébé au plus`));
   });
   extraBeds.forEach((bed, index) => {
     if (count(bed.adults) + count(bed.children) > count(bed.beds)) {
@@ -265,5 +266,5 @@ function bedInventory({ properties, extraBeds = [] }) {
 
 module.exports = {
   DEFAULT_BED_LABEL, DEFAULT_BED_LABEL_EN, isUntypedBedLabel, BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals, bedInventory,
-  cotsQualify, cotBound, cotsTyped, cotsOf, cotLimitText, reconcileCots,
+  placesOf, bedsTyped, cotsQualify, cotBound, cotsTyped, cotsOf, cotLimitText, reconcileCots,
 };

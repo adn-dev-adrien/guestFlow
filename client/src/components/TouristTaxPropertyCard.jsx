@@ -40,7 +40,7 @@ export default function TouristTaxPropertyCard({ totals, color, busy = false, on
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant="sectionHeader" component="h3" sx={{ fontSize: '1.125rem' }}>{name}</Typography>
+        <Typography variant="subsectionHeader" component="h3">{name}</Typography>
         <Typography variant="caption" color="text.secondary">{TAX_PROPERTY.stays(totals.staysCount)}</Typography>
       </Box>
       <Typography data-testid={`property-total-${totals.propertyId}`} sx={{ fontSize: { xs: '1.65rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em', mt: 1, ...TABULAR }}>

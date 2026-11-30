@@ -31,7 +31,7 @@ const step = {
     'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
-    'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty',
+    'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
   ],
   apply(ctx) {
     const {
@@ -262,6 +262,8 @@ const step = {
       // Multi-property-stays rules 15, 17 — the catalogue and the included defaults of each property of a composed stay (null elsewhere).
       optionsByProperty: ctx.input.optionsByProperty || null,
       defaultOfferedByProperty: ctx.input.defaultOfferedByProperty || null,
+      // Composed-stay-shared-options rule 3 — the stay-wide catalogue of a composed stay (`{ optionsById, timedIds, group }`), null elsewhere.
+      stayWide: ctx.input.stayWide || null,
     };
   },
 };

@@ -1186,7 +1186,7 @@ export default function FinanceSection() {
 
             {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — a focus region: a payment form that closes or goes busy under the focus leaves it here. */}
             <FocusKeeper>
-              <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', mb: 1 }}>Paiements</Typography>
+              <Typography variant="subsectionHeader" sx={{ mb: 1 }}>Paiements</Typography>
 
               {/* specs/payments/single-payment-from-the-fiche.md §3.1 — several buckets still to collect: offer
                   to record them as the ONE payment the guest made. */}

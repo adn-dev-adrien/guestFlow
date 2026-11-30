@@ -2621,8 +2621,9 @@ function applyUpdate(req, res, pastUnlocked, {
   const restoredIncludedLines = composedStay && req.body.stayCompositionMode === 'multi'
     ? carriedIncludedServicesToRestore({
       leadPropertyId: propertyId,
-      carriedLines: db.prepare('SELECT optionId, propertyId FROM reservation_options WHERE reservationId = ?').all(id),
+      carriedLines: db.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(id),
       submittedLines: rawUpdateOptions || [],
+      includedPropertyIds: ((req.body.stayComposition && req.body.stayComposition.properties) || []).filter((row) => row.occupied).map((row) => Number(row.propertyId)),
       defaultsModel: propertyOptionDefaultsModel,
     })
     : [];
@@ -2638,7 +2639,7 @@ function applyUpdate(req, res, pastUnlocked, {
     ? [
       ...(rawUpdateOptions || []),
       ...restoredIncludedOptionIds.map((optionId) => ({ optionId, quantity: 1 })),
-      ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: true })),
+      ...restoredIncludedLines.map((line) => ({ ...line, quantity: 1, offered: !line.stayWide })),
     ]
     : (rawUpdateOptions || []);
   const updateOfferedOptionIds = Array.from(new Set([

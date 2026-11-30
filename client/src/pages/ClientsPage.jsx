@@ -706,7 +706,7 @@ export default function ClientsPage() {
         ) : (
           <Box sx={{ maxHeight: 420, overflowY: 'auto', pr: 0.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box>
-              <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', mb: 1 }}>
+              <Typography variant="subsectionHeader" sx={{ mb: 1 }}>
                 Réservations qui seront supprimées ({deleteImpact.reservations.length})
               </Typography>
               {deleteImpact.reservations.length === 0 ? (
@@ -716,7 +716,7 @@ export default function ClientsPage() {
               )}
             </Box>
             <Box>
-              <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', mb: 1 }}>
+              <Typography variant="subsectionHeader" sx={{ mb: 1 }}>
                 Devis qui seront supprimés ({deleteImpact.devis.length})
               </Typography>
               {deleteImpact.devis.length === 0 ? (

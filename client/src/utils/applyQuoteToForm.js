@@ -23,6 +23,8 @@ import { WELCOME_PACK_TAG } from './welcomePackApply.js';
 
 // A line stored before the multi-property stays names no property: it matches a quote line that names none.
 const sameProperty = (a, b) => String(a ?? '') === String(b ?? '');
+// A line sold for the whole stay (composed-stay-shared-options rule 3) is another line than a property's, even of the same article.
+const sameScope = (a, b) => sameProperty(a.propertyId, b.propertyId) && Boolean(a.stayWide) === Boolean(b.stayWide);
 
 const typedCountFromEcho = (column, line, prevLine) => {
   if (line[column] != null) return { [column]: Number(line[column]) };
@@ -62,12 +64,13 @@ function applyQuoteToForm(prev, quote, opts = {}) {
     selectedOptions: (quote.optionLines || []).filter((line) => !line.isCustom && !line.lineKey).map((line) => {
       // specs/reservations/multi-property-stays.md rule 15 — one article can be sold on two properties of a composed stay: a line is its article AND its property.
       const prevLine = (prev.selectedOptions || []).find(
-        (s) => Number(s.optionId) === Number(line.optionId) && sameProperty(s.propertyId, line.propertyId)
+        (s) => Number(s.optionId) === Number(line.optionId) && sameScope(s, line)
       );
       return {
         optionId: Number(line.optionId),
         ...(line.propertyId != null ? { propertyId: Number(line.propertyId), offered: Boolean(line.offered) } : {}),
         ...(line.mandatory ? { mandatory: true } : {}),
+        ...(line.stayWide ? { stayWide: true } : {}),
         quantity: Number(line.quantity || 0),
         totalPrice: Number(line.totalPrice || 0),
         originalTotalPrice: Number(line.originalTotalPrice ?? line.totalPrice ?? 0),
