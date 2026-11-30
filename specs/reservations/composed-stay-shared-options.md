@@ -178,7 +178,8 @@ See the mock-up (tab « Maquette de la fiche »). Desktop and mobile share the s
 - [ ] Multi of two properties: breakfast once in « Options du séjour », priced at the highest, Aventura's free units; beds typed per property land in the laundry of the week.
 
 ### Manual UI verification
-- [ ] ≤ 600, ~900, ≥ 1200: the cards of a multi and of a privatization; the new title sizes on the fiche, Réglages, Finance and a report page.
+- [x] ≤ 600, ~900, ≥ 1200 (2026-11-30, Chromium on a copy of the dev database): a multi of two properties (one card each, « Options du séjour », breakfast at the highest price, mandatory linen/cleaning, bed counters, typed beds re-place the party: 2 doubles + 2 singles → 6 / 6 and 4 / 5) and a privatization (forfait, cards of the occupied property only); no horizontal scroll; card titles 20.8 px.
+- [ ] The new title sizes on Réglages, Finance and a report page: not checked visually (only the fiche).
 
 ## 8. Out of scope
 

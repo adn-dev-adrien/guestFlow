@@ -19,6 +19,12 @@ test('rule 21 — typed beds bound the property: 2 doubles and a single hold 5, 
   assert.deepEqual(people(placed), [5, 3]);
 });
 
+test('rule 21 — typing more beds pulls people back: the party is placed afresh, the property fills up to its typed places', () => {
+  // An earlier placement left Granja 4 and Estiva 5; Granja's beds now hold 6.
+  const properties = [row(1, 'Granja', { typedDoubleBeds: 2, typedSingleBeds: 2, adults: 4 }), row(2, 'Estiva', { maxGuests: 5, adults: 5 })];
+  assert.deepEqual(people(placement.propose({ party: party(9), properties, auto: false })), [6, 3]);
+});
+
 test('rule 21 — a property whose beds are not typed holds up to its maxGuests, as before', () => {
   const properties = [row(1, 'Granja'), row(2, 'Estiva', { maxGuests: 6 })];
   assert.deepEqual(people(placement.propose({ party: party(8), properties, auto: false })), [8, 0]);

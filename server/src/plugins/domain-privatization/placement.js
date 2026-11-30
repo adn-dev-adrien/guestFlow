@@ -130,9 +130,13 @@ function propose({
   const poolAdults = Math.max(0, wanted.adults - onBeds.adults);
   const poolChildren = Math.max(0, wanted.children - onBeds.children);
 
-  const adults = settle(rows.map((p) => p.adults), guestCap.map((cap, i) => Math.max(0, cap - rows[i].children)), poolAdults);
-  const children = settle(rows.map((p) => p.children), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), poolChildren);
-  const babies = settle(rows.map((p) => p.babies), babyCap, wanted.babies);
+  // Composed-stay-shared-options rule 21 — once a property's beds are typed, the beds decide: the party is placed afresh, largest property first, so a property fills up
+  // to its typed places instead of keeping the people an earlier placement gave it.
+  const fresh = rows.some(bedsTyped);
+  const from = (key) => rows.map((p) => (fresh ? 0 : p[key]));
+  const adults = settle(from('adults'), guestCap.map((cap, i) => Math.max(0, cap - (fresh ? 0 : rows[i].children))), poolAdults);
+  const children = settle(from('children'), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), poolChildren);
+  const babies = settle(from('babies'), babyCap, wanted.babies);
   if (spread) spreadOverChosen(rows, guestCap, adults, children);
   const byId = new Map(rows.map((p, i) => [p.propertyId, {
     propertyId: p.propertyId, occupied: p.occupied, adults: adults[i], children: children[i], babies: babies[i],

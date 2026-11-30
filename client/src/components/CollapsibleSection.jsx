@@ -6,8 +6,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
  * Generic collapsible section — a header row that folds/unfolds its children.
  *
  * Deliberately NOT a Card: it is meant to group cards, so a card chrome of its own would compete
- * with the content. The header reads as a peer of the surrounding `variant="sectionHeader"`
- * headings, preceded by a hairline divider.
+ * with the content. The header reads as a sub-section (`subsectionHeader`, an h3) under the card's
+ * `sectionHeader`, preceded by a hairline divider.
  *
  * Props:
  *  - `title`            (string, required)  Section label.
@@ -70,9 +70,10 @@ export default function CollapsibleSection({
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography
-            variant="sectionHeader"
+            variant="subsectionHeader"
+            component="h3"
             noWrap
-            sx={{ fontSize: '0.95rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}
+            sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}
           >
             {title}
           </Typography>
