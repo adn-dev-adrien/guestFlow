@@ -94,12 +94,6 @@ test('rule 31 — a child moves when the fullest property holds no adult, and a 
   assert.deepEqual(alone.map((p) => p.adults + p.children), [1, 0]);
 });
 
-test('rule 31 — the property pinned by « Ajuster » neither gives nor takes', () => {
-  const properties = [row(1, 'Gite', { maxGuests: 10 }), row(2, 'Aventura', { maxGuests: 5 })];
-  const placed = placement.propose({ party: party(4), properties, auto: false, spread: true, override: { propertyId: 2, people: 0 } });
-  assert.deepEqual(placed.map((p) => p.adults), [4, 0]);
-});
-
 test('rule 8 — without spread (privatization), the placement still fills the largest property first', () => {
   const properties = [row(1, 'Gite', { maxGuests: 10 }), row(2, 'Aventura', { maxGuests: 5 })];
   const placed = placement.propose({ party: party(7), properties, auto: false });

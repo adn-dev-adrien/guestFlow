@@ -6,6 +6,7 @@
 
 const sdk = require('../sdk');
 const placementRules = require('./placement');
+const placementView = require('./placementView');
 
 const { liveFeeOption, FEE_TAG } = require('./feeOption');
 
@@ -421,7 +422,7 @@ function createComposer({ db, model, schedule }) {
       children: p.row.children,
       babies: p.row.babies,
       persons: p.row.adults + p.row.children,
-      beds: bedsOf(p.row),
+      beds: { ...bedsOf(p.row), cots: placementView.cotsOf(p.row) },
       defaults: defaultsOf(mode, p.row.propertyId).filter((d) => !stayWide.has(d.optionId)),
     }));
     const cautionAmount = roundMoney(held.reduce((sum, p) => sum + (Number(p.row.cautionAmount) || 0), 0));

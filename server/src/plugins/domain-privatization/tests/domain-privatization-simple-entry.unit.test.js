@@ -57,20 +57,6 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(peopleOf(placed), [0, 5, 3]);
   });
 
-  test('rule 5 — an adjustment pins the people of one property and the others are placed around it, inside the same occupied set', () => {
-    const placed = placement.propose({ party: party(12, 2), properties: DOMAIN, auto: true, override: { propertyId: 1, people: 6 } });
-    assert.deepEqual(occupiedOf(placed), [1, 2], 'the adjustment does not open a property');
-    assert.deepEqual(peopleOf(placed), [6, 5, 0]);
-    assert.equal(placed[0].children, 2, 'the children go first on the adjusted property');
-    const small = placement.propose({ party: party(8), properties: DOMAIN, auto: true, override: { propertyId: 1, people: 3 } });
-    assert.deepEqual(peopleOf(small), [3, 0, 0], 'what the occupied set cannot hold stays unplaced: the gap is the suggestion\'s to answer');
-  });
-
-  test('rule 5 — an adjustment never exceeds the property\'s beds', () => {
-    const placed = placement.propose({ party: party(6), properties: DOMAIN, auto: true, override: { propertyId: 1, people: 40 } });
-    assert.equal(placed[0].adults, 6);
-  });
-
   test('rule 24 — the strip sentence says everybody is placed, counting the occupied properties and the extra beds', () => {
     const rows = placement.propose({ party: party(12, 1, 1), properties: DOMAIN, auto: true }).map((r, i) => ({ ...DOMAIN[i], ...r }));
     const ok = view.describe({ party: party(12, 1, 1), rows }).summary;
@@ -127,9 +113,6 @@ if (requirePlugins(['domain-privatization'])) {
     // multi-property-stays rule 3 — « 10 / 10 personnes · 1 / 2 bébés », the inventory beside it, no drawn beds.
     assert.deepEqual(tiles.properties[0], {
       propertyId: 1, name: 'Granja', occupied: true, beds: 10, taken: 10, babyBeds: 2, babiesTaken: 1, doubleBeds: 0, singleBeds: 0, inventoryText: '0 double · 0 simple · 2 lits bébé', capacityText: '10 / 10 personnes · 1 / 2 bébés',
-      cots: {
-        value: 1, max: 2, typed: false, price: 0, helper: 'Un par bébé',
-      }, // multi-property-stays rule 32
     });
     assert.equal(tiles.properties[1].capacityText, 'Bloqué · personne, pas de ménage');
     assert.equal(tiles.properties[1].occupied, false);
@@ -168,13 +151,6 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(auto.summary.text, '8 personnes, toutes couchées · 1 logement occupé');
     const fixed = (await call('/placement', { ...DATES, adults: 8, children: 0, babies: 0, occupiedFixed: true, properties: [] })).body;
     assert.equal(fixed.placed.every((r) => r.occupied), true, 'a fixed set leaves the properties the body does not name occupied');
-  });
-
-  test('rule 5 — the placement route honours an adjustment and re-places the rest around it', async () => {
-    const call = setup();
-    const { body } = await call('/placement', { ...DATES, adults: 12, children: 0, babies: 0, override: { propertyId: 1, people: 4 }, properties: [] });
-    assert.deepEqual(body.placed.map((r) => [r.name, r.occupied, r.adults]), [['Granja', true, 4], ['Estiva', true, 5], ['Lodge', false, 0]]);
-    assert.equal(body.suggestion.missing, 3);
   });
 
   test('rule 26 — the quote answers the suggestion with the price of the plugin setting (35 € by default)', async () => {

@@ -58,19 +58,19 @@ if (requirePlugins(['domain-privatization', 'linen'])) {
     const body = fx.body({
       startDate: fx.inDays(100),
       endDate: fx.inDays(102),
-      stayComposition: { ...fx.FULL.stayComposition, properties: [{ ...fx.FULL.stayComposition.properties[0], doubleBeds: 2, singleBeds: 1 }, fx.FULL.stayComposition.properties[1]] },
+      stayComposition: { ...fx.FULL.stayComposition, properties: [{ ...fx.FULL.stayComposition.properties[0], doubleBeds: 3, singleBeds: 1 }, fx.FULL.stayComposition.properties[1]] },
     });
     const res = fx.fakeRes();
     reservationsController.create({ body, user: { email: 'admin@example.test' }, query: {} }, res);
     const id = res.body.id || (res.body.data && res.body.data.id);
     assert.ok(id, JSON.stringify(res.body));
     const stored = db.prepare('SELECT propertyId, doubleBeds, singleBeds FROM privatization_properties WHERE reservationId = ? ORDER BY propertyId').all(id);
-    assert.deepEqual(stored, [{ propertyId: ESTIVA, doubleBeds: 2, singleBeds: 1 }, { propertyId: GRANJA, doubleBeds: null, singleBeds: null }]);
+    assert.deepEqual(stored, [{ propertyId: ESTIVA, doubleBeds: 3, singleBeds: 1 }, { propertyId: GRANJA, doubleBeds: null, singleBeds: null }]);
     const linenProperties = db.prepare('SELECT propertyId FROM reservation_options WHERE reservationId = ? AND optionId = ?').all(id, LINEN).map((r) => r.propertyId);
     assert.deepEqual(linenProperties.sort(), [ESTIVA, GRANJA], 'the linen is mandatory on both');
     const row = db.prepare('SELECT doubleBeds, singleBeds FROM reservations WHERE id = ?').get(id);
-    // Estiva typed 2 + 1; Granja suggested for 4 people on 1 double + 2 singles: 1 double, 2 singles.
-    assert.deepEqual([row.doubleBeds, row.singleBeds], [3, 3]);
+    // Estiva typed 3 + 1 (rule 21: seven places hold its six people); Granja suggested for 4 people on 1 double + 2 singles: 1 double, 2 singles.
+    assert.deepEqual([row.doubleBeds, row.singleBeds], [4, 3]);
   });
 
   test('rule 15 — the laundry counts a composed stay with no change of its own', () => {
@@ -80,6 +80,6 @@ if (requirePlugins(['domain-privatization', 'linen'])) {
     const dayBefore = new Date(`${endDate}T00:00:00Z`);
     dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
     const drop = buildModel(db).dropOffForWindow(dayBefore.toISOString().slice(0, 10), endDate);
-    assert.deepEqual([drop.doubleBeds, drop.singleBeds], [3, 3]);
+    assert.deepEqual([drop.doubleBeds, drop.singleBeds], [4, 3]);
   });
 }
