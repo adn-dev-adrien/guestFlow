@@ -49,11 +49,11 @@ beforeEach(() => {
   }));
 });
 
-test('rule 1 — without a text token the group is absent, and the dialog says what to type', async () => {
+test('rules 1, 16 — without a text token and no exact fiche the group is absent, and the dialog says what to type', async () => {
   renderDialog();
   await search('14');
   await waitFor(() => expect(api.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: '14' }));
-  expect(await screen.findByText(/Taper un nom, un numéro ou un logement/)).toBeTruthy();
+  expect(await screen.findByText(/Pas trouvé \? Tapez le nom du client/)).toBeTruthy();
   expect(screen.queryByText(/Autres fiches/)).toBeNull();
 });
 

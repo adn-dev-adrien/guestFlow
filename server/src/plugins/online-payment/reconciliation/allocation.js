@@ -21,8 +21,11 @@ function emptyState(receipts) {
   return new Map(receipts.map((r) => [r.key, { receipt: r, cents: 0 }]));
 }
 
-/** Rules 5, 9 — the default allocation of `credits` (oldest first) over `receipts`. */
-function allocateFifo({ credits, receipts }) {
+/**
+ * Rules 5, 9 — the default allocation of `credits` (oldest first) over `receipts`.
+ * `accepts(credit, receipt)` says whether a credit may take a receipt at all (link-any-fiche rule 17: a Mollie tranche takes a Mollie credit only).
+ */
+function allocateFifo({ credits, receipts, accepts = () => true }) {
   const queue = [...receipts].sort(byDue);
   const left = new Map(credits.map((c) => [c.transactionId, c.remainingCents]));
   const need = new Map(queue.map((r) => [r.key, r.unbounded && !(r.needCents > 0) ? Infinity : r.needCents]));
@@ -37,11 +40,11 @@ function allocateFifo({ credits, receipts }) {
   };
 
   ordered.forEach((credit) => {
-    const exact = queue.find((r) => !r.unbounded && need.get(r.key) > 0 && need.get(r.key) === left.get(credit.transactionId));
+    const exact = queue.find((r) => accepts(credit, r) && !r.unbounded && need.get(r.key) > 0 && need.get(r.key) === left.get(credit.transactionId));
     if (exact) push(credit, exact, left.get(credit.transactionId));
   });
   queue.filter((r) => r.unbounded && need.get(r.key) > 0 && r.fitCents > 0).forEach((receipt) => {
-    const candidates = ordered.filter((c) => left.get(c.transactionId) > 0);
+    const candidates = ordered.filter((c) => left.get(c.transactionId) > 0 && accepts(c, receipt));
     if (candidates.length === 0) return;
     const closest = candidates.reduce((a, b) => (Math.abs(left.get(b.transactionId) - receipt.fitCents) < Math.abs(left.get(a.transactionId) - receipt.fitCents) ? b : a));
     push(closest, receipt, Math.min(left.get(closest.transactionId), need.get(receipt.key)));
@@ -49,7 +52,7 @@ function allocateFifo({ credits, receipts }) {
   ordered.forEach((credit) => {
     queue.forEach((receipt) => {
       const available = left.get(credit.transactionId);
-      if (available <= 0 || need.get(receipt.key) <= 0) return;
+      if (available <= 0 || need.get(receipt.key) <= 0 || !accepts(credit, receipt)) return;
       push(credit, receipt, Math.min(available, need.get(receipt.key)));
     });
   });
@@ -94,7 +97,7 @@ const err = (code, message, field = null) => ({ code, message, field });
  * Rule 7 — the refusals of a set of pairs, in words. Empty = valid.
  * @param {object} p
  * @param {object[]} p.pairs     `{ transactionId, reservationId, ledgerKey, amountCents }`
- * @param {Map<string, object>} p.creditsById  `{ remainingCents, dateLabel }`
+ * @param {Map<string, object>} p.creditsById  `{ remainingCents, dateLabel, mollieCredit }`
  * @param {Map<string, object>} p.receiptsByKey receipts (shape above); `rowCap: { amountCents, linkedCents, reserveCents }` caps a row of any fiche (link-any-fiche rule 6)
  * @param {boolean} [p.enforceCap] refuse a pair above what the receipt still expects (the dialog); v1's single-credit link (rule 36) allows it
  */
@@ -112,6 +115,11 @@ function validatePairs({ pairs, creditsById, receiptsByKey, enforceCap = true })
     if (!credit) { errors.push(err('UNKNOWN_TRANSACTION', 'Virement introuvable.', field)); return; }
     const key = `${p.reservationId}|${p.ledgerKey}`;
     if (!receiptsByKey.has(key)) { errors.push(err('UNKNOWN_RECEIPT', 'Échéance inconnue ou hors du périmètre du rapprochement.', field)); return; }
+    // link-any-fiche rule 17 — a Mollie tranche is money Mollie pays out: a credit that is no Mollie settlement is refused.
+    if (receiptsByKey.get(key).mollie && credit.mollieCredit === false) {
+      errors.push(err('MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT', 'Cette ligne attend un versement Mollie : ce virement n\'en est pas un.', field));
+      return;
+    }
     perCredit.set(credit.transactionId, (perCredit.get(credit.transactionId) || 0) + p.amountCents);
     perReceipt.set(key, (perReceipt.get(key) || 0) + p.amountCents);
     lastPairOf.set(key, i);

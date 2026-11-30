@@ -77,6 +77,21 @@ expected on that fiche and is linked by itself when Mollie pays it.
    (a fiche left with no row by the amount/date filters is skipped, not a page slot; the response carries
    `nextOffset`, the cursor over the fiches the text matches, `null` on the last page).
 5. **Cancelled stays are excluded** from the search (`cancelledAt` set), as they are from the reconciliation today (Q3, 2026-11-30).
+15. **A fiche whose row matches the credit to the cent is proposed without a search** (2026-11-30). With no text
+    token in the search, « Autres fiches » is not absent any more: it lists the fiches that have a row whose
+    linkable amount (rule 6) **equals the credit's remaining amount exactly**, and only those rows. A fiche is
+    looked at when its stay is not cancelled and not a devis, ended at most 90 days before the credit's date
+    and starts at most 365 days after it (a deposit is paid long before the stay, a payout soon after it). At
+    most 5 fiches, the stay closest to the credit's date first; no « Afficher plus ». Rule 4 still applies (a row
+    the first two groups already show is not repeated). The group is then titled « Fiches au montant exact »
+    and is shown **right under « Échéances probables »**, before « Toutes les échéances ouvertes », which stays
+    folded when this group is not empty. As soon as a text token is typed, the group goes back to rule 1
+    (« Autres fiches », the text decides). Case that motivated it: the three production credits of 2026-11-30
+    (730,66 € GreenGo → Gruat's payout, 704,22 € Airbnb → Fraisse's payout, 75,86 € card → Maisonnette's arrival
+    complement) each matched one row to the cent, yet the operator only saw « Aucune échéance proche du montant »
+    and fourteen unrelated receipts.
+16. **The search is announced.** Under the groups, when no text token is typed, one muted line says
+    « Pas trouvé ? Tapez le nom du client : les fiches de toutes dates apparaissent. »
 
 ### 3.2 Linking
 
@@ -132,6 +147,21 @@ expected on that fiche and is linked by itself when Mollie pays it.
     « en retard » (Mollie spec rule 13), out-of-period fiche included.
 13. **Undo.** « Défaire » on the immediate link removes the split with it. When the reserve is already
     linked, it is refused (409 `RESERVE_LINKED`): « Défaire d'abord la retenue du JJ/MM. »
+17. **A Mollie tranche takes a Mollie credit only** (2026-11-30). A receipt that is a tranche of a Mollie
+    payment (`<row>#immediat` or `<row>#retenue`, of a paid link or of a split stored by rule 10) is money
+    Mollie pays out: only a credit the reconciliation reads as a Mollie settlement (`isMollieCredit`) may be
+    linked to it. For any other credit (a platform payout, a transfer, a card-terminal payout) such a receipt
+    is never offered — not in « Échéances probables », not in « Toutes les échéances ouvertes », not as a row
+    of « Autres fiches » — and a pair aimed at it is refused by the preview and by `POST /links/batch` (and the
+    legacy `POST /links`): 422 `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT`, on the pair, « Cette ligne attend un
+    versement Mollie : ce virement n'en est pas un. » Nothing is written. The automatic pairing reads Mollie credits
+    by the same test: a `card_acquirer_payout` — the payout of Qonto's own card terminal, reference
+    « Paiements-En-Personne-JJ-MM-AAAA » — is **not** a Mollie credit (it was classified as one before; Mollie pays by
+    « Transférer », Mollie spec rule 9). It is the day's on-site card batch (qonto-bank-reconciliation rule 31) and,
+    when nothing covers it, stays « Non rattaché » with « Paiements par carte sur place qu'aucune fiche ne réclame :
+    paiement non saisi ou montant différent. » Case that motivated it:
+    on 2026-11-30, 2,80 € of Gruat's 730,66 € GreenGo payout were linked to the 2,80 € reserve expected on her
+    end-of-stay complement, leaving the payout short of its row (line removed by hand the same day).
 
 ### 3.4 From the fiche
 
@@ -159,12 +189,12 @@ expected on that fiche and is linked by itself when Mollie pays it.
 
 | File | Change | Responsibility |
 |---|---|---|
-| `fichesSearch.js` | **new** | Pure: text tokens → matching fiches (client name, booking number, property) from injected readers; one row's words and amounts (`rowView`: state, linked cents, linkable cents — rules 3, 6); the page of fiches (20, a SQL cursor `nextOffset`, rows built for the page only). A whole number of 6 digits or more is a booking number, not an amount (`isBookingNumber`, shared with `ficheCredits.js`). |
+| `fichesSearch.js` | **new** | Pure: text tokens → matching fiches (client name, booking number, property) from injected readers; one row's words and amounts (`rowView`: state, linked cents, linkable cents — rules 3, 6); the page of fiches (20, a SQL cursor `nextOffset`, rows built for the page only); `exactAmountFiches()` — rule 15, the rows that equal the credit to the cent over a lazy list of fiches, at most 5, stops reading at the fifth; `searchFiches()` takes an `accepts(row)` filter (rule 17) and answers `exactAmount: false`. A whole number of 6 digits or more is a booking number, not an amount (`isBookingNumber`, shared with `ficheCredits.js`). |
 | `expectedReceipts.js` | edit | `incomingRows()` — a fiche's incoming money rows from its ledger (rule 2, caution read once received); `linkedRowReceipts()` — rows that carry a line or a `manual` split but are not receipts of the period (rule 9; `viaRow` marks the remainder receipt of such a row, which expects what is linked when the row is already perçue); `manual` splits yield `#immediat` / `#retenue` tranches (rule 10); `RESERVATION_ANY_SQL` (no date window). |
 | `ficheCredits.js` | edit | Exports `dateMatches` / `amountMatches` for the row filters; the search grammar is unchanged. |
 | `molliePaymentSplits.js` | edit | `SOURCE_TYPES.manual`; `storeManual` throws `MANUAL_SPLIT_NOT_STORED` when the payment is already attached; `splitFromSettlement({ settlementPayments, amountCents, … })` picks the one payment whose immediate amount equals the linked amount (rule 10); `storeManual`, `manualAll`, `removeManual`. |
-| `allocation.js` | edit | Row cap (`rowCap`, rule 6) and `ROW_AMOUNT_EXCEEDED` on the pair. |
-| `controller.js` | edit | `toOpenReceipt()` extracted from `compute()`; `ficheRowsOf` / `usageOf` / `rowReceipt` / `resolveOtherRows` (rows of any fiche, rewrite onto `<row>#immediat`, reserve lines — rules 6, 10, 11); `candidates()` adds `otherFiches`; `previewAllocation()` / `linkBatch()` accept a row of any fiche (`otherRows`), store the `manual` split in the same transaction and write the row perçue when it was due (rule 8; the row of a Mollie link is marked by the plan, since the pair rests on a tranche); a Mollie credit linked to an open receipt of the period is resolved the same way (rule 10); `undo()` removes the split or refuses (rule 13); `ficheCredits()` drops `RESERVATION_OUT_OF_SCOPE` and returns the fiche's `rows` when it is out of the period (rule 14); `compute()` merges `linkedRowReceipts()`; `mollieItemsOfReservation()` merges the attached splits so the fiche's ledger shows them; `otherFiches()` counts and pages the text matches in SQL (`gf_fold` + bound `LIKE`). The legacy `POST /links` (`confirm`) is unchanged. |
+| `allocation.js` | edit | Row cap (`rowCap`, rule 6) and `ROW_AMOUNT_EXCEEDED` on the pair; `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT` when a credit with `mollieCredit: false` aims at a receipt carrying `mollie` (rule 17); `allocateFifo` takes `accepts(credit, receipt)` so the first-in, first-out never routes a non-Mollie credit onto a tranche. |
+| `controller.js` | edit | `toOpenReceipt()` extracted from `compute()`; `ficheRowsOf` / `usageOf` / `rowReceipt` / `resolveOtherRows` (rows of any fiche, rewrite onto `<row>#immediat`, reserve lines — rules 6, 10, 11); `candidates()` adds `otherFiches`; `previewAllocation()` / `linkBatch()` accept a row of any fiche (`otherRows`), store the `manual` split in the same transaction and write the row perçue when it was due (rule 8; the row of a Mollie link is marked by the plan, since the pair rests on a tranche); a Mollie credit linked to an open receipt of the period is resolved the same way (rule 10); `undo()` removes the split or refuses (rule 13); `ficheCredits()` drops `RESERVATION_OUT_OF_SCOPE` and returns the fiche's `rows` when it is out of the period (rule 14); `compute()` merges `linkedRowReceipts()`; `mollieItemsOfReservation()` merges the attached splits so the fiche's ledger shows them; `otherFiches()` counts and pages the text matches in SQL (`gf_fold` + bound `LIKE`); without a text token it reads `fichesAround()` — the fiches of the date window of rule 15, prefiltered and ordered by closeness of the stay to the credit date in SQL (at most `SCAN_CAP` brief rows; the ledger of a fiche is built only when `exactAmountFiches` reaches it, and reading stops at the fifth match); `creditIndex()` carries `mollieCredit` (`isMollieCredit`), and `candidates()` drops the tranche receipts and the tranched rows for a non-Mollie credit (rule 17). The legacy `POST /links` (`confirm`) is unchanged. |
 | `routes.js` | edit | `othersOffset` on `GET /candidates`. |
 | `ficheWriter.js` | unchanged | Already writes a due row and skips a tranche. |
 
@@ -172,7 +202,7 @@ expected on that fiche and is linked by itself when Mollie pays it.
 
 | File | Change | Responsibility |
 |---|---|---|
-| `LinkTransactionDialog.jsx` | edit | Third group « Autres fiches » (credit mode): one heading per fiche, its rows as `FicheRow`s with the server's state words, « Afficher plus » (`othersOffset`); from a fiche outside the period, « Ligne de la fiche » offers its rows (ticked rows go to the preview as `receiptKeys`); the reserve line of the footer. No computation: amounts, states and caps are the server's. |
+| `LinkTransactionDialog.jsx` | edit | Third group « Autres fiches » (credit mode): one heading per fiche, its rows as `FicheRow`s with the server's state words, « Afficher plus » (`othersOffset`); from a fiche outside the period, « Ligne de la fiche » offers its rows (ticked rows go to the preview as `receiptKeys`); the reserve line of the footer; without a text token, « Fiches au montant exact » (`otherFiches.exactAmount`, rule 15) between « Échéances probables » and the folded « Toutes les échéances ouvertes », and the hint line of rule 16. No computation: amounts, states and caps are the server's. |
 | `OtherFicheGroup.jsx` | **new**, page-specific | The fiche heading (name, number, property, dates, `PlatformChip`, `StatusBadge` « Hors période ») around the rows the dialog draws. Specific to this dialog. |
 | `ReservationReconciliationCard.jsx` | unchanged | Already shown whenever the fiche's block has lines: rule 9 makes a linked out-of-period fiche carry one. |
 | `api.js` | edit | `getReconciliationCandidates` takes `othersOffset`. |
@@ -191,6 +221,8 @@ Existing components reused: `FormDialog`, `StatusBadge`, `PlatformChip`, `Amount
   New refusals: 422 `ROW_AMOUNT_EXCEEDED`, 404 `UNKNOWN_ROW`, 409 `MOLLIE_PAYMENT_ATTACHED`.
   `total` is the number of fiches the text matches (read in SQL); `offset` / `nextOffset` index them (`othersOffset` of the request = the previous `nextOffset`).
 - `DELETE /links/:transactionId` → 409 `RESERVE_LINKED` (rule 13).
+- `GET /candidates` without a text token → `otherFiches: { total, offset: 0, nextOffset: null, exactAmount: true, items }` (rule 15; `null` when no fiche matches), with a text token → as above, `exactAmount: false`.
+- `POST /allocation-preview`, `POST /links/batch`, `POST /links` → 422 `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT` (rule 17).
 - `GET /reservations/:id/credits` → no more 422 `RESERVATION_OUT_OF_SCOPE` (404 `UNKNOWN_RESERVATION` for a devis, a cancelled or an unknown fiche).
 
 ## 5. Data model
@@ -207,12 +239,17 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Each row: label, amount, state words (« Perçue le 06/11 · 11,20 € déjà rattachés »), checkbox; a row
   with nothing linkable is shown disabled with « Déjà entièrement rattachée ».
 - Footer: the server's summary plus the reserve line (rule 11), muted.
+- Without a search (rule 15): « Échéances probables », then « Fiches au montant exact » (same fiche headings
+  and rows as « Autres fiches », « Hors période » badge included), then « Toutes les échéances ouvertes »
+  folded. « Aucune échéance proche du montant du virement. » shows only when both are empty; the
+  « Échéances probables » heading is left out when it has nothing to show and the exact group does. The hint of
+  rule 16 closes the list.
 - **Mobile**: the dialog is full screen (FormDialog); headings wrap, the badges go under the name;
   touch targets 44 px; the sticky footer stays above the safe area.
 
 ## 7. Test plan
 
-### Server unit tests — `server/src/plugins/online-payment/tests/reconciliation-link-any-fiche.unit.test.js` (39 tests)
+### Server unit tests — `server/src/plugins/online-payment/tests/reconciliation-link-any-fiche.unit.test.js` (39 tests; the rules 15–17 have their own file below)
 - Search: name, booking number, property; amount/date tokens filter rows; no text → no group; devis
   and cancelled stays excluded; out-of-period flagged; 20 per page.
 - Rows: incoming only; caution returned and refunds excluded; paid row's state words; linked/linkable cents.
@@ -226,6 +263,14 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Undo: removes the split; refused with `RESERVE_LINKED` when the reserve is linked.
 - `ficheCredits` of an out-of-period fiche answers 200.
 
+### Server unit tests — `server/src/plugins/online-payment/tests/reconciliation-exact-amount-and-mollie-tranche.unit.test.js` (14 tests)
+- Rule 15: exact row proposed without text (perçue payout row, arrival complement), that row only; window edges (90 days before in, 91 out; 365 days after in, 366 out); at most 5, closest stay first; cancelled and devis excluded; null when no row matches; rule 4 dedupe; a text token restores rule 1 (`exactAmount: false`).
+- Rule 17: a non-Mollie credit never sees a tranche (likely, others, « Autres fiches »); a Mollie credit still takes the reserve; preview, `linkBatch` and legacy `confirm` refuse with `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT` and write nothing; the preview's first-in, first-out never routes onto a tranche; a `card_acquirer_payout` (Qonto card terminal) is no Mollie credit and stays « Non rattaché » as an on-site card batch.
+- Rules 6, 15: a perçue row already linked in part is proposed for its remainder and the preview takes it as `linkBatch` does (review 2026-11-30).
+
+### Client — `client/src/plugins/online-payment/__tests__/LinkTransactionDialog.exact-amount.test.jsx` (5 tests)
+- Rules 15–16: the group title and rows without typing; order under « Échéances probables » and before the folded « Toutes les échéances ouvertes »; « Aucune échéance proche… » only when both are empty; ticking → `receiptKeys` of the preview and « Rattacher »; the hint line, gone once a text search answers.
+
 ### Client — `client/src/plugins/online-payment/__tests__/LinkTransactionDialog.other-fiches.test.jsx` (8 tests)
 - « Afficher plus » follows the server's `nextOffset`, not the count of fiches shown.
 - The group appears with a text search, not with an amount alone; rows tick and reach the preview;
@@ -234,6 +279,8 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 ### E2E — `e2e/specs/plugins/reconciliation-link-any-fiche.spec.js`
 - Unmatched Mollie credit → search the client → « Autres fiches » → tick the perçue complement →
   Rattacher → the credit leaves « Non rattachés », the fiche's block shows the immediate line and, apart, the expected « retenue Mollie » line. The settlement is seeded with `seedMollieSettlement` (`e2e/fixtures/dbSeed.js`).
+
+- Exact amount (rules 15–16): an unmatched credit equal to an out-of-period fiche's perçue complement → the fiche appears without typing, under « Fiches au montant exact » → tick → Rattacher → the credit leaves « Non rattachés ».
 
 ### Manual verification (after the release is installed)
 - The four unmatched production credits of 2026-11-30, one by one, on a phone and on a laptop.

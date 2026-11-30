@@ -1,5 +1,5 @@
 // @ts-check
-// specs/accounting/reconciliation-link-any-fiche.md rules 1–3, 7, 9–11 — an unmatched Mollie credit is linked, from the page, to the
+// specs/accounting/reconciliation-link-any-fiche.md rules 1–3, 7, 9–11, 15–16 — an unmatched Mollie credit is linked, from the page, to the
 // end-of-stay complement of a finished platform stay found by name: the credit leaves « Non rattachés », the fiche shows the line and
 // the 2,80 € reserve Mollie kept is a line of its own, expected. The credit and Mollie's account of its settlement are loaded straight into the plugin's
 // tables: no Qonto or Mollie call is ever made.
@@ -65,4 +65,36 @@ test('a Mollie credit is linked to a perçue complement of a finished fiche foun
   await expect(page.getByText('Rapprochement bancaire').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Complément de fin de séjour · versement immédiat')).toBeVisible();
   await expect(page.getByText('Complément de fin de séjour · retenue Mollie')).toBeVisible();
+});
+
+test('a credit whose amount equals a finished fiche\'s perçue row finds that fiche without typing, and links to it', async ({ page, request }) => {
+  const property = await createProperty({ name: 'E2E montant exact villa' });
+  const client = await createClient({ firstName: 'Ines', lastName: `Exact${RUN}`, email: 'ines@example.com' });
+  const resa = await createReservation({ propertyId: property.id, clientId: client.id, startDate: day(60), endDate: day(63) });
+  const id = resa.id || resa.reservationId;
+  setReservationDates(id, STAY_FROM, STAY_TO);
+  setReservationAmounts(id, {
+    platform: 'Booking', finalPrice: 14, depositAmount: 0, balanceAmount: 0, depositPaid: 0, balancePaid: 0,
+    endOfStayComplementAmount: 14, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: PAID,
+  });
+  seedBankCredits({ startDate: START, credits: [
+    { id: `e2e-exact-${RUN}`, amountCents: 1400, date: day(-21), counterpartyName: 'GREENGO E2E', reference: 'payout' },
+  ] });
+
+  await page.goto('/finance/rapprochement');
+  await page.getByRole('button', { name: 'Rattacher à des fiches' }).first().click({ timeout: 20_000 });
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Fiches au montant exact')).toBeVisible();
+  await expect(dialog.getByText(new RegExp(`Exact${RUN}`))).toBeVisible();
+  await expect(dialog.getByText('Hors période')).toBeVisible();
+  await expect(dialog.getByText(/Pas trouvé \? Tapez le nom du client/)).toBeVisible();
+
+  await dialog.locator('label').filter({ hasText: 'Complément de fin de séjour' }).getByRole('checkbox').check();
+  await expect(dialog.getByRole('button', { name: 'Rattacher' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Rattacher' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('GREENGO E2E')).toBeHidden();
+
+  const fiche = await (await request.get(`/api/reservations/${id}`)).json();
+  expect(fiche.pluginBlocks['online-payment'].lines.map((l) => [l.ledgerKey, l.state])).toEqual([['endOfStayComplement', 'reconciled']]);
 });
