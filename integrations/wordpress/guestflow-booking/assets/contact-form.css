@@ -1,0 +1,48 @@
+/* `[guestflow_contact]` — structure only (GuestFlow specs/site/site-welcome-badges-groups-contact.md rule 34).
+   Neutral `gf-contact-form__*` classes on the engine's tokens; the site styles the form to its own design. */
+
+.gf-contact-form [hidden] { display: none !important; }
+
+.gf-contact-form__form { display: flex; flex-direction: column; gap: 1rem; }
+.gf-contact-form__row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.gf-contact-form__row > .gf-contact-form__field { flex: 1 1 14rem; }
+.gf-contact-form__field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.gf-contact-form__subject { border: 0; margin: 0; padding: 0; min-width: 0; }
+.gf-contact-form__label { font-size: .85rem; color: var(--gfb-muted); }
+.gf-contact-form__optional { opacity: .8; }
+
+.gf-contact-form__input { width: 100%; padding: .55rem; border: 1px solid var(--gfb-border); border-radius: 8px; font: inherit; font-size: max(16px, 1em); background: #fff; color: inherit; min-height: 44px; }
+.gf-contact-form__textarea { min-height: 8rem; resize: vertical; }
+.gf-contact-form__input:focus { outline: 2px solid transparent; border-color: var(--gfb-accent); box-shadow: 0 0 0 3px var(--gfb-focus); }
+.gf-contact-form__field.is-invalid .gf-contact-form__input { border-color: var(--gfb-error); }
+.gf-contact-form__error { margin: 0; font-size: .85rem; color: var(--gfb-error); }
+.gf-contact-form__hint { margin: 0; font-size: .85rem; color: var(--gfb-muted); }
+.gf-contact-form__note { margin: 0; font-size: .85rem; color: var(--gfb-muted); }
+.gf-contact-form__status { margin: 0; color: var(--gfb-error); }
+
+/* Choice chips: a real radio, visually hidden, its label drawn as the chip. */
+.gf-contact-form__chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.gf-contact-form__chip { position: relative; cursor: pointer; }
+.gf-contact-form__chip-input { position: absolute; opacity: 0; pointer-events: none; }
+.gf-contact-form__chip-label { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--gfb-border); border-radius: 999px; background: #fff; }
+.gf-contact-form__chip-input:checked + .gf-contact-form__chip-label { background: var(--gfb-fill); border-color: var(--gfb-fill); color: var(--gfb-on-accent); }
+.gf-contact-form__chip-input:focus-visible + .gf-contact-form__chip-label { box-shadow: 0 0 0 3px var(--gfb-focus); }
+
+/* The dates fold open under the chips; folded, they are out of reach of the keyboard (`inert`, set by the script). */
+.gf-contact-form__more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+.gf-contact-form__more[data-open="1"] { grid-template-rows: 1fr; }
+.gf-contact-form__more-inner { overflow: hidden; display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+.gf-contact-form__more[data-open="1"] .gf-contact-form__more-inner { overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .gf-contact-form__more { transition: none; } }
+
+/* The honeypot: out of sight and out of reach, but present in the markup for a bot to fill. */
+.gf-contact-form__trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.gf-contact-form__submit,
+.gf-contact-form__again { align-self: flex-start; min-height: 44px; padding: .7rem 1.2rem; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; background: var(--gfb-fill); color: var(--gfb-on-accent); }
+.gf-contact-form__submit[disabled] { opacity: .5; cursor: not-allowed; }
+@media (max-width: 599px) {
+  .gf-contact-form__row > .gf-contact-form__field { flex-basis: 100%; }
+  .gf-contact-form__submit,
+  .gf-contact-form__again { align-self: stretch; }
+}

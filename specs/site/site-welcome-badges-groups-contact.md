@@ -276,9 +276,9 @@ copy of it.
 | `plugins/website-booking/controllers/` | `publicContactMessageController.js` | C | Validate, per-e-mail limit, e-mail the operator, answer from the send's outcome (28–31). |
 | `plugins/website-booking/` | `contactMessages.js` | C | Pure: input normalisation/validation, subject and body building (rules 21, 30). Unit-tested. |
 | `plugins/website-booking/` | `requestStore.js` | T | `public_contact_log` table: record and count a keyed e-mail hash in 24 h, purge older rows (29, 31). |
-| `plugins/website-booking/` | `index.js`, `manifest.json` | T | Migration, route, purge of the 24-hour log on each write; version **1.11.0**, changelog FR incl. « Demande le SDK … de GuestFlow. » |
+| `plugins/website-booking/` | `index.js`, `manifest.json` | T | Migration, route, purge of the 24-hour log on each write; version **1.11.0** (SDK **2.49.0**: `notifySiteContactMessage` and `contactMessageLimiter` join the core-module contract), changelog FR incl. « Demande le SDK 2.49.0 de GuestFlow. » |
 | `plugins/website-booking/` | `publicInputValidation.js` | T | Shared bounds for name / e-mail / phone / dates / message reused by the contact form. |
-| `utils/` | `publicLabels.js` | T | `contactTooManyForEmail`, field messages of rule 24 (fr + en). |
+| `utils/` | `publicLabels.js` | T | `contactTooManyForEmail`, `contactUnavailable`, `tooManyContactMessages`, field messages of rule 24 under `contactErrors` (fr + en). |
 | `utils/` | `emailService.js` | T | `send({ …, replyTo })`: own SMTP sets `replyTo`; shared platform sender uses it in place of its default (rule 30). |
 | `utils/` | `notificationService.js` | T | `notifySiteContactMessage(message)` → `{ sent, skipped? }`, through the same recipient / switch / SMTP checks as `notifyOperator`, with Reply-To; the caller turns any `skipped` or error into `503` (31). |
 | `middleware/` | `rateLimiters.js` (exposed to plugins as `rateLimiters`) | T | `contactMessageLimiter`, 5/hour per visitor IP (/64 for IPv6), same key function as `bookingRequestLimiter`. |
@@ -333,7 +333,7 @@ Plugin migration `contact_log_v1` (website-booking):
 public_contact_log (
   id INTEGER PRIMARY KEY,
   at TEXT NOT NULL,        -- ISO UTC
-  emailKey TEXT NOT NULL   -- HMAC-SHA-256(plugin secret, normalised e-mail), never the address
+  emailKey TEXT NOT NULL   -- HMAC-SHA-256(plugin secret = the proof-of-work secret, 'contact-email:' + normalised e-mail), never the address
 )
 INDEX (emailKey, at)
 ```

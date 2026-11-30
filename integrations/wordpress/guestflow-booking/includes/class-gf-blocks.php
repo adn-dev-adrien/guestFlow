@@ -58,6 +58,11 @@ final class GF_Blocks
         // rule 2): solved in a Web Worker (assets/pow-worker.js), this copy only as the page's fallback.
         wp_register_script('gf-pow', GF_BOOKING_URL . 'assets/pow.js', [], $this->asset_ver('assets/pow.js'), true);
 
+        // The contact form of the `[guestflow_contact]` shortcode (GuestFlow specs/site/site-welcome-badges-groups-contact.md rules 20-27, 34):
+        // structural styles on the engine's tokens, and the behaviour on the proof of work above. Both are enqueued by the shortcode only.
+        wp_register_style('gf-contact-form', GF_BOOKING_URL . 'assets/contact-form.css', ['guestflow-style'], $this->asset_ver('assets/contact-form.css'));
+        wp_register_script('gf-contact-form', GF_BOOKING_URL . 'assets/contact-form.js', ['gf-runtime', 'gf-pow'], $this->asset_ver('assets/contact-form.js'), true);
+
         // The voucher code: normalisation, grouping and the check character, shared by the gift voucher
         // block and the booking engine's code field (specs/gift-vouchers/gift-vouchers.md rules 30 and 34).
         wp_register_script('gf-voucher-code', GF_BOOKING_URL . 'assets/voucher-code.js', ['gf-runtime'], $this->asset_ver('assets/voucher-code.js'), true);
@@ -159,6 +164,22 @@ final class GF_Blocks
                 'verifying'       => __('Vérification…', 'guestflow-booking'),
                 'requestUpdated'  => __('Votre demande du %s a été mise à jour.', 'guestflow-booking'),
                 'messageAdded'    => __('Votre demande du %s a déjà été transmise : votre message a été ajouté.', 'guestflow-booking'),
+                // The contact form (specs/site/site-welcome-badges-groups-contact.md rules 21-25).
+                'contactErrFirstName' => __('Votre prénom, pour qu’on sache à qui l’on écrit.', 'guestflow-booking'),
+                'contactErrLastName' => __('Votre nom aussi, s’il vous plaît.', 'guestflow-booking'),
+                'contactErrEmail' => __('Cette adresse ne semble pas complète : vérifiez-la, c’est là que part notre réponse.', 'guestflow-booking'),
+                'contactErrPhone' => __('Ce numéro ne ressemble pas à un téléphone : laissez-le vide si vous préférez.', 'guestflow-booking'),
+                'contactErrPast'  => __('Cette date est déjà passée.', 'guestflow-booking'),
+                'contactErrDeparture' => __('Le départ doit suivre l’arrivée.', 'guestflow-booking'),
+                'contactErrGuests' => __('Indiquez au moins une personne.', 'guestflow-booking'),
+                'contactErrMessage' => __('Un petit mot, même court, et c’est parti.', 'guestflow-booking'),
+                'contactHintAbove' => __('Au-delà de %d, dites-nous en un peu plus dans le message : on regarde ensemble ce qui est possible.', 'guestflow-booking'),
+                'contactPlaceholderQuestion' => __('Votre question…', 'guestflow-booking'),
+                'contactPlaceholderGroup' => __('Qui vient, pour quelle occasion, ce dont vous avez envie…', 'guestflow-booking'),
+                'contactPlaceholderEstate' => __('Votre projet : retrouvailles, anniversaire, séminaire…', 'guestflow-booking'),
+                'contactSent'     => __('Merci %s. Nous vous répondons très vite, à %s.', 'guestflow-booking'),
+                'contactFailed'   => __('Le message n’est pas parti. Réessayez, ou écrivez-nous à %s.', 'guestflow-booking'),
+                'contactFailedNoMail' => __('Le message n’est pas parti. Réessayez plus tard.', 'guestflow-booking'),
                 'requestReceived' => __('Demande reçue. Nous vous recontactons rapidement.', 'guestflow-booking'),
                 'bookNow'         => __('Réserver', 'guestflow-booking'),
                 'capacity'        => __('Capacité', 'guestflow-booking'),

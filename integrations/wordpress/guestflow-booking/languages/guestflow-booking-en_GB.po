@@ -1435,3 +1435,137 @@ msgstr "for %s person"
 #: per-person equipment (specs/resources/per-person-equipment.md rules 12, 14, 16)
 msgid "pour %s personnes"
 msgstr "for %s people"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Votre demande"
+msgstr "Your request"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Une question"
+msgstr "A question"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Un séjour à plusieurs"
+msgstr "A stay for several"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Tout le domaine"
+msgstr "The whole estate"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "(si vous savez)"
+msgstr "(if you know)"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Combien serez-vous ?"
+msgstr "How many of you?"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "(à peu près)"
+msgstr "(roughly)"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Votre message"
+msgstr "Your message"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Vos coordonnées servent uniquement à vous répondre."
+msgstr "Your details are only used to reply to you."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Envoyer"
+msgstr "Send"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Message envoyé"
+msgstr "Message sent"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Merci, c’est bien arrivé"
+msgstr "Thank you, it arrived"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Écrire un autre message"
+msgstr "Write another message"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+#, php-format
+msgid "Pour nous écrire, utilisez l’adresse %1$s ou appelez le %2$s."
+msgstr "To write to us, use the address %1$s or call %2$s."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+#, php-format
+msgid "Pour nous écrire, utilisez l’adresse %s."
+msgstr "To write to us, use the address %s."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+#, php-format
+msgid "Pour nous écrire, appelez le %s."
+msgstr "To write to us, call %s."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Pour nous écrire, activez JavaScript dans votre navigateur."
+msgstr "To write to us, please enable JavaScript in your browser."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Votre prénom, pour qu’on sache à qui l’on écrit."
+msgstr "Your first name, so we know who is writing."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Votre nom aussi, s’il vous plaît."
+msgstr "Your last name too, please."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Cette adresse ne semble pas complète : vérifiez-la, c’est là que part notre réponse."
+msgstr "This address looks incomplete: please check it, our reply goes there."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Ce numéro ne ressemble pas à un téléphone : laissez-le vide si vous préférez."
+msgstr "This does not look like a phone number: leave it empty if you prefer."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Cette date est déjà passée."
+msgstr "This date has already passed."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Le départ doit suivre l’arrivée."
+msgstr "The departure must come after the arrival."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Indiquez au moins une personne."
+msgstr "Please give at least one person."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Un petit mot, même court, et c’est parti."
+msgstr "A few words, even short ones, and off it goes."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+#, php-format
+msgid "Au-delà de %d, dites-nous en un peu plus dans le message : on regarde ensemble ce qui est possible."
+msgstr "Above %d, tell us a little more in the message: we will look together at what is possible."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Votre question…"
+msgstr "Your question…"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Qui vient, pour quelle occasion, ce dont vous avez envie…"
+msgstr "Who is coming, for what occasion, what you feel like…"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Votre projet : retrouvailles, anniversaire, séminaire…"
+msgstr "Your project: reunion, birthday, seminar…"
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+#, php-format
+msgid "Merci %s. Nous vous répondons très vite, à %s."
+msgstr "Thank you %s. We will reply very soon, at %s."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+#, php-format
+msgid "Le message n’est pas parti. Réessayez, ou écrivez-nous à %s."
+msgstr "The message did not go through. Try again, or write to us at %s."
+
+#: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
+msgid "Le message n’est pas parti. Réessayez plus tard."
+msgstr "The message did not go through. Try again later."
