@@ -57,6 +57,12 @@ export default {
       recapNotes,
       Component: lazy(() => import('./SasSchedulingStep')),
     }],
+    // specs/planning/calendar-bath-sessions.md — the sessions drawn in the all-logements calendar.
+    'calendar.items': [{
+      key: 'resources',
+      Icon: HotTubIcon,
+      load: (range) => import('./calendarItems').then((m) => m.loadCalendarItems(range)),
+    }],
     'planning.days': [{
       key: 'resources',
       order: 5,

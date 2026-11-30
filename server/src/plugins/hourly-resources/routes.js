@@ -1,6 +1,6 @@
 /**
  * The external bookings router, mounted by the plugin at `/api/resource-bookings`
- * (specs/plugins-phase-3c-hourly-resources.md rule 10).
+ * (specs/plugins/plugins-phase-3c-hourly-resources.md rule 10).
  */
 
 const { Router } = require('express');
@@ -10,17 +10,18 @@ function buildRouter(controller, visitController = null) {
   const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
   // Specific routes before /:id to avoid conflicts.
   router.get('/planning-events', (req, res) => controller().planningEvents(req, res));
+  router.get('/calendar-items', (req, res) => controller().calendarItems(req, res));
   router.get('/occupied-slots', (req, res) => controller().occupiedSlots(req, res));
   router.post('/preview', (req, res) => controller().preview(req, res));
   router.get('/', (req, res) => controller().list(req, res));
   router.get('/:id', (req, res) => controller().getOne(req, res));
   router.post('/', (req, res) => controller().create(req, res));
-  // specs/resource-booking-pricing-and-invoicing.md §4.3.
+  // specs/resources/resource-booking-pricing-and-invoicing.md §4.3.
   router.post('/:id/payment', (req, res) => controller().recordPayment(req, res));
   router.delete('/:id/payment', (req, res) => controller().clearPayment(req, res));
   router.post('/:id/invoice', (req, res, next) => Promise.resolve(controller().issueInvoice(req, res)).catch(next));
   router.post('/:id/invoice/attach', (req, res, next) => Promise.resolve(controller().attachInvoice(req, res)).catch(next));
-  // specs/outside-booking-sas.md §4.3 — the mini SAS of an outside visit.
+  // specs/sas/outside-booking-sas.md §4.3 — the mini SAS of an outside visit.
   if (visitController) {
     router.get('/:id/visit', wrap((req, res) => visitController().getVisit(req, res)));
     router.get('/:id/fiche', wrap((req, res) => visitController().getFiche(req, res)));

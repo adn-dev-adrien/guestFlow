@@ -8,6 +8,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 
 vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 vi.mock('../../hooks/useServerToday', () => ({ default: () => '2026-07-16' }));
 import api from '../../api';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';

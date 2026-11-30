@@ -379,6 +379,7 @@ export default function Dashboard() {
             <CumulativeMonthCalendar
               openOnCurrentWeek
               onReservationClick={(id) => navigate(withFrom(`/reservations/${id}`, '/'))}
+              onItemClick={(path) => navigate(withFrom(path, '/'))}
               onCreateReservation={(startDate) => navigate(withFrom(`/reservations/new?startDate=${startDate}`, '/'))}
             />
           )}

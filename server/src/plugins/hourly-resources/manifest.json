@@ -1,10 +1,11 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
+    "Le calendrier de tous les logements",
     "Calendrier › Ressources",
     "Le sas d’arrivée d’un client sans séjour",
     "Le sélecteur de séances de la fiche",
@@ -18,6 +19,12 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.48.0",
   "changelog": {
+    "1.16.0": [
+      "Le calendrier de tous les logements, sur le tableau de bord et dans Calendrier, montre chaque séance du bain nordique : une pastille par séance, avec l’heure et le nom du client, sous les séjours.",
+      "Une séance hors séjour ouvre sa fiche de passage, une séance d’un séjour ouvre la fiche du séjour ; une séance passée est estompée. Sur téléphone, les séances sont mêlées aux séjours dans une seule liste par date.",
+      "Si les séances n’ont pas pu être chargées, les séjours restent affichés et un lien « Réessayer » apparaît. La réception voit les séances, sans pouvoir ouvrir celles qui sont hors séjour.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
     "1.15.0": [
       "Un client extérieur lit l’équipement par personne comme une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance et avant les options, au lieu de le voir absorbé par le prix de la séance.",
       "Le récapitulatif du site, la page de retour, le mail de confirmation, la ligne de vente de la visite et la facture disent la même chose ; le lien de paiement liste une ligne par article.",

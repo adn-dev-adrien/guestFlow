@@ -126,7 +126,8 @@ export function weekSegments(weekStart, items) {
  * A closure of every logement is not a lane: it hatches whole day columns (`closedAll`) and gets one label.
  * Returns { weeks: [{ days, bars, laneCount, globalClosures }] }.
  */
-export function buildMonthLayout(year, month, items, todayStr) {
+export function buildMonthLayout(year, month, items, todayStr, sessions = []) {
+  const sessionList = Array.isArray(sessions) ? sessions.filter((it) => it && it.date) : [];
   const list = Array.isArray(items) ? items.filter((it) => it && it.startDate && it.endDate) : [];
   const weeks = monthWeekStarts(year, month).map((weekStart) => {
     const weekEnd = shiftDate(weekStart, 6);
@@ -146,6 +147,8 @@ export function buildMonthLayout(year, month, items, todayStr) {
         inMonth: new Date(`${date}T12:00:00`).getMonth() === month,
         isToday: date === todayStr,
         closedAll: globalClosures.some(({ item }) => item.startDate <= date && date < item.endDate),
+        // The server's items of the day (hourly-resource sessions), already in time order.
+        sessions: sessionList.filter((it) => it.date === date),
       };
     });
 
@@ -169,19 +172,29 @@ export function buildMonthLayout(year, month, items, todayStr) {
       }
       laneBase += laneEnds.length;
     }
-    return { days, bars: segments, laneCount: laneBase, globalClosures };
+    // The week grows by its busiest day only (specs/planning/calendar-bath-sessions.md rule 3).
+    const sessionRows = Math.max(0, ...days.map((day) => day.sessions.length));
+    return { days, bars: segments, laneCount: laneBase, globalClosures, sessionRows };
   });
   return { weeks };
 }
 
-// Items overlapping a month, ordered by arrival date (the phone's stay agenda reads as a chronological
-// timeline of check-ins). Logement + key only break ties between same-day arrivals for a stable order.
-export function monthItems(year, month, items) {
+// The phone's one chronological list (specs/planning/calendar-bath-sessions.md rule 4): the stays overlapping the month at
+// their arrival date and the sessions at their date + start time — a stay first on a day it shares with a session. Logement + key
+// only break ties between same-day arrivals for a stable order.
+export function monthItems(year, month, items, sessions = []) {
   const mStart = formatDate(year, month, 1);
   const mEnd = formatDate(year, month, getDaysInMonth(year, month));
-  return (Array.isArray(items) ? items : [])
+  const stays = (Array.isArray(items) ? items : [])
     .filter((it) => it && it.startDate && it.endDate && it.startDate <= mEnd && it.endDate >= mStart)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate)
-      || a.groupKey.localeCompare(b.groupKey, 'fr')
-      || String(a.key).localeCompare(String(b.key)));
+    .map((it) => ({ it, day: it.startDate, time: '', group: it.groupKey, tie: String(it.key) }));
+  const timed = (Array.isArray(sessions) ? sessions : [])
+    .filter((it) => it && it.date && it.date >= mStart && it.date <= mEnd)
+    .map((it) => ({
+      it: { ...it, kind: 'session', startDate: it.date, endDate: it.date },
+      day: it.date, time: it.startTime || '', group: '', tie: String(it.key),
+    }));
+  return [...stays, ...timed]
+    .sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time) || a.group.localeCompare(b.group, 'fr') || String(a.tie).localeCompare(b.tie, 'fr'))
+    .map(({ it }) => it);
 }

@@ -6,20 +6,24 @@
  * organised per property, and a closure of one logement is a hatched bar in its logement's lane group
  * with the same half-day edges as a stay. A closure of every logement hatches whole day columns.
  * Months are stacked in an `InfiniteMonthScroller`, loaded once each from `GET /api/calendar`.
+ * Plugins add dated, timed items through the slot `calendar.items` (specs/planning/calendar-bath-sessions.md): each
+ * month loads them beside the stays, they are drawn as pills under the stay lanes (a row of the chronological list on a phone).
  * Render-only: the set of stays, their labels, colours and past flag come from the server.
  *
  * Props:
  *   onReservationClick(id)        — open the reservation fiche.
  *   onCreateReservation(dateStr)  — empty-day click → new reservation prefilled with that date.
+ *   onItemClick(path)             — open the fiche of a session item (a plugin's `calendar.items` contribution).
  *   initialMonth? / onVisibleMonthChange? — forwarded to the scroller.
  *   openOnCurrentWeek?            — open (and « Aujourd'hui ») on the week in progress rather than the first
  *                                   week of the month; on a phone, on the first stay not yet over (Dashboard).
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Box, Typography, Button, Stack, Tooltip, Chip, Collapse, useMediaQuery, useTheme } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { alpha } from '@mui/material/styles';
 import api from '../api';
+import { useSlot } from '../plugins/sdk/useSlot';
 import InfiniteMonthScroller from './InfiniteMonthScroller';
 import useMonthDataCache from '../hooks/useMonthDataCache';
 import { formatPlatformLabel, normalizePlatformKey } from '../constants/platforms';
@@ -41,6 +45,9 @@ const WEEKDAY_HEADER = (
 const BAR_H = 22;      // px per lane
 const BAR_VISIBLE_H = 18;
 const HEADER_H = 24;   // px for the day-number band
+const PILL_H = 18;     // px per session pill
+const PILL_STEP = 20;
+const PILLS_GAP = 5;   // the thin separator and its breathing room between the stay lanes and the pills
 // Seven ~80 px days: the 720 it used to be hid Sunday behind a scroller next to the drawer at 900
 // (2026-10-27 audit). Exported for the test that pins it under the md content width.
 export const CALENDAR_MIN_WIDTH = 560;
@@ -50,35 +57,96 @@ function stayBarSx(item) {
     : { bgcolor: item.color, color: item.textColor, '&:hover': { filter: 'brightness(0.92)' } };
 }
 
+// specs/planning/calendar-bath-sessions.md rule 3 — « title · day date startTime–endTime · label — sublabel ».
+function sessionAria(it) {
+  const day = new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${it.title} · ${day} ${it.startTime}–${it.endTime} · ${it.label}${it.sublabel ? ` — ${it.sublabel}` : ''}`;
+}
+
+// Same soft tint for every session; a past one fades like a past stay.
+const sessionTint = (theme) => alpha(theme.palette.info.main, 0.14);
+
 function closureBarLabel(item) {
   return `${closureLabel(item)} — ${item.label}, ${closedRange(item)}`;
 }
 
-function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick, onCreateReservation }) {
+function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick, onCreateReservation, onItemClick, onRetry }) {
   const theme = useTheme();
   const hatch = closureHatch(theme);
   const items = useMemo(() => normalizeItems(data && data.stays, data && data.closures), [data]);
+  const sessions = (data && data.sessions) || [];
   const { weeks } = useMemo(
-    () => (isMobile ? { weeks: [] } : buildMonthLayout(year, month, items, todayStr)),
-    [year, month, items, todayStr, isMobile],
+    () => (isMobile ? { weeks: [] } : buildMonthLayout(year, month, items, todayStr, sessions)),
+    [year, month, items, todayStr, isMobile, sessions],
   );
-  const list = useMemo(() => (isMobile ? monthItems(year, month, items) : []), [year, month, items, isMobile]);
+  const list = useMemo(() => (isMobile ? monthItems(year, month, items, sessions) : []), [year, month, items, isMobile, sessions]);
+  const openItem = (it) => { if (it.path && onItemClick) onItemClick(it.path); };
+  const sessionKeyDown = (it) => (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openItem(it); }
+  };
+  // Rule 9 — a failed session load never blocks the stays: they are drawn, and this line says what is missing.
+  const failure = data && data.sessionsFailed ? (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 0.5 }} role="alert">
+      <Typography variant="caption" color="text.secondary">Les séances n'ont pas pu être chargées.</Typography>
+      <Button size="small" variant="text" onClick={onRetry} sx={{ minHeight: 32, '@media (pointer: coarse)': { minHeight: 44 } }}>Réessayer</Button>
+    </Stack>
+  ) : null;
   // A stay spans two month lists; only the block of today's month marks where « now » starts.
   const isTodayMonth = todayStr.slice(0, 7) === `${year}-${String(month + 1).padStart(2, '0')}`;
   // A closure's endDate is its first open day; a stay's is its departure, which still counts today.
   const notOver = (it) => (it.kind === 'closure' ? it.endDate > todayStr : it.endDate >= todayStr);
   const firstCurrentKey = isTodayMonth ? (list.find(notOver) || {}).key : undefined;
 
-  // Phone = a readable agenda list (one row per stay / closure), grouped by logement.
+  // Phone = a readable agenda list (one row per stay / closure / session), in date order.
   if (isMobile) {
     return (
       <Box>
+        {failure}
         {data && list.length === 0 && (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', py: 1 }}>Aucune réservation.</Typography>
         )}
         <Stack spacing={1} sx={{ mt: 1 }}>
           {list.map((it) => {
             const closure = it.kind === 'closure';
+            if (it.kind === 'session') {
+              const clickable = Boolean(it.path && onItemClick);
+              return (
+                <Box
+                  key={`s-${it.key}`}
+                  data-session={it.key}
+                  data-current-week={it.key === firstCurrentKey ? 'true' : undefined}
+                  role={clickable ? 'button' : undefined}
+                  tabIndex={clickable ? 0 : undefined}
+                  aria-label={sessionAria(it)}
+                  onClick={() => openItem(it)}
+                  onKeyDown={sessionKeyDown(it)}
+                  sx={{
+                    display: 'flex', alignItems: 'center', gap: 1, p: 1, borderRadius: 1,
+                    borderLeft: '5px solid', borderColor: 'info.main', bgcolor: 'background.paper', boxShadow: 1,
+                    cursor: clickable ? 'pointer' : 'default', minHeight: 48, opacity: it.past ? 0.55 : 1,
+                    '&:active': clickable ? { bgcolor: 'action.selected' } : undefined,
+                    '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 1 },
+                  }}
+                >
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{it.title}</Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{it.label}</Typography>
+                  </Box>
+                  <Stack spacing={0.25} sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                      {`${new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · ${it.startTime}–${it.endTime}`}
+                    </Typography>
+                    {it.sublabel && (
+                      <Chip
+                        label={it.sublabel}
+                        size="small"
+                        sx={{ height: 20, fontSize: 11, fontWeight: 600, bgcolor: sessionTint(theme), color: 'info.dark', boxShadow: (t) => `inset 3px 0 0 ${t.palette.info.main}` }}
+                      />
+                    )}
+                  </Stack>
+                </Box>
+              );
+            }
             return (
               <Box
                 key={it.key}
@@ -124,10 +192,13 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
 
   return (
     <Box sx={{ mt: 0.5 }}>
+      {failure}
       {weeks.map((week, wi) => {
         // A week closed everywhere keeps one line for its label under the stays.
         const globalLabelH = week.globalClosures.length > 0 ? 16 : 0;
-        const rowHeight = HEADER_H + Math.max(1, week.laneCount) * BAR_H + globalLabelH + 6;
+        const lanesBottom = HEADER_H + Math.max(1, week.laneCount) * BAR_H;
+        const pillsH = week.sessionRows > 0 ? PILLS_GAP + week.sessionRows * PILL_STEP : 0;
+        const rowHeight = lanesBottom + pillsH + globalLabelH + 6;
         return (
           <Box
             key={wi}
@@ -168,6 +239,47 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                 </Box>
               ))}
             </Box>
+            {/* Rule 3 — the sessions of each day, under the stay lanes and a thin separator. Only the pills catch the pointer: the rest of the day keeps creating a reservation. */}
+            {week.days.map((day, col) => day.sessions.length > 0 && (
+              <Box
+                key={`${day.date}-sessions`}
+                sx={{
+                  position: 'absolute', top: lanesBottom + 1, left: `calc(${(col / 7) * 100}% + 3px)`, width: `calc(${100 / 7}% - 5px)`,
+                  borderTop: '1px solid', borderColor: 'divider', pt: '3px', display: 'flex', flexDirection: 'column', gap: `${PILL_STEP - PILL_H}px`,
+                  pointerEvents: 'none',
+                }}
+              >
+                {day.sessions.map((it) => {
+                  const clickable = Boolean(it.path && onItemClick);
+                  return (
+                    <Tooltip key={it.key} title={sessionAria(it)} arrow>
+                      <Box
+                        data-session={it.key}
+                        role={clickable ? 'button' : undefined}
+                        tabIndex={clickable ? 0 : undefined}
+                        aria-label={sessionAria(it)}
+                        onClick={(e) => { e.stopPropagation(); openItem(it); }}
+                        onKeyDown={sessionKeyDown(it)}
+                        sx={{
+                          pointerEvents: 'auto', height: PILL_H, display: 'flex', alignItems: 'center', gap: 0.5, px: 0.75, borderRadius: 0.75,
+                          overflow: 'hidden', whiteSpace: 'nowrap', fontSize: 11, fontWeight: 600,
+                          bgcolor: sessionTint(theme), color: 'info.dark', boxShadow: `inset 3px 0 0 ${theme.palette.info.main}`,
+                          opacity: it.past ? 0.55 : 1, cursor: clickable ? 'pointer' : 'default',
+                          transition: 'background-color 120ms ease-out',
+                          '&:hover': clickable ? { bgcolor: alpha(theme.palette.info.main, 0.24) } : undefined,
+                          '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 1 },
+                          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+                        }}
+                      >
+                        {it.Icon && <it.Icon aria-hidden data-session-icon sx={{ fontSize: 13, flexShrink: 0 }} />}
+                        <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{it.startTime}</Box>
+                        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.label}</Box>
+                      </Box>
+                    </Tooltip>
+                  );
+                })}
+              </Box>
+            ))}
             {/* The label of a closure of every logement, once per week, under the stays. */}
             {week.globalClosures.map((c) => (
               <Tooltip key={`${c.item.key}-label`} title={`${c.item.label} (${closedRange(c.item)})`} arrow>
@@ -245,26 +357,44 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
 }
 
 export default function CumulativeMonthCalendar({
-  onReservationClick, onCreateReservation, initialMonth, onVisibleMonthChange, openOnCurrentWeek = false,
+  onReservationClick, onCreateReservation, onItemClick, initialMonth, onVisibleMonthChange, openOnCurrentWeek = false,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const serverToday = useServerToday();
   const todayStr = serverToday || localIsoToday();
 
-  const loadMonth = useCallback(
-    (year, month, signal) => api.getCalendar({ ...monthGridRange(year, month), signal }),
-    [],
-  );
-  const cache = useMonthDataCache('all', loadMonth);
+  // Rule 8 — no plugin, no contribution: the calendar is the stays alone. The cache is scoped by the contributing plugins so
+  // that one switched on after the first read still fills the months already shown.
+  const contributions = useSlot('calendar.items');
+  const contributionsRef = useRef(contributions);
+  contributionsRef.current = contributions;
+  const scopeKey = `all|${contributions.map((c) => `${c.pluginId}:${c.key}`).join(',')}`;
+  const loadMonth = useCallback(async (year, month, signal) => {
+    const range = monthGridRange(year, month);
+    const loaders = contributionsRef.current.map((c) => Promise.resolve()
+      .then(() => c.load({ ...range, signal }))
+      // The contribution's icon rides on each of its items: it opens their pill on the laptop (rule 3).
+      .then((list) => ({ list: (Array.isArray(list) ? list : []).map((it) => ({ ...it, Icon: c.Icon })) }), () => ({ failed: true })));
+    // A failed contribution never costs the stays (rule 9).
+    const [calendar, ...extras] = await Promise.all([api.getCalendar({ ...range, signal }), ...loaders]);
+    return {
+      ...calendar,
+      sessions: extras.flatMap((e) => e.list || []).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)),
+      sessionsFailed: extras.some((e) => e.failed),
+    };
+  }, []);
+  const cache = useMonthDataCache(scopeKey, loadMonth);
 
   // The legend lists each platform ONCE, named as the server names it, in the colour the bars carry.
-  const { platformsInView, hasClosures } = useMemo(() => {
+  const { platformsInView, hasClosures, sessionTitles } = useMemo(() => {
     const bySlug = new Map();
+    const titles = new Set();
     let closures = false;
     Object.values(cache.entries).forEach((entry) => {
       if (!entry.data) return;
       if (entry.data.closures.length > 0) closures = true;
+      (entry.data.sessions || []).forEach((it) => titles.add(it.title));
       entry.data.stays.forEach((s) => {
         const slug = normalizePlatformKey(s.platform);
         if (slug && !bySlug.has(slug)) bySlug.set(slug, { platform: slug, label: s.platformDisplay || formatPlatformLabel(s.platform), color: s.color });
@@ -273,13 +403,14 @@ export default function CumulativeMonthCalendar({
     return {
       platformsInView: [...bySlug.values()].sort((a, b) => a.label.localeCompare(b.label, 'fr')),
       hasClosures: closures,
+      sessionTitles: [...titles].sort((a, b) => a.localeCompare(b, 'fr')),
     };
   }, [cache.entries]);
 
   // The legend is folded behind « Légende »: the colours are learnt once, the stays every day.
   const [legendOpen, setLegendOpen] = useState(false);
 
-  const legendToggle = (platformsInView.length > 0 || hasClosures) ? (
+  const legendToggle = (platformsInView.length > 0 || hasClosures || sessionTitles.length > 0) ? (
     <Button
       size="small"
       variant="text"
@@ -311,6 +442,12 @@ export default function CumulativeMonthCalendar({
                 <Typography variant="caption" color="text.secondary">{label}</Typography>
               </Stack>
             ))}
+            {sessionTitles.map((title) => (
+              <Stack key={`session-${title}`} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                <Box sx={{ width: 14, height: 12, borderRadius: 0.5, bgcolor: sessionTint(theme), boxShadow: `inset 3px 0 0 ${theme.palette.info.main}` }} />
+                <Typography variant="caption" color="text.secondary">{title}</Typography>
+              </Stack>
+            ))}
             {hasClosures && (
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                 <Box sx={{ width: 14, height: 12, borderRadius: 0.5, backgroundImage: closureHatch(theme), border: '1px solid', borderColor: 'divider' }} />
@@ -330,6 +467,8 @@ export default function CumulativeMonthCalendar({
           isMobile={isMobile}
           onReservationClick={onReservationClick}
           onCreateReservation={onCreateReservation}
+          onItemClick={onItemClick}
+          onRetry={() => cache.retry(year, month)}
         />
       )}
     />

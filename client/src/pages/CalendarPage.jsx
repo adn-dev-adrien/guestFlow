@@ -471,6 +471,7 @@ export default function CalendarPage() {
           initialMonth={openingMonth}
           onVisibleMonthChange={(month) => { visibleMonthRef.current = month; }}
           onReservationClick={handleReservationClick}
+          onItemClick={(path) => navigate(withFrom(path, '/calendar'))}
           onCreateReservation={(startDate) => {
             navigate(withFrom(`/reservations/new?startDate=${startDate}`, '/calendar'));
           }}

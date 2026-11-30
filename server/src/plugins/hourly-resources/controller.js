@@ -21,7 +21,7 @@ const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value
 const wholeNumber = (value) => (typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN);
 
 function createController({
-  bookings: model, scheduling, planningCards, reservations, invoicing, equipment = null,
+  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, equipment = null,
 }) {
   // Rule 2 — whether an invoice can be made now: the server's answer, never guessed by the screen.
   const invoiceReady = () => sdk.coreModule('invoiceIssuers').ready();
@@ -52,6 +52,19 @@ function createController({
     // full planning payload carries — project through the whitelist (AUTH-4). Admin keeps everything.
     if (isReceptionOnly(req.user)) return res.json(toReceptionPlanningEventList(events));
     return res.json(events);
+  }
+
+  // specs/planning/calendar-bath-sessions.md rules 2, 5, 10 — the hourly-resource sessions of the all-logements calendar, server-shaped.
+  // `/passages` is the administrator's: the reception reads an outside booking's hours and name, with no door to its fiche.
+  function calendarItems_(req, res) {
+    const { from, to } = req.query;
+    if (!from || !to) return res.status(400).json({ error: 'from and to required' });
+    const rangeError = checkPlanningRange(from, to);
+    if (rangeError) return res.status(rangeError.status).json({ error: rangeError.error, message: rangeError.message });
+    const reception = isReceptionOnly(req.user);
+    const items = calendarItems().list({ from, to })
+      .map((item) => (reception && item.path.startsWith('/passages/') ? { ...item, path: null } : item));
+    return res.json({ items });
   }
 
   function occupiedSlots(req, res) {
@@ -276,7 +289,7 @@ function createController({
   }
 
   return {
-    planningEvents, occupiedSlots, list, getOne, create, preview, update, setPeople, equipmentPrice, remove,
+    planningEvents, calendarItems: calendarItems_, occupiedSlots, list, getOne, create, preview, update, setPeople, equipmentPrice, remove,
     recordPayment, clearPayment, issueInvoice, attachInvoice,
     freeSlots, resourceCards, setResourceCardDone,
     // The booking as every route answers it (`invoiceReady`, `actions`), for the visit routes that answer a booking too.

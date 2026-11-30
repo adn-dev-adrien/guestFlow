@@ -45,7 +45,9 @@ buttons), with a **sticky month label** and an « Aujourd'hui » shortcut.
    **Amended 2026-10-28** (`calendar-property-parity.md` rules 1-11): data from `GET /api/calendar`;
    a current or future stay is a solid bar with a server-chosen text colour, a past one keeps the tint;
    a logement's closure is a hatched bar in its logement's lanes, half-day from `startDate` to `endDate`.
-3. **Grouped by logement.** Within a week the lanes are organised **per logement** (a contiguous band of
+3. **Grouped by logement.** *(Phone list amended 2026-11-30 by `calendar-bath-sessions.md` rule 4: on the
+   phone the month list is chronological — stays at their arrival date, mixed with the hourly-resource
+   sessions. The laptop grid keeps the per-logement lanes below.)* Within a week the lanes are organised **per logement** (a contiguous band of
    lanes per property: all of one logement's bars, then the next). Global closures take the **top** band.
    Within a band, bars are lane-packed by start (a same-day departure→arrival shares a lane thanks to the
    half-day edges). The week row grows to fit the total lane count.
