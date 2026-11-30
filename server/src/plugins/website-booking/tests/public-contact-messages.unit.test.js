@@ -282,9 +282,12 @@ test('rule 31: the log keeps a keyed hash and a time, never the address; rows ol
 
 test('rule 29: 5 messages per hour per visitor address; a refused form gives its hit back; each visitor has its own budget', async () => {
   const ip = '198.51.100.7';
-  for (let i = 0; i < 3; i += 1) assert.equal((await send(good({ email: '' }), { ip })).status, 422);
-  for (let i = 0; i < 5; i += 1) assert.equal((await send(good({ email: `visitor${i}@example.com` }), { ip })).status, 201, `message ${i + 1}`);
-  const sixth = await send(good({ email: 'visitor9@example.com' }), { ip });
+  // The proof grows harder with each message from one address (abuse spec rule 4) — tested there. Here only the
+  // per-visitor limiter is judged, so the proof log is emptied between sends to keep every proof at the base.
+  const at = (body) => { db.exec('DELETE FROM public_request_log'); return send(body, { ip }); };
+  for (let i = 0; i < 3; i += 1) assert.equal((await at(good({ email: '' }))).status, 422);
+  for (let i = 0; i < 5; i += 1) assert.equal((await at(good({ email: `visitor${i}@example.com` }))).status, 201, `message ${i + 1}`);
+  const sixth = await at(good({ email: 'visitor9@example.com' }));
   assert.equal(sixth.status, 429);
   assert.equal(sixth.body.error.code, 'TOO_MANY_REQUESTS');
   assert.equal((await send(good({ email: 'visitor10@example.com' }), { ip: '198.51.100.8' })).status, 201);
