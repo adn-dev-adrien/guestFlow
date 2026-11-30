@@ -126,9 +126,16 @@ function buildVersionInfo(model = updateStateModel, env = process.env) {
 
 const NOT_VERIFIED_MESSAGE = 'La nouvelle version n’a pas été vérifiée.';
 
-/** « La A.B.C a repris ; rien n'est perdu » — only when that version is the one serving (rule 30c). */
-function reassurance(from, running) {
-  return from && from === running ? ` La ${from} a repris ; rien n’est perdu.` : '';
+/**
+ * What the operator may count on (rule 30c): a rolled-back run → « La A.B.C a repris ; rien n'est perdu » ;
+ * a run that failed before any swap → « La A.B.C reste installée ; rien n'a été modifié » ; nothing when the
+ * serving version does not prove either.
+ */
+function reassurance(failure, running) {
+  if (!failure.from || failure.from !== running) return '';
+  if (failure.rolledBack) return ` La ${failure.from} a repris ; rien n’est perdu.`;
+  if (failure.swapped === false) return ` La ${failure.from} reste installée ; rien n’a été modifié.`;
+  return '';
 }
 
 /** The reason of a failed or rolled-back run, in French. A rolled-back run without a recorded cause says it was not verified. */
@@ -148,8 +155,9 @@ function buildLastFailure(failure, running) {
     from: failure.from,
     to: failure.to,
     at: failure.at,
-    title: `Mise à jour ${failure.to} annulée`,
-    detail: `${reason}${reassurance(failure.from, running)}`,
+    title: rolledBack ? `Mise à jour ${failure.to} annulée` : `Mise à jour ${failure.to} échouée`,
+    detail: `${reason}${reassurance(failure, running)}`,
+    retryLabel: failure.to ? `Réessayer la ${failure.to}` : null,
     logTail: Array.isArray(failure.logTail) ? failure.logTail : [],
   };
 }
@@ -165,7 +173,7 @@ function buildStatus(model = updateStateModel) {
     ? `Mise à jour annulée : la ${raw.fromVersion} a repris`
     : phaseLabel(status.phase, status.targetVersion);
   const error = rolledBackProven
-    ? `${failureReason(outcome, null)}${reassurance(raw.fromVersion, getAppVersion())}`
+    ? `${failureReason(outcome, null)}${reassurance({ from: raw.fromVersion, rolledBack: true }, getAppVersion())}`
     : errorMessage(status.errorCode, status.errorMessage || null);
   return {
     phase: status.phase,
@@ -226,6 +234,7 @@ function finishInProcess(model, phase, errorCode, message) {
     errorCode: errorCode || null,
     errorMessage: message || null,
     rolledBack: false,
+    swapped: false,
     logTail: model.readLogTail(status.logFile),
   });
   model.releaseLock();

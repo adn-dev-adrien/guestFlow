@@ -313,12 +313,22 @@ signed-off releases over HTTPS, when the operator asks for it.
     > alive the boot writes nothing and the helper alone gives the verdict; after the restart it writes the
     > new phase `confirming` (« Vérification que la X.Y.Z répond… (jusqu'à 2 min) »), and `rolling_back`
     > while it restores the previous release.
+    > A helper is « still at work » only if `kill(pid, 0)` succeeds **and** the status was rewritten less than
+    > 10 min ago (`HELPER_SILENCE_MS`: it never stays silent longer than its 120 s probe plus a restart).
+    > EPERM counts as gone: the helper runs as the application's user, so EPERM is a reused PID. The same
+    > conclusion is replayed on every status/version read (`settleTerminal`), so a helper that dies after the
+    > boot is still concluded. While it is at work the boot keeps the update lock (no second run can start
+    > and be overwritten by the first run's verdict); the lock goes with the verdict. `confirming` and
+    > `rolling_back` count as in flight for rule 57 (`utils/updateVerification.js`): T10 waits through them.
 
 30c. **(Approved 2026-11-30.) A failed or rolled-back update stays visible until it is read.** The overlay
     is not enough: the operator may have closed the page. A home subject `update-failed` (rank above
     `update-available`, which it replaces for that version) words the failure from the server — title
     « Mise à jour X.Y.Z annulée », detail = the reason + « La A.B.C a repris ; rien n'est perdu » — with
     « Voir le journal » (primary, the log tail inline), « Réessayer la X.Y.Z » and « J'ai compris »
+    (a run that failed before any swap reads « Mise à jour X.Y.Z échouée » + « La A.B.C reste installée ;
+    rien n'a été modifié » ; « Réessayer » is offered only while X.Y.Z is still the version on offer, its
+    label worded by the server as `lastFailure.retryLabel`)
     (`POST /api/system/update/acknowledge`, stores the acknowledged run). Réglages › Système shows the
     badge « Dernière mise à jour annulée » meanwhile. It goes away on « J'ai compris » or on the next
     successful install. Mock-up choices settled by Adrien on 2026-11-30: Q1 home card + Réglages badge (not
@@ -1053,7 +1063,7 @@ save flow.
 
 ## 7. Test plan
 
-### Server unit tests (72 new, `cd server && npm test` → see PR)
+### Server unit tests (80 new, `cd server && npm test` → 16606 green)
 
 - [x] `tests/self-update-failure-visible.unit.test.js` (10) — rules 30b, 30c, 30d: the boot waits for a live
       helper, `confirming` / `rolling_back` phases, `ROLLBACK_FAILED` proven wrong by the running version,
@@ -1106,7 +1116,7 @@ save flow.
       environment, so the file is green whatever the shell exports, and one test passes
       `GUESTFLOW_SELF_UPDATE: 'off'` to prove the payload reads that environment (rule 51, reading of 2026-11-01).
 
-### Client tests (42 new, `cd client && npm test` → see PR)
+### Client tests (42 new, `cd client && npm test` → 5301 green)
 
 - [x] `UpdateFailedAlert.test.jsx` (3) — server wording and the three actions, the log unfolding inline,
       « J'ai compris » acknowledging then refreshing; `SettingsSystemUpdateSection.failure.test.jsx` (2) —

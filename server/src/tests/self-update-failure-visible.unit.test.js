@@ -124,3 +124,68 @@ test('rule 30c: the home subject update-failed shows, and update-available steps
   assert.equal(CORE_SUMMARIES['update-failed']({ ...info, lastFailure: null }), null);
   assert.equal(CORE_SUMMARIES['update-failed']({ ...info, updateInProgress: true }), null);
 });
+
+// ----- review 2026-11-30 -----
+
+const { isProcessAlive, HELPER_SILENCE_MS } = require('../models/updateStateModel');
+const { awaitingVerification } = require('../utils/updateVerification');
+
+test('rule 30b: a PID owned by another user (EPERM) is not our helper', () => {
+  const original = process.kill;
+  process.kill = () => { const err = new Error('EPERM'); err.code = 'EPERM'; throw err; };
+  try {
+    assert.equal(isProcessAlive(4242), false);
+  } finally {
+    process.kill = original;
+  }
+});
+
+test('rule 30b: a helper silent for longer than its longest wait is gone, whatever its PID names now', () => {
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const status = { phase: 'confirming', fromVersion: '1.0.0', targetVersion: '1.1.0', errorCode: null, helperPid: 4242 };
+  const fresh = { ...status, updatedAt: new Date(now - 60 * 1000).toISOString() };
+  const stale = { ...status, updatedAt: new Date(now - HELPER_SILENCE_MS - 1000).toISOString() };
+  assert.equal(concludeAbandonedSwap(fresh, '1.1.0', alive, now), null);
+  assert.equal(concludeAbandonedSwap(stale, '1.1.0', alive, now), 'done');
+});
+
+test('rule 30b: a helper alive at boot that dies without a verdict is concluded on the next read', () => {
+  const { model, cleanup } = freshModel();
+  model.startStatus({ fromVersion: '1.0.0', targetVersion: '1.1.0', startedAt: '2026-11-30T10:00:00Z' });
+  model.writeStatus({ phase: 'confirming', helperPid: 4242 });
+  model.reconcileOnBoot('1.1.0', new Date(), alive);
+  assert.equal(model.readStatus().phase, 'confirming');
+  model.settleTerminal('1.1.0', new Date(), gone);
+  assert.equal(model.readStatus().phase, 'done');
+  assert.equal(model.readState().history.length, 1);
+  cleanup();
+});
+
+test('rule 30b: the lock outlives the boot while the helper is still at work, and goes with its verdict', () => {
+  const { model, cleanup } = freshModel();
+  assert.equal(model.acquireLock('1.1.0'), true);
+  model.startStatus({ fromVersion: '1.0.0', targetVersion: '1.1.0', startedAt: '2026-11-30T10:00:00Z' });
+  model.writeStatus({ phase: 'rolling_back', errorCode: 'HEALTHCHECK_TIMEOUT', helperPid: 4242 });
+  model.reconcileOnBoot('1.0.0', new Date(), alive);
+  assert.equal(model.isLocked(), true);
+  model.writeStatus({ phase: 'rolled_back', helperPid: 4242 });
+  model.settleTerminal('1.0.0', new Date(), alive);
+  assert.equal(model.isLocked(), false);
+  cleanup();
+});
+
+test('rules 31, 57: a release being confirmed or rolled back still awaits its verification', () => {
+  for (const phase of ['confirming', 'rolling_back']) {
+    assert.equal(awaitingVerification({ status: { phase, targetVersion: '1.1.0' }, version: '1.1.0' }), true, phase);
+  }
+});
+
+test('rule 30c: a failure before any swap says the installed version stayed, and is not « annulée »', () => {
+  const { model, cleanup } = freshModel();
+  model.recordFailure({ from: RUNNING, to: '99.0.0', at: '2026-11-30T10:00:00Z', errorCode: 'HEALTHCHECK_TIMEOUT', rolledBack: false, swapped: false, logTail: [] });
+  const { lastFailure } = buildVersionInfo(model, {});
+  assert.equal(lastFailure.title, 'Mise à jour 99.0.0 échouée');
+  assert.match(lastFailure.detail, new RegExp(`La ${RUNNING.replace(/\./g, '\\.')} reste installée ; rien n’a été modifié\\.`));
+  assert.equal(lastFailure.retryLabel, 'Réessayer la 99.0.0');
+  cleanup();
+});

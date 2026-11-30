@@ -16,7 +16,9 @@ export default function UpdateFailedAlert({ attention }) {
   const [logOpen, setLogOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const logTail = (info && info.lastFailure && info.lastFailure.logTail) || [];
-  const canRetry = Boolean(info && info.latest && info.updateAvailable && info.selfUpdateSupported);
+  const failure = (info && info.lastFailure) || null;
+  // Retry only the version the card is about: a newer release goes through « disponible », with its own notes.
+  const canRetry = Boolean(failure && failure.retryLabel && info.latest === failure.to && info.updateAvailable && info.selfUpdateSupported);
 
   return (
     <>
@@ -26,7 +28,7 @@ export default function UpdateFailedAlert({ attention }) {
           ...(logTail.length > 0
             ? [{ label: logOpen ? 'Masquer le journal' : 'Voir le journal', primary: true, onClick: () => setLogOpen((open) => !open) }]
             : []),
-          ...(canRetry ? [{ label: `Réessayer la ${info.latest}`, color: 'inherit', onClick: () => setDialogOpen(true) }] : []),
+          ...(canRetry ? [{ label: failure.retryLabel, color: 'inherit', onClick: () => setDialogOpen(true) }] : []),
           { label: 'J’ai compris', color: 'inherit', onClick: acknowledgeFailure },
         ]}
       >
