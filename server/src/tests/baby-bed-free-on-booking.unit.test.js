@@ -3,6 +3,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../utils/pricing');
+const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
+
+const STAY_START = addDaysToIsoDate(todayIso(), 60);
+const STAY_END = addDaysToIsoDate(STAY_START, 3);
 
 // specs/options/baby-bed-supplement.md §3.7 rules 20-21 — a Booking.com reservation bills no cot (same
 // effect as a 0 € unit price: no line), unless the stored reservation already holds a cot line, which
@@ -36,8 +41,8 @@ function createDb({ price = 5, propertyPrice = null } = {}) {
   `);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges) VALUES (1, 1, 100, ?)`)
+    .run(JSON.stringify([{ startDate: todayIso(), endDate: addDaysToIsoDate(todayIso(), 365) }]));
   db.prepare(`INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled)
     VALUES (?, 'Lit bébé', 'per_stay', ?, 'baby_bed', 1)`).run(BABY_BED_OPTION_ID, price);
   db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (20, 'Ménage', 'per_stay', 80)").run();
@@ -53,7 +58,7 @@ function createDb({ price = 5, propertyPrice = null } = {}) {
 const BASE = {
   propertyId: 1, adults: 2, children: 0, teens: 0, babies: 1,
   checkInTime: '15:00', checkOutTime: '10:00',
-  startDate: '2026-05-01', endDate: '2026-05-04', // 3 nights × 100 € = 300 €
+  startDate: STAY_START, endDate: STAY_END, // 3 nights × 100 € = 300 €
   selectedOptions: [], customOptions: [], selectedResources: [], discountPercent: 0, customPrice: '',
 };
 
