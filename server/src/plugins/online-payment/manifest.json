@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -217,6 +217,11 @@
     ],
     "1.10.2": [
       "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
+    ],
+    "1.10.3": [
+      "Rapprochement bancaire : un virement se rattache à n’importe quelle fiche, même terminée ou déjà perçue, en la cherchant par nom, numéro ou logement.",
+      "Un virement Mollie rattaché ainsi enregistre son paiement : la retenue est attendue sur la ligne et se rattache d’elle-même à son versement.",
+      "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }
 }
