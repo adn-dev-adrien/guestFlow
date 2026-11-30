@@ -1,0 +1,183 @@
+# Composed stays — stay-wide options, one card per property, beds per property, readable titles
+
+| Field | Value |
+|---|---|
+| **Status** | Approved (Adrien, 2026-11-30) |
+| **Branch** | `feature/composed-stay-shared-options` |
+| **Created** | 2026-11-30 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Mock-up** | [`docs/specs/2026-11-30-composed-stay-shared-options.html`](../../docs/specs/2026-11-30-composed-stay-shared-options.html) |
+| **Amends** | [`multi-property-stays.md`](multi-property-stays.md) rules 4, 15–17, 21 and §8 (« Linen counts per property » leaves Out of scope) · [`DESIGN.md`](../../DESIGN.md) § Typography |
+| **Depends on** | `fix/composed-stay-baby-beds` (multi-property-stays rule 32, another session). Implementation starts from `master` **after** that branch is merged: both touch the plugin's migrations and the property tile. |
+
+---
+
+## 1. Context
+
+Operator feedback (Adrien, 2026-11-30) on the 4.10.1 composed fiche (« Plusieurs logements », « Privatisation du domaine »):
+
+- Every property group repeats its whole catalogue. Drinks (« Boissons »), activities (« Animations »), food (« Restauration »), « Arrivée anticipée », « Départ tardif » and « Assurance annulation » are read once per property: three properties, three beer lists. These articles are bought for the party, not for a house.
+- The property groups are plain headings inside one « Options et ressources » card: nothing shows where one property ends.
+- The fiche's titles are barely larger than the text: a card title (`sectionHeader`) is 1.05 rem, a property name inside the card is 1.05 rem too, « Options » 0.95 rem.
+- A composed fiche hides the linen card's single/double bed inputs (multi-property-stays rule 4) and the save never sets `reservations.singleBeds / doubleBeds`. **The laundry counts no sheet for a composed stay.**
+
+## 2. Goal
+
+On a composed fiche the operator reads each property in its own card, with only what belongs to that house. They read the party's own articles once, in a last card « Options du séjour », and type the beds of each property where they type them on a one-property fiche. The fiche's titles stand out.
+
+## 3. Functional rules
+
+Numbered rules keep their numbers. This spec's rules are cited as « composed-stay-shared-options rule N ».
+
+### Stay-wide articles
+
+1. **A catalogue flag: « Commune à tout le séjour »** (`options.stayWide INTEGER NOT NULL DEFAULT 0`), a checkbox of the option form on the Options page, with the helper « Sur une fiche à plusieurs logements ou une privatisation, l'option n'apparaît qu'une fois, pour tout le groupe. »
+   - It means nothing on a one-property fiche, which is unchanged.
+   - A resource is always stay-wide already (multi-property-stays rule 15, « Séjour » group); the flag is on options only.
+2. **Seeded once by a migration** (`option_stay_wide_v1`): ticked on every option filed in the category « Boissons », « Animations » or « Restauration » (exact text match on `options.category`, case and accents ignored), on every option of type `early_check_in` or `late_check_out`, and on the cancellation insurance (`isCancellationInsurance = 1`). Recorded, never re-run: an option the operator unticks stays unticked.
+   - **New option:** the checkbox starts ticked when the category typed already holds a stay-wide option, unticked otherwise. The server says which categories these are (`stayWideCategories` in the options list payload); the form does not derive it.
+3. **On a composed fiche, a stay-wide article is one line for the whole stay.** It is never shown in a property's card; it shows once in the « Options du séjour » card (rule 9), whichever included properties offer it.
+   - It is offered when **at least one included property** offers it (its `property_options` link). A property that does not offer it brings neither its price, nor its free units, nor its « Comprise ».
+   - **The arrival and departure articles are matched by type**, not by id: each property has its own « Arrivée anticipée » / « Départ tardif » option (`autoOptionType` `early_check_in` / `late_check_out`). The common line is the lead property's option (multi-property-stays rule 22) when the lead offers one, else the first included property's (largest first). This replaces multi-property-stays rule 21's « from the lead's night »: the price follows rule 4.
+4. **Price = the highest of the included properties that offer it** (Adrien, Q2): for each such property, its `property_option_prices` override, else the option's catalogue price; the line takes the maximum. For matched-by-type articles (rule 3), the highest among the properties' own options of that type.
+   - A percentage price (`percent_of_stay`, e.g. the insurance) applies to **the whole stay**, as it already does: the rate is the highest rate.
+   - The price is locked once sold (devis-extras-parity-and-price-lock): a stored line keeps its sold unit price when the properties or their prices change.
+5. **Quantity counts the whole party.** A per-person article counts every person placed on the stay (all properties), a per-person-per-night article that times the nights, a per-night article the nights. A per-stay article is one unit, or the typed quantity.
+6. **Free units (welcome pack) = the sum of the free units of the included properties that offer it** (Adrien, Q3), in multi. A privatization grants none (multi-property-stays rule 17, unchanged). The ledger of a stay-wide line is keyed `stay:<optionId>`.
+7. **« Comprise » at a property becomes free units for the people placed there** (Adrien, 2026-11-30). In multi, when an included property's default marks a stay-wide article offered (`property_option_defaults.offered`), that property contributes, on top of rule 6, as many free units as its own share of the quantity: the people placed there (× nights for a per-person-per-night article), or 1 for a per-stay or per-night article (per-night: × nights). The line is pre-selected. The rest is paid at the rule-4 price.
+   - Example: breakfast per person per night, 8 € at La Granja (6 people), « Comprise » at Aventura Lodge (4 people), 3 nights → 30 units, 12 free, 18 × 8 € = 144 €.
+   - The included-service guard (multi-property-stays rule 28) applies to the common line: a save that drops a line pre-selected by a « Comprise » puts it back, as on a one-property fiche.
+   - A privatization offers nothing (unchanged).
+8. **Pre-selection in multi:** a stay-wide article is pre-selected when any included property's defaults pre-select it (`property_option_defaults`), once. « Offrir » on the summary offers the whole common line.
+
+### Layout of a composed fiche
+
+9. **One card per included property, then « Options du séjour », then « Finance »** (Adrien, Q4). The « Options et ressources » card of a composed fiche is replaced by sibling cards, at the level of « Client » and « Finance » (DESIGN.md: never a card in a card). Order: Séjour → composition card → Client → one card per included property (largest first, the lead first) → **« Options du séjour »** (Adrien, Q8) → Finance → Notes.
+   - **A property card** (`h2` = the property name) shows a muted line « 6 personnes · logement principal » (the lead) or « 4 personnes », then « Options » (`h3`) and that property's non-stay-wide articles: Ménage, Linge de lit, Linge de toilette, Lit bébé, and any article it sells that is not stay-wide.
+   - **« Options du séjour »** (`h2`) shows the muted line « 10 personnes · 2 logements », then the « Forfait privatisation » (privatization, unchanged rule 13), the uncategorised stay-wide articles (Arrivée anticipée, Départ tardif, Assurance annulation, in the catalogue order), the stay-wide categories as today's collapsible sections, then « Options personnalisées » and « Ressources ».
+   - A property that sells nothing but stay-wide articles still gets its card (its name and people), with « Aucune option propre à ce logement. » (`EmptyState` not used: a single muted line).
+   - Mobile: same order, one column, the same cards.
+10. **The stored lines keep their place.** A line a stored composed fiche sold on a property (`propertyId` set, not stay-wide) stays in that property's card at its sold price, even when its article has become stay-wide since. A new line of that article goes to « Options du séjour ». The PDF and the invoice print stay-wide lines with the other options, under « Séjour » (multi-property-stays §4.1, `devisPdf` « Séjour » group last).
+11. **The summary (`PricingSummary`)** labels a stay-wide line without a property suffix; a property line keeps its suffix (multi-property-stays rule 15).
+
+### Beds per property
+
+12. **Doubles and singles are typed per property, in that property's « Linge de lit » line** (Adrien, Q6), exactly as on a one-property fiche (bed-config-in-linen-card rules 2, 3): the « Lits doubles » / « Lits simples » counters show under the line when it is on, and a property whose linen is off counts 0.
+    - Each counter shows the property's inventory as helper: « 4 dans le logement ».
+    - **Bounds, the server's:** `0 ≤ doubles ≤ properties.doubleBeds`, `0 ≤ singles ≤ properties.singleBeds`. Above it the save is refused on the field (`properties.<id>.doubleBeds` / `.singleBeds`, « 4 au plus : 4 lits doubles dans ce logement. »). The stepper's own bound is ergonomic only.
+    - Too few beds for the people placed there (2 × doubles + singles < people) is a warning under the counters, « 2 personnes sans lit. », not a refusal (as on a one-property fiche).
+13. **Starting values: the server's suggestion** (Adrien, Q7): `suggestBedDistribution` for the people placed in that property, within its inventory — the same calculation as « Suggérer les lits ». The helper reads « Suggéré pour 6 personnes ». While the operator has not typed them, they follow the placement; a typed number is kept (« Tapé à la main ») and lowered to the inventory when it exceeds it. « Répartir automatiquement » puts every property back to the suggestion.
+14. **Storage:** `privatization_properties.doubleBeds INTEGER NULL`, `singleBeds INTEGER NULL` (plugin migration `linen_beds_v1`, after the other session's `baby_beds_v1`). NULL = the suggestion, so every stored row reads the suggestion.
+15. **The fiche's own counts are the sum.** The save sets `reservations.doubleBeds / singleBeds` = the sum over the included properties **whose bed-linen line is on**. The laundry (`laundryModel`, explicit-option rule) then counts a composed stay with no change of its own. The bed-config invariant (no linen line → 0) keeps holding.
+16. **Baby beds join the same line — phase 2, after the other session's merge** (Adrien, 2026-11-30). The « Lits bébé » counter of multi-property-stays rule 32 leaves the property tile for that property's card:
+    - when the property's « Linge de lit » line is on, under the doubles and singles, as the third counter;
+    - when it is off and people its cots could serve are placed there, on that property's « Lit bébé » row. The cot stays billed and counted in the stock without linen (bed-config follow-up #6).
+    - Rule 32's bounds, defaults, notes and storage are unchanged: only the place of the counter moves.
+    - Phase 2 is a second commit on this branch if the other session has merged by then, else a follow-up PR.
+
+### Titles (whole application)
+
+17. **`sectionHeader` = serif 600, 1.3 rem (1.2 rem on xs), line-height 1.25** — the `h2` of every card (Séjour, Client, a property, Options du séjour, Finance, Notes…) and of empty states (Adrien, Q5: everywhere).
+18. **New variant `subsectionHeader` = Inter 600, 1 rem, line-height 1.35, ink** — the `h3` inside a card: « Options », « Paiements », « Options personnalisées », « Ressources », an option category's title. Mapped to `h3`.
+19. **No local `fontSize` on a title.** The `sx={{ fontSize: … }}` overrides on `sectionHeader` in the reservation components go; a sub-title uses `subsectionHeader`. `DESIGN.md` § Typography records both variants and this rule.
+
+### Edge cases
+
+- **One included property** (a multi fiche reduced to one): one property card, then « Options du séjour ».
+- **A stay-wide article offered by no included property:** not shown (as any unoffered article).
+- **Party change:** a stay-wide quantity follows the whole party; the free units of rule 7 follow the people placed per property.
+- **A property unticked after a stay-wide line was sold:** the line keeps its sold unit price (price lock); its free units are recomputed from the remaining properties.
+- **Stored composed fiches:** no stay-wide line yet; their lines stay per property (rule 10). No data is rewritten.
+- **Plugin off:** no composed fiche, so nothing of rules 3–16 shows. The Options page checkbox stays (rule 1).
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `database.js` | — | T | `options.stayWide INTEGER NOT NULL DEFAULT 0`; `reservation_options.stayWide INTEGER NOT NULL DEFAULT 0` (existing rows 0 = a property line); one-shot `option_stay_wide_v1` seed (rule 2) |
+| `models/optionsModel.js` (or the options model in place) | — | T | Read/write `stayWide`; `stayWideCategories` in the list payload (rule 2) |
+| `models/pricingInputModel.js` | — | T | `composedStayOptions` builds the stay-wide catalogue: offering properties, max price (rule 4), type matching for early/late (rule 3), summed free units + « Comprise » free units (rules 6, 7), stay-wide pre-selection (rule 8) |
+| `utils/pricing/steps/extras.js`, `utils/pricing/allowances.js` | — | T | A stay-wide line counts the whole party (rule 5); its ledger is `stay:<optionId>` (rule 6) |
+| `utils/composedIncludedServices.js` | — | T | The included-service guard restores a stay-wide line pre-selected by a « Comprise » (rule 7) |
+| `utils/lineInputBounds.js` | — | T | A line is (article, property or stay): one stay-wide line per article |
+| `models/reservationsModel.js`, `models/devisModel.js` | — | T | Store `stayWide` on option lines; a new line of a stay-wide article on a composed stay is stored stay-wide (rule 10) |
+| `plugins/domain-privatization/migrations.js` | — | T | `linen_beds_v1`: `privatization_properties.doubleBeds / singleBeds INTEGER NULL` (rule 14) |
+| `plugins/domain-privatization/pricing.js`, `placement.js` | — | T | Per-property bed suggestion via `suggestBedDistribution`, typed numbers kept / lowered / reset (rule 13), bounds and refusals (rule 12); the composition preview answers `beds: { doubleBeds, singleBeds, suggested, maxDoubleBeds, maxSingleBeds }` per property |
+| `plugins/domain-privatization/save.js` | — | T | `reservations.doubleBeds / singleBeds` = sum over properties whose linen line is on (rule 15) |
+| `utils/devisPdf.js` | — | T | Stay-wide lines in the « Séjour » group (rule 10) |
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `theme.js` | — | T | `sectionHeader` 1.3 / 1.2 rem; new `subsectionHeader` mapped to `h3` (rules 17, 18) |
+| `components/reservation/ExtrasSection.jsx` | — | T | On a composed fiche, renders sibling cards: `PropertyOptionsCard` per property, then `StayOptionsCard`; drops the inline property headings and local title sizes (rules 9, 19) |
+| `components/reservation/OptionRow.jsx` | — | T | The linen line of a property card shows the doubles/singles counters bound to that property (rule 12); phase 2: the cot counter (rule 16) |
+| `components/reservation/OptionCategorySection.jsx`, `FinanceSection.jsx`, other reservation cards | — | T | Sub-titles → `subsectionHeader`; no local `fontSize` (rule 19) |
+| `components/PricingSummary.jsx` | — | T | Stay-wide line without property suffix (rule 11) |
+| `pages/options/…` (the option form) | — | T | « Commune à tout le séjour » checkbox, default from `stayWideCategories` (rules 1, 2) |
+| `plugins/domain-privatization/CompositionCard.jsx` | — | T | Phase 2 only: the tile loses its cot counter (rule 16) |
+
+**Component reuse:** consumes `QuantityField`/the steppers in place, `OptionRow`, `OptionCategorySection`, `StatusBadge`. `PropertyOptionsCard` and `StayOptionsCard` stay inside `ExtrasSection.jsx` (specific to the fiche). No new generic component.
+
+### 4.3 API contract
+
+| Method | Endpoint | Change |
+|---|---|---|
+| GET/POST/PUT | `/api/options` | `stayWide` (boolean) on an option; the list adds `stayWideCategories: string[]` |
+| POST/PUT | `/api/devis`, `/api/reservations` (+ quote bodies) | an option line may carry `stayWide: true` (composed stays only; refused elsewhere, `OPTION_STAY_WIDE`); `stayComposition.properties[]` gains `doubleBeds`, `singleBeds` (null = suggested) |
+| POST | `/api/privatizations/quote` | each property row gains `beds: { doubleBeds, singleBeds, suggested, maxDoubleBeds, maxSingleBeds, note? }`; `optionGroups` gains a `stay` group with the stay-wide lines (price, free units, quantity — the client sums nothing) |
+
+## 5. Data model
+
+- `options.stayWide INTEGER NOT NULL DEFAULT 0` + one-shot seed (rule 2).
+- `reservation_options.stayWide INTEGER NOT NULL DEFAULT 0`. Existing rows 0: every stored line keeps its meaning.
+- `privatization_properties.doubleBeds INTEGER NULL`, `singleBeds INTEGER NULL`. NULL = suggestion.
+
+**Data impact:** no stored line, price or quantity changes. The seed only ticks the catalogue flag. `reservations.singleBeds / doubleBeds` of a stored composed stay are set at its next save (laundry counts it from then on). `Migration` note in the changelog fragment.
+
+## 6. UI / UX
+
+See the mock-up (tab « Maquette de la fiche »). Desktop and mobile share the same column of cards; on xs the bed counters stack one per row, the cards pad `xs 1.5`. A property card's sub-line and the « Options du séjour » sub-line are muted, `tabular-nums`.
+
+## 7. Test plan
+
+### Server unit tests (one file per subject)
+- [ ] `composed-stay-shared-options-pricing.unit.test.js` — rules 3–8 (offered by any property, max price, early/late by type, whole-party quantities for each price type, percent of stay, free-unit sum, « Comprise » free units, none in privatization, price lock)
+- [ ] `composed-stay-shared-options-storage.unit.test.js` — rules 2, 10 (seed once and never re-run, `stayWideCategories`, stored property lines kept, new line stay-wide, refused on a one-property fiche, included-service guard)
+- [ ] `composed-stay-linen-beds.unit.test.js` — rules 12–15 (suggestion, typed kept/lowered/reset, bounds refusals, sum over linen-on properties, laundry counts a composed stay)
+
+### Client (Vitest)
+- [ ] `ExtrasSection.composed-cards.test.jsx` — rule 9 (one card per property, « Options du séjour » last, no stay-wide article in a property card)
+- [ ] `OptionRow.composed-linen-beds.test.jsx` — rules 12–13
+- [ ] `OptionsPage.stay-wide.test.jsx` — rules 1–2
+
+### E2E
+- [ ] Multi of two properties: breakfast once in « Options du séjour », priced at the highest, Aventura's free units; beds typed per property land in the laundry of the week.
+
+### Manual UI verification
+- [ ] ≤ 600, ~900, ≥ 1200: the cards of a multi and of a privatization; the new title sizes on the fiche, Réglages, Finance and a report page.
+
+## 8. Out of scope
+
+- One-property fiches (only the titles change for them).
+- Rewriting stored composed lines into stay-wide lines.
+- Per-property linen in the PDF.
+
+## 9. Open questions
+
+None open.
+
+- Resolved 2026-11-30 (Q1): stay-wide is a per-option catalogue checkbox, seeded on Boissons, Animations, Restauration, early arrival, late departure, cancellation insurance.
+- Resolved 2026-11-30 (Q2): a stay-wide article is priced at the highest price of the included properties that offer it.
+- Resolved 2026-11-30 (Q3): free units = sum of the included properties' (multi), none in a privatization.
+- Resolved 2026-11-30 (Q4): one card per property, at the level of Finance.
+- Resolved 2026-11-30 (Q5): the title sizes change everywhere (`sectionHeader` + new `subsectionHeader`).
+- Resolved 2026-11-30 (Q6): doubles and singles in each property's « Linge de lit » line; baby beds follow there once the other session has merged (rule 16).
+- Resolved 2026-11-30 (Q7): beds start at the server's suggestion.
+- Resolved 2026-11-30 (Q8): the common card is titled « Options du séjour ».
+- Resolved 2026-11-30: a « Comprise » at one property gives free units for the people placed there (rule 7).
+- Resolved 2026-11-30: with linen off, the cot counter sits on the property's « Lit bébé » row (rule 16).
