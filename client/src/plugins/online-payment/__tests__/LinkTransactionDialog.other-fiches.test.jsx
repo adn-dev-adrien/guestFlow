@@ -16,12 +16,12 @@ import api from '../../../api';
 
 const row = (over = {}) => ({
   key: '22293|endOfStayComplement', ledgerKey: 'endOfStayComplement', label: 'Complément de fin de séjour', amountCents: 1400, paid: true,
-  stateLabel: 'Perçue le 06/11', detailLabel: 'Perçue le 06/11', linkedCents: 0, linkableCents: 1400, paidDate: '2026-11-06', dueDate: null, ...over,
+  stateLabel: 'Perçue le 06/11', detailLabel: 'Perçue le 06/11', linkedCents: 0, linkableCents: 1400, paidDate: '2026-11-06', dueDate: null, ...over, // date-literal-ok: mocked server payload, the dialog never compares it with today
 });
 const fiche = (over = {}) => ({
   reservation: {
     id: 22293, clientName: 'Manoé Gruat', reservationNumber: '202609004', propertyName: 'Granja', platform: 'GreenGo', platformDisplay: 'GreenGo',
-    startDate: '2026-10-23', endDate: '2026-10-26', datesLabel: '23/10 → 26/10/2026', outOfPeriod: true,
+    startDate: '2026-10-23', endDate: '2026-10-26', datesLabel: '23/10 → 26/10/2026', outOfPeriod: true, // date-literal-ok: mocked server payload, the dialog never compares it with today
   },
   rows: [row(), row({ key: '22293|cautionReceived', ledgerKey: 'cautionReceived', label: 'Caution reçue', amountCents: 50000, linkableCents: 0, linkedCents: 50000, detailLabel: 'Perçue le 23/10 · Déjà entièrement rattachée' })],
   ...over,
@@ -44,7 +44,7 @@ beforeEach(() => {
   api.previewReconciliationAllocation.mockResolvedValue(previewPayload({
     pairs: [{ transactionId: 'm1', reservationId: 22293, ledgerKey: 'endOfStayComplement#immediat', amountCents: 1120 }],
     receipts: [{ key: '22293|endOfStayComplement#immediat', label: 'Complément de fin de séjour · versement immédiat', expectedCents: 1120, coveredCents: 1120, after: 'covered', statusLabel: 'couvert' }],
-    reserves: [{ reservationId: 22293, ledgerKey: 'endOfStayComplement#immediat', reserveCents: 280, expectedDate: '2027-02-08', message: 'Retenue Mollie 2,80 € attendue sur cette ligne vers le 08/02/2027' }],
+    reserves: [{ reservationId: 22293, ledgerKey: 'endOfStayComplement#immediat', reserveCents: 280, expectedDate: '2027-02-08', message: 'Retenue Mollie 2,80 € attendue sur cette ligne vers le 08/02/2027' }], // date-literal-ok: mocked server payload, the dialog never compares it with today
     totalCents: 1120, summaryLabel: '1 virement · 11,20 €',
   }));
 });
