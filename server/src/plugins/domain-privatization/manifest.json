@@ -16,7 +16,8 @@
   "sdk": "^2.47.0",
   "changelog": {
     "1.1.1": [
-      "Les lits bébé se saisissent logement par logement : un compteur « Lits bébé » sur chaque logement où dort un bébé ou un enfant, qui part d’un lit par bébé et se modifie à la main ; le nombre saisi fixe le prix et le total de lits bébé de la fiche."
+      "Les lits bébé se saisissent logement par logement : un compteur « Lits bébé » sur chaque logement où dort un bébé ou un enfant, qui part d’un lit par bébé et se modifie à la main ; le nombre saisi fixe le prix et le total de lits bébé de la fiche.",
+      "Demande le SDK 2.47.0 de GuestFlow."
     ],
     "1.1.0": [
       "La privatisation et les séjours sur plusieurs logements se choisissent dans le champ « Logement » de la fiche ; la carte de composition est en haut, sous « Séjour », et ne dessine plus de lits.",
