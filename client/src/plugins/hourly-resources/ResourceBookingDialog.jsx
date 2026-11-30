@@ -5,7 +5,7 @@ import {
   FormControlLabel, Typography, Divider, Switch, LinearProgress, ToggleButton, ToggleButtonGroup, useMediaQuery, useTheme,
 } from '@mui/material';
 import MiniDayPlanner from './MiniDayPlanner';
-import { api, formatCurrency, ConfirmDialog, ClientPickerField, ErrorAlert, FocusKeeper, MoneyActions, QuantityField, useMoneyCommit } from '../sdk';
+import { api, formatCurrency, ConfirmDialog, ClientPickerField, ErrorAlert, FocusKeeper, MoneyActions, QuantityField, useMoneyCommit, DateField } from '../sdk';
 import resourceBookingDraft from './resourceBookingDraft';
 import useResourceBookingPreview from './useResourceBookingPreview';
 import { localIsoDate } from './localDate';
@@ -446,17 +446,13 @@ export default function ResourceBookingDialog({
 
           {/* LEFT: date picker + day planner */}
           <Box sx={{ gridArea: 'left', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <TextField
+            <DateField
               label="Date"
-              type="date"
               value={date}
               onChange={(e) => { setDate(e.target.value); setSelectedStart(''); setSelectedEnd(''); }}
               disabled={!editable}
               fullWidth
               size="small"
-              slotProps={{
-                inputLabel: { shrink: true }
-              }}
             />
             <MiniDayPlanner
               date={date}

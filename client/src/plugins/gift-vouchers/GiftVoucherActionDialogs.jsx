@@ -42,7 +42,7 @@ export function ExtendDialog({
       <Stack spacing={2} sx={{ pt: 1 }}>
         <DateField
           label={TEXTS.extendDialog.date} value={date} onChange={(e) => { setDate(e.target.value); setError(''); }}
-          error={Boolean(error)} helperText={error} fullWidth slotProps={{ htmlInput: { min: today || undefined }, inputLabel: { shrink: true } }}
+          error={Boolean(error)} helperText={error} fullWidth slotProps={{ htmlInput: { min: today || undefined } }}
         />
       </Stack>
     </FormDialog>

@@ -141,7 +141,6 @@ export default function LaundryExtraTripDialog({ open, mode = 'create', date, cu
             value={draftDate}
             onChange={(e) => setDraftDate(e.target.value)}
             size="small"
-            slotProps={{ inputLabel: { shrink: true } }}
             sx={{ width: { xs: '100%', sm: 220 }, mb: 2 }}
           />
         )}

@@ -22,7 +22,7 @@ import {
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import HistoryIcon from '@mui/icons-material/History';
-import { FormDialog, ConfirmDialog, EmptyState } from '../sdk';
+import { FormDialog, ConfirmDialog, EmptyState, TimeField } from '../sdk';
 
 const KINDS = [
   { value: 'platforms', label: 'Mise en ligne sur les plateformes' },
@@ -204,12 +204,11 @@ export default function TariffChangeJournal({
               <MenuItem key={k.value} value={k.value}>{k.label}</MenuItem>
             ))}
           </TextField>
-          <TextField
-            type="datetime-local"
+          <TimeField
+            dateTime
             label="Date et heure d'effet"
             value={occurredAt}
             onChange={(e) => setOccurredAt(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
             helperText="Le moment où le changement a pris effet, pas celui de la saisie."
             fullWidth
           />

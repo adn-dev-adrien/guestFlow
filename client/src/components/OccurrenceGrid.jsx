@@ -1,6 +1,7 @@
 import React from 'react';
-import { Box, Stack, Typography, TextField, Chip } from '@mui/material';
+import { Box, Stack, Typography, Chip } from '@mui/material';
 
+import TimeField from './TimeField';
 /**
  * OccurrenceGrid — the moments of a card option, as one row per day with a selectable chip per
  * time slot (specs/options/option-planning-card.md §3.2).
@@ -52,15 +53,14 @@ export default function OccurrenceGrid({
           </Typography>
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 1 }}>
             {slotTimes.map(({ slot, time }) => (
-              <TextField
+              <TimeField
                 key={slot}
                 size="small"
-                type="time"
                 label={multi ? `Créneau ${slot + 1}` : undefined}
                 value={time}
                 onChange={(e) => onSlotTimeChange(slot, e.target.value)}
                 disabled={disabled}
-                slotProps={{ inputLabel: { shrink: true }, ...(multi ? {} : { htmlInput: { 'aria-label': 'Heure par défaut' } }) }}
+                slotProps={multi ? undefined : { htmlInput: { 'aria-label': 'Heure par défaut' } }}
                 sx={{ width: 130 }}
               />
             ))}

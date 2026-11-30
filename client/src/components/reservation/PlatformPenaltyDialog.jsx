@@ -19,6 +19,7 @@ import useMoneyCommit, { PreviewFailure } from '../../hooks/useMoneyCommit';
 import { useToast } from '../DialogProvider';
 import { formatCurrency } from '../../utils/formatters';
 
+import DateField from '../DateField';
 // A trailing separator (« 30, », being typed) reads as the whole amount, so the preview does not flash « — » for one keystroke (loop t25).
 const toAmount = (text) => {
   const v = String(text ?? '').replace(/[\s€]/g, '').replace(',', '.');
@@ -98,9 +99,8 @@ export default function PlatformPenaltyDialog({ open, onClose, reservationId, so
             <TextField {...params} label="Motif" error={Boolean(errorOf('reason'))} helperText={errorOf('reason')?.message || ' '} slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, style: { fontSize: 16 } } }} />
           )}
         />
-        <TextField
-          fullWidth type="date" label="Date" value={date} onChange={(e) => { setDate(e.target.value); touch('date'); }}
-          slotProps={{ inputLabel: { shrink: true } }} error={Boolean(errorOf('date'))}
+        <DateField
+          fullWidth label="Date" value={date} onChange={(e) => { setDate(e.target.value); touch('date'); }} error={Boolean(errorOf('date'))}
           helperText={errorOf('date')?.message || 'Par défaut : la date de réception du versement, sinon aujourd’hui.'}
         />
         {asksChoice && (

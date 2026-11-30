@@ -17,11 +17,12 @@
  * under the finger. A visually hidden table repeats the months for assistive technology.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, TextField, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import useElementWidth from '../hooks/useElementWidth';
 import { chart as c } from '../utils/chartColors';
 import { visuallyHidden } from '../utils/visuallyHidden';
 
+import DateField from './DateField';
 const PAD_R = 10;
 const FALLBACK_WIDTH = 640;
 const LATE = '#A8433A';
@@ -130,13 +131,12 @@ export default function CashProjectionChart({ projection, formatAmount }) {
         <Typography variant="body2" color="text.secondary">
           encaissés{selected.expectedCumulative > 0 ? <>, dont <b>{formatAmount(selected.expectedCumulative)}</b> encore attendus</> : null}
         </Typography>
-        <TextField
+        <DateField
           size="small"
-          type="date"
           label="Date"
           value={cursorDate}
           onChange={(e) => e.target.value && setCursor(e.target.value)}
-          slotProps={{ htmlInput: { min: projection.from, max: projection.end }, inputLabel: { shrink: true } }}
+          slotProps={{ htmlInput: { min: projection.from, max: projection.end } }}
           sx={{ ml: { sm: 'auto' }, minWidth: 150 }}
         />
       </Box>

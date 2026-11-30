@@ -1209,7 +1209,9 @@ export default function PropertyPricingSeasonsPage() {
                     onChange={(e) => updateDateRange(index, 'minNights', e.target.value === '' ? '' : Number(e.target.value))}
                     placeholder={String(seasonForm.minNights || 1)}
                     sx={{ width: { xs: '100%', sm: 130 } }}
-                    slotProps={{ htmlInput: { min: 1 }, inputLabel: { shrink: true } }}
+                    // The placeholder shows the season default while the title would rest inside the box.
+                    // The « illimité » placeholder is shown while the title would rest inside the box.
+                slotProps={{ htmlInput: { min: 1 }, inputLabel: { shrink: true } }}
                   />
                   <Button color="error" disabled={(seasonForm.dateRanges || []).length === 1} onClick={() => removeDateRange(index)}>
                     Supprimer

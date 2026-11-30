@@ -20,8 +20,8 @@
  * commercial » (spec §8, rule 44). The visit's mini SAS lets a gap through as « Reste à percevoir » only (outside-booking-sas rule 17).
  */
 import React from 'react';
-import { Alert, Box, TextField } from '@mui/material';
-import { TenderLines } from '../sdk';
+import { Alert, Box } from '@mui/material';
+import { TenderLines, DateField } from '../sdk';
 import { localIsoDate } from './localDate';
 
 export default function BookingPaymentFields({
@@ -44,15 +44,13 @@ export default function BookingPaymentFields({
         })}
         disabled={disabled}
       />
-      <TextField
+      <DateField
         label="Date du paiement"
-        type="date"
         size="small"
         value={paidAt}
         onChange={(e) => onChange({ ...(value || {}), paidAt: e.target.value })}
         disabled={disabled}
         sx={{ maxWidth: 220 }}
-        slotProps={{ inputLabel: { shrink: true } }}
       />
       {error && <Alert severity="error">{error}</Alert>}
     </Box>

@@ -124,12 +124,10 @@ export default function MidStayNoteRow({ note, settled = false, lockedReason = n
             />
             <DateField
               label="Payé le"
-              type="date"
               value={paidDate}
               onChange={(e) => setPaidDate(e.target.value)}
               size="small"
               fullWidth
-              slotProps={{ inputLabel: { shrink: true } }}
             />
           </Stack>
           <Stack direction="row" spacing={1}>

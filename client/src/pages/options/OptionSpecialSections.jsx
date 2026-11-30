@@ -12,6 +12,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 
+import TimeField from '../../components/TimeField';
 export function normalizeProgressiveTiers(raw) {
   const source = Array.isArray(raw) ? raw : [];
   const byParticipant = new Map();
@@ -41,9 +42,8 @@ export function BreakfastTimeField({ form, setForm }) {
       <FormHelperText sx={{ mb: 1, mt: 0 }}>
         Heure proposée par défaut sur chaque réservation ; modifiable par réservation. Sert au tri du planning.
       </FormHelperText>
-      <TextField
+      <TimeField
         label="Heure"
-        type="time"
         size="small"
         value={form.breakfastTime || '09:00'}
         onChange={(e) => setForm({ ...form, breakfastTime: e.target.value })}
@@ -118,13 +118,11 @@ export function PlanningCardSection({ form, setForm }) {
             </Select>
           </FormControl>
           {repeat === 'once_per_day' ? (
-            <TextField
+            <TimeField
               label="Heure (par défaut)"
-              type="time"
               size="small"
               value={times[0] || ''}
               onChange={(e) => setForm({ ...form, planningCardTimes: [e.target.value] })}
-              slotProps={{ inputLabel: { shrink: true } }}
               sx={{ width: { xs: '100%', sm: 160 } }}
             />
           ) : (
@@ -135,13 +133,11 @@ export function PlanningCardSection({ form, setForm }) {
               {times.map((t, idx) => (
                 // eslint-disable-next-line react/no-array-index-key
                 <Box key={idx} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                  <TextField
+                  <TimeField
                     label={`Créneau ${idx + 1}`}
-                    type="time"
                     size="small"
                     value={t || ''}
                     onChange={(e) => setTime(idx, e.target.value)}
-                    slotProps={{ inputLabel: { shrink: true } }}
                     sx={{ width: { xs: '100%', sm: 160 } }}
                   />
                   <IconButton size="small" color="error" onClick={() => removeSlot(idx)} aria-label="Supprimer le créneau" disabled={times.length <= 1}>

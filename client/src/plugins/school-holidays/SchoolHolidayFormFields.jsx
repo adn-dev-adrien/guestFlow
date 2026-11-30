@@ -2,6 +2,7 @@ import React from 'react';
 import { Stack, Typography, Grid, TextField, Alert } from '@mui/material';
 import { ZONE_COLORS } from './zoneColors';
 
+import { DateField } from '../sdk';
 function ZoneDateFields({ zoneKey, form, setField }) {
   return (
     <>
@@ -14,15 +15,11 @@ function ZoneDateFields({ zoneKey, form, setField }) {
             xs: 12,
             sm: 6
           }}>
-          <TextField
+          <DateField
             label="Début"
-            type="date"
             value={form[`zone${zoneKey}_start`]}
             onChange={(e) => setField(`zone${zoneKey}_start`, e.target.value)}
             fullWidth
-            slotProps={{
-              inputLabel: { shrink: true }
-            }}
           />
         </Grid>
         <Grid
@@ -30,15 +27,11 @@ function ZoneDateFields({ zoneKey, form, setField }) {
             xs: 12,
             sm: 6
           }}>
-          <TextField
+          <DateField
             label="Fin"
-            type="date"
             value={form[`zone${zoneKey}_end`]}
             onChange={(e) => setField(`zone${zoneKey}_end`, e.target.value)}
             fullWidth
-            slotProps={{
-              inputLabel: { shrink: true }
-            }}
           />
         </Grid>
       </Grid>

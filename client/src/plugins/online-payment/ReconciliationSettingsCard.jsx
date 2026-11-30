@@ -102,7 +102,7 @@ export default function ReconciliationSettingsCard({ connected }) {
             {accounts.map((a) => <MenuItem key={a.id} value={a.id}>{a.name}{a.main ? ' (principal)' : ''}</MenuItem>)}
           </TextField>
           <DateField
-            label="Mise en service" value={form.startDate} onChange={changeStartDate} slotProps={{ inputLabel: { shrink: true } }}
+            label="Mise en service" value={form.startDate} onChange={changeStartDate}
             error={Boolean(errors.reconciliationStartDate || startDateHint)}
             helperText={errors.reconciliationStartDate || startDateHint || 'Les séjours qui partent avant cette date ne sont pas rapprochés.'}
           />
@@ -133,12 +133,12 @@ export default function ReconciliationSettingsCard({ connected }) {
                 helperText={errors.mollieReserveHoldDays || ' '}
               />
               <DateField
-                label="Retenue appliquée depuis" value={form.reserveSince} onChange={setReserve('reserveSince', 'mollieReserveSince')} slotProps={{ inputLabel: { shrink: true } }}
+                label="Retenue appliquée depuis" value={form.reserveSince} onChange={setReserve('reserveSince', 'mollieReserveSince')}
                 error={Boolean(errors.mollieReserveSince)}
                 helperText={errors.mollieReserveSince || 'Vide : la date de mise en service.'}
               />
               <DateField
-                label="CB sur place via Mollie depuis" value={form.cardOnSiteSince} onChange={setReserve('cardOnSiteSince', 'mollieCardOnSiteSince')} slotProps={{ inputLabel: { shrink: true } }}
+                label="CB sur place via Mollie depuis" value={form.cardOnSiteSince} onChange={setReserve('cardOnSiteSince', 'mollieCardOnSiteSince')}
                 error={Boolean(errors.mollieCardOnSiteSince)}
                 helperText={errors.mollieCardOnSiteSince || 'Vide : désactivé.'}
               />

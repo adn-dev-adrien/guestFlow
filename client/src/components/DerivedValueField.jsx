@@ -53,6 +53,7 @@ export default function DerivedValueField({
           size="small"
           disabled={disabled}
           helperText={`= ${derivedFrom}`}
+          // The « Non renseigné » placeholder is shown while the title would rest inside the box.
           slotProps={{ input: { readOnly: true }, inputLabel: { shrink: true } }}
           sx={{ '& .MuiOutlinedInput-root': { bgcolor: 'action.hover' } }}
         />
@@ -84,6 +85,7 @@ export default function DerivedValueField({
         disabled={disabled}
         error={Boolean(error)}
         helperText={error || helperText || `Vide : ${derivedFrom}.`}
+        // The derived value is the placeholder: it overprints a title resting inside the box.
         slotProps={{ inputLabel: { shrink: true } }}
       />
       <Link

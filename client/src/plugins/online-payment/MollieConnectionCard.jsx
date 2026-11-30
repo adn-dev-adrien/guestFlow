@@ -107,7 +107,7 @@ function StatementsSection({ status, since, onSaved }) {
             onKeyDown={(e) => { if (e.key === 'Enter') commit(e.target.value); }}
             error={Boolean(error)}
             helperText={error || 'Les versements crédités avant cette date ne reçoivent rien.'}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today || undefined } }}
+            slotProps={{ htmlInput: { max: today || undefined } }}
             sx={{ maxWidth: { sm: 240 } }}
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }} data-testid="mollie-statements-counters">

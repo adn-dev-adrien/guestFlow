@@ -12,6 +12,7 @@
  */
 import React from 'react';
 import BoundedNumberField from '../BoundedNumberField';
+import FieldNote from '../FieldNote';
 import { Box, Card, CardContent, FormControlLabel, Switch, TextField, Typography } from '@mui/material';
 
 export default function PropertyPaymentTab({ form, errors = {}, updateField, onZeroFocus, limits = {} }) {
@@ -52,11 +53,11 @@ export default function PropertyPaymentTab({ form, errors = {}, updateField, onZ
             control={<Switch checked={deposit} onChange={(e) => updateField('depositEnabled', e.target.checked)} />}
             label="Demander un acompte"
           />
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -0.5, ml: 0.5 }}>
+          <FieldNote>
             {deposit
               ? "Le séjour est payé en deux fois : un acompte à la réservation, le solde avant l'arrivée."
               : 'Le séjour est payé en une fois, à la réservation.'}
-          </Typography>
+          </FieldNote>
           {deposit && (
             <Box sx={{ display: 'flex', gap: 2, mt: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
               {bounded('depositPercent', '% acompte', '')}

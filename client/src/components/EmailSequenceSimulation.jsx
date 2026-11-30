@@ -8,7 +8,7 @@
  *   tabs: ReactNode — the history/simulation switch, rendered at the top of the filter card
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, Stack, TableCell, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, TableCell, TableRow, Typography } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import DataPageScaffold from './DataPageScaffold';
 import StatusBadge from './StatusBadge';
@@ -17,6 +17,7 @@ import useLatestRequest from '../hooks/useLatestRequest';
 import { displayDate } from '../utils/formatters';
 import { addIsoDays, localIsoToday } from '../utils/isoDay';
 
+import DateField from './DateField';
 const STATUS = {
   send: { status: 'success', label: 'Part' },
   blocked: { status: 'neutral', label: 'Ne part pas' },
@@ -71,8 +72,8 @@ export default function EmailSequenceSimulation({ tabs }) {
         <Stack spacing={1.5}>
           {tabs}
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <TextField size="small" type="date" label="Du" value={from} onChange={(e) => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: { xs: '100%', sm: 170 } }} />
-            <TextField size="small" type="date" label="Au" value={to} onChange={(e) => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: { xs: '100%', sm: 170 } }} />
+            <DateField size="small" label="Du" value={from} onChange={(e) => setFrom(e.target.value)} sx={{ width: { xs: '100%', sm: 170 } }} />
+            <DateField size="small" label="Au" value={to} onChange={(e) => setTo(e.target.value)} sx={{ width: { xs: '100%', sm: 170 } }} />
             <Button startIcon={<RefreshIcon />} onClick={load} variant="outlined" sx={{ width: { xs: '100%', sm: 'auto' }, minHeight: 40, '@media (pointer: coarse)': { minHeight: 44 } }}>
               Actualiser
             </Button>

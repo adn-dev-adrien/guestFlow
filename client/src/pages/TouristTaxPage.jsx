@@ -552,6 +552,7 @@ export default function TouristTaxPage() {
               today={today}
               onChange={({ kind, ...rest }) => setSelection({ period: kind, ...rest })}
             />
+            {/* displayEmpty: the empty choice text is always shown, so the title stays raised. */}
             <TextField select size="small" label={TAX_PAGE.propertyLabel} value={query.propertyId} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} onChange={(e) => setSelection({ propertyId: e.target.value })} sx={{ minWidth: 150, flex: { xs: '1 1 140px', sm: 'none' } }}>
               <MenuItem value="">{TAX_PAGE.propertyAll}</MenuItem>
               {known.properties.map((p) => <MenuItem key={p.id} value={String(p.id)}>{p.name}</MenuItem>)}

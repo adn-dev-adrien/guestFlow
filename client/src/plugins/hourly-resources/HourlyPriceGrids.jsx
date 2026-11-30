@@ -7,7 +7,8 @@
  * another; the server's sentence is drawn under its field. On a phone (xs) every price field has its own row, its refusal sentence the full width.
  */
 import React from 'react';
-import { Box, FormHelperText, TextField, Typography } from '@mui/material';
+import { Box, TextField, Typography } from '@mui/material';
+import { FieldNote } from '../sdk';
 
 // What the week-end is (rule 6): from Friday's evening switch when the resource has one, else Saturday and Sunday; public holidays either way.
 const WEEKEND_RULE = Object.freeze({
@@ -98,18 +99,20 @@ export default function HourlyPriceGrids({
             errors={errors}
             rows={rowsOf({ first: 'hourlyExternalDayRate', next: 'hourlyExternalNextDayRate' }, { first: 'hourlyExternalEveningRate', next: 'hourlyExternalNextEveningRate' })}
           />
-          <Block
-            title="Week-end"
-            ariaTitle="Extérieurs · Week-end"
-            draft={draft}
-            onChange={onChange}
-            errors={errors}
-            rows={rowsOf(
-              { first: 'hourlyExternalWeekendDayRate', next: 'hourlyExternalWeekendNextDayRate' },
-              { first: 'hourlyExternalWeekendEveningRate', next: 'hourlyExternalWeekendNextEveningRate' },
-            )}
-          />
-          <FormHelperText sx={{ mt: -1 }}>{evening ? WEEKEND_RULE.evening.replace('{from}', draft.hourlyEveningStart) : WEEKEND_RULE.day}</FormHelperText>
+          <Box>
+            <Block
+              title="Week-end"
+              ariaTitle="Extérieurs · Week-end"
+              draft={draft}
+              onChange={onChange}
+              errors={errors}
+              rows={rowsOf(
+                { first: 'hourlyExternalWeekendDayRate', next: 'hourlyExternalWeekendNextDayRate' },
+                { first: 'hourlyExternalWeekendEveningRate', next: 'hourlyExternalWeekendNextEveningRate' },
+              )}
+            />
+            <FieldNote>{evening ? WEEKEND_RULE.evening.replace('{from}', draft.hourlyEveningStart) : WEEKEND_RULE.day}</FieldNote>
+          </Box>
         </Box>
       )}
     </Box>

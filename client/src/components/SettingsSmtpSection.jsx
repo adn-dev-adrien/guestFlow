@@ -44,6 +44,7 @@ import {
 import SendIcon from '@mui/icons-material/Send';
 import MaskedTextField from './MaskedTextField';
 import DerivedValueField from './DerivedValueField';
+import FieldNote from './FieldNote';
 import StatusBadge from './StatusBadge';
 import CollapsibleSection from './CollapsibleSection';
 import AdvancedDetails from './AdvancedDetails';
@@ -140,19 +141,21 @@ export default function SettingsSmtpSection({
         disabled={disabled}
       />
 
-      <MaskedTextField
-        label="Mot de passe de l’adresse d’envoi"
-        hasValue={Boolean(v.passwordSet)}
-        value={v.passwordDraft}
-        onChange={onChangePassword}
-        helperText={(found && detection.provider.hint) || 'Le mot de passe de la boîte mail ; pour Gmail, un mot de passe d’application.'}
-      />
+      <Box>
+        <MaskedTextField
+          label="Mot de passe de l’adresse d’envoi"
+          hasValue={Boolean(v.passwordSet)}
+          value={v.passwordDraft}
+          onChange={onChangePassword}
+          helperText={(found && detection.provider.hint) || 'Le mot de passe de la boîte mail ; pour Gmail, un mot de passe d’application.'}
+        />
 
-      {serverLine && (
-        <Typography variant="body2" role="status" color={notFound ? 'warning.main' : 'text.secondary'} sx={{ mt: -1 }}>
-          {serverLine}
-        </Typography>
-      )}
+        {serverLine && (
+          <FieldNote role="status" color={notFound ? 'warning.main' : 'text.secondary'}>
+            {serverLine}
+          </FieldNote>
+        )}
+      </Box>
 
       <DerivedValueField
         label="Nom affiché"

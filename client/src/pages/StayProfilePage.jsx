@@ -218,6 +218,7 @@ export default function StayProfilePage() {
                 onChange={onPeriodChange}
                 today={today}
               />
+              {/* displayEmpty: the empty choice text is always shown, so the title stays raised. */}
               <TextField select size="small" label={T.propertyLabel} value={data.propertyId == null ? '' : data.propertyId} onChange={(e) => setParams({ propertyId: e.target.value })} sx={{ minWidth: 190, flex: { xs: '1 1 100%', sm: '0 0 auto' } }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
                 <MenuItem value="">{T.allProperties}</MenuItem>
                 {data.properties.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}

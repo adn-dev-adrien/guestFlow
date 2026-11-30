@@ -3,6 +3,7 @@
 // slots, the opening, the heat-up and the planning card with its evening switch. The prices left it for the « Prix » section
 // (`HourlyPriceGrids`, specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 1).
 import React from 'react';
+import { TimeField } from '../sdk';
 import {
   Box, Typography, FormControlLabel, Switch, FormControl, InputLabel, Select, MenuItem,
   TextField, FormGroup, Checkbox,
@@ -63,23 +64,19 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
             </Select>
           </FormControl>
           <Box sx={{ display: 'flex', gap: 2 }}>
-            <TextField
+            <TimeField
               label="Heure d'ouverture"
-              type="time"
               size="small"
               value={draft.openTime || '08:00'}
               onChange={(e) => onChange({ openTime: e.target.value })}
               sx={{ flex: 1 }}
-              slotProps={{ inputLabel: { shrink: true } }}
             />
-            <TextField
+            <TimeField
               label="Heure de fermeture"
-              type="time"
               size="small"
               value={draft.closeTime || '22:00'}
               onChange={(e) => onChange({ closeTime: e.target.value })}
               sx={{ flex: 1 }}
-              slotProps={{ inputLabel: { shrink: true } }}
             />
           </Box>
           <TextField
@@ -150,14 +147,12 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
             />
             {draft.showsPlanningCard && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <TextField
+                <TimeField
                   label="Heure de bascule soir"
-                  type="time"
                   size="small"
                   value={draft.hourlyEveningStart || ''}
                   onChange={(e) => onChange({ hourlyEveningStart: e.target.value })}
                   sx={{ maxWidth: { sm: 240 } }}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Box>
             )}

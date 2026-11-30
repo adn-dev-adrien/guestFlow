@@ -360,7 +360,7 @@ export default function RefundDialog({
               label="Date du remboursement"
               value={refundDate}
               onChange={(e) => setRefundDate(e.target.value)}
-              slotProps={{ htmlInput: { max: todayIso() }, inputLabel: { shrink: true } }}
+              slotProps={{ htmlInput: { max: todayIso() } }}
               size="small"
               sx={{ width: { xs: '100%', sm: 220 } }}
             />

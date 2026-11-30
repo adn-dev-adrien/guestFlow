@@ -319,11 +319,11 @@ export default function PricingSummary({
         <Typography variant="sectionHeader" sx={{ mb: 2 }}>
           Résumé tarifaire
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: held ? 0.5 : 2, overflowWrap: 'anywhere' }}>
           {quote?.composition?.display?.propertyLabel || selectedProperty?.label || selectedProperty?.name || 'Logement non sélectionné'}
         </Typography>
         {held && (
-          <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mt: -1.5, mb: 2 }}>
+          <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mb: 2 }}>
             {heldReason}
           </Typography>
         )}

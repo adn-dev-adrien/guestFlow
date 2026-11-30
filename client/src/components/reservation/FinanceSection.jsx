@@ -24,6 +24,7 @@ import { BankTranches, BankScheduleSummary } from './BankTranches';
 import LedgerAmountEditor from '../LedgerAmountEditor';
 import { useAppDialogs, useToast } from '../DialogProvider';
 import { useReservationForm } from './ReservationFormContext';
+import FieldNote from '../FieldNote';
 import { formatCurrency, formatAmountInput, displayDate } from '../../utils/formatters';
 import { complementDeferralAccess } from '../../utils/complementDeferralAccess';
 import { localIsoToday } from '../../utils/isoDay';
@@ -1201,7 +1202,6 @@ export default function FinanceSection() {
                   </Typography>
                   <DateField
                     label="Encaissé le"
-                    type="date"
                     size="small"
                     value={arrivalPayDate}
                     onChange={(e) => setArrivalPayDate(e.target.value)}
@@ -1309,9 +1309,9 @@ export default function FinanceSection() {
                       sx={{ minHeight: 44, m: 0 }}
                     />
                     {depositDisabledLockReason && (
-                      <Typography id="deposit-disabled-lock-reason" variant="caption" color="text.secondary" sx={{ mt: -0.5, mb: 1, lineHeight: 1.4 }}>
+                      <FieldNote id="deposit-disabled-lock-reason" sx={{ mb: 1, lineHeight: 1.4 }}>
                         {depositDisabledLockReason}
-                      </Typography>
+                      </FieldNote>
                     )}
                   </Box>
                 )}
@@ -1340,9 +1340,9 @@ export default function FinanceSection() {
                       />
                     </Tooltip>
                     {taxInComplementLockReason && (
-                      <Typography id="tax-in-complement-lock-reason" variant="caption" color="text.secondary" sx={{ mt: -0.5, mb: 1, lineHeight: 1.4 }}>
+                      <FieldNote id="tax-in-complement-lock-reason" sx={{ mb: 1, lineHeight: 1.4 }}>
                         {taxInComplementLockReason}
-                      </Typography>
+                      </FieldNote>
                     )}
                   </Box>
                 )}
