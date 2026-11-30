@@ -1,6 +1,6 @@
 /**
  * The public API the WordPress site calls (specs/public-api.md; specs/plugins-phase-2-hosts.md rule
- * 23). Five prefixes under `/public/v1`, outside the `/api` session guard; `/public/v1/gate` is not
+ * 23). Six prefixes under `/public/v1`, outside the `/api` session guard; `/public/v1/gate` is not
  * one of them (gate-access mounts it with its own key and signature).
  *
  * The paths are an external contract with the WordPress plugin
@@ -15,6 +15,7 @@ const PUBLIC_MOUNTS = [
   ['/public/v1/terms', () => require('./terms')],
   ['/public/v1/quote', () => require('./quote')],
   ['/public/v1/booking-requests', () => require('./bookingRequests')],
+  ['/public/v1/contact-messages', () => require('./contactMessages')],
   ['/public/v1/plugin-update', () => require('./pluginUpdate')],
 ];
 

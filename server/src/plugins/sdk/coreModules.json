@@ -589,7 +589,8 @@
     "notifyNewIcalReservation",
     "notifyNewSiteDevis",
     "notifyOperator",
-    "notifyPaidAfterCancel"
+    "notifyPaidAfterCancel",
+    "notifySiteContactMessage"
   ],
   "publicHttp": [
     "fail",
@@ -607,6 +608,7 @@
   "rateLimiters": [
     "apiLimiter",
     "bookingRequestLimiter",
+    "contactMessageLimiter",
     "loginLimiter",
     "paymentStartLimiter",
     "paymentStatusLimiter",

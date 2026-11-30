@@ -196,8 +196,9 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 28 — the plugin copies its t
   db.prepare("UPDATE app_settings SET requireTermsAcceptance = 0, lastSeenPluginVersion = '' WHERE id = 1").run();
   boot({ installed: [] });
   // The copy, then the request tables of specs/site/public-request-abuse-and-grouping.md §5 (v1, v2, and
-  // v3 dropping the issued-challenge log, rule 29), then the table of the quote e-mails (specs/emails/site-quote-email.md §5).
-  assert.equal(loader.migrate(db, ID), 5);
+  // v3 dropping the issued-challenge log, rule 29), then the table of the quote e-mails (specs/emails/site-quote-email.md §5),
+  // then the contact form's per-e-mail log (specs/site/site-welcome-badges-groups-contact.md §5).
+  assert.equal(loader.migrate(db, ID), 6);
   assert.equal(settingsModel.raw(ID, 'requireTermsAcceptance'), '0');
   assert.equal(settingsModel.raw(ID, 'lastSeenPluginVersion'), '', 'an empty value is not copied');
 
