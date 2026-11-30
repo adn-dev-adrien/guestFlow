@@ -1,5 +1,5 @@
 /**
- * Pure input validators for the PUBLIC API boundary (specs/public-api.md §3 rule 8).
+ * Pure input validators for the PUBLIC API boundary (specs/site/public-api.md §3 rule 8).
  *
  * Every public request is validated here BEFORE any engine/DB call. Validators are pure and
  * unit-tested; they never touch the DB. They return a structured result so the controller can
@@ -24,7 +24,7 @@ const isValidPhone = (value) => {
 };
 // The length is checked before the shape (core `validateEmail`, linear): a 195 KB address once froze the instance for 35 s.
 const isValidGuestEmail = (value) => value !== '' && sdk.coreModule('settingsValidation').validateEmail(value) === null;
-// Bounds on a public stay (specs/public-api.md rule 8). The engine walks the stay night by night,
+// Bounds on a public stay (specs/site/public-api.md rule 8). The engine walks the stay night by night,
 // synchronously: an unbounded endDate (9999-12-31) is millions of iterations that block the server.
 const MAX_STAY_NIGHTS = 365;
 // The most one option or resource line may ask for (fixed at the 2026-10-27 spec review: 1e9 was
@@ -99,10 +99,10 @@ function pushDuplicates(errors, lines, field, key) {
 /**
  * Validate the shared stay shape used by both /quote and /booking-requests (dates, times, guest
  * counts, options). `platform` is intentionally ignored — the public path always forces 'direct'
- * (specs/public-api.md Q8). Returns a sanitized value with only the whitelisted fields.
+ * (specs/site/public-api.md Q8). Returns a sanitized value with only the whitelisted fields.
  *
  * `todayIso` (the accommodations' day, injected to keep this pure) refuses a stay starting in the
- * past; `horizonUntil` (the last day the public may book, specs/gift-voucher-campaigns.md rule 51) refuses
+ * past; `horizonUntil` (the last day the public may book, specs/gift-vouchers/gift-voucher-campaigns.md rule 51) refuses
  * a stay ending beyond it, with the `beyondHorizon` reason the controller turns into its sentence. The
  * stay length is capped at MAX_STAY_NIGHTS whatever the day. Both public controllers pass both.
  */
@@ -142,7 +142,7 @@ function validateStayInput(body = {}, { todayIso, horizonUntil } = {}) {
 
   // Baby beds (couchage) — a non-negative integer, defaulted to 0. Routed to the devis `babyBeds`
   // field (not a resource line) so it shows in the operator's "Couchage" section
-  // (specs/site-booking-notifications.md §3 rule 16). Capped at the number of babies.
+  // (specs/site/site-booking-notifications.md §3 rule 16). Capped at the number of babies.
   let babyBeds = toNonNegativeInt(body.babyBeds, 0);
   if (Number.isNaN(babyBeds)) { errors.push({ field: 'babyBeds', issue: 'must be a non-negative integer' }); babyBeds = 0; }
   if (Number.isFinite(counts.babies) && babyBeds > counts.babies) babyBeds = counts.babies;
@@ -220,7 +220,7 @@ function validateStayInput(body = {}, { todayIso, horizonUntil } = {}) {
  * Each error carries a `reason` (`required` | `nameInvalid` | `emailInvalid` | `phoneInvalid` | `tooLong`) next to its unchanged `issue`: the
  * reason picks the visitor-facing sentence (`fieldErrors` in publicLabels), so an empty address
  * reads « Champ requis. » and `jo@` reads « Adresse e-mail incomplète. »
- * (specs/wordpress-plugin.md rule 28).
+ * (specs/site/wordpress-plugin.md rule 28).
  */
 const GUEST_MAX = Object.freeze({ firstName: 100, lastName: 100, phone: 40, email: 254 });
 
@@ -244,7 +244,7 @@ const cleanFreeText = (v) => textOf(v)
   .replace(/\r\n?/g, '\n')
   .replace(/(?![\u200C\u200D])\p{Cf}/gu, '')
   .replace(/(?![\n\t])\p{Cc}/gu, '');
-// Decision D13 (specs/public-api.md rule 23): the public form's names only. The joiners are those withoutFormatChars keeps.
+// Decision D13 (specs/site/public-api.md rule 23): the public form's names only. The joiners are those withoutFormatChars keeps.
 const NAME_CHARACTERS = /^[\p{L}\p{M}\p{Zs}\p{Pd}\u200C\u200D'’.]+$/u;
 const NAME_REFUSAL = 'must hold only letters, marks, spaces, hyphens, apostrophes and dots';
 
@@ -279,7 +279,7 @@ function validateGuest(raw) {
 
 /**
  * The guest errors with their sentence in the visitor's language, added as `message`
- * (specs/wordpress-plugin.md rule 28). `messages` is `labels(lang).fieldErrors`; the language is
+ * (specs/site/wordpress-plugin.md rule 28). `messages` is `labels(lang).fieldErrors`; the language is
  * resolved by the caller so this stays pure.
  */
 function withFieldMessages(errors, messages) {
@@ -301,7 +301,7 @@ const ATTRIBUTION_TEXT_KEYS = ['utmSource', 'utmMedium', 'utmCampaign', 'utmCont
 const HOSTNAME = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 /**
- * Clean the optional `attribution` record of a booking request (specs/site-traffic-analytics.md
+ * Clean the optional `attribution` record of a booking request (specs/site/site-traffic-analytics.md
  * rule 15). Unlike every other validator here it never refuses: analytics metadata must not cost a
  * guest their booking, so a bad field is dropped and a hopeless record becomes `null`.
  */
@@ -333,6 +333,11 @@ module.exports = {
   validateAvailabilityQuery,
   validateStayInput,
   validateGuest,
+  nameOf,
+  emailOf,
+  phoneOf,
+  isValidGuestEmail,
+  NAME_CHARACTERS,
   cleanFreeText,
   withFieldMessages,
   withHorizonMessages,

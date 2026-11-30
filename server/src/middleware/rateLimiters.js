@@ -55,6 +55,8 @@ const tooMany = (messageKey) => (req) => ({ error: { code: 'TOO_MANY_REQUESTS', 
  * - publicApiLimiter: broad protection across all `/public/v1` routes (default 600 / 15 min / visitor).
  * - bookingRequestLimiter: anti-spam on the only public write (default 5 / hour / visitor), next to
  *   the honeypot.
+ * - contactMessageLimiter: the contact form's own budget (5 / hour / visitor), so a message never spends
+ *   the booking budget and the reverse (specs/site/site-welcome-badges-groups-contact.md rule 29).
  *
  * All three key on the relayed visitor (publicVisitorKey below) and run after the API-key check.
  *
@@ -79,6 +81,18 @@ const bookingRequestLimiter = rateLimit({
   skipFailedRequests: true,
   requestWasSuccessful: (req, res) => res.statusCode !== 422,
   message: tooMany('tooManyBookingRequests'),
+});
+
+const contactMessageLimiter = rateLimit({
+  keyGenerator: publicVisitorKey,
+  windowMs: ONE_HOUR,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  // Same as the booking request: a form refused for its input sent nothing and gives its hit back.
+  skipFailedRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 422,
+  message: tooMany('tooManyContactMessages'),
 });
 
 /**
@@ -113,4 +127,4 @@ const paymentStatusLimiter = rateLimit({
   message: tooMany('tooManyRequests'),
 });
 
-module.exports = { apiLimiter, loginLimiter, publicApiLimiter, bookingRequestLimiter, paymentStartLimiter, paymentStatusLimiter };
+module.exports = { apiLimiter, loginLimiter, publicApiLimiter, bookingRequestLimiter, contactMessageLimiter, paymentStartLimiter, paymentStatusLimiter };

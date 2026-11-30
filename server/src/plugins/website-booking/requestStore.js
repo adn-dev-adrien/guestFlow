@@ -1,5 +1,5 @@
 /**
- * The plugin's own memory of the website requests (specs/public-request-abuse-and-grouping.md §5):
+ * The plugin's own memory of the website requests (specs/site/public-request-abuse-and-grouping.md §5):
  *
  * - `public_request_challenges_used` — a solved challenge is spent once (rule 3), remembered until it
  *   expires;
@@ -11,6 +11,9 @@
  * - `public_request_stays` — per site devis, the fingerprint of the last request that wrote it (a
  *   double click finds the same stay unchanged, edge case of rule 13), the client created for it,
  *   which the purge may delete with it (rule 10), and how many messages were appended (rule 22).
+ *
+ * - `public_contact_log` — the contact form's per-e-mail limit (specs/site/site-welcome-badges-groups-contact.md
+ *   rules 29, 31): the time and a keyed hash of the normalised address, nothing else, deleted after 24 h.
  *
  * The tables are created by the plugin's migration and, for suites that load the controllers without
  * the plugin loader, on first use.
@@ -53,7 +56,17 @@ function migrateV3(db) {
   db.exec('DROP TABLE IF EXISTS public_request_issued');
 }
 
-const TABLES = ['public_request_challenges_used', 'public_request_log', 'public_request_stays'];
+const CONTACT_LOG_SQL = `
+  CREATE TABLE IF NOT EXISTS public_contact_log (
+    id       INTEGER PRIMARY KEY,
+    at       TEXT NOT NULL,
+    emailKey TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_public_contact_log_email ON public_contact_log (emailKey, at);
+`;
+
+const TABLES = ['public_request_challenges_used', 'public_request_log', 'public_request_stays', 'public_contact_log'];
+const CONTACT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const ready = new WeakSet();
 function database(db) {
@@ -62,6 +75,7 @@ function database(db) {
     // On first use the v2 columns are wanted, never the issued log v3 drops (rule 29).
     migrateV2(handle, { withIssued: false });
     migrateV3(handle);
+    handle.exec(CONTACT_LOG_SQL);
     ready.add(handle);
   }
   return handle;
@@ -84,7 +98,26 @@ function recordStay(reservationId, fingerprint, { createdClientId = null, append
   `).run(Number(reservationId), String(fingerprint), createdClientId == null ? null : Number(createdClientId), at, appended ? 1 : 0);
 }
 
+/** Messages the contact form relayed for this address key in the last 24 h (rule 29). */
+function countContact(emailKey, { db, now = Date.now() } = {}) {
+  return Number(database(db).prepare('SELECT COUNT(*) AS n FROM public_contact_log WHERE emailKey = ? AND at >= ?')
+    .get(String(emailKey), new Date(now - CONTACT_WINDOW_MS).toISOString()).n);
+}
+
+/** One line per message that left; every write drops the rows older than 24 h (rule 31). */
+// A message that could not leave gives its place back (rule 31): the count only holds what was sent.
+function forgetContact(id, { db } = {}) {
+  database(db).prepare('DELETE FROM public_contact_log WHERE id = ?').run(Number(id));
+}
+
+function recordContact(emailKey, { db, now = Date.now() } = {}) {
+  const handle = database(db);
+  handle.prepare('DELETE FROM public_contact_log WHERE at < ?').run(new Date(now - CONTACT_WINDOW_MS).toISOString());
+  return Number(handle.prepare('INSERT INTO public_contact_log (at, emailKey) VALUES (?, ?)').run(new Date(now).toISOString(), String(emailKey)).lastInsertRowid);
+}
+
 module.exports = {
+  CONTACT_LOG_SQL, countContact, recordContact, forgetContact,
   TABLES_SQL, TABLES, migrateV2, migrateV3, ensureTables: (db) => database(db),
   spendChallenge: proofStore.spendChallenge, logRequest: proofStore.logRequest, countRecent: proofStore.countRecent, getStay, recordStay,
 };

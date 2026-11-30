@@ -126,6 +126,13 @@ final class GF_Rest_Proxy
             'permission_callback' => [$this, 'verify_nonce'],
             'callback'            => [$this, 'post_booking_request'],
         ]);
+        // The contact form (GuestFlow specs/site/site-welcome-badges-groups-contact.md rules 28-29, 34): a write, so nonce-checked
+        // like the booking request; GuestFlow e-mails the message and judges the proof, the limits and every field.
+        register_rest_route(self::NS, '/contact-messages', [
+            'methods'             => 'POST',
+            'permission_callback' => [$this, 'verify_nonce'],
+            'callback'            => [$this, 'post_contact_message'],
+        ]);
         // Online full-payment (specs/site/public-online-payment.md): create/reuse the Qonto link for a
         // booking-request devis (nonce-protected write), then poll its status from the success page.
         register_rest_route(self::NS, '/booking-requests/(?P<id>\d+)/pay', [
@@ -305,6 +312,32 @@ final class GF_Rest_Proxy
         // from where — is added by GuestFlow from the headers this server sets, never from the body.
         unset($body['termsAcceptance'], $body['acceptedAt']);
         $res = GF_Api_Client::instance()->post('/booking-requests', $body);
+        return $this->relay($res);
+    }
+
+    /** Only the named fields travel: the visitor's address reaches GuestFlow through the headers of the API client, never the body. */
+    public function post_contact_message(WP_REST_Request $request): WP_REST_Response
+    {
+        $body = (array) $request->get_json_params();
+        $forward = $this->voucher_fields($body, [
+            'subject'   => 'string',
+            'firstName' => 'string',
+            'lastName'  => 'string',
+            'email'     => 'string',
+            'phone'     => 'string',
+            'arrival'   => 'string',
+            'departure' => 'string',
+            'message'   => 'string',
+        ]);
+        // Relayed as received, whatever their type: GuestFlow refuses a malformed number (422) and treats any
+        // filled honeypot as a bot — coercing or dropping them here would hide both (spec rules 28-29).
+        foreach (['guests', 'website'] as $raw) {
+            if (array_key_exists($raw, $body)) {
+                $forward[$raw] = $body[$raw];
+            }
+        }
+        $forward['language'] = GF_Language::current();
+        $res = GF_Api_Client::instance()->post('/contact-messages', $forward);
         return $this->relay($res);
     }
 

@@ -460,6 +460,18 @@
         "cleaningOption"
       ],
       "names": {}
+    },
+    {
+      "version": "2.49.0",
+      "modules": [],
+      "names": {
+        "notificationService": [
+          "notifySiteContactMessage"
+        ],
+        "rateLimiters": [
+          "contactMessageLimiter"
+        ]
+      }
     }
   ]
 }

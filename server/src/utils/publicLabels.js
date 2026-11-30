@@ -120,6 +120,7 @@ const FR = Object.freeze({
     resourceNotFound: 'Ressource introuvable.',
     tooManyRequests: 'Trop de requêtes, réessayer plus tard.',
     tooManyBookingRequests: 'Trop de demandes envoyées, réessayer plus tard.',
+    tooManyContactMessages: 'Trop de messages envoyés, réessayer plus tard.',
     tooManyPayments: 'Trop de tentatives de paiement, réessayer plus tard.',
     apiKeyInvalid: "Clé d'API manquante ou invalide.",
     apiKeyReadOnly: "Cette clé d'API est en lecture seule.",
@@ -157,6 +158,25 @@ const FR = Object.freeze({
     phoneInvalid: 'Numéro de téléphone invalide.',
     tooLong: 'Texte trop long.',
   }),
+
+  // The contact form (specs/site/site-welcome-badges-groups-contact.md rules 24, 29, 31): one sentence per
+  // refusal, keyed by the `reason` of the error, printed under the field.
+  contactErrors: Object.freeze({
+    firstName: 'Votre prénom, pour qu’on sache à qui l’on écrit.',
+    lastName: 'Votre nom aussi, s’il vous plaît.',
+    nameInvalid: 'Des lettres, des espaces, des traits d’union ou des apostrophes uniquement.',
+    dateInvalid: 'Cette date n’est pas valide.',
+    email: 'Cette adresse ne semble pas complète : vérifiez-la, c’est là que part notre réponse.',
+    phone: 'Ce numéro ne ressemble pas à un téléphone : laissez-le vide si vous préférez.',
+    arrivalPast: 'Cette date est déjà passée.',
+    departureBeforeArrival: 'Le départ doit suivre l’arrivée.',
+    guests: 'Indiquez au moins une personne.',
+    message: 'Un petit mot, même court, et c’est parti.',
+    subject: 'Choisissez l’objet de votre message.',
+    tooLong: 'Texte trop long.',
+  }),
+  contactTooManyForEmail: 'Plusieurs messages sont déjà arrivés de cette adresse. Nous vous répondons rapidement.',
+  contactUnavailable: 'Le message n’a pas pu partir. Réessayer plus tard ou écrire directement à l’établissement.',
 });
 
 const EN = Object.freeze({
@@ -241,6 +261,7 @@ const EN = Object.freeze({
     resourceNotFound: 'Resource not found.',
     tooManyRequests: 'Too many requests, try again later.',
     tooManyBookingRequests: 'Too many requests sent, try again later.',
+    tooManyContactMessages: 'Too many messages sent, try again later.',
     tooManyPayments: 'Too many payment attempts, try again later.',
     apiKeyInvalid: 'Missing or invalid API key.',
     apiKeyReadOnly: 'This API key is read-only.',
@@ -270,6 +291,23 @@ const EN = Object.freeze({
     phoneInvalid: 'Invalid phone number.',
     tooLong: 'Text too long.',
   }),
+
+  contactErrors: Object.freeze({
+    firstName: 'Your first name, so we know who is writing.',
+    lastName: 'Your last name too, please.',
+    nameInvalid: 'Letters, spaces, hyphens or apostrophes only.',
+    dateInvalid: 'This date is not valid.',
+    email: 'This address looks incomplete: please check it, our reply goes there.',
+    phone: 'This does not look like a phone number: leave it empty if you prefer.',
+    arrivalPast: 'This date has already passed.',
+    departureBeforeArrival: 'The departure must come after the arrival.',
+    guests: 'Please give at least one person.',
+    message: 'A few words, even short ones, and off it goes.',
+    subject: 'Choose what your message is about.',
+    tooLong: 'Text too long.',
+  }),
+  contactTooManyForEmail: 'Several messages have already arrived from this address. We will reply quickly.',
+  contactUnavailable: 'The message could not be sent. Try again later or write to the establishment directly.',
 });
 
 const MAPS = { fr: FR, en: EN };

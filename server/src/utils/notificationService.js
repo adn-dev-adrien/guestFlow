@@ -102,10 +102,10 @@ function buildNotificationService({
     return { recipient, publicUrl: notif.publicUrl };
   }
 
-  async function deliver({ recipient, subject, text }) {
+  async function deliver({ recipient, subject, text, replyTo }) {
     const svc = emailServiceFactory(settingsModel.decryptedSmtpSettings());
     if (!svc.isConfigured) return { sent: false, skipped: 'smtp_not_configured' };
-    await svc.send({ to: recipient, subject, text });
+    await svc.send({ to: recipient, subject, text, ...(replyTo ? { replyTo } : {}) });
     return { sent: true };
   }
 
@@ -770,7 +770,27 @@ function buildNotificationService({
     }
   }
 
-  return { notifyOperator, notifyNewSiteDevis, flushDueDigests, notifyNewIcalReservation, notifyBookingConflict, notifyPaidAfterCancel, notifyDeactivationStuck, notifyPaymentInFlight, __test: { buildDevisEmail, buildSiteDigestEmail, buildReservationEmail, buildConflictEmail, buildPaidAfterCancelEmail, buildOrphanPaidEmail, buildStandaloneRefundEmail, buildDeactivationStuckEmail, buildPaymentInFlightEmail } };
+  /**
+   * A message typed in the site's contact form, e-mailed at once to the notification address typed by the
+   * operator, Reply-To the visitor (specs/site/site-welcome-badges-groups-contact.md rules 30-31). It is the only
+   * copy: unlike every other operator e-mail this one says whether it left, and never swallows a failure —
+   * `{ sent: true }`, or `{ sent: false, skipped }` (`disabled`, `smtp_not_configured`, `no_recipient`, `error`).
+   * Never throws.
+   */
+  async function notifySiteContactMessage({ subject, text, replyTo }) {
+    try {
+      const notif = settingsModel.notificationSettings();
+      if (!notif.enabled) return { sent: false, skipped: 'disabled' };
+      if (!settingsModel.smtpConfigured()) return { sent: false, skipped: 'smtp_not_configured' };
+      if (!notif.explicitRecipientEmail) return { sent: false, skipped: 'no_recipient' };
+      return await deliver({ recipient: notif.explicitRecipientEmail, subject, text, replyTo });
+    } catch (err) {
+      logger.warn('[notificationService.notifySiteContactMessage]', err && err.message ? err.message : err);
+      return { sent: false, skipped: 'error' };
+    }
+  }
+
+  return { notifyOperator, notifySiteContactMessage, notifyNewSiteDevis, flushDueDigests, notifyNewIcalReservation, notifyBookingConflict, notifyPaidAfterCancel, notifyDeactivationStuck, notifyPaymentInFlight, __test: { buildDevisEmail, buildSiteDigestEmail, buildReservationEmail, buildConflictEmail, buildPaidAfterCancelEmail, buildOrphanPaidEmail, buildStandaloneRefundEmail, buildDeactivationStuckEmail, buildPaymentInFlightEmail } };
 }
 
 const defaultService = buildNotificationService();

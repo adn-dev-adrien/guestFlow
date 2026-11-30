@@ -99,7 +99,9 @@ function createEmailService(settings, {
   // `html` is the optional HTML alternative of a guest email (utils/guestEmailHtml.js): given, the
   // message leaves as multipart/alternative with `text` unchanged; absent, as plain text as before.
   // `attachments` is `[{ filename, content (Buffer), contentType }]`, handed to nodemailer as is.
-  async function send({ to, subject, text, html, attachments }) {
+  // `replyTo` is where « Répondre » writes to (the contact form's visitor): own SMTP sets it, the shared
+  // platform sender uses it in place of its default (the company).
+  async function send({ to, subject, text, html, attachments, replyTo }) {
     if (!to) throw new Error('EMAIL_RECIPIENT_REQUIRED');
     const tx = getTransport();
     const alternative = { ...(html ? { html } : {}), ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}) };
@@ -109,6 +111,7 @@ function createEmailService(settings, {
         to,
         subject,
         text,
+        ...(replyTo ? { replyTo } : {}),
         ...alternative,
       });
     }
@@ -120,8 +123,8 @@ function createEmailService(settings, {
     if (sentToday >= platform.dailyLimit) throw platformMail.limitError(platform.dailyLimit);
     platformMail.writeCount({ file, count: sentToday + 1, now: now() });
     try {
-      const { from, replyTo } = platformMail.headers({ cfg: platform, fromName, replyTo: fromEmail });
-      return await tx.sendMail({ from, replyTo, to, subject, text, ...alternative });
+      const headers = platformMail.headers({ cfg: platform, fromName, replyTo: replyTo || fromEmail });
+      return await tx.sendMail({ from: headers.from, replyTo: headers.replyTo, to, subject, text, ...alternative });
     } catch (err) {
       const current = platformMail.readCount({ file, now: now() });
       if (current > 0) platformMail.writeCount({ file, count: current - 1, now: now() });

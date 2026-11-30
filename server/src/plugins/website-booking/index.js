@@ -39,6 +39,8 @@ function register(ctx) {
     { name: 'public_request_tables_v3', up: requestStore.migrateV3 },
     // specs/emails/site-quote-email.md §5 — the devis awaiting their quote e-mail.
     { name: 'site_quote_mails_v1', up: (db) => db.exec(quoteMail.TABLE_SQL) },
+    // specs/site/site-welcome-badges-groups-contact.md §5 — the contact form's per-e-mail limit (a keyed hash and a time).
+    { name: 'contact_log_v1', up: (db) => db.exec(requestStore.CONTACT_LOG_SQL) },
   ]);
 
   // Rule 24 — the key exists only once the plugin is installed. Never logged: the operator copies it

@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.10.3",
+  "version": "1.11.0",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.45.0",
+  "sdk": "^2.49.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -189,6 +189,12 @@
       "Le devis du site : une demande plus récente qui ne peut plus partir (dates prises, devis converti ou expiré) ne fait plus abandonner la demande précédente, qui part à sa place.",
       "Le devis du site en mode manuel : chaque demande arrive dans « Emails à envoyer » à son heure, sans attendre une demande plus récente de la même adresse.",
       "Demande le SDK 2.45.0 de GuestFlow."
+    ],
+    "1.11.0": [
+      "Formulaire de contact du site : le message écrit par un visiteur arrive tout de suite par e-mail à l’adresse des notifications, « Répondre » écrivant au visiteur. GuestFlow ne le conserve nulle part.",
+      "Au plus 5 messages par heure et par visiteur, et 3 par adresse e-mail et par 24 h ; la vérification anti-robot est celle des demandes de réservation.",
+      "Si l’e-mail ne peut pas partir (notifications coupées, SMTP absent ou en échec), le visiteur en est averti plutôt que de croire son message envoyé.",
+      "Demande le SDK 2.49.0 de GuestFlow."
     ]
   }
 }

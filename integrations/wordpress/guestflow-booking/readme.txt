@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.28.0
+Stable tag: 1.29.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.29.0 =
+* Nouveau shortcode `[guestflow_contact]` : le formulaire de contact du site. Trois choix (une question, un séjour à plusieurs, tout le domaine), les dates et le nombre de personnes seulement pour un groupe, la même vérification anti-robot que la demande de réservation, des erreurs sous chaque champ et un écran de confirmation. Le message est relayé à GuestFlow, qui l'envoie par e-mail ; sans JavaScript, une ligne indique l'adresse et le téléphone.
 
 = 1.28.0 =
 * Réserver une séance : le nombre de personnes met à jour le prix de la séance (équipement par personne calculé par GuestFlow, jamais par le site), 2 personnes par défaut ; avec un bon cadeau, le nombre de personnes est celui du bon et ne se change pas.

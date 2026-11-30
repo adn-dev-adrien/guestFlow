@@ -1,6 +1,6 @@
 /**
- * The public API the WordPress site calls (specs/public-api.md; specs/plugins-phase-2-hosts.md rule
- * 23). Five prefixes under `/public/v1`, outside the `/api` session guard; `/public/v1/gate` is not
+ * The public API the WordPress site calls (specs/site/public-api.md; specs/plugins/plugins-phase-2-hosts.md rule
+ * 23). Six prefixes under `/public/v1`, outside the `/api` session guard; `/public/v1/gate` is not
  * one of them (gate-access mounts it with its own key and signature).
  *
  * The paths are an external contract with the WordPress plugin
@@ -15,11 +15,12 @@ const PUBLIC_MOUNTS = [
   ['/public/v1/terms', () => require('./terms')],
   ['/public/v1/quote', () => require('./quote')],
   ['/public/v1/booking-requests', () => require('./bookingRequests')],
+  ['/public/v1/contact-messages', () => require('./contactMessages')],
   ['/public/v1/plugin-update', () => require('./pluginUpdate')],
 ];
 
 // Key first, then the visitor the proxy relays, then the limiter that counts per visitor
-// (specs/terms-acceptance-record.md rule 24): the relayed address is only honoured once the caller is
+// (specs/reservations/terms-acceptance-record.md rule 24): the relayed address is only honoured once the caller is
 // known to be the proxy, and an unauthenticated call is refused before it is counted. A request
 // matches one prefix only, so the shared limiter counts it once.
 function withPublicChain(subRouter) {
