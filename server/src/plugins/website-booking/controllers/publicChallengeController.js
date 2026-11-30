@@ -1,6 +1,6 @@
 /**
  * GET /public/v1/booking-requests/challenge and the proof check in front of POST /booking-requests
- * (specs/public-request-abuse-and-grouping.md rules 1-5b + the transition edge case).
+ * (specs/site/public-request-abuse-and-grouping.md rules 1-5b + the transition edge case).
  *
  * The proof is required once the WordPress plugin has reported a version that solves challenges
  * (`lastSeenPluginVersion` ≥ CHALLENGE_PLUGIN_VERSION, recorded by settings.recordPluginVersion): until
