@@ -1,5 +1,5 @@
 /**
- * « À compléter » (specs/booking-extranet-intake.md rules 21–24): the Booking stays the iCal import created
+ * « À compléter » (specs/platforms/booking-extranet-intake.md rules 21–24): the Booking stays the iCal import created
  * and nobody filled yet. Read-only; computed on read, nothing stored but the operator's dismissals.
  */
 

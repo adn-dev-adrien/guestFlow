@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/ical-date-change-auto-approval` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -102,9 +102,17 @@ they are. A change that lands on taken nights still waits for the operator, exac
    the stay's platform; no provider, or `null` → no link.
    - `booking-intake`: the reservation page
      `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/booking.html?hotel_id=<id>&res_id=<n°>`
-     when the fiche has its booking number and the property is mapped to an establishment (rule 12);
-     otherwise the extranet search on the arrival date (today's « À compléter » link).
+     when the fiche has been read from the extranet (its latest Booking intake gives the booking number; the
+     hotel id is the one the property is mapped to, else the intake's); otherwise the extranet search on the
+     arrival date (today's « À compléter » link) when the property is mapped to an establishment (rule 12);
+     otherwise no link.
    - `airbnb-intake`: the `airbnbUrl` of the stay's intake, when there is one.
+
+   The platform key of a stay is its platform name lowercased, without a trailing « com » (`Booking.com` →
+   `booking`). A link is only accepted when it starts with `https://`; a provider that throws gives no link;
+   a platform key has one provider. The provider may also give `actionLabel`, the sentence that ends the push
+   when the link exists (Booking: « Ouvrir la réservation et relancer la saisie »; default « Ouvrir la
+   réservation »), so the core names no platform.
 8. **A platform that updates its amounts by itself opens nothing.** The provider may also declare
    `updatesAmountsItself: true`; the change then closes its own « amounts to update »
    (`amountsUpdatedAt` = the change time) and the notification says only that the dates changed. No
@@ -113,9 +121,10 @@ they are. A change that lands on taken nights still waits for the operator, exac
    previousStart, previousEnd, auto })` in `notificationService`, once per applied change:
    - **push** — title « Dates modifiées · <plateforme> — montants à mettre à jour »; body « <client> ·
      <logement> — du 11/06 au 12/06 → du 11/06 au 13/06 (1 nuit de plus) »; the link is the platform
-     link of rule 7 when there is one, otherwise the fiche. For Booking the body ends « Ouvrir la
-     réservation et relancer la saisie »; without a link it ends « À mettre à jour à la main dans la
-     fiche »;
+     link of rule 7 when there is one, otherwise the fiche. With a link the body ends
+     with the provider's `actionLabel` (Booking: « Ouvrir la réservation et relancer la saisie »); without a
+     link it ends « À mettre à jour à la main dans la fiche ». A stay whose platform updates its amounts
+     itself, or a direct channel, gets only « Dates modifiées · <plateforme> » and the dates;
    - **e-mail** — same switch, recipient and gating as the new iCal reservation e-mail
      (`icalReservationEnabled`), carrying both links (platform, fiche);
    - sent for a manual approval as well as an automatic one (`auto` only changes the first line:
@@ -146,18 +155,19 @@ they are. A change that lands on taken nights still waits for the operator, exac
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | [models/icalDateDriftModel.js](../../server/src/models/icalDateDriftModel.js) | T | New `applyIfFree({ reservationId, previousStart, previousEnd, newStart, newEnd, today })` → `{ applied, reservationId }`: checks rule 1, then runs the approve transaction body (one shared function for `approve` and `applyIfFree`) with `outcome = 'auto_approved'`; closes any pending row (rule 4). New `listAmountsToUpdate()` (rule 11), `markAmountsUpdated(reservationId)` (rules 11–12). |
+| `models/` | [models/icalDateDriftModel.js](../../server/src/models/icalDateDriftModel.js) | T | New `applyIfFree({ reservationId, newStart, newEnd, today? })` → `{ applied, reservationId, previousStart, previousEnd }`: checks rule 1 on the stored reservation, then runs the approve transaction body (`applyDrift`, shared by `approve` and `applyIfFree`) with `outcome = 'auto_approved'`; rewrites and closes any pending row (rule 4). `approve` now also returns `previousStart` / `previousEnd` for the notification. New `listAmountsToUpdate()` (rule 11), `markAmountsUpdated(reservationId)` (rule 11), and the standalone `closeAmountsEntry(database, reservationId)` the reservation save calls (rule 12). |
 | `models/` | [models/propertyIcalModel.js](../../server/src/models/propertyIcalModel.js) | T | Locked drift path: `applyIfFree` first, `recordPending` only when not applied. Applied ids are collected so the post-sync hooks (plugin event, Google push, notification) run after the sync transaction. |
-| `models/` | reservation update path (`reservationsModel` / controller) | T | Rule 12: a save that changes a platform amount calls `markAmountsUpdated`. |
+| `models/` | [models/reservationsModel.js](../../server/src/models/reservationsModel.js) `updateReservation` | T | Rule 12: a save that changes one of the four platform amounts calls `closeAmountsEntry`. |
 | `utils/` | [utils/notificationService.js](../../server/src/utils/notificationService.js) | T | `notifyIcalDateChange` (rule 9), link from rule 7. |
-| `utils/` | new `utils/platformLinks.js` | C | Registry of the providers of rule 7: `provide(platformKey, fn, { updatesAmountsItself })`, `linkFor(reservation)`, `updatesAmountsItself(platform)`. Platform keys only, no platform hard-coded in the core. |
+| `utils/` | new `utils/platformLinks.js` | C | Reads the providers the live plugins declared (`record.platformLinks` of the SDK registry, so a switched-off plugin provides nothing): `linkFor(reservation)`, `updatesAmountsItself(platform)`, `actionLabelFor(platform)`, `platformKeyOf(platform)`. Platform keys only, no platform hard-coded in the core. |
 | `controllers/` | [controllers/dashboardController.js](../../server/src/controllers/dashboardController.js) | T | `approveIcalDateDrift` also notifies (rule 9, `auto: false`). New `amountsToUpdate` / `markAmountsToUpdateDone`. |
 | `routes/` | [routes/dashboard.js](../../server/src/routes/dashboard.js) | T | `GET /amounts-to-update`, `POST /amounts-to-update/:reservationId/done`. |
 | `utils/` | [utils/dashboardAttention.js](../../server/src/utils/dashboardAttention.js) | T | New core subject `amounts-to-update` (count + title « Montants à mettre à jour »), next to `ical-date-drift`. |
-| `plugins/sdk/` | `createContext.js`, `coreServices.js` | T | `ctx.platformLinks.provide` (rule 7), `ctx.core.reservations.platformAmountsChecked` (rule 12). SDK minor bump. |
-| `plugins/booking-intake/` | `index.js`, `intakeService.js`, `manifest.json` | T | Provides the Booking link (rule 7); calls `platformAmountsChecked` on `same` (rule 12). Version bump, French changelog, « Demande le SDK … ». |
-| `plugins/airbnb-intake/` | `index.js`, `manifest.json` | T | Provides the Airbnb link (rule 7). Version bump, French changelog. |
+| `plugins/sdk/` | `createContext.js`, `registry.js`, `coreServices.js`, `version.js` | T | `ctx.platformLinks.provide(platformKey, resolve, { updatesAmountsItself?, actionLabel? })` (rule 7), `ctx.core.reservations.platformAmountsChecked(reservationId)` (rule 12). SDK 2.50.0. |
+| `plugins/booking-intake/` | `index.js`, `intakeService.js`, `pendingFiches.js`, `manifest.json` | T | Provides the Booking link (rule 7); calls `platformAmountsChecked` on `same` (rule 12). 1.4.0, French changelog, « Demande le SDK 2.50.0 de GuestFlow. ». |
+| `plugins/airbnb-intake/` | `index.js`, `manifest.json` | T | Provides the Airbnb link (rule 7). 1.2.0, French changelog, « Demande le SDK 2.50.0 de GuestFlow. ». |
 | `database.js` / `schema.sql` | — | T | `ical_date_drift_alerts.amountsUpdatedAt TEXT` (§5). |
+| `models/` | [models/propertyIcalModel.js](../../server/src/models/propertyIcalModel.js) (sync result) | T | The sync result carries `autoAppliedDates`; an applied change counts as « mis à jour », not « verrouillé ». |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -213,11 +223,17 @@ after the release open one. `outcome` gains the value `auto_approved`. No other 
 - provider link used when present, `null` otherwise; `updatesAmountsItself` → closed at once;
 - saving a new platform amount closes it; saving another field does not; « Montants à jour » closes it;
 - a second date change reopens; cancelled or past stay drops out; backfilled rows not listed;
-- notification once per applied change (auto and manual), push URL = platform link or fiche.
+- notification once per applied change (auto and manual), push URL = platform link or fiche;
+- a link that is not `https://`, or a provider that throws, gives no link; a platform key has one provider.
+
+Written: 14 + 20 server tests in the two files above, 7 plugin tests (Booking) + 3 (Airbnb), 4 + 3 client tests.
 
 Plugins: `server/src/plugins/booking-intake/tests/platform-link.unit.test.js` (reservation page with
-`res_id`, search fallback without; `same` calls `platformAmountsChecked`),
+`res_id`, search fallback without; `same` calls `platformAmountsChecked`; « À compléter » unchanged),
 `server/src/plugins/airbnb-intake/tests/platform-link.unit.test.js`, and the plugin suites with the SDK bump.
+
+Client: `client/src/components/__tests__/AmountsToUpdateAlert.test.jsx` (rows, platform button only with a link,
+« Montants à jour »), `client/src/__tests__/sw.external-push-link.test.js` (rule 10).
 
 ### Manual UI verification
 
