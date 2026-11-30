@@ -16,6 +16,7 @@ vi.mock('../../api', () => ({
 }));
 
 import api from '../../api';
+import EmailManualSendDialog from '../../components/EmailManualSendDialog';
 import EmailHistoryPage from '../EmailHistoryPage';
 
 const outside = (id, over = {}, block = {}) => ({
@@ -135,4 +136,26 @@ test('at 390 px the card carries the same caption, and the confirmation is a ful
   await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet email' }));
   const dialog = await screen.findByRole('dialog');
   expect(dialog.closest('.MuiDialog-root').querySelector('.MuiDialog-paperFullScreen')).not.toBeNull();
+});
+
+test('rule 13 — the notice of a failed e-mail opens the history already filtered on `?status=failed`', async () => {
+  render(<MemoryRouter initialEntries={['/emails/historique?status=failed']}><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
+  await screen.findByText('marie1@example.test');
+  expect(api.getEmailHistory).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed' }));
+});
+
+test('rule 13 — an unknown `?status=` value is ignored', async () => {
+  render(<MemoryRouter initialEntries={['/emails/historique?status=bogus']}><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
+  await screen.findByText('marie1@example.test');
+  expect(api.getEmailHistory.mock.calls[0][0].status).toBeUndefined();
+});
+
+test('rule 24 — the history filter keeps the templates of no stay (the full picker list); the dialogs addressed to a reservation ask the stay picker, which leaves them out', async () => {
+  mount();
+  await screen.findByText('marie1@example.test');
+  expect(api.getEmailTemplates).toHaveBeenCalledWith('picker');
+  api.getEmailTemplates.mockClear();
+  render(<EmailManualSendDialog open reservationId={5} onClose={() => {}} />);
+  await waitFor(() => expect(api.getEmailTemplates).toHaveBeenCalledWith('stay-picker'));
+  expect(api.getEmailTemplates).not.toHaveBeenCalledWith('picker');
 });

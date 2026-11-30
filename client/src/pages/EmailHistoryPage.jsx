@@ -9,7 +9,7 @@ import {
   Box, TableRow, TableCell, Typography, Stack, FormControl, InputLabel,
   Select, MenuItem, Button, TextField, IconButton, Tooltip, Link,
 } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useSearchParams } from 'react-router';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ReplayIcon from '@mui/icons-material/Replay';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -77,7 +77,9 @@ export default function EmailHistoryPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
-  const [statusFilter, setStatusFilter] = useState('');
+  // Rule 13 of specs/emails/outside-stay-email-log.md — the notice of a failed e-mail opens the history on `?status=failed`.
+  const [searchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(() => (['sent', 'failed', 'acknowledged-skip'].includes(searchParams.get('status')) ? searchParams.get('status') : ''));
   const [templates, setTemplates] = useState([]);
   const [templateFilter, setTemplateFilter] = useState('');
   const [reservationIdFilter, setReservationIdFilter] = useState('');

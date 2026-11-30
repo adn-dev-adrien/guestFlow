@@ -99,7 +99,7 @@ function EmailManualSendForm({
     setError('');
     setManualEmail('');
     setLangOverride(null);
-    api.getEmailTemplates('picker')
+    api.getEmailTemplates('stay-picker')
       .then((rows) => {
         const enabled = rows.filter((r) => r.enabled !== 0);
         // When resending from the history, the original template may be disabled: keep it
