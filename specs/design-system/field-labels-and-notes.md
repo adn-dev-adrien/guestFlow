@@ -56,10 +56,14 @@ sliding animation — without any page having to do anything, and a new page can
 5. **A note about one field is that field's `helperText`.** The departure note
    (« Départ posé à N nuits… ») is the `helperText` of « Date de départ ».
 6. **A note about a group of fields or a switch is a `FieldNote`.** Generic component: helper-text
-   typography (`caption`, `text.secondary`), fixed 4 px gap above, 14 px inline inset like a helper,
-   `id` passthrough for `aria-describedby`. Never a negative margin.
-7. **No negative top margin in the client** (`mt: -…`, `marginTop: -…`), except a named allow-list of
-   cases that are not a note under a field, each with its reason.
+   typography (`caption`, `text.secondary`), fixed 4 px gap above, 14 px inline inset like a helper under
+   fields — none under a switch or a checkbox (`flush`), so it starts at the control's edge —, `id`
+   passthrough for `aria-describedby`. Never a negative margin.
+7. **No negative top margin in the client** (`mt`, `my`, `marginTop`, `marginBlock(Start)`, a `margin`
+   string starting negative — plain or responsive), except a named allow-list giving, per file, the exact
+   number of cases and their reason: a new case in an allow-listed file still fails. A negative `mt` on a
+   direct child of a `Stack` with `spacing` is dead style (the Stack's margin rule outranks the child's
+   `sx`) and is removed, not allow-listed.
 8. **Guard test** (source scan, client): fails on rule 4, on rule 7 outside the allow-list, on a
    `type="date|time|datetime-local"` outside `DateField` / `TimeField`, and on a `transition` set on the
    notch legend anywhere but the theme.
@@ -107,13 +111,16 @@ None.
 See the summary page (column A). Same look as today; the border's gap opens at once while the title slides.
 Desktop and mobile identical; notes wrap under their field on xs.
 
+Visible side effect: « Numéro de réservation » (empty on a new stay) loses its local `shrink: true` (no
+placeholder, rule 3) — its title now rests inside the empty box and slides up on focus, like every field.
+
 Docs: `DESIGN.md` « Fields » and `specs/design-system/ds-components.md` gain rules 1, 2, 5, 6, 7.
 
 ## 7. Test plan
 
-- **Client unit (done, 15 new tests):** `FieldNote.test.jsx` (3), `TimeField.test.jsx` (3), `DateField.shrink.test.jsx` (3),
+- **Client unit (done, 16 new tests):** `FieldNote.test.jsx` (4), `TimeField.test.jsx` (3), `DateField.shrink.test.jsx` (3),
   guard `field-labels-and-notes.guard.test.js` (6: rules 1, 2, 4, 7 + allow-list not stale + pattern self-check).
-  Client suite: 5233 → 5248 tests, all green. `TimeField` / `FieldNote` are exported by the plugin SDK (plugins import
+  Client suite: 5233 → 5249 tests, all green. `TimeField` / `FieldNote` are exported by the plugin SDK (plugins import
   through `../sdk`).
 - **Existing suites:** Vitest client suite + E2E (`DateField` blurs on a calendar pick: sites that become
   a `DateField` are checked for it).

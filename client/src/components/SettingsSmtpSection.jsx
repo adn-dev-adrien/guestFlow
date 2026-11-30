@@ -248,7 +248,7 @@ export default function SettingsSmtpSection({
           </Box>
           {platform.available ? (
             <>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>
+              <Typography variant="body2" color="text.secondary">
                 {platform.active
                   ? `Les réponses arrivent à ${platform.replyTo || 'l’email de contact de l’Établissement'}.`
                   : 'Ce serveur passe devant l’envoi par la plateforme.'}
@@ -265,7 +265,7 @@ export default function SettingsSmtpSection({
             </>
           ) : (
             <>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>
+              <Typography variant="body2" color="text.secondary">
                 Le serveur qui envoie les emails de GuestFlow.
               </Typography>
               {smtpFields}

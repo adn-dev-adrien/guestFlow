@@ -53,7 +53,7 @@ export default function PropertyPaymentTab({ form, errors = {}, updateField, onZ
             control={<Switch checked={deposit} onChange={(e) => updateField('depositEnabled', e.target.checked)} />}
             label="Demander un acompte"
           />
-          <FieldNote>
+          <FieldNote flush>
             {deposit
               ? "Le séjour est payé en deux fois : un acompte à la réservation, le solde avant l'arrivée."
               : 'Le séjour est payé en une fois, à la réservation.'}

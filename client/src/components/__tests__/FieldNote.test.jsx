@@ -18,3 +18,9 @@ test('never carries a negative top margin', () => {
   render(<FieldNote sx={{ mb: 1 }}>Note</FieldNote>);
   expect(getComputedStyle(screen.getByText('Note')).marginTop).not.toMatch(/^-/);
 });
+
+test('takes the helper inset under fields, none under a switch (flush)', () => {
+  render(<><FieldNote>Sous des cases</FieldNote><FieldNote flush>Sous un interrupteur</FieldNote></>);
+  expect(getComputedStyle(screen.getByText('Sous des cases')).marginLeft).toBe('14px');
+  expect(getComputedStyle(screen.getByText('Sous un interrupteur')).marginLeft).toBe('0px');
+});

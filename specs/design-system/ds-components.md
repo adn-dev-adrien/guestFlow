@@ -70,7 +70,7 @@ recoverable screen; statuses and platforms have exactly one chip rendering each;
   title of native date/time inputs. No other component sets `type="date|time|datetime-local"`, and no field
   sets `shrink: false` / `notched={false}`; a local `shrink: true` is only for a `placeholder`, commented.
 - A note about **one field** is its `helperText`; a note about **a group of fields or a switch** is a
-  **`FieldNote`** (caption, 4 px above, 14 px inset, `id` passthrough). Never a negative top margin; the
+  **`FieldNote`** (caption, 4 px above, 14 px inset under fields, `flush` under a switch or checkbox, `id` passthrough). Never a negative top margin; the
   non-note exceptions are a named allow-list in `client/src/__tests__/field-labels-and-notes.guard.test.js`.
 
 ### 3.2 Feedback — one toast system (`useToast`)

@@ -1309,7 +1309,7 @@ export default function FinanceSection() {
                       sx={{ minHeight: 44, m: 0 }}
                     />
                     {depositDisabledLockReason && (
-                      <FieldNote id="deposit-disabled-lock-reason" sx={{ mb: 1, lineHeight: 1.4 }}>
+                      <FieldNote flush id="deposit-disabled-lock-reason" sx={{ mb: 1, lineHeight: 1.4 }}>
                         {depositDisabledLockReason}
                       </FieldNote>
                     )}
@@ -1340,7 +1340,7 @@ export default function FinanceSection() {
                       />
                     </Tooltip>
                     {taxInComplementLockReason && (
-                      <FieldNote id="tax-in-complement-lock-reason" sx={{ mb: 1, lineHeight: 1.4 }}>
+                      <FieldNote flush id="tax-in-complement-lock-reason" sx={{ mb: 1, lineHeight: 1.4 }}>
                         {taxInComplementLockReason}
                       </FieldNote>
                     )}

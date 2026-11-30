@@ -276,7 +276,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
           <TextField label="Email" type="email" required {...field(company, setCompany, 'email')} />
           {canAdoptLogin && (
             <FormControlLabel
-              sx={{ mt: -1, mb: 2, minHeight: 44 }}
+              sx={{ mb: 2, minHeight: 44 }}
               control={<Checkbox checked={useAsLogin} onChange={(e) => setUseAsLogin(e.target.checked)} />}
               label="Utiliser aussi cette adresse pour se connecter"
             />
@@ -288,7 +288,6 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
               onChange={(e) => setLoginPassword(e.target.value)}
               autoComplete="current-password"
               helperText="Demandé pour changer l’adresse de connexion."
-              sx={{ mt: -1 }}
             />
           )}
           <TextField label="Téléphone" {...field(company, setCompany, 'phone')} />
