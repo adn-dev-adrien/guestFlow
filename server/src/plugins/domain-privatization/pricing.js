@@ -126,7 +126,6 @@ const EMPTY = Object.freeze({ nightly: [], touristTax: { total: 0, perProperty: 
 function createComposer({ db, model, schedule }) {
   const { calculateReservationQuote } = sdk.coreModule('pricing');
 
-  // The composition the engine input asks for: the one the fiche body carries (the plugin's), and the saved one.
   // Rule 32 — what one cot costs on a property: its own cot option's price, 0 when it bills none.
   function cotPriceOf(propertyId) {
     const option = sdk.coreModule('pricing').getApplicableOptions(db, Number(propertyId))
@@ -134,6 +133,7 @@ function createComposer({ db, model, schedule }) {
     return option ? Number(option.price) || 0 : 0;
   }
 
+  // The composition the engine input asks for: the one the fiche body carries (the plugin's), and the saved one.
   function compositionOf(input) {
     const body = input.stayComposition && input.stayComposition.plugin === PLUGIN_ID ? input.stayComposition : null;
     const stored = input.bookingId ? model.stored(input.bookingId) : null;
@@ -202,7 +202,10 @@ function createComposer({ db, model, schedule }) {
         children: occupied ? wholeNumber(row.children) : 0,
         babies: occupied ? wholeNumber(row.babies) : 0,
         // Rule 32 — the cots typed on the tile: null reads « one per baby placed here ».
-        babyBeds: occupied && placementRules.cotsTyped(row) ? wholeNumber(row.babyBeds) : null,
+        // A property that no longer qualifies (no cot, nobody it could serve) has no counter to fix it on: its typed number is dropped, as the placement does.
+        babyBeds: occupied && placementRules.cotsTyped(row) && placementRules.cotsQualify({
+          occupied, maxBabies: property.maxBabies, babies: wholeNumber(row.babies), children: wholeNumber(row.children),
+        }) ? wholeNumber(row.babyBeds) : null,
         cotPrice: cotPriceOf(property.id),
       });
     });

@@ -150,6 +150,12 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual([clamped[0].babyBeds, clamped[0].babyBedsNote], [1, 'Ramené à 1 : 1 bébé + 0 enfant ici.']);
   });
 
+  test('rule 32 — a typed number on a property that no longer qualifies is dropped, never a refusal with no counter to fix it on', async () => {
+    const answer = (await call('/quote', quoteBody(rows({ babies: 0, children: 0, babyBeds: 1 })))).body;
+    assert.equal(tileOf(answer, 1).cots, null, 'no counter on Estiva: nobody under 18 is placed there');
+    assert.deepEqual(answer.refusals.filter((r) => /babyBeds/.test(r.field)), []);
+  });
+
   test('rule 32 — « Répartir automatiquement » puts every property back to one cot per baby', async () => {
     const asked = {
       ...range(), adults: 7, children: 2, babies: 2, mode: 'multi', properties: [{ propertyId: 1, occupied: true, adults: 4, children: 1, babies: 1, babyBeds: 1 }, { propertyId: 2, occupied: true, adults: 3, children: 1, babies: 1, babyBeds: 2 }], occupiedFixed: true,
