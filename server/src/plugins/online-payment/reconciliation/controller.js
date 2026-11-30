@@ -6,14 +6,14 @@
  * computed here; the client renders. Methods return `{ status, body }`, the routes only send them.
  */
 
-const { buildProposals, classify, DEFAULT_PATTERNS, DEFAULT_BATCH_PLATFORMS } = require('./matcher');
+const { buildProposals, classify, normalize, DEFAULT_PATTERNS, DEFAULT_BATCH_PLATFORMS } = require('./matcher');
 const { stateOfReceipt, trancheDaysLate, fixText, isGap, euros } = require('./receiptStates');
 const {
   expectedReceipts, expectedReceiptsOfReservation, RESERVATION_SQL, RESERVATION_ANY_SQL, installmentsReader, settlementsReader, incomingRows, linkedRowReceipts, trancheReceipts, baseKeyOf, reservationBrief,
 } = require('./expectedReceipts');
 const { searchFiches, rowView } = require('./fichesSearch');
 const { cardCandidates, salesSince, sourcesOfSales } = require('./mollieCardSources');
-const { ficheCredits, creditReceipts, anchorOf, parseSearch } = require('./ficheCredits');
+const { ficheCredits, creditReceipts, receiptMatches, anchorOf, parseSearch } = require('./ficheCredits');
 const { allocateFifo, summarize, validatePairs } = require('./allocation');
 const { runAutoConfirm } = require('./autoConfirm');
 const { decorateRows } = require('./deadlineDecorator');
@@ -451,33 +451,48 @@ function createReconciliationController({ db, settings, transactions, model, wri
     };
   }
 
-  /** Rules 3, 6 — what is linked to a row (every line on it or on its tranches) and the Mollie reserve still expected on it. */
+  /**
+   * Rules 3, 6 — what is linked to a row (every line on it or on its tranches), the Mollie reserve still expected on it, and whether
+   * a receipt of the period already covers it (the server refuses a line on it).
+   */
   function usageOf(data, reservationId, base) {
     const prefix = `${reservationId}|${base}`;
     let linkedCents = 0;
     data.linesByReceipt.forEach((rows, key) => {
-      if (key === prefix || key.startsWith(`${prefix}#`)) linkedCents += rows.reduce((sum, l) => sum + l.amountCents, 0);
+      if (key !== prefix && !key.startsWith(`${prefix}#`)) return;
+      const sum = rows.reduce((total, l) => total + l.amountCents, 0);
+      const tranche = data.receiptsByKey.get(key);
+      // The immediate share of a Mollie payment counts whole: the fees Mollie kept from the credit are no room left on the row.
+      linkedCents += tranche && tranche.mollie && tranche.mollie.tranche === 'immediat' ? Math.max(sum, tranche.expectedCents) : sum;
     });
     const reserveCents = data.receipts
       .filter((r) => r.reservationId === reservationId && r.baseKey === base && r.mollie && r.mollie.tranche === 'retenue' && !(data.linesByReceipt.get(keyOf(r)) || []).length)
       .reduce((sum, r) => sum + r.expectedCents, 0);
-    return { linkedCents, reserveCents };
+    const known = data.receiptsByKey.get(prefix);
+    return { linkedCents, reserveCents, covered: Boolean(known && !known.viaRow && !isOpen(known)) };
   }
 
   const isOpen = (r) => r.openCents > 0 && !r.alreadyCovered;
-  /** Rule 4 — a row the first two groups already list is not repeated. */
-  const listedElsewhere = (data, reservationId, fr) => data.openReceipts.some((r) => r.reservationId === reservationId && isOpen(r)
-    && (r.ledgerKey === fr.ledgerKey || (fr.tranched && r.baseKey === fr.ledgerKey)));
+  /**
+   * Rule 4 — a row the first two groups show is not repeated. `shown` = the keys of the open receipts those groups list for the
+   * search on screen (a receipt the search filtered out is not shown there, so its row stays reachable); null = every open receipt.
+   */
+  const listedElsewhere = (data, reservationId, fr, shown = null) => data.openReceipts.some((r) => r.reservationId === reservationId && isOpen(r)
+    && (!shown || shown.has(r.key)) && (r.ledgerKey === fr.ledgerKey || (fr.tranched && r.baseKey === fr.ledgerKey)));
 
-  /** A row of any fiche as an allocation receipt (rule 6): it takes what the row still accepts, no more. */
-  function rowReceipt(data, found, fr, order, netOf) {
+  /**
+   * A row of any fiche as an allocation receipt (rule 6): it takes what the row still accepts, no more. `extra` = what the pairs
+   * earlier in the same batch already take of the row.
+   */
+  function rowReceipt(data, found, fr, order, netOf, extra = { linkedCents: 0, reserveCents: 0 }) {
     const usage = usageOf(data, fr.reservationId, fr.ledgerKey);
     const plain = toOpenReceipt(fr.receipt, order, data.linesByReceipt.get(`${fr.reservationId}|${fr.ledgerKey}`) || [], netOf);
     // A platform payout the fiche does not carry yet keeps today's cap (assisted-matching rule 36).
     if (plain.unbounded) return plain;
-    const linkable = Math.max(0, fr.amountCents - usage.linkedCents - usage.reserveCents);
+    const cap = { amountCents: fr.amountCents, linkedCents: usage.linkedCents + extra.linkedCents, reserveCents: usage.reserveCents + extra.reserveCents };
+    const linkable = Math.max(0, cap.amountCents - cap.linkedCents - cap.reserveCents);
     return {
-      ...plain, rowCap: { amountCents: fr.amountCents, ...usage }, checkCap: false, alreadyCovered: false,
+      ...plain, rowCap: cap, checkCap: false, alreadyCovered: false,
       openCents: linkable, capCents: linkable, needCents: linkable,
     };
   }
@@ -499,9 +514,10 @@ function createReconciliationController({ db, settings, transactions, model, wri
   }
 
   /**
-   * Rules 6, 9–11 — the pairs aimed at a row of any fiche (a row that is no receipt of the period): the receipt each one rests on,
-   * the Mollie payment a Mollie credit pays (its pair moves onto `<row>#immediat`), the reserve it leaves, and what is refused.
-   * A pair on a receipt of the period is left as it is.
+   * Rules 6, 9–11 — the pairs aimed at a row of any fiche (a row that is no receipt of the period) and, for a Mollie credit, at an
+   * open receipt of the period too: the receipt each one rests on, the Mollie payment a Mollie credit pays (its pair moves onto
+   * `<row>#immediat`), the reserve it leaves, and what is refused. Any other pair on a receipt of the period is left as it is.
+   * `plans` carry the split to store and the row it leaves due (rule 8: Mollie owes the reserve, so the row is perçue).
    */
   function resolveOtherRows(data, list) {
     const receiptsByKey = new Map(data.receiptsByKey);
@@ -514,65 +530,96 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const byReference = mollieSettlements ? mollieSettlements.byReference() : new Map();
     const manual = splits ? splits.manualAll() : [];
     const taken = new Set();
+    // What the pairs earlier in the batch take of a row: its base pairs, and the payment a Mollie credit attached to it.
+    const batch = new Map();
     const netOf = netOfFor(matcherSettings());
     list.forEach((p, i) => {
       const id = Number(p.reservationId);
       const base = baseKeyOf(p.ledgerKey);
+      const rowKey = `${id}|${base}`;
+      const tx = data.txById.get(String(p.transactionId));
+      const mollieTx = Boolean(splits && tx && isMollieCredit(tx));
       // A row that carries lines but is no receipt of the period (`viaRow`) is still a row of any fiche: its cap is the row's.
       const known = data.receiptsByKey.get(`${id}|${p.ledgerKey}`);
-      const found = Number.isInteger(id) && id > 0 && (!known || known.viaRow) ? fiche(id) : null;
+      const period = Boolean(known) && !known.viaRow;
+      // Rule 10 — a receipt of the period is resolved only to attach the payment a Mollie credit pays; else it is left as it is.
+      if (period && !(mollieTx && !known.mollie && p.ledgerKey === base)) { pairs.push(p); return; }
+      const found = Number.isInteger(id) && id > 0 ? fiche(id) : null;
       if (!found) { pairs.push(p); return; }
       const fr = found.rows.find((r) => r.ledgerKey === base);
       if (!fr || fr.tranched || !fr.receipt) {
-        errors.push({ code: 'UNKNOWN_ROW', field: `pairs.${i}`, message: 'Cette ligne n\'existe pas sur la fiche.' });
+        if (!period) errors.push({ code: 'UNKNOWN_ROW', field: `pairs.${i}`, message: 'Cette ligne n\'existe pas sur la fiche.' });
         pairs.push(p);
         return;
       }
-      const plain = rowReceipt(data, found, fr, 1000 + i, netOf);
-      const tx = data.txById.get(String(p.transactionId));
-      const hasSplit = manual.some((m) => Number(m.reservationId) === id && m.ledgerKey === base);
-      const match = tx && !hasSplit ? mollieMatch({ tx, amountCents: p.amountCents, byReference, taken }) : null;
+      const slot = batch.get(rowKey) || { baseCents: 0, immediateCents: 0, reserveCents: 0, planned: false };
+      const usage = usageOf(data, id, base);
+      const attached = slot.planned || manual.some((m) => Number(m.reservationId) === id && m.ledgerKey === base);
+      const match = mollieTx && !attached ? mollieMatch({ tx, amountCents: p.amountCents, byReference, taken }) : null;
       if (match && match.status === 'match') {
         taken.add(match.split.sourceKey);
-        plans.push({ reservationId: id, ledgerKey: base, split: match.split });
+        plans.push({ reservationId: id, ledgerKey: base, split: match.split, baseReceipt: { ...fr.receipt, unbounded: false } });
         const tranches = decorateMollieReceipts(trancheReceipts({
           split: match.split, ledgerKey: base, label: fr.label, brief: reservationBrief(found.row), platform: String(found.row.platform || 'direct'), ledgerRow: base,
         }), () => day(tx.settledAt), acquiringFeeOf());
         tranches.forEach((r, n) => {
           const open = toOpenReceipt(r, 1000 + i + n, [], netOf);
-          receiptsByKey.set(open.key, r.mollie.tranche === 'immediat'
-            ? { ...open, rowCap: { amountCents: fr.amountCents, linkedCents: plain.rowCap.linkedCents, reserveCents: plain.rowCap.reserveCents + match.split.reserveCents } } : open);
+          receiptsByKey.set(open.key, r.mollie.tranche === 'immediat' ? {
+            ...open, rowCap: { amountCents: fr.amountCents, linkedCents: usage.linkedCents + slot.baseCents, reserveCents: usage.reserveCents + match.split.reserveCents },
+          } : open);
         });
         const reserve = tranches.find((r) => r.mollie.tranche === 'retenue');
         reserves.push({
           reservationId: id, ledgerKey: `${base}#immediat`, reserveCents: reserve ? reserve.expectedCents : 0, expectedDate: reserve ? reserve.expectedDate : null,
           message: reserve ? `Retenue Mollie ${euros(reserve.expectedCents)} attendue sur cette ligne vers le ${frFullDate(reserve.expectedDate)}` : 'Aucune retenue attendue : ce paiement Mollie ne retient rien.',
         });
+        batch.set(rowKey, { ...slot, planned: true, immediateCents: match.split.immediateCents, reserveCents: match.split.reserveCents });
         pairs.push({ ...p, ledgerKey: `${base}#immediat` });
         return;
       }
-      receiptsByKey.set(`${id}|${base}`, plain);
+      // A row already carrying a Mollie payment holds at most one: this credit is linked to the row without a reserve.
+      if (period && !attached) { pairs.push(p); return; }
+      receiptsByKey.set(rowKey, rowReceipt(data, found, fr, 1000 + i, netOf, { linkedCents: slot.immediateCents, reserveCents: slot.reserveCents }));
+      batch.set(rowKey, { ...slot, baseCents: slot.baseCents + p.amountCents });
       pairs.push({ ...p, ledgerKey: base });
-      if (match) {
-        reserves.push({
-          reservationId: id, ledgerKey: base, reserveCents: 0, expectedDate: null,
-          message: match && match.status === 'unknown' ? 'Détail Mollie inconnu : aucune retenue attendue.' : 'Aucune retenue attendue : ce montant ne correspond à aucun paiement Mollie du versement.',
-        });
+      if (mollieTx) {
+        const message = attached ? 'Aucune retenue attendue : ce paiement Mollie est déjà connu sur cette ligne.'
+          : (match && match.status === 'unknown' ? 'Détail Mollie inconnu : aucune retenue attendue.' : 'Aucune retenue attendue : ce montant ne correspond à aucun paiement Mollie du versement.');
+        reserves.push({ reservationId: id, ledgerKey: base, reserveCents: 0, expectedDate: null, message });
       }
     });
     return { pairs, receiptsByKey, plans, reserves, errors };
   }
 
-  /** Rules 1–5 — the « Autres fiches » group of a search, or null without a text token. */
-  function otherFiches(data, q, offset) {
-    const briefs = db.prepare(RESERVATION_ANY_SQL).all().map((row) => ({
-      ...reservationBrief(row), platformDisplay: core.platformDisplay(row.platform || 'direct'),
-    }));
+  // SQL side of « Autres fiches »: the text the fiches are searched by is matched in the database, accents and case folded.
+  const registeredFold = new WeakSet();
+  function ficheFilter(needles) {
+    if (!registeredFold.has(db)) { db.function('gf_fold', { deterministic: true }, (text) => normalize(text)); registeredFold.add(db); }
+    return {
+      sql: needles.map(() => " AND gf_fold(COALESCE(c.firstName, '') || ' ' || COALESCE(c.lastName, '') || ' ' || COALESCE(r.reservationNumber, '') || ' ' || COALESCE(p.name, '')) LIKE ? ESCAPE '\\'").join(''),
+      params: needles.map((n) => `%${n.replace(/[\\%_]/g, '\\$&')}%`),
+    };
+  }
+
+  /** Rules 1–5 — the « Autres fiches » group of a search, or null without a text token. `open` = the open receipts the first groups search. */
+  function otherFiches(data, q, offset, open) {
+    const tokens = parseSearch(q);
+    const shown = new Set(open.filter((r) => receiptMatches(r, tokens)).map((r) => r.key));
     return searchFiches({
-      tokens: parseSearch(q), briefs, offset, startDate: data.startDate,
+      tokens, offset, startDate: data.startDate,
+      count: (needles) => {
+        const { sql, params } = ficheFilter(needles);
+        return db.prepare(`SELECT COUNT(*) AS n FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+          WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL${sql}`).get(...params).n;
+      },
+      page: (needles, from, limit) => {
+        const { sql, params } = ficheFilter(needles);
+        return db.prepare(`${RESERVATION_ANY_SQL}${sql} ORDER BY substr(r.endDate, 1, 10) DESC, r.id DESC LIMIT ? OFFSET ?`).all(...params, limit, from)
+          .map((row) => ({ ...reservationBrief(row), platformDisplay: core.platformDisplay(row.platform || 'direct') }));
+      },
       rowsOf: (id) => { const found = ficheRowsOf(id); return found ? found.rows : []; },
       usageOf: (id, key) => usageOf(data, id, key),
-      hidden: (id, fr) => listedElsewhere(data, id, fr),
+      hidden: (id, fr) => listedElsewhere(data, id, fr, shown),
     });
   }
 
@@ -664,6 +711,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     journalCache = null;
     const marked = [];
     const notWritten = [];
+    const handledRows = new Set();
     const cfg = matcherSettings();
     const netOf = (c) => c - Math.round(c * (Number(cfg.acquiringFee.percent) || 0) / 100) - (Number(cfg.acquiringFee.fixedCents) || 0);
     try {
@@ -675,7 +723,19 @@ function createReconciliationController({ db, settings, transactions, model, wri
           transactionId: a.transactionId, reservationId: Number(a.reservationId), ledgerKey: String(a.ledgerKey),
           amountCents: a.amountCents, createdBy: auto ? null : (user && user.id ? user.id : null), auto, groupId,
         }));
+        // Rule 8 — Mollie owes the reserve, so the row the payment is attached to is complete with its immediate share: a row still
+        // due is marked perçue by the credit, like any link. « Défaire » takes it back with the credit's other writes.
+        plans.forEach((plan) => {
+          const rowKey = `${plan.reservationId}|${plan.ledgerKey}`;
+          handledRows.add(rowKey);
+          const lines = model.linesOfReceipt(plan.reservationId, `${plan.ledgerKey}#immediat`)
+            .map((l) => ({ ...l, settledAt: (data.txById.get(l.transactionId) || {}).settledAt }));
+          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents: 0, user, auto });
+          if (result.error) { const err = new Error('FICHE_REFUSED'); err.refusal = result.error; throw err; }
+          if (result.written) marked.push({ reservationId: plan.reservationId, ledgerKey: plan.ledgerKey, date: result.date, warning: result.warning || null });
+        });
         new Set(list.map((a) => `${a.reservationId}|${a.ledgerKey}`)).forEach((k) => {
+          if (handledRows.has(k)) return;
           const receipt = data.receiptsByKey.get(k);
           const result = writeReceipt(data, receipt, { user, auto, netOf });
           if (result.error) { const err = new Error('FICHE_REFUSED'); err.refusal = result.error; throw err; }
@@ -685,6 +745,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       })();
     } catch (err) {
       if (err.refusal) return { status: err.refusal.status, body: { ...err.refusal.body, code: (err.refusal.body && err.refusal.body.code) || 'FICHE_REFUSED' } };
+      if (err.code === 'MANUAL_SPLIT_NOT_STORED') return { status: 409, body: { error: 'Ce paiement Mollie est déjà rattaché à une ligne.', code: 'MOLLIE_PAYMENT_ATTACHED' } };
       throw err;
     }
     return { status: 201, body: { ok: true, marked, notWritten } };
@@ -772,10 +833,19 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const startDate = day(settings.get('reconciliationStartDate'));
     const row = splits && day(settings.get('mollieCardOnSiteSince')) ? db.prepare(`${RESERVATION_SQL} AND r.id = ?`).get(startDate, Number(reservationId)) : null;
     const { splitFor, sourceSplit } = splitReaders(provisionalCards({ rows: row ? [row] : [], startDate, today, only: reservationId }));
-    const base = expectedReceiptsOfReservation({
+    let base = expectedReceiptsOfReservation({
       db, reservationId, startDate, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks,
       listInstallments: core.listInstallments, splitFor, sourceSplit,
     });
+    // Link-any-fiche rule 10 — the payment a Mollie credit was attached to by hand is two tranches of its row, like a paid link's.
+    const attached = splits ? splits.manualAll().filter((m) => Number(m.reservationId) === Number(reservationId)) : [];
+    if (attached.length > 0) {
+      const added = linkedRowReceipts({
+        db, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit,
+        existing: base || [], manualSplits: attached, lines: [],
+      });
+      base = [...(base || []).filter((r) => !added.drop.has(keyOf(r))), ...added.add];
+    }
     if (!base || !base.some((r) => r.mollie)) return [];
     const linesOf = new Map();
     const linesFor = (r) => {
@@ -914,7 +984,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
         status: 200,
         body: {
           ...ficheCredits({ credits, receipts: open, lastName: found.row.lastName || '', q, offset }),
-          rows: outOfPeriod ? found.rows.filter((fr) => !listedElsewhere(data, id, fr)).map((fr) => rowView(fr, usageOf(data, id, fr.ledgerKey))) : null,
+          // Every row is offered: a ticked row of the fiche is the receipt key the preview reads, whether or not a receipt of the period lists it.
+          rows: outOfPeriod ? found.rows.map((fr) => rowView(fr, usageOf(data, id, fr.ledgerKey))) : null,
         },
       };
     },
@@ -1018,7 +1089,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const open = data.openReceipts.filter((r) => r.openCents > 0 && !r.alreadyCovered);
       const slot = credit ? data.byTransaction[credit.transactionId] : null;
       const suggested = new Set(slot && slot.proposal ? slot.proposal.allocations.map((a) => `${a.reservationId}|${a.ledgerKey}`) : []);
-      return { status: 200, body: { ...creditReceipts({ credit, receipts: open, suggestedKeys: suggested, q, offset }), otherFiches: otherFiches(data, q, othersOffset) } };
+      return { status: 200, body: { ...creditReceipts({ credit, receipts: open, suggestedKeys: suggested, q, offset }), otherFiches: otherFiches(data, q, othersOffset, open) } };
     },
 
     /** GET /bank-accounts — the settings select (no IBAN). */

@@ -7,33 +7,30 @@
  * client only draws them.
  */
 
-const { normalize } = require('./matcher');
 const { day } = require('./dates');
 const { euros } = require('./receiptStates');
-const { dateMatches, amountMatches } = require('./ficheCredits');
+const { dateMatches, amountMatches, isBookingNumber } = require('./ficheCredits');
 
 const PAGE_SIZE = 20;
-// A search that matches thousands of fiches is bounded: the most recent stays are read, the rest is « Afficher plus ».
-const READ_CAP = 200;
+// One request reads at most this many fiches, whatever the filters leave of them: « Afficher plus » goes on from there.
+const SCAN_CAP = 200;
 const MIN_TEXT = 2;
-// A whole number this long is a booking number, not an amount of euros.
-const NUMBER_DIGITS = 6;
 
 const frShort = (iso) => { const d = day(iso); return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : ''; };
 const frFull = (iso) => { const d = day(iso); return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : ''; };
 
-const isNumber = (t) => t.kind === 'amount' && t.whole && /^\d+$/.test(t.value) && t.value.length >= NUMBER_DIGITS;
 /** Rule 1 — the text the fiches are searched by: text tokens of two characters at least, and booking numbers. */
-const needlesOf = (tokens) => tokens.filter((t) => (t.kind === 'text' && String(t.value).length >= MIN_TEXT) || isNumber(t))
+const needlesOf = (tokens) => tokens.filter((t) => (t.kind === 'text' && String(t.value).length >= MIN_TEXT) || isBookingNumber(t))
   .map((t) => (t.kind === 'text' ? t.needle : t.value));
 /** The tokens that filter a fiche's rows once the fiche is found (an amount, a date). */
-const filtersOf = (tokens) => tokens.filter((t) => (t.kind === 'date' || t.kind === 'amount') && !isNumber(t));
+const filtersOf = (tokens) => tokens.filter((t) => (t.kind === 'date' || t.kind === 'amount') && !isBookingNumber(t));
 
 /** Rule 3 — what a row says about itself. */
 function rowView(fr, usage) {
   const linkedCents = usage.linkedCents;
   // A row a Mollie link already split in two tranches is settled by those tranches, never by a third line.
-  const linkableCents = fr.tranched ? 0 : Math.max(0, fr.amountCents - linkedCents - usage.reserveCents);
+  // A row a receipt of the period already covers is refused by the server whatever is left of its amount.
+  const linkableCents = fr.tranched || usage.covered ? 0 : Math.max(0, fr.amountCents - linkedCents - usage.reserveCents);
   const state = fr.paid ? `Perçue${fr.paidDate ? ` le ${frShort(fr.paidDate)}` : ''}` : `Due${fr.dueDate ? ` le ${frShort(fr.dueDate)}` : ''}`;
   const parts = [state];
   if (linkableCents === 0) parts.push('Déjà entièrement rattachée');
@@ -47,41 +44,47 @@ function rowView(fr, usage) {
 /**
  * @param {object} p
  * @param {object[]} p.tokens          `parseSearch(q)`
- * @param {object[]} p.briefs          every fiche that can be searched: `{ id, clientName, reservationNumber, propertyName, platform, platformDisplay, startDate, endDate }`
+ * @param {Function} p.count           `(needles) → number` — the fiches the text matches (the total, read in SQL)
+ * @param {Function} p.page            `(needles, offset, limit) → briefs` — `{ id, clientName, reservationNumber, propertyName, platform, platformDisplay, startDate, endDate }`, most recent stay first
  * @param {Function} p.rowsOf          `(reservationId) → incomingRows`
- * @param {Function} p.usageOf         `(reservationId, ledgerKey) → { linkedCents, reserveCents }`
- * @param {Function} p.hidden          `(reservationId, row) → boolean` — a row the other groups already list (rule 4)
+ * @param {Function} p.usageOf         `(reservationId, ledgerKey) → { linkedCents, reserveCents, covered }`
+ * @param {Function} p.hidden          `(reservationId, row) → boolean` — a row the other groups already show (rule 4)
  * @param {string} p.startDate         the reconciliation start date (« Hors période »)
- * @returns {null | { total: number, offset: number, items: object[] }} null = no text token, no group (rule 1)
+ * @returns {null | { total: number, offset: number, nextOffset: number|null, items: object[] }} null = no text token, no group (rule 1).
+ *   `offset` / `nextOffset` index the fiches the text matches: a fiche left with no row is skipped, never counted as a page slot.
  */
-function searchFiches({ tokens, briefs, rowsOf, usageOf, hidden, startDate, offset = 0, pageSize = PAGE_SIZE }) {
+function searchFiches({ tokens, count, page, rowsOf, usageOf, hidden, startDate, offset = 0, pageSize = PAGE_SIZE }) {
   const needles = needlesOf(tokens);
   if (needles.length === 0) return null;
   const filters = filtersOf(tokens);
-  const found = briefs
-    .filter((b) => {
-      const hay = normalize([b.clientName, b.reservationNumber, b.propertyName].join(' '));
-      return needles.every((n) => hay.includes(n));
-    })
-    .sort((a, b) => String(day(b.endDate) || '').localeCompare(String(day(a.endDate) || '')) || b.id - a.id)
-    .slice(0, READ_CAP);
-  const items = found.map((b) => {
-    const rows = rowsOf(b.id)
-      .filter((fr) => !hidden(b.id, fr))
-      .map((fr) => rowView(fr, usageOf(b.id, fr.ledgerKey)))
-      .filter((v) => filters.every((t) => (t.kind === 'date'
-        ? [v.paidDate, v.dueDate].some((d) => dateMatches(t, d)) : amountMatches(t, v.amountCents, v.linkableCents))));
-    return {
-      reservation: {
-        id: b.id, clientName: b.clientName, reservationNumber: b.reservationNumber, propertyName: b.propertyName, platform: b.platform,
-        platformDisplay: b.platformDisplay || b.platform, startDate: b.startDate, endDate: b.endDate,
-        datesLabel: `${frShort(b.startDate)} → ${frFull(b.endDate)}`, outOfPeriod: Boolean(day(b.endDate)) && day(b.endDate) < startDate,
-      },
-      rows,
-    };
-  }).filter((f) => f.rows.length > 0);
+  const total = count(needles);
   const start = Math.max(0, Number(offset) || 0);
-  return { total: items.length, offset: start, items: items.slice(start, start + pageSize) };
+  const items = [];
+  let cursor = start;
+  while (items.length < pageSize && cursor < total && cursor - start < SCAN_CAP) {
+    const chunk = page(needles, cursor, Math.min(pageSize * 2, SCAN_CAP - (cursor - start)));
+    if (chunk.length === 0) break;
+    for (const b of chunk) {
+      cursor += 1;
+      const rows = rowsOf(b.id)
+        .filter((fr) => !hidden(b.id, fr))
+        .map((fr) => rowView(fr, usageOf(b.id, fr.ledgerKey)))
+        .filter((v) => filters.every((t) => (t.kind === 'date'
+          ? [v.paidDate, v.dueDate].some((d) => dateMatches(t, d)) : amountMatches(t, v.amountCents, v.linkableCents))));
+      if (rows.length > 0) {
+        items.push({
+          reservation: {
+            id: b.id, clientName: b.clientName, reservationNumber: b.reservationNumber, propertyName: b.propertyName, platform: b.platform,
+            platformDisplay: b.platformDisplay || b.platform, startDate: b.startDate, endDate: b.endDate,
+            datesLabel: `${frShort(b.startDate)} → ${frFull(b.endDate)}`, outOfPeriod: Boolean(day(b.endDate)) && day(b.endDate) < startDate,
+          },
+          rows,
+        });
+      }
+      if (items.length >= pageSize) break;
+    }
+  }
+  return { total, offset: start, nextOffset: cursor < total ? cursor : null, items };
 }
 
-module.exports = { searchFiches, rowView, needlesOf, filtersOf, PAGE_SIZE, READ_CAP };
+module.exports = { searchFiches, rowView, needlesOf, filtersOf, PAGE_SIZE, SCAN_CAP };

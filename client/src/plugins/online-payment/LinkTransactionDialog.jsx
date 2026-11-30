@@ -95,13 +95,15 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
   const [ticked, setTicked] = useState([]);
   const [more, setMore] = useState([]);
   const [moreFiches, setMoreFiches] = useState([]);
+  // Where the next « Autres fiches » page starts: the server's cursor over the fiches the text matches (undefined = the first page's).
+  const [fichesNext, setFichesNext] = useState(undefined);
   const [rowsTicked, setRowsTicked] = useState([]);
   const [moreBusy, setMoreBusy] = useState(false);
   const [manual, setManual] = useState(null);
 
   useEffect(() => {
     if (!open) return;
-    setQ(''); setTicked([]); setMore([]); setMoreFiches([]); setRowsTicked([]); setManual(null);
+    setQ(''); setTicked([]); setMore([]); setMoreFiches([]); setFichesNext(undefined); setRowsTicked([]); setManual(null);
   }, [open, reservationId, credit]);
 
   const list = useLatestPreview({
@@ -115,7 +117,7 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
     delay: 250,
   });
   const base = list.data;
-  useEffect(() => { setMore([]); setMoreFiches([]); }, [base]);
+  useEffect(() => { setMore([]); setMoreFiches([]); setFichesNext(undefined); }, [base]);
   // A fiche outside the period offers its own rows: the credit alone would not say which row the money belongs to.
   const needsRow = Boolean(base && !creditMode && base.rows && base.rows.length > 0);
 
@@ -174,9 +176,9 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
   const showMoreFiches = async () => {
     setMoreBusy(true);
     try {
-      const offset = base.otherFiches.items.length + moreFiches.length;
-      const page = await api.getReconciliationCandidates({ transactionId: credit.transactionId, q, othersOffset: offset });
+      const page = await api.getReconciliationCandidates({ transactionId: credit.transactionId, q, othersOffset: nextFiches });
       setMoreFiches((cur) => [...cur, ...page.otherFiches.items]);
+      setFichesNext(page.otherFiches.nextOffset);
     } finally { setMoreBusy(false); }
   };
 
@@ -194,6 +196,7 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
   const noLikely = base && base.likely.length === 0;
   const searching = Boolean(q.trim());
   const fiches = creditMode && base && base.otherFiches ? [...base.otherFiches.items, ...moreFiches] : null;
+  const nextFiches = fichesNext === undefined ? (base && base.otherFiches ? base.otherFiches.nextOffset : null) : fichesNext;
   const empty = base && base.likely.length === 0 && base.others.total === 0 && !(fiches && fiches.length > 0);
   const atLimit = (key) => !tickedIds.includes(key) && tickedIds.length >= MAX_TICKED;
   const renderOtherRow = (row) => (
@@ -291,11 +294,11 @@ export default function LinkTransactionDialog({ open, onClose, busy = false, onS
         {creditMode && base && searching && (
           fiches ? (
             <Box sx={{ mt: 1.5 }}>
-              <Typography variant="subtitle2">{`Autres fiches (${base.otherFiches.total})`}</Typography>
+              <Typography variant="subtitle2">{`Autres fiches (${nextFiches == null ? fiches.length : base.otherFiches.total})`}</Typography>
               {fiches.length === 0
                 ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>Aucune fiche ne correspond à « {q.trim()} ».</Typography>
                 : <OtherFicheGroup fiches={fiches} renderRow={renderOtherRow} />}
-              {fiches.length < base.otherFiches.total && (
+              {nextFiches != null && (
                 <Button fullWidth variant="text" disabled={moreBusy} onClick={showMoreFiches} sx={{ textTransform: 'none', minHeight: 44 }}>Afficher plus</Button>
               )}
             </Box>

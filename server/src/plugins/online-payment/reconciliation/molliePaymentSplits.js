@@ -359,9 +359,12 @@ function createSplitsModel(db) {
     },
     /** specs/accounting/reconciliation-link-any-fiche.md rule 10 — stores the split of a Mollie payment attached to a fiche row. */
     storeManual({ reservationId, ledgerKey, split }, now = new Date()) {
-      return insert.run({
+      const { changes } = insert.run({
         ...split, sourceType: SOURCE_TYPES.manual, reservationId: Number(reservationId), ledgerKey, createdAt: now.toISOString(),
-      }).changes;
+      });
+      // `INSERT OR IGNORE` skips a payment already attached: refusing here, inside the caller's transaction, writes nothing at all.
+      if (changes !== 1) throw Object.assign(new Error(`Mollie payment ${split.sourceKey} is already attached`), { code: 'MANUAL_SPLIT_NOT_STORED' });
+      return changes;
     },
     /** Every split attached by hand (the receipts of the reconciliation read them, never the link sync). */
     manualAll() {

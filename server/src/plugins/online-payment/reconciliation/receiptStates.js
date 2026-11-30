@@ -60,7 +60,7 @@ function stateOfReceipt({ receipt, lines, hasProposal, today, netOf = (c) => c }
     if (!receipt.paid && got < expected - tolerance) key = 'partial';
     else if (isMollie ? (got > expected || got < expected - (receipt.feeCents || 0)) : Math.abs(got - expected) > tolerance) key = 'amount_gap';
     else if (!receipt.paid) key = 'received_not_recorded';
-    else if (!isMollie && lastSettled && day(receipt.paidDate) && lastSettled.slice(0, 7) !== day(receipt.paidDate).slice(0, 7)) key = 'date_gap';
+    else if (!isMollie && !receipt.viaRow && lastSettled && day(receipt.paidDate) && lastSettled.slice(0, 7) !== day(receipt.paidDate).slice(0, 7)) key = 'date_gap';
     else key = 'reconciled';
   } else if (hasProposal) key = 'proposed';
   else if (isMollie) {

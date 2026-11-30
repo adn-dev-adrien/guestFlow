@@ -28,7 +28,7 @@ const fiche = (over = {}) => ({
 });
 const payload = (over = {}) => ({
   likely: [], others: { total: 0, offset: 0, items: [] }, query: { tokens: [] },
-  otherFiches: { total: 1, offset: 0, items: [fiche()] }, ...over,
+  otherFiches: { total: 1, offset: 0, nextOffset: null, items: [fiche()] }, ...over,
 });
 const CREDIT = { transactionId: 'm1', remainingCents: 1120, dateLabel: '10/11', counterparty: 'Stichting Mollie Payments' };
 const renderDialog = (props = {}) => render(<LinkTransactionDialog open onClose={vi.fn()} onSubmit={vi.fn()} credit={CREDIT} {...props} />);
@@ -112,13 +112,22 @@ test('rule 6 — a typed amount above the row is refused under its field with th
 });
 
 test('rule 4 — « Afficher plus » asks the next fiches of the same search', async () => {
-  api.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 21, offset: 0, items: [fiche()] } }));
+  api.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 21, offset: 0, nextOffset: 20, items: [fiche()] } }));
   renderDialog();
   await search('gruat');
-  api.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 21, offset: 1, items: [fiche({ reservation: { ...fiche().reservation, id: 5, clientName: 'Ana Martin' }, rows: [row({ key: '5|balance' })] })] } }));
+  api.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 21, offset: 20, nextOffset: null, items: [fiche({ reservation: { ...fiche().reservation, id: 5, clientName: 'Ana Martin' }, rows: [row({ key: '5|balance' })] })] } }));
   fireEvent.click(await screen.findByRole('button', { name: 'Afficher plus' }));
-  await waitFor(() => expect(api.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: 'gruat', othersOffset: 1 }));
+  await waitFor(() => expect(api.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: 'gruat', othersOffset: 20 }));
   expect(await screen.findByText(/Ana Martin/)).toBeTruthy();
+});
+
+test('rule 4 — the server\'s cursor, not the fiches shown, decides whether there is more: a last page ends the list', async () => {
+  api.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 40, offset: 0, nextOffset: null, items: [fiche()] } }));
+  renderDialog();
+  await search('gruat');
+  expect(await screen.findByText(/Gruat/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Afficher plus' })).toBeNull();
+  expect(screen.getByText('Autres fiches (1)')).toBeTruthy();
 });
 
 test('rule 14 — from a fiche outside the period, its rows are offered and the ticked row reaches the preview with the credit', async () => {

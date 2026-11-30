@@ -359,7 +359,12 @@ function linkedRowReceipts({ db, today, buildLedger, parseGroup, listLinks, list
         add.push(...trancheReceipts({ split, ledgerKey: fr.ledgerKey, label: fr.label, brief, platform, ledgerRow: fr.ledgerKey }));
       }
       if (need.bare.has(fr.ledgerKey) && fr.receipt && (split || !known.has(`${reservationId}|${fr.ledgerKey}`))) {
-        add.push({ ...fr.receipt, viaRow: true, expectedCents: Math.max(0, fr.receipt.expectedCents - (split ? split.grossCents : 0)) });
+        // A row the fiche already shows perçue expects what was linked to it, no more: a link short of its amount is no gap and its
+        // remainder no receipt a credit could be proposed to. A row still due keeps what it expects, less the Mollie payment.
+        const linked = lines.filter((l) => Number(l.reservationId) === reservationId && l.ledgerKey === fr.ledgerKey).reduce((sum, l) => sum + l.amountCents, 0);
+        add.push(fr.receipt.paid
+          ? { ...fr.receipt, viaRow: true, payoutRecorded: true, expectedCents: linked }
+          : { ...fr.receipt, viaRow: true, expectedCents: Math.max(0, fr.receipt.expectedCents - (split ? split.grossCents : 0)) });
       }
     });
   });

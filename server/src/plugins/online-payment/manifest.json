@@ -220,7 +220,8 @@
     ],
     "1.10.3": [
       "Rapprochement bancaire : un virement se rattache à n’importe quelle fiche, même terminée ou déjà perçue, en la cherchant par nom, numéro ou logement.",
-      "Un virement Mollie rattaché ainsi enregistre son paiement : la retenue est attendue sur la ligne et se rattache d’elle-même à son versement.",
+      "Un virement Mollie rattaché à une ligne de fiche ou à une échéance du rapprochement enregistre son paiement : la ligne due est marquée perçue, la retenue est attendue et se rattache d’elle-même à son versement.",
+      "Une ligne déjà perçue rattachée en partie n’est plus un écart à traiter.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }
