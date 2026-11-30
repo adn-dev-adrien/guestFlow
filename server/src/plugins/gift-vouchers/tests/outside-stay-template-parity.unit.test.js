@@ -25,7 +25,7 @@ test('rule 23 — « Confirmation de séance » reads, byte for byte, what the p
   for (const address of ['1 chemin du Lac\n20100 Sartène', '']) {
     for (const people of [1, 3]) {
       const args = {
-        companyName: 'Solio', address, resourceName: 'Bain nordique', date: '2027-03-06', start: '19:00', end: '21:00', people, parts, extras, dueCents: 13700,
+        companyName: 'Solio', address, resourceName: 'Bain nordique', date: '2027-03-06', start: '19:00', end: '21:00', people, parts, extras, dueCents: 13700, // date-literal-ok: a text built from the day it is given
       };
       const old = legacy.renderSessionMail({ ...args });
       const facts = sessionFacts({ lang: 'fr', ...args });
@@ -46,7 +46,7 @@ test('rule 23 — « Confirmation Mon bain » reads, byte for byte, what the plu
   for (const address of ['Le Domaine, 20100', '']) {
     for (const c of cases) {
       const args = {
-        companyName: 'Solio', address, title: 'Bain nordique pour deux', resourceName: 'Bain nordique', date: '2027-03-06', start: '19:00', end: '21:00', included, number: 'BC-2026-0007', ...c,
+        companyName: 'Solio', address, title: 'Bain nordique pour deux', resourceName: 'Bain nordique', date: '2027-03-06', start: '19:00', end: '21:00', included, number: 'BC-2026-0007', ...c, // date-literal-ok: a text built from the day it is given
       };
       const old = legacy.renderUseMail({ ...args });
       const facts = useFacts({
@@ -107,7 +107,7 @@ test('rule 23 — « Lien de paiement du bon » reads, byte for byte, what the p
 
 test('rule 19 — the facts of a session are said in English: day, people, amounts, the English name of the resource', () => {
   const facts = sessionFacts({
-    lang: 'en', money: (cents) => `€${cents / 100}`, companyName: 'Solio', address: 'Le Domaine\n20100', resourceName: 'Nordic bath', date: '2026-12-05', start: '18:00', end: '20:00', people: 2, parts: [{ label: '18:00 – 20:00 · evening', cents: 8000 }], extras: [], dueCents: 8000,
+    lang: 'en', money: (cents) => `€${cents / 100}`, companyName: 'Solio', address: 'Le Domaine\n20100', resourceName: 'Nordic bath', date: '2026-12-05', start: '18:00', end: '20:00', people: 2, parts: [{ label: '18:00 – 20:00 · evening', cents: 8000 }], extras: [], dueCents: 8000, // date-literal-ok: a text built from the day it is given
   });
   assert.equal(facts.vars.sessionWhen, 'Saturday 5 December 2026, from 18:00 to 20:00');
   assert.equal(facts.vars.sessionPeople, '2 people');
