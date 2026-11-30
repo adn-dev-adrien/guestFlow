@@ -73,11 +73,12 @@ export default function AmountsToUpdateAlert({ attention }) {
                   href={item.platformUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  sx={{ minHeight: 44 }}
                 >
                   Ouvrir sur {item.platformLabel || 'la plateforme'}
                 </Button>
               )}
-              <Button size="small" variant="outlined" component={RouterLink} to={`/reservations/${item.reservationId}`}>
+              <Button size="small" variant="outlined" component={RouterLink} to={`/reservations/${item.reservationId}`} sx={{ minHeight: 44 }}>
                 Voir la fiche
               </Button>
               <Button
@@ -87,6 +88,7 @@ export default function AmountsToUpdateAlert({ attention }) {
                 startIcon={<CheckIcon />}
                 onClick={() => handleDone(item)}
                 disabled={busyId === item.reservationId}
+                sx={{ minHeight: 44 }}
               >
                 Montants à jour
               </Button>
