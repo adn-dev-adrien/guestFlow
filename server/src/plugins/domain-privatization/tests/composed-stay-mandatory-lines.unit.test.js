@@ -1,4 +1,4 @@
-// Composed fiches (multi and privatization): « Ménage » and « Linge de lit » are mandatory for each included property whose catalogue offers them — the server forces the
+// specs/reservations/composed-stay-shared-options.md rule 20 — composed fiches (multi and privatization): « Ménage » and « Linge de lit » are mandatory for each included property whose catalogue offers them — the server forces the
 // lines, like the « Forfait privatisation » (multi-property-stays rule 13): added when the body omits them, never the body's quantity or « offered »,
 // a property's « Comprise » stays offered, a stored fiche never takes lines it does not hold.
 

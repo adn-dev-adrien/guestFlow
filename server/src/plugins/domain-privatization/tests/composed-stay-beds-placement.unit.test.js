@@ -65,7 +65,7 @@ test('rule 21 — the server chooses the occupied set from the typed places', ()
   assert.deepEqual(people(placed), [2, 2]);
 });
 
-test('rules 21, 31 — the spread of a multi stay leaves a property with typed beds alone', () => {
+test('rule 21, multi-property-stays rule 31 — the spread of a multi stay leaves a property with typed beds alone', () => {
   const properties = [row(1, 'Gite'), row(2, 'Aventura', { maxGuests: 5, typedDoubleBeds: 0, typedSingleBeds: 0 })];
   const placed = placement.propose({ party: party(4), properties, auto: false, spread: true });
   assert.deepEqual(people(placed), [4, 0], 'typed at no bed: it neither takes a person from the other nor holds one');
