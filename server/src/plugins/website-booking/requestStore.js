@@ -1,5 +1,5 @@
 /**
- * The plugin's own memory of the website requests (specs/public-request-abuse-and-grouping.md §5):
+ * The plugin's own memory of the website requests (specs/site/public-request-abuse-and-grouping.md §5):
  *
  * - `public_request_challenges_used` — a solved challenge is spent once (rule 3), remembered until it
  *   expires;
