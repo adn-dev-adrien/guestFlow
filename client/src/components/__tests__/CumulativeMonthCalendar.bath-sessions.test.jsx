@@ -129,4 +129,15 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
     await waitFor(() => expect(container.querySelector('[data-session="a"]')).not.toBeNull());
     expect(container.textContent.match(/Aucune réservation/g)).toHaveLength(2);
   });
+
+  it('rule 4 — phone: a session that is the first row not over marks where « now » starts', async () => {
+    state.mobile = true;
+    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-02', '2026-07-05'), stay(2, '2026-07-21', '2026-07-23')]));
+    contribute(async () => [session('next', '2026-07-17', '10:00')]);
+    const { container } = renderCal();
+    await waitFor(() => expect(container.querySelector('[data-session="next"]')).not.toBeNull());
+    const current = container.querySelectorAll("[data-current-week='true']");
+    expect(current).toHaveLength(1);
+    expect(current[0].getAttribute('data-session')).toBe('next');
+  });
 });

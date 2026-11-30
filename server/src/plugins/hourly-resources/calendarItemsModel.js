@@ -26,7 +26,7 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
 
   function bookingRows(from, to) {
     return database.prepare(`
-      SELECT rb.id, rb.reservationId, rb.date, rb.startTime, rb.endTime, rb.clientName,
+      SELECT rb.id, rb.reservationId, rb.resourceId, rb.date, rb.startTime, rb.endTime, rb.clientName,
         r.name AS resourceName,
         c.firstName, c.lastName,
         sc.firstName AS stayFirstName, sc.lastName AS stayLastName,
@@ -43,10 +43,10 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
     `).all(from, to);
   }
 
-  function sessionRows() {
+  function sessionRows(from, to) {
     try {
       return database.prepare(`
-        SELECT rr.reservationId, rr.sessions, r.name AS resourceName,
+        SELECT rr.reservationId, rr.resourceId, rr.sessions, r.name AS resourceName,
           c.firstName, c.lastName, COALESCE(p.name, '') AS propertyName
         FROM reservation_resources rr
         JOIN resources r ON r.id = rr.resourceId AND r.showsPlanningCard = 1
@@ -54,7 +54,8 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
         LEFT JOIN clients c ON c.id = res.clientId
         LEFT JOIN properties p ON p.id = res.propertyId
         WHERE rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
-      `).all();
+          AND res.endDate >= ? AND res.startDate <= ?
+      `).all(from, to);
     } catch { return []; } // `sessions` column absent in minimal test schemas
   }
 
@@ -70,7 +71,7 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
       const end = formatTimeShort(row.endTime) || '';
       if (!start || !end) continue;
       const stay = Boolean(row.reservationId);
-      if (stay) stayBookings.add(`${row.reservationId}|${row.date}|${start}|${row.resourceName}`);
+      if (stay) stayBookings.add(`${row.reservationId}|${row.date}|${start}|${row.resourceId}`);
       items.push({
         key: `booking-${row.id}`,
         date: row.date,
@@ -78,7 +79,7 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
         endTime: end,
         title: row.resourceName,
         label: stay
-          ? clientName(row.firstName || row.stayFirstName, row.firstName ? row.lastName : row.stayLastName, [row.clientName, 'Client'])
+          ? ((row.firstName || row.lastName) ? clientName(row.firstName, row.lastName, ['Client']) : clientName(row.stayFirstName, row.stayLastName, [row.clientName, 'Client']))
           : clientName(row.firstName, row.lastName, [row.clientName, 'Client externe']),
         sublabel: stay ? row.propertyName : 'Hors séjour',
         past: isPast(row.date, end),
@@ -86,12 +87,12 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
       });
     }
 
-    for (const row of sessionRows()) {
+    for (const row of sessionRows(from, to)) {
       for (const session of occupancy.parseSessions(row.sessions)) {
         if (session.date < from || session.date > to) continue;
-        if (stayBookings.has(`${row.reservationId}|${session.date}|${session.start}|${row.resourceName}`)) continue;
+        if (stayBookings.has(`${row.reservationId}|${session.date}|${session.start}|${row.resourceId}`)) continue;
         items.push({
-          key: `session-${row.reservationId}-${session.date}-${session.start}-${row.resourceName}`,
+          key: `session-${row.reservationId}-${session.date}-${session.start}-${row.resourceId}`,
           date: session.date,
           startTime: session.start,
           endTime: session.end,

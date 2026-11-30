@@ -20,14 +20,15 @@ function seed() {
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
     CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, clientId INTEGER, propertyId INTEGER);
+    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT);
     CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY, reservationId INTEGER, resourceId INTEGER, sessions TEXT);
     CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, reservationId INTEGER, clientId INTEGER,
       clientName TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT);
     INSERT INTO clients VALUES (1, 'Jean', 'Dupont'), (2, NULL, NULL);
     INSERT INTO properties VALUES (1, 'Estiva'), (2, 'Granja');
     INSERT INTO resources VALUES (1, 'Bain nordique', 1), (2, 'Sauna', 0);
-    INSERT INTO reservations VALUES (10, 'reservation', 1, 1), (11, 'quote', 1, 2), (12, 'reservation', NULL, 2);
+    INSERT INTO reservations VALUES (10, 'reservation', 1, 1, '2030-03-01', '2030-03-08'), (11, 'quote', 1, 2, '2030-03-01', '2030-03-08'),
+      (12, 'reservation', NULL, 2, '2030-03-01', '2030-03-08');
   `);
   return db;
 }
@@ -49,7 +50,7 @@ test('rules 1, 2, 5 — outside bookings and stay sessions are shaped, sorted, w
   `);
   const items = createModel(db, { now: at('2030-01-01T12:00:00') }).list({ from: '2030-03-01', to: '2030-03-31' });
   assert.deepEqual(items.map((i) => i.key), [
-    'session-12-2030-03-04-09:00-Bain nordique', 'booking-2', 'booking-1', 'session-10-2030-03-05-20:00-Bain nordique', 'booking-3',
+    'session-12-2030-03-04-09:00-1', 'booking-2', 'booking-1', 'session-10-2030-03-05-20:00-1', 'booking-3',
   ]);
   const [stayNoClient, extName, outside, stay, anon] = items;
   assert.deepEqual(outside, {
