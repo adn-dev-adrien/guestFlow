@@ -1,0 +1,1 @@
+- Composed stays (privatization, several properties): the baby beds are now typed per property on its tile (« Lits bébé »), one per baby placed until the operator types a number; the cot line, the stock check, the laundry and the mails follow it. Stored fiches are unchanged.

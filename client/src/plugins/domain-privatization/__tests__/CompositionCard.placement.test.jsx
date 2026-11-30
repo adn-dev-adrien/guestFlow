@@ -115,7 +115,9 @@ test('rule 4 — a tile is Occupé or Bloqué seulement; closing a property drop
   fireEvent.click(within(granja).getByRole('switch'));
 
   expect(within(tileOf('Granja')).getByText('Bloqué seulement')).toBeInTheDocument();
-  expect(seen.drafts[ID].properties[0]).toEqual({ propertyId: 1, occupied: false, adults: 0, children: 0, babies: 0 });
+  expect(seen.drafts[ID].properties[0]).toEqual({
+    propertyId: 1, occupied: false, adults: 0, children: 0, babies: 0, babyBeds: null,
+  });
   expect(seen.drafts[ID].occupiedAuto).toBe(false);
 });
 
@@ -173,7 +175,7 @@ test('rule 5 — « Répartir automatiquement » hands the occupied set back to 
   expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith({
     // date-literal-ok: the harness's dates echoed back to the mocked API
     mode: 'privatization', startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
-    properties: DRAFT.properties, extraBeds: [], occupiedFixed: false,
+    properties: DRAFT.properties, extraBeds: [], occupiedFixed: false, resetBabyBeds: true,
   });
 });
 
