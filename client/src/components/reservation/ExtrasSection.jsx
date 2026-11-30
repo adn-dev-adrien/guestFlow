@@ -159,7 +159,7 @@ function PropertyOptionsCard({ group, lead }) {
   return (
     <Card variant="outlined" data-testid="option-property-card" role="group" aria-label={group.name} sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
-        <Typography variant="sectionHeader" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
+        <Typography variant="sectionHeader" component="h2" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontVariantNumeric: 'tabular-nums' }}>
           {peopleText(group.persons)}{lead ? ' · logement principal' : ''}
         </Typography>
@@ -254,7 +254,7 @@ export default function ExtrasSection() {
     extrasWindowOpen, arrivalLines: rawArrivalLines, frozenCustomOptionIds, paidCustomOptionIds,
     setResourceInComplement,
     isDevisMode, isPlatformSale,
-    optionPropertyGroups, mandatoryOptionLines,
+    optionPropertyGroups, mandatoryOptionLines, composedStayCatalogue,
   } = useReservationForm();
   // multi-property-stays rule 15 — a composed fiche sells its options property by property, then the stay's own articles in a « Séjour » group.
   const composed = Array.isArray(optionPropertyGroups);
@@ -290,7 +290,7 @@ export default function ExtrasSection() {
     {composed && optionPropertyGroups.map((group, index) => <PropertyOptionsCard key={group.propertyId} group={group} lead={index === 0} />)}
     <Card variant="outlined" data-testid={composed ? 'option-stay-card' : undefined} sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
-        <Typography variant="sectionHeader" sx={{ mb: composed ? 0 : 2 }}>{composed ? 'Options du séjour' : 'Options et ressources'}</Typography>
+        <Typography variant="sectionHeader" component="h2" sx={{ mb: composed ? 0 : 2 }}>{composed ? 'Options du séjour' : 'Options et ressources'}</Typography>
         {composed && (
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontVariantNumeric: 'tabular-nums' }}>
             {peopleText(stayPersons)} · {optionPropertyGroups.length} logement{optionPropertyGroups.length > 1 ? 's' : ''}

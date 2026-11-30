@@ -66,9 +66,10 @@ test('rule 3 — a stay-wide article is in no property card and once in « Optio
   expect(within(cardOf('La Granja')).queryByText('Bière artisanale')).toBeNull();
   expect(within(cardOf('Aventura Lodge')).queryByText('Bière artisanale')).toBeNull();
   const stay = screen.getByTestId('option-stay-card');
-  expect(within(stay).getAllByText('Bière artisanale')).toHaveLength(1);
-  expect(within(stay).getByText(/5,00/)).toBeInTheDocument();
   await user.click(within(stay).getByText(/Boissons/));
+  expect(within(stay).getAllByText('Bière artisanale')).toHaveLength(1);
+  expect(within(stay).getAllByText(/5,00/).length).toBeGreaterThan(0);
+  expect(within(stay).queryByText(/4,00/)).toBeNull();
   await user.click(within(stay).getByRole('switch', { name: 'Bière artisanale' }));
   expect(ctx.setOptionEnabled).toHaveBeenCalledWith(12, true, 'stay');
 });
@@ -97,5 +98,5 @@ test('mandatory lines — the cleaning and the bed linen of a property are locke
     expect(within(granja).getByRole('switch', { name: title })).toBeDisabled();
   });
   expect(within(granja).getAllByText('Obligatoire')).toHaveLength(2);
-  expect(within(granja).getByLabelText('Lits doubles')).toHaveValue(3);
+  expect(within(granja).getByLabelText('Lits doubles')).toHaveValue('3');
 });
