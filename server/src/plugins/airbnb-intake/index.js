@@ -104,6 +104,9 @@ function register(ctx) {
     },
   });
 
+  // specs/platforms/ical-date-change-auto-approval.md rule 7 — a stay moved by Airbnb opens on the page of its confirmation mail, when the stay has one.
+  ctx.platformLinks.provide('airbnb', (reservation) => service().blockFor(reservation.id)?.airbnbUrl || null);
+
   // Rule 31(c) — one pass at a time across the job tick and « Lire maintenant »: a second caller joins it.
   // Rule 32(b) — the home line shows the mails left unread only once two passes in a row hit the cap: a first
   // read of a 30-day backlog, or a re-read after a parser update, drains within a pass or two and is no flood.

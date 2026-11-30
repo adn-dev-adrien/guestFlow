@@ -12,6 +12,11 @@ const dayDiff = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(
 // own « Lodgify » placeholder, can be Booking's.
 const canBeBooking = (platform) => /^(booking|lodgify|)$/.test(String(platform || '').trim().toLowerCase().replace(/\.com$/, ''));
 
+const RESERVATION_PAGE = 'https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/booking.html';
+
+// specs/platforms/ical-date-change-auto-approval.md rule 7 — the reservation's own page in the extranet.
+const reservationUrl = (hotelId, resId) => `${RESERVATION_PAGE}?hotel_id=${encodeURIComponent(hotelId)}&res_id=${encodeURIComponent(resId)}`;
+
 const extranetUrl = (hotelId, date) => `${EXTRANET}?hotel_id=${encodeURIComponent(hotelId)}&date_type=arrival&date_from=${date}&date_to=${date}`;
 
 // Rule 21, amended 2026-10-18 — which feeds can carry a Booking stay is read from the sources themselves,
@@ -45,4 +50,4 @@ function listPending({ db, hotelIds, today }) {
   });
 }
 
-module.exports = { listPending, extranetUrl, URGENT_DAYS };
+module.exports = { listPending, extranetUrl, reservationUrl, URGENT_DAYS };

@@ -35,14 +35,14 @@ test('rule 11 — a drift onto nights another stay holds is applied but flagged,
   const { db, model, mine, drift } = seed();
   const alert = drift('2027-11-13', '2027-11-15');
   const result = model.approve(alert.id);
-  assert.deepEqual(result, { ok: true, reservationId: mine, conflict: true });
+  assert.deepEqual(result, { ok: true, reservationId: mine, previousStart: '2027-11-20', previousEnd: '2027-11-22', conflict: true });
   assert.ok(row(db, mine).bookingConflictAt);
 });
 
 test('rule 11 — a drift onto free nights is applied without a flag', () => {
   const { db, model, mine, drift } = seed();
   const result = model.approve(drift('2027-12-01', '2027-12-03').id);
-  assert.deepEqual(result, { ok: true, reservationId: mine });
+  assert.deepEqual(result, { ok: true, reservationId: mine, previousStart: '2027-11-20', previousEnd: '2027-11-22' });
   assert.equal(row(db, mine).bookingConflictAt, null);
 });
 

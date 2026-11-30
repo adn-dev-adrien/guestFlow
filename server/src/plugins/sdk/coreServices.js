@@ -182,6 +182,8 @@ module.exports = Object.freeze({
     fromPlatform,
     updateBody: storedUpdateBody,
     suggestBeds,
+    // SDK 2.50.0 (specs/platforms/ical-date-change-auto-approval.md rule 12) — the platform page was read and the fiche already holds its amounts: the stay's « Montants à mettre à jour » closes.
+    platformAmountsChecked: (reservationId) => require('../../models/icalDateDriftModel').markAmountsUpdated(Number(reservationId)),
     platformCommission: (figures) => (figures && figures.basis === 'rentOnly' ? platformCommission().commissionOf(figures) : platformCommission().statementCommission(figures)),
     // specs/tourist-tax/per-platform-tourist-tax-three-way.md — true in the `platform` mode only: the platform charges
     // the tax and remits it to the commune itself, so its payout leaves it out.

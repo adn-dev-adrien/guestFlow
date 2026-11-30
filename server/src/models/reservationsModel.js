@@ -2695,7 +2695,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         : null;
       // Rule 15 — read the stay flags BEFORE they are overwritten, so the SAS ownership markers are
       // released on a real flip and only on a real flip.
-      const beforeStay = database.prepare('SELECT depositPaid, balancePaid, complementPaid FROM reservations WHERE id = ?').get(reservationId) || {};
+      const beforeStay = database.prepare('SELECT depositPaid, balancePaid, complementPaid, platformGrossAmount, platformPayoutAmount, platformTouristTaxAmount, platformCommissionAmount FROM reservations WHERE id = ?').get(reservationId) || {};
       database.prepare(`
         UPDATE reservations SET propertyId=?, clientId=?, startDate=?, endDate=?, adults=?, children=?, teens=?, babies=?,
           singleBeds=?, doubleBeds=?, babyBeds=?,
@@ -2736,6 +2736,12 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         platformTouristTaxForStore,
         reservationId,
       );
+      // specs/platforms/ical-date-change-auto-approval.md rule 12 — a platform amount saved with a new value closes the stay's « Montants à mettre à jour ».
+      const sameAmount = (before, after) => (before == null ? null : Number(before)) === (after == null ? null : Number(after));
+      if (!sameAmount(beforeStay.platformGrossAmount, platformGrossForStore) || !sameAmount(beforeStay.platformPayoutAmount, platformPayoutForStore)
+        || !sameAmount(beforeStay.platformTouristTaxAmount, platformTouristTaxForStore) || !sameAmount(beforeStay.platformCommissionAmount, platformCommissionForStore)) {
+        require('./icalDateDriftModel').closeAmountsEntry(database, reservationId);
+      }
       persistBreakfastTime(reservationId, payload);
       persistDiscountTarget(reservationId, payload);
       // `stayPinned` (specs/pricing/pricing-components.md rule 30): a sale writes its lines and the money they move; the stay's own records stay as stored.

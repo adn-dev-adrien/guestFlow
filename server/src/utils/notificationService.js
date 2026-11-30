@@ -25,6 +25,8 @@ const { parisDateTimeLabel } = require('./parisDateTime');
 const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../constants/paymentLinks');
 const { roundMoneyOrZero } = require('./pricing/money');
 const { owedOnDuplicate, duplicatePayment } = require('./pricing/refunds/owed');
+const { isDirectChannel } = require('./platformNameFormat');
+const platformLinks = require('./platformLinks');
 
 // The iCal source's own name, else the platform as every page writes it (« GreenGo », « Gîtes de
 // France »), never the stored key (2026-10-27 spec review).
@@ -58,6 +60,12 @@ function nightsBetween(startDate, endDate) {
   const ms = new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`);
   if (Number.isNaN(ms)) return 0;
   return Math.max(0, Math.round(ms / 86400000));
+}
+
+// ISO → DD/MM, the short form of a date change line.
+function frDay(iso) {
+  const m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})/);
+  return m ? `${m[2]}/${m[1]}` : String(iso || '');
 }
 
 function nightsLabel(n) {
@@ -368,6 +376,55 @@ function buildNotificationService({
       return await deliver({ recipient: ctx.recipient, subject, text });
     } catch (err) {
       logger.warn('[notificationService.notifyNewIcalReservation]', err && err.message ? err.message : err);
+      return { sent: false, skipped: 'error' };
+    }
+  }
+
+  // specs/platforms/ical-date-change-auto-approval.md rule 9 — a date change was applied to a platform stay (by the
+  // sync, or by « Approuver »). A platform that leaves its amounts to the operator gets « Montants à mettre à jour »,
+  // with the platform link when a plugin knows it. Never throws, never mails the guest.
+  async function notifyIcalDateChange(reservationId, { previousStart, previousEnd, auto = false } = {}) {
+    try {
+      const resa = loadReservation(reservationId);
+      if (!resa) return { sent: false, skipped: 'not_found' };
+      const platform = platformNameOf(resa);
+      const amountsOpen = !isDirectChannel(resa.platform) && !platformLinks.updatesAmountsItself(resa.platform);
+      const platformUrl = amountsOpen ? platformLinks.linkFor(resa) : null;
+      const guest = String(resa.icalOriginalSummary || '').trim()
+        || `${String(resa.firstName || '').trim()} ${String(resa.lastName || '').trim()}`.trim();
+      const guestProperty = [guest, resa.propertyName].map((s) => String(s || '').trim()).filter(Boolean).join(' · ');
+      const delta = nightsBetween(resa.startDate, resa.endDate) - nightsBetween(previousStart, previousEnd);
+      const deltaLabel = delta === 0 ? '' : ` (${nightsLabel(Math.abs(delta))} de ${delta > 0 ? 'plus' : 'moins'})`;
+      let action = '';
+      if (amountsOpen) action = platformUrl ? platformLinks.actionLabelFor(resa.platform) : 'À mettre à jour à la main dans la fiche';
+      const ficheUrl = `/reservations/${Number(resa.id)}`;
+      await pushNewReservation({
+        title: `Dates modifiées${platform ? ` · ${platform}` : ''}${amountsOpen ? ' — montants à mettre à jour' : ''}`,
+        body: `${guestProperty} — du ${frDay(previousStart)} au ${frDay(previousEnd)} → du ${frDay(resa.startDate)} au ${frDay(resa.endDate)}${deltaLabel}${action ? `. ${action}` : ''}`.trim(),
+        url: platformUrl || ficheUrl,
+      });
+      if (!settingsModel.notificationSettings().icalReservationEnabled) return { sent: false, skipped: 'ical_disabled' };
+      const ctx = resolveContext();
+      if (ctx.skip) return { sent: false, skipped: ctx.skip };
+      const lines = [
+        `Dates modifiées par ${oneLine(platform) || 'la plateforme'}, ${auto ? 'appliquées automatiquement' : 'approuvées'}.`,
+        '',
+        `Logement : ${oneLine(resa.propertyName)}`,
+        `Client : ${oneLine(guest) || '—'}`,
+        `Avant : du ${frDate(previousStart)} au ${frDate(previousEnd)}`,
+        `Maintenant : du ${frDate(resa.startDate)} au ${frDate(resa.endDate)}${deltaLabel}`,
+      ];
+      if (amountsOpen) lines.push('', 'Les montants de la plateforme sont à mettre à jour.');
+      if (platformUrl) lines.push(`${action} : ${platformUrl}`);
+      const link = joinUrl(ctx.publicUrl, ficheUrl);
+      if (link) lines.push(`Ouvrir la fiche : ${link}`);
+      return await deliver({
+        recipient: ctx.recipient,
+        subject: `Dates modifiées ${oneLine(platform)} — ${oneLine(resa.propertyName)}`.trim(),
+        text: lines.join('\n'),
+      });
+    } catch (err) {
+      logger.warn('[notificationService.notifyIcalDateChange]', err && err.message ? err.message : err);
       return { sent: false, skipped: 'error' };
     }
   }
@@ -790,7 +847,7 @@ function buildNotificationService({
     }
   }
 
-  return { notifyOperator, notifySiteContactMessage, notifyNewSiteDevis, flushDueDigests, notifyNewIcalReservation, notifyBookingConflict, notifyPaidAfterCancel, notifyDeactivationStuck, notifyPaymentInFlight, __test: { buildDevisEmail, buildSiteDigestEmail, buildReservationEmail, buildConflictEmail, buildPaidAfterCancelEmail, buildOrphanPaidEmail, buildStandaloneRefundEmail, buildDeactivationStuckEmail, buildPaymentInFlightEmail } };
+  return { notifyOperator, notifySiteContactMessage, notifyNewSiteDevis, flushDueDigests, notifyNewIcalReservation, notifyIcalDateChange, notifyBookingConflict, notifyPaidAfterCancel, notifyDeactivationStuck, notifyPaymentInFlight, __test: { buildDevisEmail, buildSiteDigestEmail, buildReservationEmail, buildConflictEmail, buildPaidAfterCancelEmail, buildOrphanPaidEmail, buildStandaloneRefundEmail, buildDeactivationStuckEmail, buildPaymentInFlightEmail } };
 }
 
 const defaultService = buildNotificationService();

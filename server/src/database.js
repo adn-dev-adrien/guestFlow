@@ -76,6 +76,13 @@ if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 
   db.exec('ALTER TABLE reservations ADD COLUMN cautionWaived INTEGER NOT NULL DEFAULT 0');
 }
 
+// specs/platforms/ical-date-change-auto-approval.md §5 — « Montants à mettre à jour » rides on the drift row: NULL while the
+// stay's platform amounts are still to update. Past approvals are backfilled with their own acknowledgement so they do not flood the alert.
+if (!db.prepare('PRAGMA table_info(ical_date_drift_alerts)').all().some((c) => c.name === 'amountsUpdatedAt')) {
+  db.exec('ALTER TABLE ical_date_drift_alerts ADD COLUMN amountsUpdatedAt TEXT');
+  db.exec('UPDATE ical_date_drift_alerts SET amountsUpdatedAt = acknowledgedAt WHERE acknowledgedAt IS NOT NULL');
+}
+
 // ---------- CALENDAR NOTES ----------
 db.exec(`
   CREATE TABLE IF NOT EXISTS calendar_notes (

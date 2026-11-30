@@ -25,6 +25,8 @@ function buildController({
   // leaves their retry marker (specs/plugins/plugins-phase-3a-online-payment.md rule 8).
   deactivateLinks = (links) => require('../utils/paymentLinkDeactivation').deactivateAbandonedLinks(links, { paymentLinksModel: require('../models/paymentLinksModel') }),
   notifyBookingConflict = (id, options) => require('../utils/notificationService').notifyBookingConflict(id, options),
+  // specs/platforms/ical-date-change-auto-approval.md rule 9 — an approved date change tells the operator to update the amounts.
+  notifyIcalDateChange = (id, options) => require('../utils/notificationService').notifyIcalDateChange(id, options),
   // Injected so the deadline endpoints stay testable without Qonto/SMTP: production wires the real
   // payments controller lazily (it pulls the Qonto client, which must not load with the dashboard).
   sendDepositRequest = (id) => require('./paymentsController').sendDepositRequestFor(id),
@@ -87,6 +89,9 @@ function buildController({
       // never be turned into a 500 by them (specs/plugins/plugins-phase-1-sdk.md rule 9).
       if (result.reservationId) emitPluginEvent('reservation.updated', { reservationId: result.reservationId });
       if (result.conflict) Promise.resolve(notifyBookingConflict(result.reservationId, { origin: 'ical' })).catch(() => {});
+      if (result.reservationId) {
+        Promise.resolve(notifyIcalDateChange(result.reservationId, { previousStart: result.previousStart, previousEnd: result.previousEnd, auto: false })).catch(() => {});
+      }
       return undefined;
     },
 
@@ -100,6 +105,26 @@ function buildController({
       if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'INVALID_ID' });
       const result = injectedIcalDateDriftModel.reject(id);
       if (result.error) return res.status(result.status || 400).json({ error: result.error });
+      return res.json({ ok: true });
+    },
+
+    /**
+     * GET /api/dashboard/amounts-to-update
+     *
+     * The stays whose dates a platform changed and whose platform amounts are still to update
+     * (specs/platforms/ical-date-change-auto-approval.md rule 11).
+     */
+    amountsToUpdate(req, res) {
+      return res.json({ items: injectedIcalDateDriftModel.listAmountsToUpdate({ today: resolveToday() }) });
+    },
+
+    /**
+     * POST /api/dashboard/amounts-to-update/:reservationId/done — « Montants à jour » (rule 11).
+     */
+    markAmountsToUpdateDone(req, res) {
+      const reservationId = Number(req.params.reservationId);
+      if (!Number.isInteger(reservationId) || reservationId <= 0) return res.status(400).json({ error: 'INVALID_ID' });
+      if (injectedIcalDateDriftModel.markAmountsUpdated(reservationId) === 0) return res.status(404).json({ error: 'INTROUVABLE' });
       return res.json({ ok: true });
     },
 

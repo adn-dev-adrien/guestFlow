@@ -175,6 +175,8 @@ function createIntakeService(deps) {
     intakes.setGuestMessagePending(reservation.id, booking.guestMessagePending);
     if (diffs.length === 0) {
       intakes.insert({ ...withFiche, status: 'same' });
+      // specs/platforms/ical-date-change-auto-approval.md rule 12 — the page matches the fiche: its « Montants à mettre à jour » is done.
+      core.platformAmountsChecked(reservation.id);
       return { status: 'same', message: 'GuestFlow : déjà à jour', reservationId: reservation.id };
     }
     intakes.insert({ ...withFiche, status: 'proposed', parsed: { booking, differences: diffs }, guestMessagePending: booking.guestMessagePending });

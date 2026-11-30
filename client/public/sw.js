@@ -33,7 +33,11 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || '/';
+  // specs/platforms/ical-date-change-auto-approval.md rule 10 — a platform page opens in a window of its own: the open GuestFlow tab is never navigated away.
+  let external = false;
+  try { external = new URL(url, self.location.origin).origin !== self.location.origin; } catch (e) { /* a relative path is ours */ }
   event.waitUntil((async () => {
+    if (external) return self.clients.openWindow ? self.clients.openWindow(url) : undefined;
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const win of wins) {
       // Reuse an open GuestFlow tab when possible.

@@ -877,6 +877,10 @@ const api = {
   getIcalDateDriftAlert: () => request('/dashboard/ical-date-drift'),
   approveIcalDateDrift: (id) => request(`/dashboard/ical-date-drift/${id}/approve`, { method: 'POST' }),
   rejectIcalDateDrift: (id) => request(`/dashboard/ical-date-drift/${id}/reject`, { method: 'POST' }),
+  // The stays whose dates a platform changed and whose platform amounts are still to update
+  // (specs/platforms/ical-date-change-auto-approval.md rule 11).
+  getAmountsToUpdate: () => request('/dashboard/amounts-to-update'),
+  markAmountsToUpdateDone: (reservationId) => request(`/dashboard/amounts-to-update/${reservationId}/done`, { method: 'POST' }),
   // Dashboard iCal cancellation approvals — pending deletion proposals when a reservation's
   // UID has fallen out of every source feed (specs/platforms/ical-cancellation-approval.md §4.3).
   getIcalCancellationAlert: () => request('/dashboard/ical-cancellation'),

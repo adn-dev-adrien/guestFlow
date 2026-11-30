@@ -165,6 +165,7 @@ const EXEMPT = {
   ],
   'An action on what the URL names; the handler reads no body.': [
     'POST /api/accounting/cancellation-compensations/:id/reopen',
+    'POST /api/dashboard/amounts-to-update/:reservationId/done',
     'POST /api/dashboard/dates-taken/:id/acknowledge',
     'POST /api/dashboard/ical-cancellation/:id/reject',
     'POST /api/dashboard/ical-date-drift/:id/approve',
