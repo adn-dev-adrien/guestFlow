@@ -27,13 +27,13 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
   const [y, m, d] = today.split('-').map(Number);
   const now = new Date(Date.UTC(y, m - 1, d));
   const saturday = new Date(Date.UTC(y, m - 1, d + NEXT_SATURDAY_OFFSET(now.getUTCDay())));
-  const euros = (cents) => emailAmount(cents / 100, lang);
+  const money = (amount) => emailAmount(amount, lang);
   const session = {
     resourceName: en ? 'Nordic bath' : 'Bain nordique',
     sessionDate: en ? enDate(saturday) : frDate(saturday),
     sessionWhen: en ? `${longDay(saturday, 'en')}, from 18:00 to 20:00` : `${longDay(saturday, 'fr')}, de 18:00 à 20:00`,
     sessionPeople: en ? '2 people' : '2 personnes',
-    sessionRecap: [`${en ? 'Evening session' : 'Séance du soir'} : ${euros(8000)}`, en ? `Paid online: ${euros(8000)}.` : `Payé en ligne : ${euros(8000)}.`].join('\n'),
+    sessionRecap: [`${en ? 'Evening session' : 'Séance du soir'} : ${money(80)}`, en ? `Paid online: ${money(80)}.` : `Payé en ligne : ${money(80)}.`].join('\n'),
     companyAddress: '12 chemin du Domaine, 20100 Sartène',
     companyName: 'Domaine Exemple',
   };
@@ -66,8 +66,8 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
           voucherLink: 'https://exemple.fr/bon-cadeau',
           voucherRecap: [
             en ? `Date: ${enDate(now)} · Voucher no. 2026-014` : `Date : ${frDate(now)} · Bon n° 2026-014`,
-            en ? `- 1 × ${voucherTitle} · ${euros(12000)} incl. VAT each · VAT 20% · ${euros(12000)}` : `- 1 × ${voucherTitle} · ${euros(12000)} TTC l’unité · TVA 20 % · ${euros(12000)}`,
-            en ? `Total paid incl. VAT: ${euros(12000)}` : `Total payé TTC : ${euros(12000)}`,
+            en ? `- 1 × ${voucherTitle} · ${money(120)} incl. VAT each · VAT 20% · ${money(120)}` : `- 1 × ${voucherTitle} · ${money(120)} TTC l’unité · TVA 20 % · ${money(120)}`,
+            en ? `Total paid incl. VAT: ${money(120)}` : `Total payé TTC : ${money(120)}`,
           ].join('\n'),
         },
         flags: {
@@ -82,7 +82,7 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
     case 'visit_payment_request':
       return {
         vars: {
-          clientFirstName: 'Marie', paymentLink: 'https://paiement.exemple.fr/lien', paymentAmount: euros(4500), paymentLinkValidUntil: en ? `${longDay(saturday, 'en')} 14:30` : `${longDay(saturday, 'fr')} à 14:30`,
+          clientFirstName: 'Marie', paymentLink: 'https://paiement.exemple.fr/lien', paymentAmount: money(45), paymentLinkValidUntil: en ? `${longDay(saturday, 'en')} 14:30` : `${longDay(saturday, 'fr')} à 14:30`,
         },
         flags: { hasPaymentLink: true, hasPaymentLinkValidUntil: true },
       };

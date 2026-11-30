@@ -1,4 +1,4 @@
-// specs/emails/outside-stay-email-log.md rules 2, 10, 17, 19, 20 — `ctx.mail` (SDK 2.51.0): `send` records only when asked, `sendTemplate` renders the plugin's stored template and records,
+// specs/emails/outside-stay-email-log.md rules 2, 10, 17, 19, 20 and specs/plugins/plugins-phase-1-sdk.md rule 61 — `ctx.mail` (SDK 2.51.0): `send` records only when asked, `sendTemplate` renders the plugin's stored template and records,
 // a template switched off sends and records nothing, and `onResend` registers who sends a kind again.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');

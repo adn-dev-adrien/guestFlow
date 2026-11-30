@@ -59,7 +59,7 @@ const api = buildGiftVouchersApi({
   pow: sdk.proofOfWork,
   powSecret: () => 's',
   guard: (req, res, next) => next(),
-  sendMail: async (mail) => { sent.push(mail); return {}; },
+  sendTemplate: async (mail) => { sent.push(mail); return { sent: true }; },
   paymentMethods: () => [],
   companyName: () => 'Domaine',
   pageUrl: () => 'https://site.example.test/bon',

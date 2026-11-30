@@ -4,7 +4,11 @@
 // ── hourly-resources/sessionMail.js ──
 
 
-const { amountText } = require('../plugins/hourly-resources/sessionNotices');
+// `amountText` of `hourly-resources/sessionNotices.js`, as it was.
+const amountText = (cents) => {
+  const whole = String(Math.trunc(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${whole}${cents % 100 ? `,${String(cents % 100).padStart(2, '0')}` : ''} €`;
+};
 
 const sessionLongDate = (iso) => new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -41,7 +45,7 @@ function renderSessionMail({
 // ── gift-vouchers/useMail.js ──
 
 
-const useRules = require('../plugins/gift-vouchers/voucherRules');
+const useRules = require('../voucherRules');
 
 const useLongDate = (iso) => new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -81,9 +85,9 @@ function renderUseMail({
 // ── gift-vouchers/mailTemplate.js ──
 
 
-const rules = require('../plugins/gift-vouchers/voucherRules');
-const code = require('../plugins/gift-vouchers/code');
-const { contentLines } = require('../plugins/gift-vouchers/contentsText');
+const rules = require('../voucherRules');
+const code = require('../code');
+const { contentLines } = require('../contentsText');
 
 const TEXTS = Object.freeze({
   fr: {

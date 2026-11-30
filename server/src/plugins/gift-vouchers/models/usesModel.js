@@ -1,5 +1,5 @@
 /**
- * `gift_voucher_uses` — what a recipient asked of a composed voucher on « Mon bain » (specs/gift-voucher-campaigns.md rule 29): the slot, the extra time and add-ons, the
+ * `gift_voucher_uses` — what a recipient asked of a composed voucher on « Mon bain » (specs/gift-vouchers/gift-voucher-campaigns.md rule 29): the slot, the extra time and add-ons, the
  * contact, the terms version, and where the 15 minutes stand. A use is `held` while its remainder is being paid, `booked` once the bank confirmed and the session exists,
  * `lapsed` when the 15 minutes ended unpaid (slot and voucher free again), `refund_owed` when money came after the lapse and the booking could not be made.
  * `language` (`fr` | `en`) is the page's language: the confirmation e-mail leaves in it.

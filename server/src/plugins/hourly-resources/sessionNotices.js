@@ -1,5 +1,5 @@
 /**
- * What the operator is told of a session sold outside a stay (specs/site-outside-resource-booking.md rule 23): a push on the shared channel `online-sales` and an e-mail, both built from the
+ * What the operator is told of a session sold outside a stay (specs/site/site-outside-resource-booking.md rule 23): a push on the shared channel `online-sales` and an e-mail, both built from the
  * booking and the resource, never from a literal activity. Pure: no database, no clock.
  *
  *   bookedNotice({ resourceName, date, start, end, customer, people, tenders, bookingId }) → { channel, title, body, url, subject, lines }

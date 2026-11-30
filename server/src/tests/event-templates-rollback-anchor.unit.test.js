@@ -19,6 +19,10 @@ const DECLARED_SAFE_FOR_FLOOR = Object.freeze({
   balance_received: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
   // Seeded `auto` on the anchor `siteQuote`, which neither reads: the quote only leaves from the website-booking plugin's tick.
   site_quote: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  // specs/emails/outside-stay-email-log.md rule 16 — the three answers to a customer's own action, seeded `auto` on the anchor `outsideStay`, which neither reads: they only leave from their plugin.
+  session_booking_confirmation: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  voucher_use_confirmation: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  voucher_receipt: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
 });
 
 // The default templates new to the floor that its queue could still offer, each with the reason.

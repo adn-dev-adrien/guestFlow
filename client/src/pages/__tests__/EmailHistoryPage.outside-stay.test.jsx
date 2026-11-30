@@ -22,7 +22,7 @@ const outside = (id, over = {}, block = {}) => ({
   id,
   templateId: 5,
   reservationId: null,
-  sentAt: '2026-11-30 13:02:00',
+  sentAt: '2026-11-30 13:02:00', // date-literal-ok: a stored stamp the page only shows, compared with no day
   sentAtLabel: '30/11/2026 14:02',
   templateName: 'Confirmation de séance',
   recipientEmail: `marie${id}@example.test`,
@@ -35,6 +35,7 @@ const outside = (id, over = {}, block = {}) => ({
   },
   ...over,
 });
+// date-literal-ok: stored stamps the page only shows, compared with no day
 const stay = {
   id: 90, templateId: 10, reservationId: 42, reservationStartDate: '2027-07-10', sentAt: '2026-11-29 08:00:00', templateName: 'Merci et avis', clientFullName: 'Jane Smith', propertyName: 'La Granja',
   recipientEmail: 'jane@example.test', status: 'sent', channel: 'smtp', renderedSubject: 'Merci', renderedBody: 'B', outsideStay: null,

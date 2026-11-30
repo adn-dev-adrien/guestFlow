@@ -1,5 +1,5 @@
 /**
- * `resource_session_orders` — a session ordered on the website and paid online in full (specs/site-outside-resource-booking.md rule 12): the slot, the party, the contact, the terms
+ * `resource_session_orders` — a session ordered on the website and paid online in full (specs/site/site-outside-resource-booking.md rule 12): the slot, the party, the contact, the terms
  * version, and where the 15 minutes stand. An order is `held` while its payment is awaited, `booked` once the bank confirmed and the session exists, `lapsed` when the 15 minutes ended
  * unpaid, `refund_owed` when money came after the lapse and the slot could not be booked. `ref` is the unguessable token the sale link, the slot hold and the return page share.
  * `language` (`fr` | `en`, added by `resource_session_orders_language_v17`) is the page's language: the confirmation e-mail leaves in it.

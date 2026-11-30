@@ -115,7 +115,7 @@ test('rule 23 — no text names an activity: the same builders say « Sauna » w
   assert.equal(sauna.title, 'Séance réservée en ligne · Sauna');
   assert.equal(refund.title, 'Paiement à rembourser · Sauna');
   assert.equal(refund.body, 'dimanche 6 décembre · 18:00 – 20:00 · Marie D., 90 € payés : créneau pris entre-temps.');
-  for (const source of ['sessionNotices.js', 'sessionMail.js', 'publicSessionService.js']) {
+  for (const source of ['sessionNotices.js', 'sessionFacts.js', 'publicSessionService.js']) {
     assert.equal(/bain|sauna|nordique/i.test(fs.readFileSync(path.join(__dirname, '..', 'plugins', 'hourly-resources', source), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), false, `${source} names no activity`);
   }
   assert.equal(/bain|sauna|nordique/i.test(fs.readFileSync(path.join(__dirname, '..', 'plugins', 'gift-vouchers', 'voucherNotices.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')), false);

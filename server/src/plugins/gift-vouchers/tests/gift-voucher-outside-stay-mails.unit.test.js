@@ -1,4 +1,4 @@
-// specs/emails/outside-stay-email-log.md rules 2, 9-10, 12-13, 19-20 (B, C, D, E) — the mails of the gift vouchers: « Mon bain » confirmation (recorded, in the page's language, told when it fails),
+// specs/emails/outside-stay-email-log.md rules 2, 9-10, 12-14, 19-20 (B, C, D, E) — the mails of the gift vouchers: « Mon bain » confirmation (recorded, in the page's language, told when it fails),
 // the receipt (recorded, the retry window closed once, a template switched off retried never), the operator's resend (refused for a voucher no longer usable) and the payment link (recorded,
 // refused in English with no English side, sent again by its owner).
 process.env.DB_PATH = ':memory:';
@@ -257,6 +257,7 @@ test('rules 2, 19 — the payment link is recorded through the core, in the buye
     reset();
     behaviour.fail = new Error('SMTP down');
     assert.deepEqual([(await sendLink(server)).status], [502]);
+    assert.equal(failures().length, 0, 'rule 14 — the error is shown on the click, no notification');
   } finally {
     await server.close();
   }
