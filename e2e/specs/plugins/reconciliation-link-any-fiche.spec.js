@@ -96,5 +96,5 @@ test('a credit whose amount equals a finished fiche\'s perçue row finds that fi
   await expect(page.getByText('GREENGO E2E')).toBeHidden();
 
   const fiche = await (await request.get(`/api/reservations/${id}`)).json();
-  expect(fiche.pluginBlocks['online-payment'].lines.map((l) => [l.ledgerKey, l.amountCents])).toEqual([['endOfStayComplement', 1400]]);
+  expect(fiche.pluginBlocks['online-payment'].lines.map((l) => [l.ledgerKey, l.state])).toEqual([['endOfStayComplement', 'reconciled']]);
 });

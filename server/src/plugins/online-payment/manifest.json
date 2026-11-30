@@ -226,6 +226,7 @@
     ],
     "1.11.0": [
       "Rapprochement bancaire : un virement qui n’est pas de Mollie (versement de plateforme, virement) ne peut plus être rattaché à une retenue ou à un versement immédiat Mollie ; ces lignes ne lui sont plus proposées.",
+      "Rapprochement bancaire : un versement du terminal de paiement Qonto (« Paiements en personne ») n’est plus pris pour un versement Mollie ; non rattaché, il reste à traiter.",
       "Rapprochement bancaire : sans rien taper, les fiches qui ont une ligne exactement au montant du virement sont proposées sous « Fiches au montant exact », même terminées.",
       "Un rappel sous la liste indique de taper le nom du client pour chercher parmi toutes les fiches.",
       "Demande le SDK 2.48.0 de GuestFlow."

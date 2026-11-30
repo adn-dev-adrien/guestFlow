@@ -381,13 +381,14 @@ function createReconciliationController({ db, settings, transactions, model, wri
         if (outside.has(t.id)) status = 'outside';
         else if (remaining <= 0) status = 'reconciled';
         else if (slot && slot.proposal) status = 'proposed';
-        else if (cls.kind === 'platform' || cls.kind === 'mollie') status = 'unmatched';
+        else if (cls.kind === 'platform' || cls.kind === 'mollie' || cls.kind === 'cardBatch') status = 'unmatched';
         else status = 'other';
         return {
           ...bankSide(t), remainingCents: Math.max(0, remaining), currency: t.currency, status, kind: cls.kind,
           platform: cls.platform || null,
           note: status === 'unmatched'
             ? (cls.kind === 'mollie' ? 'Versement Mollie qu\'aucun paiement par carte ne couvre : lien payé manquant ou montant différent.'
+              : cls.kind === 'cardBatch' ? 'Paiements par carte sur place qu\'aucune fiche ne réclame : paiement non saisi ou montant différent.'
               : 'Versement attendu d\'une plateforme qu\'aucune fiche ne réclame : fiche manquante ou montant mal saisi.') : null,
         };
       });
@@ -977,7 +978,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
           && (reservationId == null ? Boolean(wanted) : r.reservationId === Number(reservationId)) && (!wanted || wanted.has(r.key)));
         // Rule 7 — the rows of other fiches ticked beside the open receipts join the same first-in, first-out.
         const netOf = netOfFor(matcherSettings());
-        const rows = [...(wanted || [])].filter((k) => !data.receiptsByKey.has(k)).flatMap((k, n) => {
+        // A row that only joined the reconciliation by its lines (rule 9, `viaRow`) is still a row of any fiche here, capped by rule 6
+        // as `linkBatch` caps it, unless the open receipts above already take it.
+        const pooled = new Set(pool.map((r) => r.key));
+        const asRow = (k) => !data.receiptsByKey.has(k) || (data.receiptsByKey.get(k).viaRow && !pooled.has(k));
+        const rows = [...(wanted || [])].filter(asRow).flatMap((k, n) => {
           const [id, ...rest] = k.split('|');
           const found = Number(id) > 0 && (reservationId == null || Number(id) === Number(reservationId)) ? ficheRowsOf(Number(id)) : null;
           const fr = found ? found.rows.find((r) => r.ledgerKey === rest.join('|')) : null;

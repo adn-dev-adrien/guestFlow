@@ -168,3 +168,35 @@ test('rule 17 — the first-in, first-out of the preview never routes a non-Moll
   assert.deepEqual(preview.body.pairs, []);
   assert.equal(preview.body.pairs.some((p) => p.ledgerKey.includes('#retenue')), false);
 });
+
+test('rules 6, 15 — a perçue row already linked in part is proposed for its remainder, and the preview takes it like linkBatch does', () => {
+  const id = stay();
+  const { controller } = setup([bankCredit('a', 700, 100), bankCredit('b', 700, 99)]);
+  assert.equal(controller.linkBatch({ pairs: [pair('a', id, 'endOfStayComplement', 700)], user: USER }).status, 201);
+  const group = exact(controller, 'b');
+  assert.deepEqual(group.items[0].rows.map((r) => [r.ledgerKey, r.linkableCents]), [['endOfStayComplement', 700]]);
+  const preview = controller.previewAllocation({ transactionIds: ['b'], receiptKeys: [`${id}|endOfStayComplement`] }).body;
+  assert.equal(preview.valid, true, JSON.stringify(preview.errors));
+  assert.deepEqual(preview.pairs.map((p) => [p.transactionId, p.ledgerKey, p.amountCents]), [['b', 'endOfStayComplement', 700]]);
+  assert.equal(controller.linkBatch({ pairs: preview.pairs, user: USER }).status, 201);
+  assert.equal(lines().reduce((sum, l) => sum + l.amountCents, 0), 1400);
+});
+
+test('rule 17 — a payout of Qonto\'s card terminal (card_acquirer_payout) is no Mollie credit: no tranche, and it stays « Non rattaché »', () => {
+  const id = stay();
+  settle();
+  const { controller } = setup([mollie('m1', 1120, 100), credit('tpe', 280, {
+    settledAt: `${dayAt(-30)}T05:00:00.000Z`, operationType: 'card_acquirer_payout', label: 'Paiements facturés', counterpartyName: 'Paiements facturés',
+    reference: `Paiements-En-Personne-${dayAt(-31).slice(8, 10)}-${dayAt(-31).slice(5, 7)}-${dayAt(-31).slice(0, 4)}`,
+  })]);
+  assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER }).status, 201);
+  const body = controller.candidates({ transactionId: 'tpe' }).body;
+  assert.equal(allKeys(body).some((k) => k.includes('#')), false, 'the 2,80 € reserve is never offered to it');
+  const refused = controller.linkBatch({ pairs: [pair('tpe', id, 'endOfStayComplement#retenue', 280)], user: USER });
+  assert.equal(refused.status, 422);
+  assert.equal(refused.body.code, 'MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT');
+  const listed = controller.list({ view: 'todo' }).body.credits.find((c) => c.transactionId === 'tpe');
+  assert.equal(listed.status, 'unmatched');
+  assert.equal(listed.kind, 'cardBatch');
+  assert.match(listed.note, /Paiements par carte sur place/);
+});

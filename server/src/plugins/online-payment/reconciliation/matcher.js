@@ -8,7 +8,7 @@
  */
 
 const { euros } = require('./receiptStates');
-const { settlementReferenceOf, normalizeReference } = require('./mollieSettlements');
+const { settlementReferenceOf, normalizeReference, isMollieCredit } = require('./mollieSettlements');
 const { addDays, RESERVE_EARLY_DAYS } = require('./molliePaymentSplits');
 
 const CONFIDENCE_RANK = { sur: 3, probable: 2, verifier: 1 };
@@ -105,8 +105,10 @@ function classify(tx, settings) {
       }
     }
   }
-  // Mollie is known by its name, whatever the operation type (its credits are « Transférer », never a card operation).
-  if (/mollie/.test(normalize(`${tx.counterpartyName || ''} ${tx.label || ''}`)) || tx.operationType === 'card_acquirer_payout') return { kind: 'mollie' };
+  // Mollie is known by its name, whatever the operation type (its credits are « Transférer », never a card operation). A
+  // `card_acquirer_payout` is the payout of Qonto's own card terminal, not Mollie: the same test as `isMollieCredit`
+  // (reconciliation-link-any-fiche rule 17), so a credit is never proposed on a Mollie tranche it may not be linked to.
+  if (isMollieCredit(tx)) return { kind: 'mollie' };
   if (cardOperation) return { kind: 'other' };
   const m = /paiements?-en-personne-(\d{2})-(\d{2})-(\d{4})/i.exec(String(tx.reference || ''));
   if (m) return { kind: 'cardBatch', date: `${m[3]}-${m[2]}-${m[1]}` };

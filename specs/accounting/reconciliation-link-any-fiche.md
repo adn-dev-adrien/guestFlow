@@ -154,8 +154,12 @@ expected on that fiche and is linked by itself when Mollie pays it.
     is never offered — not in « Échéances probables », not in « Toutes les échéances ouvertes », not as a row
     of « Autres fiches » — and a pair aimed at it is refused by the preview and by `POST /links/batch` (and the
     legacy `POST /links`): 422 `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT`, on the pair, « Cette ligne attend un
-    versement Mollie : ce virement n'en est pas un. » Nothing is written. The automatic pairing never proposed
-    it (its Mollie matcher reads Mollie credits only); this rule closes the hand path. Case that motivated it:
+    versement Mollie : ce virement n'en est pas un. » Nothing is written. The automatic pairing reads Mollie credits
+    by the same test: a `card_acquirer_payout` — the payout of Qonto's own card terminal, reference
+    « Paiements-En-Personne-JJ-MM-AAAA » — is **not** a Mollie credit (it was classified as one before; Mollie pays by
+    « Transférer », Mollie spec rule 9). It is the day's on-site card batch (qonto-bank-reconciliation rule 31) and,
+    when nothing covers it, stays « Non rattaché » with « Paiements par carte sur place qu'aucune fiche ne réclame :
+    paiement non saisi ou montant différent. » Case that motivated it:
     on 2026-11-30, 2,80 € of Gruat's 730,66 € GreenGo payout were linked to the 2,80 € reserve expected on her
     end-of-stay complement, leaving the payout short of its row (line removed by hand the same day).
 
@@ -237,7 +241,8 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Footer: the server's summary plus the reserve line (rule 11), muted.
 - Without a search (rule 15): « Échéances probables », then « Fiches au montant exact » (same fiche headings
   and rows as « Autres fiches », « Hors période » badge included), then « Toutes les échéances ouvertes »
-  folded. « Aucune échéance proche du montant du virement. » shows only when both are empty. The hint of
+  folded. « Aucune échéance proche du montant du virement. » shows only when both are empty; the
+  « Échéances probables » heading is left out when it has nothing to show and the exact group does. The hint of
   rule 16 closes the list.
 - **Mobile**: the dialog is full screen (FormDialog); headings wrap, the badges go under the name;
   touch targets 44 px; the sticky footer stays above the safe area.
@@ -258,9 +263,10 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Undo: removes the split; refused with `RESERVE_LINKED` when the reserve is linked.
 - `ficheCredits` of an out-of-period fiche answers 200.
 
-### Server unit tests — `server/src/plugins/online-payment/tests/reconciliation-exact-amount-and-mollie-tranche.unit.test.js` (12 tests)
+### Server unit tests — `server/src/plugins/online-payment/tests/reconciliation-exact-amount-and-mollie-tranche.unit.test.js` (14 tests)
 - Rule 15: exact row proposed without text (perçue payout row, arrival complement), that row only; window edges (90 days before in, 91 out; 365 days after in, 366 out); at most 5, closest stay first; cancelled and devis excluded; null when no row matches; rule 4 dedupe; a text token restores rule 1 (`exactAmount: false`).
-- Rule 17: a non-Mollie credit never sees a tranche (likely, others, « Autres fiches »); a Mollie credit still takes the reserve; preview, `linkBatch` and legacy `confirm` refuse with `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT` and write nothing; the preview's first-in, first-out never routes onto a tranche.
+- Rule 17: a non-Mollie credit never sees a tranche (likely, others, « Autres fiches »); a Mollie credit still takes the reserve; preview, `linkBatch` and legacy `confirm` refuse with `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT` and write nothing; the preview's first-in, first-out never routes onto a tranche; a `card_acquirer_payout` (Qonto card terminal) is no Mollie credit and stays « Non rattaché » as an on-site card batch.
+- Rules 6, 15: a perçue row already linked in part is proposed for its remainder and the preview takes it as `linkBatch` does (review 2026-11-30).
 
 ### Client — `client/src/plugins/online-payment/__tests__/LinkTransactionDialog.exact-amount.test.jsx` (5 tests)
 - Rules 15–16: the group title and rows without typing; order under « Échéances probables » and before the folded « Toutes les échéances ouvertes »; « Aucune échéance proche… » only when both are empty; ticking → `receiptKeys` of the preview and « Rattacher »; the hint line, gone once a text search answers.
