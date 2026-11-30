@@ -127,8 +127,10 @@ function lineInputRefusal(body, storedCounts = {}, storedRow = null) {
     if (sent(body[field]) && !isLineList(body[field])) return { ...INVALID_LINES, field };
   }
   if (sent(body.offeredOptionIds) && !Array.isArray(body.offeredOptionIds)) return { ...INVALID_LINES, field: 'offeredOptionIds' };
-  // Composed-stay-shared-options rule 3 — a line for the whole stay only exists on a composed stay.
-  if (!body.stayComposition) {
+  // Composed-stay-shared-options rule 3 — a line for the whole stay only exists on a composed stay: the body's, or the stored one a server-side re-save
+  // (extra sale, guest-app order, stored-figures migration) re-sends without its composition.
+  const storedComposed = () => Boolean(storedRow && storedRow.id) && require('./stayComposers').composes(require('../database'), Number(storedRow.id));
+  if (!body.stayComposition && !storedComposed()) {
     for (const field of ['options', 'selectedOptions']) {
       if ((body[field] || []).some((line) => line && line.stayWide)) return { error: 'Une option commune à tout le séjour ne se vend que sur un séjour à plusieurs logements.', code: 'OPTION_STAY_WIDE', field };
     }

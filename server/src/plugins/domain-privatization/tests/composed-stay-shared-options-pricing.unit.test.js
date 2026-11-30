@@ -107,6 +107,21 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual([early[0].optionId, early[0].stayWide, early[0].unitPrice], [EARLY_G, true, 30]);
   });
 
+  test('rule 4 — a timed line stored before the flag (stayWide 0, no property) keeps its sold price on a re-quote', () => {
+    const db = fx.seed();
+    fx.addOption(db, { id: EARLY_G, title: 'Arrivée anticipée', extra: { autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'fixed' }, prices: { [fx.GRANJA]: [20] } });
+    fx.addOption(db, { id: EARLY_A, title: 'Arrivée anticipée', extra: { autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'fixed' }, prices: { [fx.AVENTURA]: [30] } });
+    fx.register(db);
+    const first = fx.quoteOf(db, fx.MULTI, { checkInTime: '12:00' });
+    const replay = fx.quoteOf(db, fx.MULTI, {
+      checkInTime: '12:00',
+      lockedOptionLines: [{ optionId: EARLY_G, stayWide: 0, quantity: 1, unitPrice: 20, billedUnits: 1, priceType: 'per_stay', totalPrice: 20 }],
+      lockedTariff: first.tariffSnapshot,
+    });
+    const early = replay.optionLines.find((l) => l.optionId === EARLY_G);
+    assert.equal(early.unitPrice, 20, 'the sold 20 €, not the highest 30 €');
+  });
+
   test('rule 4 — a sold line keeps its sold unit price when a property price changes (price lock)', () => {
     const db = fx.seed();
     breakfastOf(db, 8, 8);

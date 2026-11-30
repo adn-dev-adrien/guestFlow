@@ -27,7 +27,8 @@ export default function useComposedOptionDefaults({
   const seededRef = useRef(new Set());
   const initRef = useRef(false);
   const groupsKey = [...groups.map((g) => g.propertyId), 'stay', ...stayDefaults].join(',');
-  const stayGroup = { propertyId: 'stay', stay: true, defaults: stayDefaults.map((optionId) => ({ optionId, quantity: 1, offered: false })) };
+  // One seed per stay-wide article: one a property added later pre-selects is seeded then, even though the stay already had others (rule 8).
+  const stayGroups = stayDefaults.map((optionId) => ({ propertyId: `stay:${optionId}`, stay: true, defaults: [{ optionId, quantity: 1, offered: false }] }));
 
   useEffect(() => { seededRef.current = new Set(); initRef.current = false; }, [resetKey]);
 
@@ -35,7 +36,7 @@ export default function useComposedOptionDefaults({
     if (!composed) { seededRef.current = new Set(); return; }
     if (groups.length === 0) return;
     const keyOf = (g) => `${mode}:${g.propertyId}`;
-    const everyGroup = [...groups, stayGroup];
+    const everyGroup = [...groups, ...stayGroups];
     const present = new Set(everyGroup.map(keyOf));
     seededRef.current = new Set([...seededRef.current].filter((key) => present.has(key)));
     const first = !initRef.current;

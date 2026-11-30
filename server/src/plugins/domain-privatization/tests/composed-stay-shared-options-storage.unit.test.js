@@ -74,6 +74,17 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(created.data.id, beer).n, 2, 'the replay keeps both lines');
   });
 
+  test('rule 3 — a server-side re-save of a stored composed stay (no composition in the body) keeps its stay-wide lines', () => {
+    const beer = addOption('Bière ambrée', { stayWide: 1 });
+    const created = devisModel.create(fx.body({
+      startDate: fx.inDays(130), endDate: fx.inDays(132), stayComposition: { ...fx.FULL.stayComposition, mode: 'multi' },
+      selectedOptions: [{ optionId: beer, quantity: 1, stayWide: true }],
+    }));
+    assert.ok(created.ok, JSON.stringify(created));
+    const stored = db.prepare('SELECT * FROM reservations WHERE id = ?').get(created.data.id);
+    assert.equal(lineInputRefusal({ options: [{ optionId: beer, quantity: 1, stayWide: true }] }, {}, stored), null);
+  });
+
   test('rule 3 — a line for the whole stay is refused on a fiche that is not composed', () => {
     const refusal = lineInputRefusal({ options: [{ optionId: 1, quantity: 1, stayWide: true }] });
     assert.equal(refusal.code, 'OPTION_STAY_WIDE');

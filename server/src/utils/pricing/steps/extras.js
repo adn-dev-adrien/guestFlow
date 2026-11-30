@@ -392,7 +392,8 @@ const step = {
         })))
       : null;
     // An engine-derived line keeps the snapshot of the row it was sold on: the stay's (`stayWide`) for the arrival and departure articles of a composed stay.
-    const lockedAutoOf = (optionId) => (stayWide && stayWide.timedIds.has(optionId) ? lockedStayById.get(optionId) : lockedOptionsById.get(optionId));
+    // A timed line stored before the stay-wide flag (stayWide = 0) keeps its sold price: the stay's snapshot first, else the stored one (rule 4 price lock).
+    const lockedAutoOf = (optionId) => (stayWide && stayWide.timedIds.has(optionId) ? (lockedStayById.get(optionId) ?? lockedOptionsById.get(optionId)) : lockedOptionsById.get(optionId));
     const autoOptionLines = [
       ...(composedBabyBeds || []).map(({ option, propertyId, babies }) => ({
         ...buildBabyBedSupplementLine({

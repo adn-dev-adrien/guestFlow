@@ -103,6 +103,8 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 - **Party change:** a stay-wide quantity follows the whole party; the free units of rule 7 follow the people placed per property.
 - **A property unticked after a stay-wide line was sold:** the line keeps its sold unit price (price lock); its free units are recomputed from the remaining properties.
 - **Stored composed fiches:** no stay-wide line yet; their lines stay per property (rule 10). No data is rewritten.
+- **A stored arrival or departure line** (engine-derived, `stayWide = 0`): at the next save it moves to « Options du séjour » **at its sold unit price** (the stored snapshot is read when the stay has none); only its card changes.
+- **Server-side re-saves** (extra sale, guest-app order, stored-figures migration) re-send a stored composed stay without its composition: its stay-wide lines are accepted because the stored fiche is composed.
 - **Plugin off:** no composed fiche, so nothing of rules 3–16 shows. The Options page checkbox stays (rule 1).
 
 ## 4. Architecture
