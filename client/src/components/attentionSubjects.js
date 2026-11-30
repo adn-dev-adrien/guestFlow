@@ -12,6 +12,7 @@ import NewReservationsAlert from './NewReservationsAlert';
 import PaymentsReceivedAlert from './PaymentsReceivedAlert';
 import EmailPendingAlert from './EmailPendingAlert';
 import UpdateAvailableAlert from './UpdateAvailableAlert';
+import UpdateFailedAlert from './UpdateFailedAlert';
 import VatFranchiseAlert from './VatFranchiseAlert';
 import PluginsSwitchedOffAlert from './PluginsSwitchedOffAlert';
 import PaymentDeactivationsAlert from './PaymentDeactivationsAlert';
@@ -29,6 +30,7 @@ export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'new-reservations': NewReservationsAlert,
   'payments-received': PaymentsReceivedAlert,
   'email-pending': EmailPendingAlert,
+  'update-failed': UpdateFailedAlert,
   'update-available': UpdateAvailableAlert,
   'vat-franchise': VatFranchiseAlert,
   'plugins-switched-off': PluginsSwitchedOffAlert,

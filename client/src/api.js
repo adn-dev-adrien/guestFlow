@@ -137,6 +137,7 @@ const api = {
   getUpdateStatus: () => request('/system/update/status'),
   startUpdate: (targetVersion) => request('/system/update/start', { method: 'POST', body: { targetVersion } }),
   dismissUpdate: (version) => request('/system/update/dismiss', { method: 'POST', body: { version } }),
+  acknowledgeUpdateFailure: () => request('/system/update/acknowledge', { method: 'POST' }),
 
   // Traductions (specs/site/translation-catalogue.md §4.3). The catalogue is filled in outside GuestFlow:
   // one file down, one file up.

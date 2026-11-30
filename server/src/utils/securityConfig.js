@@ -42,6 +42,16 @@ function shouldEnforceHttps(env = process.env) {
 }
 
 /**
+ * Returns true when the listener itself speaks TLS. Behind the hosting's proxy
+ * (`GUESTFLOW_TLS_UPSTREAM=1`) TLS ends at Caddy and the listener is plain HTTP, even though
+ * HTTPS is enforced at the browser boundary. The boot and the update helper's loopback probe
+ * both read this, so they can never disagree on the scheme.
+ */
+function listenerUsesTls(env = process.env) {
+  return shouldEnforceHttps(env) && env.GUESTFLOW_TLS_UPSTREAM !== '1';
+}
+
+/**
  * Helmet options. Production keeps the SPA-tuned CSP; HTTPS enforcement (HSTS + the implicit
  * upgrade-insecure-requests inside the default directives) is gated on `HTTPS_ENABLED` so a
  * plain-HTTP prod deployment stays usable.
@@ -129,6 +139,7 @@ const PERMISSIONS_POLICY_VALUE = [
 module.exports = {
   envFlag,
   shouldEnforceHttps,
+  listenerUsesTls,
   buildHelmetOptions,
   buildSessionCookieOptions,
   PERMISSIONS_POLICY_VALUE,

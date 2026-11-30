@@ -18,6 +18,7 @@ const { enforceSubscription } = require('./middleware/enforceSubscription');
 const { apiLimiter, loginLimiter } = require('./middleware/rateLimiters');
 const {
   shouldEnforceHttps,
+  listenerUsesTls,
   buildHelmetOptions,
   buildSessionCookieOptions,
   PERMISSIONS_POLICY_VALUE,
@@ -469,7 +470,7 @@ let serverProtocol = 'http';
 try {
   // Behind the hosting's proxy (specs/hosting/hosting-h1-fleet-runtime.md H-D2) TLS ends at Caddy: the
   // headers and cookies stay HTTPS-grade, the listener is plain HTTP on 127.0.0.1.
-  const built = buildServer({ httpsEnabled: httpsEnabled && process.env.GUESTFLOW_TLS_UPSTREAM !== '1', app });
+  const built = buildServer({ httpsEnabled: listenerUsesTls(process.env), app });
   serverHandle = built.server;
   serverProtocol = built.protocol;
 } catch (err) {

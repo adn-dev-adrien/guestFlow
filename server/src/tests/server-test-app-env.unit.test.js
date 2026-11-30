@@ -161,9 +161,9 @@ const BOUND_TO_ENV = /(?<![\w$.])env\s*=\s*(?:[^;=\n]*\|\|\s*)?$/;
 // The indirect accesses `src/` makes today, pinned by count, each checked by hand: a new one fails until it
 // is read by name or added here with the reason the names it reaches are covered.
 const INDIRECT_READERS = {
-  // `process.env` passed to a parameter named `env`: `shapeResponse`, `assertNoTestOnlyKey`, `shouldEnforceHttps`, `init`.
+  // `process.env` passed to a parameter named `env`: `shapeResponse`, `assertNoTestOnlyKey`, `shouldEnforceHttps`, `listenerUsesTls`, `init`.
   'src/controllers/settingsController.js': 2,
-  'src/index.js': 2,
+  'src/index.js': 3,
   'src/utils/accountSecurityServices.js': 1,
   'src/plugins/host.js': 1,
   // `env: vars = env`, handed on to `runQontoConnectionTest` and `ensureWebhookSubscription` as `env`.

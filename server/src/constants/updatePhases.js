@@ -17,6 +17,8 @@ const PHASE_LABELS = {
   backup: 'Sauvegarde de la base de données…',
   swapping: 'Basculement vers la nouvelle version…',
   restarting: 'Redémarrage de l’application…',
+  confirming: 'Vérification que la nouvelle version répond… (jusqu’à 2 min)',
+  rolling_back: 'La nouvelle version ne répond pas : retour à la version précédente…',
   done: 'Mise à jour terminée',
   failed: 'La mise à jour a échoué',
   rolled_back: 'Mise à jour annulée : la version précédente a été restaurée',
@@ -35,7 +37,11 @@ const ERROR_MESSAGES = {
   NO_PREVIOUS_RELEASE: "Aucune version précédente n’est disponible pour un retour arrière.",
 };
 
-function phaseLabel(phase) {
+/** The label of a phase; `confirming` names the version being verified when the status knows it. */
+function phaseLabel(phase, targetVersion = null) {
+  if (phase === 'confirming' && targetVersion) {
+    return `Vérification que la ${targetVersion} répond… (jusqu’à 2 min)`;
+  }
   return PHASE_LABELS[phase] || PHASE_LABELS.idle;
 }
 

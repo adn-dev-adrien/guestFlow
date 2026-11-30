@@ -160,6 +160,13 @@ test('healthUrl targets the loopback interface, matching the configured scheme a
   assert.equal(healthUrl({ HTTPS_ENABLED: 'true' }), 'https://127.0.0.1:4000/api/version');
 });
 
+// Rule 30 — behind the proxy (TLS ends at Caddy) the listener is plain HTTP: probing it over HTTPS
+// failed every update and rolled back a healthy release (prod, 2026-11-30, 4.10.1 → 4.11.0).
+test('healthUrl probes plain HTTP when TLS ends at the proxy, even with HTTPS enforced', () => {
+  assert.equal(healthUrl({ HTTPS_ENABLED: 'true', GUESTFLOW_TLS_UPSTREAM: '1' }), 'http://127.0.0.1:4000/api/version');
+  assert.equal(healthUrl({ HTTPS_ENABLED: 'false', GUESTFLOW_TLS_UPSTREAM: '1' }), 'http://127.0.0.1:4000/api/version');
+});
+
 // ----- failure messages -----
 
 test('stagingErrorMessage names the integrity refusals explicitly', () => {

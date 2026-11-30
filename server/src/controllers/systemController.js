@@ -18,9 +18,10 @@ const { resolvePaths, selfUpdateSupported, resolvePm2Binary, currentReleaseDir, 
 const { stageRelease, pruneReleases } = require('../utils/updateStaging');
 const { buildHelperArgs, spawnHelper } = require('../utils/updateHelper');
 const { createPreUpdateBackup, rotateBackups } = require('../utils/dbBackup');
-const { shouldEnforceHttps } = require('../utils/securityConfig');
+const { listenerUsesTls } = require('../utils/securityConfig');
 const { phaseLabel, isTerminal, errorMessage } = require('../constants/updatePhases');
 const updateStateModel = require('../models/updateStateModel');
+const { normalizeOutcome } = updateStateModel;
 const { isBelowSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../utils/schemaFloor');
 
 const CHECK_THROTTLE_MS = 10_000;
@@ -42,7 +43,7 @@ const isManaged = (env = process.env) => env.GUESTFLOW_MANAGED === '1';
 const outboundDisabled = (env = process.env) => env.GUESTFLOW_DISABLE_OUTBOUND === '1' && env.NODE_ENV === 'test';
 
 function healthUrl(env = process.env) {
-  const protocol = shouldEnforceHttps(env) ? 'https' : 'http';
+  const protocol = listenerUsesTls(env) ? 'https' : 'http';
   return `${protocol}://127.0.0.1:${env.PORT || 4000}/api/version`;
 }
 
@@ -91,9 +92,11 @@ function buildVersionInfo(model = updateStateModel, env = process.env) {
       selfUpdateSupported: false,
       selfUpdateReason: null,
       updateInProgress: false,
+      lastFailure: null,
       history: [],
     };
   }
+  if (model.settleTerminal) model.settleTerminal(current);
   const state = model.readState();
   const support = selfUpdateSupported(env);
   const latest = state.latestVersion;
@@ -117,22 +120,71 @@ function buildVersionInfo(model = updateStateModel, env = process.env) {
     // The last few outcomes travel with the version payload: the settings card shows them next to
     // the installed version, and that spares the client a second call for one list.
     history: state.history,
+    lastFailure: buildLastFailure(state.lastFailure, current),
+  };
+}
+
+const NOT_VERIFIED_MESSAGE = 'La nouvelle version n’a pas été vérifiée.';
+
+/**
+ * What the operator may count on (rule 30c): a rolled-back run → « La A.B.C a repris ; rien n'est perdu » ;
+ * a run that failed before any swap → « La A.B.C reste installée ; rien n'a été modifié » ; nothing when the
+ * serving version does not prove either.
+ */
+function reassurance(failure, running) {
+  if (!failure.from || failure.from !== running) return '';
+  if (failure.rolledBack) return ` La ${failure.from} a repris ; rien n’est perdu.`;
+  if (failure.swapped === false) return ` La ${failure.from} reste installée ; rien n’a été modifié.`;
+  return '';
+}
+
+/** The reason of a failed or rolled-back run, in French. A rolled-back run without a recorded cause says it was not verified. */
+function failureReason(outcome, rawMessage) {
+  if (outcome.phase === 'rolled_back' && !outcome.errorCode) return NOT_VERIFIED_MESSAGE;
+  return errorMessage(outcome.errorCode, rawMessage) || NOT_VERIFIED_MESSAGE;
+}
+
+/** The unacknowledged failure, worded for the home card and the Settings badge (rule 30c). */
+function buildLastFailure(failure, running) {
+  if (!failure) return null;
+  const rolledBack = Boolean(failure.rolledBack);
+  const reason = failure.errorCode || failure.errorMessage
+    ? failureReason({ phase: rolledBack ? 'rolled_back' : 'failed', errorCode: failure.errorCode }, failure.errorMessage)
+    : NOT_VERIFIED_MESSAGE;
+  return {
+    from: failure.from,
+    to: failure.to,
+    at: failure.at,
+    title: rolledBack ? `Mise à jour ${failure.to} annulée` : `Mise à jour ${failure.to} échouée`,
+    detail: `${reason}${reassurance(failure, running)}`,
+    retryLabel: failure.to ? `Réessayer la ${failure.to}` : null,
+    logTail: Array.isArray(failure.logTail) ? failure.logTail : [],
   };
 }
 
 /** The `GET /api/system/update/status` payload. */
 function buildStatus(model = updateStateModel) {
-  const status = model.readStatus();
+  if (model.settleTerminal) model.settleTerminal(getAppVersion());
+  const raw = model.readStatus();
+  const outcome = normalizeOutcome(raw, getAppVersion());
+  const status = { ...raw, phase: outcome.phase, errorCode: outcome.errorCode };
+  const rolledBackProven = raw.phase !== outcome.phase;
+  const label = rolledBackProven
+    ? `Mise à jour annulée : la ${raw.fromVersion} a repris`
+    : phaseLabel(status.phase, status.targetVersion);
+  const error = rolledBackProven
+    ? `${failureReason(outcome, null)}${reassurance({ from: raw.fromVersion, rolledBack: true }, getAppVersion())}`
+    : errorMessage(status.errorCode, status.errorMessage || null);
   return {
     phase: status.phase,
-    label: phaseLabel(status.phase),
+    label,
     terminal: isTerminal(status.phase),
     fromVersion: status.fromVersion || null,
     targetVersion: status.targetVersion || null,
     startedAt: status.startedAt || null,
     updatedAt: status.updatedAt || null,
     errorCode: status.errorCode || null,
-    error: errorMessage(status.errorCode, status.errorMessage || null),
+    error,
     logTail: status.phase === 'failed' || status.phase === 'rolled_back'
       ? model.readLogTail(status.logFile)
       : [],
@@ -173,6 +225,17 @@ function finishInProcess(model, phase, errorCode, message) {
     startedAt: status.startedAt || null,
     errorCode: errorCode || null,
     runningVersion: getAppVersion(),
+  });
+  model.recordFailure({
+    from: status.fromVersion || null,
+    to: status.targetVersion || null,
+    at: new Date().toISOString(),
+    startedAt: status.startedAt || null,
+    errorCode: errorCode || null,
+    errorMessage: message || null,
+    rolledBack: false,
+    swapped: false,
+    logTail: model.readLogTail(status.logFile),
   });
   model.releaseLock();
 }
@@ -270,6 +333,12 @@ function dismissUpdate(req, res) {
   }
   const state = updateStateModel.dismissVersion(version);
   return res.json({ dismissedVersion: state.dismissedVersion });
+}
+
+function acknowledgeFailure(req, res) {
+  if (isManaged()) return refuseManaged(res);
+  updateStateModel.acknowledgeFailure();
+  return res.json({ acknowledged: true });
 }
 
 async function startUpdate(req, res) {
@@ -435,6 +504,7 @@ module.exports = {
   getUpdateStatus,
   startUpdate,
   dismissUpdate,
+  acknowledgeFailure,
   runVersionCheck,
   initOnBoot,
   // Exposed for tests.

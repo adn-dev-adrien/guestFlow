@@ -19,6 +19,9 @@ set -uo pipefail
 
 ROOT="" TARGET="" PREVIOUS_DIR="" PM2_BIN="" ECOSYSTEM="" STATUS_FILE="" RUNTIME_FILE=""
 LOG_FILE="" HEALTH_URL="" STARTED_AT="" FROM_VERSION="" TIMEOUT=120
+# The first cause of a failed verification, kept so the status can still name it when the rollback
+# itself later fails to be proven (rule 30d).
+FIRST_FAILURE=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -54,9 +57,15 @@ write_status() {
   else
     error_json="null"
   fi
+  if [ -n "$FIRST_FAILURE" ]; then
+    first_json="\"$FIRST_FAILURE\""
+  else
+    first_json="null"
+  fi
   tmp="${STATUS_FILE}.tmp"
-  printf '{\n  "phase": "%s",\n  "fromVersion": "%s",\n  "targetVersion": "%s",\n  "startedAt": "%s",\n  "updatedAt": "%s",\n  "logFile": "%s",\n  "errorCode": %s,\n  "historyRecorded": false\n}\n' \
-    "$phase" "$FROM_VERSION" "$TARGET" "$STARTED_AT" "$(now_iso)" "$LOG_FILE" "$error_json" > "$tmp" \
+  # helperPid lets the application tell a helper still verifying from one that is gone (rule 30b).
+  printf '{\n  "phase": "%s",\n  "fromVersion": "%s",\n  "targetVersion": "%s",\n  "startedAt": "%s",\n  "updatedAt": "%s",\n  "logFile": "%s",\n  "errorCode": %s,\n  "firstFailureCode": %s,\n  "helperPid": %s,\n  "historyRecorded": false\n}\n' \
+    "$phase" "$FROM_VERSION" "$TARGET" "$STARTED_AT" "$(now_iso)" "$LOG_FILE" "$error_json" "$first_json" "$$" > "$tmp" \
     && mv "$tmp" "$STATUS_FILE"
 }
 
@@ -111,6 +120,10 @@ else
   RESTART_FAILED=0
 fi
 
+if [ "$RESTART_FAILED" -eq 0 ]; then
+  write_status "confirming"
+fi
+
 if [ "$RESTART_FAILED" -eq 0 ] && wait_for_version "$TARGET"; then
   log "verified: $TARGET is serving"
   write_status "done"
@@ -135,7 +148,8 @@ else
   FAILURE_CODE="HEALTHCHECK_TIMEOUT"
 fi
 
-write_status "swapping" "$FAILURE_CODE"
+FIRST_FAILURE="$FAILURE_CODE"
+write_status "rolling_back" "$FAILURE_CODE"
 point_current_at "$PREVIOUS_DIR"
 restart_app
 

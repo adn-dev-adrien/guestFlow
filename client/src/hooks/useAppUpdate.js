@@ -87,5 +87,14 @@ export default function useAppUpdate() {
     return refresh();
   }, [refresh]);
 
-  return { isAdmin, info, loading, checking, starting, error, refresh, checkNow, start, dismiss };
+  const acknowledgeFailure = useCallback(async () => {
+    try {
+      await api.acknowledgeUpdateFailure();
+    } catch {
+      // The card simply stays: acknowledging again is one click.
+    }
+    return refresh();
+  }, [refresh]);
+
+  return { isAdmin, info, loading, checking, starting, error, refresh, checkNow, start, dismiss, acknowledgeFailure };
 }

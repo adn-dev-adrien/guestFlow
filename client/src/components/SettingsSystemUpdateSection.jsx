@@ -35,6 +35,7 @@ const HISTORY_LABELS = {
 function badgeFor(info) {
   if (!info) return { status: 'neutral', label: 'Inconnu' };
   if (info.updateInProgress) return { status: 'warning', label: 'Mise à jour en cours' };
+  if (info.lastFailure) return { status: 'error', label: 'Dernière mise à jour annulée' };
   if (info.updateAvailable) return { status: 'warning', label: `Version ${info.latest} disponible` };
   return { status: 'success', label: 'À jour' };
 }
