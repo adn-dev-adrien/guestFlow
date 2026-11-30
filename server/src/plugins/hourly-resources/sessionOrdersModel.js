@@ -2,6 +2,7 @@
  * `resource_session_orders` — a session ordered on the website and paid online in full (specs/site-outside-resource-booking.md rule 12): the slot, the party, the contact, the terms
  * version, and where the 15 minutes stand. An order is `held` while its payment is awaited, `booked` once the bank confirmed and the session exists, `lapsed` when the 15 minutes ended
  * unpaid, `refund_owed` when money came after the lapse and the slot could not be booked. `ref` is the unguessable token the sale link, the slot hold and the return page share.
+ * `language` (`fr` | `en`, added by `resource_session_orders_language_v17`) is the page's language: the confirmation e-mail leaves in it.
  */
 
 const crypto = require('crypto');
@@ -44,13 +45,13 @@ function createSessionOrdersModel(db, { now = () => new Date(), token = () => cr
   const find = (ref) => db.prepare('SELECT * FROM resource_session_orders WHERE ref = ?').get(String(ref)) || null;
 
   function insert({
-    resourceId, date, startTime, endTime, minutes, people, addOns, recap, firstName, lastName, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil,
+    resourceId, date, startTime, endTime, minutes, people, addOns, recap, firstName, lastName, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil, language = 'fr',
   }) {
     const ref = token();
     db.prepare(`INSERT INTO resource_session_orders (ref, state, resourceId, date, startTime, endTime, minutes, people, addOns, recap, firstName, lastName, email, phone, termsVersionId,
-      userAgent, ip, dueCents, heldUntil, createdAt) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      userAgent, ip, dueCents, heldUntil, createdAt, language) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(ref, Number(resourceId), date, startTime, endTime, minutes, people, JSON.stringify(addOns || []), JSON.stringify(recap || {}), firstName, lastName, email, phone, termsVersionId || null,
-        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()));
+        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()), language === 'en' ? 'en' : 'fr');
     return find(ref);
   }
 

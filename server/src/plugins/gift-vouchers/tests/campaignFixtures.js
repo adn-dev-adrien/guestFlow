@@ -4,6 +4,7 @@
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -77,7 +78,7 @@ function openShop(over = {}) {
     pow: sdk.proofOfWork,
     powSecret: () => 'test-pow-secret',
     guard: (req, res, next) => { req.visitor = { ip: req.get('x-test-ip') || '' }; next(); },
-    sendMail: async (mail) => { sent.push(mail); return { messageId: 'm1' }; },
+    sendTemplate: async (mail) => { sent.push(renderLikeCore(mail)); return { messageId: 'm1', sent: true }; },
     paymentMethods: () => METHODS,
     userName: () => 'Adrien Test',
     companyName: () => 'Domaine Solio',

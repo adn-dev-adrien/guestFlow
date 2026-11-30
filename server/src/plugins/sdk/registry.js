@@ -29,6 +29,8 @@ function emptyRecord(id) {
     jobs: [],
     handlers: new Map(),
     emailProviders: [],
+    // specs/emails/outside-stay-email-log.md rule 10 (SDK 2.51.0) — kind → async ({ mailKey, to, row }) => void: how this plugin sends one of its recorded e-mails again.
+    resendHandlers: new Map(),
     sasProviders: [],
     onInstall: [],
     onBoot: [],

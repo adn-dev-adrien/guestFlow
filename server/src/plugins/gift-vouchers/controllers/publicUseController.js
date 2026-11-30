@@ -84,6 +84,7 @@ function buildPublicUseController({
       people: body.people,
       termsVersionId: body.termsVersionId,
       returnUrl: returnUrlOf(body.returnPath),
+      language: texts.languageOf(req),
       visitor: req.visitor || {},
     });
     return answer(req, res, result);

@@ -67,6 +67,19 @@ function refundNotice({
   };
 }
 
+/** Rule 13 of specs/emails/outside-stay-email-log.md — the receipt of a voucher did not leave in three days of retries: told once, with where to send it again. */
+function mailFailedNotice({ label, name, date }) {
+  const sentence = `${label} pour ${name}, ${date} — à renvoyer depuis l’historique des emails.`;
+  return {
+    channel: CHANNEL,
+    title: 'Mail non envoyé',
+    body: sentence,
+    url: '/emails/historique?status=failed',
+    subject: `Mail non envoyé : ${label}, ${name}`,
+    lines: [sentence],
+  };
+}
+
 module.exports = {
-  CHANNEL, CHANNEL_LABEL, soldNotice, refundNotice,
+  CHANNEL, CHANNEL_LABEL, soldNotice, refundNotice, mailFailedNotice,
 };

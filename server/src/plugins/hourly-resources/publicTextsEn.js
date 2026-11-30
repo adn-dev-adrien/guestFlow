@@ -124,4 +124,6 @@ function localize(data, lang, names = null) {
   return walk(data);
 }
 
-module.exports = { languageOf, messageOf, localize };
+module.exports = {
+  languageOf, messageOf, localize, longDate,
+};

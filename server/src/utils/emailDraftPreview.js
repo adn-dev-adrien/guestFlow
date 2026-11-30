@@ -23,6 +23,10 @@ const { sectionOfStableKey, templateAllowed, tokenError } = require('./templateT
 const { localIsoDate } = require('./localDate');
 const stayTextsModel = require('../models/stayTextsModel');
 const { tagText, split } = require('./previewTags');
+const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('./outsideMailTemplates');
+const { sampleFacts } = require('./outsideMailSamples');
+const { guestEmailPreviewHtml } = require('./guestEmailHtml');
+const { hasEnglishVersion } = require('./emailTemplateLanguage');
 
 const SETTINGS_KEYS = ['companyName', 'companyPhone', 'smtpFromName'];
 const NAME_ARTICLES = ['au', 'à la', "à l'", 'aux', 'à'];
@@ -30,6 +34,7 @@ const SAMPLE_NIGHTS = 3;
 const SAMPLE_LEAD_DAYS = 9;
 
 const ENGLISH_FALLS_BACK = 'Texte anglais manquant : le français sera envoyé';
+const ENGLISH_REFUSED = 'Texte anglais manquant : l’envoi en anglais sera refusé';
 const ENGLISH_OMITTED = 'Texte anglais manquant : phrase absente de l’email anglais';
 
 class Rollback extends Error {}
@@ -41,7 +46,7 @@ const isoDay = (offsetDays, now = new Date()) => {
 };
 const frDate = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 
-function buildDraftPreview({ database, templatesModel, buildPreview }) {
+function buildDraftPreview({ database, templatesModel, buildPreview, readSettings = () => require('../models/settingsModel').read() }) {
   const findTemplate = (body) => {
     if (body.templateId) return templatesModel.findById(Number(body.templateId)) || null;
     if (body.stableKey) return database.prepare('SELECT * FROM email_templates WHERE stableKey = ?').get(String(body.stableKey)) || null;
@@ -208,11 +213,57 @@ function buildDraftPreview({ database, templatesModel, buildPreview }) {
   }
 
   /**
+   * Rule 21 of specs/emails/outside-stay-email-log.md — an e-mail of no stay is previewed on the facts of an example (a bath on the next Saturday, a 120 € voucher),
+   * rendered by the very function the send uses, the draft laid over the stored template.
+   */
+  function renderOutside(template, body) {
+    const lang = body.language === 'en' ? 'en' : 'fr';
+    const draft = body.draft && typeof body.draft === 'object' ? body.draft : {};
+    const edited = { ...template };
+    if (draft.template && typeof draft.template === 'object') {
+      const allowed = templateAllowed();
+      for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) {
+        const value = draft.template[field];
+        if (value === undefined) continue;
+        const error = tokenError(field, String(value), allowed);
+        if (error) return { error: 'INVALID_TEXT', status: 422, body: error };
+        edited[field] = String(value);
+      }
+    }
+    const typed = Object.fromEntries(SETTINGS_KEYS.filter((k) => draft.settings && draft.settings[k] !== undefined).map((k) => [k, String(draft.settings[k])]));
+    const settings = { ...readSettings(), ...typed };
+    const facts = sampleFacts(template.stableKey, lang);
+    const mail = renderOutsideMail(edited, {
+      lang, vars: facts.vars, flags: facts.flags, onEnglishMissing: 'french', settings,
+    });
+    const complete = hasEnglishVersion(edited) && String(edited.subjectEn || '').trim();
+    const notice = lang === 'en' && !complete ? (AUTOMATIC_KEYS.includes(template.stableKey) ? ENGLISH_FALLS_BACK : ENGLISH_REFUSED) : null;
+    const letter = { subject: mail.subject, text: mail.text, settings, lang: mail.lang };
+    return {
+      mail: letter,
+      payload: {
+        subject: mail.subject,
+        body: mail.text,
+        segments: [{ text: mail.text, key: null }],
+        subjectKey: `subject:${template.stableKey}`,
+        html: guestEmailPreviewHtml(letter),
+        lang,
+        reservationId: null,
+        sample: true,
+        reservations: [],
+        englishNotice: notice,
+        toTranslate: 0,
+      },
+    };
+  }
+
+  /**
    * @returns {{ payload } | { error, status, body? }}
    */
   function render(body) {
     const template = findTemplate(body);
     if (!template) return { error: 'TEMPLATE_NOT_FOUND', status: 404 };
+    if (OUTSIDE_STAY_TEMPLATE_KEYS.includes(template.stableKey)) return renderOutside(template, body);
     const lang = body.language === 'en' ? 'en' : 'fr';
     const draft = body.draft && typeof body.draft === 'object' ? body.draft : {};
     const propertyId = Number(body.propertyId) || null;

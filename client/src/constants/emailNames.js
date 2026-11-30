@@ -22,4 +22,9 @@ export const EMAIL_DISPLAY_NAMES = Object.freeze({
   dates_unavailable_notice: 'Dates plus disponibles',
   balance_received: 'Solde reçu',
   site_quote: 'Devis du site',
+  session_booking_confirmation: 'Confirmation de séance',
+  voucher_use_confirmation: 'Confirmation Mon bain',
+  voucher_receipt: 'Bon cadeau',
+  voucher_payment_link: 'Lien de paiement du bon',
+  visit_payment_request: 'Lien de paiement d’un passage',
 });

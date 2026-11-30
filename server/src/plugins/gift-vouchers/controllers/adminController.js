@@ -10,7 +10,7 @@ const code = require('../code');
 const rules = require('../voucherRules');
 const { presentMovement, actorNameOf } = require('../movementView');
 const { statusOf } = require('../offerService');
-const { renderPaymentLinkMail } = require('../mailTemplate');
+const { paymentLinkFacts } = require('../mailTemplate');
 const { DOCUMENT_REFUSALS } = require('../documentRefusals');
 const { contentLines } = require('../contentsText');
 
@@ -47,7 +47,12 @@ const REFUSALS = Object.freeze({
   BALANCE_BELOW_ZERO: [422, 'Le solde ne peut pas passer sous 0.'],
   BALANCE_ABOVE_ISSUED: [422, 'Le solde ne peut pas dépasser le montant du bon.'],
   MAIL_FAILED: [502, 'Le mail n’est pas parti.'],
+  TEMPLATE_DISABLED: [409, 'Le modèle de l’e-mail est désactivé.'],
+  ENGLISH_VERSION_MISSING: [409, 'Version anglaise du modèle manquante : la rédiger dans Emails › Modèles, ou passer le client en français.'],
 });
+
+const LINK_KIND = 'voucher-link';
+const LINK_LABEL = 'Lien de paiement du bon';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -67,7 +72,7 @@ function optionalText(value, max) {
 }
 
 function buildAdminController({
-  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendMail, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {},
+  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {},
 }) {
   const today = () => rules.parisDate(now());
   const actorOf = (req) => `user:${req.user && req.user.id ? req.user.id : 'unknown'}`;
@@ -232,24 +237,43 @@ function buildAdminController({
   const requestOf = (body) => Object.fromEntries(REQUEST_KEYS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
 
   // Rule 37 — paying the link accepts the terms of the voucher's activity: the mail names them and links their current version.
-  function termsUrlOf(request) {
-    const found = offerService.activityOf(request, { admin: true });
-    const current = found.ok && terms ? terms.current(found.activity) : null;
+  function termsUrlOfActivity(activity) {
+    const current = activity && terms ? terms.current(activity) : null;
     const origin = String(siteOrigin() || '').trim().replace(/\/+$/, '');
     if (!current || !origin) return '';
-    return found.activity === 'lodging' ? `${origin}/cgv/?v=${current.version}` : `${origin}/cgv/?activity=${encodeURIComponent(found.activity)}&v=${current.version}`;
+    return activity === 'lodging' ? `${origin}/cgv/?v=${current.version}` : `${origin}/cgv/?activity=${encodeURIComponent(activity)}&v=${current.version}`;
   }
 
+  function termsUrlOf(request) {
+    const found = offerService.activityOf(request, { admin: true });
+    return found.ok ? termsUrlOfActivity(found.activity) : '';
+  }
+
+  const partiesLabelOf = (value) => value.senderName || `${value.recipientFirstName} ${value.recipientLastName}`.trim();
+
   async function sendLink({
-    orderId, email, language, url, label, termsUrl,
+    orderId, email, language, url, label, termsUrl, clientLabel = '',
   }) {
+    const facts = paymentLinkFacts({ url, label, termsUrl });
+    let done;
     try {
-      await sendMail({
-        to: email, ...renderPaymentLinkMail({ url, language, label, termsUrl }), lang: language === 'en' ? 'en' : 'fr', key: `gift-voucher-link:${orderId}`,
+      // The operator's click: an English client with no English side is refused, never mailed in French (specs/emails/outside-stay-email-log.md rule 19).
+      done = await sendTemplate({
+        stableKey: 'voucher_payment_link',
+        to: email,
+        lang: language === 'en' ? 'en' : 'fr',
+        vars: facts.vars,
+        flags: facts.flags,
+        key: `gift-voucher-link:${orderId}`,
+        onEnglishMissing: 'refuse',
+        record: {
+          kind: LINK_KIND, label: LINK_LABEL, mailKey: `gift-voucher-link:${orderId}`, clientLabel, placeLabel: 'Commande de bon',
+        },
       });
-    } catch {
-      throw new Refusal('MAIL_FAILED');
+    } catch (error) {
+      throw new Refusal(error && error.code === 'ENGLISH_VERSION_MISSING' ? 'ENGLISH_VERSION_MISSING' : 'MAIL_FAILED');
     }
+    if (done && done.skipped === 'disabled') throw new Refusal('TEMPLATE_DISABLED');
   }
 
   const create = guarded(async (req, res) => {
@@ -267,7 +291,7 @@ function buildAdminController({
       const started = await offerService.startPayment(created.order.id);
       if (!started.ok) return answerSale(res, started);
       await sendLink({
-        orderId: created.order.id, email: parties.value.email, language: parties.value.language, url: started.url, label: started.label, termsUrl: termsUrlOf(requestOf(body)),
+        orderId: created.order.id, email: parties.value.email, language: parties.value.language, url: started.url, label: started.label, termsUrl: termsUrlOf(requestOf(body)), clientLabel: partiesLabelOf(parties.value),
       });
       return res.status(201).json({
         orderId: created.order.id, outcome, emailedTo: parties.value.email, totalCents: started.totalCents,
@@ -389,7 +413,8 @@ function buildAdminController({
     const body = isObject(req.body) ? req.body : {};
     if (body.email !== undefined && body.email !== null && (typeof body.email !== 'string' || (body.email.trim() && !EMAIL.test(body.email.trim())) || body.email.length > MAX_EMAIL)) throw new Refusal('EMAIL_INVALID');
     const typed = typeof body.email === 'string' && body.email.trim() ? body.email.trim() : null;
-    await receipt.deliver(v, { actor: actorOf(req), idempotencyKey: receipt.manualKey(v.id), to: typed });
+    const out = await receipt.deliver(v, { actor: actorOf(req), idempotencyKey: receipt.manualKey(v.id), to: typed });
+    if (out && out.sent === false) throw new Refusal('TEMPLATE_DISABLED');
     return res.json(detail(vouchers.find(v.id)));
   });
 
@@ -431,8 +456,44 @@ function buildAdminController({
     }
   });
 
+  // ── « Renvoyer » of the e-mail history (specs/emails/outside-stay-email-log.md rules 9-10): the owner of a kind sends it again to the same address, with the data as it stands ──
+
+  const ownerRefusal = (message) => Object.assign(new Error(message), { refused: true });
+  const wordsOf = (code) => ownerRefusal((REFUSALS[code] || [0, 'Renvoi impossible.'])[1]);
+  const FROM_HISTORY = 'user:historique-des-emails';
+
+  /** `voucher-receipt` (C and D): the voucher's mail and PDF again — refused for a voucher used, expired or cancelled (rule 48). */
+  async function resendReceipt({ mailKey, to }) {
+    const voucher = vouchers.find(Number(String(mailKey || '').replace('gift-voucher:', '')));
+    if (!voucher) throw ownerRefusal('Le bon n’existe plus.');
+    try {
+      downloadable(voucher);
+      const out = await receipt.deliver(voucher, { actor: FROM_HISTORY, idempotencyKey: receipt.manualKey(voucher.id), to: to && to !== voucher.email ? to : null });
+      if (out && out.sent === false) throw new Refusal('TEMPLATE_DISABLED');
+    } catch (error) {
+      if (error instanceof Refusal || (error && ['NO_EMAIL', 'NO_SITE_ORIGIN', 'CODE_UNREADABLE'].includes(error.code))) throw wordsOf(error.code);
+      throw error;
+    }
+  }
+
+  /** `voucher-link` (E): the payment link of the order as it stands — refused once the voucher is paid or when the order is gone. */
+  async function resendPaymentLink({ mailKey, to }) {
+    const orderId = Number(String(mailKey || '').replace('gift-voucher-link:', ''));
+    if (!Number.isInteger(orderId) || orderId < 1) throw ownerRefusal('La commande n’existe plus.');
+    const started = await offerService.startPayment(orderId);
+    if (!started.ok) throw ownerRefusal(started.code === 'VOUCHER_ORDER_NOT_FOUND' ? 'La commande n’existe plus.' : started.message);
+    try {
+      await sendLink({
+        orderId, email: to, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel,
+      });
+    } catch (error) {
+      if (error instanceof Refusal && error.code !== 'MAIL_FAILED') throw wordsOf(error.code);
+      throw error;
+    }
+  }
+
   return {
-    list, read, create, extend, cancel, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf,
+    list, read, create, extend, cancel, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
   };
 }
 

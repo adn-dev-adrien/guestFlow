@@ -552,6 +552,138 @@ const SITE_QUOTE_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+// specs/emails/outside-stay-email-log.md rules 16-18 — the e-mails a customer gets from no stay, stored like the others. A plugin states the facts (one variable per fact,
+// ready to print); the words are these. The French is, byte for byte, what the plugins wrote before (rule 23: a test renders each with a fixture).
+const SESSION_BOOKING_SUBJECT = 'Votre séance du {{sessionDate}} est réservée';
+const SESSION_BOOKING_BODY = [
+  'Bonjour,',
+  '',
+  'Votre séance est réservée : {{resourceName}}.',
+  'Le {{sessionWhen}}, pour {{sessionPeople}}.',
+  '{{#if hasCompanyAddress}}',
+  'Adresse : {{companyAddress}}',
+  '{{/if}}',
+  '{{sessionRecap}}',
+  '',
+  'Vous avez accepté les conditions générales de la réservation.',
+  '',
+  'À bientôt chez {{companyName}}.',
+].join('\n');
+const SESSION_BOOKING_SUBJECT_EN = 'Your session on {{sessionDate}} is booked';
+const SESSION_BOOKING_BODY_EN = [
+  'Hello,',
+  '',
+  'Your session is booked: {{resourceName}}.',
+  'On {{sessionWhen}}, for {{sessionPeople}}.',
+  '{{#if hasCompanyAddress}}',
+  'Address: {{companyAddress}}',
+  '{{/if}}',
+  '{{sessionRecap}}',
+  '',
+  'You accepted the terms and conditions of the booking.',
+  '',
+  'See you soon at {{companyName}}.',
+].join('\n');
+
+const VOUCHER_USE_BODY = [
+  'Bonjour,',
+  '',
+  'Votre séance est réservée : {{resourceName}} ({{voucherTitle}}).',
+  'Le {{sessionWhen}}{{#if hasSessionPeople}}, pour {{sessionPeople}}{{/if}}.',
+  '{{#if hasCompanyAddress}}',
+  'Adresse : {{companyAddress}}',
+  '{{/if}}',
+  'Votre séance comprend :',
+  '{{sessionIncluded}}',
+  '',
+  'Réglé par le bon cadeau n° {{voucherNumber}}.',
+  '{{sessionRecap}}',
+  '',
+  'À bientôt chez {{companyName}}.',
+].join('\n');
+const VOUCHER_USE_BODY_EN = [
+  'Hello,',
+  '',
+  'Your session is booked: {{resourceName}} ({{voucherTitle}}).',
+  'On {{sessionWhen}}{{#if hasSessionPeople}}, for {{sessionPeople}}{{/if}}.',
+  '{{#if hasCompanyAddress}}',
+  'Address: {{companyAddress}}',
+  '{{/if}}',
+  'Your session includes:',
+  '{{sessionIncluded}}',
+  '',
+  'Paid with gift voucher no. {{voucherNumber}}.',
+  '{{sessionRecap}}',
+  '',
+  'See you soon at {{companyName}}.',
+].join('\n');
+
+const VOUCHER_RECEIPT_BODY = [
+  'Bonjour,',
+  '',
+  'Voici votre bon cadeau : {{voucherTitle}}.',
+  '{{#if hasVoucherParties}}{{voucherParties}}',
+  '{{/if}}{{#if hasVoucherMessage}}« {{voucherMessage}} »',
+  '{{/if}}',
+  'Le code du bon : {{voucherCode}}',
+  'Le PDF joint s\'imprime tel quel. Si vous avez la carte du commerçant, vous pouvez aussi recopier le code dans l\'encart blanc.',
+  '',
+  'Le bon comprend :',
+  '{{voucherIncluded}}',
+  'Valable jusqu’au {{voucherValidUntil}}.',
+  '{{#if hasVoucherLink}}',
+  'Le bon s’ouvre aussi ici : {{voucherLink}}',
+  '{{/if}}{{#if hasVoucherRecap}}',
+  'Récapitulatif du paiement',
+  '{{voucherRecap}}',
+  '{{/if}}',
+  'Belle journée.',
+].join('\n');
+const VOUCHER_RECEIPT_BODY_EN = [
+  'Hello,',
+  '',
+  'Here is your gift voucher: {{voucherTitle}}.',
+  '{{#if hasVoucherParties}}{{voucherParties}}',
+  '{{/if}}{{#if hasVoucherMessage}}« {{voucherMessage}} »',
+  '{{/if}}',
+  'The voucher code: {{voucherCode}}',
+  'The attached PDF prints as it is. If you have the shop’s card, you can also copy the code into its white box.',
+  '',
+  'The voucher includes:',
+  '{{voucherIncluded}}',
+  'Valid until {{voucherValidUntil}}.',
+  '{{#if hasVoucherLink}}',
+  'The voucher can also be opened here: {{voucherLink}}',
+  '{{/if}}{{#if hasVoucherRecap}}',
+  'Payment summary',
+  '{{voucherRecap}}',
+  '{{/if}}',
+  'Kind regards.',
+].join('\n');
+
+const VOUCHER_PAYMENT_LINK_BODY = [
+  'Bonjour,',
+  '',
+  'Voici le lien pour régler votre bon cadeau ({{voucherLabel}}) : {{paymentLink}}',
+  '',
+  'Le lien reste valable une heure. Une fois le paiement confirmé, le bon vous est envoyé à cette adresse.{{#if hasTermsLink}}',
+  '',
+  'Le paiement vaut acceptation de nos conditions générales de vente : {{termsLink}}{{/if}}',
+  '',
+  'Belle journée.',
+].join('\n');
+const VOUCHER_PAYMENT_LINK_BODY_EN = [
+  'Hello,',
+  '',
+  'Here is the link to pay for your gift voucher ({{voucherLabel}}): {{paymentLink}}',
+  '',
+  'The link stays valid for one hour. Once the payment is confirmed, the voucher is sent to this address.{{#if hasTermsLink}}',
+  '',
+  'Paying accepts our terms of sale: {{termsLink}}{{/if}}',
+  '',
+  'Kind regards.',
+].join('\n');
+
 const DEFAULT_TEMPLATES = Object.freeze([
   // Guest email sequence (specs/emails/guest-email-sequence.md §3.1). Scheduled by
   // utils/guestEmailSequenceRunner and sent through the ledger. They ship « manual »: each one
@@ -734,6 +866,54 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'session_booking_confirmation',
+    name:      'Confirmation de séance',
+    subject:   SESSION_BOOKING_SUBJECT,
+    body:      SESSION_BOOKING_BODY,
+    subjectEn: SESSION_BOOKING_SUBJECT_EN,
+    bodyEn:    SESSION_BOOKING_BODY_EN,
+    anchor:    'outsideStay', // never 'start': a rollback's date-driven queue would offer this row for every arriving stay
+    dayOffset: 0,             // sentinel — sent when the website session is paid and booked (EVENT_TRIGGERED_STABLE_KEYS)
+    sendMode:  'auto',        // the answer to the visitor's own action, asking for nothing: a named exception of no-automatic-email-without-approval.md rule 11
+    enabled:   true,
+  }),
+  Object.freeze({
+    stableKey: 'voucher_use_confirmation',
+    name:      'Confirmation Mon bain',
+    subject:   SESSION_BOOKING_SUBJECT,
+    body:      VOUCHER_USE_BODY,
+    subjectEn: SESSION_BOOKING_SUBJECT_EN,
+    bodyEn:    VOUCHER_USE_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent when a bath is booked with a gift voucher
+    sendMode:  'auto',        // same named exception
+    enabled:   true,
+  }),
+  Object.freeze({
+    stableKey: 'voucher_receipt',
+    name:      'Bon cadeau',
+    subject:   'Votre bon cadeau : {{voucherTitle}}',
+    body:      VOUCHER_RECEIPT_BODY,
+    subjectEn: 'Your gift voucher: {{voucherTitle}}',
+    bodyEn:    VOUCHER_RECEIPT_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent when a voucher bought on the site is issued, and on the operator's « Renvoyer »
+    sendMode:  'auto',        // the receipt of a purchase: a named exception of no-automatic-email-without-approval.md rule 11
+    enabled:   true,
+  }),
+  Object.freeze({
+    stableKey: 'voucher_payment_link',
+    name:      'Lien de paiement du bon',
+    subject:   'Votre bon cadeau : lien de paiement',
+    body:      VOUCHER_PAYMENT_LINK_BODY,
+    subjectEn: 'Your gift voucher: payment link',
+    bodyEn:    VOUCHER_PAYMENT_LINK_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent on the operator's click
+    sendMode:  'manual',      // a request for money is never sent by a cron
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'balance_received',
     name:      'Solde reçu',
     subject:   'Nous avons bien reçu le solde de votre séjour {{propertyWithArticle}}',
@@ -768,19 +948,20 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
 // server cannot judge — it cannot know the acompte arrived by transfer this morning or that a delay was
 // agreed by phone. A request leaves on an operator click (dashboard card / reservation page); a reminder
 // waits in the manual queue. A new money template joins this list, and the seed test enforces the rule.
-const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'installment_request', 'visit_payment_request']);
+const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'installment_request', 'visit_payment_request', 'voucher_payment_link']);
 
 // The templates only a plugin can send: without it, the editor does not list them.
 const PLUGIN_OF_TEMPLATE = Object.freeze({
   site_quote: 'website-booking',
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
+  session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });
 
 module.exports = {

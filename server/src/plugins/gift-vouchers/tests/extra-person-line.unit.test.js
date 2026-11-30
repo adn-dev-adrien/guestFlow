@@ -12,7 +12,16 @@ const fx = require('./campaignFixtures');
 const sdk = require('../../sdk');
 const campaignRules = require('../campaignRules');
 const rules = require('../voucherRules');
-const { renderMail } = require('../mailTemplate');
+const { voucherMailFacts } = require('../mailTemplate');
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
+
+// The letter as the customer reads it: the facts of the plugin laid in the shipped template (specs/emails/outside-stay-email-log.md rule 23).
+const renderMail = (args) => {
+  const facts = voucherMailFacts(args);
+  return renderLikeCore({
+    stableKey: 'voucher_receipt', lang: args.language, vars: facts.vars, flags: facts.flags,
+  });
+};
 const texts = require('../publicTextsEn');
 const use = require('./useFixture');
 

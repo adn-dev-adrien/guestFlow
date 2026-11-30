@@ -12,6 +12,7 @@
  */
 
 const { unknownToken, structureError, STRUCTURE_MESSAGES } = require('./emailTemplateRenderer');
+const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('./outsideMailTemplates');
 
 /**
  * The emails of the single page, in send order (rule 9), and the stored templates of each. Each is
@@ -35,6 +36,12 @@ function sectionOfStableKey(stableKey) {
   const found = SECTIONS.find((s) => s.stableKeys.includes(stableKey));
   return found ? found.id : null;
 }
+
+// specs/emails/outside-stay-email-log.md rules 18, 21 — the e-mails of no stay have no « Textes des emails » section (their words are the template itself): they
+// only scope their chips together, under this id, and the page « Modèles » groups them as the moment of the same name (utils/emailTimeline.js).
+const OUTSIDE_SECTION = 'outside';
+const OUTSIDE_TEMPLATES = OUTSIDE_STAY_TEMPLATE_KEYS;
+const chipSectionOf = (stableKey) => (OUTSIDE_TEMPLATES.includes(stableKey) ? OUTSIDE_SECTION : sectionOfStableKey(stableKey));
 
 const STAY = ['quote', 'confirmation', 'payment', 'j7', 'j2', 'j1', 'cancellation'];
 
@@ -88,10 +95,10 @@ const VARIABLES = Object.freeze([
   { name: 'partyLabel', label: 'Voyageurs (détail)', in: ['quote'] },
   { name: 'cancelOnDate', label: 'Date d’annulation si impayé', in: ['payment', 'cancellation'] },
   { name: 'retainedDepositAmount', label: 'Somme conservée', in: ['payment', 'cancellation'] },
-  { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote'] },
-  { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote'] },
+  { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['voucher_payment_link', 'visit_payment_request'] },
+  { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'paymentLinkAmount', label: 'Montant du lien', in: ['quote'] },
-  { name: 'paymentAmount', label: 'Montant demandé', in: ['payment'] },
+  { name: 'paymentAmount', label: 'Montant demandé', in: ['payment', 'outside'], templates: ['visit_payment_request'] },
   { name: 'installmentNumber', label: 'N° de l’échéance', in: ['payment'] },
   { name: 'installmentCount', label: 'Nombre d’échéances', in: ['payment'] },
   { name: 'installmentAmount', label: 'Montant de l’échéance', in: ['payment'] },
@@ -132,6 +139,25 @@ const VARIABLES = Object.freeze([
   { name: 'seasonYear', label: 'Année', in: ['season'] },
   { name: 'lastStayLabel', label: 'Dernier séjour', in: ['season'] },
   { name: 'unsubscribeUrl', label: 'Lien de désabonnement', in: ['season'] },
+  // Bain et bons cadeaux (specs/emails/outside-stay-email-log.md rule 18) — computed by the plugin, ready to print; each name belongs to its own templates.
+  { name: 'resourceName', label: 'Nom de l’activité', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionDate', label: 'Date de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionWhen', label: 'Jour et heures de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionPeople', label: 'Nombre de personnes', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionRecap', label: 'Récapitulatif payé', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionIncluded', label: 'Ce que comprend la séance', in: ['outside'], templates: ['voucher_use_confirmation'] },
+  { name: 'companyAddress', label: 'Adresse de l’entreprise', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'voucherTitle', label: 'Titre du bon', in: ['outside'], templates: ['voucher_use_confirmation', 'voucher_receipt'] },
+  { name: 'voucherNumber', label: 'N° du bon', in: ['outside'], templates: ['voucher_use_confirmation'] },
+  { name: 'voucherParties', label: 'Pour… de la part de…', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherMessage', label: 'Message du bon', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherCode', label: 'Code du bon', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherIncluded', label: 'Ce que comprend le bon', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherValidUntil', label: 'Validité du bon', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherLink', label: 'Lien du bon', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherRecap', label: 'Récapitulatif du paiement', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'voucherLabel', label: 'Désignation du bon', in: ['outside'], templates: ['voucher_payment_link'] },
+  { name: 'termsLink', label: 'Lien des conditions de vente', in: ['outside'], templates: ['voucher_payment_link'] },
 ]);
 
 const FLAGS = Object.freeze([
@@ -139,8 +165,8 @@ const FLAGS = Object.freeze([
   { name: 'hasCgvUrl', label: 'Si CGV publiées', in: ['confirmation', 'payment'] },
   { name: 'hasCompanyPhone', label: 'Si téléphone de l’entreprise', in: null },
   { name: 'hasRetainedDeposit', label: 'Si somme conservée', in: ['payment', 'cancellation'] },
-  { name: 'hasPaymentLink', label: 'Si lien de paiement', in: ['payment', 'quote'] },
-  { name: 'hasPaymentLinkValidUntil', label: 'Si fin de validité du lien', in: ['payment', 'quote'] },
+  { name: 'hasPaymentLink', label: 'Si lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
+  { name: 'hasPaymentLinkValidUntil', label: 'Si fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'hasDepositLink', label: 'Si le lien règle l’acompte', in: ['quote'] },
   { name: 'hasFullLink', label: 'Si le lien règle tout le séjour', in: ['quote'] },
   { name: 'asksToReply', label: 'Si le lien est à demander par retour de mail', in: ['quote'] },
@@ -186,6 +212,13 @@ const FLAGS = Object.freeze([
   { name: 'hasInstagram', label: 'Si réseaux sociaux', in: ['j1'] },
   { name: 'hasQuietSinceDeparture', label: 'Si ouverture du lendemain', in: ['j1'] },
   { name: 'hasUnsubscribeUrl', label: 'Si lien de désabonnement', in: ['season'] },
+  { name: 'hasCompanyAddress', label: 'Si adresse de l’entreprise', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasSessionPeople', label: 'Si nombre de personnes', in: ['outside'], templates: ['voucher_use_confirmation'] },
+  { name: 'hasVoucherParties', label: 'Si « Pour… de la part de… »', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'hasVoucherMessage', label: 'Si message', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'hasVoucherLink', label: 'Si lien du bon', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'hasVoucherRecap', label: 'Si bon payé (récapitulatif)', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'hasTermsLink', label: 'Si conditions de vente publiées', in: ['outside'], templates: ['voucher_payment_link'] },
 ]);
 
 /** Labels of the stay-text and mention tokens (their own, narrower namespace). */
@@ -245,7 +278,9 @@ function namesUsedOutside(text, flag) {
   return namesUsed(unguarded);
 }
 
-const inScope = (entry, section) => !entry.in || !section || entry.in.includes(section);
+// A name of the section « Bain et bons cadeaux » that lists `templates` belongs to those emails only (rule 18).
+const inScope = (entry, section, stableKey = null) => (!entry.in || !section || entry.in.includes(section))
+  && (section !== 'outside' || !entry.templates || !stableKey || entry.templates.includes(stableKey));
 
 /** The live and registered plugins' names (specs/plugins/plugins-phase-1-sdk.md rule 13). */
 function pluginNames() {
@@ -287,12 +322,12 @@ function namesUsed(text) {
  * already uses, then the live plugins'. `{ variables: [{ name, label }], conditions: [...] }`.
  */
 function chipsForTemplate(template) {
-  const section = template ? sectionOfStableKey(template.stableKey) : null;
+  const section = template ? chipSectionOf(template.stableKey) : null;
   const used = new Set();
   if (template) {
     for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) namesUsed(template[field]).forEach((n) => used.add(n));
   }
-  const pick = (list) => list.filter((e) => inScope(e, section) || used.has(e.name)).map(({ name, label }) => ({ name, label }));
+  const pick = (list) => list.filter((e) => inScope(e, section, template && template.stableKey) || used.has(e.name)).map(({ name, label }) => ({ name, label }));
   const plugins = pluginNames();
   return {
     variables: [...pick(VARIABLES), ...plugins.variables.filter((v) => (v.live && inScope(v, section)) || used.has(v.name)).map(({ name, label }) => ({ name, label }))],
@@ -416,6 +451,7 @@ module.exports = {
   FLAGS,
   STAY_TOKEN_LABELS,
   sectionOfStableKey,
+  OUTSIDE_TEMPLATES,
   templateAllowed,
   chipsForTemplate,
   chipsForSubject,

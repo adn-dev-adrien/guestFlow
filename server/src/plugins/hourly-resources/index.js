@@ -190,11 +190,13 @@ function register(ctx) {
     engine: { quote: (request) => sdk.coreModule('standaloneSale').quote(request) },
     suggest: (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
     notify,
-    sendMail: (mail) => ctx.mail.send({ letter: true, ...mail }),
+    sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
     address: () => sdk.core.settings.companyAddress(),
     companyName: () => String(settingsModel().read().companyName || '').trim() || 'GuestFlow',
     basketSource: SESSION_SOURCE,
   }));
+  // specs/emails/outside-stay-email-log.md rules 9-10 — « Renvoyer » of the e-mail history: this plugin sends its own confirmation again.
+  ctx.mail.onResend('session-booking', (args) => publicSessions().resendConfirmation(args));
   const proofGuard = sdk.proofGuard.createProofGuard({ secret: () => sdk.secrets.getOrCreate(sdk.proofOfWork.SECRET_NAME, 32) });
   const sessionRouter = lazy(() => {
     const limiters = sdk.coreModule('rateLimiters');

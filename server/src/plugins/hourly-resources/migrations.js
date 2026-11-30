@@ -346,6 +346,14 @@ const bookingsPeopleLocked = (db) => {
   if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'peopleLocked')) db.exec('ALTER TABLE resource_bookings ADD COLUMN peopleLocked INTEGER NOT NULL DEFAULT 0');
 };
 
+// specs/emails/outside-stay-email-log.md rule 19 — the language of the page a session was ordered on, so its confirmation leaves in it, also when the payment arrives later or the operator sends it
+// again. `fr` for every existing order: their mail has already left.
+const sessionOrdersLanguage = (db) => {
+  if (hasTable(db, 'resource_session_orders') && !hasColumn(db, 'resource_session_orders', 'language')) {
+    db.exec("ALTER TABLE resource_session_orders ADD COLUMN language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en'))");
+  }
+};
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -365,6 +373,7 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_engine_rated_v14', up: bookingsEngineRated },
     { name: 'resource_bookings_ignition_done_v15', up: bookingsIgnitionDone },
     { name: 'resource_bookings_people_locked_v16', up: bookingsPeopleLocked },
+    { name: 'resource_session_orders_language_v17', up: sessionOrdersLanguage },
   ];
 }
 

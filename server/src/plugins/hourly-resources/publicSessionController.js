@@ -75,6 +75,7 @@ function buildPublicSessionController({
       phone: body.phone,
       termsVersionId: body.termsVersionId,
       returnUrl: returnUrlOf(body.returnPath),
+      language: texts.languageOf(req),
       visitor: req.visitor || {},
     });
     return answer(req, res, result, { refused: UNPROCESSABLE });

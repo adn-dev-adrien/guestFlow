@@ -239,6 +239,12 @@ function closeObligation(saleId, obligationId, status, { actor = null } = {}) {
   return { status: 200, document: standaloneSale.documentOf(saleId) };
 }
 
+const clientLabelOf = (sale, client) => (client && !client.isPassage ? `${client.firstName || ''} ${client.lastName || ''}`.trim() : '') || String(sale.customerName || '').trim();
+const ficheUrlOf = (sale) => {
+  const booking = /^resource-booking:(\d+)$/.exec(String(sale.originRef || ''));
+  return booking ? `/passages/${booking[1]}` : null;
+};
+
 function recipientOf(sale) {
   const client = sale.clientId ? sales.clientById(sale.clientId) : null;
   const named = client && !client.isPassage ? client.firstName : '';
@@ -249,14 +255,15 @@ function recipientOf(sale) {
  * « Envoyer par e-mail » (rule 42): the template `visit_payment_request`, rendered in the client's language, sent once per call and logged in `email_log` with the
  * document's `saleRef`; the document's history says « Lien envoyé à {e-mail} ». Never called by a cron, a queue or a mint.
  */
-async function emailLink(saleId, linkId, { deps = {} } = {}) {
+async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {}) {
   const sale = sales.findSale(saleId);
   if (!sale) return refuse(404, 'SALE_NOT_FOUND', 'Vente introuvable.');
   const links = deps.paymentLinksModel || model();
   const link = links.findById(Number(linkId));
   if (!link || link.saleRef !== sales.documentRef(saleId)) return refuse(404, 'LINK_NOT_FOUND', 'Lien de paiement introuvable.');
   if (link.status !== 'open') return refuse(409, 'LINK_NOT_OPEN', 'Ce lien n’est plus ouvert.');
-  const { to, firstName } = recipientOf(sale);
+  const { to: saleTo, firstName } = recipientOf(sale);
+  const to = typedTo || saleTo;
   if (!to) return refuse(409, 'NO_EMAIL', 'Adresse e-mail requise.');
 
   const templatesModel = deps.templatesModel || require('../models/emailTemplatesModel');
@@ -272,6 +279,7 @@ async function emailLink(saleId, linkId, { deps = {} } = {}) {
   const { formatMomentLong } = require('./dateFr');
   const { guestEmailMessage } = require('./guestEmailHtml');
   const { resolveEmailIdentity } = require('./emailIdentity');
+  const { displayNameOf } = require('./emailTimeline');
 
   const client = sale.clientId ? sales.clientById(sale.clientId) : null;
   const settings = settingsModel.read();
@@ -291,11 +299,24 @@ async function emailLink(saleId, linkId, { deps = {} } = {}) {
       flags: { hasPaymentLink: true, hasPaymentLinkValidUntil: Boolean(formatMomentLong(link.expiresAt, lang)), hasCompanyPhone: phone.trim().length > 0 },
     },
   );
+  // Rule 2 of specs/emails/outside-stay-email-log.md — recorded like every e-mail of no stay: who it is for, which fiche it belongs to, and how to send it again.
+  const mailLog = deps.outsideStayMailLog || require('./outsideStayMailLog');
   const entry = {
-    templateId: template.id, reservationId: null, saleRef: link.saleRef, renderedSubject: rendered.subject, renderedBody: rendered.body, recipientEmail: to,
+    templateId: template.id,
+    kind: mailLog.VISIT_KIND,
+    label: displayNameOf(template),
+    mailKey: `visit-link:${link.id}`,
+    saleId,
+    clientLabel: clientLabelOf(sale, client),
+    placeLabel: `Passage du ${String(sale.soldAt || '').slice(0, 10).split('-').reverse().join('/')}`,
+    ficheUrl: ficheUrlOf(sale),
+    to,
+    subject: rendered.subject,
+    text: rendered.body,
   };
+  const record = (outcome, extra = {}) => mailLog.record({ ...entry, ...outcome, ...extra }, { logModel });
   if (englishMissing(template, lang)) {
-    logModel.insert({ ...entry, status: 'failed', errorMessage: 'ENGLISH_VERSION_MISSING' });
+    record({ status: 'failed', errorMessage: 'ENGLISH_VERSION_MISSING' }, { history: false });
     return refuse(409, 'ENGLISH_VERSION_MISSING', 'Version anglaise du modèle manquante.');
   }
   try {
@@ -303,10 +324,11 @@ async function emailLink(saleId, linkId, { deps = {} } = {}) {
     await svc.send(await guestEmailMessage({ to, subject: rendered.subject, text: rendered.body, settings, lang }));
   } catch (err) {
     const message = err && err.code === 'EMAIL_NOT_CONFIGURED' ? 'EMAIL_NOT_CONFIGURED' : String((err && err.message) || 'unknown');
-    logModel.insert({ ...entry, status: 'failed', errorMessage: message });
+    record({ status: 'failed', errorMessage: message });
     return refuse(502, message, 'L’e-mail n’a pas pu partir.');
   }
-  logModel.insert({ ...entry, status: 'sent', channel: 'smtp', errorMessage: '' });
+  // The success line of the fiche is this function's own (« Lien envoyé à … »), below.
+  record({ status: 'sent' }, { history: { sent: null } });
   sales.addHistory(saleId, `Lien envoyé à ${to}`);
   return { status: 200, sent: true, recipientEmail: to };
 }

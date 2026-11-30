@@ -32,7 +32,7 @@ const WEB_APP_PATH = /^\/[a-z0-9][a-z0-9-]*$/;
 const RESERVED_WEB_PATHS = Object.freeze(['/api', '/public', '/uploads', '/plugin-assets', '/login', '/assets']);
 
 function createContext(id, {
-  db, settingsModel, dataDir = null, mailService = null, houseSettings = null,
+  db, settingsModel, dataDir = null, mailService = null, houseSettings = null, mailLog = null, templates = null,
 } = {}) {
   const record = registry.ensure(id);
   const prefix = `[plugin:${id}]`;
@@ -57,6 +57,67 @@ function createContext(id, {
     // The stored value, untouched — a secret's blob. Used as a cache key, never decrypted.
     raw: (key) => settingsModel().raw(id, key),
   };
+
+  // SDK 2.33.0 — one e-mail that belongs to no stay (a receipt, a ticket): `{ to, subject, text, html?, key, attachments? }` (`attachments`: `[{ filename, content (Buffer), contentType }]`), sent through
+  // the operator's own SMTP settings. `key` names the message in the log (never the address). → `{ messageId }`; throws `EMAIL_NOT_CONFIGURED`.
+  // SDK 2.39.0 — `letter: true` (with `lang`, `fr` | `en`) dresses the mail as every guest mail of the house (specs/emails/guest-email-branding.md rule 8): the core derives the HTML from
+  // `text` — the one source, so `html` is ignored — with the logo, the colours and the night variant of the Settings; the plugin's `attachments` travel beside the logo's.
+  // SDK 2.51.0 (specs/emails/outside-stay-email-log.md) — `record: { kind, label, mailKey, saleId?, ficheUrl?, clientLabel?, placeLabel? }`: the CORE writes the row of the « Historique des emails »
+  // (sent or failed, then throws as before) and the line of the sale's fiche; a plugin never writes `email_log`. Without `record`, nothing is recorded.
+  // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
+  // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
+  // throws `ENGLISH_VERSION_MISSING` when `onEnglishMissing` is 'refuse' (the default 'french' sends the French side). `onResend(kind, handler)` declares who sends a recorded kind again:
+  // `handler({ mailKey, to, row })` sends with the data as it stands (through `send`/`sendTemplate` with `record`), and refuses with `Object.assign(new Error('<French sentence>'), { refused: true })`.
+  const recordAttempt = (entry) => (mailLog ? mailLog() : require('../../utils/outsideStayMailLog')).record({ ...entry, ownerPluginId: id });
+  const failureCode = (error) => (error && error.code === 'EMAIL_NOT_CONFIGURED' ? 'EMAIL_NOT_CONFIGURED' : String((error && error.message) || 'unknown').slice(0, 300));
+  async function send({
+    to, subject, text, html, key, attachments, letter = false, lang = 'fr', record: recordOf = null, templateId = null,
+  } = {}) {
+    if (typeof to !== 'string' || !to.trim() || typeof subject !== 'string' || !subject.trim() || typeof text !== 'string' || !text.trim()) {
+      throw new Error(`${prefix} mail.send needs to, subject and text`);
+    }
+    let info;
+    try {
+      const service = mailService ? mailService() : require('../../utils/emailService').createEmailService(require('../../models/settingsModel').decryptedSmtpSettings());
+      const own = Array.isArray(attachments) && attachments.length ? attachments : [];
+      const message = letter === true
+        ? await require('../../utils/guestEmailHtml').guestEmailMessage({
+          to, subject, text, lang: lang === 'en' ? 'en' : 'fr', settings: houseSettings ? houseSettings() : require('../../models/settingsModel').read(),
+        })
+        : { to, subject, text, ...(html ? { html } : {}) };
+      const all = [...(message.attachments || []), ...own];
+      info = await service.send({ ...message, ...(all.length ? { attachments: all } : {}) });
+    } catch (error) {
+      if (recordOf) recordAttempt({ ...recordOf, templateId, to, subject, text, status: 'failed', errorMessage: failureCode(error) });
+      throw error;
+    }
+    if (recordOf) recordAttempt({ ...recordOf, templateId, to, subject, text, status: 'sent' });
+    console.log(prefix, `mail sent${key ? ` (${key})` : ''}`); // eslint-disable-line no-console
+    return { messageId: (info && info.messageId) || null };
+  }
+  async function sendTemplate({
+    stableKey, to, lang = 'fr', vars = {}, flags = {}, attachments, record: recordOf = null, key, onEnglishMissing = 'french',
+  } = {}) {
+    const { PLUGIN_OF_TEMPLATE } = require('../../utils/defaultEmailTemplatesRegistry');
+    if (typeof stableKey !== 'string' || PLUGIN_OF_TEMPLATE[stableKey] !== id) throw new Error(`${prefix} mail.sendTemplate: ${stableKey} is not a template of this plugin`);
+    const template = (templates ? templates() : require('../../models/emailTemplatesModel')).findByStableKey(stableKey);
+    if (!template) throw new Error(`${prefix} mail.sendTemplate: no stored template ${stableKey}`);
+    if (!(template.enabled === true || Number(template.enabled) === 1)) return { sent: false, skipped: 'disabled' };
+    const settings = houseSettings ? houseSettings() : require('../../models/settingsModel').read();
+    const rendered = require('../../utils/outsideMailTemplates').renderOutsideMail(template, {
+      lang, vars, flags, onEnglishMissing, settings,
+    });
+    if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
+    const done = await send({
+      to, subject: rendered.subject, text: rendered.text, key, attachments, letter: true, lang: rendered.lang, record: recordOf, templateId: template.id,
+    });
+    return { ...done, sent: true, lang: rendered.lang };
+  }
+  function onResend(kind, handler) {
+    if (typeof kind !== 'string' || !kind || typeof handler !== 'function') throw new Error(`${prefix} mail.onResend needs a kind and a handler`);
+    record.resendHandlers.set(kind, handler);
+  }
+  const mail = Object.freeze({ send, sendTemplate, onResend });
 
   return Object.freeze({
     id,
@@ -518,31 +579,7 @@ function createContext(id, {
     // French sentence when the erasure must not run now (money the plugin still holds), else null: the core answers 409 ERASE_REFUSED.
     data(declaration) { record.data = declaration; },
     isLive: () => registry.isLive(id),
-    // SDK 2.33.0 — one e-mail that belongs to no stay (a receipt, a ticket): `{ to, subject, text, html?, key, attachments? }` (`attachments`: `[{ filename, content (Buffer), contentType }]`), sent through
-    // the operator's own SMTP settings. `key` names the message in the log (never the address). The e-mail history is keyed by
-    // reservation, so the plugin records the send on its own rows. → `{ messageId }`; throws `EMAIL_NOT_CONFIGURED`.
-    // SDK 2.39.0 — `letter: true` (with `lang`, `fr` | `en`) dresses the mail as every guest mail of the house (specs/emails/guest-email-branding.md rule 8): the core derives the HTML from
-    // `text` — the one source, so `html` is ignored — with the logo, the colours and the night variant of the Settings; the plugin's `attachments` travel beside the logo's.
-    mail: Object.freeze({
-      async send({
-        to, subject, text, html, key, attachments, letter = false, lang = 'fr',
-      } = {}) {
-        if (typeof to !== 'string' || !to.trim() || typeof subject !== 'string' || !subject.trim() || typeof text !== 'string' || !text.trim()) {
-          throw new Error(`${prefix} mail.send needs to, subject and text`);
-        }
-        const service = mailService ? mailService() : require('../../utils/emailService').createEmailService(require('../../models/settingsModel').decryptedSmtpSettings());
-        const own = Array.isArray(attachments) && attachments.length ? attachments : [];
-        const message = letter === true
-          ? await require('../../utils/guestEmailHtml').guestEmailMessage({
-            to, subject, text, lang: lang === 'en' ? 'en' : 'fr', settings: houseSettings ? houseSettings() : require('../../models/settingsModel').read(),
-          })
-          : { to, subject, text, ...(html ? { html } : {}) };
-        const all = [...(message.attachments || []), ...own];
-        const info = await service.send({ ...message, ...(all.length ? { attachments: all } : {}) });
-        console.log(prefix, `mail sent${key ? ` (${key})` : ''}`); // eslint-disable-line no-console
-        return { messageId: (info && info.messageId) || null };
-      },
-    }),
+    mail,
     // SDK 2.33.0 (core terms per activity, rules 37-38 of the campaigns spec) — the core terms of an activity a plugin declared with `termsActivity` (or `lodging`).
     // `current(activity)` → `{ id, version, publishedAt }` | null (nothing published: nothing to ask). `requireAccepted({ activity, versionId, subjectType, subjectRef })`
     // → `TERMS_NOT_ACCEPTED` | `TERMS_OUTDATED` | null (null also when the subject already accepted the current version). `accept({ activity, versionId, subjectType

@@ -21,9 +21,10 @@
 
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
-const { renderUseMail } = require('./useMail');
+const { useFacts } = require('./useFacts');
+const texts = require('./publicTextsEn');
 const { createExtrasPricing } = require('./extrasPricing');
-const { refundNotice } = require('./voucherNotices');
+const { refundNotice, mailFailedNotice } = require('./voucherNotices');
 const { peopleText } = require('./contentsText');
 
 const { EXTRA_PERSON_LABEL } = rules;
@@ -55,8 +56,9 @@ const asInt = (v) => (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v
 const clockOf = (start) => start.slice(11, 16);
 
 function createUseService({
-  vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendMail, address, companyName, durationText,
+  vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendTemplate, address, companyName, durationText,
   basketSource, prepaidSource, prepaidLabel, notify = () => {}, now = () => new Date(), transaction, drinkRef = () => '',
+  names = (lang) => require('../sdk').coreModule('translationResolver').forLang(lang), money = (cents) => require('../sdk').coreModule('emailMoney').emailAmount(cents / 100, 'en'),
 }) {
   const hook = () => resources();
   const extrasPricing = createExtrasPricing({ engine, catalogue });
@@ -526,26 +528,70 @@ function createUseService({
     }
   };
 
-  function sendConfirmation(use, voucher, contents, composed) {
-    const mail = renderUseMail({
+  const MAIL_KIND = 'voucher-use';
+  const MAIL_LABEL = 'Confirmation Mon bain';
+  const frDay = (iso) => rules.formatFrDate(iso);
+
+  /** The confirmation of a booked use, through the stored template `voucher_use_confirmation`, in the use's language (rule 19); the core records it. */
+  function deliverConfirmation(use, voucher, contents, view, { to = use.email } = {}) {
+    const lang = use.language === 'en' ? 'en' : 'fr';
+    const english = lang === 'en' ? names('en') : null;
+    const shown = english ? texts.localize({ included: view.included, extras: view.extras, supplement: view.supplement }, 'en', { names: english }) : view;
+    const facts = useFacts({
+      lang,
+      money,
       companyName: companyName(),
       address: address(),
       title: contents.title,
-      resourceName: contents.resource.name,
+      resourceName: english ? english.resourceName(contents.resource.id, contents.resource.name) : contents.resource.name,
       date: use.date,
       start: use.startTime,
       end: use.endTime,
       people: use.people,
-      included: composed.view.included,
-      supplement: composed.view.supplement,
-      gifts: composed.view.gifts,
-      extras: composed.view.extras,
-      dueCents: composed.dueCents,
+      view,
+      shown: { ...view, ...shown },
+      dueCents: use.dueCents,
       number: voucher.number,
     });
-    Promise.resolve().then(() => sendMail({
-      to: use.email, subject: mail.subject, text: mail.text, key: `gift-voucher-use:${use.id}`,
-    })).catch(() => {});
+    return sendTemplate({
+      stableKey: 'voucher_use_confirmation',
+      to,
+      lang,
+      vars: facts.vars,
+      flags: facts.flags,
+      key: `gift-voucher-use:${use.id}`,
+      record: {
+        kind: MAIL_KIND,
+        label: MAIL_LABEL,
+        mailKey: `gift-voucher-use:${use.id}`,
+        saleId: use.saleId,
+        ficheUrl: use.bookingId ? `/passages/${Number(use.bookingId)}` : null,
+        clientLabel: use.name || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' '),
+        placeLabel: `Passage du ${frDay(use.date)}`,
+      },
+    });
+  }
+
+  /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
+  function sendConfirmation(use, voucher, contents, composed) {
+    Promise.resolve().then(() => deliverConfirmation(use, voucher, contents, composed.view)).catch(() => {
+      notify(mailFailedNotice({
+        label: MAIL_LABEL, name: use.name || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' ') || use.email, date: frDay(use.date),
+      }));
+    });
+  }
+
+  const refusedByOwner = (message) => Object.assign(new Error(message), { refused: true });
+
+  /** « Renvoyer » (rule 9): the booked use as it stands, in its language. Refused when the use or its session is gone, or the template is switched off. */
+  async function resendConfirmation({ mailKey, to }) {
+    const use = uses.find(Number(String(mailKey || '').replace('gift-voucher-use:', '')));
+    if (!use || use.state !== 'booked') throw refusedByOwner('La réservation n’existe plus.');
+    const voucher = vouchers.find(use.voucherId);
+    const contents = voucher ? rules.contentsOf(voucher) : null;
+    if (!voucher || contents.kind !== 'resource' || !contents.resource) throw refusedByOwner('Le bon n’existe plus.');
+    const done = await deliverConfirmation(use, voucher, contents, JSON.parse(use.recap || '{}'), { to });
+    if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
   /** Rule 16 — what a cheaper slot left of the voucher's value is traced on the voucher (nothing is kept as a balance): « Écart de créneau ». */
@@ -657,6 +703,7 @@ function createUseService({
       name: given || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' '),
       people,
       recap: composed.view,
+      language: request.language === 'en' ? 'en' : 'fr',
       email,
       phone,
       termsVersionId: terms.current('resource').id,
@@ -779,7 +826,7 @@ function createUseService({
   }
 
   return {
-    open, slots, quote, confirm, paid, status, lapseDue, lapseVoucher, traceUnused,
+    open, slots, quote, confirm, paid, status, lapseDue, lapseVoucher, traceUnused, resendConfirmation,
   };
 }
 

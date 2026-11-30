@@ -37,7 +37,7 @@ function createVouchersModel(db) {
   const findByNumber = (number) => db.prepare(`${SELECT} WHERE v.number = ?`).get(String(number)) || null;
   const findByOrderId = (orderId) => db.prepare(`${SELECT} WHERE v.orderId = ?`).get(Number(orderId)) || null;
   /** Rule 23 — the vouchers sold on the site whose receipt has not left, issued between `since` and `before` (ISO instants). */
-  const awaitingMail = ({ since, before }) => db.prepare(`${SELECT} WHERE o.source = 'site' AND o.email != '' AND v.mailSentAt IS NULL AND v.cancelledAt IS NULL
+  const awaitingMail = ({ since, before }) => db.prepare(`${SELECT} WHERE o.source = 'site' AND o.email != '' AND v.mailSentAt IS NULL AND v.cancelledAt IS NULL AND v.mailGaveUpAt IS NULL
     AND v.issuedAt >= ? AND v.issuedAt <= ? ORDER BY v.id`).all(since, before);
   /** Rule 44 — the vouchers issued between two ISO instants, oldest first: the sales of a period of the books. */
   const issuedBetween = ({ since, before }) => db.prepare(`${SELECT} WHERE v.issuedAt >= ? AND v.issuedAt < ? ORDER BY v.issuedAt, v.id`).all(since, before);
@@ -48,13 +48,16 @@ function createVouchersModel(db) {
     'UPDATE gift_vouchers SET cancelledAt = ?, cancelReason = ?, cancelForced = ? WHERE id = ? AND cancelledAt IS NULL',
   ).run(at, reason, forced ? 1 : 0, Number(id)).changes;
   const setExpiry = (id, expiresOn) => db.prepare('UPDATE gift_vouchers SET expiresOn = ? WHERE id = ?').run(expiresOn, Number(id));
+  /** Rule 13 — the receipts whose three days of retry are over and not yet answered for: sold on the site, to an address, never sent. */
+  const mailWindowClosed = ({ before }) => db.prepare(`${SELECT} WHERE o.source = 'site' AND o.email != '' AND v.mailSentAt IS NULL AND v.cancelledAt IS NULL AND v.mailGaveUpAt IS NULL AND v.issuedAt <= ? ORDER BY v.id`).all(before);
+  const setMailGaveUp = (id, at) => db.prepare('UPDATE gift_vouchers SET mailGaveUpAt = ? WHERE id = ?').run(at, Number(id));
   const setMail = (id, { sentAt = null, error = null }) => db.prepare('UPDATE gift_vouchers SET mailSentAt = ?, mailError = ? WHERE id = ?').run(sentAt, error, Number(id));
 
   const count = () => db.prepare('SELECT COUNT(*) AS n FROM gift_vouchers').get().n;
   const withBalance = () => db.prepare(`SELECT COUNT(*) AS n FROM (${SELECT}) WHERE balanceCents > 0`).get().n;
 
   return {
-    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, findByCodeHash, issuedBetween, listAll, setCancelled, setExpiry, setMail, count, withBalance,
+    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setCancelled, setExpiry, setMail, count, withBalance,
   };
 }
 

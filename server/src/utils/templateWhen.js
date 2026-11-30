@@ -31,6 +31,11 @@ const FIXED = Object.freeze({
   dates_unavailable_notice: 'quand les dates sont prises',
   balance_received: 'quand le solde est payé en ligne',
   site_quote: '15 minutes après une demande du site',
+  session_booking_confirmation: 'à la réservation en ligne',
+  voucher_use_confirmation: 'à la réservation en ligne',
+  voucher_receipt: 'à l’achat du bon',
+  voucher_payment_link: 'à la demande',
+  visit_payment_request: 'à la demande',
 });
 
 // The words of each anchor, after « avant » / « après », and for the day itself.

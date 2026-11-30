@@ -5,21 +5,23 @@
  *   resources()                                         → [{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices }] }]
  *   slots({ resourceId, from, to, minutes })            → { horizonUntil, days: [{ date, slots: [{ start, end, dueCents, evening } | { start, end, taken: true }] }] }, the days with a free start only (rules 5, 6)
  *   quote({ resourceId, start, minutes, people?, addOns? }) → { date, start, end, parts, extras, dueCents, vat }   `people` re-prices the equipment per person (specs/resources/per-person-equipment.md rules 8-9), merged into `parts`
- *   confirm({ resourceId, start, minutes, addOns?, people, firstName, lastName, email, phone, termsVersionId, visitor, returnUrl? }) → { payUrl, heldUntil, dueCents }
+ *   confirm({ resourceId, start, minutes, addOns?, people, firstName, lastName, email, phone, termsVersionId, visitor, returnUrl?, language? }) → { payUrl, heldUntil, dueCents }   `language` (`fr` | `en`) is stored on the order: its confirmation leaves in it
  *   paid({ ref, linkId, amountCents })                  the bank confirmed: book the session, or flag the money « à rembourser » (rule 13)
  *   status(ref)                                         → { state, resourceName, date, start, end, people, recap } for the return page (rule 16)
  *   lapseDue()                                          the job: 15 minutes ended unpaid, the slot is free again
+ *   resendConfirmation({ mailKey, to })                 « Renvoyer » of the history (specs/emails/outside-stay-email-log.md rule 9): the confirmation again, in the order's language, to the same address
  *
  * Every price is the engine's (the booking offer's quote, then the core's sale quote): the visitor's browser computes nothing. The one place that books is `bookOutside`.
  */
 
 const sdk = require('../sdk');
+const texts = require('./publicTextsEn');
 const { sessionModesOf, isOfferedOnline } = require('./sessionQuote');
 const { toMinutes } = require('./hourlyPricing');
 const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
-const { refundNotice } = require('./sessionNotices');
-const { renderSessionMail } = require('./sessionMail');
+const { refundNotice, mailFailedNotice } = require('./sessionNotices');
+const { sessionFacts, frDate } = require('./sessionFacts');
 
 const MAX_SPAN_DAYS = 62;
 const DEFAULT_MAX_PEOPLE = 20;
@@ -47,7 +49,7 @@ const longDay = (iso) => new Intl.DateTimeFormat('fr-FR', {
 const asInt = (v) => (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v);
 
 function createPublicSessionService({
-  db, offer, orders, terms, payments, engine, suggest, notify, sendMail, address, companyName, basketSource, now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
   const resourceOf = (id) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(id)) || null;
@@ -332,6 +334,7 @@ function createPublicSessionService({
           email: who.email,
           phone: who.phone,
           termsVersionId: terms.current('resource').id,
+          language: request.language === 'en' ? 'en' : 'fr',
           userAgent: visitor.userAgent || null,
           ip: visitor.ip || null,
           dueCents: composed.dueCents,
@@ -381,23 +384,74 @@ function createPublicSessionService({
     return sdk.coreModule('basketRefundOutcome').notHonoured(reason);
   }
 
-  function sendConfirmation(order, view) {
+  const MAIL_LABEL = 'Confirmation de séance';
+  const MAIL_KIND = 'session-booking';
+
+  /** What the confirmation says, in the order's language: the resource and the recap lines of the page's language where the catalogue has one (rule 19), else the French. */
+  function mailFacts(order, view) {
+    const lang = order.language === 'en' ? 'en' : 'fr';
     const resource = resourceOf(order.resourceId);
-    const mail = renderSessionMail({
-      companyName: companyName(),
-      address: address(),
-      resourceName: resource ? resource.name : 'Séance',
-      date: order.date,
-      start: order.startTime,
-      end: order.endTime,
-      people: order.people,
-      parts: view.parts,
-      extras: view.extras,
-      dueCents: order.dueCents,
+    const english = lang === 'en' ? names('en') : null;
+    const said = english ? texts.localize({ ...view, resourceId: order.resourceId }, 'en', english) : view;
+    return {
+      lang,
+      ...sessionFacts({
+        lang,
+        money,
+        companyName: companyName(),
+        address: address(),
+        resourceName: resource ? (english ? english.resourceName(resource.id, resource.name) : resource.name) : (lang === 'en' ? 'Session' : 'Séance'),
+        date: order.date,
+        start: order.startTime,
+        end: order.endTime,
+        people: order.people,
+        parts: said.parts,
+        extras: said.extras,
+        dueCents: order.dueCents,
+      }),
+    };
+  }
+
+  /** Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line). → what `sendTemplate` answers. */
+  function deliverConfirmation(order, view, { to = order.email } = {}) {
+    const facts = mailFacts(order, view);
+    return sendTemplate({
+      stableKey: 'session_booking_confirmation',
+      to,
+      lang: facts.lang,
+      vars: facts.vars,
+      flags: facts.flags,
+      key: `${MAIL_KIND}:${order.ref}`,
+      record: {
+        kind: MAIL_KIND,
+        label: MAIL_LABEL,
+        mailKey: `${MAIL_KIND}:${order.ref}`,
+        saleId: order.saleId,
+        ficheUrl: order.bookingId ? `/passages/${Number(order.bookingId)}` : null,
+        clientLabel: nameOf(order),
+        placeLabel: `Passage du ${frDate(order.date)}`,
+      },
     });
-    Promise.resolve().then(() => sendMail({
-      to: order.email, subject: mail.subject, text: mail.text, key: `session-booking:${order.ref}`,
-    })).catch(() => {});
+  }
+
+  /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
+  const sendConfirmation = (order, view) => {
+    Promise.resolve().then(() => deliverConfirmation(order, view)).catch(() => {
+      notify(mailFailedNotice({ label: MAIL_LABEL, name: nameOf(order), date: order.date }));
+    });
+  };
+
+  const refusedByOwner = (message) => Object.assign(new Error(message), { refused: true });
+
+  /** « Renvoyer » (rule 9): the order as it stands, in its language. Refused when the session no longer exists, or the template is switched off. */
+  async function resendConfirmation({ mailKey, to }) {
+    const ref = String(mailKey || '').replace(`${MAIL_KIND}:`, '');
+    const order = /^[0-9a-f]{32}$/.test(ref) ? orders.find(ref) : null;
+    if (!order || order.state !== 'booked') throw refusedByOwner('La commande n’existe plus.');
+    const sale = order.saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(order.saleId) : null;
+    if (!sale || sale.cancelledAt) throw refusedByOwner('La séance est annulée.');
+    const done = await deliverConfirmation(order, JSON.parse(order.recap || '{}'), { to });
+    if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
   /** The payment arrived — on time or late. Books the session in one transaction, or says the money is owed back (rule 13). */
@@ -449,7 +503,7 @@ function createPublicSessionService({
     }
     // The operator is told once the booking is committed, never from inside the transaction.
     if (done.announce) done.announce();
-    sendConfirmation(order, composed.view);
+    sendConfirmation(orders.find(order.ref), composed.view);
     return { effect: 'session-booked' };
   }
 
@@ -485,7 +539,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue,
+    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation,
   };
 }
 

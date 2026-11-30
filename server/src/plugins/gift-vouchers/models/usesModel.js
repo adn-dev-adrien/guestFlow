@@ -2,6 +2,7 @@
  * `gift_voucher_uses` — what a recipient asked of a composed voucher on « Mon bain » (specs/gift-voucher-campaigns.md rule 29): the slot, the extra time and add-ons, the
  * contact, the terms version, and where the 15 minutes stand. A use is `held` while its remainder is being paid, `booked` once the bank confirmed and the session exists,
  * `lapsed` when the 15 minutes ended unpaid (slot and voucher free again), `refund_owed` when money came after the lapse and the booking could not be made.
+ * `language` (`fr` | `en`) is the page's language: the confirmation e-mail leaves in it.
  */
 
 const crypto = require('crypto');
@@ -13,12 +14,12 @@ function createUsesModel(db, { now = () => new Date() } = {}) {
   const findByRef = (ref) => db.prepare('SELECT * FROM gift_voucher_uses WHERE ref = ?').get(String(ref)) || null;
 
   function insert({
-    voucherId, resourceId, date, startTime, endTime, extraMinutes, addOns, name, people, recap, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil,
+    voucherId, resourceId, date, startTime, endTime, extraMinutes, addOns, name, people, recap, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil, language = 'fr',
   }) {
     const id = Number(db.prepare(`INSERT INTO gift_voucher_uses (voucherId, state, resourceId, date, startTime, endTime, extraMinutes, addOns, name, people, email, phone, termsVersionId,
-      userAgent, ip, holdRef, dueCents, heldUntil, createdAt) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)`)
+      userAgent, ip, holdRef, dueCents, heldUntil, createdAt, language) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?)`)
       .run(Number(voucherId), Number(resourceId), date, startTime, endTime, extraMinutes, JSON.stringify(addOns || []), name || '', people || null, email, phone || '', termsVersionId || null,
-        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now())).lastInsertRowid);
+        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()), language === 'en' ? 'en' : 'fr').lastInsertRowid);
     db.prepare('UPDATE gift_voucher_uses SET holdRef = ?, ref = ?, recap = ? WHERE id = ?').run(`voucher-use:${id}`, crypto.randomBytes(16).toString('hex'), JSON.stringify(recap || {}), id);
     return find(id);
   }

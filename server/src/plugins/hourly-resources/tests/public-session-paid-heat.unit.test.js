@@ -28,7 +28,7 @@ const service = createPublicSessionService({
   engine: { quote: (request) => fx.standaloneSale.quote(request) },
   suggest: (id) => suggested.resolve({ context: { kind: 'resource', id }, customerContext: 'external' }),
   notify: () => {},
-  sendMail: async () => {},
+  sendTemplate: async () => {},
   address: () => '',
   companyName: () => 'Solio',
   basketSource: 'outsideSession',

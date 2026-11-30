@@ -23,6 +23,7 @@ const { templateAutoSends, sendModeLocked } = require('../utils/autoSendPolicy')
 const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
 const { todayIso } = require('../utils/localDate');
 const { PLUGIN_OF_TEMPLATE, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/templateWhen');
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
 const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
@@ -108,6 +109,14 @@ function fixedSendMode(stableKey) {
       sendModeLocked: true,
       sendModeLabel: 'Automatique (exception)',
       sendModeHint: 'Part seul, une fois, quand les dates sont prises par une autre réservation.',
+    };
+  }
+  // specs/emails/outside-stay-email-log.md rules 16, 20, 22 — the answer to the customer's own action leaves by itself; the editor's switch is its only off.
+  if (OUTSIDE_AUTOMATIC_KEYS.includes(stableKey)) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: stableKey === 'voucher_receipt' ? 'Automatique — réponse à l’achat' : 'Automatique — réponse à la réservation en ligne',
+      sendModeHint: 'Part seul, en réponse à l’action du client. Désactivé : le client ne reçoit pas ce mail.',
     };
   }
   if (PAYMENT_STABLE_KEYS.includes(stableKey)) {
@@ -280,6 +289,9 @@ function buildController(model, settingsModel, deps = {}) {
     // specs/payments/payment-schedule-and-cancellation.md rule 44 — a template that asks for money is never « auto ».
     if (PAYMENT_STABLE_KEYS.includes(existing.stableKey) && String(req.body.sendMode || '').toLowerCase() === 'auto') {
       return res.status(409).json({ error: 'PAYMENT_TEMPLATE_STAYS_MANUAL', message: 'Un email qui demande de l’argent ne part jamais tout seul : il reste en validation manuelle.' });
+    }
+    if (OUTSIDE_AUTOMATIC_KEYS.includes(existing.stableKey) && req.body.sendMode !== undefined && String(req.body.sendMode).toLowerCase() !== 'auto') {
+      return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part seul, en réponse à l’action du client.' });
     }
     if (sendModeLocked(existing.stableKey) && req.body.sendMode !== undefined && String(req.body.sendMode).toLowerCase() !== 'manual') {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part seul quand les dates sont prises.' });

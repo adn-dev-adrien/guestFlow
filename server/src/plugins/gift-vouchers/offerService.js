@@ -578,6 +578,7 @@ function createOfferService({
   async function startPayment(orderId, { returnUrl = null } = {}) {
     const order = orders.find(orderId);
     if (!order) return refuse('VOUCHER_ORDER_NOT_FOUND', 'Bon introuvable.');
+    if (order.state === 'issued') return refuse('VOUCHER_ORDER_PAID', 'Le bon est déjà payé.');
     const repriced = repriceOrder(order);
     if (!repriced.ok) return repriced;
     let link;
@@ -591,8 +592,15 @@ function createOfferService({
       return refuse('PAYMENT_PROVIDER_ERROR', 'Le paiement n’a pas pu être préparé.');
     }
     orders.setLink(order.id, link.linkId);
+    const campaign = order.campaignId ? campaigns.find(order.campaignId) : null;
     return {
-      ok: true, url: link.url, totalCents: repriced.totalCents, label: repriced.label,
+      ok: true,
+      url: link.url,
+      totalCents: repriced.totalCents,
+      label: repriced.label,
+      language: order.language === 'en' ? 'en' : 'fr',
+      activity: campaign ? activityOfCampaign(campaign) : LODGING_ACTIVITY,
+      clientLabel: String(order.senderName || '').trim() || `${order.recipientFirstName || ''} ${order.recipientLastName || ''}`.trim(),
     };
   }
 
