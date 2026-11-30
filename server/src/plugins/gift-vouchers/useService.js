@@ -57,7 +57,7 @@ const clockOf = (start) => start.slice(11, 16);
 
 function createUseService({
   vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendTemplate, address, companyName, durationText,
-  basketSource, prepaidSource, prepaidLabel, notify = () => {}, now = () => new Date(), transaction, drinkRef = () => '',
+  basketSource, prepaidSource, prepaidLabel, notify = () => {}, saleCancelled = () => false, now = () => new Date(), transaction, drinkRef = () => '',
   names = (lang) => require('../sdk').coreModule('translationResolver').forLang(lang), money = (cents) => require('../sdk').coreModule('emailMoney').emailAmount(cents / 100, 'en'),
 }) {
   const hook = () => resources();
@@ -534,31 +534,32 @@ function createUseService({
 
   /** The confirmation of a booked use, through the stored template `voucher_use_confirmation`, in the use's language (rule 19); the core records it. */
   function deliverConfirmation(use, voucher, contents, view, { to = use.email } = {}) {
-    const lang = use.language === 'en' ? 'en' : 'fr';
-    const english = lang === 'en' ? names('en') : null;
-    const shown = english ? texts.localize({ included: view.included, extras: view.extras, supplement: view.supplement }, 'en', { names: english }) : view;
-    const facts = useFacts({
-      lang,
-      money,
-      companyName: companyName(),
-      address: address(),
-      title: contents.title,
-      resourceName: english ? english.resourceName(contents.resource.id, contents.resource.name) : contents.resource.name,
-      date: use.date,
-      start: use.startTime,
-      end: use.endTime,
-      people: use.people,
-      view,
-      shown: { ...view, ...shown },
-      dueCents: use.dueCents,
-      number: voucher.number,
-    });
+    // Rule 19 — built for the side the core really uses (a template without English leaves in French, facts included).
+    const factsIn = (lang) => {
+      const english = lang === 'en' ? names('en') : null;
+      const shown = english ? texts.localize({ included: view.included, extras: view.extras, supplement: view.supplement }, 'en', { names: english }) : view;
+      return useFacts({
+        lang,
+        money,
+        companyName: companyName(),
+        address: address(),
+        title: contents.title,
+        resourceName: english ? english.resourceName(contents.resource.id, contents.resource.name) : contents.resource.name,
+        date: use.date,
+        start: use.startTime,
+        end: use.endTime,
+        people: use.people,
+        view,
+        shown: { ...view, ...shown },
+        dueCents: use.dueCents,
+        number: voucher.number,
+      });
+    };
     return sendTemplate({
       stableKey: 'voucher_use_confirmation',
       to,
-      lang,
-      vars: facts.vars,
-      flags: facts.flags,
+      lang: use.language === 'en' ? 'en' : 'fr',
+      vars: factsIn,
       key: `gift-voucher-use:${use.id}`,
       record: {
         kind: MAIL_KIND,
@@ -583,13 +584,14 @@ function createUseService({
 
   const refusedByOwner = (message) => Object.assign(new Error(message), { refused: true });
 
-  /** « Renvoyer » (rule 9): the booked use as it stands, in its language. Refused when the use or its session is gone, or the template is switched off. */
+  /** « Renvoyer » (rule 9): the booked use as it stands, in its language. Refused when the use or its session is gone or cancelled, or the template is switched off. */
   async function resendConfirmation({ mailKey, to }) {
     const use = uses.find(Number(String(mailKey || '').replace('gift-voucher-use:', '')));
     if (!use || use.state !== 'booked') throw refusedByOwner('La réservation n’existe plus.');
     const voucher = vouchers.find(use.voucherId);
     const contents = voucher ? rules.contentsOf(voucher) : null;
     if (!voucher || contents.kind !== 'resource' || !contents.resource) throw refusedByOwner('Le bon n’existe plus.');
+    if (saleCancelled(use.saleId)) throw refusedByOwner('La séance est annulée.');
     const done = await deliverConfirmation(use, voucher, contents, JSON.parse(use.recap || '{}'), { to });
     if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }

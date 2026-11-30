@@ -302,12 +302,14 @@ const usesLanguage = (db) => {
   }
 };
 
-// Rule 13 — the day the three-day retry of a receipt ended without success, told to the operator once. Every voucher whose receipt had not left before this version is closed today, so the
-// operator is not told of old ones.
+// Rule 13 — the day the three-day retry of a receipt ended without success, told to the operator once. Every voucher whose receipt had not left and whose window is already over is closed today,
+// so the operator is not told of old ones.
 const vouchersMailGaveUp = (db) => {
   if (!db.prepare('PRAGMA table_info(gift_vouchers)').all().some((c) => c.name === 'mailGaveUpAt')) {
     db.exec('ALTER TABLE gift_vouchers ADD COLUMN mailGaveUpAt TEXT');
-    db.exec("UPDATE gift_vouchers SET mailGaveUpAt = datetime('now') WHERE mailSentAt IS NULL");
+    // Only the receipts whose three days of retry are already over: those still inside their window keep being retried (rule 12), and are told once if that window ends in failure.
+    const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    db.prepare("UPDATE gift_vouchers SET mailGaveUpAt = datetime('now') WHERE mailSentAt IS NULL AND issuedAt <= ?").run(cutoff);
   }
 };
 

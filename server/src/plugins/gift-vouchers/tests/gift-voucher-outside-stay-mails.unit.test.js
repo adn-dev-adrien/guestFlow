@@ -282,3 +282,78 @@ test('rules 9-10 — the payment link is sent again with the order as it stands,
     await server.close();
   }
 });
+
+// ── review fixes ──
+
+const withoutEnglish = (key) => ({ ...DEFAULT_TEMPLATES.find((t) => t.stableKey === key), subjectEn: '', bodyEn: '' });
+
+test('rule 19 — an English order whose template has no English side leaves entirely in French, facts included (« Mon bain » and the receipt)', async () => {
+  reset();
+  behaviour.template = withoutEnglish('voucher_use_confirmation');
+  await book({ language: 'en' });
+  const [useMail] = shop.sent;
+  assert.equal(useMail.lang, 'fr');
+  assert.equal(useMail.text, renderLikeCore({ ...raw[0], lang: 'fr' }, { template: behaviour.template }).text, 'the body is the French render of the same order');
+  assert.doesNotMatch(useMail.text, /\b(people|person|hour|hours)\b/);
+
+  reset();
+  behaviour.template = withoutEnglish('voucher_receipt');
+  await sold({ language: 'en' });
+  const [receiptMail] = shop.sent;
+  assert.equal(receiptMail.lang, 'fr');
+  assert.equal(receiptMail.text, renderLikeCore({ ...raw[0], lang: 'fr' }, { template: behaviour.template }).text);
+  assert.doesNotMatch(receiptMail.text, /\b(Valid until|Here is|Recap)\b/);
+});
+
+test('rule 14 — a failed click of the operator on a voucher that had left keeps « Mail envoyé » (mailSentAt): the retry job and the notice never wake, only the failure is noted', async () => {
+  reset();
+  const voucher = await sold();
+  assert.ok(api.vouchers.find(voucher.id).mailSentAt);
+  behaviour.fail = new Error('SMTP down');
+  await assert.rejects(api.resend.receipt({ mailKey: `gift-voucher:${voucher.id}`, to: 'autre@example.test' }), (e) => e.code === 'MAIL_FAILED');
+  const row = api.vouchers.find(voucher.id);
+  assert.ok(row.mailSentAt, 'the receipt had left: it still has');
+  assert.equal(row.mailError, 'SMTP down');
+  clock.at = new Date(clock.at.getTime() + 4 * DAY_MS);
+  assert.equal(await api.retryReceipts(), 0);
+  assert.equal(failures().length, 0, 'the voucher is not told as a receipt that never left');
+  assert.equal(api.vouchers.find(voucher.id).mailGaveUpAt, null);
+  behaviour.fail = null;
+  await api.resend.receipt({ mailKey: `gift-voucher:${voucher.id}`, to: 'autre@example.test' });
+  assert.equal(api.vouchers.find(voucher.id).mailError, null, 'a click that succeeds clears the flag');
+});
+
+test('rule 4 — only the automatic receipt is recorded as automatic: an operator\'s resend never is', async () => {
+  reset();
+  const voucher = await sold();
+  assert.equal(raw[0].record.automatic, true);
+  raw.length = 0;
+  await api.resend.receipt({ mailKey: `gift-voucher:${voucher.id}`, to: 'autre@example.test' });
+  assert.equal(raw[0].record.automatic, false);
+});
+
+test('rule 10 — « Renvoyer » of « Mon bain » is refused once the passage is cancelled', async () => {
+  reset();
+  const { use: row } = await book();
+  shop.sent.length = 0;
+  await api.useService.resendConfirmation({ mailKey: `gift-voucher-use:${row.id}`, to: 'x@example.test' });
+  assert.equal(shop.sent.length, 1);
+  db.prepare("UPDATE standalone_sales SET cancelledAt = datetime('now') WHERE id = ?").run(row.saleId);
+  await assert.rejects(api.useService.resendConfirmation({ mailKey: `gift-voucher-use:${row.id}`, to: 'x@example.test' }), { refused: true, message: 'La séance est annulée.' });
+  assert.equal(shop.sent.length, 1);
+});
+
+test('rule 12 — the migration closes only the receipts whose three days of retry are over: the others keep being retried', () => {
+  const Database = require('better-sqlite3');
+  const { MIGRATIONS } = require('../migrations');
+  const old = new Database(':memory:');
+  old.exec('CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, issuedAt TEXT NOT NULL, mailSentAt TEXT)');
+  const ago = (days) => new Date(Date.now() - days * DAY_MS).toISOString();
+  const insert = old.prepare('INSERT INTO gift_vouchers (id, issuedAt, mailSentAt) VALUES (?, ?, ?)');
+  insert.run(1, ago(10), null);
+  insert.run(2, ago(1), null);
+  insert.run(3, ago(10), ago(9));
+  MIGRATIONS.find((m) => m.name === 'gift_vouchers_mail_gave_up_v7').up(old);
+  const closed = Object.fromEntries(old.prepare('SELECT id, mailGaveUpAt FROM gift_vouchers').all().map((r) => [r.id, Boolean(r.mailGaveUpAt)]));
+  assert.deepEqual(closed, { 1: true, 2: false, 3: false });
+});

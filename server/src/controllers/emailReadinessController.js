@@ -146,8 +146,8 @@ function buildController({ database, settingsModel }) {
     }
 
     // A stored template naming a variable that does not exist, or holding a broken one (rule 26).
-    const allowed = templateAllowed();
     for (const t of database.prepare('SELECT * FROM email_templates').all()) {
+      const allowed = templateAllowed(t.stableKey);
       const fields = ['subject', 'body', 'subjectEn', 'bodyEn'];
       const broken = fields.some((f) => structureError(t[f]));
       const bad = broken ? null : fields.map((f) => unknownToken(t[f], allowed)).find((n) => n != null);

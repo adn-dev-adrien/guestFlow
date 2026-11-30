@@ -64,18 +64,34 @@ function createContext(id, {
   // `text` — the one source, so `html` is ignored — with the logo, the colours and the night variant of the Settings; the plugin's `attachments` travel beside the logo's.
   // SDK 2.51.0 (specs/emails/outside-stay-email-log.md) — `record: { kind, label, mailKey, saleId?, ficheUrl?, clientLabel?, placeLabel? }`: the CORE writes the row of the « Historique des emails »
   // (sent or failed, then throws as before) and the line of the sale's fiche; a plugin never writes `email_log`. Without `record`, nothing is recorded.
+  // `vars` / `flags` of `sendTemplate` may be a function `(usedLang) => ({ vars, flags })` called once the core has chosen the side (a French fallback gets French facts, rule 19).
   // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
   // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
   // throws `ENGLISH_VERSION_MISSING` when `onEnglishMissing` is 'refuse' (the default 'french' sends the French side). `onResend(kind, handler)` declares who sends a recorded kind again:
   // `handler({ mailKey, to, row })` sends with the data as it stands (through `send`/`sendTemplate` with `record`), and refuses with `Object.assign(new Error('<French sentence>'), { refused: true })`.
-  const recordAttempt = (entry) => (mailLog ? mailLog() : require('../../utils/outsideStayMailLog')).record({ ...entry, ownerPluginId: id });
+  const mailLogModule = () => (mailLog ? mailLog() : require('../../utils/outsideStayMailLog'));
+  // A recording error never flips a successful send into a failure, nor masks the error the send itself raised.
+  const recordAttempt = (entry) => {
+    try { mailLogModule().record({ ...entry, ownerPluginId: id }); } catch (error) { console.error(prefix, 'mail history not written:', error && error.message); } // eslint-disable-line no-console
+  };
   const failureCode = (error) => (error && error.code === 'EMAIL_NOT_CONFIGURED' ? 'EMAIL_NOT_CONFIGURED' : String((error && error.message) || 'unknown').slice(0, 300));
-  async function send({
-    to, subject, text, html, key, attachments, letter = false, lang = 'fr', record: recordOf = null, templateId = null,
-  } = {}) {
+  const RECORD_KEYS = ['kind', 'label', 'mailKey', 'saleId', 'ficheUrl', 'clientLabel', 'placeLabel', 'automatic'];
+  /** Rule 2 — what a plugin may say about its mail: its own kind (never a kind of the core), and only the keys of the contract. */
+  function checkedRecord(recordOf) {
+    if (!recordOf) return null;
+    const text = (value) => typeof value === 'string' && value.trim().length > 0;
+    if (!text(recordOf.kind) || !text(recordOf.label) || !text(recordOf.mailKey)) throw new Error(`${prefix} mail.send: record needs a kind, a label and a mailKey`);
+    if (require('../../utils/outsideStayMailLog').isCoreKind(recordOf.kind)) throw new Error(`${prefix} mail.send: record.kind ${recordOf.kind} belongs to the core`);
+    if (recordOf.saleId != null && !Number.isInteger(Number(recordOf.saleId))) throw new Error(`${prefix} mail.send: record.saleId must be a sale id`);
+    return Object.fromEntries(RECORD_KEYS.filter((key) => recordOf[key] !== undefined).map((key) => [key, recordOf[key]]));
+  }
+  async function deliver({
+    to, subject, text, html, key, attachments, letter = false, lang = 'fr', record: recordOf = null,
+  } = {}, templateId = null) {
     if (typeof to !== 'string' || !to.trim() || typeof subject !== 'string' || !subject.trim() || typeof text !== 'string' || !text.trim()) {
       throw new Error(`${prefix} mail.send needs to, subject and text`);
     }
+    const entry = checkedRecord(recordOf);
     let info;
     try {
       const service = mailService ? mailService() : require('../../utils/emailService').createEmailService(require('../../models/settingsModel').decryptedSmtpSettings());
@@ -88,13 +104,15 @@ function createContext(id, {
       const all = [...(message.attachments || []), ...own];
       info = await service.send({ ...message, ...(all.length ? { attachments: all } : {}) });
     } catch (error) {
-      if (recordOf) recordAttempt({ ...recordOf, templateId, to, subject, text, status: 'failed', errorMessage: failureCode(error) });
+      if (entry) recordAttempt({ ...entry, templateId, to, subject, text, status: 'failed', errorMessage: failureCode(error) });
       throw error;
     }
-    if (recordOf) recordAttempt({ ...recordOf, templateId, to, subject, text, status: 'sent' });
+    if (entry) recordAttempt({ ...entry, templateId, to, subject, text, status: 'sent' });
     console.log(prefix, `mail sent${key ? ` (${key})` : ''}`); // eslint-disable-line no-console
     return { messageId: (info && info.messageId) || null };
   }
+  // The template of a recorded row is the core's to name (`sendTemplate` sets it from the stable key): a plugin cannot pass one here.
+  const send = (message = {}) => deliver(message, null);
   async function sendTemplate({
     stableKey, to, lang = 'fr', vars = {}, flags = {}, attachments, record: recordOf = null, key, onEnglishMissing = 'french',
   } = {}) {
@@ -108,9 +126,9 @@ function createContext(id, {
       lang, vars, flags, onEnglishMissing, settings,
     });
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
-    const done = await send({
-      to, subject: rendered.subject, text: rendered.text, key, attachments, letter: true, lang: rendered.lang, record: recordOf, templateId: template.id,
-    });
+    const done = await deliver({
+      to, subject: rendered.subject, text: rendered.text, key, attachments, letter: true, lang: rendered.lang, record: recordOf,
+    }, template.id);
     return { ...done, sent: true, lang: rendered.lang };
   }
   function onResend(kind, handler) {

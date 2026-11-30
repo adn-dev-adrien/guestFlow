@@ -167,6 +167,7 @@ function buildGiftVouchersApi({
   });
   const useService = createUseService({
     vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendTemplate, address, companyName, durationText: offerService.durationText, basketSource: USE_SOURCE, prepaidSource: PREPAID_SOURCE, prepaidLabel: PREPAID_LABEL, notify, now, transaction,
+    saleCancelled: (saleId) => { const sale = saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(saleId) : null; return !sale || Boolean(sale.cancelledAt); },
     drinkRef: () => String(settingsStore().get('leftoverDrinkArticleRef') || ''),
   });
   const use = buildPublicUseController({

@@ -65,6 +65,7 @@ const { validityOf, lapsesAtArrival } = require('../utils/paymentLinkLifecycle')
 const { formatMomentLong } = require('../utils/dateFr');
 const { balanceReceivedRefusal } = require('../utils/paymentsReceived');
 const outsideStayMailLog = require('../utils/outsideStayMailLog');
+const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 
 // specs/payments/payment-link-lifecycle.md rules 26, 35 — the templates whose link is resolved when they are sent
 // (an open link reused while it has 24 h left, else a fresh one): the requests and the acompte reminder.
@@ -362,6 +363,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
   // ---------- HTTP handlers ----------
 
+  // Rule 24 of specs/emails/outside-stay-email-log.md — the e-mails of no stay are written for a sale or a passage: a reservation is never their recipient.
+  const NOT_FOR_STAY = { error: 'TEMPLATE_NOT_FOR_STAY', message: 'Ce modèle ne s’envoie pas pour un séjour.' };
+  const notForStay = (templateId) => {
+    const template = templatesModel.findById(templateId);
+    return Boolean(template && OUTSIDE_STAY_TEMPLATE_KEYS.includes(template.stableKey));
+  };
+
   // Synchronous unless a logo has to be decoded first: the `await` below runs only then, so a warm preview answers in the same tick.
   async function preview(req, res) {
     const warming = warmEmailLogos(readSettings());
@@ -370,6 +378,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (!reservationId || !templateId) {
       return res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'Données invalides.', fields: ['reservationId', 'templateId'] });
     }
+    if (notForStay(templateId)) return res.status(409).json(NOT_FOR_STAY);
     const result = buildPreview(Number(reservationId), Number(templateId), {}, lang, { occurrenceKey });
     if (result.error) return res.status(result.status).json({ error: result.error, message: result.message });
     return res.json({
@@ -391,6 +400,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (!reservationId || !templateId) {
       return res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'Données invalides.', fields: ['reservationId', 'templateId'] });
     }
+    if (notForStay(templateId)) return res.status(409).json(NOT_FOR_STAY);
     // A duplicate set aside is never written to; a cancelled stay still receives its cancellation mails.
     if (refuseIfReadOnly(res, database, reservationId, { cancelled: false })) return undefined;
     const wanted = templatesModel.findById(templateId);
@@ -801,6 +811,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (refuseIfReadOnly(res, database, reservationId, { cancelled: false })) return undefined;
     const template = templatesModel.findById(templateId);
     if (!template) return res.status(404).json({ error: 'TEMPLATE_NOT_FOUND' });
+    if (OUTSIDE_STAY_TEMPLATE_KEYS.includes(template.stableKey)) return res.status(409).json(NOT_FOR_STAY);
     const graph = loadReservationGraph(database, reservationId);
     if (!graph) return res.status(404).json({ error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' });
 

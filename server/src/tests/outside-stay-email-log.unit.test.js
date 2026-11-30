@@ -68,11 +68,11 @@ test('rules 1, 2, 5 — a sent attempt is written with what it says about itself
   assert.equal(model.history().rows.length, 1);
 });
 
-test('rule 4 — the same failure of the same message is written once; another reason, or a success after it, is written', () => {
+test('rule 4 — the same failure of the same message is written once by the automatic retries; another reason, or a success after it, is written', () => {
   const { model, lines, deps } = fresh();
-  assert.ok(mailLog.record(sent({ status: 'failed', errorMessage: 'EMAIL_NOT_CONFIGURED', saleId: 7 }), deps));
-  assert.equal(mailLog.record(sent({ status: 'failed', errorMessage: 'EMAIL_NOT_CONFIGURED', saleId: 7 }), deps), null);
-  assert.ok(mailLog.record(sent({ status: 'failed', errorMessage: 'connect ETIMEDOUT', saleId: 7 }), deps));
+  assert.ok(mailLog.record(sent({ status: 'failed', errorMessage: 'EMAIL_NOT_CONFIGURED', saleId: 7, automatic: true }), deps));
+  assert.equal(mailLog.record(sent({ status: 'failed', errorMessage: 'EMAIL_NOT_CONFIGURED', saleId: 7, automatic: true }), deps), null);
+  assert.ok(mailLog.record(sent({ status: 'failed', errorMessage: 'connect ETIMEDOUT', saleId: 7, automatic: true }), deps));
   assert.ok(mailLog.record(sent({ saleId: 7 }), deps));
   assert.ok(mailLog.record(sent({ status: 'failed', errorMessage: 'connect ETIMEDOUT', saleId: 7 }), deps), 'a failure after a success is news again');
   assert.deepEqual(model.history().rows.map((r) => r.status).reverse(), ['failed', 'failed', 'sent', 'failed']);
@@ -82,6 +82,17 @@ test('rule 4 — the same failure of the same message is written once; another r
     'Confirmation de séance envoyé à marie@example.test',
     'Confirmation de séance : échec de l’envoi à marie@example.test',
   ]);
+});
+
+test('rule 4 — an operator\'s resend that fails with the same error still writes its row and its fiche line: only automatic retries repeat themselves', () => {
+  const { model, lines, deps } = fresh();
+  const failed = { status: 'failed', errorMessage: 'EMAIL_NOT_CONFIGURED', saleId: 7 };
+  assert.ok(mailLog.record(sent({ ...failed, automatic: true }), deps));
+  assert.ok(mailLog.record(sent(failed), deps), 'a click is never swallowed');
+  assert.ok(mailLog.record(sent(failed), deps));
+  assert.equal(mailLog.record(sent({ ...failed, automatic: true }), deps), null, 'the retry job still repeats nothing');
+  assert.equal(model.history().rows.length, 3);
+  assert.equal(lines.length, 3);
 });
 
 test('rule 5 — the link e-mail of a visit writes its own success line: the record adds none, and a refusal that is no send adds none', () => {
@@ -219,4 +230,43 @@ test('API — POST /history/:id/resend answers 404, 409 (NOT_OUTSIDE_STAY, NO_OW
     const ok = await call(outside.id);
     assert.deepEqual([ok.status, ok.body], [200, { sent: true, recipientEmail: 'marie@example.test' }]);
   });
+});
+
+// ── rule 24 — no e-mail of no stay is sent for a reservation ──
+
+test('rule 24 — preview, send and queue for a reservation refuse the five templates of no stay with 409 and a French sentence', async () => {
+  const { db, model } = fresh();
+  db.prepare("INSERT INTO reservations (id) VALUES (40)").run();
+  const rows = ['session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request', 'reservation_confirmation']
+    .map((key, index) => ({ id: index + 1, stableKey: key, name: key }));
+  const controller = buildController({
+    database: db, templatesModel: { list: () => rows, findById: (id) => rows.find((r) => r.id === Number(id)) }, logModel: model, settingsModel: { read: () => ({}) }, emailServiceFactory: () => ({}), manualQueueModel: {}, paymentLinksModel: {}, ledger: {}, preferences: {},
+  });
+  const call = async (handler, { query, body } = {}) => {
+    const out = { status: 200, body: null };
+    const res = { status(code) { out.status = code; return res; }, json(payload) { out.body = payload; return res; } };
+    await controller[handler]({ query, body }, res);
+    return out;
+  };
+  for (const id of [1, 2, 3, 4, 5]) {
+    for (const [handler, input] of [['preview', { query: { reservationId: 40, templateId: id } }], ['send', { body: { reservationId: 40, templateId: id } }], ['queue', { body: { reservationId: 40, templateId: id } }]]) {
+      const out = await call(handler, input); // eslint-disable-line no-await-in-loop
+      assert.deepEqual([handler, out.status, out.body.error, out.body.message], [handler, 409, 'TEMPLATE_NOT_FOR_STAY', 'Ce modèle ne s’envoie pas pour un séjour.']);
+    }
+  }
+});
+
+test('rule 24 — the stay picker of the send and compose dialogs leaves the five out; the history\'s picker and the « Modèles » list keep them', () => {
+  const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
+  const keys = ['reservation_confirmation', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request'];
+  const rows = keys.map((stableKey, index) => ({ id: index + 1, stableKey, name: stableKey, subject: 's', body: 'b', dayOffset: 0, sendMode: 'manual', enabled: 1, anchor: 'start' }));
+  const controller = buildTemplates({ list: () => rows }, { read: () => ({}) }, { isLive: () => true });
+  const listed = (view) => {
+    let body = null;
+    controller.list({ query: { view } }, { json(payload) { body = payload; } });
+    return (body.groups ? body.groups.flatMap((g) => g.templates) : body).map((r) => r.stableKey);
+  };
+  assert.deepEqual(listed('stay-picker'), ['reservation_confirmation']);
+  assert.equal(listed('picker').length, 6);
+  assert.equal(listed('timeline').length, 6);
 });

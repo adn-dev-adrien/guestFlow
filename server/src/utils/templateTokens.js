@@ -278,9 +278,21 @@ function namesUsedOutside(text, flag) {
   return namesUsed(unguarded);
 }
 
-// A name of the section « Bain et bons cadeaux » that lists `templates` belongs to those emails only (rule 18).
-const inScope = (entry, section, stableKey = null) => (!entry.in || !section || entry.in.includes(section))
-  && (section !== 'outside' || !entry.templates || !stableKey || entry.templates.includes(stableKey));
+// Rule 18 — the names an e-mail of no stay may read are those it really receives: the house names the renderer always supplies, what its sender adds, and the entries that list it.
+// An entry with `in: null` (the stay's guest and property names…) renders empty there, so it is refused — chips and validator alike.
+const OUTSIDE_HOUSE = Object.freeze(['companyPhone', 'senderName', 'hasCompanyPhone']);
+const OUTSIDE_SUPPLIED = Object.freeze({
+  session_booking_confirmation: ['companyName'],
+  voucher_use_confirmation: ['companyName'],
+  visit_payment_request: ['clientFirstName'],
+});
+const outsideScope = (entry, stableKey) => OUTSIDE_HOUSE.includes(entry.name)
+  || (OUTSIDE_SUPPLIED[stableKey] || []).includes(entry.name)
+  || (Array.isArray(entry.in) && entry.in.includes('outside') && (!entry.templates || !stableKey || entry.templates.includes(stableKey)));
+
+const inScope = (entry, section, stableKey = null) => (section === 'outside'
+  ? outsideScope(entry, stableKey)
+  : (!entry.in || !section || entry.in.includes(section)));
 
 /** The live and registered plugins' names (specs/plugins/plugins-phase-1-sdk.md rule 13). */
 function pluginNames() {
@@ -301,8 +313,12 @@ function pluginNames() {
 }
 
 /** Every name a template may use: the catalogue and every registered plugin's. */
-function templateAllowed() {
+function templateAllowed(stableKey = null) {
   const plugins = pluginNames();
+  if (OUTSIDE_TEMPLATES.includes(stableKey)) {
+    const own = (list) => list.filter((entry) => inScope(entry, OUTSIDE_SECTION, stableKey)).map((entry) => entry.name);
+    return { tokens: [...own(VARIABLES), ...own(plugins.variables)], flags: [...own(FLAGS), ...own(plugins.conditions)] };
+  }
   return {
     tokens: [...VARIABLES.map((v) => v.name), ...plugins.variables.map((v) => v.name)],
     flags: [...FLAGS.map((f) => f.name), ...plugins.conditions.map((f) => f.name)],

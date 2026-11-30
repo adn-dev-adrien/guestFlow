@@ -23,7 +23,7 @@ const { templateAutoSends, sendModeLocked } = require('../utils/autoSendPolicy')
 const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
 const { todayIso } = require('../utils/localDate');
 const { PLUGIN_OF_TEMPLATE, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
-const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS } = require('../utils/outsideMailTemplates');
+const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/templateWhen');
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
 const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
@@ -33,8 +33,8 @@ const { templateAllowed, chipsForTemplate, tokenError, sectionOfStableKey } = re
 
 // specs/emails/guest-email-texts-made-simple.md rule 11 — a template refuses an unknown variable with the
 // same 422 as a stay text or a mention, instead of dropping it silently at render time.
-function templateTokenError(payload) {
-  const allowed = templateAllowed();
+function templateTokenError(payload, stableKey = null) {
+  const allowed = templateAllowed(stableKey);
   for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) {
     if (payload[field] === undefined || payload[field] === null) continue;
     const error = tokenError(field, String(payload[field]), allowed);
@@ -186,6 +186,8 @@ function buildController(model, settingsModel, deps = {}) {
     // `?view=picker` — the same rows without the bodies, for the pickers (history filter, send and compose
     // dialogs) that show a name and a moment (rule 16).
     if (req.query && req.query.view === 'picker') return res.json(rows.sort(stayOrder).map(withoutBodies));
+    // `?view=stay-picker` — the same, without the e-mails of no stay: the compose and send dialogs address a reservation, which never receives them (outside-stay rule 24).
+    if (req.query && req.query.view === 'stay-picker') return res.json(rows.filter((row) => !OUTSIDE_STAY_TEMPLATE_KEYS.includes(row.stableKey)).sort(stayOrder).map(withoutBodies));
     // In stay order, like the timeline: the history filter and the send dialog list them so (rule 44).
     return res.json(rows.sort(stayOrder));
   }
@@ -304,7 +306,7 @@ function buildController(model, settingsModel, deps = {}) {
     }
     const tooLong = lengthRefusal(req.body);
     if (tooLong) return res.status(422).json(tooLong);
-    const unknown = templateTokenError(req.body);
+    const unknown = templateTokenError(req.body, existing.stableKey);
     if (unknown) return res.status(422).json(unknown);
     const row = model.update(req.params.id, {
       name:      req.body.name      === undefined ? undefined : String(req.body.name).trim(),

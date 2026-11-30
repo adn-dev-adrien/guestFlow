@@ -24,6 +24,7 @@
       "Leurs textes se modifient dans « Modèles » (Bain et bons cadeaux : Bon cadeau, Lien de paiement du bon, Confirmation Mon bain), en français et en anglais ; un modèle désactivé n’est pas envoyé.",
       "La langue de la page où le bain est réservé avec un bon est retenue : la confirmation part en anglais depuis la page anglaise.",
       "Une confirmation « Mon bain » qui ne part pas, ou un reçu qui n’est pas parti au bout de trois jours de nouvelles tentatives, prévient l’exploitant (« Mail non envoyé »).",
+      "Un « Renvoyer » qui échoue sur un bon dont le reçu était déjà parti n’annule pas son envoi : le bon n’est pas relancé ni signalé comme non parti. « Renvoyer » une confirmation « Mon bain » est refusé quand le passage est annulé.",
       "Demande le SDK 2.51.0 de GuestFlow."
     ],
     "1.12.0": [

@@ -5,6 +5,7 @@
  *   OUTSIDE_STAY_TEMPLATE_KEYS                          the five templates of the section « Bain et bons cadeaux »
  *   AUTOMATIC_KEYS                                      the three that answer the customer's own action and leave by themselves (rule 22)
  *   renderOutsideMail(template, { lang, vars, flags, onEnglishMissing, settings }) → { subject, text, lang, englishMissing }
+ *       `vars` / `flags`: plain objects, or a function `(usedLang) => ({ vars, flags })` called once the side is chosen (rule 19: a French fallback gets French facts)
  *       `onEnglishMissing`: 'french' (an automatic answer leaves in French rather than not at all) | 'refuse' (the click of an operator: the caller refuses)
  */
 
@@ -38,7 +39,11 @@ function renderOutsideMail(template, {
   const used = missing && onEnglishMissing === 'french' ? 'fr' : wanted;
   const side = pickTemplateSide(template, used);
   const house = houseVars(settings);
-  const rendered = renderTemplate(side, { vars: { ...house.vars, ...vars }, flags: { ...house.flags, ...flags } });
+  // Rule 19 — the facts are built for the side the core really uses: a function is called with `used`, after the fallback to French was decided.
+  const computed = [vars, flags].filter((part) => typeof part === 'function').map((part) => part(used) || {});
+  const ownVars = { ...(typeof vars === 'function' ? {} : vars), ...Object.assign({}, ...computed.map((part) => part.vars)) };
+  const ownFlags = { ...(typeof flags === 'function' ? {} : flags), ...Object.assign({}, ...computed.map((part) => part.flags)) };
+  const rendered = renderTemplate(side, { vars: { ...house.vars, ...ownVars }, flags: { ...house.flags, ...ownFlags } });
   return {
     subject: rendered.subject.replace(/[\r\n]+/g, ' '), text: rendered.body, lang: used, englishMissing: missing,
   };

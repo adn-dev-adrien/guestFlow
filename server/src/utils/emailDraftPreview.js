@@ -221,7 +221,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
     const draft = body.draft && typeof body.draft === 'object' ? body.draft : {};
     const edited = { ...template };
     if (draft.template && typeof draft.template === 'object') {
-      const allowed = templateAllowed();
+      const allowed = templateAllowed(template.stableKey);
       for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) {
         const value = draft.template[field];
         if (value === undefined) continue;

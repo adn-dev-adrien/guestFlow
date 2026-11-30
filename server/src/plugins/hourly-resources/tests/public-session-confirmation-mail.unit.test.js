@@ -19,7 +19,7 @@ const orders = createSessionOrdersModel(fx.db, { now: () => fx.NOW });
 
 const sent = [];
 const told = [];
-const behaviour = { fail: null, disabled: false };
+const behaviour = { fail: null, disabled: false, template: null };
 const english = {
   resourceName: (id, fr) => (id === bath ? 'Nordic bath' : fr),
   optionTitle: (id, fr) => fr,
@@ -36,7 +36,7 @@ const service = createPublicSessionService({
   sendTemplate: async (mail) => {
     if (behaviour.disabled) return { sent: false, skipped: 'disabled' };
     if (behaviour.fail) throw behaviour.fail;
-    sent.push(renderLikeCore(mail));
+    sent.push(renderLikeCore(mail, { template: behaviour.template }));
     return { sent: true };
   },
   names: (lang) => (lang === 'en' ? english : null),
@@ -60,7 +60,7 @@ const order = async (extra = {}) => {
 };
 const pay = (o) => service.paid({ ref: o.ref, linkId: 1, amountCents: o.dueCents });
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
-const reset = () => { sent.length = 0; told.length = 0; behaviour.fail = null; behaviour.disabled = false; };
+const reset = () => { sent.length = 0; told.length = 0; behaviour.fail = null; behaviour.disabled = false; behaviour.template = null; };
 
 test('rule 19 — the page\'s language is stored on the order, French by default; the controller reads it from the call', async () => {
   const fr = await order();
@@ -159,4 +159,18 @@ test('rules 9-10 — « Renvoyer » sends the confirmation again, in the order\'
   behaviour.disabled = false;
   behaviour.fail = new Error('SMTP down');
   await assert.rejects(service.resendConfirmation({ mailKey: `session-booking:${o.ref}`, to: 'x@example.test' }), (e) => e.refused !== true && /SMTP down/.test(e.message));
+});
+
+test('rule 19 — an English order whose template has no English side leaves entirely in French: the facts follow the side the core chose, not the order\'s language', async () => {
+  reset();
+  const { DEFAULT_TEMPLATES } = require('../../../utils/defaultEmailTemplatesRegistry');
+  behaviour.template = { ...DEFAULT_TEMPLATES.find((t) => t.stableKey === 'session_booking_confirmation'), subjectEn: '', bodyEn: '' };
+  const o = await order({ language: 'en' });
+  pay(o);
+  await settle();
+  const [mail] = sent;
+  assert.equal(mail.lang, 'fr');
+  assert.match(mail.text, /Votre séance est réservée : Bain nordique\./);
+  assert.doesNotMatch(mail.text, /Nordic bath|people|Paid online/);
+  assert.match(mail.text, /pour 2 personnes\./);
 });

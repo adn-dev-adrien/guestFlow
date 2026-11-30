@@ -2,8 +2,8 @@
  * The e-mails of no stay in the history (specs/emails/outside-stay-email-log.md rules 1-5, 9-11): one place writes their `email_log` row and the line of the passage fiche, and one
  * place knows who sends each kind again.
  *
- *   record(entry, deps?)            → the row written, or null when it repeats the latest failure of the same message (rule 4)
- *                                     entry: { kind, label, mailKey, ownerPluginId?, templateId?, saleId?, ficheUrl?, clientLabel?, placeLabel?, to, subject, text, status, errorMessage?, history? }
+ *   record(entry, deps?)            → the row written, or null when an AUTOMATIC attempt (`automatic: true`) repeats the latest failure of the same message (rule 4)
+ *                                     entry: { automatic?, kind, label, mailKey, ownerPluginId?, templateId?, saleId?, ficheUrl?, clientLabel?, placeLabel?, to, subject, text, status, errorMessage?, history? }
  *   registerCoreResend(kind, fn)    the core's own kind (`visit-payment-request`); a plugin declares its own with `ctx.mail.onResend`
  *   ownerOf(kind)                   → `{ pluginId, handler }` of a live owner, or null (rule 11)
  *   shape(row, { frDate })          → the `outsideStay` block of a history row, or null for a stay's row
@@ -33,7 +33,7 @@ function record(entry, deps = {}) {
   const log = deps.logModel || models().log;
   const sales = deps.sales || models().sales;
   const failed = entry.status === 'failed';
-  if (failed && entry.mailKey) {
+  if (failed && entry.automatic === true && entry.mailKey) { // rule 4 — only the automatic retries repeat themselves: an operator's click always writes its row and its line
     const latest = log.latestForMailKey(entry.mailKey);
     if (latest && latest.status === 'failed' && String(latest.errorMessage || '') === String(entry.errorMessage || '')) return null;
   }
@@ -132,5 +132,5 @@ registerCoreResend(VISIT_KIND, async ({ mailKey, to, row }) => {
 });
 
 module.exports = {
-  record, registerCoreResend, ownerOf, shape, resend, kindOfRow, isOutsideStay, NO_OWNER_REASON, VISIT_KIND,
+  record, registerCoreResend, isCoreKind: (kind) => core.has(kind), ownerOf, shape, resend, kindOfRow, isOutsideStay, NO_OWNER_REASON, VISIT_KIND,
 };

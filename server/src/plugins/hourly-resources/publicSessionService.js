@@ -388,8 +388,7 @@ function createPublicSessionService({
   const MAIL_KIND = 'session-booking';
 
   /** What the confirmation says, in the order's language: the resource and the recap lines of the page's language where the catalogue has one (rule 19), else the French. */
-  function mailFacts(order, view) {
-    const lang = order.language === 'en' ? 'en' : 'fr';
+  function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr') {
     const resource = resourceOf(order.resourceId);
     const english = lang === 'en' ? names('en') : null;
     const said = english ? texts.localize({ ...view, resourceId: order.resourceId }, 'en', english) : view;
@@ -414,13 +413,11 @@ function createPublicSessionService({
 
   /** Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line). → what `sendTemplate` answers. */
   function deliverConfirmation(order, view, { to = order.email } = {}) {
-    const facts = mailFacts(order, view);
     return sendTemplate({
       stableKey: 'session_booking_confirmation',
       to,
-      lang: facts.lang,
-      vars: facts.vars,
-      flags: facts.flags,
+      lang: order.language === 'en' ? 'en' : 'fr',
+      vars: (usedLang) => mailFacts(order, view, usedLang),
       key: `${MAIL_KIND}:${order.ref}`,
       record: {
         kind: MAIL_KIND,

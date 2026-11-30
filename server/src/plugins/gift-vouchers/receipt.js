@@ -53,8 +53,11 @@ function createReceipt({
     const plain = decrypt(voucher.codeEncrypted);
     if (!plain.ok) throw refused('CODE_UNREADABLE');
     const pdf = await documents.voucherPdf(voucher);
-    const facts = voucherMailFacts({
-      voucher, title: titleOf(voucher), plainCode: plain.value, link: linkOf(voucher), language: voucher.language,
+    const title = titleOf(voucher);
+    const link = linkOf(voucher);
+    // Rule 19 — the facts are built for the side the core really uses (a template without English leaves in French, facts included).
+    const factsIn = (language) => voucherMailFacts({
+      voucher, title, plainCode: plain.value, link, language,
     });
     let done;
     try {
@@ -62,11 +65,11 @@ function createReceipt({
         stableKey: 'voucher_receipt',
         to: address,
         lang: voucher.language === 'en' ? 'en' : 'fr',
-        vars: facts.vars,
-        flags: facts.flags,
-        attachments: [{ filename: facts.filename, content: pdf, contentType: 'application/pdf' }],
+        vars: factsIn,
+        attachments: [{ filename: `${voucher.number}.pdf`, content: pdf, contentType: 'application/pdf' }],
         key: `gift-voucher:${voucher.id}`,
         record: {
+          automatic: actor === SYSTEM,
           kind: RECEIPT_KIND,
           label: RECEIPT_LABEL,
           mailKey: `gift-voucher:${voucher.id}`,
@@ -76,7 +79,10 @@ function createReceipt({
         },
       });
     } catch (error) {
-      vouchers.setMail(voucher.id, { error: String(error && error.message ? error.message : error).slice(0, 200) });
+      const message = String(error && error.message ? error.message : error).slice(0, 200);
+      // Rule 14 — a failed click of the operator must not re-open the automatic retry/notice of a voucher that had left: only the failure is noted.
+      if (actor === SYSTEM) vouchers.setMail(voucher.id, { error: message });
+      else vouchers.setMailError(voucher.id, message);
       throw refused('MAIL_FAILED');
     }
     if (done && done.skipped === 'disabled') return { sent: false };

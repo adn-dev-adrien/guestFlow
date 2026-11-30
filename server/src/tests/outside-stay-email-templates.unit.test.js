@@ -93,11 +93,30 @@ test('rule 18 — the one validator refuses an unknown name in these templates, 
   assert.equal(refused.suggestion.name, 'voucherCode');
 });
 
-test('rule 18 — every name the shipped texts use is in the catalogue, on both sides', () => {
-  const allowed = tokens.templateAllowed();
-  for (const key of ADDED) {
+test('rule 18 — every name the shipped texts use is in the catalogue of its own template, on both sides', () => {
+  for (const key of OUTSIDE_STAY_TEMPLATE_KEYS) {
+    const allowed = tokens.templateAllowed(key);
     for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) assert.equal(tokens.tokenError(field, template(key)[field], allowed), null, `${key}.${field}`);
   }
+});
+
+test('rule 18 — a name the template does not receive is refused by chips and validator alike: the stay\'s guest and property names render empty there', () => {
+  const stayOnly = ['clientFirstName', 'clientLastName', 'clientFullName', 'propertyName', 'propertyWithArticle', 'companyEmail', 'clientHasEmail'];
+  for (const key of ['session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link']) {
+    for (const name of stayOnly) {
+      assert.ok(!chipNames(key).includes(name), `${key} does not offer ${name}`);
+      assert.equal(tokens.tokenError('body', `{{${name}}}`, tokens.templateAllowed(key)).unknown, name, `${key} refuses ${name}`);
+    }
+    for (const name of ['companyPhone', 'senderName', 'hasCompanyPhone']) assert.ok(chipNames(key).includes(name), `${key} keeps the house name ${name}`);
+  }
+  assert.ok(chipNames('session_booking_confirmation').includes('companyName') && chipNames('voucher_use_confirmation').includes('companyName'));
+  assert.ok(!chipNames('voucher_receipt').includes('companyName'), 'the receipt is not given the company name');
+  assert.equal(tokens.tokenError('body', '{{voucherCode}}', tokens.templateAllowed('session_booking_confirmation')).unknown, 'voucherCode', 'another mail\'s facts are refused too');
+  assert.ok(chipNames('visit_payment_request').includes('clientFirstName'), 'the link e-mail keeps the first name it is given');
+  assert.equal(tokens.tokenError('body', '{{clientFirstName}} {{paymentLink}}', tokens.templateAllowed('visit_payment_request')), null);
+  assert.ok(!chipNames('visit_payment_request').includes('clientLastName'));
+  assert.equal(tokens.tokenError('body', '{{clientFirstName}}', tokens.templateAllowed()), null, 'a stay\'s template is validated as before');
+  assert.ok(chipNames('reservation_confirmation').includes('clientFirstName'));
 });
 
 // ── rule 21 — the preview on sample facts ──

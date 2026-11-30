@@ -51,13 +51,14 @@ function createVouchersModel(db) {
   /** Rule 13 — the receipts whose three days of retry are over and not yet answered for: sold on the site, to an address, never sent. */
   const mailWindowClosed = ({ before }) => db.prepare(`${SELECT} WHERE o.source = 'site' AND o.email != '' AND v.mailSentAt IS NULL AND v.cancelledAt IS NULL AND v.mailGaveUpAt IS NULL AND v.issuedAt <= ? ORDER BY v.id`).all(before);
   const setMailGaveUp = (id, at) => db.prepare('UPDATE gift_vouchers SET mailGaveUpAt = ? WHERE id = ?').run(at, Number(id));
+  const setMailError = (id, error) => db.prepare('UPDATE gift_vouchers SET mailError = ? WHERE id = ?').run(error, Number(id));
   const setMail = (id, { sentAt = null, error = null }) => db.prepare('UPDATE gift_vouchers SET mailSentAt = ?, mailError = ? WHERE id = ?').run(sentAt, error, Number(id));
 
   const count = () => db.prepare('SELECT COUNT(*) AS n FROM gift_vouchers').get().n;
   const withBalance = () => db.prepare(`SELECT COUNT(*) AS n FROM (${SELECT}) WHERE balanceCents > 0`).get().n;
 
   return {
-    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setCancelled, setExpiry, setMail, count, withBalance,
+    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setCancelled, setExpiry, setMail, setMailError, count, withBalance,
   };
 }
 

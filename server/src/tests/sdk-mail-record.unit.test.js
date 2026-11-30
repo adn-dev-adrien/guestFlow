@@ -114,3 +114,62 @@ test('rule 10 — `onResend` registers the handler of a kind on the plugin\'s re
   assert.throws(() => ctx.mail.onResend('', handler), /needs a kind and a handler/);
   assert.throws(() => ctx.mail.onResend('k', null), /needs a kind and a handler/);
 });
+
+// ── review fixes ──
+
+test('rule 19 — facts given as a function are built for the side the core really uses: an English order whose template has no English side leaves entirely in French', async () => {
+  const noEnglish = { ...shipped('session_booking_confirmation'), subjectEn: '', bodyEn: '' };
+  const frenchFacts = { ...facts, sessionPeople: '2 personnes' };
+  const englishFacts = { ...facts, sessionDate: '12 December 2026', sessionWhen: 'Saturday 12 December 2026, from 18:00 to 20:00', sessionPeople: '2 people' };
+  const asked = [];
+  const factsIn = (lang) => { asked.push(lang); return { vars: lang === 'en' ? englishFacts : frenchFacts, flags: { hasCompanyAddress: false } }; };
+
+  const fallback = harness(noEnglish);
+  const out = await fallback.ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: factsIn });
+  assert.equal(out.lang, 'fr');
+  assert.deepEqual(asked, ['fr'], 'the facts are asked once the core has fallen back to French');
+
+  const reference = harness(noEnglish);
+  await reference.ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'fr', vars: frenchFacts, flags: { hasCompanyAddress: false } });
+  assert.equal(fallback.sentMessages[0].subject, reference.sentMessages[0].subject);
+  assert.equal(fallback.sentMessages[0].text, reference.sentMessages[0].text);
+  assert.doesNotMatch(fallback.sentMessages[0].text, /December|people/);
+
+  const english = harness();
+  asked.length = 0;
+  await english.ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: factsIn });
+  assert.deepEqual(asked, ['en']);
+  assert.match(english.sentMessages[0].text, /2 people\./);
+});
+
+test('rule 2 — a recording that throws never turns a sent mail into a failure, nor hides the error of a mail that did not leave', async () => {
+  const broken = () => ({ record: () => { throw new Error('database is locked'); } });
+  const options = (fails) => ({
+    mailService: () => ({ async send() { if (fails) throw fails; return { messageId: 'm1' }; } }),
+    houseSettings: () => ({}),
+    mailLog: broken,
+  });
+  const record = { kind: 'voucher-link', label: 'Lien', mailKey: 'k:1' };
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const ok = await createContext('hourly-resources', options(null)).mail.send({ ...mail, record });
+    assert.equal(ok.messageId, 'm1');
+    await assert.rejects(createContext('hourly-resources', options(new Error('connect ETIMEDOUT'))).mail.send({ ...mail, record }), /ETIMEDOUT/);
+  } finally {
+    console.error = quiet;
+  }
+});
+
+test('rule 2 — a plugin cannot record a kind of the core, name a template of its own, or send a malformed record', async () => {
+  const { ctx, sentMessages, recorded } = harness();
+  await assert.rejects(ctx.mail.send({ ...mail, record: { kind: 'visit-payment-request', label: 'Lien', mailKey: 'visit-link:1' } }), /belongs to the core/);
+  await assert.rejects(ctx.mail.send({ ...mail, record: { kind: 'k', label: '', mailKey: 'm' } }), /needs a kind, a label and a mailKey/);
+  await assert.rejects(ctx.mail.send({ ...mail, record: { kind: 'k', label: 'l', mailKey: 'm', saleId: 'abc' } }), /saleId/);
+  assert.equal(sentMessages.length, 0, 'refused before anything leaves');
+
+  await ctx.mail.send({ ...mail, templateId: 99, record: { kind: 'k', label: 'l', mailKey: 'm', ownerPluginId: 'someone-else', reservationId: 4 } });
+  assert.equal(recorded[0].templateId, null, 'the template of a row is the core\'s to name');
+  assert.equal(recorded[0].ownerPluginId, 'hourly-resources');
+  assert.equal(recorded[0].reservationId, undefined, 'only the keys of the contract travel');
+});
