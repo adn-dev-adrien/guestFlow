@@ -73,6 +73,7 @@ test('the platform is compared case-insensitively (rule 20)', () => {
   const db = createDb();
   assert.equal(cotLine(quote(db, { platform: 'booking' })), undefined);
   assert.equal(cotLine(quote(db, { platform: ' BOOKING ' })), undefined);
+  assert.equal(cotLine(quote(db, { platform: 'Booking.com' })), undefined);
   db.close();
 });
 

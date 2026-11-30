@@ -130,9 +130,12 @@ saved keeps exactly the price it was sold at.
 20. **A reservation whose platform is Booking.com bills no cot.** Booking's own listing pages advertise
     « Lit bébé : Gratuit » (0–3 ans) for both logements, and a guest cannot be asked on site for a
     supplement the channel sold as included. The engine treats a Booking stay like a logement priced at
-    0 (rule 4): **no line at all**, whatever the cot count. The platform is read from the booking's
-    stored `platform` (case-insensitive match on `booking`), so the preview of a Booking fiche and its
-    save agree. Every other channel — direct included — keeps billing 5 € per cot (rule 6).
+    0 (rule 4): **no line at all**, whatever the cot count. The platform is the one the engine is
+    given: the fiche's current channel on a preview or a save (so changing the channel to Booking
+    reprices at once), the stored `platform` when a stored stay is replayed (sas, complément). It
+    matches when, lowercased and stripped of anything but letters and digits, it starts with `booking`
+    (`Booking`, `booking`, `Booking.com`). The cot counter of the fiche still shows the catalogue
+    price as its helper text on a Booking stay; the récapitulatif, which is what is billed, has no line. Every other channel — direct included — keeps billing 5 € per cot (rule 6).
     Adrien chose to name Booking in the code rather than add a per-platform setting: Booking is the
     only channel that advertises the cot as free today. If a second one appears, generalise to a
     per-platform flag at that moment.

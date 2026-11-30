@@ -75,7 +75,7 @@ function isBabyBedSupplementGrandfathered(database, bookingId, optionId) {
 }
 
 function isBabyBedFreePlatform(platform) {
-  return String(platform || '').trim().toLowerCase() === BABY_BED_FREE_PLATFORM;
+  return String(platform || '').toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(BABY_BED_FREE_PLATFORM);
 }
 
 function hasStoredBabyBedLine(database, bookingId, optionId) {
