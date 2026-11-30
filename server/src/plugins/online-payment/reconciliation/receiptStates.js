@@ -1,5 +1,5 @@
 /**
- * The state of each expected receipt (specs/qonto-bank-reconciliation.md rules 19, 21, 22, 37) and the
+ * The state of each expected receipt (specs/accounting/qonto-bank-reconciliation.md rules 19, 21, 22, 37) and the
  * words the page prints for it. Pure: decisions in, one state out. A proposal never clears or raises a
  * gap, except that it turns a waiting / late receipt into « À confirmer ».
  */
@@ -47,7 +47,7 @@ function trancheDaysLate(receipt, today) {
  */
 function stateOfReceipt({ receipt, lines, hasProposal, today, netOf = (c) => c }) {
   const isLink = receipt.channel === 'link';
-  // specs/mollie-rolling-reserve-and-incoming-payments.md rule 5 — a Mollie tranche arrives whole, or short of at most
+  // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 5 — a Mollie tranche arrives whole, or short of at most
   // the estimated fees of its payment (`feeCents`); never above.
   const isMollie = receipt.channel === 'mollie';
   const expected = isLink ? netOf(receipt.expectedCents) : receipt.expectedCents;

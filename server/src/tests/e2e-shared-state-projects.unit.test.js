@@ -82,7 +82,7 @@ test('rule 20: the VAT chain starts after bank-reconciliation, laundry-schedule 
 
 // specs/accounting/reconciliation-link-any-fiche.md — its spec seeds the same stored bank connection as reconciliation-assisted-matching and removes it
 // afterwards, and creates a reservation: it runs alone, after that one and before the VAT chain.
-test('rule 20: reconciliation-link-any-fiche runs in « bank-link-any-fiche », after bank-reconciliation, never in the main project', () => {
+test('reconciliation-link-any-fiche runs in « bank-link-any-fiche », after bank-reconciliation, never in the main project', () => {
   const file = '/repo/e2e/specs/plugins/reconciliation-link-any-fiche.spec.js';
   assert.ok(matches(project('chromium').testIgnore, file));
   assert.ok(matches(project('bank-link-any-fiche').testMatch, file));
