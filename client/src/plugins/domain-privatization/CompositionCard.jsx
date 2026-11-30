@@ -289,6 +289,8 @@ export default function CompositionCard({
             children: next.children,
             babies: next.babies,
             babyBeds: next.babyBeds ?? null,
+            // « Répartir automatiquement » puts every property's beds back to the server's suggestion (composed-stay-shared-options rule 13).
+            ...(options.auto === true ? { doubleBeds: null, singleBeds: null } : {}),
           };
         }),
       };

@@ -12,7 +12,8 @@ import { COARSE_POINTER, TOUCH_TARGET, touchHitArea } from './utils/touchHitArea
  *
  * Typography roles (custom variants — use these, not raw h4/h6, for the roles they name):
  *   pageTitle     serif 600 — the one page title (rendered by PageActionBar)
- *   sectionHeader serif 600 — section headings inside a page
+ *   sectionHeader serif 600 — the h2 of every card and empty state (1.3rem, 1.2rem on xs)
+ *   subsectionHeader sans 600 — the h3 inside a card (« Options », « Paiements », a category)
  *   kpiValue      sans 700, tabular-nums — KPI figures (amounts/dates NEVER render in serif)
  *   kpiLabel      sans 600, muted — KPI captions
  *   panelLabel    sans 600, uppercase, tracked — the small title of a report panel (specs/report-grammar.md)
@@ -22,6 +23,7 @@ const SERIF = "'Source Serif 4', 'Iowan Old Style', Charter, Georgia, serif";
 const SANS = "'Inter', sans-serif";
 // Shared by the palette and by the component overrides below (which run before the theme exists).
 const FIR = '#2F5D46';
+const INK = '#27251F';
 const INK_MUTED = '#6E6A5E';
 // Chart palette (specs/finance-dashboard-redesign.md rule 45): every chart colour of the app, kept
 // apart from the semantic palette. Contrast on white, WCAG 1.4.11 (3:1 for a mark), 1.4.3 (4.5:1 for
@@ -59,7 +61,7 @@ const theme = createTheme({
     primary: { main: FIR },
     secondary: { main: '#C99038' },
     background: { default: '#F8F5EF', paper: '#ffffff' },
-    text: { primary: '#27251F', secondary: INK_MUTED },
+    text: { primary: INK, secondary: INK_MUTED },
     // `text` — the colour of text written on `soft`, every one ≥ 4.5:1 there
     // (specs/shell-and-home-day-first.md rule 14): `main` itself is 4.2:1 on soft for success/warning.
     success: { main: '#3E7D54', soft: '#E6EFE7', text: '#2F6A43' },
@@ -77,7 +79,8 @@ const theme = createTheme({
     h5: { fontWeight: 600 },
     h6: { fontWeight: 600 },
     pageTitle: { fontFamily: SERIF, fontWeight: 600, fontSize: '1.35rem', lineHeight: 1.25 },
-    sectionHeader: { fontFamily: SERIF, fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.3 },
+    sectionHeader: { fontFamily: SERIF, fontWeight: 600, fontSize: '1.3rem', lineHeight: 1.25, '@media (max-width:599.95px)': { fontSize: '1.2rem' } },
+    subsectionHeader: { fontFamily: SANS, fontWeight: 600, fontSize: '1rem', lineHeight: 1.35, color: INK },
     kpiValue: { fontFamily: SANS, fontWeight: 700, fontSize: '1.6rem', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' },
     kpiLabel: { fontFamily: SANS, fontWeight: 600, fontSize: '0.72rem', lineHeight: 1.4 },
     panelLabel: { fontFamily: SANS, fontWeight: 600, fontSize: '0.74rem', lineHeight: 1.4, letterSpacing: '0.09em', textTransform: 'uppercase', color: INK_MUTED },
@@ -87,7 +90,7 @@ const theme = createTheme({
     MuiTypography: {
       defaultProps: {
         // Custom role variants need an element mapping; kpiLabel is a caption-like block.
-        variantMapping: { pageTitle: 'h1', sectionHeader: 'h2', kpiValue: 'p', kpiLabel: 'p', panelLabel: 'p' },
+        variantMapping: { pageTitle: 'h1', sectionHeader: 'h2', subsectionHeader: 'h3', kpiValue: 'p', kpiLabel: 'p', panelLabel: 'p' },
       },
     },
     // Tabs — house style for every strip, whatever draws it (specs/ds-tabs.md rules 5, 6, 9).
@@ -219,9 +222,9 @@ const theme = createTheme({
     // rule for the whole app, not a margin hand-added on each page.
     MuiCssBaseline: {
       styleOverrides: {
-        ':is(.MuiTypography-sectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 12 },
+        ':is(.MuiTypography-sectionHeader, .MuiTypography-subsectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 12 },
         // In a Stack the gap already separates the siblings: the margin would add to it (a heading drifting 28 px from its fields).
-        '.MuiStack-root > :is(.MuiTypography-sectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 4 },
+        '.MuiStack-root > :is(.MuiTypography-sectionHeader, .MuiTypography-subsectionHeader, .MuiTypography-subtitle2, .MuiDivider-root:not(.MuiDivider-vertical), legend, .MuiButtonBase-root[aria-expanded]):has(+ .MuiFormControl-root > .MuiInputLabel-outlined, + * .MuiInputLabel-outlined)': { marginBottom: 4 },
       },
     },
     MuiCard: {

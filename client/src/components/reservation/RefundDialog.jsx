@@ -235,7 +235,7 @@ export default function RefundDialog({
           )}
 
           <Box>
-            <Typography variant="sectionHeader" sx={{ fontSize: '0.9rem', mb: 1 }}>Prestations facturées</Typography>
+            <Typography variant="subsectionHeader" sx={{ mb: 1 }}>Prestations facturées</Typography>
             {refundableLines.length === 0 && (
               <Typography variant="body2" color="text.secondary">
                 Plus rien n’est remboursable sur cette réservation.

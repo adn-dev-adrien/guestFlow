@@ -51,7 +51,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
    It is rendered through a new client slot `reservation.compositionCard`. The `reservation.cards` slot (bottom of the page) is no longer used by the plugin.
 3. **Tiles show no drawn beds.** `BedStrip` is deleted. A tile reads the name, « 8 / 10 personnes · 1 / 2 bébé », the property's inventory « 4 doubles · 5 simples · 2 lits bébé », and its switch or checkbox. « Ajuster » is unchanged.
-4. **What a composed fiche hides:**
+4. **What a composed fiche hides:** _(amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rule 12: the linen card's single/double bed inputs are no longer hidden — they move into each property's « Linge de lit » line, typed per property.)_
    - « Voyageurs » (as today);
    - the single/double bed inputs of the linen card (`OptionRow`'s bed configuration), for each property group;
    - the « Plateforme » card. A composed fiche is a direct stay, and its channel is the own-channel default.
@@ -102,7 +102,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
 **Option state is keyed by (property, option), never by option alone.** One article (« Ménage ») can be linked to two properties with their own prices, defaults and free units: on a composed fiche that is two lines, each with its own « offered », its own free units, its own stored snapshot, its own cot. The server owns this (it reads each line against its property's catalogue); the client only sends each line's property.
 
-15. **Options are sold per property.** On a composed fiche, « Options et ressources » shows one group per property included: chosen properties in multi, occupied properties in a privatization, never the blocked-only ones (Q2: nobody sleeps there; switch the property to « Occupé » to sell it something). A last group, « Séjour », holds the resources and the custom options.
+15. **Options are sold per property.** On a composed fiche, « Options et ressources » shows one group per property included: chosen properties in multi, occupied properties in a privatization, never the blocked-only ones (Q2: nobody sleeps there; switch the property to « Occupé » to sell it something). A last group, « Séjour », holds the resources and the custom options. _(Amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rule 9: the groups are sibling cards, one per property, then « Options du séjour » which also holds the articles bought for the whole stay.)_
     - A group lists **that property's catalogue only**: its `property_options` links and its `property_option_prices` overrides.
     - Each selected line is stored with its `propertyId`.
     - An option is never applied to a property that does not offer it.
@@ -115,7 +115,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 18. **Cleaning = the sum of the properties' cleanings.** Each included property contributes its own « Ménage » line (its own price). The summary shows one « Ménage » line whose detail reads « La Granja 90,00 € + Aventura Lodge 60,00 € ». The PDF and the invoice keep one line per property. **The merge is the server's:** the quote carries `composedCleaning: { total, lines: [{ optionId, propertyId, propertyName, totalPrice }] }` (two cleanings or more, cleaning judged by `isCleaningOption`, the same test as everywhere); the client renders it and sums nothing.
 19. **Caution** = the sum of the `defaultCautionAmount` of the chosen (multi) or occupied (privatization) properties, editable on the fiche as today (Q3).
 20. **Tourist tax** stays per occupied or chosen property, on the people placed there (privatization rules 18 and 19). Multi uses the same per-property rows and the same report split.
-21. **Early arrival and late departure** (Q6): billed once, from the lead property's night, as privatization rule 8bis already does. The fiche's default clock in multi is the chosen properties' own (earliest check-in, latest check-out of the chosen rows), at the save as in the composer.
+21. **Early arrival and late departure** (Q6): billed once, from the lead property's night, as privatization rule 8bis already does. _(Amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rules 3-4: the common line is matched by type across the properties and priced at the highest of them.)_ The fiche's default clock in multi is the chosen properties' own (earliest check-in, latest check-out of the chosen rows), at the save as in the composer.
 22. **The lead property** (filing, guest app, arrival facts in the mails) is the largest included one in both modes. The client follows the server's lead as soon as the composition preview answers. It never shows the defaults or the caution of `props[0]`.
 23. **Naming:** a privatization is « le domaine » / « Domaine entier » (unchanged). A multi fiche is named by its properties, « La Granja et Aventura Lodge » (« La Granja, Estiva et Aventura Lodge »). This applies to the lists, the PDF title (« Plusieurs logements ») and the mails (Q7). The address, access and wifi in the mails stay the lead property's.
 
@@ -267,7 +267,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - Extra beds in multi.
 - Different arrival/departure times per property.
 - Multi or privatization from a platform (iCal) or from the website.
-- Linen counts per property for the laundry.
+- ~~Linen counts per property for the laundry.~~ _(In scope since 2026-11-30: [composed-stay-shared-options](composed-stay-shared-options.md) rules 12-15.)_
 
 ## 8bis. Implementation notes (2026-11-29)
 

@@ -15,6 +15,7 @@
  *   initialCategory string          pre-fills a new option (the active category chip)
  *   properties      Array<{ id, name }>
  *   categories      string[]        labels offered as suggestions
+ *   stayWideCategories string[]     the categories that already hold a « commune à tout le séjour » option (the server's list)
  *   onClose         () => void
  *   onSaved         ({ id, isNew }) => void
  */
@@ -46,7 +47,7 @@ import {
 } from './optionForm';
 
 export default function OptionEditorPanel({
-  open, optionId, initialCategory = '', properties, categories, onClose, onSaved,
+  open, optionId, initialCategory = '', properties, categories, stayWideCategories = [], onClose, onSaved,
 }) {
   const linenOn = usePlugin(LINEN);
   const websiteOn = usePlugin(WEBSITE_BOOKING);
@@ -66,7 +67,10 @@ export default function OptionEditorPanel({
     setServerErrors({});
     setLoadError(false);
     if (optionId == null) {
-      const fresh = emptyOptionForm({ propertyIds: propertiesRef.current.map((p) => Number(p.id)), category: initialCategory });
+      const fresh = {
+        ...emptyOptionForm({ propertyIds: propertiesRef.current.map((p) => Number(p.id)), category: initialCategory }),
+        stayWide: stayWideCategories.includes(String(initialCategory || '').trim()),
+      };
       setFormState(fresh);
       setSaved(JSON.stringify(fresh));
       return undefined;
@@ -186,7 +190,7 @@ export default function OptionEditorPanel({
               multiline
               minRows={2}
             />
-            <CategoryField form={form} setForm={setForm} suggestions={categories} />
+            <CategoryField form={form} setForm={setForm} suggestions={categories} stayWideCategories={stayWideCategories} isNew={optionId == null} />
           </Box>
         </SidePanelSection>
 

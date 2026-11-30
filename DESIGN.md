@@ -46,7 +46,9 @@ Contrast: text ≥ 4.5:1, large text & chart marks ≥ 3:1, visible focus everyw
 ## Typography
 Inter (400–700) + Source Serif 4 (600), self-hosted. Use the named variants, never raw `h4`/`h6`:
 - `pageTitle` serif 600 1.35rem (1.2 on xs) — the one `h1`, drawn only by `PageActionBar` (top bar on phone)
-- `sectionHeader` serif 600 1.05rem — `h2`, empty-state titles
+- `sectionHeader` serif 600 1.3rem (1.2 on xs), leading 1.25 — the `h2` of every card (Séjour, Client, a property, Options du séjour, Finance, Notes…) and of empty states
+- `subsectionHeader` Inter 600 1rem, leading 1.35, ink — the `h3` inside a card (« Options », « Paiements », « Options personnalisées », an option category)
+- **No local `fontSize` on a title**: a sub-title takes `subsectionHeader`, never a `sectionHeader` shrunk with `sx`
 - `kpiValue` Inter 700 1.6rem tabular · `kpiLabel` Inter 600 .72rem muted
 - `panelLabel` Inter 600 .74rem, .09em, UPPERCASE, muted — `Panel` titles; the app's only uppercase
 - body1/body2 1rem/.875rem; buttons & tabs sentence case, 500 (600 selected)

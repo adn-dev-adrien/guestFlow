@@ -167,7 +167,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
           <Stack spacing={2}>
             {pendingLines.length > 0 && (
               <Box>
-                <Typography variant="sectionHeader" sx={{ fontSize: '0.9rem', mb: 1 }}>À percevoir</Typography>
+                <Typography variant="subsectionHeader" sx={{ mb: 1 }}>À percevoir</Typography>
                 {pendingLines.map((line) => (
                   <FormControlLabel
                     key={line.key}
@@ -191,7 +191,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
             )}
 
             <Box>
-              <Typography variant="sectionHeader" sx={{ fontSize: '0.9rem', mb: 1 }}>Ajouter une prestation</Typography>
+              <Typography variant="subsectionHeader" sx={{ mb: 1 }}>Ajouter une prestation</Typography>
               {catalogue.length === 0 && (
                 <Typography variant="body2" color="text.secondary">Aucune prestation au catalogue.</Typography>
               )}

@@ -56,7 +56,7 @@ export default function ExtraSalesPanel({ reservationId, articles = [], locked =
   return (
     <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1 }}>
-        <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem' }}>{TEXTS.title}</Typography>
+        <Typography variant="subsectionHeader">{TEXTS.title}</Typography>
         {!locked && (
           <Tooltip title={held ? heldReason : ''}>
             <span>

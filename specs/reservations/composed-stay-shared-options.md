@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (Adrien, 2026-11-30) |
+| **Status** | Implemented (rule 16, baby beds in the linen line, is phase 2: it waits for `fix/composed-stay-baby-beds`) |
 | **Branch** | `feature/composed-stay-shared-options` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -146,14 +146,14 @@ See the mock-up (tab « Maquette de la fiche »). Desktop and mobile share the s
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- [ ] `composed-stay-shared-options-pricing.unit.test.js` — rules 3–8 (offered by any property, max price, early/late by type, whole-party quantities for each price type, percent of stay, free-unit sum, « Comprise » free units, none in privatization, price lock)
-- [ ] `composed-stay-shared-options-storage.unit.test.js` — rules 2, 10 (seed once and never re-run, `stayWideCategories`, stored property lines kept, new line stay-wide, refused on a one-property fiche, included-service guard)
-- [ ] `composed-stay-linen-beds.unit.test.js` — rules 12–15 (suggestion, typed kept/lowered/reset, bounds refusals, sum over linen-on properties, laundry counts a composed stay)
+- [x] `composed-stay-shared-options-pricing.unit.test.js` — rules 3–8 (offered by any property, max price, early/late by type, whole-party quantities for each price type, percent of stay, free-unit sum, « Comprise » free units, none in privatization, price lock)
+- [x] `composed-stay-shared-options-storage.unit.test.js` — rules 2, 10 (seed once and never re-run, `stayWideCategories`, stored property lines kept, new line stay-wide, refused on a one-property fiche, included-service guard)
+- [x] `composed-stay-linen-beds.unit.test.js` — rules 12–15 (suggestion, typed kept/lowered/reset, bounds refusals, sum over linen-on properties, laundry counts a composed stay)
 
 ### Client (Vitest)
-- [ ] `ExtrasSection.composed-cards.test.jsx` — rule 9 (one card per property, « Options du séjour » last, no stay-wide article in a property card)
-- [ ] `OptionRow.composed-linen-beds.test.jsx` — rules 12–13
-- [ ] `OptionsPage.stay-wide.test.jsx` — rules 1–2
+- [x] `ExtrasSection.composed-cards.test.jsx` — rule 9 (one card per property, « Options du séjour » last, no stay-wide article in a property card)
+- [x] `OptionRow.composed-linen-beds.test.jsx` — rules 12–13
+- [x] `OptionsPage.stay-wide.test.jsx` — rules 1–2
 
 ### E2E
 - [ ] Multi of two properties: breakfast once in « Options du séjour », priced at the highest, Aventura's free units; beds typed per property land in the laundry of the week.

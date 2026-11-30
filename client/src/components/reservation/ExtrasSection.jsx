@@ -18,6 +18,8 @@ import { ARRIVAL_LINE_CAPTION, OFFERED_LINE_CAPTION, PAID_LABEL_CAPTION } from '
 import { resourceLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 
 const NO_ARRIVAL_LINES = {};
+// The scope of the lines bought for the whole stay (see ReservationPage's `lineIs`).
+const STAY_SCOPE = 'stay';
 
 // specs/options/baby-bed-supplement.md §6 — the cot supplement is engine-derived and read-only, so the only
 // honest reason to show its row is that the engine actually billed it. Keying on the quote rather
@@ -41,7 +43,7 @@ const visibleOptionsOf = (propertyOptions, pricingQuote) => {
  * The « Options » list of one catalogue — the fiche's property, or (inside a property group) that property's own catalogue: the flat list, then the
  * server's category sections. Reads `propertyOptions`, `propertyOptionGroups`, `form` and the quote from the form context it stands in.
  */
-function OptionsBlock() {
+function OptionsBlock({ heading = 'Options' }) {
   const {
     form, propertyOptions, propertyOptionGroups, pricingQuote, bedLinenForcedOptionIds, lockedIncludedOptionIds,
   } = useReservationForm();
@@ -70,7 +72,7 @@ function OptionsBlock() {
   const isOptionPinned = (opt) => Boolean(opt.alwaysVisible) || isOptionEnabled(opt);
   return (
     <Box>
-      <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', mb: 1.5 }}>Options</Typography>
+      {heading && <Typography variant="subsectionHeader" sx={{ mb: 1.5 }}>{heading}</Typography>}
       <Stack spacing={1.25}>
         {ungroupedOptions.map((opt) => <OptionRow key={opt.id} opt={opt} />)}
       </Stack>
@@ -79,7 +81,7 @@ function OptionsBlock() {
           it reads the operator's CURRENT, unsaved selection, which by definition can't come
           from the server. Membership and order do come from the server (`optionGroups`). */}
       {optionGroups.length > 0 && (
-        <Stack spacing={2} sx={{ mt: 2 }}>
+        <Stack spacing={2} sx={{ mt: heading || ungroupedOptions.length ? 2 : 0 }}>
           {optionGroups.map((group) => (
             <OptionCategorySection
               key={group.category}
@@ -95,28 +97,53 @@ function OptionsBlock() {
   );
 }
 
+// The catalogue of a property card: its articles bought for the party (stay-wide) are the stay's, so they leave it — except those a stored fiche already sold on this
+// property, which stay where they were sold at their sold price (composed-stay-shared-options rule 10).
+function catalogueWithoutStayWide(catalogue, keepIds) {
+  if (!catalogue) return null;
+  const keep = (option) => Number(option.stayWide || 0) !== 1 || keepIds.has(Number(option.id));
+  const groups = catalogue.optionGroups;
+  return {
+    options: (catalogue.options || []).filter(keep),
+    optionGroups: groups ? {
+      ...groups,
+      ungrouped: (groups.ungrouped || []).filter(keep),
+      groups: (groups.groups || []).map((group) => ({ ...group, options: (group.options || []).filter(keep) })).filter((group) => group.options.length > 0),
+    } : null,
+  };
+}
+
+const peopleText = (n) => `${n} personne${n > 1 ? 's' : ''}`;
+
 /**
- * One property's options on a composed fiche (specs/reservations/multi-property-stays.md rules 15-17): that property's catalogue only, its lines
- * (each tagged with the property), its own « Comprise » defaults, the people placed there. The rows are the ordinary ones: they read a form context
- * scoped to the group, so the bed inputs of the linen card never show and every toggle names the property it acts on.
+ * One property of a composed fiche, in a card of its own (specs/reservations/composed-stay-shared-options.md rule 9): that property's catalogue only (what is not bought for
+ * the whole stay), its lines (each tagged with the property), its own « Comprise » defaults, the people placed there, and — in its « Linge de lit » line — its own beds.
+ * The rows are the ordinary ones: they read a form context scoped to the card, so every toggle names the property it acts on.
  *
- * Props: group { propertyId, name, adults, children, catalogue: { options, optionGroups } | null, defaults }
+ * Props: group { propertyId, name, persons, defaults, beds, catalogue: { options, optionGroups } | null }, lead (the property that leads the stay)
  */
-function PropertyOptionGroup({ group }) {
+function PropertyOptionsCard({ group, lead }) {
   const ctx = useReservationForm();
+  const {
+    formSectionCardSx, lockedSectionSx, formSectionContentSx, extrasWindowOpen,
+  } = ctx;
   const scoped = useMemo(() => {
-    const { form, composedLeadId, pricingQuote } = ctx;
-    const inGroup = (line) => !line.mandatory && Number(line.propertyId ?? composedLeadId) === group.propertyId;
-    const carried = new Set(form.selectedOptions.filter(inGroup).map((so) => Number(so.optionId)));
+    const { form, composedLeadId, pricingQuote, propertyMandatoryLines } = ctx;
+    const inGroup = (line) => !line.stayWide && !(line.mandatory && line.propertyId == null) && Number(line.propertyId ?? composedLeadId) === group.propertyId;
+    const lines = form.selectedOptions.filter(inGroup);
+    const carried = new Set(lines.map((so) => Number(so.optionId)));
     const offeredDefaults = group.defaults.filter((d) => d.offered).map((d) => Number(d.optionId));
+    const catalogue = catalogueWithoutStayWide(group.catalogue, carried);
     return {
       ...ctx,
-      form: { ...form, selectedOptions: form.selectedOptions.filter(inGroup) },
-      propertyOptions: group.catalogue ? group.catalogue.options : [],
-      propertyOptionGroups: group.catalogue ? group.catalogue.optionGroups : null,
-      pricingQuote: pricingQuote ? { ...pricingQuote, optionLines: (pricingQuote.optionLines || []).filter((line) => line.isCustom || Number(line.propertyId ?? composedLeadId) === group.propertyId) } : pricingQuote,
-      quantityPersons: group.adults + group.children,
+      form: { ...form, selectedOptions: lines },
+      propertyOptions: catalogue ? catalogue.options : [],
+      propertyOptionGroups: catalogue ? catalogue.optionGroups : null,
+      pricingQuote: pricingQuote ? { ...pricingQuote, optionLines: (pricingQuote.optionLines || []).filter((line) => line.isCustom || (!line.stayWide && Number(line.propertyId ?? composedLeadId) === group.propertyId)) } : pricingQuote,
+      quantityPersons: group.persons,
       lockedIncludedOptionIds: new Set(ctx.reservationId ? offeredDefaults.filter((id) => carried.has(id)) : offeredDefaults),
+      mandatoryOptionIds: new Set((propertyMandatoryLines || []).filter((line) => Number(line.propertyId) === group.propertyId).map((line) => Number(line.optionId))),
+      composedBeds: group.beds ? { ...group.beds, onChange: (patch) => ctx.setPropertyBeds(group.propertyId, patch) } : undefined,
       bedLinenForcedOptionIds: new Set(),
       firstEnabledBedLinenOptionId: null,
       bedLinenOptionEnabled: false,
@@ -128,13 +155,61 @@ function PropertyOptionGroup({ group }) {
       setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, group.propertyId),
     };
   }, [ctx, group]);
+  const hasRows = Boolean(group.catalogue) && ((scoped.propertyOptions || []).length > 0);
   return (
-    <Box data-testid="option-property-group" role="group" aria-label={group.name}>
-      <Typography variant="sectionHeader" component="h3" sx={{ fontSize: '1.05rem', mb: 1.5, overflowWrap: 'anywhere' }}>{group.name}</Typography>
-      <ReservationFormProvider value={scoped}>
-        {group.catalogue ? <OptionsBlock /> : <Typography variant="body2" color="text.secondary">Chargement des options…</Typography>}
-      </ReservationFormProvider>
-    </Box>
+    <Card variant="outlined" data-testid="option-property-card" role="group" aria-label={group.name} sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
+      <CardContent sx={formSectionContentSx}>
+        <Typography variant="sectionHeader" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontVariantNumeric: 'tabular-nums' }}>
+          {peopleText(group.persons)}{lead ? ' · logement principal' : ''}
+        </Typography>
+        <ReservationFormProvider value={scoped}>
+          {!group.catalogue && <Typography variant="body2" color="text.secondary">Chargement des options…</Typography>}
+          {group.catalogue && hasRows && <OptionsBlock />}
+          {group.catalogue && !hasRows && <Typography variant="body2" color="text.secondary">Aucune option propre à ce logement.</Typography>}
+        </ReservationFormProvider>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * The articles bought for the whole stay, once (rule 3): the server's catalogue of them (`quote.composedStayOptions`: priced at the highest of the properties that
+ * offer them, free units summed), read through a form context scoped to the stay — every toggle names the whole stay, not a property.
+ *
+ * Props: catalogue { options, optionGroups, includedOptionIds, persons }
+ */
+function StayWideOptions({ catalogue }) {
+  const ctx = useReservationForm();
+  const scoped = useMemo(() => {
+    const { form, pricingQuote } = ctx;
+    const lines = form.selectedOptions.filter((line) => line.stayWide);
+    const carried = new Set(lines.map((so) => Number(so.optionId)));
+    const included = (catalogue.includedOptionIds || []).map(Number);
+    return {
+      ...ctx,
+      form: { ...form, selectedOptions: lines },
+      propertyOptions: catalogue.options,
+      propertyOptionGroups: catalogue.optionGroups,
+      pricingQuote: pricingQuote ? { ...pricingQuote, optionLines: (pricingQuote.optionLines || []).filter((line) => line.isCustom || line.stayWide) } : pricingQuote,
+      lockedIncludedOptionIds: new Set(ctx.reservationId ? included.filter((id) => carried.has(id)) : included),
+      mandatoryOptionIds: undefined,
+      composedBeds: undefined,
+      bedLinenForcedOptionIds: new Set(),
+      firstEnabledBedLinenOptionId: null,
+      bedLinenOptionEnabled: false,
+      setOptionEnabled: (optionId, enabled) => ctx.setOptionEnabled(optionId, enabled, STAY_SCOPE),
+      setOptionQuantity: (optionId, quantity) => ctx.setOptionQuantity(optionId, quantity, STAY_SCOPE),
+      setOptionInComplement: (optionId, value) => ctx.setOptionInComplement(optionId, value, STAY_SCOPE),
+      setOptionCardOccurrences: (optionId, occurrences) => ctx.setOptionCardOccurrences(optionId, occurrences, STAY_SCOPE),
+      setOptionCardPersons: (optionId, persons) => ctx.setOptionCardPersons(optionId, persons, STAY_SCOPE),
+      setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, STAY_SCOPE),
+    };
+  }, [ctx, catalogue]);
+  return (
+    <ReservationFormProvider value={scoped}>
+      <OptionsBlock heading={null} />
+    </ReservationFormProvider>
   );
 }
 
@@ -208,10 +283,19 @@ export default function ExtrasSection() {
   // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11, e.g. the bath-mat option) are
   // never shown as selectable extras on the fiche — they're managed globally and counted in the
   // laundry/stock only. `displayToClient` absent → visible (back-compat).
+  // composed-stay-shared-options rules 9, 11 — a composed fiche reads one card per property, then the card of the stay, at the level of « Client » and « Finance ».
+  const stayPersons = composedStayCatalogue ? composedStayCatalogue.persons : 0;
   return (
-    <Card variant="outlined" sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
+    <>
+    {composed && optionPropertyGroups.map((group, index) => <PropertyOptionsCard key={group.propertyId} group={group} lead={index === 0} />)}
+    <Card variant="outlined" data-testid={composed ? 'option-stay-card' : undefined} sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
-        <Typography variant="sectionHeader" sx={{ mb: 2 }}>Options et ressources</Typography>
+        <Typography variant="sectionHeader" sx={{ mb: composed ? 0 : 2 }}>{composed ? 'Options du séjour' : 'Options et ressources'}</Typography>
+        {composed && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontVariantNumeric: 'tabular-nums' }}>
+            {peopleText(stayPersons)} · {optionPropertyGroups.length} logement{optionPropertyGroups.length > 1 ? 's' : ''}
+          </Typography>
+        )}
         {isPlatformReservation && !isDevisMode && (
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, fontStyle: 'italic' }}>
             Réservation plateforme — les extras sont placés en paiement complémentaire par défaut (modifiable par ligne).
@@ -220,19 +304,15 @@ export default function ExtrasSection() {
         <Stack spacing={2}>
           {composed ? (
             <>
-              {optionPropertyGroups.map((group) => <PropertyOptionGroup key={group.propertyId} group={group} />)}
+              {(mandatoryOptionLines || []).length > 0 && (
+                <Stack spacing={1.25} data-testid="option-stay-group">
+                  {mandatoryOptionLines.map((line) => <MandatoryOptionRow key={`${line.optionId}`} line={line} />)}
+                </Stack>
+              )}
+              {composedStayCatalogue && composedStayCatalogue.options.length > 0 && <StayWideOptions catalogue={composedStayCatalogue} />}
               {optionPropertyGroups.length === 0 && (
                 <Typography variant="body2" color="text.secondary">Les logements du séjour donnent leurs options.</Typography>
               )}
-              <Divider />
-              <Box data-testid="option-stay-group">
-                <Typography variant="sectionHeader" component="h3" sx={{ fontSize: '1.05rem', mb: 1.5 }}>Séjour</Typography>
-                {(mandatoryOptionLines || []).length > 0 && (
-                  <Stack spacing={1.25} sx={{ mb: 2 }}>
-                    {mandatoryOptionLines.map((line) => <MandatoryOptionRow key={`${line.optionId}`} line={line} />)}
-                  </Stack>
-                )}
-              </Box>
             </>
           ) : <OptionsBlock />}
 
@@ -240,7 +320,7 @@ export default function ExtrasSection() {
             {hasOptions && !composed && <Divider />}
             <Box>
               <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem' }}>Options personnalisées</Typography>
+                <Typography variant="subsectionHeader">Options personnalisées</Typography>
                 <Button size="small" variant="outlined" onClick={addCustomOption} disabled={extrasLocked}>
                   Ajouter une ligne
                 </Button>
@@ -328,7 +408,7 @@ export default function ExtrasSection() {
             <>
               {hasOptions && !composed && <Divider />}
               <Box>
-                <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem' }} gutterBottom>Ressources</Typography>
+                <Typography variant="subsectionHeader" gutterBottom>Ressources</Typography>
                 <Stack spacing={1.25}>
                   {offerableResources.map(resource => {
                     const selected = form.selectedResources.find(sr => sr.resourceId === resource.id);
@@ -479,5 +559,6 @@ export default function ExtrasSection() {
         </Stack>
       </CardContent>
     </Card>
+    </>
   );
 }

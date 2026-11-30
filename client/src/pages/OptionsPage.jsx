@@ -226,6 +226,7 @@ export default function OptionsPage({ barTabs }) {
         initialCategory={editor ? editor.category : ''}
         properties={properties}
         categories={view ? view.chips.filter((c) => c.key !== 'none').map((c) => c.label) : []}
+        stayWideCategories={view && Array.isArray(view.stayWideCategories) ? view.stayWideCategories : []}
         onClose={() => setEditor(null)}
         onSaved={handleSaved}
       />

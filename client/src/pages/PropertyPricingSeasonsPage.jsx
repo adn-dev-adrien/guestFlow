@@ -1181,7 +1181,7 @@ export default function PropertyPricingSeasonsPage() {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem' }}>Plages de dates</Typography>
+                <Typography variant="subsectionHeader">Plages de dates</Typography>
                 <Button size="small" startIcon={<AddIcon />} onClick={addDateRange}>Ajouter une plage</Button>
               </Box>
               {(seasonForm.dateRanges || []).map((range, index) => (

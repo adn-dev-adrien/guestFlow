@@ -420,6 +420,7 @@ function createComposer({ db, model, schedule }) {
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
+      persons: p.row.adults + p.row.children,
       beds: bedsOf(p.row),
       defaults: defaultsOf(mode, p.row.propertyId).filter((d) => !stayWide.has(d.optionId)),
     }));
@@ -456,8 +457,8 @@ function createComposer({ db, model, schedule }) {
       price: fromCentsStrict(p.amount),
       touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
       // Rule 14 — what the operator typed (null = the suggestion), kept lowered to the inventory.
-      doubleBeds: p.row.occupied && bedsOf(p.row).typed && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
-      singleBeds: p.row.occupied && bedsOf(p.row).typed && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
+      doubleBeds: p.row.occupied && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
+      singleBeds: p.row.occupied && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
       tariffSnapshot: p.quote.tariffSnapshot,
       nights: p.quote.nightlyBreakdown.map((n) => ({
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,

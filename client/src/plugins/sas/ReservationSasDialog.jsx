@@ -1229,7 +1229,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           {alone && (
             <>
               <Divider />
-              <Typography variant="sectionHeader" sx={{ fontSize: '0.95rem', color: 'warning.main' }}>Compléments d'arrivée non perçus</Typography>
+              <Typography variant="subsectionHeader" sx={{ color: 'warning.main' }}>Compléments d'arrivée non perçus</Typography>
               {recalledLines.map(renderLine)}
               <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>Sous-total arrivée : <strong>{shown(recap.recall.total)}</strong></Typography>
             </>
@@ -1317,7 +1317,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 sx={{ width: '100%', maxHeight: 180, objectFit: 'cover', borderRadius: 2 }} />
             )}
             {/* 2. Property name, centred — serif section-header role, sized up for the guest-facing intro. */}
-            <Typography variant="sectionHeader" sx={{ textAlign: 'center', fontSize: '1.2rem', lineHeight: 1.2 }}>{r.propertyName}</Typography>
+            <Typography variant="sectionHeader" sx={{ textAlign: 'center' }}>{r.propertyName}</Typography>
             {/* 3. Client name — the intro's hero line: serif title role (component=p — no heading
                 semantics inside the dialog), sized like the old h4. */}
             <Typography variant="pageTitle" component="p" sx={{ textAlign: 'center', color: 'primary.main', fontSize: '1.6rem', lineHeight: 1.15, overflowWrap: 'anywhere' }}>
