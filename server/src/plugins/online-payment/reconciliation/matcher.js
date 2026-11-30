@@ -1,5 +1,5 @@
 /**
- * Proposals of the bank reconciliation (specs/qonto-bank-reconciliation.md rules 11–17, 29–32).
+ * Proposals of the bank reconciliation (specs/accounting/qonto-bank-reconciliation.md rules 11–17, 29–32).
  *
  * Pure: credits × open receipts × the operator's discards → for each credit, the best proposal and its
  * alternatives. A proposal is never a decision (rule 11). No platform puts the booking number in its
@@ -13,7 +13,7 @@ const { addDays, RESERVE_EARLY_DAYS } = require('./molliePaymentSplits');
 
 const CONFIDENCE_RANK = { sur: 3, probable: 2, verifier: 1 };
 const MAX_SUBSET = 6;
-// specs/mollie-rolling-reserve-and-incoming-payments.md rule 9 — one Mollie settlement may group many payments.
+// specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 9 — one Mollie settlement may group many payments.
 const MAX_MOLLIE_TRANCHES = 8;
 const MAX_CANDIDATES = 22;
 const MAX_NODES = 250000;
@@ -95,7 +95,7 @@ function classify(tx, settings) {
   // A platform pays by transfer: a card operation named like it is a refund or a purchase, never a payout.
   const cardOperation = /^(card|carte)$/i.test(String(tx.operationType || ''));
   const patterns = settings.patterns || DEFAULT_PATTERNS;
-  // Rule 9 of specs/mollie-rolling-reserve-and-incoming-payments.md — a platform that pays through Mollie (Mollie Connect)
+  // Rule 9 of specs/payments/mollie-rolling-reserve-and-incoming-payments.md — a platform that pays through Mollie (Mollie Connect)
   // stays a platform: its patterns are read first, Mollie is the fallback by name.
   if (!cardOperation) {
     for (const [platform, list] of Object.entries(patterns)) {
@@ -142,7 +142,7 @@ const proposal = (tx, items, confidence, source, reason, extra = {}) => ({
 });
 
 /**
- * Rules 17–18 of specs/reconciliation-assisted-matching.md — a grouped payout that includes payouts the
+ * Rules 17–18 of specs/accounting/reconciliation-assisted-matching.md — a grouped payout that includes payouts the
  * fiches do not carry yet, counted at gross minus the platform's commission. One payout run: every row's
  * expected date within 14 days of the others, and within the platform's window of the credit.
  * One estimated row → « probable », its share is what the exact rows leave. Two or more → « à vérifier »,
@@ -383,7 +383,7 @@ function amountProposals(tx, open) {
 }
 
 /**
- * Rule 31 — the day's on-site card payments, one batch. specs/resource-booking-pricing-and-invoicing.md rule 20: the
+ * Rule 31 — the day's on-site card payments, one batch. specs/resources/resource-booking-pricing-and-invoicing.md rule 20: the
  * card sales made outside any stay that day sit in the same credit; they are counted first, so the fiches are matched
  * against what they leave, and the reason says so. They carry no fiche: nothing is written for them.
  */
