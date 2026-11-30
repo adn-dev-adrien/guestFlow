@@ -1,5 +1,5 @@
 /**
- * The reconciliation routes (specs/qonto-bank-reconciliation.md §4.3), under `/api/payments/reconciliation`.
+ * The reconciliation routes (specs/accounting/qonto-bank-reconciliation.md §4.3), under `/api/payments/reconciliation`.
  * Thin: parse, call the controller, send its `{ status, body }`. Auth is the global `/api` guard and the
  * deny-by-default role guard — admin only, no allowlist entry.
  */
@@ -34,11 +34,11 @@ function buildRouter(controller, statements) {
     proposalIds: req.body && req.body.proposalIds, amounts: req.body && req.body.amounts, user: req.user,
   })));
   router.get('/reservations/:id/credits', wrap((req) => controller.ficheCredits({ reservationId: req.params.id, q: req.query.q, offset: req.query.offset })));
-  router.get('/candidates', wrap((req) => controller.candidates({ transactionId: req.query.transactionId, q: req.query.q, offset: req.query.offset })));
+  router.get('/candidates', wrap((req) => controller.candidates({ transactionId: req.query.transactionId, q: req.query.q, offset: req.query.offset, othersOffset: req.query.othersOffset })));
   router.get('/reserve-attention', wrap(() => ({ status: 200, body: controller.reserveAttention() })));
   router.get('/bank-accounts', wrap(() => controller.bankAccounts()));
 
-  // specs/mollie-settlement-receipts.md §4.3 — the statement of a Mollie credit.
+  // specs/accounting/mollie-settlement-receipts.md §4.3 — the statement of a Mollie credit.
   router.get('/mollie-statements/status', wrap(() => ({ status: 200, body: statements.status() })));
   router.get(/^\/mollie-statements\/([^/]+)\.pdf$/, (req, res) => {
     Promise.resolve(statements.pdf(req.params[0])).then((answer) => {
