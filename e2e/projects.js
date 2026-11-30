@@ -6,6 +6,8 @@
 // project skips them — the price of never running a VAT or laundry spec against a state in flux.
 
 const BANK_RECONCILIATION_SPEC = /reconciliation-assisted-matching\.spec\.js$/;
+// Seeds the same stored Qonto connection and removes it afterwards: it runs after the spec above, never beside it.
+const BANK_LINK_ANY_FICHE_SPEC = /reconciliation-link-any-fiche\.spec\.js$/;
 // The laundry-days spec rewrites the global laundry schedule (Tuesday + Thursday for a while): a spec that
 // places an extra trip on a « free » Thursday (laundry-extra-trip) would be refused if it ran meanwhile.
 const LAUNDRY_SCHEDULE_SPEC = /laundry-days\.spec\.js$/;
@@ -19,17 +21,18 @@ const SUPPORT_ACCESS_SPEC = /(^|\/)support-access\.spec\.js$/;
 const VAT_STATE_SPECS = [/vat-regime-switch\.spec\.js$/, /vat-franchise\.spec\.js$/, /vat-roundtrip\.spec\.js$/];
 
 const PROJECTS = [
-  { name: 'chromium', testIgnore: [BANK_RECONCILIATION_SPEC, LAUNDRY_SCHEDULE_SPEC, SUPPORT_ACCESS_SPEC, ...VAT_STATE_SPECS, ...PLUGIN_TOGGLE_SPECS] },
+  { name: 'chromium', testIgnore: [BANK_RECONCILIATION_SPEC, BANK_LINK_ANY_FICHE_SPEC, LAUNDRY_SCHEDULE_SPEC, SUPPORT_ACCESS_SPEC, ...VAT_STATE_SPECS, ...PLUGIN_TOGGLE_SPECS] },
   // Right after the main project and before the other global-state projects: online-payment.spec.js reads a database where no provider is
   // connected, which bank-reconciliation ends.
   { name: 'plugin-toggles', testMatch: PLUGIN_TOGGLE_SPECS, dependencies: ['chromium'] },
   // Seeds a stored Qonto connection into the shared database.
   { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'] },
+  { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'] },
   { name: 'laundry-schedule', testMatch: LAUNDRY_SCHEDULE_SPEC, dependencies: ['plugin-toggles'] },
   { name: 'support-access', testMatch: SUPPORT_ACCESS_SPEC, dependencies: ['plugin-toggles'] },
   // After the three projects above, never beside them: the regime switch is guarded by a fingerprint over the reservations its period
   // takes, and reconciliation / laundry create reservations — one between the preview and the click made the switch stale (loop t9 E9-1).
-  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'laundry-schedule', 'support-access'] },
+  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'bank-link-any-fiche', 'laundry-schedule', 'support-access'] },
   { name: 'vat-franchise', testMatch: VAT_STATE_SPECS[1], dependencies: ['vat-regime'] },
   { name: 'vat-rate', testMatch: VAT_STATE_SPECS[2], dependencies: ['vat-franchise'] },
 ];

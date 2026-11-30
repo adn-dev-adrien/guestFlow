@@ -319,12 +319,30 @@ function seedBankCredits({ startDate = '2026-01-01', credits = [] } = {}) {
   });
 }
 
+/**
+ * What Mollie says about one settlement (specs/accounting/reconciliation-link-any-fiche.md rule 10): the payments it paid, read once.
+ * Fictional data only; removed by `clearBankSeed`.
+ */
+function seedMollieSettlement({ id, reference, amountCents, reserveHeldCents = 0, payments = [] }) {
+  return withDb((db) => {
+    db.prepare(`INSERT OR REPLACE INTO mollie_settlements (id, reference, settledAt, amountCents, costsCents, reserveHeldCents, reserveReleasedCents, source, fetchedAt)
+      VALUES (?, ?, NULL, ?, 0, ?, 0, 'balance', datetime('now'))`).run(id, reference, amountCents, reserveHeldCents);
+    const put = db.prepare(`INSERT OR REPLACE INTO mollie_settlement_payments
+      (settlementId, molliePaymentId, kind, amountCents, grossCents, reserveCents, feeCents, paidAt, description, splitId)
+      VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, NULL)`);
+    payments.forEach((p) => put.run(id, p.id, p.kind || 'immediate', p.amountCents, p.grossCents, p.reserveCents, p.description || ''));
+  });
+}
+
 /** Undo `seedBankCredits`: the instance reads as not connected again, so the other specs are untouched. */
 function clearBankSeed() {
   return withDb((db) => {
     db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'online-payment' AND key IN ('qontoRefreshTokenEncrypted', 'reconciliationStartDate', 'reconciliationBankAccountId', 'reconciliationLastReadAt')").run();
     db.prepare("DELETE FROM bank_reconciliation_lines WHERE transactionId LIKE 'e2e-%' OR transactionId LIKE 'tc-%'").run();
     db.prepare("DELETE FROM bank_transactions WHERE bankAccountId = 'e2e-account'").run();
+    db.prepare("DELETE FROM mollie_settlement_payments WHERE settlementId LIKE 'e2e-%'").run();
+    db.prepare("DELETE FROM mollie_settlements WHERE id LIKE 'e2e-%'").run();
+    db.prepare("DELETE FROM mollie_payment_splits WHERE sourceType = 'manual' AND sourceKey LIKE 'e2e-%'").run();
   });
 }
 
@@ -358,6 +376,7 @@ module.exports = {
   setFranchiseRegime,
   seedBankCredits,
   clearBankSeed,
+  seedMollieSettlement,
   enablePropertyDeposit,
   setReservationAmounts,
   seedPlatformChannel,

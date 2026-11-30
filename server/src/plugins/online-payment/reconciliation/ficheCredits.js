@@ -1,6 +1,6 @@
 /**
  * The credits a fiche can be linked to, and the search of the linking dialog
- * (specs/reconciliation-assisted-matching.md rules 1–4, 14).
+ * (specs/accounting/reconciliation-assisted-matching.md rules 1–4, 14).
  *
  * Pure: available credits × the fiche's open receipts → plausible first, the rest folded. Plausible =
  * settled within ±15 days of a receipt's anchor date AND (an amount within ±5,00 € of a receipt, or of
@@ -41,6 +41,10 @@ function parseSearch(q) {
   });
 }
 
+// A whole number this long is a booking number, not an amount of euros (link-any-fiche rule 1).
+const NUMBER_DIGITS = 6;
+const isBookingNumber = (t) => t.kind === 'amount' && t.whole && /^\d+$/.test(t.value) && t.value.length >= NUMBER_DIGITS;
+
 const publicTokens = (tokens) => tokens.map(({ kind, value }) => ({ kind, value }));
 
 function dateMatches(token, iso) {
@@ -67,6 +71,7 @@ function receiptMatches(receipt, tokens) {
   const hay = normalize([r.clientName, r.propertyName, r.reservationNumber, receipt.label, r.platform].join(' '));
   return tokens.every((t) => {
     if (t.kind === 'date') return [receipt.dueDate, receipt.expectedDate].some((d) => dateMatches(t, d));
+    if (isBookingNumber(t)) return hay.includes(t.value);
     if (t.kind === 'amount') return amountMatches(t, receipt.openCents, receipt.expectedCents);
     return !t.needle || hay.includes(t.needle);
   });
@@ -193,5 +198,5 @@ function creditReceipts({ credit, receipts, suggestedKeys = new Set(), q = '', o
 }
 
 module.exports = {
-  parseSearch, creditMatches, receiptMatches, plausibility, ficheCredits, creditReceipts, anchorOf, dueSort, MARGIN_CENTS, WINDOW_DAYS, PAGE_SIZE,
+  parseSearch, isBookingNumber, dateMatches, amountMatches, creditMatches, receiptMatches, plausibility, ficheCredits, creditReceipts, anchorOf, dueSort, MARGIN_CENTS, WINDOW_DAYS, PAGE_SIZE,
 };

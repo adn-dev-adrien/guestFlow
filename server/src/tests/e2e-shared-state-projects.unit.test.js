@@ -74,8 +74,18 @@ test('rule 20: the pre-run wipe clears the support access request beside the dat
 // guarded by a fingerprint over the reservations of its period; reconciliation-assisted-matching and laundry-days create reservations, so one
 // created between the preview and the click answered « stale » and the dialog stayed open. The chain starts once all three are done.
 test('rule 20: the VAT chain starts after bank-reconciliation, laundry-schedule and support-access, never beside them', () => {
-  assert.deepEqual([...project('vat-regime').dependencies].sort(), ['bank-reconciliation', 'laundry-schedule', 'support-access']);
+  assert.deepEqual([...project('vat-regime').dependencies].sort(), ['bank-link-any-fiche', 'bank-reconciliation', 'laundry-schedule', 'support-access']);
   for (const name of ['bank-reconciliation', 'laundry-schedule', 'support-access']) {
     assert.deepEqual(project(name).dependencies, ['plugin-toggles'], `${name} still runs after the plugin toggles`);
   }
+});
+
+// specs/accounting/reconciliation-link-any-fiche.md — its spec seeds the same stored bank connection as reconciliation-assisted-matching and removes it
+// afterwards, and creates a reservation: it runs alone, after that one and before the VAT chain.
+test('reconciliation-link-any-fiche runs in « bank-link-any-fiche », after bank-reconciliation, never in the main project', () => {
+  const file = '/repo/e2e/specs/plugins/reconciliation-link-any-fiche.spec.js';
+  assert.ok(matches(project('chromium').testIgnore, file));
+  assert.ok(matches(project('bank-link-any-fiche').testMatch, file));
+  assert.ok(!matches(project('bank-reconciliation').testMatch, file));
+  assert.deepEqual(project('bank-link-any-fiche').dependencies, ['bank-reconciliation']);
 });
