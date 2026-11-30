@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/reconciliation-any-fiche` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -58,8 +58,8 @@ expected on that fiche and is linked by itself when Mollie pays it.
    Amount and date tokens of the same search then filter that group's rows (assisted-matching rule 4
    grammar). Without a text token the group is absent: an amount alone over every fiche is no search.
 2. **What a fiche shows.** Each fiche of the group is one heading (client, booking number, property,
-   dates, platform chip, a badge « Hors période » when it ended before the reconciliation start date,
-   « Annulé » when cancelled) and, under it, its **incoming money rows**: deposit, balance or platform
+   dates, platform chip, a badge « Hors période » when it ended before the reconciliation start date)
+   and, under it, its **incoming money rows**: deposit, balance or platform
    payout, installments, split payments (`settlement-*`), arrival complement, end-of-stay complement,
    mid-stay notes, guest-app orders, caution received. Outgoing rows (caution returned, refunds) never.
    A row with no amount (`na`, 0 €) never.
@@ -69,7 +69,7 @@ expected on that fiche and is linked by itself when Mollie pays it.
 4. **No duplicates.** A row already listed in « Échéances probables » or « Toutes les échéances ouvertes »
    is not repeated under « Autres fiches ». At most 20 fiches, most recent stay first, « Afficher plus »
    beyond.
-5. **Cancelled stays** appear with their badge (a cancellation fee or a no-show can still be paid).
+5. **Cancelled stays are excluded** from the search (`cancelledAt` set), as they are from the reconciliation today (Q3, 2026-11-30).
 
 ### 3.2 Linking
 
@@ -123,7 +123,7 @@ expected on that fiche and is linked by itself when Mollie pays it.
   group; only its other rows appear under « Autres fiches » (rule 4).
 - A Mollie credit linked to several rows of several fiches → each pair is checked against rule 10 on its
   own amount; a reserve is stored for every pair that equals one payment, each payment at most once.
-- A devis (`kind = 'devis'`) is not a fiche of the search.
+- A devis (`kind = 'devis'`) or a cancelled stay is not a fiche of the search.
 - A row whose amount later drops below what is linked (an option removed) → the row shows « Rattaché
   au-delà de la ligne : 2,80 € » in the reconciliation (state `amount_gap`, existing wording); nothing is
   unlinked automatically.
@@ -149,7 +149,7 @@ expected on that fiche and is linked by itself when Mollie pays it.
 | File | Change | Responsibility |
 |---|---|---|
 | `LinkTransactionDialog.jsx` | edit | Third group « Autres fiches »: one heading per fiche, its rows as `ReceiptRow`s with the server's state words; the reserve line of the footer. No computation: amounts, states and caps are the server's. |
-| `OtherFicheGroup.jsx` | **new**, page-specific | The fiche heading (name, number, property, dates, `PlatformChip`, `StatusBadge` « Hors période » / « Annulé ») and its rows. Specific to this dialog. |
+| `OtherFicheGroup.jsx` | **new**, page-specific | The fiche heading (name, number, property, dates, `PlatformChip`, `StatusBadge` « Hors période ») and its rows. Specific to this dialog. |
 | `ReservationReconciliationCard.jsx` | edit | Shown for an out-of-period fiche that carries a line (rule 9). |
 
 Existing components reused: `FormDialog`, `StatusBadge`, `PlatformChip`, `AmountPairFields`, `PreviewFailure`, `LoadingState`.
@@ -157,7 +157,7 @@ Existing components reused: `FormDialog`, `StatusBadge`, `PlatformChip`, `Amount
 ### 4.3 API contract
 
 - `GET /api/payments/reconciliation/candidates?transactionId=&q=&offset=&othersOffset=` → adds
-  `otherFiches: { total, offset, items: [{ reservation: { id, clientName, reservationNumber, propertyName, platform, startDate, endDate, outOfPeriod, cancelled }, rows: [{ key, ledgerKey, label, amountCents, stateLabel, linkedCents, linkableCents }] }] }`.
+  `otherFiches: { total, offset, items: [{ reservation: { id, clientName, reservationNumber, propertyName, platform, startDate, endDate, outOfPeriod }, rows: [{ key, ledgerKey, label, amountCents, stateLabel, linkedCents, linkableCents }] }] }`.
   Absent (`null`) without a text token.
 - `POST /allocation-preview` and `POST /links/batch` accept pairs on any fiche row
   (`reservationId`, `ledgerKey` = the row key, or `<row>#immediat` for a Mollie credit — the server
@@ -187,7 +187,7 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 
 ### Server unit tests — `server/src/tests/reconciliation-link-any-fiche.unit.test.js`
 - Search: name, booking number, property; amount/date tokens filter rows; no text → no group; devis
-  excluded; cancelled included with its flag; out-of-period flagged; 20 per page.
+  and cancelled stays excluded; out-of-period flagged; 20 per page.
 - Rows: incoming only; caution returned and refunds excluded; paid row's state words; linked/linkable cents.
 - Cap: 11,20 then 2,80 on a 14,00 row passes; a further 0,01 is `ROW_AMOUNT_EXCEEDED`; the reserve counts.
 - Mollie split: exact immediate share → `manual` split + `#immediat` line + `#retenue` receipt; no
@@ -224,4 +224,11 @@ the screen and its 2,80 € reserve becomes expected (decision Q7 of the summary
 
 ## 9. Open questions
 
-See the summary's « Arbitrages » tab (Q1–Q7); answers are copied here once given.
+Resolved 2026-11-30 (summary's « Arbitrages » tab):
+- **Q1** Rows already perçues → linkable: any incoming row, perçue or due (rules 2, 8).
+- **Q2** « Autres fiches » appears as soon as a name, number or property is typed (rule 1).
+- **Q3** Cancelled stays → **excluded** from the search (rule 5).
+- **Q4** The Mollie reserve release links itself (« sûr », automatic confirmation when it is on) (rule 12).
+- **Q5** A link to a row still due marks it perçue, as today (rule 8).
+- **Q6** « Rattacher des virements » works on any fiche, out of period included (rule 14).
+- **Q7** Line id 9 is removed right before the release is installed and redone through the screen (§8 rollout).
