@@ -13,7 +13,8 @@
  * placed, the gaps, the suggestion, the tiles' texts, the refusals, the prices — is the server's: the live preview (`POST /api/privatizations/quote`,
  * debounced) and the proposed placement (`POST /api/privatizations/placement`). In a privatization `draft.occupiedAuto` says the server still chooses
  * the occupied set; flipping a switch or opening a property from the suggestion hands that choice to the operator until « Répartir automatiquement ».
- * The steppers' upper bounds are ergonomic only; the server refuses.
+ * The steppers' upper bounds are ergonomic only; the server refuses. Rule 32 — a property tile that carries `cots` shows its « Lits bébé » counter (the number
+ * is the draft row's `babyBeds`, null until typed; the bound, the price and the helper are the server's) and the note the placement answer leaves when it lowers one.
  *
  * It shows nothing on a fiche that has no composition.
  *
@@ -102,10 +103,15 @@ const tileSx = (occupied, extra, taken = false) => (t) => ({
   minWidth: 0,
 });
 
+const isCotRefusal = (r) => /\.babyBeds$/.test(r.field || '');
+
 function PropertyTile({
-  tile, row, multi, refusals, disabled, adjusting, onToggleAdjust, onOccupied, onAdjust,
+  tile, row, multi, refusals, disabled, adjusting, cotsNote, onToggleAdjust, onOccupied, onAdjust, onCots,
 }) {
-  const refusal = refusals[0] || null;
+  // Rule 32 — the « Lits bébé » refusal speaks under its own counter; the tile's other refusals stay at its foot.
+  const cotRefusal = refusals.find(isCotRefusal) || null;
+  const refusal = refusals.find((r) => !isCotRefusal(r)) || null;
+  const { cots } = tile;
   const taken = Boolean(tile.takenBy);
   // A property taken over the dates cannot be ticked; one already ticked can still be released.
   const checkDisabled = disabled || (taken && !row.occupied);
@@ -134,6 +140,19 @@ function PropertyTile({
         )}
       </Box>
       {taken && <Typography variant="body2" color="text.secondary">{takenSentence(tile.takenBy)}</Typography>}
+      {cots && (
+        <QuantityField
+          label="Lits bébé"
+          value={cots.value}
+          min={0}
+          max={cots.max}
+          onCommit={onCots}
+          disabled={disabled}
+          error={Boolean(cotRefusal)}
+          helperText={(cotRefusal && cotRefusal.message) || cotsNote || cots.helper}
+          fullWidth
+        />
+      )}
       {tile.occupied && !disabled && (
         <Box>
           <Button size="small" variant="text" onClick={onToggleAdjust} aria-expanded={adjusting} sx={{ minHeight: 44 }}>
@@ -192,6 +211,8 @@ export default function CompositionCard({
   const [placementError, setPlacementError] = useState('');
   const [adjusting, setAdjusting] = useState(null);
   const [editingBed, setEditingBed] = useState(null);
+  // Rule 32 — « Ramené à N : … », the server's note when it lowered a typed number; it lasts until the next placement answer or the next typing.
+  const [cotNotes, setCotNotes] = useState({});
 
   const mode = modeOf(draft);
   const multi = mode === 'multi';
@@ -250,6 +271,8 @@ export default function CompositionCard({
         properties: release ? current.properties.map((row) => ({ ...row, adults: 0, children: 0, babies: 0 })) : current.properties,
         extraBeds: placingMulti ? [] : current.extraBeds,
         occupiedFixed: !auto,
+        // « Répartir automatiquement » puts every property back to one cot per baby (rule 32).
+        ...(options.auto === true ? { resetBabyBeds: true } : {}),
         ...(options.override ? { override: options.override } : {}),
       });
       const proposed = (answer && answer.placed) || [];
@@ -260,13 +283,19 @@ export default function CompositionCard({
           const next = proposed.find((p) => Number(p.propertyId) === Number(row.propertyId));
           if (!next) return row;
           return {
-            ...row, occupied: typeof next.occupied === 'boolean' ? next.occupied : row.occupied, adults: next.adults, children: next.children, babies: next.babies,
+            ...row,
+            occupied: typeof next.occupied === 'boolean' ? next.occupied : row.occupied,
+            adults: next.adults,
+            children: next.children,
+            babies: next.babies,
+            babyBeds: next.babyBeds ?? null,
           };
         }),
       };
       // An adjustment pins the set; the signature it leaves behind is already answered, a second placement would undo the adjustment.
       if (options.override) lastSignatureRef.current = signatureOf(currentForm, applied);
       setDraft((prev) => (prev ? { ...prev, occupiedAuto: applied.occupiedAuto, properties: applied.properties } : prev));
+      setCotNotes(Object.fromEntries(proposed.filter((p) => p.babyBedsNote).map((p) => [Number(p.propertyId), p.babyBedsNote])));
     } catch (err) {
       setPlacementError(err.message || 'La répartition n\'a pas pu être proposée.');
     } finally {
@@ -317,7 +346,7 @@ export default function CompositionCard({
   const setOccupied = (index, occupied) => setDraft((prev) => ({
     ...prev,
     occupiedAuto: false,
-    properties: prev.properties.map((row, i) => (i === index ? { ...row, ...(occupied ? { occupied: true } : { occupied: false, adults: 0, children: 0, babies: 0 }) } : row)),
+    properties: prev.properties.map((row, i) => (i === index ? { ...row, ...(occupied ? { occupied: true } : { occupied: false, adults: 0, children: 0, babies: 0, babyBeds: null }) } : row)),
   }));
   const act = (action) => {
     if (action.kind === 'openProperty') {
@@ -365,6 +394,11 @@ export default function CompositionCard({
         refusals={claim(refusalsFor(refusals, [`properties.${tile.propertyId}`]))}
         disabled={readOnly}
         adjusting={adjusting === tile.propertyId}
+        cotsNote={cotNotes[tile.propertyId]}
+        onCots={(value) => {
+          setCotNotes(({ [tile.propertyId]: _dropped, ...rest }) => rest);
+          patchRow(index, { babyBeds: value });
+        }}
         onToggleAdjust={() => setAdjusting((open) => (open === tile.propertyId ? null : tile.propertyId))}
         onOccupied={(occupied) => setOccupied(index, occupied)}
         onAdjust={(people) => place({ override: { propertyId: tile.propertyId, people } })}

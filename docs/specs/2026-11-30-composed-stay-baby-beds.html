@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lits bébé saisis par logement — privatisation et plusieurs logements</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --paper: #F8F5EF; --white: #FFF;
+    --ink: #27251F; --muted: #6E6A5E; --divider: rgba(60,54,36,.1);
+    --error: #A8433A; --error-soft: #F6E3E0; --warning: #8F6A1D; --warning-soft: #F5ECD8;
+    --success: #3E7D54; --success-soft: #E2EFE6; --info: #31556E;
+    --radius: 14px; --card-shadow: 0 3px 16px rgba(60,54,36,.09); --tile-shadow: 0 2px 10px rgba(60,54,36,.07);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-size: 1rem; line-height: 1.5; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; }
+  h1 { font-size: 1.35rem; margin: 0 0 8px; }
+  h2 { font-size: 1.05rem; margin: 0 0 16px; }
+  .panel-label { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .lede { max-width: 75ch; color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px; }
+  .summary-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 32px; }
+  .summary-grid p { margin: 0; font-size: .875rem; }
+  .summary-grid h2 { margin: 0 0 4px; font-family: inherit; font-size: .875rem; font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; background: var(--white); padding: 2px; }
+  .seg button { border: 0; background: none; font: inherit; font-size: .875rem; padding: 8px 14px; border-radius: 999px; min-height: 40px; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir-dark); font-weight: 600; }
+  .stage { transition: max-width .25s ease; margin: 0 auto; }
+  .stage.mobile { max-width: 390px; }
+  .fiche { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .stage.mobile .fiche { grid-template-columns: 1fr; }
+  @media (max-width: 899px) { .fiche { grid-template-columns: 1fr; } }
+  .steppers { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); margin-bottom: 24px; }
+  .field label { display: block; font-size: .75rem; color: var(--muted); margin-bottom: 4px; }
+  .stepper { display: flex; align-items: stretch; border: 1px solid rgba(60,54,36,.25); border-radius: 10px; overflow: hidden; background: var(--white); }
+  .stepper:focus-within { border-color: var(--fir); box-shadow: 0 0 0 1px var(--fir); }
+  .stepper.error { border-color: var(--error); }
+  .stepper button { width: 44px; min-height: 44px; border: 0; background: none; font-size: 1.2rem; color: var(--fir); cursor: pointer; }
+  .stepper button:disabled { color: rgba(60,54,36,.25); cursor: default; }
+  .stepper input { flex: 1; min-width: 0; width: 100%; border: 0; text-align: center; font: inherit; font-variant-numeric: tabular-nums; outline: none; }
+  .helper { font-size: .75rem; color: var(--muted); margin-top: 4px; min-height: 1em; }
+  .helper.error { color: var(--error); }
+  .helper.note { color: var(--warning); }
+  .row-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .text-btn { border: 0; background: none; color: var(--fir); font: inherit; font-weight: 500; font-size: .875rem; min-height: 44px; padding: 0 8px; cursor: pointer; border-radius: 8px; }
+  .text-btn:hover { background: rgba(47,93,70,.06); }
+  .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .tile { border: 1px solid var(--divider); border-radius: var(--radius); padding: 12px; background: var(--white); box-shadow: var(--tile-shadow); display: grid; gap: 8px; }
+  .tile.off { background: var(--paper); box-shadow: none; }
+  .tile > * { min-width: 0; }
+  .tile .name { font-weight: 600; }
+  .tile .sub { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tile-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; min-height: 44px; cursor: pointer; }
+  .switch input { width: 36px; height: 20px; appearance: none; background: rgba(60,54,36,.25); border-radius: 999px; position: relative; cursor: pointer; transition: background .2s; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); transition: transform .2s; }
+  .switch input:checked { background: var(--fir); }
+  .switch input:checked::after { transform: translateX(16px); }
+  .new { position: relative; border-top: 1px solid var(--divider); padding-top: 8px; }
+  .new-tag { display: inline-block; font-size: .7rem; font-weight: 600; color: var(--fir-dark); background: rgba(47,93,70,.1); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+  .strip { font-size: .875rem; color: var(--muted); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+  .strip.bad { color: var(--error); }
+  .ledger { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .ledger td { padding: 6px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
+  .ledger td.amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+  .ledger tr.cot td { background: rgba(47,93,70,.05); }
+  .ledger tr.total td { font-weight: 700; border-bottom: 0; padding-top: 10px; }
+  .ledger .detail { color: var(--muted); font-size: .8rem; }
+  .flash { animation: flash .6s ease; }
+  @keyframes flash { from { background: rgba(201,144,56,.25); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .flash { animation: none; } .stage, .switch input, .switch input::after { transition: none; } }
+  section.questions { margin-top: 40px; }
+  fieldset { border: 0; margin: 0 0 16px; padding: 16px; background: var(--white); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+  legend { font-weight: 600; padding: 0; margin-bottom: 8px; float: left; width: 100%; }
+  fieldset p.why { clear: both; margin: 0 0 8px; font-size: .875rem; color: var(--muted); max-width: 75ch; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+  .opt:hover { background: var(--paper); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; }
+  .opt small { display: block; color: var(--muted); }
+  .copy-box { background: var(--white); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px; }
+  .copy-box pre { white-space: pre-wrap; font-size: .85rem; background: var(--paper); padding: 12px; border-radius: 10px; margin: 0 0 12px; }
+  .primary { background: var(--fir); color: var(--white); border: 0; border-radius: 10px; font: inherit; font-weight: 500; min-height: 44px; padding: 0 20px; cursor: pointer; }
+  .primary:hover { background: var(--fir-dark); }
+  :focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lits bébé saisis par logement</h1>
+  <p class="lede">Privatisation du domaine et « Plusieurs logements ». Aujourd'hui la fiche compte d'office un lit bébé par bébé placé dans un logement, sans possibilité de changer ce nombre. La maquette ci-dessous se manipule : changez le groupe, basculez un logement, tapez un nombre de lits bébé, essayez d'en mettre trop.</p>
+
+  <div class="summary-grid">
+    <div class="card"><h2>Constat</h2><p>Sur une fiche composée, la carte « Voyageurs » et son compteur « Lits bébé » sont remplacés par la carte de composition. Le serveur facture un lit par bébé placé (règle 16). Une fiche d'un seul logement n'est pas concernée : son compteur reste tel quel.</p></div>
+    <div class="card"><h2>Ce qu'on propose</h2><p>Un compteur « Lits bébé » sur chaque logement occupé qui a des lits bébé. Il démarre à un lit par bébé placé ; ce qui est tapé fait foi pour le prix, le linge, le stock et les mails.</p></div>
+    <div class="card"><h2>Ce qu'on ne fait pas</h2><p>Pas de lit bébé sur un couchage d'appoint. Pas de compteur pour un logement sans lit bébé (Estiva). Fiches d'un seul logement inchangées.</p></div>
+    <div class="card"><h2>Risque</h2><p>Faible : une colonne de plus (`babyBeds`, vide = un par bébé) sur les logements de la fiche composée. Les fiches déjà enregistrées gardent leur nombre actuel, rien n'est refacturé.</p></div>
+  </div>
+
+  <div class="toolbar">
+    <span class="panel-label" style="margin:0">Affichage</span>
+    <div class="seg" role="group" aria-label="Largeur">
+      <button type="button" data-w="desktop" aria-pressed="true">Ordinateur</button>
+      <button type="button" data-w="mobile" aria-pressed="false">Téléphone (390 px)</button>
+    </div>
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" data-mode="privatization" aria-pressed="true">Privatisation</button>
+      <button type="button" data-mode="multi" aria-pressed="false">Plusieurs logements</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="fiche">
+      <div class="card">
+        <h2 id="cardTitle">Privatisation du domaine</h2>
+        <p class="panel-label">Groupe</p>
+        <div class="steppers" id="party"></div>
+        <div class="row-head">
+          <p class="panel-label" style="margin:0">Plan de couchage</p>
+          <button type="button" class="text-btn" id="auto">Répartir automatiquement</button>
+        </div>
+        <p class="strip" id="strip"></p>
+        <div class="tiles" id="tiles"></div>
+      </div>
+      <div class="card">
+        <h2>Résumé tarifaire</h2>
+        <table class="ledger"><tbody id="ledger"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <section class="questions">
+    <h2>Arbitrages</h2>
+    <form id="q"></form>
+    <div class="copy-box">
+      <p class="panel-label">Vos choix, à coller dans la conversation</p>
+      <pre id="out"></pre>
+      <button type="button" class="primary" id="copy">Copier</button>
+      <span id="copied" class="helper" role="status" style="margin-left:8px"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+const PROPS = [
+  { id: 1, name: 'La Granja', maxGuests: 10, maxBabies: 2, inventory: '4 doubles · 2 simples · 2 lits bébé', cot: 5 },
+  { id: 2, name: 'Aventura Lodge', maxGuests: 6, maxBabies: 1, inventory: '2 doubles · 2 simples · 1 lit bébé', cot: 5 },
+  { id: 3, name: 'Estiva', maxGuests: 4, maxBabies: 0, inventory: '1 double · 2 simples', cot: 0 },
+];
+const NIGHT = { 1: 420, 2: 260, 3: 180 };
+const NIGHTS = 3;
+const FEE = 50;
+
+const QUESTIONS = [
+  { key: 'show', title: 'Quand le compteur apparaît-il sur un logement ?',
+    why: 'Un enfant de 2 ou 3 ans peut dormir dans un lit bébé, comme le permet déjà une fiche simple.',
+    options: [
+      { v: 'kids', label: 'Dès qu\'il y a un bébé ou un enfant placé dans ce logement (Recommandé)', hint: 'Même règle que la fiche simple : jusqu\'à bébés + enfants placés, dans la limite des lits du logement.' },
+      { v: 'babies', label: 'Seulement s\'il y a un bébé placé', hint: 'Plus discret ; un enfant en lit bébé ne peut pas être noté.' },
+    ] },
+  { key: 'move', title: 'Si le groupe ou la répartition change, que devient un nombre tapé ?',
+    options: [
+      { v: 'keep', label: 'Il est gardé, et baissé au maximum s\'il le dépasse, avec un mot sous le compteur (Recommandé)', hint: 'Ce qu\'on a tapé n\'est jamais écrasé sans le dire.' },
+      { v: 'reset', label: 'Il revient à un lit par bébé', hint: 'Simple, mais le choix manuel se perd au moindre changement.' },
+    ] },
+  { key: 'auto', title: '« Répartir automatiquement » touche-t-il aux lits bébé tapés ?',
+    options: [
+      { v: 'reset', label: 'Oui : il remet un lit par bébé partout (Recommandé)', hint: 'Le bouton refait tout le plan ; c\'est ce qu\'on attend de lui.' },
+      { v: 'keep', label: 'Non : il garde les nombres tapés (baissés si besoin)', hint: 'Les lits bébé deviennent indépendants du plan.' },
+    ] },
+];
+const answers = { show: 'kids', move: 'keep', auto: 'reset' };
+
+const state = {
+  mode: 'privatization',
+  party: { adults: 12, children: 1, babies: 2 },
+  occupied: { 1: true, 2: true, 3: false },
+  occupiedAuto: true,
+  typed: {},
+  notes: {},
+  refusals: {},
+};
+
+function place() {
+  const rows = PROPS.map((p) => ({ ...p, occupied: !!state.occupied[p.id], people: 0, children: 0, babies: 0 }));
+  let adults = state.party.adults, children = state.party.children, babies = state.party.babies;
+  if (state.occupiedAuto && state.mode === 'privatization') {
+    let cap = 0, babyCap = 0;
+    rows.forEach((r) => { r.occupied = false; });
+    rows.forEach((r) => {
+      if (cap < adults + children || (babyCap < babies && r.maxBabies > 0)) { r.occupied = true; cap += r.maxGuests; babyCap += r.maxBabies; }
+    });
+    rows.forEach((r) => { state.occupied[r.id] = r.occupied; });
+  }
+  rows.filter((r) => r.occupied).forEach((r) => {
+    const a = Math.min(adults, r.maxGuests); adults -= a;
+    const c = Math.min(children, r.maxGuests - a); children -= c;
+    const b = Math.min(babies, r.maxBabies); babies -= b;
+    r.people = a + c; r.children = c; r.babies = b;
+  });
+  return { rows, missing: adults + children, missingBabies: babies };
+}
+
+function maxCots(r) {
+  const kids = answers.show === 'kids' ? r.babies + r.children : r.babies;
+  return Math.min(r.maxBabies, kids);
+}
+function showCounter(r) {
+  if (!r.occupied || r.maxBabies === 0) return false;
+  return answers.show === 'kids' ? r.babies + r.children > 0 : r.babies > 0;
+}
+function cotsOf(r) {
+  if (!showCounter(r)) return 0;
+  const t = state.typed[r.id];
+  return t == null ? Math.min(r.babies, r.maxBabies) : t;
+}
+
+function reconcile(placement, cause) {
+  placement.rows.forEach((r) => {
+    const t = state.typed[r.id];
+    delete state.notes[r.id];
+    if (t == null) return;
+    if (!showCounter(r)) { delete state.typed[r.id]; return; }
+    if (cause === 'auto' && answers.auto === 'reset') { delete state.typed[r.id]; return; }
+    if (answers.move === 'reset' && cause === 'party') { delete state.typed[r.id]; return; }
+    const max = maxCots(r);
+    if (t > max) { state.typed[r.id] = max; state.notes[r.id] = `Ramené à ${max} : ${describeMax(r)}.`; }
+  });
+}
+function describeMax(r) {
+  const kids = answers.show === 'kids' ? r.babies + r.children : r.babies;
+  if (kids <= r.maxBabies) {
+    const parts = [`${r.babies} bébé${r.babies > 1 ? 's' : ''}`];
+    if (answers.show === 'kids') parts.push(`${r.children} enfant${r.children > 1 ? 's' : ''}`);
+    return parts.join(' + ') + ' ici';
+  }
+  return `${r.maxBabies} lit${r.maxBabies > 1 ? 's' : ''} bébé dans ce logement`;
+}
+const eur = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+
+function stepper({ id, label, value, min, max, helper, helperClass, onSet, error }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'field';
+  wrap.innerHTML = `<label for="${id}">${label}</label>
+    <div class="stepper${error ? ' error' : ''}">
+      <button type="button" aria-label="Moins" ${value <= min ? 'disabled' : ''}>−</button>
+      <input id="${id}" inputmode="numeric" value="${value}" aria-describedby="${id}-h" ${error ? 'aria-invalid="true"' : ''}>
+      <button type="button" aria-label="Plus" ${max != null && value >= max ? 'disabled' : ''}>+</button>
+    </div>
+    <div class="helper ${helperClass || ''}" id="${id}-h">${helper || ''}</div>`;
+  const [minus, plus] = wrap.querySelectorAll('button');
+  const input = wrap.querySelector('input');
+  minus.onclick = () => onSet(value - 1, true);
+  plus.onclick = () => onSet(value + 1, true);
+  input.onchange = () => onSet(input.value, false);
+  return wrap;
+}
+
+let lastCot = {};
+function render(cause) {
+  let placement = place();
+  if (cause) { reconcile(placement, cause); placement = place(); }
+  const multi = state.mode === 'multi';
+  document.getElementById('cardTitle').textContent = multi ? 'Logements de la fiche' : 'Privatisation du domaine';
+
+  const party = document.getElementById('party');
+  party.innerHTML = '';
+  [['adults', 'Adultes'], ['children', 'Enfants · 2–17 ans'], ['babies', 'Bébés · moins de 2 ans']].forEach(([k, l]) => {
+    party.appendChild(stepper({ id: `p-${k}`, label: l, value: state.party[k], min: 0, onSet: (v) => {
+      const n = Math.max(0, Math.floor(Number(v)) || 0); state.party[k] = n; render('party');
+    } }));
+  });
+
+  const occ = placement.rows.filter((r) => r.occupied);
+  const placed = state.party.adults + state.party.children + state.party.babies;
+  const strip = document.getElementById('strip');
+  if (placement.missing > 0) { strip.className = 'strip bad'; strip.textContent = `${placement.missing} personne${placement.missing > 1 ? 's' : ''} sans couchage`; }
+  else if (placement.missingBabies > 0) { strip.className = 'strip bad'; strip.textContent = `${placement.missingBabies} bébé${placement.missingBabies > 1 ? 's' : ''} sans lit bébé`; }
+  else { strip.className = 'strip'; strip.textContent = `${placed} personnes, toutes couchées · ${occ.length} logement${occ.length > 1 ? 's' : ''} ${multi ? 'choisi' : 'occupé'}${occ.length > 1 ? 's' : ''}`; }
+
+  const tiles = document.getElementById('tiles');
+  tiles.innerHTML = '';
+  placement.rows.forEach((r) => {
+    const t = document.createElement('div');
+    t.className = 'tile' + (r.occupied ? '' : ' off');
+    const capacity = `${r.people} / ${r.maxGuests} personnes` + (r.maxBabies ? ` · ${r.babies} / ${r.maxBabies} bébé${r.maxBabies > 1 ? 's' : ''}` : '');
+    const toggle = multi
+      ? `<label class="switch"><input type="checkbox" ${r.occupied ? 'checked' : ''} style="appearance:auto;width:18px;height:18px;accent-color:var(--fir)"> Inclure</label>`
+      : `<label class="switch"><input type="checkbox" role="switch" ${r.occupied ? 'checked' : ''}> ${r.occupied ? 'Occupé' : 'Bloqué seulement'}</label>`;
+    t.innerHTML = `<div class="tile-top"><div><div class="name">${r.name}</div><div class="sub">${capacity}</div><div class="sub">${r.inventory}</div></div>${toggle}</div>`;
+    t.querySelector('input').onchange = (e) => { state.occupiedAuto = false; state.occupied[r.id] = e.target.checked; render('party'); };
+    if (showCounter(r)) {
+      const box = document.createElement('div');
+      box.className = 'new';
+      const max = maxCots(r);
+      const value = cotsOf(r);
+      const refusal = state.refusals[r.id];
+      const note = state.notes[r.id];
+      const typed = state.typed[r.id] != null;
+      const helper = refusal || note || (typed ? `${eur(r.cot)} / lit · tapé à la main` : (r.babies > 0 ? `Un par bébé · ${eur(r.cot)} / lit` : `Aucun bébé ici · ${eur(r.cot)} / lit`));
+      box.appendChild(stepper({
+        id: `cot-${r.id}`, label: 'Lits bébé', value: refusal ? state.refusalValue[r.id] : value, min: 0, max,
+        helper, helperClass: refusal ? 'error' : (note ? 'note' : ''), error: !!refusal,
+        onSet: (v) => {
+          const n = Math.floor(Number(v));
+          delete state.notes[r.id];
+          if (!Number.isFinite(n) || n < 0 || String(v).trim() === '' || Number(v) !== n) {
+            state.refusals[r.id] = 'Un nombre entier, 0 ou plus.'; state.refusalValue = { ...(state.refusalValue || {}), [r.id]: v };
+          } else if (n > max) {
+            state.refusals[r.id] = `${max} au plus : ${describeMax(r)}.`; state.refusalValue = { ...(state.refusalValue || {}), [r.id]: n };
+          } else { delete state.refusals[r.id]; state.typed[r.id] = n; }
+          render();
+          const el = document.getElementById(`cot-${r.id}`); if (el) el.focus();
+        },
+      }));
+      box.querySelector('label').insertAdjacentHTML('beforeend', '<span class="new-tag">nouveau</span>');
+      t.appendChild(box);
+    }
+    tiles.appendChild(t);
+  });
+
+  const ledger = document.getElementById('ledger');
+  const lines = [];
+  occ.forEach((r) => lines.push({ label: `Hébergement — ${r.name}`, detail: `${NIGHTS} nuits`, amt: NIGHT[r.id] * NIGHTS }));
+  if (!multi) lines.push({ label: 'Forfait privatisation', detail: `${NIGHTS} nuits`, amt: FEE * NIGHTS });
+  occ.forEach((r) => {
+    const n = cotsOf(r);
+    if (n > 0 && r.cot > 0) lines.push({ cot: r.id, label: `Lit bébé — ${r.name}`, detail: `${n} × ${eur(r.cot)}`, amt: n * r.cot });
+  });
+  const total = lines.reduce((s, l) => s + l.amt, 0);
+  ledger.innerHTML = lines.map((l) => `<tr class="${l.cot ? 'cot' : ''}" data-cot="${l.cot || ''}"><td>${l.label}<div class="detail">${l.detail}</div></td><td class="amt">${eur(l.amt)}</td></tr>`).join('')
+    + `<tr class="total"><td>Total du séjour</td><td class="amt">${eur(total)}</td></tr>`;
+  const nowCot = {};
+  lines.filter((l) => l.cot).forEach((l) => { nowCot[l.cot] = l.amt; });
+  Object.keys(nowCot).forEach((id) => {
+    if (lastCot[id] !== undefined && lastCot[id] !== nowCot[id]) ledger.querySelector(`tr[data-cot="${id}"]`).classList.add('flash');
+  });
+  lastCot = nowCot;
+}
+
+document.getElementById('auto').onclick = () => { state.occupiedAuto = true; state.refusals = {}; render('auto'); };
+document.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-w]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  document.getElementById('stage').classList.toggle('mobile', b.dataset.w === 'mobile');
+});
+document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  state.mode = b.dataset.mode;
+  state.occupiedAuto = state.mode === 'privatization';
+  if (state.mode === 'multi') state.occupied = { 1: true, 2: true, 3: false };
+  state.typed = {}; state.refusals = {}; state.notes = {};
+  render();
+});
+
+const form = document.getElementById('q');
+QUESTIONS.forEach((q, i) => {
+  const fs = document.createElement('fieldset');
+  fs.innerHTML = `<legend>${i + 1}. ${q.title}</legend>${q.why ? `<p class="why">${q.why}</p>` : '<p class="why"></p>'}`
+    + q.options.map((o) => `<label class="opt"><input type="radio" name="${q.key}" value="${o.v}" ${answers[q.key] === o.v ? 'checked' : ''}><span>${o.label}<small>${o.hint}</small></span></label>`).join('');
+  form.appendChild(fs);
+});
+function writeOut() {
+  document.getElementById('out').textContent = 'Lits bébé par logement — mes choix :\n' + QUESTIONS.map((q, i) => {
+    const o = q.options.find((x) => x.v === answers[q.key]);
+    return `${i + 1}. ${q.title} → ${o.label.replace(' (Recommandé)', '')}`;
+  }).join('\n');
+}
+form.onchange = (e) => { answers[e.target.name] = e.target.value; state.refusals = {}; render('party'); writeOut(); };
+document.getElementById('copy').onclick = async () => {
+  const text = document.getElementById('out').textContent;
+  try { await navigator.clipboard.writeText(text); } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  document.getElementById('copied').textContent = 'Copié.';
+  setTimeout(() => { document.getElementById('copied').textContent = ''; }, 3000);
+};
+writeOut();
+render();
+</script>
+</body>
+</html>

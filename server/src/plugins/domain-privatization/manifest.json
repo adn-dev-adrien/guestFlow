@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.47.0",
   "changelog": {
+    "1.1.1": [
+      "Les lits bébé se saisissent logement par logement : un compteur « Lits bébé » sur chaque logement où dort un bébé ou un enfant, qui part d’un lit par bébé et se modifie à la main ; le nombre saisi fixe le prix et le total de lits bébé de la fiche.",
+      "Demande le SDK 2.47.0 de GuestFlow."
+    ],
     "1.1.0": [
       "La privatisation et les séjours sur plusieurs logements se choisissent dans le champ « Logement » de la fiche ; la carte de composition est en haut, sous « Séjour », et ne dessine plus de lits.",
       "Nouveau mode « Plusieurs logements » : des locations ordinaires réunies sur une fiche, chacune au tarif normal pour les personnes qui y dorment ; seuls les logements choisis sont bloqués.",

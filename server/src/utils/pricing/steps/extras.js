@@ -349,7 +349,7 @@ const step = {
 
     const lineKeyOf = (line) => `${line.propertyId != null && isComposedLine(Number(line.propertyId)) ? Number(line.propertyId) : ''}:${Number(line.optionId)}`;
     const selectedLineKeys = new Set(optionLines.map(lineKeyOf));
-    // Multi-property-stays rule 16 — a baby-bed line of a composed stay counts the babies placed in each property, at that property's price; the timed
+    // Multi-property-stays rules 16, 32 — a baby-bed line of a composed stay counts the cots of each property (typed on its tile, else the babies placed there), at that property's price; the timed
     // options (early arrival, late departure) stay the lead property's (rule 21), so they are read from the stay's own catalogue.
     // Each property bills its own cots from its own cot option, gated by that property's own verdict (`billableBabyBeds` of its entry), at the price it was sold at.
     const composedBabyBeds = composedStay && composedStay.optionProperties && optionsByProperty
@@ -358,7 +358,7 @@ const step = {
         .map((option) => ({
           option,
           propertyId: Number(entry.propertyId),
-          babies: (entry.billableBabyBeds !== undefined ? Number(entry.billableBabyBeds) > 0 : billableBabyBeds > 0) ? Math.max(0, Number(entry.babies) || 0) : 0,
+          babies: (entry.billableBabyBeds !== undefined ? Number(entry.billableBabyBeds) > 0 : billableBabyBeds > 0) ? Math.max(0, Number(entry.babyBeds ?? entry.babies) || 0) : 0,
         })))
       : null;
     const autoOptionLines = [
