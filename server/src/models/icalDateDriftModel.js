@@ -33,6 +33,7 @@ const { isDirectChannel } = require('../utils/platformNameFormat');
 const { stayDatesRefusal } = require('../utils/stayDates');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { dayReached } = require('../utils/pricing/stayClock');
 
 const APPLIED_OUTCOMES = "('approved', 'auto_approved')";
 
@@ -295,7 +296,7 @@ function buildModel(database) {
     if (!reservation) return { applied: false };
     if (has('kind') && reservation.kind !== 'reservation') return { applied: false };
     if (has('cancelledAt') && reservation.cancelledAt) return { applied: false };
-    if (!(reservation.startDate > today && newStart > today)) return { applied: false };
+    if (dayReached(reservation.startDate, today) || dayReached(newStart, today)) return { applied: false };
     if (stayDatesRefusal(newStart, newEnd, { stored: reservation, today })) return { applied: false };
     if (overlapsTakenNights(reservation, newStart, newEnd)) return { applied: false };
     const pending = selectPending.get(reservationId);

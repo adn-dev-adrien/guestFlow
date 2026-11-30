@@ -403,7 +403,7 @@ function bookingService(db, intake, stay, today, clock) {
     findReservations: () => [],
     getReservation: (rid) => app('models/reservationsModel.js').getByIdWithDetails(rid),
     clientShared: () => true,
-    core: { ...core, updateClient: () => {}, touristTaxMode: (propertyId) => reservations.touristTaxMode(propertyId, 'booking') },
+    core: { ...core, updateClient: () => {}, platformAmountsChecked: () => {}, touristTaxMode: (propertyId) => reservations.touristTaxMode(propertyId, 'booking') },
     today: () => today,
     now: () => new Date(clock()),
   });
