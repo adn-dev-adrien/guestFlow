@@ -2028,12 +2028,13 @@ export default function ReservationPage() {
     if (propertyId === STAY_SCOPE) return { stayWide: true };
     return { propertyId: Number(propertyId), ...(withOffered ? { offered: Boolean(composedDefaultOf(propertyId, optionId)?.offered) } : {}) };
   };
-  // composed-stay-shared-options rules 12-13 — the doubles / singles the operator types for ONE property ride its row of the composition draft; null puts it back to the server's suggestion.
+  // composed-stay-shared-options rules 12-13, 16 — the doubles / singles / cots the operator types for ONE property ride its row of the composition draft; null puts it back
+  // to the server's suggestion. Typing cots clears the server's « Ramené à N » note about the previous number.
   const setPropertyBeds = (propertyId, patch) => {
     if (!stayComposition) return;
     setPluginDraft(stayComposition.plugin, (draft) => (draft ? {
       ...draft,
-      properties: (draft.properties || []).map((row) => (Number(row.propertyId) === Number(propertyId) ? { ...row, ...patch } : row)),
+      properties: (draft.properties || []).map((row) => (Number(row.propertyId) === Number(propertyId) ? { ...row, ...patch, ...('babyBeds' in patch ? { babyBedsNote: null } : {}) } : row)),
     } : draft));
   };
   const setOptionQuantity = (optionId, quantity, propertyId) => {
@@ -4256,7 +4257,8 @@ export default function ReservationPage() {
         babies: Number(g.babies || 0),
         persons: Number(g.persons || 0),
         defaults: g.defaults || [],
-        beds: g.beds || null,
+        // Rule 16 — the « Lits bébé » counter lives with the beds; the note of a lowered number rides the property's draft row.
+        beds: g.beds ? { ...g.beds, cotsNote: ((stayComposition?.properties || []).find((r) => Number(r.propertyId) === Number(g.propertyId)) || {}).babyBedsNote || null } : null,
         catalogue: groupCatalogues[Number(g.propertyId)] || null,
       }))
       : null,

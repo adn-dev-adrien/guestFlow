@@ -157,10 +157,29 @@ function BedLinenInputsBlock() {
   );
 }
 
+// The « Lits bébé » counter of ONE property of a composed fiche (composed-stay-shared-options rule 16, multi-property-stays rule 32): the number, its bound, its price and
+// helper are the server's (`composedBeds.cots`, null where no counter belongs); a lowered number's note rides the property's draft row.
+function CotCounter({ locked }) {
+  const { composedBeds } = useReservationForm();
+  const { cots, cotsNote, onChange } = composedBeds;
+  return (
+    <QuantityField
+      label="Lits bébé"
+      min={0}
+      max={cots.max}
+      value={cots.value}
+      onCommit={(v) => onChange({ babyBeds: v === '' || v == null ? null : Number(v) })}
+      fullWidth
+      helperText={cotsNote || cots.helper}
+      disabled={locked}
+    />
+  );
+}
+
 /**
- * The doubles and singles of ONE property of a composed fiche, under that property's « Linge de lit » line (specs/reservations/composed-stay-shared-options.md rules 12, 13).
- * Everything is the server's: the counts, the inventory, the suggestion and the warning come with the quote (`composedBeds`, the property's `beds`); typing a number rides the
- * property's row of the composition draft.
+ * The doubles, singles and baby beds of ONE property of a composed fiche, under that property's « Linge de lit » line (specs/reservations/composed-stay-shared-options.md rules
+ * 12, 13, 16). Everything is the server's: the counts, the inventory, the suggestion and the warning come with the quote (`composedBeds`, the property's `beds`); typing a number
+ * rides the property's row of the composition draft.
  */
 function ComposedBedCounters() {
   const { composedBeds, isReservationLocked, extrasWindowOpen } = useReservationForm();
@@ -172,7 +191,7 @@ function ComposedBedCounters() {
   const people = composedBeds.suggestedFor;
   return (
     <Box data-testid="composed-beds" sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: `repeat(${composedBeds.cots ? 3 : 2}, minmax(0, 1fr))` }, gap: 2 }}>
         {fields.map(({ key, label, max }) => (
           <QuantityField
             key={key}
@@ -186,6 +205,7 @@ function ComposedBedCounters() {
             disabled={locked}
           />
         ))}
+        {composedBeds.cots && <CotCounter locked={locked} />}
       </Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
         {composedBeds.typed ? 'Tapé à la main' : `Suggéré pour ${people} personne${people > 1 ? 's' : ''}`}
@@ -489,6 +509,13 @@ export default function OptionRow({ opt }) {
         {enabled && Number(opt.countsAsBedLinen || 0) === 1 && (composedBeds
           ? <ComposedBedCounters />
           : firstEnabledBedLinenOptionId === opt.id && <BedLinenInputsBlock />)}
+
+        {/* composed-stay-shared-options rule 16 — a property with no linen option has its cot counter on its « Lit bébé » row. */}
+        {isBabyBedOption && composedBeds && composedBeds.cots && !composedBeds.hasLinen && (
+          <Box data-testid="composed-cots" sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+            <CotCounter locked={Boolean(isReservationLocked) && !extrasWindowOpen} />
+          </Box>
+        )}
 
         {enabled && isAutoTimedOption && (
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', flexWrap: 'wrap' }}>

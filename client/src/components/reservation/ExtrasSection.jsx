@@ -143,7 +143,12 @@ function PropertyOptionsCard({ group, lead }) {
       quantityPersons: group.persons,
       lockedIncludedOptionIds: new Set(ctx.reservationId ? offeredDefaults.filter((id) => carried.has(id)) : offeredDefaults),
       mandatoryOptionIds: new Set((propertyMandatoryLines || []).filter((line) => Number(line.propertyId) === group.propertyId).map((line) => Number(line.optionId))),
-      composedBeds: group.beds ? { ...group.beds, onChange: (patch) => ctx.setPropertyBeds(group.propertyId, patch) } : undefined,
+      // Rule 16 — without a linen option in its catalogue, a property's cot counter sits on its « Lit bébé » row instead.
+      composedBeds: group.beds ? {
+        ...group.beds,
+        hasLinen: Boolean(group.catalogue) && (group.catalogue.options || []).some((option) => Number(option.countsAsBedLinen || 0) === 1),
+        onChange: (patch) => ctx.setPropertyBeds(group.propertyId, patch),
+      } : undefined,
       bedLinenForcedOptionIds: new Set(),
       firstEnabledBedLinenOptionId: null,
       bedLinenOptionEnabled: false,

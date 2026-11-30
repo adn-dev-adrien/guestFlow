@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Phase 1 implemented (rules 1–15, 17–20) · Phase 2 approved, in progress (rules 16, 21, 22; `fix/composed-stay-baby-beds` merged as #1160) |
+| **Status** | Implemented (phase 1: rules 1–15, 17–20 · phase 2: rules 16, 21, 22; `fix/composed-stay-baby-beds` merged as #1160) |
 | **Branch** | `feature/composed-stay-shared-options` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -80,12 +80,14 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 ### Mandatory lines and placement from the beds (Adrien, 2026-11-30)
 
 20. **« Ménage » and « Linge de lit » are mandatory for every included property** that offers them, in multi and in a privatization. The server adds them when the body leaves them out and ignores a body that turns them off; their switch is locked ON with the badge « Obligatoire ». A « Comprise » default stays offered. A stored composed fiche without one of these lines never gets it (as the forfait, multi-property-stays rule 13). This replaces multi-property-stays Q1 (cleaning could be unticked per property). *(Phase 1.)*
-21. **The beds decide how many people sleep in each property** *(phase 2)*. A double counts 2 places, a single 1, a cot 1 baby.
+21. **The beds decide how many people sleep in each property** *(phase 2, implemented)*. A double counts 2 places, a single 1, a cot 1 baby.
     - A property whose beds were typed holds at most `2 × doubles + singles` people and as many babies as its typed cots; a property with untyped beds holds up to its `maxGuests` / `maxBabies`, as today.
     - The server places the party largest property first, adults then children, within those places (privatization rule 5 with the typed places as the bound), then multi-property-stays rule 31's spread among the properties with untyped beds.
     - Untyped beds are then the suggestion for the people placed (rule 13). Typing a bed count re-places the party.
+    - « Typed » is per counter: once one of a property's doubles / singles is typed, the other counter counts only what it holds (an untyped one counts none); each typed counter is lowered to the inventory. The server's own refusal of a body that holds more people than the places reads « Estiva : 5 personnes au plus (lits tapés) ».
+    - Typed cots bound the babies of the property (an untyped one keeps `maxBabies`); a typed 0 holds no baby.
     - A person left without a place is refused at save and named in the strip, « 2 personnes sans lit » (privatization rule 7). More places than people is accepted: the laundry counts the beds typed.
-22. **« Ajuster » / « Personnes ici » leave the property tiles** *(phase 2)*. The placement is always the server's. The operator acts on it through the party, the « Occupé / Bloqué seulement » switch, the extra beds, the beds of rule 21, and « Répartir automatiquement » (which puts every property's beds back to the suggestion and re-places). The `override` of `/api/privatizations/placement` and `propose()` is removed. domain-privatization rule 5 and multi-property-stays rules 3, 8 and 31 are amended (the rule numbers stay).
+22. **« Ajuster » / « Personnes ici » leave the property tiles** *(phase 2, implemented)*. The placement is always the server's. The operator acts on it through the party, the « Occupé / Bloqué seulement » switch, the extra beds, the beds of rule 21, and « Répartir automatiquement » (which puts every property's beds back to the suggestion and re-places). The `override` of `/api/privatizations/placement` and `propose()` is removed. domain-privatization rule 5 and multi-property-stays rules 3, 8 and 31 are amended (the rule numbers stay).
 
 ### Titles (whole application)
 
@@ -126,11 +128,11 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 |---|---|---|---|
 | `theme.js` | — | T | `sectionHeader` 1.3 / 1.2 rem; new `subsectionHeader` mapped to `h3` (rules 17, 18) |
 | `components/reservation/ExtrasSection.jsx` | — | T | On a composed fiche, renders sibling cards: `PropertyOptionsCard` per property, then `StayOptionsCard`; drops the inline property headings and local title sizes (rules 9, 19) |
-| `components/reservation/OptionRow.jsx` | — | T | The linen line of a property card shows the doubles/singles counters bound to that property (rule 12); phase 2: the cot counter (rule 16) |
+| `components/reservation/OptionRow.jsx` | — | T | The linen line of a property card shows the doubles/singles counters bound to that property (rule 12); the cot counter as third counter, or on the « Lit bébé » row of a property with no linen option (rule 16) |
 | `components/reservation/OptionCategorySection.jsx`, `FinanceSection.jsx`, other reservation cards | — | T | Sub-titles → `subsectionHeader`; no local `fontSize` (rule 19) |
 | `components/PricingSummary.jsx` | — | T | Stay-wide line without property suffix (rule 11) |
 | `pages/options/…` (the option form) | — | T | « Commune à tout le séjour » checkbox, default from `stayWideCategories` (rules 1, 2) |
-| `plugins/domain-privatization/CompositionCard.jsx` | — | T | Phase 2 only: the tile loses its cot counter (rule 16) |
+| `plugins/domain-privatization/CompositionCard.jsx` | — | T | The tile loses its cot counter (rule 16) and « Ajuster » / « Personnes ici » (rule 22); the typed beds re-place the party (rule 21), « Répartir automatiquement » sends `resetBeds` |
 
 **Component reuse:** consumes `QuantityField`/the steppers in place, `OptionRow`, `OptionCategorySection`, `StatusBadge`. `PropertyOptionsCard` and `StayOptionsCard` stay inside `ExtrasSection.jsx` (specific to the fiche). No new generic component.
 
@@ -159,11 +161,14 @@ See the mock-up (tab « Maquette de la fiche »). Desktop and mobile share the s
 ### Server unit tests (one file per subject)
 - [x] `composed-stay-shared-options-pricing.unit.test.js` — rules 3–8 (offered by any property, max price, early/late by type, whole-party quantities for each price type, percent of stay, free-unit sum, « Comprise » free units, none in privatization, price lock)
 - [x] `composed-stay-shared-options-storage.unit.test.js` — rules 2, 10 (seed once and never re-run, `stayWideCategories`, stored property lines kept, new line stay-wide, refused on a one-property fiche, included-service guard)
+- [x] `composed-stay-beds-placement.unit.test.js` — rules 21, 22 (typed places bound a property, overflow to the next, unplaced refused, untyped follows `maxGuests`, cots bound babies, spread skips typed properties, route re-places and `resetBeds`, `override` ignored)
 - [x] `composed-stay-linen-beds.unit.test.js` — rules 12–15 (suggestion, typed kept/lowered/reset, bounds refusals, sum over linen-on properties, laundry counts a composed stay)
 
 ### Client (Vitest)
 - [x] `ExtrasSection.composed-cards.test.jsx` — rule 9 (one card per property, « Options du séjour » last, no stay-wide article in a property card)
 - [x] `OptionRow.composed-linen-beds.test.jsx` — rules 12–13
+- [x] `OptionRow.composed-cots.test.jsx` — rule 16 (third counter, typing goes to the property, no counter where the server gave none, `Lit bébé` row without linen)
+- [x] `CompositionCard.baby-beds.test.jsx`, `CompositionCard.placement.test.jsx` — rules 16, 21, 22 (no counter and no « Ajuster » on the tile, typed beds re-place, reset, note on the draft row)
 - [x] `OptionsPage.stay-wide.test.jsx` — rules 1–2
 
 ### E2E
