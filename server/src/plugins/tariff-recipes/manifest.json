@@ -1,7 +1,7 @@
 {
   "id": "tariff-recipes",
   "name": "Recettes tarifaires",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "description": "Génère les saisons et les prix à partir d’une recette.",
   "icon": "trending-up",
   "surfaces": [
@@ -73,6 +73,9 @@
     "1.4.7": [
       "Aucun changement visible : GuestFlow sait désormais qu'une part d'un paiement peut avoir été reçue d'avance (un bon cadeau), ce que ce module lit sans le compter à part.",
       "Compatible avec GuestFlow 4 (SDK 2.33)."
+    ],
+    "1.4.8": [
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre."
     ]
   }
 }

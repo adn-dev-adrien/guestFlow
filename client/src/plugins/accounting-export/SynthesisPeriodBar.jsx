@@ -1,5 +1,5 @@
 /**
- * SynthesisPeriodBar — the period of the accounting synthesis (specs/accounting-synthesis.md rules 1, 22, 24):
+ * SynthesisPeriodBar — the period of the accounting synthesis (specs/accounting/accounting-synthesis.md rules 1, 22, 24):
  * Mois · Trimestre · Exercice · Personnalisée, then the month, quarter or exercise the server offers, or a
  * du / au. Feature-local: the options come from the synthesis payload. A custom window the server would
  * refuse is refused here with the same message, judged from the server's day, and sends nothing.

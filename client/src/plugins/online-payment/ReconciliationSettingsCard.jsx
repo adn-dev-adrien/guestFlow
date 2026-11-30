@@ -1,6 +1,6 @@
 /**
  * ReconciliationSettingsCard — « Rapprochement bancaire » of Paiements en ligne
- * (specs/qonto-bank-reconciliation.md rule 23): bank account, start date, the recognition patterns of
+ * (specs/accounting/qonto-bank-reconciliation.md rule 23): bank account, start date, the recognition patterns of
  * each platform, the acquirer's fee and the card fee. Saved through the plugin's generic settings
  * (`PUT /api/plugins/online-payment/settings`); the server validates and words a refusal. The start date is
  * hinted against the server's day (rule 48), unless it is the one loaded.

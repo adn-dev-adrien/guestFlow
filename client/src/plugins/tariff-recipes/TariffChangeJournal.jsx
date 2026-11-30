@@ -1,5 +1,5 @@
 /**
- * TariffChangeJournal — la frise des changements tarifaires (specs/tariff-change-journal.md §6).
+ * TariffChangeJournal — la frise des changements tarifaires (specs/pricing/tariff-change-journal.md §6).
  *
  * Un changement de grille se fait en deux temps : la recette est appliquée dans GuestFlow, puis les
  * prix sont mis en ligne sur les plateformes. C'est le second qui change ce qu'un voyageur voit.

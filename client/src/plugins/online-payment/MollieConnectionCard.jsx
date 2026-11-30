@@ -1,6 +1,6 @@
 /**
  * MollieConnectionCard — « Compte Mollie » of Réglages → Paiements en ligne, under the bank connection
- * (specs/mollie-rolling-reserve-and-incoming-payments.md rules 14-17). Optional: without a token the
+ * (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 14-17). Optional: without a token the
  * reconciliation works by amounts; with one, a grouped transfer is detailed payment by payment.
  *
  * Self-contained like the reconciliation card: it reads and writes the plugin's generic settings
@@ -10,7 +10,7 @@
  * field and nothing is saved. « Tester » asks the server to call Mollie with the typed token — or the stored one —
  * and says in words what it found; the typed token is never stored by the test.
  *
- * « Relevés dans Qonto » (specs/mollie-settlement-receipts.md rules 2-3, 13): a switch and a start date (one setting,
+ * « Relevés dans Qonto » (specs/accounting/mollie-settlement-receipts.md rules 2-3, 13): a switch and a start date (one setting,
  * `mollieStatementsSince`), saved when the switch moves or the date field loses focus / takes Enter, never while a date is
  * being typed, and the counters the server computes. Drawn only when the server says the
  * feature exists — Qonto connected and a Mollie token saved.

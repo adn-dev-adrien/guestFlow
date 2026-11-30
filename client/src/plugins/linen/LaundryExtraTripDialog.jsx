@@ -1,6 +1,6 @@
 /**
  * LaundryExtraTripDialog — create or edit an extra laundry trip on a free date
- * (specs/laundry-extra-trip.md §3.5 rule 18 + §6).
+ * (specs/linen/laundry-extra-trip.md §3.5 rule 18 + §6).
  *
  * The operator picks a date (create mode; fixed in edit mode), reads the server preview — what the
  * trip would drop and what sits at the laundry that day — then chooses « Tout récupérer » (default)
