@@ -28,6 +28,7 @@ settings.proofEnforcedSince = () => '';
 settings.markProofEnforced = () => {};
 
 const realNow = Date.now;
+// date-literal-ok: the clock this file pins (Date.now below); only the 24-hour window is measured from it
 let clock = Date.parse('2027-03-01T10:00:00Z');
 Date.now = () => clock;
 test.after(() => { Date.now = realNow; });
@@ -35,6 +36,7 @@ test.after(() => { Date.now = realNow; });
 store.ensureTables();
 const reset = () => db.exec('DELETE FROM public_contact_log; DELETE FROM public_request_log; DELETE FROM public_request_challenges_used;');
 
+// date-literal-ok: the « today » handed to contact.validate(), a pure function; nothing compares it with the calendar
 const TODAY = '2026-11-30';
 const good = (over = {}) => ({
   subject: 'question', firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com', phone: '', message: 'Bonjour, une question.',
@@ -65,9 +67,12 @@ test('rules 21, 28: a complete question is accepted; names, e-mail, phone and me
 
 test('rule 21: dates and number of people are judged for a group or the estate', () => {
   const group = (over) => contact.validate(good({ subject: 'group', ...over }), { todayIso: TODAY });
+  // date-literal-ok: inputs of the pure validate(), judged against TODAY, not against the calendar
   assert.equal(group({ arrival: '2027-01-02', departure: '2027-01-05', guests: 12 }).ok, true);
+  // date-literal-ok: the day before TODAY
   assert.deepEqual(group({ arrival: '2026-11-29' }).errors.map((e) => e.field), ['arrival'], 'arrival not before today');
   assert.equal(group({ arrival: TODAY }).ok, true, 'today itself is allowed');
+  // date-literal-ok: same day twice, judged against TODAY
   assert.deepEqual(group({ arrival: '2027-01-05', departure: '2027-01-05' }).errors.map((e) => e.field), ['departure'], 'departure after arrival');
   assert.deepEqual(group({ arrival: '2027-02-30' }).errors.map((e) => e.field), ['arrival']);
   for (const guests of [0, 100, 2.5, 'abc', -1]) assert.deepEqual(group({ guests }).errors.map((e) => e.field), ['guests'], String(guests));
@@ -87,6 +92,7 @@ test('rule 21: « Une question » never sends dates or a number, even if the for
 
 test('rule 30: subject « Site — choix — Prénom Nom, N pers., du JJ/MM au JJ/MM », Reply-To the visitor, body complete', () => {
   const v = contact.validate(good({
+    // date-literal-ok: inputs of the pure validate() and buildEmail(), today handed as TODAY
     subject: 'group', phone: '06 12 34 56 78', arrival: '2027-01-02', departure: '2027-01-05', guests: 12, message: 'Ligne 1\nLigne 2',
   }), { todayIso: TODAY }).value;
   const mail = contact.buildEmail(v, { lang: 'en', receivedAtLabel: '30/11/2026 11:37' });
