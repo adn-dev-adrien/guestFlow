@@ -47,12 +47,21 @@ async function create(req, res) {
   if (store.countContact(emailKey) >= MAX_PER_EMAIL) {
     return fail(res, 429, 'TOO_MANY_REQUESTS', labels(lang).contactTooManyForEmail);
   }
+  // Rule 29: the place is taken before the send (count and insert in the same tick), so messages sent at once from
+  // several addresses cannot all pass the count while the SMTP round trip runs; a send that fails gives it back.
+  const reserved = store.recordContact(emailKey);
 
   const mail = contact.buildEmail(value, { lang, receivedAtLabel: contact.parisLabel(new Date()) });
-  const sent = await sdk.coreModule('notificationService').notifySiteContactMessage(mail);
-  if (!sent.sent) return fail(res, 503, 'CONTACT_UNAVAILABLE', labels(lang).contactUnavailable);
-
-  store.recordContact(emailKey);
+  let sent;
+  try {
+    sent = await sdk.coreModule('notificationService').notifySiteContactMessage(mail);
+  } catch {
+    sent = { sent: false };
+  }
+  if (!sent || !sent.sent) {
+    store.forgetContact(reserved);
+    return fail(res, 503, 'CONTACT_UNAVAILABLE', labels(lang).contactUnavailable);
+  }
   return ok(res, { received: true }, 201);
 }
 

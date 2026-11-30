@@ -42,11 +42,11 @@ function validate(body, { todayIso } = {}) {
   [['firstName', firstName], ['lastName', lastName]].forEach(([field, name]) => {
     if (!name) refuse(field, 'required');
     else if (name.length > NAME_MAX) refuse(field, `must be at most ${NAME_MAX} characters`, 'tooLong');
-    else if (!NAME_CHARACTERS.test(name)) refuse(field, 'must hold only letters, marks, spaces, hyphens, apostrophes and dots');
+    else if (!NAME_CHARACTERS.test(name)) refuse(field, 'must hold only letters, marks, spaces, hyphens, apostrophes and dots', 'nameInvalid');
   });
 
   const email = emailOf(raw.email);
-  if (email.length > EMAIL_MAX) refuse('email', `must be at most ${EMAIL_MAX} characters`, 'tooLong');
+  if (email.length > EMAIL_MAX) refuse('email', `must be at most ${EMAIL_MAX} characters`, 'email');
   else if (!isValidGuestEmail(email)) refuse('email', email ? 'must be a valid email' : 'required');
 
   const phone = phoneOf(raw.phone);
@@ -63,9 +63,9 @@ function validate(body, { todayIso } = {}) {
     const dateOf = (v) => (typeof v === 'string' ? v.trim() : '');
     arrival = dateOf(raw.arrival);
     departure = dateOf(raw.departure);
-    if (arrival && !isValidIsoDate(arrival)) refuse('arrival', 'must be a YYYY-MM-DD date', 'arrivalPast');
+    if (arrival && !isValidIsoDate(arrival)) refuse('arrival', 'must be a YYYY-MM-DD date', 'dateInvalid');
     else if (arrival && todayIso && arrival < todayIso) refuse('arrival', 'must not be in the past', 'arrivalPast');
-    if (departure && !isValidIsoDate(departure)) refuse('departure', 'must be a YYYY-MM-DD date', 'departureBeforeArrival');
+    if (departure && !isValidIsoDate(departure)) refuse('departure', 'must be a YYYY-MM-DD date', 'dateInvalid');
     else if (departure && arrival && isValidIsoDate(arrival) && daysBetween(arrival, departure) < 1) {
       refuse('departure', 'must be after the arrival', 'departureBeforeArrival');
     } else if (departure && !arrival && todayIso && departure < todayIso) refuse('departure', 'must not be in the past', 'arrivalPast');

@@ -3,7 +3,7 @@
  * [guestflow_contact capacity="…" email="…" phone="…"] — the contact form (GuestFlow specs/site/site-welcome-badges-groups-contact.md
  * rules 20-27, 34). Rendered here, driven by assets/contact-form.js, relayed by GF_Rest_Proxy::post_contact_message.
  *
- * [guestflow_cgv] — the CGV published in GuestFlow (specs/terms-acceptance-record.md §3.2 rule 8).
+ * [guestflow_cgv] — the CGV published in GuestFlow (specs/reservations/terms-acceptance-record.md §3.2 rule 8).
  *
  * Renders the current version, or version N when the URL carries ?v=N (the link of the booking
  * checkbox and of the confirmation email), in the FR/EN markup the site's language switch expects
@@ -39,19 +39,19 @@ final class GF_Shortcodes
         add_shortcode('guestflow_session_booking', [$this, 'render_session_booking']);
     }
 
-    /** [guestflow_session_booking] — « Réserver une séance », the same block a page can hold (specs/site-outside-resource-booking.md rule 1). */
+    /** [guestflow_session_booking] — « Réserver une séance », the same block a page can hold (specs/site/site-outside-resource-booking.md rule 1). */
     public function render_session_booking(): string
     {
         return render_block(['blockName' => 'guestflow/session-booking', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => []]);
     }
 
-    /** [guestflow_gift_voucher_use] — « Utiliser un bon cadeau », the alias of the session tunnel (specs/site-outside-resource-booking.md rule 18). */
+    /** [guestflow_gift_voucher_use] — « Utiliser un bon cadeau », the alias of the session tunnel (specs/site/site-outside-resource-booking.md rule 18). */
     public function render_gift_voucher_use(): string
     {
         return render_block(['blockName' => 'guestflow/gift-voucher-use', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => []]);
     }
 
-    /** [guestflow_gift_voucher] — the purchase tunnel, the same block a page can hold (specs/gift-vouchers.md rule 12). */
+    /** [guestflow_gift_voucher] — the purchase tunnel, the same block a page can hold (specs/gift-vouchers/gift-vouchers.md rule 12). */
     public function render_gift_voucher(): string
     {
         return render_block(['blockName' => 'guestflow/gift-voucher', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => []]);
@@ -179,7 +179,7 @@ final class GF_Shortcodes
 
     public function render_cgv(): string
     {
-        // specs/gift-voucher-campaigns.md rule 37 — the terms are one document per activity: `?activity=resource` reads
+        // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the terms are one document per activity: `?activity=resource` reads
         // the bath's, and nothing (or anything unknown) reads the lodging's, as before.
         $activity = isset($_GET['activity']) ? sanitize_key(wp_unslash($_GET['activity'])) : '';
         $query = $activity !== '' && $activity !== 'lodging' ? ['activity' => $activity] : [];
@@ -221,7 +221,7 @@ final class GF_Shortcodes
         $en = wp_kses_post((string) ($shown['html']['en'] ?? ''));
 
         // The terms open in the language of the page they are read on
-        // (specs/site-english-version.md rule 25). The visitor's own click still wins afterwards and
+        // (specs/site/site-english-version.md rule 25). The visitor's own click still wins afterwards and
         // is still remembered — this only decides which side is showing when the page loads, so an
         // English reader does not land on a French contract.
         $open = GF_Language::current();
@@ -229,7 +229,7 @@ final class GF_Shortcodes
         return '<div class="gf-cgv" data-open-lang="' . esc_attr($open) . '">'
             . '<div class="gf-cgv-entete"><div class="gf-cgv-switch">'
             // Text, not flags: Windows draws a flag emoji as two letters, and a flag names a country,
-            // not a language (specs/wordpress-plugin.md rule 23).
+            // not a language (specs/site/wordpress-plugin.md rule 23).
             . '<button type="button" data-lang="fr" lang="fr" aria-label="Français">FR</button>'
             . '<button type="button" data-lang="en" lang="en" aria-label="English">EN</button>'
             . '</div></div>'

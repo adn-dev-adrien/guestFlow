@@ -327,10 +327,15 @@ final class GF_Rest_Proxy
             'phone'     => 'string',
             'arrival'   => 'string',
             'departure' => 'string',
-            'guests'    => 'int',
             'message'   => 'string',
-            'website'   => 'string',
         ]);
+        // Relayed as received, whatever their type: GuestFlow refuses a malformed number (422) and treats any
+        // filled honeypot as a bot — coercing or dropping them here would hide both (spec rules 28-29).
+        foreach (['guests', 'website'] as $raw) {
+            if (array_key_exists($raw, $body)) {
+                $forward[$raw] = $body[$raw];
+            }
+        }
         $forward['language'] = GF_Language::current();
         $res = GF_Api_Client::instance()->post('/contact-messages', $forward);
         return $this->relay($res);

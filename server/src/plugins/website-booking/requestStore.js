@@ -105,14 +105,19 @@ function countContact(emailKey, { db, now = Date.now() } = {}) {
 }
 
 /** One line per message that left; every write drops the rows older than 24 h (rule 31). */
+// A message that could not leave gives its place back (rule 31): the count only holds what was sent.
+function forgetContact(id, { db } = {}) {
+  database(db).prepare('DELETE FROM public_contact_log WHERE id = ?').run(Number(id));
+}
+
 function recordContact(emailKey, { db, now = Date.now() } = {}) {
   const handle = database(db);
   handle.prepare('DELETE FROM public_contact_log WHERE at < ?').run(new Date(now - CONTACT_WINDOW_MS).toISOString());
-  handle.prepare('INSERT INTO public_contact_log (at, emailKey) VALUES (?, ?)').run(new Date(now).toISOString(), String(emailKey));
+  return Number(handle.prepare('INSERT INTO public_contact_log (at, emailKey) VALUES (?, ?)').run(new Date(now).toISOString(), String(emailKey)).lastInsertRowid);
 }
 
 module.exports = {
-  CONTACT_LOG_SQL, countContact, recordContact,
+  CONTACT_LOG_SQL, countContact, recordContact, forgetContact,
   TABLES_SQL, TABLES, migrateV2, migrateV3, ensureTables: (db) => database(db),
   spendChallenge: proofStore.spendChallenge, logRequest: proofStore.logRequest, countRecent: proofStore.countRecent, getStay, recordStay,
 };

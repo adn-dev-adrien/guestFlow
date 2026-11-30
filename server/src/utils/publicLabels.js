@@ -164,6 +164,8 @@ const FR = Object.freeze({
   contactErrors: Object.freeze({
     firstName: 'Votre prénom, pour qu’on sache à qui l’on écrit.',
     lastName: 'Votre nom aussi, s’il vous plaît.',
+    nameInvalid: 'Des lettres, des espaces, des traits d’union ou des apostrophes uniquement.',
+    dateInvalid: 'Cette date n’est pas valide.',
     email: 'Cette adresse ne semble pas complète : vérifiez-la, c’est là que part notre réponse.',
     phone: 'Ce numéro ne ressemble pas à un téléphone : laissez-le vide si vous préférez.',
     arrivalPast: 'Cette date est déjà passée.',
@@ -293,6 +295,8 @@ const EN = Object.freeze({
   contactErrors: Object.freeze({
     firstName: 'Your first name, so we know who is writing.',
     lastName: 'Your last name too, please.',
+    nameInvalid: 'Letters, spaces, hyphens or apostrophes only.',
+    dateInvalid: 'This date is not valid.',
     email: 'This address looks incomplete: please check it, our reply goes there.',
     phone: 'This does not look like a phone number: leave it empty if you prefer.',
     arrivalPast: 'This date has already passed.',

@@ -183,7 +183,19 @@ test.beforeEach(() => {
 
 let ipCounter = 10;
 const freshIp = () => `203.0.113.${(ipCounter += 1)}`;
-async function send(body, { ip = freshIp(), query = '' } = {}) {
+// A real visitor's proof: a challenge issued to this address, filled in after the minimum time, solved.
+function proofFor(ip) {
+  let issuedBody;
+  require('../controllers/publicChallengeController').issueChallenge({ visitor: { ip, userAgent: 't', pluginVersion: '1.29.0' }, body: {}, query: {} }, {
+    set() {}, status() { return this; }, json(b) { issuedBody = b; },
+  });
+  const c = issuedBody.data;
+  clock += challenge.MIN_FILL_MS + 50;
+  return { challenge: c, nonce: challenge.solve(c) };
+}
+
+async function send(body, { ip = freshIp(), query = '', noProof = false } = {}) {
+  if (!noProof && body.challenge === undefined) body = { ...body, ...proofFor(ip) };
   const res = await fetch(`${baseUrl}/public/v1/contact-messages${query}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${API_KEY}`, 'x-guestflow-visitor-ip': ip, 'x-guestflow-plugin': '1.29.0' },
@@ -272,9 +284,10 @@ test('rule 29: 5 messages per hour per visitor address; a refused form gives its
   assert.equal((await send(good({ email: 'visitor10@example.com' }), { ip: '198.51.100.8' })).status, 201);
 });
 
-test('rule 29: the booking request’s proof of work guards it once the site solves challenges — missing, forged and replayed proofs are refused', async () => {
-  lastSeen = '1.29.0';
-  const missing = await send(good());
+test('rule 29: the booking request’s proof of work guards it, from the first message — missing, forged and replayed proofs are refused', async () => {
+  lastSeen = '';
+  assert.equal(require('../controllers/publicChallengeController').proofEnforced(), false, 'the booking latch is not set');
+  const missing = await send(good(), { noProof: true });
   assert.equal(missing.status, 403);
   assert.equal(missing.body.error.code, 'CHALLENGE_INVALID');
 
@@ -304,4 +317,33 @@ test('rule 33: while the instance is read-only the endpoint refuses like the boo
   assert.equal(r.status, 503);
   assert.equal(r.body.error, 'BOOKING_UNAVAILABLE');
   assert.equal(notifications.sent.length, 0);
+});
+
+test('rule 29: a place is taken before the send, so messages sent at once cannot pass the per-e-mail count together; a failed send gives it back', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const slow = fakeNotifications();
+  notificationModule.notifySiteContactMessage = async (mail) => { await gate; return slow.svc.notifySiteContactMessage(mail); };
+  const pending = [];
+  for (let i = 0; i < 5; i += 1) pending.push(send(good({ email: 'same@example.com' })));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  release();
+  const statuses = (await Promise.all(pending)).map((r) => r.status).sort();
+  assert.deepEqual(statuses, [201, 201, 201, 429, 429]);
+  assert.equal(slow.sent.length, 3);
+
+  reset();
+  notificationModule.notifySiteContactMessage = fakeNotifications({ failWith: new Error('smtp down') }).svc.notifySiteContactMessage;
+  assert.equal((await send(good({ email: 'back@example.com' }))).status, 503);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM public_contact_log').get().n, 0, 'the place taken is given back');
+});
+
+test('rule 24: a name refused for its characters and a malformed date get their own sentence, not « missing »', async () => {
+  const r = await send(good({ firstName: 'Jean2', subject: 'group', arrival: '2026-13-45' }));
+  assert.equal(r.status, 422);
+  const byField = Object.fromEntries(r.body.error.details.map((d) => [d.field, d.message]));
+  assert.equal(byField.firstName, 'Des lettres, des espaces, des traits d’union ou des apostrophes uniquement.');
+  assert.equal(byField.arrival, 'Cette date n’est pas valide.');
+  const en = await send(good({ lastName: 'Smith (Jr)', language: 'en' }));
+  assert.equal(en.body.error.details[0].message, 'Letters, spaces, hyphens or apostrophes only.');
 });

@@ -66,12 +66,12 @@ function issueChallenge(req, res) {
   return ok(res, challenge.issue({ secret: secret(), ipKey, difficulty, now }));
 }
 
-function requireProof(req, res, next) {
+function requireProof(req, res, next, { always = false } = {}) {
   const body = req.body || {};
   const ipKey = challenge.ipKeyOf(req.visitor && req.visitor.ip);
   const carriesProof = body.challenge !== undefined || body.nonce !== undefined;
   if (!carriesProof) {
-    if (proofEnforced()) {
+    if (always || proofEnforced()) {
       return failT(res, req, 403, 'CHALLENGE_INVALID', 'challengeMissing', [{ field: 'challenge', issue: 'missing' }]);
     }
     store.logRequest(ipKey);
@@ -84,4 +84,8 @@ function requireProof(req, res, next) {
   return next();
 }
 
-module.exports = { issueChallenge, requireProof, proofEnforced, versionAtLeast, CHALLENGE_PLUGIN_VERSION };
+// specs/site/site-welcome-badges-groups-contact.md rule 29 — only a connector that solves challenges (1.29.0+) ships the
+// contact form, so its route never waits for the « proof enforced » latch: a message without proof is always refused.
+const requireProofAlways = (req, res, next) => requireProof(req, res, next, { always: true });
+
+module.exports = { issueChallenge, requireProof, requireProofAlways, proofEnforced, versionAtLeast, CHALLENGE_PLUGIN_VERSION };

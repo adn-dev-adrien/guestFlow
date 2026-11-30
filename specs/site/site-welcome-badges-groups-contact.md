@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/site-two-wheels-families-contact` (GuestFlow) · a `feature/…` branch of `solio-site` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
@@ -55,15 +55,19 @@ copy of it.
    states the estate's capacity reads them (visible pages, FAQ, `llms.txt`, JSON-LD). The season's bounds
    are L’Estiva's opening dates already in the facts (`gf_seo_lodgings()['lodge']['ouverture']`, today
    « avril → mi-octobre »); they are never written a second time.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 2. **The extra places are « des chambres supplémentaires, sur demande »** — in French, and « extra rooms,
    on request » in English. No count, no description, no price. The word « couchage » is not used.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 3. **Two-wheelers.** A new estate equipment line « Hangar sécurisé pour vélos et motos, outillage de
    réparation » (EN « Secure shed for bicycles and motorbikes, repair tools ») joins
    `gf_seo_equipements_domaine()`, hence the visible table, `llms.txt` and `amenityFeature`. No label of
    any kind is named anywhere (the estate holds none).
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 4. **Baby equipment.** La Granja's equipment line becomes « Équipement bébé : chaise haute ; lit bébé sur
    demande, avec supplément » (EN « Baby equipment: high chair; cot on request, at extra cost »). No
    amount is written: the cot's price lives in GuestFlow and is shown by the booking engine.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 
 ### B. The medallions on the home page
 
@@ -93,24 +97,30 @@ copy of it.
    No intro sentence under the heading. The « 26 » is `capacite_saison` (rule 1). Each list is a `<ul>`,
    left-aligned under the centred medallion, Karla 0.95 rem, a small ochre dot as bullet, 6 px between
    lines; the three lists start at the same height.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 
 6. **The title is real HTML text set inside the medallion**, over the top of the image (an `<h3>`
    absolutely positioned in the medallion, with a short ochre rule under it) — never text drawn into the
    image. Search engines and AI crawlers read it as an ordinary heading; it stays sharp and translatable.
    Each `<img>` carries a descriptive `alt` in the page's language, `width`/`height`, `loading="lazy"`.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 7. **Images.** The three medallion images are Adrien's own drawings, stripped of the Solio logo, the text,
    the ring and the « 20 personnes » pill, desaturated and graded to the site palette (sapin/lichen
    greens, ochre warms, paper background), each scene whole and centred with a soft fade before the ring.
    They are WebP, 600 × 600 px, 11–17 KB each, served from `wp-content/uploads/gf/badges/`
    (`deuxroues.webp`, `enfants.webp`, `groupes.webp`). The ring (3 px sapin + 1 px ochre inner line) and
    the shadow are CSS, not part of the image.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 8. **Size and layout.** Medallion 240 px on desktop, three in a row; on a phone (≤ 600 px) one per row,
    260 px. The section uses the existing tokens of `gf-site-style.php` (Marcellus headings, Karla body,
    `--gf-card` background, `--gf-line` borders); no new colour.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 9. The section is rendered server-side by a shortcode (`[solio_accueil_badges]`) placed in the page: the
    whole of it is in the HTML sent by the server, readable without JavaScript.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 10. These are display texts: they evoke, and give no practical detail (memory rule « vitrine »); the shed
     and the tools are facts, not booking modalities, and stay in one short line.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 
 ### C. FAQ
 
@@ -132,24 +142,30 @@ copy of it.
        devis](/contact/?objet=domaine#ecrire). »
 
     Numbers and season bounds come from rule 1; the English text is in §6.3.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 12. **`privatisation` FAQ** (Le Domaine): « Combien de personnes en privatisant ? » → « Jusqu’à 26 personnes
     d’avril à mi-octobre, 21 le reste de l’année. Vous êtes alors seuls sur les 13 hectares. » ; « À quelle
     période ? » → « Toute l’année. D’avril à mi-octobre, l’Estiva s’ajoute à La Granja et aux chambres
     supplémentaires. » ; « Proposez-vous des prestations pour les groupes ? » ends with « [Demander un
     devis](/contact/?objet=domaine#ecrire) ».
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 13. **`enfants` FAQ**: « Le domaine convient-il aux jeunes enfants ? » → « Oui : les enfants entrent dans les
     enclos, le gîte a une salle de jeux et une chaise haute, un lit bébé est proposé sur demande, et le
     domaine est sans circulation. » ; « Faut-il apporter le matériel de bébé ? » → « Un lit bébé vous est
     proposé sur demande, avec supplément, et une chaise haute vous attend à La Granja. Prévenez-nous à la
     réservation. »
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 14. **`gite` and `lodge` FAQs** gain « Peut-on venir à plus de dix ? » (La Granja) / « Peut-on venir à plus
     de cinq ? » (L’Estiva) → « Oui : avec l’autre hébergement et des chambres supplémentaires, le domaine
     accueille jusqu’à 26 personnes. [Demandez-nous un devis](/contact/?objet=groupe#ecrire). » The number in
     the question is the lodging's own capacity, read from the facts.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 15. **`acces` FAQ** gains « Peut-on venir à moto ou à vélo ? » with the answer of rule 11.1 and the moto
     sentence of 11.2 joined.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 16. A FAQ answer may hold a link (rules 11, 12, 14). The visible FAQ renders it as a link; the `FAQPage`
     JSON-LD keeps its text without the markup (`acceptedAnswer.text` is plain text).
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 
 ### D. Le Domaine, Réserver, footer
 
@@ -160,10 +176,13 @@ copy of it.
     second paragraph's « écrivez-nous pour un devis — nous répondons directement, sans intermédiaire » loses
     its mail link; a button **Demander un devis** (site button style) follows the paragraph, to
     `/contact/?objet=domaine#ecrire`.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 18. **Réserver** (FR and EN), above the booking engine, one line: « Plusieurs hébergements, un groupe, tout le
     domaine ? [Demandez-nous un devis](/contact/?objet=groupe#ecrire). »
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 19. **Footer** (template part, every page): a « Nous écrire » / « Write to us » entry in the practical links,
     to `/contact/#ecrire` (EN `/en/contact/#ecrire`).
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 
 ### E. The contact form
 
@@ -192,7 +211,8 @@ copy of it.
     « Votre prénom, pour qu’on sache à qui l’on écrit. » · « Votre nom aussi, s’il vous plaît. » · « Cette
     adresse ne semble pas complète : vérifiez-la, c’est là que part notre réponse. » · « Ce numéro ne
     ressemble pas à un téléphone : laissez-le vide si vous préférez. » · « Cette date est déjà passée. » ·
-    « Le départ doit suivre l’arrivée. » · « Indiquez au moins une personne. » · « Un petit mot, même court, et
+    « Le départ doit suivre l’arrivée. » · « Indiquez au moins une personne. » · « Des lettres, des espaces, des traits
+    d’union ou des apostrophes uniquement. » (a name holding other characters) · « Cette date n’est pas valide. » · « Un petit mot, même court, et
     c’est parti. » The browser checks are a convenience; GuestFlow re-checks everything (rule 28) and its
     refusals are shown at the same place, in the page's language.
 25. **Sending.** The button reads « Vérification… » while the anti-bot proof finishes (rule 29), then
@@ -214,8 +234,9 @@ copy of it.
     (`publicLabels`) naming the field.
 29. **Anti-bot, the booking request's own.** The message carries the `challenge` and `nonce` of
     `specs/site/public-request-abuse-and-grouping.md` rules 1–5b — same `GET /public/v1/booking-requests/
-    challenge`, same `requireProof` (adaptive difficulty per address, minimum fill time, single use) — and
-    the honeypot field. A separate per-visitor limiter, **5 messages per hour per IP** (IPv6 /64), so a
+    challenge`, same proof check (adaptive difficulty per address, minimum fill time, single use) — and
+    the honeypot field. The proof is required **from the first message**, without waiting for the booking
+    route's « proof enforced » latch: only a connector that solves challenges (1.29.0+) ships the form. A separate per-visitor limiter, **5 messages per hour per IP** (IPv6 /64), so a
     contact message never spends the booking budget and the reverse. **At most 3 messages per normalised
     e-mail per 24 h**; beyond: `429` « Plusieurs messages sont déjà arrivés de cette adresse. Nous vous
     répondons rapidement. » No global or per-key counter (abuse spec rule 8).
@@ -233,7 +254,9 @@ copy of it.
     failing, no notification address), the endpoint answers `503 CONTACT_UNAVAILABLE` and the visitor sees
     the failure message of rule 25 with the contact address, never a success that would lose their words.
     The per-e-mail limit of rule 29 is counted on a keyed hash of the normalised address and the time
-    alone (`HMAC-SHA-256` with the plugin secret), deleted after 24 hours.
+    alone (`HMAC-SHA-256` with the plugin secret), deleted after 24 hours. The place is taken **before** the
+    send and given back when the e-mail does not leave, so messages sent at once cannot pass the count
+    together.
 32. Nothing is shown in GuestFlow's interface: the operator reads and answers the messages in their
     mailbox.
 
@@ -253,6 +276,7 @@ copy of it.
     stack under 600 px, 46 px fields, 16 px inputs so iOS does not zoom, ochre button). The contact pages hold
     `[guestflow_contact capacity="…" …]`, the values read from the facts by a small `[solio_contact]`
     wrapper so no number is typed in the page.
+> **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 
 **Edge cases:**
 - `?objet=` absent or unknown → « Une question », dates folded.
