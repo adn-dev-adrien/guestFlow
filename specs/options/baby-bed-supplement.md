@@ -64,7 +64,7 @@ saved keeps exactly the price it was sold at.
 
 ### 3.2 Where it applies
 
-6. **Every channel.** Direct, Lodgify, Airbnb, Booking, … all bill the supplement. On a non-direct
+6. **Every channel but Booking** (rule 20). Direct, Lodgify, Airbnb, Abritel, … all bill the supplement. On a non-direct
    platform the line follows the standard extras routing and lands in the **Complément** collected on
    site (specs/sas/force-extras-complement-on-platform.md §3) — like every other extra.
 7. **Every surface** the pricing engine feeds: fiche réservation, devis (admin *and* site), public
@@ -124,6 +124,23 @@ saved keeps exactly the price it was sold at.
     created with `babyBeds = 2` and nothing else billed 10 € with no `reservation_options` row; rule 10
     then read it as grandfathered and the next save dropped the 10 € (369,79 → 359,79 on the Lodge).
     The engine's lines are now always written on create, as the update path already did.
+
+### 3.7 Booking.com — the cot is free (2026-11-30)
+
+20. **A reservation whose platform is Booking.com bills no cot.** Booking's own listing pages advertise
+    « Lit bébé : Gratuit » (0–3 ans) for both logements, and a guest cannot be asked on site for a
+    supplement the channel sold as included. The engine treats a Booking stay like a logement priced at
+    0 (rule 4): **no line at all**, whatever the cot count. The platform is read from the booking's
+    stored `platform` (case-insensitive match on `booking`), so the preview of a Booking fiche and its
+    save agree. Every other channel — direct included — keeps billing 5 € per cot (rule 6).
+    Adrien chose to name Booking in the code rather than add a per-platform setting: Booking is the
+    only channel that advertises the cot as free today. If a second one appears, generalise to a
+    per-platform flag at that moment.
+21. **A Booking reservation that already carries a cot line keeps it** (Adrien, 2026-11-30). Rule 20
+    exempts a Booking stay only while its stored booking has **no** baby-bed line in
+    `reservation_options`; once a line is stored it stays and keeps following the cot count (rule 12),
+    exactly as before this change. Nothing stored is ever repriced by rule 20. Concerned on 2026-11-30:
+    #22301 (08/07/2027, 1 cot), which keeps its 5 €.
 
 **Edge cases:**
 
@@ -378,7 +395,7 @@ No page-level action added. `ReservationPage` keeps its existing bar.
 ## 9. Open questions
 
 - **Q:** Does the supplement apply on platform reservations (Airbnb, Booking) or only on own channels?
-  - **A (2026-08-19):** every channel — the cot is a service GuestFlow provides whoever sold the stay.
+  - **A (2026-08-19), superseded for Booking on 2026-11-30 by rule 20:** every channel — the cot is a service GuestFlow provides whoever sold the stay.
     On a platform it is collected on site through the Complément, and « Offrir » covers the case where
     the channel already includes it.
 - **Q:** The public widget advertises the cot as free. Charge on the site too?
