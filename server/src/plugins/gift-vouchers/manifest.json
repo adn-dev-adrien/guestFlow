@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.39.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.12.0": [
       "Les personnes en plus d’un bon du bain sont une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance : dans le récapitulatif du site, le mail d’achat, la fiche du bon et « Nouveau bon ».",
@@ -146,6 +146,9 @@
     "1.0.0": [
       "Première version : le registre des bons (numéro, code protégé, montant, solde calculé depuis ses mouvements, validité figée à l’émission), la création d’un bon vendu hors du site, la prolongation, l’annulation, la correction du solde, le code affiché masqué et révélé sur demande, le renvoi du mail, le PDF d’une page avec QR code, l’offre publique avec ses idées chiffrées, la vérification d’un code avec preuve de travail et limites par visiteur.",
       "Demande le SDK 2.33 de GuestFlow."
+    ],
+    "1.12.1": [
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }

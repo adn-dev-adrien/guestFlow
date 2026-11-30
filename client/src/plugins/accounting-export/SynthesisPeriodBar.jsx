@@ -1,5 +1,5 @@
 /**
- * SynthesisPeriodBar — the period of the accounting synthesis (specs/accounting-synthesis.md rules 1, 22, 24):
+ * SynthesisPeriodBar — the period of the accounting synthesis (specs/accounting/accounting-synthesis.md rules 1, 22, 24):
  * Mois · Trimestre · Exercice · Personnalisée, then the month, quarter or exercise the server offers, or a
  * du / au. Feature-local: the options come from the synthesis payload. A custom window the server would
  * refuse is refused here with the same message, judged from the server's day, and sends nothing.
@@ -79,8 +79,8 @@ export default function SynthesisPeriodBar({ window: win, options, today, onChan
       )}
       {shownKind === 'custom' && (
         <>
-          <DateField size="small" label="Du" value={draft.from || ''} onChange={(e) => setCustom({ from: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} error={Boolean(error)} sx={{ flex: { xs: '1 1 40%', sm: '0 0 auto' } }} />
-          <DateField size="small" label="Au" value={draft.to || ''} onChange={(e) => setCustom({ to: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} error={Boolean(error)} sx={{ flex: { xs: '1 1 40%', sm: '0 0 auto' } }} />
+          <DateField size="small" label="Du" value={draft.from || ''} onChange={(e) => setCustom({ from: e.target.value })} error={Boolean(error)} sx={{ flex: { xs: '1 1 40%', sm: '0 0 auto' } }} />
+          <DateField size="small" label="Au" value={draft.to || ''} onChange={(e) => setCustom({ to: e.target.value })} error={Boolean(error)} sx={{ flex: { xs: '1 1 40%', sm: '0 0 auto' } }} />
           {error && <Typography variant="caption" color="error" role="alert" sx={{ width: { xs: '100%', sm: 'auto' } }}>{error}</Typography>}
         </>
       )}

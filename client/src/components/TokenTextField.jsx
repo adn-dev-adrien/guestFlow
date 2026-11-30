@@ -187,6 +187,7 @@ export default function TokenTextField({
       helperText={helperOf(lang)}
       placeholder={placeholders[lang] ? toDisplay(placeholders[lang], dict) : undefined}
       slotProps={{
+        // The placeholder overprints a title resting inside the box.
         ...(placeholders[lang] && !language ? { inputLabel: { shrink: true } } : {}),
         htmlInput: language
           ? { 'aria-label': `${label || 'Texte'} — ${lang === 'fr' ? 'français' : 'anglais'}`, lang }

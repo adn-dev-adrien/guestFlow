@@ -23,6 +23,7 @@ import ErrorAlert from '../components/ErrorAlert';
 import OnboardingEmailsStep from '../components/OnboardingEmailsStep';
 import ReadinessList, { targetUrl } from '../components/ReadinessList';
 
+import TimeField from '../components/TimeField';
 // specs/plugins/plugin-operator-provisioning.md rule 8 — an operator-managed space has no « Plugins » step.
 const ALL_STEPS = [
   { key: 'company', title: 'Entreprise' },
@@ -275,7 +276,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
           <TextField label="Email" type="email" required {...field(company, setCompany, 'email')} />
           {canAdoptLogin && (
             <FormControlLabel
-              sx={{ mt: -1, mb: 2, minHeight: 44 }}
+              sx={{ mb: 2, minHeight: 44 }}
               control={<Checkbox checked={useAsLogin} onChange={(e) => setUseAsLogin(e.target.checked)} />}
               label="Utiliser aussi cette adresse pour se connecter"
             />
@@ -287,7 +288,6 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
               onChange={(e) => setLoginPassword(e.target.value)}
               autoComplete="current-password"
               helperText="Demandé pour changer l’adresse de connexion."
-              sx={{ mt: -1 }}
             />
           )}
           <TextField label="Téléphone" {...field(company, setCompany, 'phone')} />
@@ -320,8 +320,8 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
               onChange={typeCapacity}
             />
             <TextField label="Prix par nuit (€)" type="number" required {...field(property, setProperty, 'pricePerNight')} />
-            <TextField label="Arrivée à partir de" type="time" {...field(property, setProperty, 'checkIn')} error={Boolean(errors.defaultCheckIn)} helperText={errors.defaultCheckIn || undefined} />
-            <TextField label="Départ avant" type="time" {...field(property, setProperty, 'checkOut')} error={Boolean(errors.defaultCheckOut)} helperText={errors.defaultCheckOut || undefined} />
+            <TimeField label="Arrivée à partir de" {...field(property, setProperty, 'checkIn')} error={Boolean(errors.defaultCheckIn)} helperText={errors.defaultCheckIn || undefined} />
+            <TimeField label="Départ avant" {...field(property, setProperty, 'checkOut')} error={Boolean(errors.defaultCheckOut)} helperText={errors.defaultCheckOut || undefined} />
           </Box>
         </Stack>
       )}

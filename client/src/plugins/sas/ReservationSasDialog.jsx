@@ -51,6 +51,7 @@ import {
   useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, displayDateLong, PRICE_TYPE_LABELS,
   sasLockTitle, sasLockMessage, Slot, Contribution, useSlot, WheatIcon, BaguetteIcon, StatusBadge,
   TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady, FocusKeeper, MoneyActions,
+  TimeField,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
 import buildArrivalDraft from './arrivalDraft';
@@ -1415,14 +1416,12 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         return (
           <Stack spacing={1.5}>
             {/* Big readable hour (specs/sas/sas-breakfast-milk-and-food.md rule 4). */}
-            <TextField
+            <TimeField
               label="Heure du petit déjeuner"
-              type="time"
               value={breakfastTime}
               onChange={(e) => setBreakfastTime(e.target.value)}
               sx={{ width: { xs: '100%', sm: 260 } }}
               slotProps={{
-                inputLabel: { shrink: true },
                 htmlInput: { sx: { fontSize: '1.7rem', fontWeight: 700, textAlign: 'center' } },
               }}
             />

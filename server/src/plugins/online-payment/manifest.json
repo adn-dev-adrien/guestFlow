@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.37.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -214,6 +214,9 @@
     ],
     "1.10.1": [
       "Le calcul de la commission d’un virement suit le montant hôte du relevé, et le virement attendu compte la taxe versée avec lui (SDK 2.37.0)."
+    ],
+    "1.10.2": [
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }

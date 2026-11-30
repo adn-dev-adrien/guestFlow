@@ -29,6 +29,7 @@ import { HORIZON_MESSAGE, PAST_HORIZON_MESSAGE } from '../constants/dateHorizon'
 import { dateWindowMessage } from '../utils/dateHorizon';
 import { isRealIsoDay, localIsoToday } from '../utils/isoDay';
 
+import DateField from './DateField';
 const DEFAULT_LABELS = { fy: 'Exercice', month: 'Mois', custom: 'Personnalisée' };
 const DEFAULT_KINDS = ['fy', 'month', 'custom'];
 export const MAX_CUSTOM_WINDOW_DAYS = 750;
@@ -98,8 +99,8 @@ export default function PeriodSelector({
       )}
       {kind === 'custom' && (
         <>
-          <TextField size="small" type="date" label="Du" value={draft.from || ''} onChange={(e) => setCustom({ from: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} error={Boolean(error)} />
-          <TextField size="small" type="date" label="Au" value={draft.to || ''} onChange={(e) => setCustom({ to: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} error={Boolean(error)} />
+          <DateField size="small" label="Du" value={draft.from || ''} onChange={(e) => setCustom({ from: e.target.value })} error={Boolean(error)} />
+          <DateField size="small" label="Au" value={draft.to || ''} onChange={(e) => setCustom({ to: e.target.value })} error={Boolean(error)} />
           {error && <Typography variant="caption" color="error" role="alert" sx={{ width: { xs: '100%', sm: 'auto' } }}>{error}</Typography>}
         </>
       )}

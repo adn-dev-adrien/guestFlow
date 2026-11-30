@@ -80,7 +80,7 @@ export default function StaySection() {
                 onChange={(e) => updateForm({ reservationNumber: e.target.value })}
                 disabled={isReservationLocked}
                 fullWidth
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: 64 } }}
+                slotProps={{ htmlInput: { maxLength: 64 } }}
                 helperText={form.reservationNumber
                   ? 'Modifiable'
                   : 'Attribué automatiquement à l\'enregistrement'}
@@ -105,34 +105,29 @@ export default function StaySection() {
             <Box>
               <DateField
                 label="Date d'arrivée"
-                type="date"
                 value={form.startDate || ''}
                 onChange={(e) => handleManualDateInputChange({ startDate: e.target.value })}
                 error={datesUnavailableForProperty || minNightsState.breached}
                 fullWidth
                 slotProps={{
-                  htmlInput: { min: arrivalMin, max: arrivalMax || undefined },
-                  inputLabel: { shrink: true }
+                  htmlInput: { min: arrivalMin, max: arrivalMax || undefined }
                 }} />
             </Box>
             <Box>
               <DateField
                 label="Date de départ"
-                type="date"
                 value={form.endDate || ''}
                 onChange={(e) => handleManualDateInputChange({ endDate: e.target.value })}
                 error={Boolean(stayDatesHint) || datesUnavailableForProperty || minNightsState.breached}
                 fullWidth
+                helperText={departureNoteText || undefined}
                 slotProps={{
                   htmlInput: { min: departureMin || undefined, max: departureMax || undefined },
-                  inputLabel: { shrink: true }
+                  // Informational: it keeps its neutral colour when the field is in error.
+                  formHelperText: { 'data-testid': 'departure-note', sx: { '&.Mui-error': { color: 'text.secondary' } } },
                 }} />
             </Box>
           </Box>
-
-          {departureNoteText && (
-            <FormHelperText data-testid="departure-note" sx={{ mt: '-8px !important', mx: 0 }}>{departureNoteText}</FormHelperText>
-          )}
 
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
             <Box>

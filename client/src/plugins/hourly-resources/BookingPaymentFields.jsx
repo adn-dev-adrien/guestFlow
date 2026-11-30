@@ -1,6 +1,6 @@
 /**
  * BookingPaymentFields — the payment of a resource booking, typed with the fiches' own `TenderLines`
- * (specs/resource-booking-pricing-and-invoicing.md rule 11): one line CB of the total by default, the method changed in
+ * (specs/resources/resource-booking-pricing-and-invoicing.md rule 11): one line CB of the total by default, the method changed in
  * place, « Ajouter un moyen » for several, the caisse interne switch on a cash line. The server validates the lines
  * with the fiches' rules; this only collects them.
  *
@@ -9,9 +9,9 @@
  *   value     { tenders, shortfall, canSubmit, gapCents, paidAt, dueCents, draft } | null — `dueCents` is the amount the lines were typed
  *             against, so a screen can tell a payment of the amount on screen from one still on an older amount (loop t24); `draft` the
  *             lines as the operator left them: the block drawn again (a failed quote, a new due) shows them as typed, the default line of
- *             the whole due following the due (specs/plugins-phase-1-sdk.md rule 58 I3, loop t26)
+ *             the whole due following the due (specs/plugins/plugins-phase-1-sdk.md rule 58 I3, loop t26)
  *   whole     boolean (default true) — the amount is paid whole; false on the mini SAS, where a gap is a « Reste à percevoir »
- *   shortfallKinds  ['due'] — passed to `TenderLines` when `whole` is false (specs/outside-booking-sas.md rule 17)
+ *   shortfallKinds  ['due'] — passed to `TenderLines` when `whole` is false (specs/sas/outside-booking-sas.md rule 17)
  *   onChange  (next) => void
  *   disabled  boolean
  *   error     string|null — the server's refusal of the payment, shown under the lines
@@ -20,8 +20,8 @@
  * commercial » (spec §8, rule 44). The visit's mini SAS lets a gap through as « Reste à percevoir » only (outside-booking-sas rule 17).
  */
 import React from 'react';
-import { Alert, Box, TextField } from '@mui/material';
-import { TenderLines } from '../sdk';
+import { Alert, Box } from '@mui/material';
+import { TenderLines, DateField } from '../sdk';
 import { localIsoDate } from './localDate';
 
 export default function BookingPaymentFields({
@@ -44,15 +44,13 @@ export default function BookingPaymentFields({
         })}
         disabled={disabled}
       />
-      <TextField
+      <DateField
         label="Date du paiement"
-        type="date"
         size="small"
         value={paidAt}
         onChange={(e) => onChange({ ...(value || {}), paidAt: e.target.value })}
         disabled={disabled}
         sx={{ maxWidth: 220 }}
-        slotProps={{ inputLabel: { shrink: true } }}
       />
       {error && <Alert severity="error">{error}</Alert>}
     </Box>

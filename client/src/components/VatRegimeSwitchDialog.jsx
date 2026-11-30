@@ -25,6 +25,7 @@ import FormDialog from './FormDialog';
 import StatusBadge from './StatusBadge';
 import ErrorAlert from './ErrorAlert';
 import { localIsoToday } from '../utils/isoDay';
+import DateField from './DateField';
 import {
   VAT_BASIS, VAT_SCOPES, VAT_TEXTS, regimeLabel, switchSubmit, switchTitle,
 } from '../constants/vatRegime';
@@ -191,8 +192,7 @@ export default function VatRegimeSwitchDialog({ open, onClose, inForce, latest, 
                         <Typography id={titleId} variant="body2" sx={{ fontWeight: 600 }}>{scope.title}</Typography>
                         <Typography id={hintId} variant="caption" color="text.secondary" sx={{ display: 'block' }}>{scope.hint}</Typography>
                         {selected && scope.dated && (
-                          <TextField
-                            type="date"
+                          <DateField
                             size="small"
                             value={draft.dates[scope.value]}
                             onClick={(e) => e.stopPropagation()}

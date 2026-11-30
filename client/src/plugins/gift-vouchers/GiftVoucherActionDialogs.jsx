@@ -1,6 +1,6 @@
 /**
- * ExtendDialog, AdjustDialog, ForcedCancelDialog and ResendDialog — the detail actions that take a value (specs/gift-vouchers.md rules 25, 28,
- * specs/gift-voucher-campaigns.md rules 49, 54). The server judges the value; its refusal is shown on the field.
+ * ExtendDialog, AdjustDialog, ForcedCancelDialog and ResendDialog — the detail actions that take a value (specs/gift-vouchers/gift-vouchers.md rules 25, 28,
+ * specs/gift-vouchers/gift-voucher-campaigns.md rules 49, 54). The server judges the value; its refusal is shown on the field.
  *
  * Props (all): open, onClose, voucher, onDone(voucher)
  * ForcedCancelDialog also takes `onForced(reason)` — it calls the server with `force` and the mandatory reason and answers by `onDone`.
@@ -42,7 +42,7 @@ export function ExtendDialog({
       <Stack spacing={2} sx={{ pt: 1 }}>
         <DateField
           label={TEXTS.extendDialog.date} value={date} onChange={(e) => { setDate(e.target.value); setError(''); }}
-          error={Boolean(error)} helperText={error} fullWidth slotProps={{ htmlInput: { min: today || undefined }, inputLabel: { shrink: true } }}
+          error={Boolean(error)} helperText={error} fullWidth slotProps={{ htmlInput: { min: today || undefined } }}
         />
       </Stack>
     </FormDialog>

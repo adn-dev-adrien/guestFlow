@@ -1,7 +1,7 @@
 {
   "id": "linen",
   "name": "Linge et blanchisserie",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Stock de linge, tournées de blanchisserie, lits à préparer.",
   "icon": "laundry",
   "surfaces": [
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.20.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -70,6 +70,9 @@
     ],
     "1.2.5": [
       "Compatible avec GuestFlow 4 (SDK 2.20)."
+    ],
+    "1.2.6": [
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }

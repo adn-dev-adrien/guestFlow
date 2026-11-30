@@ -62,6 +62,17 @@ recoverable screen; statuses and platforms have exactly one chip rendering each;
    stacked cards on `xs` (modeled on `UserManagementPage`). Adopted by sweeps; **quick win here**:
    `PlatformAccountsPage`'s raw `<Table>` (no scroll container at all) is wrapped.
 
+### 3.1b Field titles and notes (added 2026-11-30, `field-labels-and-notes.md`)
+
+- The notch of an outlined field snaps: the theme sets `transition: none` on the notch legend (Safari
+  does not repaint the border after MUI's `max-width` transition); the title keeps its sliding animation.
+- **`DateField`** and **`TimeField`** (`type="time"`, or `dateTime` for `datetime-local`) own the raised
+  title of native date/time inputs. No other component sets `type="date|time|datetime-local"`, and no field
+  sets `shrink: false` / `notched={false}`; a local `shrink: true` is only for a `placeholder`, commented.
+- A note about **one field** is its `helperText`; a note about **a group of fields or a switch** is a
+  **`FieldNote`** (caption, 4 px above, 14 px inset under fields, `flush` under a switch or checkbox, `id` passthrough). Never a negative top margin; the
+  non-note exceptions are a named allow-list in `client/src/__tests__/field-labels-and-notes.guard.test.js`.
+
 ### 3.2 Feedback — one toast system (`useToast`)
 
 7. `DialogProvider` gains a **Snackbar-based toast API**: `const { showSuccess, showError } =

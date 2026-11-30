@@ -137,14 +137,12 @@ export default function PaymentMarkForm({
     >
       <DateField
         label={dateLabel}
-        type="date"
         size="small"
         value={date}
         autoFocus
         onChange={(e) => { setDate(e.target.value); if (error.message) setError({ message: '', field: null }); }}
         error={Boolean(dateError)}
         helperText={dateError || ' '}
-        slotProps={{ inputLabel: { shrink: true } }}
       />
       {showLines && (
         <TenderLines
@@ -169,6 +167,7 @@ export default function PaymentMarkForm({
           value={method}
           onChange={(e) => setMethod(e.target.value)}
           helperText=" "
+          // A native select always shows its selected option: a title resting inside the box would overprint it.
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
         >
           {methods.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}

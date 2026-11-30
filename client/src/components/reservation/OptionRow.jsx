@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Box, Card, CardContent, Typography, Stack, Button, TextField, Chip,
+  Box, Card, CardContent, Typography, Stack, Button, Chip,
   FormControlLabel, Switch, Tooltip
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -20,6 +20,7 @@ import { typedCountKind, typedCountValue, MAX_TYPED_NIGHTS } from '../../utils/o
 import TypedCountField from './TypedCountField';
 import StatusBadge from '../StatusBadge';
 
+import TimeField from '../TimeField';
 const MANAGED_BY_SESSIONS_CAPTION = 'Réglé par les séances.';
 
 /**
@@ -494,9 +495,8 @@ export default function OptionRow({ opt }) {
             When showsPlanningCard is on, the per-day occurrence checklist drives the hour
             (specs/options/breakfast-option-planning-card.md §3 rule 2). */}
         {enabled && opt.autoOptionType === 'breakfast' && !opt.showsPlanningCard && (
-          <TextField
+          <TimeField
             size="small"
-            type="time"
             label="Heure souhaitée"
             value={form.breakfastTime || opt.breakfastTime || '09:00'}
             onChange={(e) => updateForm({ breakfastTime: e.target.value })}

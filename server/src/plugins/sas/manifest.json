@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.44.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.12.1": [
       "Les sous-titres du sas suivent la nouvelle échelle de titres de GuestFlow.",
@@ -232,6 +232,9 @@
     "1.11.3": [
       "Le récapitulatif dit pourquoi un bain déjà en chauffe ne peut plus changer d’heure, au lieu d’un simple refus.",
       "Demande le SDK 2.33.0 de GuestFlow."
+    ],
+    "1.12.1": [
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }

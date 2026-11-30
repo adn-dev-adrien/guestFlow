@@ -152,14 +152,12 @@ export default function CancellationCompensationDialog({
                 value={stay.startDate}
                 onChange={setStayField('startDate')}
                 fullWidth
-                slotProps={{ inputLabel: { shrink: true } }}
               />
               <DateField
                 label="Départ prévu"
                 value={stay.endDate}
                 onChange={setStayField('endDate')}
                 fullWidth
-                slotProps={{ inputLabel: { shrink: true } }}
               />
             </Stack>
           </>
@@ -192,7 +190,6 @@ export default function CancellationCompensationDialog({
               value={receivedDate}
               onChange={(e) => setReceivedDate(e.target.value)}
               fullWidth
-              slotProps={{ inputLabel: { shrink: true } }}
               helperText="Date à laquelle l'argent est arrivé — c'est la date comptable de l'écriture."
             />
           </>
@@ -211,7 +208,6 @@ export default function CancellationCompensationDialog({
                 value={expectedDate}
                 onChange={(e) => setExpectedDate(e.target.value)}
                 fullWidth
-                slotProps={{ inputLabel: { shrink: true } }}
                 helperText="Facultatif. Sert à signaler un versement en retard."
               />
               <TextField

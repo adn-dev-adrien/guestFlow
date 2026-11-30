@@ -32,6 +32,7 @@ export default function SystemSettingsPage() {
               label="URL publique"
               value={smtp.publicUrl || ''}
               placeholder={derivedUrl || undefined}
+              // The derived URL is the placeholder: it overprints a title resting inside the box.
               slotProps={derivedUrl ? { inputLabel: { shrink: true } } : undefined}
               onChange={(e) => form.setField('smtp', 'publicUrl', e.target.value)}
               disabled={form.loading || form.saving}

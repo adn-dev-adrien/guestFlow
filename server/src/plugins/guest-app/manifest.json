@@ -185,6 +185,9 @@
     "1.9.1": [
       "« Changer une séance » : quand le bain ne peut plus être déplacé, la phrase s’affiche juste au-dessus de la séance touchée, et non en haut de la page où elle restait hors de l’écran sur un téléphone ; elle disparaît quand la séance change.",
       "Demande le SDK 2.42.0 de GuestFlow."
+    ],
+    "1.9.2": [
+      "Suit la règle commune des titres et des notes de cases de l’application (aucun changement visible dans l’appli séjour). Toujours compatible avec le SDK 2.44."
     ]
   }
 }

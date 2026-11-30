@@ -340,7 +340,7 @@ export default function NewVoucherPage() {
                 </TextField>
                 <DateField
                   label={T.date} value={date || today || ''} onChange={(e) => { setDate(e.target.value); clear('date'); }} error={Boolean(errors.date)} helperText={errors.date} size="small"
-                  fullWidth slotProps={{ htmlInput: { max: today || undefined }, inputLabel: { shrink: true } }}
+                  fullWidth slotProps={{ htmlInput: { max: today || undefined } }}
                 />
               </Box>
             ) : null}

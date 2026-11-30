@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titres et notes des cases — résumé à valider</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1); --field-border: rgba(0,0,0,.23);
+    --error: #A8433A; --error-soft: #F6E6E3; --success: #3E7D54; --success-soft: #E5F0E8;
+    --warning-text: #8F6A1D; --warning-soft: #F7EEDC;
+    --radius: 14px;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font: 600 1.35rem/1.3 var(--serif); margin: 0 0 4px; }
+  h2 { font: 600 1.05rem/1.3 var(--serif); margin: 0 0 12px; }
+  h3 { font: 600 .95rem/1.3 var(--sans); margin: 0 0 8px; }
+  p { margin: 0 0 10px; max-width: 75ch; }
+  .muted { color: var(--muted); }
+  .small { font-size: .875rem; }
+  code { font: .85em ui-monospace, Menlo, monospace; background: rgba(60,54,36,.06); padding: 1px 4px; border-radius: 4px; }
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: 0 3px 16px rgba(60,54,36,.09); padding: 16px; margin: 0 0 24px; }
+  @media (min-width: 600px) { .card { padding: 20px; } }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 600px) { .grid2 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .grid3 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 760px) { .grid3 { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  .panel { border: 1px solid var(--divider); border-radius: var(--radius); padding: 14px; background: var(--white); }
+  .panel-label { font: 600 .74rem/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .chip { display: inline-block; font: 600 .75rem/1 var(--sans); padding: 5px 8px; border-radius: 99px; }
+  .chip.bad { background: var(--error-soft); color: var(--error); }
+  .chip.good { background: var(--success-soft); color: var(--success); }
+  .chip.warn { background: var(--warning-soft); color: var(--warning-text); }
+  ul.tight { margin: 0 0 10px; padding-left: 20px; } ul.tight li { margin: 2px 0; }
+  .stack > * + * { margin-top: 20px; }
+
+  /* ===== Exact replica of MUI 9 outlined TextField (NotchedOutline.js / InputLabel.js / InputBase.js) ===== */
+  .f { position: relative; display: inline-flex; flex-direction: column; width: 100%; min-width: 0; vertical-align: top; }
+  .f label { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transform-origin: top left;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 24px);
+    color: var(--muted); font: 400 1rem/1.4375em var(--sans);
+    transform: translate(14px, 16px) scale(1);
+    transition: color 200ms cubic-bezier(0,0,.2,1), transform 200ms cubic-bezier(0,0,.2,1), max-width 200ms cubic-bezier(0,0,.2,1); }
+  .f.shrink label { transform: translate(14px, -9px) scale(.75); max-width: calc(133% - 32px); }
+  .f.focused label { color: var(--fir); }
+  .f .box { position: relative; border-radius: var(--radius); display: flex; align-items: center; cursor: text; }
+  .f input { font: 400 1rem/1.4375em var(--sans); color: var(--ink); border: 0; background: none; margin: 0;
+    padding: 16.5px 14px; width: 100%; min-width: 0; height: 1.4375em; box-sizing: content-box; outline: none; -webkit-appearance: none; appearance: none; }
+  .f fieldset { position: absolute; inset: -5px 0 0 0; margin: 0; padding: 0 8px; pointer-events: none; text-align: left;
+    border-radius: inherit; border: 1px solid var(--field-border); overflow: hidden; min-width: 0; }
+  .f .box:hover fieldset { border-color: var(--ink); }
+  .f.focused .box fieldset { border: 2px solid var(--fir); }
+  .f legend { float: unset; width: auto; overflow: hidden; display: block; padding: 0; height: 11px; font-size: .75em;
+    visibility: hidden; max-width: .01px; white-space: nowrap;
+    transition: max-width 50ms cubic-bezier(0,0,.2,1) 0ms; }
+  .f legend > span { padding: 0 5px; display: inline-block; opacity: 0; visibility: visible; }
+  .f.notched legend { max-width: 100%; transition: max-width 100ms cubic-bezier(0,0,.2,1) 50ms; }
+  .f .helper { color: var(--muted); font: 400 .75rem/1.66 var(--sans); margin: 3px 14px 0; }
+
+  /* Variant A — same floating title, the notch snaps instead of animating. */
+  .f.no-notch-anim legend, .f.no-notch-anim.notched legend { transition: none; }
+  /* Variant C — title above the box, never inside the border. */
+  .f.above label { position: static; transform: none; max-width: 100%; font: 500 .875rem/1.4 var(--sans); color: var(--ink); margin: 0 0 6px 2px; transition: none; }
+  .f.above legend { display: none; }
+  .f.above fieldset { inset: 0; }
+
+  /* Note of a group of fields (FieldNote) — same voice as a helper, fixed gap, never a negative margin. */
+  .field-note { color: var(--muted); font: 400 .75rem/1.66 var(--sans); margin: 4px 14px 0; }
+  .old-note { color: var(--muted); font: 400 .75rem/1.66 var(--sans); margin: -8px 0 0; } /* today's code: mt '-8px !important' */
+  .vstack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Questions */
+  .q { margin: 0 0 22px; }
+  .q > .qt { font-weight: 600; margin-bottom: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 12px; margin: 0 0 8px; cursor: pointer; min-height: 44px; background: var(--white); }
+  .opt:hover { border-color: rgba(47,93,70,.4); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex-shrink: 0; }
+  .opt:has(input:checked) { border-color: var(--fir); background: rgba(47,93,70,.06); }
+  .opt .d { color: var(--muted); font-size: .875rem; }
+  .btn { font: 500 1rem var(--sans); border-radius: 12px; min-height: 44px; padding: 0 18px; cursor: pointer; border: 1px solid var(--divider); background: var(--white); color: var(--ink); }
+  .btn.primary { background: var(--fir); color: #fff; border-color: var(--fir); }
+  .btn.primary:hover { background: var(--fir-dark); }
+  .btn:focus-visible, .opt:focus-within { outline: 2px solid var(--fir); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 150px; font: .85rem/1.5 ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 12px; padding: 10px; background: #FCFBF8; color: var(--ink); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  .seg button { font: 500 .875rem var(--sans); border: 0; background: var(--white); padding: 0 14px; min-height: 44px; cursor: pointer; color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .f label { transition: color 200ms; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Titres et notes des cases</h1>
+  <p class="muted small">Spec : <code>specs/design-system/field-labels-and-notes.md</code> · 30/11/2026 · à ouvrir <strong>dans Safari</strong> : les deux défauts n'apparaissent que là.</p>
+
+  <!-- ===================== CONSTAT ===================== -->
+  <section class="card">
+    <h2>Le constat</h2>
+    <p><strong>1. Le titre d'une case vide et son encoche sont décalés d'un état.</strong> Ex. « Catégorie » dans les options. MUI ouvre et ferme l'encoche du cadre (le trou où se loge le titre) par une animation de 50 à 100 ms. Safari ne redessine pas le cadre à la fin de cette animation : il garde l'état d'avant. Case vide : trou sans titre. Clic : titre en haut mais trait non ouvert, le titre paraît barré. La logique est juste (vérifié sur Chrome et WebKit) ; c'est un défaut de dessin propre à Safari.</p>
+    <p><strong>2. Une note sous des cases est remontée par une marge négative.</strong> « Départ posé à 2 nuits… » est remontée de 8 px. Sur Chrome les 8 px tombent dans le vide, sur Safari la case de date est plus haute et la note passe sous son cadre. Une dizaine de notes de l'application sont posées de la même façon (réglages SMTP, grille de prix du bain, raisons de verrouillage de l'acompte et de la taxe, acompte du logement…).</p>
+    <p><strong>Point commun.</strong> 47 cases forcent déjà le titre en haut (dates, nombres), les autres le font flotter : deux comportements dans la même fiche, et chaque page règle l'espacement de ses notes à la main.</p>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-label">Aujourd'hui — titre flottant (MUI tel quel)</div>
+        <div class="vstack">
+          <div class="f" data-mode="float" data-anim="mui"><div class="box"><input aria-label="Catégorie (aujourd’hui)"><fieldset><legend><span>Catégorie</span></legend></fieldset></div><label>Catégorie</label><div class="helper">Regroupement dans un menu dépliant (vide : aucun).</div></div>
+          <div class="f" data-mode="float" data-anim="mui"><div class="box"><input aria-label="Libellé (aujourd’hui)" value="Assurance annulation"><fieldset><legend><span>Libellé</span></legend></fieldset></div><label>Libellé</label></div>
+        </div>
+        <p class="small muted" style="margin-top:12px">Cliquer dans « Catégorie », puis dehors, plusieurs fois. Sur Safari, l'encoche suit avec un temps de retard.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-label">Aujourd'hui — note remontée de 8 px</div>
+        <div class="vstack">
+          <div class="grid2">
+            <div class="f shrink notched" data-mode="up"><div class="box"><input type="date" aria-label="Date d’arrivée (aujourd’hui)" value="2027-09-23"><fieldset><legend><span>Date d'arrivée</span></legend></fieldset></div><label>Date d'arrivée</label></div>
+            <div class="f shrink notched" data-mode="up"><div class="box"><input type="date" aria-label="Date de départ (aujourd’hui)" value="2027-09-25"><fieldset><legend><span>Date de départ</span></legend></fieldset></div><label>Date de départ</label></div>
+          </div>
+          <div class="old-note">Départ posé à 2 nuits : minimum Granja en Moyenne.</div>
+        </div>
+        <p class="small muted" style="margin-top:12px">Vraies cases de date du navigateur : sur Safari, la note doit apparaître coupée comme sur ta capture.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PROPOSITION ===================== -->
+  <section class="card">
+    <h2>Ce qu'on propose</h2>
+    <h3>Titres : un seul comportement, réglé une fois dans le thème</h3>
+    <p class="small">Le réglage se fait dans <code>client/src/theme.js</code> (valeurs par défaut de <code>MuiInputLabel</code> et <code>MuiOutlinedInput</code>). Il s'applique aux 161 fichiers qui ont des cases, sans en toucher un seul. Trois pistes à comparer dans Safari :</p>
+
+    <div class="grid3" style="margin-top:6px">
+      <div class="panel">
+        <div class="panel-label">B · Titre toujours en haut</div>
+        <div class="vstack">
+          <div class="f shrink notched" data-mode="up"><div class="box"><input aria-label="Catégorie (B)"><fieldset><legend><span>Catégorie</span></legend></fieldset></div><label>Catégorie</label><div class="helper">Regroupement dans un menu dépliant (vide : aucun).</div></div>
+          <div class="f shrink notched" data-mode="up"><div class="box"><input aria-label="Libellé (B)" value="Assurance annulation"><fieldset><legend><span>Libellé</span></legend></fieldset></div><label>Libellé</label></div>
+        </div>
+        <p class="small" style="margin-top:12px"><span class="chip good">Recommandé</span></p>
+        <p class="small muted">L'encoche ne bouge jamais : rien à redessiner, quel que soit le navigateur. C'est déjà le comportement de toutes les dates et de beaucoup de nombres ; il devient celui de toutes les cases.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-label">A · Flottant, encoche sans animation</div>
+        <div class="vstack">
+          <div class="f" data-mode="float" data-anim="none"><div class="box"><input aria-label="Catégorie (A)"><fieldset><legend><span>Catégorie</span></legend></fieldset></div><label>Catégorie</label><div class="helper">Regroupement dans un menu dépliant (vide : aucun).</div></div>
+          <div class="f" data-mode="float" data-anim="none"><div class="box"><input aria-label="Libellé (A)" value="Assurance annulation"><fieldset><legend><span>Libellé</span></legend></fieldset></div><label>Libellé</label></div>
+        </div>
+        <p class="small" style="margin-top:12px"><span class="chip warn">À vérifier dans Safari</span></p>
+        <p class="small muted">Garde l'aspect d'aujourd'hui. Le titre glisse toujours, l'encoche s'ouvre d'un coup. Ne tient que si Safari redessine sans animation : clique ici plusieurs fois pour le vérifier. Les deux comportements restent mélangés dans une même fiche.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-label">C · Titre au-dessus de la case</div>
+        <div class="vstack">
+          <div class="f above" data-mode="above"><label>Catégorie</label><div class="box"><input aria-label="Catégorie (C)"><fieldset></fieldset></div><div class="helper">Regroupement dans un menu dépliant (vide : aucun).</div></div>
+          <div class="f above" data-mode="above"><label>Libellé</label><div class="box"><input aria-label="Libellé (C)" value="Assurance annulation"><fieldset></fieldset></div></div>
+        </div>
+        <p class="small" style="margin-top:12px"><span class="chip warn">Gros changement d'aspect</span></p>
+        <p class="small muted">Plus d'encoche du tout. Mais chaque case grandit de ~20 px et toutes les fiches changent d'allure. Les règles d'espacement du thème et les tests d'apparence sont à reprendre.</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:28px">Notes : rattachées à leur case, jamais remontées</h3>
+    <ul class="tight small">
+      <li><strong>Note qui concerne une case</strong> → le texte d'aide de la case (<code>helperText</code>). MUI gère l'écart sur tous les navigateurs. La note de départ concerne la date de départ et va donc sous elle.</li>
+      <li><strong>Note qui concerne un groupe de cases ou un interrupteur</strong> → nouveau composant commun <code>FieldNote</code> : même typographie que le texte d'aide, écart fixe de 4 px, sans marge négative.</li>
+    </ul>
+    <div class="seg" role="group" aria-label="Variante de la note de départ">
+      <button type="button" data-note="field" aria-pressed="true">Sous la case « Date de départ »</button>
+      <button type="button" data-note="group" aria-pressed="false">Sous les deux dates</button>
+    </div>
+    <div class="panel" id="note-demo">
+      <div class="panel-label">Après — essayer dans Safari</div>
+      <div class="vstack">
+        <div class="grid2">
+          <div class="f shrink notched" data-mode="up"><div class="box"><input type="date" aria-label="Date d’arrivée (après)" value="2027-09-23"><fieldset><legend><span>Date d'arrivée</span></legend></fieldset></div><label>Date d'arrivée</label></div>
+          <div class="f shrink notched" data-mode="up"><div class="box"><input type="date" aria-label="Date de départ (après)" value="2027-09-25"><fieldset><legend><span>Date de départ</span></legend></fieldset></div><label>Date de départ</label><div class="helper" id="note-field">Départ posé à 2 nuits : minimum Granja en Moyenne.</div></div>
+        </div>
+      </div>
+      <div class="field-note" id="note-group" hidden>Départ posé à 2 nuits : minimum Granja en Moyenne.</div>
+    </div>
+
+    <h3 style="margin-top:28px">Pour que ça ne revienne pas</h3>
+    <ul class="tight small">
+      <li>Un test du client relit les sources et <strong>refuse toute marge négative en haut</strong> (<code>mt: -…</code>, <code>marginTop: -…</code>). Les rares cas légitimes sans rapport avec une case (ex. la barre d'actions) sont listés nommément, avec leur raison.</li>
+      <li>Le même test <strong>refuse qu'une case force son titre ou son encoche</strong> à l'opposé du thème (<code>shrink: false</code>, <code>notched=&#123;false&#125;</code>).</li>
+      <li><code>DESIGN.md</code> (« Fields ») et <code>ds-components.md</code> reçoivent la règle : titre géré par le thème, note sous une case = <code>helperText</code>, sous un groupe = <code>FieldNote</code>.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Ce qu'on ne fait pas · le risque</h2>
+    <ul class="tight small">
+      <li>Pas de refonte des cases elles-mêmes (couleurs, arrondis, tailles) ni des autres textes d'aide qui s'affichent déjà bien.</li>
+      <li>Les marges négatives qui ne sont pas sous une case (ex. barre d'actions, cases à cocher) restent, inscrites sur la liste du test.</li>
+      <li><strong>Risque :</strong> la piste B ou C change l'aspect de toutes les cases vides de l'application. Le moteur Safari de test (WebKit) ne reproduit pas le défaut d'encoche : la vérification finale se fait dans ton Safari, sur l'appli lancée en local, avant la PR.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== ARBITRAGES ===================== -->
+  <section class="card">
+    <h2>Arbitrages</h2>
+    <form id="choices">
+      <div class="q"><div class="qt">1. Comportement des titres de case</div>
+        <label class="opt"><input type="radio" name="q1" value="B — titre toujours en haut" checked><span>B · Titre toujours en haut (Recommandé)<br><span class="d">Encoche fixe, aucun redessin, comme les dates aujourd'hui.</span></span></label>
+        <label class="opt"><input type="radio" name="q1" value="A — flottant, encoche sans animation"><span>A · Flottant, encoche sans animation<br><span class="d">Aspect actuel, à condition que Safari suive dans la démo.</span></span></label>
+        <label class="opt"><input type="radio" name="q1" value="C — titre au-dessus de la case"><span>C · Titre au-dessus de la case<br><span class="d">Plus d'encoche ; cases plus hautes partout.</span></span></label>
+      </div>
+      <div class="q"><div class="qt">2. Place de la note « Départ posé à… »</div>
+        <label class="opt"><input type="radio" name="q2" value="sous la case Date de départ" checked><span>Sous la case « Date de départ » (Recommandé)<br><span class="d">Elle parle du départ ; texte d'aide de la case.</span></span></label>
+        <label class="opt"><input type="radio" name="q2" value="sous les deux dates (FieldNote)"><span>Sous les deux dates<br><span class="d">Pleine largeur, via FieldNote.</span></span></label>
+      </div>
+      <div class="q"><div class="qt">3. Étendue de la correction des notes</div>
+        <label class="opt"><input type="radio" name="q3" value="toutes les notes sous une case, plus le garde-fou" checked><span>Toutes les notes posées sous une case, plus le test garde-fou (Recommandé)<br><span class="d">Une dizaine d'endroits, et le défaut ne peut plus revenir.</span></span></label>
+        <label class="opt"><input type="radio" name="q3" value="la note de départ seule"><span>La note de départ seule<br><span class="d">Les autres restent fragiles ; pas de garde-fou.</span></span></label>
+      </div>
+      <div class="q"><div class="qt">4. Les 47 <code>shrink: true</code> devenus inutiles (si B)</div>
+        <label class="opt"><input type="radio" name="q4" value="retirés dans la même PR" checked><span>Retirés dans la même PR (Recommandé)<br><span class="d">Pas de code mort, une seule source : le thème.</span></span></label>
+        <label class="opt"><input type="radio" name="q4" value="laissés en place"><span>Laissés en place<br><span class="d">PR plus petite, mais réglages en double.</span></span></label>
+      </div>
+      <div class="q"><div class="qt">Ce que Safari montre (facultatif)</div>
+        <label class="opt"><input type="radio" name="q5" value="les deux défauts « Aujourd’hui » sont reproduits, A et B sont propres"><span>Les deux défauts sont reproduits ici, A et B sont propres</span></label>
+        <label class="opt"><input type="radio" name="q5" value="défauts reproduits, mais A garde le décalage d’encoche"><span>Défauts reproduits, mais A garde le décalage d'encoche</span></label>
+        <label class="opt"><input type="radio" name="q5" value="les défauts ne se reproduisent pas sur cette page"><span>Les défauts ne se reproduisent pas sur cette page</span></label>
+      </div>
+    </form>
+    <h3>Résumé des choix à coller dans le dialogue</h3>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <div class="row"><button type="button" class="btn primary" id="copy">Copier</button><span id="copied" class="small muted" role="status"></span></div>
+  </section>
+</main>
+<script>
+  // Field behaviour: same state machine as MUI (shrink = focused || filled ; notched = shrink).
+  document.querySelectorAll('.f').forEach((f) => {
+    const input = f.querySelector('input');
+    const mode = f.dataset.mode;
+    if (f.dataset.anim === 'none') f.classList.add('no-notch-anim');
+    const sync = () => {
+      const focused = document.activeElement === input;
+      f.classList.toggle('focused', focused);
+      if (mode === 'float') {
+        const up = focused || input.value !== '';
+        f.classList.toggle('shrink', up);
+        f.classList.toggle('notched', up);
+      }
+    };
+    ['focus', 'blur', 'input'].forEach((e) => input.addEventListener(e, sync));
+    f.querySelector('.box').addEventListener('mousedown', (e) => { if (e.target !== input) { e.preventDefault(); input.focus(); } });
+    sync();
+  });
+
+  document.querySelectorAll('[data-note]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-note]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const group = b.dataset.note === 'group';
+    document.getElementById('note-field').hidden = group;
+    document.getElementById('note-group').hidden = !group;
+    const radio = document.querySelector(`input[name=q2][value^="${group ? 'sous les deux' : 'sous la case'}"]`);
+    radio.checked = true; render();
+  }));
+
+  const form = document.getElementById('choices');
+  const out = document.getElementById('summary');
+  function render() {
+    const v = (n) => (form.querySelector(`input[name=${n}]:checked`) || {}).value;
+    const lines = [
+      'Arbitrages — titres et notes des cases (specs/design-system/field-labels-and-notes.md)',
+      `1. Titres de case : ${v('q1')}`,
+      `2. Note « Départ posé à… » : ${v('q2')}`,
+      `3. Correction des notes : ${v('q3')}`,
+      `4. shrink: true inutiles : ${v('q4')}`,
+    ];
+    if (v('q5')) lines.push(`Constat Safari : ${v('q5')}`);
+    out.value = lines.join('\n');
+  }
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'q2') {
+      const group = e.target.value.startsWith('sous les deux');
+      document.querySelector(`[data-note="${group ? 'group' : 'field'}"]`).click();
+      return;
+    }
+    render();
+  });
+  render();
+  document.getElementById('copy').addEventListener('click', async () => {
+    const msg = document.getElementById('copied');
+    try { await navigator.clipboard.writeText(out.value); msg.textContent = 'Copié.'; }
+    catch { out.select(); document.execCommand('copy'); msg.textContent = 'Copié.'; }
+    setTimeout(() => { msg.textContent = ''; }, 2500);
+  });
+</script>
+</body>
+</html>
