@@ -36,6 +36,7 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
    - It means nothing on a one-property fiche, which is unchanged.
    - A resource is always stay-wide already (multi-property-stays rule 15, « Séjour » group); the flag is on options only.
 2. **Seeded once by a migration** (`option_stay_wide_v1`): ticked on every option filed in the category « Boissons », « Animations » or « Restauration » (exact text match on `options.category`, case and accents ignored), on every option of type `early_check_in` or `late_check_out`, and on the cancellation insurance (`isCancellationInsurance = 1`). Recorded, never re-run: an option the operator unticks stays unticked.
+   - **Arrival and departure articles created later** (a new property gets its own « Arrivée anticipée » / « Départ tardif ») are created ticked.
    - **New option:** the checkbox starts ticked when the category typed already holds a stay-wide option, unticked otherwise. The server says which categories these are (`stayWideCategories` in the options list payload); the form does not derive it.
 3. **On a composed fiche, a stay-wide article is one line for the whole stay.** It is never shown in a property's card; it shows once in the « Options du séjour » card (rule 9), whichever included properties offer it.
    - It is offered when **at least one included property** offers it (its `property_options` link). A property that does not offer it brings neither its price, nor its free units, nor its « Comprise ».
@@ -72,7 +73,7 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 15. **The fiche's own counts are the sum.** The save sets `reservations.doubleBeds / singleBeds` = the sum over the included properties **whose bed-linen line is on**. The laundry (`laundryModel`, explicit-option rule) then counts a composed stay with no change of its own. The bed-config invariant (no linen line → 0) keeps holding.
 16. **Baby beds join the same line — phase 2, after the other session's merge** (Adrien, 2026-11-30). The « Lits bébé » counter of multi-property-stays rule 32 leaves the property tile for that property's card:
     - under the doubles and singles of the property's « Linge de lit » line, as the third counter (the line is mandatory, rule 20);
-    - for a property whose catalogue has no linen option, on that property's « Lit bébé » row. The cot stays billed and counted in the stock without linen (bed-config follow-up #6).
+    - for a property whose catalogue has no linen option, with the doubles and singles on that property's card, under its options (rule 12): one place for the three counters. The cot stays billed and counted in the stock without linen (bed-config follow-up #6).
     - The cot price is still computed only for the occupied properties that have cots (`cotPrice`, the E2E time budget of #1160).
     - Rule 32's bounds, defaults, notes and storage are unchanged: only the place of the counter moves.
     - Phase 2 is a second commit on this branch if the other session has merged by then, else a follow-up PR.

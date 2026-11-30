@@ -181,7 +181,7 @@ function CotCounter({ locked }) {
  * 12, 13, 16). Everything is the server's: the counts, the inventory, the suggestion and the warning come with the quote (`composedBeds`, the property's `beds`); typing a number
  * rides the property's row of the composition draft.
  */
-function ComposedBedCounters() {
+export function ComposedBedCounters() {
   const { composedBeds, isReservationLocked, extrasWindowOpen } = useReservationForm();
   const locked = Boolean(isReservationLocked) && !extrasWindowOpen;
   const fields = [
@@ -509,13 +509,6 @@ export default function OptionRow({ opt }) {
         {enabled && Number(opt.countsAsBedLinen || 0) === 1 && (composedBeds
           ? <ComposedBedCounters />
           : firstEnabledBedLinenOptionId === opt.id && <BedLinenInputsBlock />)}
-
-        {/* composed-stay-shared-options rule 16 — a property with no linen option has its cot counter on its « Lit bébé » row. */}
-        {isBabyBedOption && composedBeds && composedBeds.cots && !composedBeds.hasLinen && (
-          <Box data-testid="composed-cots" sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
-            <CotCounter locked={Boolean(isReservationLocked) && !extrasWindowOpen} />
-          </Box>
-        )}
 
         {enabled && isAutoTimedOption && (
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', flexWrap: 'wrap' }}>

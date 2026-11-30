@@ -100,3 +100,12 @@ test('mandatory lines — the cleaning and the bed linen of a property are locke
   expect(within(granja).getAllByText('Obligatoire')).toHaveLength(2);
   expect(within(granja).getByLabelText('Lits doubles')).toHaveValue('3');
 });
+
+test('rules 12, 16 — a property with no linen option shows its bed counters on its card, under its options', () => {
+  const beds = {
+    doubleBeds: 0, singleBeds: 4, typed: false, suggestedFor: 4, maxDoubleBeds: 0, maxSingleBeds: 30, cots: null,
+  };
+  renderExtras({ optionPropertyGroups: [{ ...LODGE, beds }] });
+  expect(within(cardOf('Aventura Lodge')).getByLabelText('Lits simples')).toHaveValue('4');
+  expect(within(cardOf('Aventura Lodge')).queryByText('Linge de lit')).toBeNull();
+});

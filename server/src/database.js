@@ -787,8 +787,9 @@ function ensureDefaultTimedOptionsForProperty(propertyId) {
     LIMIT 1
   `);
   const insertOption = db.prepare(
-    `INSERT INTO options (title, description, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-     VALUES (?, ?, 'per_stay', 0, ?, ?, ?, ?)`);
+    // composed-stay-shared-options rule 2 — the arrival and departure articles of a property created after the seed are stay-wide from birth.
+    `INSERT INTO options (title, description, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold, stayWide)
+     VALUES (?, ?, 'per_stay', 0, ?, ?, ?, ?, 1)`);
   const insertLink = db.prepare('INSERT OR IGNORE INTO property_options (propertyId, optionId) VALUES (?, ?)');
   const upgradeLegacyTimedOption = db.prepare(`
     UPDATE options

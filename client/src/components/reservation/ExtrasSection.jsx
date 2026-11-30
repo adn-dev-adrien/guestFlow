@@ -9,7 +9,7 @@ import QuantityField from '../QuantityField';
 import { useReservationForm, ReservationFormProvider } from './ReservationFormContext';
 import StatusBadge from '../StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
-import OptionRow from './OptionRow';
+import OptionRow, { ComposedBedCounters } from './OptionRow';
 import OptionCategorySection from './OptionCategorySection';
 import { COMPLEMENT_TOOLTIP, PRICE_TYPE_LABELS } from './extrasLabels';
 import { useSlot } from '../../plugins/sdk/useSlot';
@@ -143,7 +143,7 @@ function PropertyOptionsCard({ group, lead }) {
       quantityPersons: group.persons,
       lockedIncludedOptionIds: new Set(ctx.reservationId ? offeredDefaults.filter((id) => carried.has(id)) : offeredDefaults),
       mandatoryOptionIds: new Set((propertyMandatoryLines || []).filter((line) => Number(line.propertyId) === group.propertyId).map((line) => Number(line.optionId))),
-      // Rule 16 — without a linen option in its catalogue, a property's cot counter sits on its « Lit bébé » row instead.
+      // Rules 12, 16 — without a linen option in its catalogue, a property's bed counters sit on its card, under its options.
       composedBeds: group.beds ? {
         ...group.beds,
         hasLinen: Boolean(group.catalogue) && (group.catalogue.options || []).some((option) => Number(option.countsAsBedLinen || 0) === 1),
@@ -172,6 +172,7 @@ function PropertyOptionsCard({ group, lead }) {
           {!group.catalogue && <Typography variant="body2" color="text.secondary">Chargement des options…</Typography>}
           {group.catalogue && hasRows && <OptionsBlock />}
           {group.catalogue && !hasRows && <Typography variant="body2" color="text.secondary">Aucune option propre à ce logement.</Typography>}
+          {group.catalogue && scoped.composedBeds && !scoped.composedBeds.hasLinen && <ComposedBedCounters />}
         </ReservationFormProvider>
       </CardContent>
     </Card>

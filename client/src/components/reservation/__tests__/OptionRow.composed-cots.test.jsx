@@ -1,5 +1,5 @@
 // specs/reservations/composed-stay-shared-options.md rule 16 — the « Lits bébé » counter of a composed fiche sits in the property's card: third counter of its « Linge de lit »
-// line, or on its « Lit bébé » row when its catalogue has no linen option; the number, bound, price and note are the server's, typing goes to that property.
+// line, or with the doubles and singles on the card when its catalogue has no linen option; the number, bound, price and note are the server's, typing goes to that property.
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -53,10 +53,9 @@ test('rule 16 — no counter where the server gave none (nobody it could serve)'
   expect(screen.getByLabelText('Lits doubles')).toBeInTheDocument();
 });
 
-test('rule 16 — a property with no linen option has the counter on its « Lit bébé » row, and not twice when it has one', () => {
+test('rules 12, 16 — the « Lit bébé » row of a property with no linen option carries no counter: the three counters are on its card', () => {
   renderRow(COT, { ...BEDS, hasLinen: false, onChange: vi.fn() });
-  expect(screen.getByTestId('composed-cots')).toBeInTheDocument();
-  expect(screen.getByLabelText('Lits bébé')).toHaveValue('2');
+  expect(screen.queryByLabelText('Lits bébé')).toBeNull();
 });
 
 test('rule 16 — the « Lit bébé » row of a property that has linen carries no counter of its own', () => {
