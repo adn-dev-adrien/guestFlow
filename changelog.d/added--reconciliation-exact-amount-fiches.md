@@ -1,0 +1,1 @@
+- **Reconciliation:** without typing anything, the « Rattacher » dialog of a credit proposes « Fiches au montant exact »: the fiches (finished or already perçue included, ended at most 90 days before the credit) with a row that equals the credit to the cent, at most 5, under « Échéances probables ». A muted line under the list says to type the client's name to search every fiche.

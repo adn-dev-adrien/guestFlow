@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.10.3",
+  "version": "1.11.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -222,6 +222,12 @@
       "Rapprochement bancaire : un virement se rattache à n’importe quelle fiche, même terminée ou déjà perçue, en la cherchant par nom, numéro ou logement.",
       "Un virement Mollie rattaché à une ligne de fiche ou à une échéance du rapprochement enregistre son paiement : la ligne due est marquée perçue, la retenue est attendue et se rattache d’elle-même à son versement.",
       "Une ligne déjà perçue rattachée en partie n’est plus un écart à traiter.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.11.0": [
+      "Rapprochement bancaire : un virement qui n’est pas de Mollie (versement de plateforme, virement) ne peut plus être rattaché à une retenue ou à un versement immédiat Mollie ; ces lignes ne lui sont plus proposées.",
+      "Rapprochement bancaire : sans rien taper, les fiches qui ont une ligne exactement au montant du virement sont proposées sous « Fiches au montant exact », même terminées.",
+      "Un rappel sous la liste indique de taper le nom du client pour chercher parmi toutes les fiches.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }
