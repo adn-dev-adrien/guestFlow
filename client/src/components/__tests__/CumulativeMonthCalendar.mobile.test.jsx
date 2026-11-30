@@ -8,6 +8,7 @@ vi.mock('@mui/material', async (importOriginal) => {
   return { ...actual, useMediaQuery: () => true };
 });
 vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 
 import api from '../../api';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';
