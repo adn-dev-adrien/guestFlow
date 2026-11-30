@@ -10,7 +10,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.33.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -199,7 +199,7 @@
       "Un « Code TVA » du plan comptable peut être vidé : une case vide veut dire « pas de code » sur les lignes concernées du CSV, au lieu de retomber sur le code d’origine (SDK 2.33.0)."
     ],
     "1.4.4": [
-      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre."
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }

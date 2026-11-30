@@ -36,6 +36,8 @@ const CLIENT_EXPORTS = [
   { names: ['ReservationLinkLine'], sdk: '2.34.0' },
   // specs/devis/devis-created-date-and-home-rows.md rules 5-7 — the home's one row per website request.
   { names: ['displayDateShort', 'relativeFromNow', 'devisPath'], sdk: '2.39.0' },
+  // specs/design-system/field-labels-and-notes.md rules 2, 6 — the shared time field and the note under a group of fields.
+  { names: ['TimeField', 'FieldNote'], sdk: '2.48.0' },
 ];
 
 const floorOf = (text) => CLIENT_EXPORTS

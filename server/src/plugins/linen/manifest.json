@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.20.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -72,7 +72,7 @@
       "Compatible avec GuestFlow 4 (SDK 2.20)."
     ],
     "1.2.6": [
-      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre."
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }

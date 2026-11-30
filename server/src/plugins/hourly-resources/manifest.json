@@ -16,7 +16,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.44.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.15.0": [
       "Un client extérieur lit l’équipement par personne comme une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance et avant les options, au lieu de le voir absorbé par le prix de la séance.",
@@ -290,7 +290,7 @@
     ],
     "1.15.1": [
       "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre.",
-      "La règle du tarif de week-end s’affiche sous sa grille sans être coupée par le cadre des cases."
+      "La règle du tarif de week-end s’affiche sous sa grille sans être coupée par le cadre des cases. Demande le SDK 2.48."
     ]
   }
 }

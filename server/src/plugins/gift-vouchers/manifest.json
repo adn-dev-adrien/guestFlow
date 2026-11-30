@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.39.0",
+  "sdk": "^2.48.0",
   "changelog": {
     "1.12.0": [
       "Les personnes en plus d’un bon du bain sont une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance : dans le récapitulatif du site, le mail d’achat, la fiche du bon et « Nouveau bon ».",
@@ -148,7 +148,7 @@
       "Demande le SDK 2.33 de GuestFlow."
     ],
     "1.12.1": [
-      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre."
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
     ]
   }
 }
