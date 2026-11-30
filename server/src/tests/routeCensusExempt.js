@@ -92,6 +92,7 @@ const EXEMPT = {
     'POST /api/school-holidays/sync',
     'POST /api/settings/smtp-detect',
     'POST /api/settings/smtp-test',
+    'POST /api/system/update/acknowledge',
     'POST /api/system/update/dismiss',
     'POST /api/system/update/start',
     'POST /api/system/version/check',

@@ -163,7 +163,7 @@ const BOUND_TO_ENV = /(?<![\w$.])env\s*=\s*(?:[^;=\n]*\|\|\s*)?$/;
 const INDIRECT_READERS = {
   // `process.env` passed to a parameter named `env`: `shapeResponse`, `assertNoTestOnlyKey`, `shouldEnforceHttps`, `init`.
   'src/controllers/settingsController.js': 2,
-  'src/index.js': 2,
+  'src/index.js': 3,
   'src/utils/accountSecurityServices.js': 1,
   'src/plugins/host.js': 1,
   // `env: vars = env`, handed on to `runQontoConnectionTest` and `ensureWebhookSubscription` as `env`.
