@@ -236,6 +236,8 @@ copy of it.
     alone (`HMAC-SHA-256` with the plugin secret), deleted after 24 hours.
 32. Nothing is shown in GuestFlow's interface: the operator reads and answers the messages in their
     mailbox.
+
+    > **Sans test** — absence of a screen: no client file is touched by this change, which the diff itself shows.
 33. **Read-only mode.** While the instance is read-only (`closedWhenReadOnly`), the endpoint refuses like
     the booking request does, and the form shows the failure message of rule 25.
 
