@@ -5,6 +5,10 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
+const { mock } = require('node:test');
+
+// The clock is pinned for the whole file (the model also gets `now` injected): the 2030 dates never meet the real today.
+mock.timers.enable({ apis: ['Date'], now: new Date('2030-03-04T12:00:00') });
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');

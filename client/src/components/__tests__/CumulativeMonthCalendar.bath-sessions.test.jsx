@@ -1,10 +1,14 @@
 // specs/planning/calendar-bath-sessions.md rules 3, 4, 5, 7, 8, 9 — the hourly-resource sessions in the all-logements calendar:
 // one pill per session under the stays, a chronological phone list, a click opens the fiche, a failed load keeps the stays.
 import React from 'react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
+
+// The clock is pinned for the whole file: every date below is read against 2026-07-16.
+vi.useFakeTimers({ toFake: ['Date'] });
+vi.setSystemTime(new Date('2026-07-16T12:00:00'));
 
 const state = { mobile: false, slot: [] };
 vi.mock('@mui/material', async (importOriginal) => {
@@ -31,10 +35,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
     vi.clearAllMocks();
     state.mobile = false;
     state.slot = [];
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-07-16T12:00:00'));
   });
-  afterEach(() => { vi.useRealTimers(); });
 
   const renderCal = (props = {}) => render(
     <ThemeProvider theme={theme}><CumulativeMonthCalendar onReservationClick={() => {}} {...props} /></ThemeProvider>,
