@@ -121,7 +121,7 @@ function createController({
     });
   }
 
-  // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies? }], extraBeds,
+  // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies?, babyBeds? }], extraBeds, resetBabyBeds?,
   // occupiedFixed?, override?: { propertyId, people } }` → the placement the server proposes (rules 4, 5). Unless the operator fixed the occupied set
   // (`occupiedFixed`), the server chooses it: the fewest properties that sleep the party. A property the body leaves out is occupied when the set is fixed;
   // the numbers already on the rows stay unless the party changed; `override` pins one property's people (« Ajuster ») and places the rest around it.
@@ -146,6 +146,8 @@ function createController({
         adults: row.adults,
         children: row.children,
         babies: row.babies,
+        babyBeds: row.babyBeds,
+        cotPrice: composer.cotPriceOf(property.id),
       };
     });
     const party = placementRules.partyOf(body);
@@ -156,8 +158,12 @@ function createController({
       party, properties, extraBeds, auto: !multi && !body.occupiedFixed, override, spread: multi,
     });
     const mode = multi ? 'multi' : 'privatization';
+    // Rule 32 — a typed number of cots follows the new placement (lowered, with a note, or dropped); « Répartir automatiquement » puts every property back to one per baby.
+    const cots = placementRules.reconcileCots(properties.map((property, index) => ({
+      ...placed[index], maxBabies: property.maxBabies, babyBeds: property.babyBeds,
+    })), { reset: Boolean(body.resetBabyBeds) });
     const rows = properties.map((property, index) => ({
-      ...placed[index], name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies, singleBeds: property.singleBeds, doubleBeds: property.doubleBeds,
+      ...placed[index], babyBeds: cots[index].babyBeds, babyBedsNote: cots[index].babyBedsNote || null, cotPrice: property.cotPrice, name: property.name, maxGuests: property.maxGuests, maxBabies: property.maxBabies, singleBeds: property.singleBeds, doubleBeds: property.doubleBeds,
     }));
     const checked = placementRules.check({
       party, properties: rows, extraBeds, mode,

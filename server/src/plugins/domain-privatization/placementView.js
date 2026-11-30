@@ -1,7 +1,7 @@
 /**
  * What the fiche prints about a placement (specs/reservations/domain-privatization.md rules 24, 26, 27): the strip's sentence, the ready suggestion when
  * beds are missing, and the data of each tile. Pure; every figure is read from the placement rules, never recomputed by the client.
- * A property row is `{ propertyId, name, occupied, maxGuests, maxBabies, adults, children, babies }`; an extra bed `{ id?, propertyId, propertyName, label, beds, adults, children, pricePerPersonNight }`.
+ * A property row is `{ propertyId, name, occupied, maxGuests, maxBabies, adults, children, babies, babyBeds?, cotPrice? }`; an extra bed `{ id?, propertyId, propertyName, label, beds, adults, children, pricePerPersonNight }`.
  */
 
 const sdk = require('../sdk');
@@ -75,6 +75,22 @@ function inventoryText(row) {
   return [plural(count(row.doubleBeds), 'double', 'doubles'), plural(count(row.singleBeds), 'simple', 'simples'), plural(count(row.maxBabies), 'lit bébé', 'lits bébé')].join(' · ');
 }
 
+// Rule 32 — the « Lits bébé » counter of a tile: shown when the property has baby beds and someone they could serve is placed there; the bound and the helper are
+// the server's. → null when the tile has no counter.
+function cotsOf(row) {
+  if (!placementRules.cotsQualify(row)) return null;
+  const price = Number(row.cotPrice) || 0;
+  const typed = placementRules.cotsTyped(row);
+  const priceText = price > 0 ? `${euros(price)} / lit` : null;
+  let lead;
+  if (typed) lead = 'tapé à la main';
+  else lead = count(row.babies) > 0 ? 'Un par bébé' : 'Aucun bébé ici';
+  const helper = typed ? [priceText, lead].filter(Boolean).join(' · ') : [lead, priceText].filter(Boolean).join(' · ');
+  return {
+    value: placementRules.cotsOf(row), max: placementRules.cotBound(row), typed, price, helper: helper.charAt(0).toUpperCase() + helper.slice(1),
+  };
+}
+
 function propertyTile(row, mode = 'privatization') {
   const taken = row.occupied ? count(row.adults) + count(row.children) : 0;
   const babiesTaken = row.occupied ? count(row.babies) : 0;
@@ -91,6 +107,7 @@ function propertyTile(row, mode = 'privatization') {
     doubleBeds: count(row.doubleBeds),
     singleBeds: count(row.singleBeds),
     inventoryText: inventoryText(row),
+    cots: cotsOf(row),
     capacityText: row.occupied ? `${taken} / ${plural(count(row.maxGuests), 'personne', 'personnes')}${babyText}` : idleText,
   };
 }

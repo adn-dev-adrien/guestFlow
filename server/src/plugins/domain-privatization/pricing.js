@@ -127,6 +127,13 @@ function createComposer({ db, model, schedule }) {
   const { calculateReservationQuote } = sdk.coreModule('pricing');
 
   // The composition the engine input asks for: the one the fiche body carries (the plugin's), and the saved one.
+  // Rule 32 — what one cot costs on a property: its own cot option's price, 0 when it bills none.
+  function cotPriceOf(propertyId) {
+    const option = sdk.coreModule('pricing').getApplicableOptions(db, Number(propertyId))
+      .find((o) => String(o.autoOptionType || '') === 'baby_bed' && Number(o.autoEnabled || 0) === 1);
+    return option ? Number(option.price) || 0 : 0;
+  }
+
   function compositionOf(input) {
     const body = input.stayComposition && input.stayComposition.plugin === PLUGIN_ID ? input.stayComposition : null;
     const stored = input.bookingId ? model.stored(input.bookingId) : null;
@@ -194,6 +201,9 @@ function createComposer({ db, model, schedule }) {
         adults: occupied ? wholeNumber(row.adults) : 0,
         children: occupied ? wholeNumber(row.children) : 0,
         babies: occupied ? wholeNumber(row.babies) : 0,
+        // Rule 32 — the cots typed on the tile: null reads « one per baby placed here ».
+        babyBeds: occupied && placementRules.cotsTyped(row) ? wholeNumber(row.babyBeds) : null,
+        cotPrice: cotPriceOf(property.id),
       });
     });
     return {
@@ -361,6 +371,9 @@ function createComposer({ db, model, schedule }) {
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
+      // Rule 32 — the cots of this property: what it bills, and whether the operator typed them (the cot gate then reads this number, not the stay's).
+      babyBeds: placementRules.cotsOf(p.row),
+      cotsTyped: placementRules.cotsTyped(p.row),
       defaultOfferedOptionIds: multi ? defaultsOf(mode, p.row.propertyId).filter((d) => d.offered).map((d) => d.optionId) : [],
       freeUnits: multi,
     }));
@@ -401,6 +414,7 @@ function createComposer({ db, model, schedule }) {
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
+      babyBeds: p.row.babyBeds,
       price: fromCentsStrict(p.amount),
       touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
       tariffSnapshot: p.quote.tariffSnapshot,
@@ -432,7 +446,7 @@ function createComposer({ db, model, schedule }) {
   }
 
   return {
-    compose, compositionOf, rowsOf, extraBedsOf, modeOf,
+    compose, compositionOf, rowsOf, extraBedsOf, modeOf, cotPriceOf,
   };
 }
 module.exports = {

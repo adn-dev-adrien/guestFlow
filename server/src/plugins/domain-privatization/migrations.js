@@ -52,6 +52,13 @@ const MIGRATIONS = [{
     const columns = db.prepare('PRAGMA table_info(privatizations)').all().map((c) => c.name);
     if (!columns.includes('mode')) db.exec("ALTER TABLE privatizations ADD COLUMN mode TEXT NOT NULL DEFAULT 'privatization'");
   },
+}, {
+  // specs/reservations/multi-property-stays.md rule 32 — the baby beds typed on a property's tile; NULL = one per baby placed there (every stored row).
+  name: 'baby_beds_v1',
+  up: (db) => {
+    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
+    if (!columns.includes('babyBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN babyBeds INTEGER');
+  },
 }];
 
 const TABLES = Object.freeze([

@@ -127,6 +127,9 @@ if (requirePlugins(['domain-privatization'])) {
     // multi-property-stays rule 3 — « 10 / 10 personnes · 1 / 2 bébés », the inventory beside it, no drawn beds.
     assert.deepEqual(tiles.properties[0], {
       propertyId: 1, name: 'Granja', occupied: true, beds: 10, taken: 10, babyBeds: 2, babiesTaken: 1, doubleBeds: 0, singleBeds: 0, inventoryText: '0 double · 0 simple · 2 lits bébé', capacityText: '10 / 10 personnes · 1 / 2 bébés',
+      cots: {
+        value: 1, max: 2, typed: false, price: 0, helper: 'Un par bébé',
+      }, // multi-property-stays rule 32
     });
     assert.equal(tiles.properties[1].capacityText, 'Bloqué · personne, pas de ménage');
     assert.equal(tiles.properties[1].occupied, false);

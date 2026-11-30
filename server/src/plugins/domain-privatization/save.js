@@ -39,7 +39,7 @@ function createStaySave({
   });
 
   // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the largest occupied property (ties by name), the party, no teen, the times,
-  // the baby beds placed.
+  // the baby beds (rule 32: typed per property, else the babies placed).
   function normalize(body, existing) {
     const composition = compositionOfBody(body, existing);
     const properties = model.establishmentProperties();
@@ -61,7 +61,7 @@ function createStaySave({
       children: party.children,
       teens: 0,
       babies: party.babies,
-      babyBeds: occupied.reduce((sum, row) => sum + row.babies, 0),
+      babyBeds: occupied.reduce((sum, row) => sum + placementRules.cotsOf(row), 0),
       // Rule 30 — the properties whose « Lit bébé » stock the placed beds draw on (the core judges the stock over them, not over the lead alone).
       stockPropertyIds: occupied.map((row) => Number(row.propertyId || row.id)),
       checkInTime: body.checkInTime || times.checkInTime,
@@ -137,7 +137,7 @@ function createStaySave({
         plugin: PLUGIN_ID,
         mode: stored.mode || 'privatization',
         properties: stored.properties.map((row) => ({
-          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies,
+          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies, ...(row.babyBeds === null ? {} : { babyBeds: row.babyBeds }),
         })),
         extraBeds: stored.extraBeds.map((bed) => ({
           id: bed.id, propertyId: bed.propertyId, label: bed.label, beds: bed.beds, adults: bed.adults, children: bed.children, pricePerPersonNight: bed.pricePerPersonNight,
