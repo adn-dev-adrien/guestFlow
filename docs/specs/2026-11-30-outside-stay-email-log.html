@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mails hors séjour dans l'historique — résumé et maquette</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E3EFE6; --ok-text: #2C5E3D;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #8A342C;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #284759;
+    --neutral-soft: #ECEAE4;
+    --r: 14px; --card: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-weight: 600; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; line-height: 1.25; }
+  h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 24px 80px; }
+  p, li { max-width: 75ch; }
+  .muted { color: var(--muted); }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--card); padding: 16px 20px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } main { padding: 16px 12px 80px; } }
+  .tag { display: inline-block; font-weight: 600; font-size: .8rem; padding: 2px 10px; border-radius: 999px; }
+  .ok { background: var(--ok-soft); color: var(--ok-text); }
+  .err { background: var(--err-soft); color: var(--err-text); }
+  .info { background: var(--info-soft); color: var(--info-text); }
+  .neu { background: var(--neutral-soft); color: var(--muted); }
+  table.plain { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  table.plain th, table.plain td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+
+  /* ---- mock frame ---- */
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; overflow: hidden; background: var(--white); }
+  .seg button { border: 0; background: none; padding: 8px 14px; font: inherit; font-size: .9rem; cursor: pointer; color: var(--muted); min-height: 40px; }
+  .seg button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir); font-weight: 600; }
+  .frame { background: var(--paper); border: 1px solid var(--divider); border-radius: var(--r); overflow: hidden; margin: 0 auto; transition: max-width .2s ease-out; position: relative; }
+  .frame.mobile { max-width: 390px; }
+  .topbar { background: var(--white); border-bottom: 1px solid var(--divider); height: 56px; display: flex; align-items: center; padding: 0 16px; font-family: Georgia, serif; font-weight: 700; color: var(--fir); }
+  .pagebar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .pagebar .t { font-family: Georgia, serif; font-weight: 600; font-size: 1.3rem; }
+  .tabs { display: flex; gap: 4px; margin-left: auto; }
+  .tabs span { padding: 6px 12px; border-radius: 999px; font-size: .9rem; color: var(--muted); }
+  .tabs span.on { background: rgba(47,93,70,.1); color: var(--fir); font-weight: 600; }
+  .content { padding: 16px; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .field { position: relative; }
+  .field label { position: absolute; top: -8px; left: 10px; background: var(--paper); padding: 0 4px; font-size: .72rem; color: var(--muted); }
+  .field select, .field input { font: inherit; font-size: .95rem; padding: 10px 12px; border: 1px solid rgba(60,54,36,.25); border-radius: 10px; background: var(--white); min-width: 180px; min-height: 44px; }
+  .frame.mobile .field, .frame.mobile .field select, .frame.mobile .field input { width: 100%; }
+  .tablecard { background: var(--white); border-radius: var(--r); box-shadow: var(--card); overflow: hidden; }
+  .tablecard table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  .tablecard th { text-align: left; font-weight: 600; color: var(--muted); font-size: .8rem; padding: 10px 12px; border-bottom: 1px solid var(--divider); }
+  .tablecard td { padding: 10px 12px; border-bottom: 1px solid var(--divider); vertical-align: middle; }
+  .tablecard tr:last-child td { border-bottom: 0; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cap { display: block; font-size: .8rem; color: var(--muted); }
+  .cap a { color: var(--fir); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .new { outline: 2px solid rgba(201,144,56,.45); outline-offset: -2px; }
+  .iconbtn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; cursor: pointer; color: var(--muted); display: inline-grid; place-items: center; position: relative; }
+  .iconbtn:hover { background: rgba(60,54,36,.06); }
+  .iconbtn:focus-visible { outline: 2px solid var(--fir); }
+  .iconbtn[aria-disabled="true"] { opacity: .38; cursor: not-allowed; }
+  .iconbtn svg { width: 22px; height: 22px; }
+  .tip { position: absolute; bottom: 100%; right: 0; background: rgba(39,37,31,.92); color: #fff; font-size: .75rem; padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s ease-out; z-index: 5; }
+  .iconbtn:hover .tip, .iconbtn:focus-visible .tip { opacity: 1; }
+  .cards { display: none; }
+  .frame.mobile .tablecard table { display: none; }
+  .frame.mobile .cards { display: block; }
+  .mcard { padding: 12px; border-bottom: 1px solid var(--divider); }
+  .mcard:last-child { border-bottom: 0; }
+  .mrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .empty { padding: 32px; text-align: center; color: var(--muted); }
+
+  /* dialog + toast + fiche */
+  .scrim { position: absolute; inset: 0; background: rgba(39,37,31,.35); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .scrim.open { display: flex; }
+  .dialog { background: var(--white); border-radius: var(--r); box-shadow: 0 8px 40px rgba(60,54,36,.2); width: min(440px, 92%); padding: 20px; }
+  .frame.mobile .dialog { width: 100%; height: 100%; border-radius: 0; display: flex; flex-direction: column; }
+  .frame.mobile .dialog .actions { margin-top: auto; flex-direction: column-reverse; }
+  .frame.mobile .dialog .actions button { width: 100%; }
+  .dialog h3 { font-family: Georgia, serif; font-size: 1.2rem; margin: 0 0 8px; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn { font: inherit; font-weight: 500; border-radius: 10px; padding: 10px 16px; min-height: 44px; cursor: pointer; border: 1px solid transparent; background: none; color: var(--ink); }
+  .btn.primary { background: var(--fir); color: #fff; }
+  .btn.primary:hover { background: var(--fir-dark); }
+  .btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.outlined { border-color: var(--divider); }
+  .helper { font-size: .78rem; margin: 4px 0 0 12px; color: var(--muted); }
+  .helper.bad { color: var(--err); }
+  input.bad { border-color: var(--err) !important; }
+  .toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: opacity .2s ease-out, transform .2s ease-out; padding: 10px 16px; border-radius: 10px; font-size: .9rem; z-index: 20; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .side { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 100%); background: var(--white); box-shadow: -4px 0 24px rgba(60,54,36,.12); transform: translateX(100%); transition: transform .22s cubic-bezier(.2,0,0,1); z-index: 8; padding: 16px; overflow: auto; }
+  .side.open { transform: none; }
+  .side h3 { font-family: Georgia, serif; font-size: 1.2rem; margin-top: 0; }
+  .hist li { margin: 0 0 10px; list-style: none; }
+  .hist { padding: 0; }
+  .hist .at { font-size: .78rem; color: var(--muted); display: block; }
+  .push { display: flex; gap: 12px; background: rgba(255,255,255,.9); border-radius: 16px; padding: 12px 14px; box-shadow: var(--card); max-width: 380px; }
+  .push .ico { width: 36px; height: 36px; border-radius: 9px; background: var(--fir); color: #fff; display: grid; place-items: center; font-weight: 700; font-family: Georgia, serif; flex: none; }
+  .push b { display: block; font-size: .9rem; }
+  .push span { font-size: .85rem; color: var(--ink); }
+
+  /* choices */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-weight: 600; margin-bottom: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 12px; margin-bottom: 8px; cursor: pointer; background: var(--white); }
+  .opt:has(input:checked) { border-color: var(--fir); background: rgba(47,93,70,.05); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); }
+  .opt small { display: block; color: var(--muted); }
+  pre#summary { background: var(--white); border: 1px solid var(--divider); border-radius: 12px; padding: 12px; white-space: pre-wrap; font-size: .85rem; }
+  .frame { min-height: 560px; }
+  .pagebar { flex-wrap: wrap; }
+  @media (max-width: 760px) {
+    body { font-size: 15px; }
+    h1 { font-size: 1.35rem; }
+    h2 { font-size: 1.2rem; margin-top: 2rem; }
+    .card { padding: 12px 14px; }
+    ul { padding-left: 1.1rem; }
+    .toolbar .seg { display: none; }
+    .frame { border-radius: 10px; }
+    .frame .content { padding: 12px; }
+    .frame .pagebar { padding: 10px 12px; }
+    .frame .tabs { margin-left: 0; }
+    table.plain, table.plain tbody, table.plain tr, table.plain td { display: block; width: 100%; }
+    table.plain tr:first-child { display: none; }
+    table.plain tr { background: var(--white); border-radius: 12px; box-shadow: var(--card); padding: 10px 12px; margin-bottom: 10px; }
+    table.plain td { border: 0; padding: 2px 0; }
+    table.plain td:first-child { font-weight: 600; }
+    table.plain td[data-l]::before { content: attr(data-l) " : "; color: var(--muted); }
+    .push { max-width: none; }
+    .opt { padding: 12px; }
+    #copy { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .frame, .toast, .side { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mails hors séjour dans l'historique des emails</h1>
+  <p class="muted">Résumé de la spec <code>specs/emails/outside-stay-email-log.md</code> — 30/11/2026 — à valider.</p>
+
+  <h2 style="margin-top:1.5rem">Résumé</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Constat</h3>
+      <p>Seuls les mails rattachés à un séjour sont enregistrés et visibles. La confirmation d'une séance réservée sur le site et celle de « Mon bain » ne laissent <b>aucune trace</b>, et leur échec est ignoré : un visiteur peut rester sans confirmation sans que tu le saches. Les mails des bons cadeaux et le lien de paiement d'un passage n'apparaissent pas non plus dans l'historique.</p>
+    </div>
+    <div class="card">
+      <h3>Ce qu'on propose</h3>
+      <ul>
+        <li>Tout mail envoyé à un client hors séjour (6 sortes) est enregistré, envoyé ou en échec.</li>
+        <li>Il apparaît dans « Historique des emails », mêlé aux autres, avec un lien vers la fiche du passage ou du bon.</li>
+        <li>Une ligne s'ajoute à l'historique de la fiche du passage.</li>
+        <li>« Renvoyer » fonctionne sur ces lignes.</li>
+        <li>Un mail automatique en échec te prévient (notification + mail).</li>
+        <li>Chaque mail part dans la langue du client : un visiteur du site anglais reçoit sa confirmation en anglais.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ce qu'on ne fait pas</h3>
+      <ul>
+        <li>Pas de nouvel essai automatique pour les confirmations de séance (ton choix) ; le bon cadeau garde le sien (3 jours).</li>
+                <li>Pas de détection des mails rejetés après coup par la boîte du client.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Risque</h3>
+      <p>Faible côté données : six colonnes ajoutées à l'historique, rien d'effacé. Le SDK des modules passe en 2.51.0 ; les modules bain (1.16.0) et bons cadeaux (1.13.0) sont à publier avec la release. Les mails de lien de paiement d'un passage restent plus longtemps dans l'historique qu'aujourd'hui (règle de conservation).</p>
+    </div>
+  </div>
+
+  <table class="plain" style="margin-top:16px">
+    <tr><th>Mail</th><th>Envoi</th><th>Si échec</th><th>Alerte</th></tr>
+    <tr><td>Confirmation de séance (site)</td><td data-l="Envoi">automatique</td><td data-l="Si échec">« Renvoyer »</td><td data-l="Alerte">oui, tout de suite</td></tr>
+    <tr><td>Confirmation Mon bain</td><td data-l="Envoi">automatique</td><td data-l="Si échec">« Renvoyer »</td><td data-l="Alerte">oui, tout de suite</td></tr>
+    <tr><td>Bon cadeau (reçu d'achat)</td><td data-l="Envoi">automatique</td><td data-l="Si échec">nouvel essai 3 jours + « Renvoyer »</td><td data-l="Alerte">oui, au bout des 3 jours</td></tr>
+    <tr><td>Bon cadeau (renvoi)</td><td data-l="Envoi">ton clic</td><td data-l="Si échec">erreur affichée au clic</td><td data-l="Alerte">non</td></tr>
+    <tr><td>Lien de paiement du bon</td><td data-l="Envoi">ton clic</td><td data-l="Si échec">erreur affichée au clic</td><td data-l="Alerte">non</td></tr>
+    <tr><td>Lien de paiement du passage</td><td data-l="Envoi">ton clic</td><td data-l="Si échec">erreur affichée au clic</td><td data-l="Alerte">non</td></tr>
+  </table>
+
+  <h2>La page, à manipuler</h2>
+  <p class="muted">Filtre, clique sur « Renvoyer » (la ligne en échec de Marie réussit ; celle du lien de paiement est refusée car le lien n'est plus ouvert ; celle de Paul est désactivée — passe la souris dessus), clique sur « Passage du … » pour voir l'historique de la fiche.</p>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Largeur">
+      <button type="button" data-w="desk" aria-pressed="true">Ordinateur</button>
+      <button type="button" data-w="mobile" aria-pressed="false">Téléphone</button>
+    </div>
+    <button type="button" class="btn outlined" id="reset">Remettre à zéro</button>
+  </div>
+
+  <div class="frame" id="frame">
+    <div class="topbar">GuestFlow</div>
+    <div class="pagebar"><span class="t">Historique des emails</span><div class="tabs"><span>Modèles</span><span class="on">Historique</span></div></div>
+    <div class="content">
+      <div class="filters">
+        <div class="field"><label for="fStatus">Statut</label>
+          <select id="fStatus"><option value="">Tous</option><option value="sent">Envoyé</option><option value="failed">Échec</option></select></div>
+        <div class="field"><label for="fModel">Modèle</label><select id="fModel"></select></div>
+        <div class="field"><label for="fRes">Réservation #</label><input id="fRes" inputmode="numeric" placeholder=""></div>
+      </div>
+      <div class="tablecard">
+        <table>
+          <thead><tr><th>Date / heure</th><th>Modèle</th><th>Destinataire</th><th>Statut</th><th>Sujet</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+
+    <aside class="side" id="side" aria-label="Fiche du passage">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="sideTitle">Passage</h3>
+        <button class="iconbtn" id="sideClose" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p class="muted" id="sideSub"></p>
+      <h3 style="font-family:inherit;font-size:1rem">Historique</h3>
+      <ul class="hist" id="sideHist"></ul>
+    </aside>
+
+    <div class="scrim" id="scrim">
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+        <h3 id="dlgT">Renvoyer l'email</h3>
+        <p id="dlgText"></p>
+        <div id="dlgAddr" class="field" style="margin-top:12px"><label for="dlgInput">Adresse e-mail</label><input id="dlgInput" type="email" style="width:100%"><div class="helper" id="dlgHelp">Le mail part à cette adresse.</div></div>
+        <div class="actions"><button class="btn" id="dlgCancel">Annuler</button><button class="btn primary" id="dlgOk">Renvoyer</button></div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <h2>La notification quand un mail automatique échoue</h2>
+  <div class="push"><div class="ico">G</div><div><b>Mail non envoyé</b><span>Confirmation de séance pour Marie Dupont, 12/12 — à renvoyer depuis l'historique des emails.</span></div></div>
+  <p class="muted">Même texte par mail à ton adresse de notification ; le clic ouvre l'historique filtré sur « Échec ».</p>
+
+  <h2>Les modèles, à manipuler</h2>
+  <p class="muted">Page « Modèles », nouvelle section. Choisis un mail, modifie le texte : l'aperçu suit. Clique une variable pour l'insérer ; tape une variable qui n'existe pas (ex. <code>{{prix}}</code>) pour voir le refus.</p>
+  <div class="frame" id="tplFrame" style="min-height:0">
+    <div class="pagebar"><span class="t">Modèles</span><div class="tabs"><span class="on">Modèles</span><span>Historique</span></div></div>
+    <div class="content">
+      <div class="tablecard" style="padding:12px 16px">
+        <h3 style="margin:0">Bain et bons cadeaux</h3>
+        <p class="muted" style="margin:2px 0 8px;font-size:.88rem">Envoyés à la réservation ou à l'achat, hors séjour</p>
+        <div id="tplList"></div>
+      </div>
+      <div class="tablecard" style="padding:12px 16px;margin-top:12px" id="tplEditor">
+        <div class="mrow" style="flex-wrap:wrap">
+          <h3 style="margin:0" id="tplName"></h3>
+          <span class="tag neu" id="tplMode"></span>
+        </div>
+        <div class="seg" role="group" aria-label="Langue" style="margin-top:12px"><button type="button" data-lang="fr" aria-pressed="true">Français</button><button type="button" data-lang="en" aria-pressed="false">Anglais</button></div>
+        <label class="opt" style="margin:12px 0 4px;border:0;padding:0;background:none"><input type="checkbox" id="tplOn" checked><span><b>Activé</b><small id="tplOnHint"></small></span></label>
+        <div class="field" style="margin-top:16px"><label for="tplSubject">Objet</label><input id="tplSubject" style="width:100%"><div class="helper" id="tplSubjectHelp"></div></div>
+        <div class="field" style="margin-top:16px"><label for="tplBody">Texte</label><textarea id="tplBody" rows="12" style="width:100%;font:inherit;font-size:.92rem;padding:10px 12px;border:1px solid rgba(60,54,36,.25);border-radius:10px;background:var(--white);resize:vertical"></textarea><div class="helper" id="tplBodyHelp"></div></div>
+        <div style="margin-top:8px" id="tplChips"></div>
+        <h3>Aperçu — Exemple</h3>
+        <p class="helper" id="pvNote" style="margin:0 0 6px"></p><div class="card" style="box-shadow:none;border:1px solid var(--divider)"><b id="pvSubject"></b><pre id="pvBody" style="white-space:pre-wrap;font:inherit;font-size:.92rem;margin:8px 0 0"></pre></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Décisions prises le 30/11</h2>
+  <ul>
+    <li>« Renvoyer » : même adresse, simple confirmation.</li>
+    <li>Filtre « Modèle » : une entrée par sorte de mail.</li>
+    <li>Conservation : 30 jours après l'envoi pour tous les mails hors séjour.</li>
+    <li>Ajouté : la confirmation de séance et « Mon bain » partent en anglais quand la réservation vient du site anglais.</li>
+    <li>Ajouté : les mails hors séjour deviennent des modèles modifiables (texte actuel par défaut, aucun changement pour le client à la mise en service).</li>
+  </ul>
+  <p class="muted">Plus d'arbitrage ouvert : si la page te convient, dis-le dans le dialogue et je lance le code.</p>
+</main>
+
+<script>
+(() => {
+  const SEED = [
+    { id: 1, at: '30/11/2026 14:02', model: 'Confirmation de séance', kind: 'session', client: 'Marie Dupont', where: 'Passage du 12/12/2026', fiche: 'p1', to: 'marie.dupont@exemple.fr', status: 'failed', subject: 'Votre séance du 12/12/2026 est réservée', resend: 'ok' },
+    { id: 2, at: '30/11/2026 11:40', model: 'J-7 — Bienvenue', kind: null, client: 'Famille Martin', where: 'Granja', to: 'martin@exemple.fr', status: 'sent', subject: 'Votre séjour approche', resend: 'stay' },
+    { id: 3, at: '29/11/2026 18:15', model: 'Bon cadeau', kind: 'voucher', client: 'Claire Roux', where: 'Bon n° 2026-014', fiche: null, to: 'claire.roux@exemple.fr', status: 'sent', subject: 'Votre bon cadeau', resend: 'ok' },
+    { id: 4, at: '29/11/2026 10:05', model: 'Lien de paiement', kind: 'visit-link', client: 'Jean Petit', where: 'Passage du 29/11/2026', fiche: 'p2', to: 'jean.petit@exemple.fr', status: 'sent', subject: 'Votre lien de paiement', resend: 'refused' },
+    { id: 5, at: '28/11/2026 20:31', model: 'Confirmation Mon bain', kind: 'use', client: 'Paul Leroy', where: 'Passage du 05/12/2026', fiche: 'p3', to: 'paul.leroy@exemple.fr', status: 'sent', subject: 'Votre bain est réservé', resend: 'disabled' },
+  ];
+  const FICHES = {
+    p1: { title: 'Passage du 12/12/2026', sub: 'Marie Dupont · Bain nordique · 2 personnes', hist: [['30/11/2026 14:02', 'Confirmation de séance : échec de l’envoi à marie.dupont@exemple.fr', 'Système'], ['30/11/2026 14:01', 'Paiement en ligne reçu', 'Site']] },
+    p2: { title: 'Passage du 29/11/2026', sub: 'Jean Petit · Bain nordique', hist: [['29/11/2026 10:05', 'Lien envoyé à jean.petit@exemple.fr', 'Adrien']] },
+    p3: { title: 'Passage du 05/12/2026', sub: 'Paul Leroy · Bain nordique · bon 2026-009', hist: [['28/11/2026 20:31', 'Confirmation Mon bain envoyée à paul.leroy@exemple.fr', 'Système']] },
+  };
+  let rows, nextId, pending;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const choice = (n) => ({ q1: 'same', q2: 'each', q3: '30' })[n];
+  const badge = (s) => s === 'sent' ? '<span class="tag ok">Envoyé</span>' : '<span class="tag err">Échec</span>';
+  const RESEND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3M20 4v5h-5M20 12a8 8 0 0 1-14 5.3M4 20v-5h5"/></svg>';
+  const VIEW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  function reset() {
+    rows = SEED.map((r) => ({ ...r }));
+    nextId = 100;
+    FICHES.p1.hist = FICHES.p1.hist.slice(-2);
+    render();
+  }
+
+  function modelOptions() {
+    const sel = $('fModel'); const cur = sel.value;
+    const stay = ['J-7 — Bienvenue'];
+    const outs = ['Confirmation de séance', 'Confirmation Mon bain', 'Bon cadeau', 'Lien de paiement du bon', 'Lien de paiement'];
+    const opts = [['', 'Tous'], ...stay.map((m) => [m, m])];
+    if (choice('q2') === 'each') outs.forEach((m) => opts.push([m, m])); else opts.push(['__out', 'Hors séjour']);
+    sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    sel.value = opts.some(([v]) => v === cur) ? cur : '';
+  }
+
+  function visible() {
+    const st = $('fStatus').value, m = $('fModel').value, res = $('fRes').value.trim();
+    return rows.filter((r) => (!st || r.status === st)
+      && (!m || (m === '__out' ? r.kind : r.model === m))
+      && (!res || (!r.kind && res === '412')));
+  }
+
+  function caption(r) {
+    const where = r.fiche ? `<a data-fiche="${r.fiche}" tabindex="0">${esc(r.where)}</a>` : esc(r.where);
+    return `<span class="cap">${esc(r.client)} · ${where}</span>`;
+  }
+
+  function actions(r) {
+    const dis = r.resend === 'disabled';
+    const tip = dis ? 'Module désactivé — renvoi impossible' : 'Renvoyer cet email';
+    return `<button class="iconbtn" aria-label="Voir l'email">${VIEW_SVG}<span class="tip">Voir l'email</span></button>`
+      + `<button class="iconbtn" data-resend="${r.id}" aria-label="${tip}" ${dis ? 'aria-disabled="true"' : ''}>${RESEND_SVG}<span class="tip">${tip}</span></button>`;
+  }
+
+  function render() {
+    modelOptions();
+    const list = visible();
+    $('rows').innerHTML = list.length ? list.map((r) => `<tr class="${r.fresh ? 'new' : ''}">
+      <td class="num">${esc(r.at)}</td><td>${esc(r.model)}${caption(r)}</td><td>${esc(r.to)}</td>
+      <td>${badge(r.status)}</td><td>${esc(r.subject)}</td><td style="text-align:right;white-space:nowrap">${actions(r)}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">Aucun email pour ces filtres.</td></tr>';
+    $('cards').innerHTML = list.length ? list.map((r) => `<div class="mcard ${r.fresh ? 'new' : ''}">
+      <div class="mrow"><span class="num muted" style="font-size:.85rem">${esc(r.at)}</span>${badge(r.status)}</div>
+      <div style="font-weight:600;margin-top:4px">${esc(r.model)}</div>${caption(r)}
+      <div style="font-size:.85rem;margin-top:4px">${esc(r.to)}</div>
+      <div class="mrow" style="justify-content:flex-end">${actions(r)}</div></div>`).join('')
+      : '<div class="empty">Aucun email pour ces filtres.</div>';
+    summary();
+  }
+
+  function toast(msg, ok) {
+    const t = $('toast');
+    t.textContent = msg; t.className = 'toast show ' + (ok ? 'ok' : 'err');
+    clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = 'toast'; }, ok ? 4000 : 6000);
+  }
+
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+
+  function openDialog(r) {
+    pending = r;
+    const edit = choice('q1') === 'edit';
+    $('dlgText').textContent = edit ? `Renvoyer « ${r.model} » ?` : `Renvoyer « ${r.model} » à ${r.to} ?`;
+    $('dlgAddr').style.display = edit ? '' : 'none';
+    $('dlgInput').value = r.to; checkAddr();
+    $('scrim').classList.add('open');
+    (edit ? $('dlgInput') : $('dlgOk')).focus();
+  }
+  function checkAddr() {
+    if (choice('q1') !== 'edit') { $('dlgOk').disabled = false; return; }
+    const ok = validEmail($('dlgInput').value);
+    $('dlgInput').classList.toggle('bad', !ok);
+    $('dlgHelp').classList.toggle('bad', !ok);
+    $('dlgHelp').textContent = ok ? 'Le mail part à cette adresse.' : 'Adresse e-mail invalide.';
+    $('dlgOk').disabled = !ok;
+  }
+  function closeDialog() { $('scrim').classList.remove('open'); pending = null; }
+
+  function confirmResend() {
+    const r = pending; const to = choice('q1') === 'edit' ? $('dlgInput').value.trim() : r.to;
+    closeDialog();
+    if (r.resend === 'refused') { toast('Le lien n’est plus ouvert.', false); return; }
+    if (r.resend === 'stay') { toast(`Email renvoyé à ${to}.`, true); return; }
+    rows.forEach((x) => { x.fresh = false; });
+    rows.unshift({ ...r, id: nextId++, at: '30/11/2026 14:20', to, status: 'sent', fresh: true, resend: 'ok' });
+    if (r.fiche) FICHES[r.fiche].hist.unshift(['30/11/2026 14:20', `${r.model} envoyée à ${to}`, 'Adrien']);
+    render();
+    toast(`Email renvoyé à ${to}.`, true);
+  }
+
+  function openFiche(key) {
+    const f = FICHES[key];
+    $('sideTitle').textContent = f.title; $('sideSub').textContent = f.sub;
+    $('sideHist').innerHTML = f.hist.map(([at, text, who]) => `<li>${esc(text)}<span class="at">${esc(at)} · ${esc(who)}</span></li>`).join('');
+    $('side').classList.add('open'); $('sideClose').focus();
+  }
+
+  function summary() {}
+
+  document.addEventListener('click', (e) => {
+    const rb = e.target.closest('[data-resend]');
+    if (rb) { if (rb.getAttribute('aria-disabled') === 'true') return; openDialog(rows.find((r) => r.id === Number(rb.dataset.resend))); return; }
+    const fa = e.target.closest('[data-fiche]');
+    if (fa) { openFiche(fa.dataset.fiche); return; }
+    const w = e.target.closest('[data-w]');
+    if (w) {
+      document.querySelectorAll('[data-w]').forEach((b) => b.setAttribute('aria-pressed', String(b === w)));
+      $('frame').classList.toggle('mobile', w.dataset.w === 'mobile');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('[data-fiche]')) openFiche(e.target.dataset.fiche);
+    if (e.key === 'Escape') { closeDialog(); $('side').classList.remove('open'); }
+  });
+  $('sideClose').onclick = () => $('side').classList.remove('open');
+  $('dlgCancel').onclick = closeDialog;
+  $('dlgOk').onclick = confirmResend;
+  $('dlgInput').oninput = checkAddr;
+  $('scrim').onclick = (e) => { if (e.target === $('scrim')) closeDialog(); };
+  ['fStatus', 'fModel'].forEach((id) => { $(id).onchange = render; });
+  $('fRes').oninput = render;
+  $('reset').onclick = reset;
+
+  /* ---- templates ---- */
+  const SAMPLE = {
+    resourceName: 'Bain nordique', sessionDate: '05/12/2026', sessionWhen: 'samedi 5 décembre 2026, de 18:00 à 20:00',
+    sessionPeople: '2 personnes', sessionRecap: 'Séance (2 h) : 60,00 €\nServiettes × 2 : 10,00 €\nPayé en ligne : 70,00 €.',
+    sessionIncluded: '- 2 h de bain pour 2 personnes\n- Peignoirs', companyAddress: 'Domaine Solio, 20 route du Col, 20000 Ville',
+    companyName: 'Domaine Solio', voucherTitle: 'Bain pour deux', voucherNumber: '2026-014',
+    voucherParties: 'Pour Marie de la part de Paul', voucherMessage: 'Joyeux anniversaire !', voucherCode: 'K7QM-2XRT',
+    voucherIncluded: '- 2 h de bain pour 2 personnes', voucherValidUntil: '05/12/2027', voucherLink: 'https://exemple.fr/bon/abc',
+    voucherRecap: 'Date : 05/12/2026 · Bon n° 2026-014\n- 1 × Bain pour deux · 120,00 € TTC\nTotal payé TTC : 120,00 €',
+    voucherLabel: 'Bain pour deux, 120 €', paymentLink: 'https://exemple.fr/payer/xyz', termsLink: 'https://exemple.fr/cgv',
+    clientFirstName: 'Marie', paymentAmount: '45,00 €', senderName: 'Adrien',
+  };
+  const SAMPLE_EN = {
+    sessionWhen: 'Saturday 5 December 2026, from 18:00 to 20:00', sessionPeople: '2 people', resourceName: 'Nordic bath',
+    sessionRecap: 'Session (2 h): €60.00\nTowels × 2: €10.00\nPaid online: €70.00.', sessionIncluded: '- 2 h bath for 2 people\n- Bathrobes',
+    voucherTitle: 'Bath for two', voucherParties: 'For Marie from Paul', voucherMessage: 'Happy birthday!', voucherIncluded: '- 2 h bath for 2 people',
+    voucherValidUntil: '5 December 2027', voucherRecap: 'Date: 5 December 2026 · Voucher no. 2026-014\n- 1 × Bath for two · €120.00 incl. VAT\nTotal paid incl. VAT: €120.00',
+    voucherLabel: 'Bath for two, €120', paymentAmount: '€45.00',
+  };
+  const EN = [
+    ['Your session on {{sessionDate}} is booked', 'Hello,\n\nYour session is booked: {{resourceName}}.\nOn {{sessionWhen}}, for {{sessionPeople}}.\n{{#if hasCompanyAddress}}\nAddress: {{companyAddress}}\n{{/if}}\n{{sessionRecap}}\n\nYou accepted the terms and conditions of the booking.\n\nSee you soon at {{companyName}}.'],
+    ['Your session on {{sessionDate}} is booked', 'Hello,\n\nYour session is booked: {{resourceName}} ({{voucherTitle}}).\nOn {{sessionWhen}}, for {{sessionPeople}}.\n{{#if hasCompanyAddress}}\nAddress: {{companyAddress}}\n{{/if}}\nYour session includes:\n{{sessionIncluded}}\n\nPaid with gift voucher no. {{voucherNumber}}.\n{{sessionRecap}}\n\nSee you soon at {{companyName}}.'],
+    ['Your gift voucher: {{voucherTitle}}', 'Hello,\n\nHere is your gift voucher: {{voucherTitle}}.\n{{#if hasVoucherParties}}{{voucherParties}}\n{{/if}}{{#if hasVoucherMessage}}“{{voucherMessage}}”\n{{/if}}\nThe voucher code: {{voucherCode}}\nThe attached PDF prints as it is.\n\nThe voucher includes:\n{{voucherIncluded}}\nValid until {{voucherValidUntil}}.\n{{#if hasVoucherLink}}\nThe voucher can also be opened here: {{voucherLink}}\n{{/if}}{{#if hasVoucherRecap}}\nPayment summary\n{{voucherRecap}}\n{{/if}}\nKind regards.'],
+    ['Your gift voucher: payment link', 'Hello,\n\nHere is the link to pay for your gift voucher ({{voucherLabel}}): {{paymentLink}}\n\nThe link stays valid for one hour. Once the payment is confirmed, the voucher is sent to this address.{{#if hasTermsLink}}\n\nPaying accepts our terms of sale: {{termsLink}}{{/if}}'],
+    ['The link to pay for your visit', 'Hello {{clientFirstName}},\n\nHere is the link to pay for your visit: {{paymentAmount}}.\n\nPay online: {{paymentLink}}\n\nSee you soon,\n{{senderName}}'],
+  ];
+  let lang = 'fr';
+  const FLAGS = { hasCompanyAddress: true, hasVoucherParties: true, hasVoucherMessage: true, hasVoucherLink: true, hasVoucherRecap: true, hasTermsLink: true, hasPaymentLink: true };
+  const SESSION = ['resourceName', 'sessionDate', 'sessionWhen', 'sessionPeople', 'sessionRecap', 'companyAddress', 'companyName'];
+  const TPL = [
+    { name: 'Confirmation de séance', flags: ['hasCompanyAddress'], mode: 'Automatique — réponse à la réservation en ligne', auto: true, tokens: SESSION,
+      subject: 'Votre séance du {{sessionDate}} est réservée',
+      body: 'Bonjour,\n\nVotre séance est réservée : {{resourceName}}.\nLe {{sessionWhen}}, pour {{sessionPeople}}.\n{{#if hasCompanyAddress}}\nAdresse : {{companyAddress}}\n{{/if}}\n{{sessionRecap}}\n\nVous avez accepté les conditions générales de la réservation.\n\nÀ bientôt chez {{companyName}}.' },
+    { name: 'Confirmation Mon bain', flags: ['hasCompanyAddress'], mode: 'Automatique — réponse à la réservation en ligne', auto: true, tokens: [...SESSION, 'voucherTitle', 'voucherNumber', 'sessionIncluded'],
+      subject: 'Votre séance du {{sessionDate}} est réservée',
+      body: 'Bonjour,\n\nVotre séance est réservée : {{resourceName}} ({{voucherTitle}}).\nLe {{sessionWhen}}, pour {{sessionPeople}}.\n{{#if hasCompanyAddress}}\nAdresse : {{companyAddress}}\n{{/if}}\nVotre séance comprend :\n{{sessionIncluded}}\n\nRéglé par le bon cadeau n° {{voucherNumber}}.\n{{sessionRecap}}\n\nÀ bientôt chez {{companyName}}.' },
+    { name: 'Bon cadeau', flags: ['hasVoucherParties', 'hasVoucherMessage', 'hasVoucherLink', 'hasVoucherRecap'], mode: 'Automatique — réponse à l’achat', auto: true, tokens: ['voucherTitle', 'voucherParties', 'voucherMessage', 'voucherCode', 'voucherIncluded', 'voucherValidUntil', 'voucherLink', 'voucherRecap'],
+      subject: 'Votre bon cadeau : {{voucherTitle}}',
+      body: 'Bonjour,\n\nVoici votre bon cadeau : {{voucherTitle}}.\n{{#if hasVoucherParties}}{{voucherParties}}\n{{/if}}{{#if hasVoucherMessage}}« {{voucherMessage}} »\n{{/if}}\nLe code du bon : {{voucherCode}}\nLe PDF joint s’imprime tel quel.\n\nLe bon comprend :\n{{voucherIncluded}}\nValable jusqu’au {{voucherValidUntil}}.\n{{#if hasVoucherLink}}\nLe bon s’ouvre aussi ici : {{voucherLink}}\n{{/if}}{{#if hasVoucherRecap}}\nRécapitulatif du paiement\n{{voucherRecap}}\n{{/if}}\nBelle journée.' },
+    { name: 'Lien de paiement du bon', flags: ['hasTermsLink'], mode: 'Manuel (demande d’argent)', auto: false, tokens: ['voucherLabel', 'paymentLink', 'termsLink'],
+      subject: 'Votre bon cadeau : lien de paiement',
+      body: 'Bonjour,\n\nVoici le lien pour régler votre bon cadeau ({{voucherLabel}}) : {{paymentLink}}\n\nLe lien reste valable une heure. Une fois le paiement confirmé, le bon vous est envoyé à cette adresse.{{#if hasTermsLink}}\n\nLe paiement vaut acceptation de nos conditions générales de vente : {{termsLink}}{{/if}}' },
+    { name: 'Lien de paiement d’un passage', flags: ['hasPaymentLink'], mode: 'Manuel (demande d’argent)', auto: false, tokens: ['clientFirstName', 'paymentAmount', 'paymentLink', 'senderName'],
+      subject: 'Le lien pour régler votre passage',
+      body: 'Bonjour {{clientFirstName}},\n\nVoici le lien pour régler votre passage chez nous : {{paymentAmount}}.\n\nPayer en ligne : {{paymentLink}}\n\nÀ très bientôt,\n{{senderName}}' },
+  ];
+  const LABELS = { resourceName: 'Équipement', sessionDate: 'Date (courte)', sessionWhen: 'Jour et horaires', sessionPeople: 'Personnes', sessionRecap: 'Récapitulatif payé', companyAddress: 'Adresse', companyName: 'Nom de la maison', voucherTitle: 'Titre du bon', voucherNumber: 'N° du bon', sessionIncluded: 'Ce que comprend la séance', voucherParties: 'Pour… de la part de…', voucherMessage: 'Message', voucherCode: 'Code', voucherIncluded: 'Contenu du bon', voucherValidUntil: 'Validité', voucherLink: 'Lien du bon', voucherRecap: 'Récapitulatif du paiement', voucherLabel: 'Libellé du bon', paymentLink: 'Lien de paiement', termsLink: 'Lien des CGV', clientFirstName: 'Prénom', paymentAmount: 'Montant', senderName: 'Signature' };
+  let cur = 0; let lastField = 'tplBody';
+  TPL.forEach((t, i) => { t.en = { subject: EN[i][0], body: EN[i][1] }; t.fr = { subject: t.subject, body: t.body }; });
+
+  function unknownIn(text, t) {
+    const names = [...text.matchAll(/\{\{\s*([#/]?)(if\s+)?([A-Za-z]+)\s*\}\}/g)].filter((m) => m[1] !== '/').map((m) => m[3]);
+    return names.filter((n) => n !== 'else' && !t.tokens.includes(n) && !t.flags.includes(n));
+  }
+  function renderText(text, useEn) {
+    let out = text.replace(/\{\{#if\s+(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{\/if\}\}/g, (_, f, yes, no) => (FLAGS[f] ? yes : (no || '')));
+    const sample = useEn ? { ...SAMPLE, ...SAMPLE_EN } : SAMPLE;
+    return out.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, n) => sample[n] ?? '');
+  }
+  function check(id, helpId) {
+    const t = TPL[cur]; const bad = unknownIn($(id).value, t);
+    $(id).classList.toggle('bad', bad.length > 0);
+    $(helpId).classList.toggle('bad', bad.length > 0);
+    $(helpId).textContent = bad.length ? `Variable inconnue : {{${bad[0]}}}` : '';
+    return bad.length === 0;
+  }
+  function preview() {
+    const ok1 = check('tplSubject', 'tplSubjectHelp'); const ok2 = check('tplBody', 'tplBodyHelp');
+    const t = TPL[cur]; t[lang] = { subject: $('tplSubject').value, body: $('tplBody').value };
+    const emptyEn = lang === 'en' && !t.en.body.trim();
+    const side = emptyEn ? t.fr : t[lang];
+    $('pvNote').classList.toggle('bad', emptyEn && !t.auto);
+    $('pvNote').textContent = emptyEn ? (t.auto ? 'Version anglaise vide : le mail part en français.' : 'Version anglaise vide : l\u2019envoi en anglais est refusé au clic.') : (lang === 'en' ? 'Client du site anglais.' : '');
+    $('pvSubject').textContent = ok1 ? renderText(side.subject, lang === 'en' && !emptyEn) : 'Aperçu indisponible : corrige l\u2019objet.';
+    $('pvBody').textContent = ok2 ? renderText(side.body, lang === 'en' && !emptyEn) : 'Aperçu indisponible : corrige le texte.';
+  }
+  function tplList() {
+    $('tplList').innerHTML = TPL.map((t, i) => `<button type="button" class="opt" data-tpl="${i}" style="width:100%;text-align:left;font:inherit;${i === cur ? 'border-color:var(--fir);background:rgba(47,93,70,.05)' : ''}"><span style="flex:1"><b>${esc(t.name)}</b><small>${esc(t.mode)}</small></span>${t.off ? '<span class="tag neu">Désactivé</span>' : '<span class="tag ok">Activé</span>'}</button>`).join('');
+  }
+  function openTpl(i) {
+    cur = i; const t = TPL[i];
+    $('tplName').textContent = t.name; $('tplMode').textContent = t.mode;
+    $('tplSubject').value = t[lang].subject; $('tplBody').value = t[lang].body; $('tplOn').checked = !t.off;
+    $('tplChips').innerHTML = t.tokens.map((n) => `<button type="button" class="tag info" data-tok="${n}" style="border:0;cursor:pointer;margin:0 6px 6px 0;padding:6px 12px;min-height:32px">${esc(LABELS[n] || n)}</button>`).join('');
+    onHint(); tplList(); preview();
+  }
+  function onHint() {
+    const t = TPL[cur]; t.off = !$('tplOn').checked;
+    $('tplOnHint').textContent = t.off ? (t.auto ? 'Désactivé : le client ne reçoit pas ce mail.' : 'Désactivé : l’envoi est refusé au clic.') : (t.auto ? 'Part seul, en réponse au client.' : 'Part sur ton clic, jamais seul.');
+    tplList();
+  }
+  $('tplSubject').onfocus = () => { lastField = 'tplSubject'; };
+  $('tplBody').onfocus = () => { lastField = 'tplBody'; };
+  $('tplSubject').oninput = preview; $('tplBody').oninput = preview; $('tplOn').onchange = onHint;
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tpl]'); if (b) { openTpl(Number(b.dataset.tpl)); return; }
+    const lg = e.target.closest('[data-lang]');
+    if (lg) { lang = lg.dataset.lang; document.querySelectorAll('[data-lang]').forEach((x) => x.setAttribute('aria-pressed', String(x === lg))); openTpl(cur); return; }
+    const k = e.target.closest('[data-tok]'); if (!k) return;
+    const el = $(lastField); const ins = `{{${k.dataset.tok}}}`;
+    const at = el.selectionStart ?? el.value.length;
+    el.value = el.value.slice(0, at) + ins + el.value.slice(el.selectionEnd ?? at);
+    el.focus(); el.selectionStart = el.selectionEnd = at + ins.length; preview();
+  });
+  openTpl(0);
+  if (matchMedia('(max-width: 760px)').matches) $('frame').classList.add('mobile');
+  reset();
+})();
+</script>
+</body>
+</html>

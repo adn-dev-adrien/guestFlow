@@ -199,6 +199,8 @@ async function baselines(app, admin, active) {
     ['POST', '/api/planning/option-cards/done', { reservationId: s.direct, optionId: s.option, date: dayAt(100), done: true }, { ok: [400, 404] }],
     ['POST', '/api/emails/preview', { templateId: s.template, reservationId: s.direct }],
     ['POST', '/api/emails/queue', { templateId: s.template, reservationId: s.direct }, { ok: [400, 404, 409] }],
+    // specs/emails/outside-stay-email-log.md rule 9 — nothing is read from the body: an unknown row is a 404, a stay's row a 409.
+    ['POST', '/api/emails/history/999999/resend', {}, { ok: [404] }],
     ['PUT', '/api/terms/draft', { fr: 'Texte', en: 'Text', text: 'Texte' }, { ok: [400, 404] }],
     ['POST', '/api/terms/preview', { fr: 'Texte', en: 'Text', text: 'Texte' }, { ok: [400, 404] }],
     ['PUT', '/api/terms/enforcement', { requireTermsAcceptance: false }, { plugin: 'website-booking' }],

@@ -64,6 +64,8 @@ const { displayNameOf } = require('../utils/emailTimeline');
 const { validityOf, lapsesAtArrival } = require('../utils/paymentLinkLifecycle');
 const { formatMomentLong } = require('../utils/dateFr');
 const { balanceReceivedRefusal } = require('../utils/paymentsReceived');
+const outsideStayMailLog = require('../utils/outsideStayMailLog');
+const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 
 // specs/payments/payment-link-lifecycle.md rules 26, 35 — the templates whose link is resolved when they are sent
 // (an open link reused while it has 24 h left, else a fresh one): the requests and the acompte reminder.
@@ -361,6 +363,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
   // ---------- HTTP handlers ----------
 
+  // Rule 24 of specs/emails/outside-stay-email-log.md — the e-mails of no stay are written for a sale or a passage: a reservation is never their recipient.
+  const NOT_FOR_STAY = { error: 'TEMPLATE_NOT_FOR_STAY', message: 'Ce modèle ne s’envoie pas pour un séjour.' };
+  const notForStay = (templateId) => {
+    const template = templatesModel.findById(templateId);
+    return Boolean(template && OUTSIDE_STAY_TEMPLATE_KEYS.includes(template.stableKey));
+  };
+
   // Synchronous unless a logo has to be decoded first: the `await` below runs only then, so a warm preview answers in the same tick.
   async function preview(req, res) {
     const warming = warmEmailLogos(readSettings());
@@ -369,6 +378,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (!reservationId || !templateId) {
       return res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'Données invalides.', fields: ['reservationId', 'templateId'] });
     }
+    if (notForStay(templateId)) return res.status(409).json(NOT_FOR_STAY);
     const result = buildPreview(Number(reservationId), Number(templateId), {}, lang, { occurrenceKey });
     if (result.error) return res.status(result.status).json({ error: result.error, message: result.message });
     return res.json({
@@ -390,6 +400,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (!reservationId || !templateId) {
       return res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'Données invalides.', fields: ['reservationId', 'templateId'] });
     }
+    if (notForStay(templateId)) return res.status(409).json(NOT_FOR_STAY);
     // A duplicate set aside is never written to; a cancelled stay still receives its cancellation mails.
     if (refuseIfReadOnly(res, database, reservationId, { cancelled: false })) return undefined;
     const wanted = templatesModel.findById(templateId);
@@ -733,14 +744,29 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     });
     // specs/emails/email-history-rolling-window.md rule 8 — the time as the operator lives it (Europe/Paris);
     // specs/emails/email-automation.md rule 15 — a failure in French, not the transport's own words.
+    // specs/emails/outside-stay-email-log.md rule 6 — an e-mail of no stay names its model, its client and where it leads, and says whether it can be sent again.
     const rows = withComposedPropertyLabel(database, withDisplayNames(result.rows || []), 'reservationId').map((row) => ({
       ...row,
+      outsideStay: outsideStayMailLog.shape(row, { templateName: row.templateName }),
       sentAtLabel: parisDateTimeLabel(row.sentAt),
       errorLabel: row.status === 'failed' ? failureLabel(row.errorMessage) : '',
       // specs/payments/payment-link-lifecycle.md rule 44 — the one e-mail that left without validation says so.
       ...(row.status === 'sent' && String(row.occurrenceKey || '').startsWith('dates-taken:') ? { statusLabel: 'Envoyé automatiquement (dates prises)' } : {}),
     }));
     return res.json({ ...result, rows });
+  }
+
+  // POST /history/:id/resend — « Renvoyer » on an e-mail of no stay (specs/emails/outside-stay-email-log.md rules 9-11): the owner of its kind sends it again,
+  // to the same address, with the data as it stands, and records a new row.
+  const RESEND_STATUS = { NOT_OUTSIDE_STAY: 409, NO_OWNER: 409, REFUSED: 409, MAIL_FAILED: 502 };
+  async function resendOutsideStay(req, res) {
+    const row = logModel.findById(Number(req.params.id));
+    if (!row) return res.status(404).json({ error: 'EMAIL_LOG_NOT_FOUND' });
+    try {
+      return res.json(await outsideStayMailLog.resend(row));
+    } catch (error) {
+      return res.status(RESEND_STATUS[error.code] || 500).json({ code: error.code || 'RESEND_FAILED', error: error.message });
+    }
   }
 
   // Compact reservation list for the "Créer un email" picker
@@ -785,6 +811,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (refuseIfReadOnly(res, database, reservationId, { cancelled: false })) return undefined;
     const template = templatesModel.findById(templateId);
     if (!template) return res.status(404).json({ error: 'TEMPLATE_NOT_FOUND' });
+    if (OUTSIDE_STAY_TEMPLATE_KEYS.includes(template.stableKey)) return res.status(409).json(NOT_FOR_STAY);
     const graph = loadReservationGraph(database, reservationId);
     if (!graph) return res.status(404).json({ error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' });
 
@@ -811,7 +838,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
   // ---------- Draft preview and test send (specs/emails/guest-email-texts-made-simple.md rules 13–15) ----------
 
-  const draftPreview = buildDraftPreview({ database, templatesModel, buildPreview });
+  const draftPreview = buildDraftPreview({ database, templatesModel, buildPreview, readSettings });
 
   async function previewDraft(req, res) {
     const warming = warmEmailLogos(readSettings());
@@ -849,7 +876,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
   return {
     previewDraft, sendTest,
-    preview, send, pending, acknowledge, markSent, history, queue, eligibleReservations,
+    preview, send, pending, acknowledge, markSent, history, resendOutsideStay, queue, eligibleReservations,
     // Exposed for the scheduled task: it reuses the same render → send → log pipeline.
     buildPreview,
     smtpConfigured,

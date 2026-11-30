@@ -1,6 +1,7 @@
 // Shared fixtures for the gift-vouchers suites (specs/gift-vouchers/gift-vouchers.md). Not a test file: an in-memory database with the
 // plugin's tables, the plugin's real routers on an ephemeral port, and a clock the test moves.
 
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const express = require('express');
 const Database = require('better-sqlite3');
 
@@ -72,7 +73,7 @@ function buildApi(db = freshDb(), over = {}) {
     pow: sdk.proofOfWork,
     powSecret: () => POW_SECRET,
     guard: visitorGuard,
-    sendMail: async (mail) => { if (over.mailFails) throw new Error('SMTP down'); sent.push(mail); return { messageId: 'm1' }; },
+    sendTemplate: async (mail) => { if (over.mailFails) throw new Error('SMTP down'); sent.push(renderLikeCore(mail)); return { messageId: 'm1', sent: true }; },
     paymentMethods: () => METHODS,
     companyName: () => 'Domaine Solio',
     pageUrl: () => 'https://site.example.test/bon-cadeau',

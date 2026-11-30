@@ -1,5 +1,5 @@
 /**
- * What the operator is told when a customer pays for a voucher (specs/site-outside-resource-booking.md rule 23): a push on the shared channel `online-sales` and an e-mail, built from
+ * What the operator is told when a customer pays for a voucher (specs/site/site-outside-resource-booking.md rule 23): a push on the shared channel `online-sales` and an e-mail, built from
  * the voucher and its campaign — never from a literal activity. A voucher the team issues itself is never announced. Pure: no database, no clock.
  *
  *   soldNotice({ voucher, title })                                          → { channel, title, body, url, subject, lines }
@@ -67,6 +67,19 @@ function refundNotice({
   };
 }
 
+/** Rule 13 of specs/emails/outside-stay-email-log.md — the receipt of a voucher did not leave in three days of retries: told once, with where to send it again. */
+function mailFailedNotice({ label, name, date }) {
+  const sentence = `${label} pour ${name}, ${date} — à renvoyer depuis l’historique des emails.`;
+  return {
+    channel: CHANNEL,
+    title: 'Mail non envoyé',
+    body: sentence,
+    url: '/emails/historique?status=failed',
+    subject: `Mail non envoyé : ${label}, ${name}`,
+    lines: [sentence],
+  };
+}
+
 module.exports = {
-  CHANNEL, CHANNEL_LABEL, soldNotice, refundNotice,
+  CHANNEL, CHANNEL_LABEL, soldNotice, refundNotice, mailFailedNotice,
 };

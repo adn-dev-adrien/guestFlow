@@ -23,6 +23,7 @@ const { templateAutoSends, sendModeLocked } = require('../utils/autoSendPolicy')
 const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
 const { todayIso } = require('../utils/localDate');
 const { PLUGIN_OF_TEMPLATE, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/templateWhen');
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
 const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
@@ -32,8 +33,8 @@ const { templateAllowed, chipsForTemplate, tokenError, sectionOfStableKey } = re
 
 // specs/emails/guest-email-texts-made-simple.md rule 11 — a template refuses an unknown variable with the
 // same 422 as a stay text or a mention, instead of dropping it silently at render time.
-function templateTokenError(payload) {
-  const allowed = templateAllowed();
+function templateTokenError(payload, stableKey = null) {
+  const allowed = templateAllowed(stableKey);
   for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) {
     if (payload[field] === undefined || payload[field] === null) continue;
     const error = tokenError(field, String(payload[field]), allowed);
@@ -110,6 +111,14 @@ function fixedSendMode(stableKey) {
       sendModeHint: 'Part seul, une fois, quand les dates sont prises par une autre réservation.',
     };
   }
+  // specs/emails/outside-stay-email-log.md rules 16, 20, 22 — the answer to the customer's own action leaves by itself; the editor's switch is its only off.
+  if (OUTSIDE_AUTOMATIC_KEYS.includes(stableKey)) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: stableKey === 'voucher_receipt' ? 'Automatique — réponse à l’achat' : 'Automatique — réponse à la réservation en ligne',
+      sendModeHint: 'Part seul, en réponse à l’action du client.',
+    };
+  }
   if (PAYMENT_STABLE_KEYS.includes(stableKey)) {
     return {
       sendModeLocked: true,
@@ -162,6 +171,8 @@ function buildController(model, settingsModel, deps = {}) {
     hasEnglish: hasEnglishVersion(row),
     // specs/payments/payment-link-lifecycle.md rule 45 — the one exception to the validation rule: its mode is shown, never edited.
     ...fixedSendMode(row.stableKey),
+    // specs/emails/outside-stay-email-log.md rule 20 — what the editor says under the switch of a mail the customer is owed.
+    ...(OUTSIDE_AUTOMATIC_KEYS.includes(row.stableKey) ? { disabledHint: 'Désactivé : le client ne reçoit pas ce mail.' } : {}),
   });
 
   const withoutBodies = ({ body, bodyEn, ...rest }) => rest; // eslint-disable-line no-unused-vars
@@ -175,6 +186,8 @@ function buildController(model, settingsModel, deps = {}) {
     // `?view=picker` — the same rows without the bodies, for the pickers (history filter, send and compose
     // dialogs) that show a name and a moment (rule 16).
     if (req.query && req.query.view === 'picker') return res.json(rows.sort(stayOrder).map(withoutBodies));
+    // `?view=stay-picker` — the same, without the e-mails of no stay: the compose and send dialogs address a reservation, which never receives them (outside-stay rule 24).
+    if (req.query && req.query.view === 'stay-picker') return res.json(rows.filter((row) => !OUTSIDE_STAY_TEMPLATE_KEYS.includes(row.stableKey)).sort(stayOrder).map(withoutBodies));
     // In stay order, like the timeline: the history filter and the send dialog list them so (rule 44).
     return res.json(rows.sort(stayOrder));
   }
@@ -281,6 +294,9 @@ function buildController(model, settingsModel, deps = {}) {
     if (PAYMENT_STABLE_KEYS.includes(existing.stableKey) && String(req.body.sendMode || '').toLowerCase() === 'auto') {
       return res.status(409).json({ error: 'PAYMENT_TEMPLATE_STAYS_MANUAL', message: 'Un email qui demande de l’argent ne part jamais tout seul : il reste en validation manuelle.' });
     }
+    if (OUTSIDE_AUTOMATIC_KEYS.includes(existing.stableKey) && req.body.sendMode !== undefined && String(req.body.sendMode).toLowerCase() !== 'auto') {
+      return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part seul, en réponse à l’action du client.' });
+    }
     if (sendModeLocked(existing.stableKey) && req.body.sendMode !== undefined && String(req.body.sendMode).toLowerCase() !== 'manual') {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part seul quand les dates sont prises.' });
     }
@@ -290,7 +306,7 @@ function buildController(model, settingsModel, deps = {}) {
     }
     const tooLong = lengthRefusal(req.body);
     if (tooLong) return res.status(422).json(tooLong);
-    const unknown = templateTokenError(req.body);
+    const unknown = templateTokenError(req.body, existing.stableKey);
     if (unknown) return res.status(422).json(unknown);
     const row = model.update(req.params.id, {
       name:      req.body.name      === undefined ? undefined : String(req.body.name).trim(),

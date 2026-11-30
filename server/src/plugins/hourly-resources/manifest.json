@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,15 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.48.0",
+  "sdk": "^2.51.0",
   "changelog": {
+    "1.17.0": [
+      "Le mail de confirmation d’une séance réservée sur le site apparaît dans « Historique des emails » (envoyé ou en échec), avec un bouton « Renvoyer » ; la fiche du passage en garde une ligne.",
+      "Son texte se modifie dans « Modèles » (Bain et bons cadeaux › Confirmation de séance), en français et en anglais.",
+      "La langue de la page où la séance est commandée est retenue : la confirmation part en anglais depuis la page anglaise, même quand le paiement arrive plus tard ou au renvoi.",
+      "Si la confirmation ne part pas, une notification « Mail non envoyé » prévient l’exploitant.",
+      "Demande le SDK 2.51.0 de GuestFlow."
+    ],
     "1.16.0": [
       "Le calendrier de tous les logements, sur le tableau de bord et dans Calendrier, montre chaque séance du bain nordique : une pastille par séance, avec l’heure et le nom du client, sous les séjours.",
       "Une séance hors séjour ouvre sa fiche de passage, une séance d’un séjour ouvre la fiche du séjour ; une séance passée est estompée. Sur téléphone, les séances sont mêlées aux séjours dans une seule liste par date.",

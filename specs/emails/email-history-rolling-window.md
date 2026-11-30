@@ -76,6 +76,7 @@ that threshold are **automatically deleted**. The history is reachable from the 
    same predicate for `history()` and `purgeRealizedStays()`. Rows written before the arrival are unchanged.
    The caption reads: *« Historique des emails pour les séjours en cours et à venir. Chaque envoi est retiré
    3 jours après l'arrivée, ou après son envoi s'il part plus tard. »*
+   *Amended 2026-11-30 (`specs/emails/outside-stay-email-log.md` rule 15):* an e-mail of no stay (a session, a voucher, the link of a visit: no reservation) is listed with the stays' and kept **30 days after it was sent**, then purged by the same rolling purge; the caption adds « Les emails hors séjour … restent 30 jours après leur envoi ».
 10. **Cards below `md`** (2026-10-27 spec review). At 390 px the 6-column table cut the address and pushed
     the status off-screen. Below `md` each e-mail is a card: its name and status, the guest and the
     property, the address, the subject, the failure reason when there is one, the time and the two actions

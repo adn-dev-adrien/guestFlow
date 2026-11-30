@@ -120,6 +120,7 @@ const CORE_MODULES = Object.freeze({
   reservationEngineInput: '../../utils/reservationEngineInput', // the engine input of a stored stay
   pushService: '../../utils/pushService', // « Souscriptions Neat » push
   // hourly-resources — the resources, the stays and their sessions stay core tables (phase 3c rule 16)
+  emailMoney: '../../utils/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
   dateFr: '../../utils/dateFr', // the planning cards' and the occupancy strip's French times
   // linen, school-holidays, hourly-resources — the date window of every entered date (reservations-backend-mvc rule 13)
   stayDates: '../../utils/stayDates',

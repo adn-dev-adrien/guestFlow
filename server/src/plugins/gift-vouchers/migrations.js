@@ -294,6 +294,25 @@ const weekendPeriods = (db) => {
   });
 };
 
+// specs/emails/outside-stay-email-log.md rule 19 — the language of the page a bath was booked on, so its confirmation leaves in it, also when the remainder is paid later or the operator sends it
+// again. `fr` for every existing use: their mail has already left.
+const usesLanguage = (db) => {
+  if (!db.prepare('PRAGMA table_info(gift_voucher_uses)').all().some((c) => c.name === 'language')) {
+    db.exec("ALTER TABLE gift_voucher_uses ADD COLUMN language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en'))");
+  }
+};
+
+// Rule 13 — the day the three-day retry of a receipt ended without success, told to the operator once. Every voucher whose receipt had not left and whose window is already over is closed today,
+// so the operator is not told of old ones.
+const vouchersMailGaveUp = (db) => {
+  if (!db.prepare('PRAGMA table_info(gift_vouchers)').all().some((c) => c.name === 'mailGaveUpAt')) {
+    db.exec('ALTER TABLE gift_vouchers ADD COLUMN mailGaveUpAt TEXT');
+    // Only the receipts whose three days of retry are already over: those still inside their window keep being retried (rule 12), and are told once if that window ends in failure.
+    const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    db.prepare("UPDATE gift_vouchers SET mailGaveUpAt = datetime('now') WHERE mailSentAt IS NULL AND issuedAt <= ?").run(cutoff);
+  }
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'gift_vouchers_vat_v1', up: (db) => db.exec(VAT_SQL) },
@@ -304,6 +323,8 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_voucher_uses_ref_v3', up: usesRef },
   { name: 'gift_voucher_recipient_names_v4', up: recipientNames },
   { name: 'gift_voucher_week_weekend_v5', up: weekendPeriods },
+  { name: 'gift_voucher_uses_language_v6', up: usesLanguage },
+  { name: 'gift_vouchers_mail_gave_up_v7', up: vouchersMailGaveUp },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

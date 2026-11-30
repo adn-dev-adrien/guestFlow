@@ -7,8 +7,12 @@
 
 const crypto = require('crypto');
 const rules = require('./voucherRules');
-const { renderMail } = require('./mailTemplate');
+const { voucherMailFacts } = require('./mailTemplate');
+const { mailFailedNotice } = require('./voucherNotices');
 
+const RECEIPT_KIND = 'voucher-receipt';
+const RECEIPT_LABEL = 'Bon cadeau';
+const clientLabelOf = (voucher) => [voucher.senderName, voucher.recipientName].find((name) => String(name || '').trim()) || '';
 const RETRY_FOR_MS = 3 * 24 * 60 * 60 * 1000;
 const SETTLE_MS = 60 * 1000;
 const SYSTEM = 'system';
@@ -16,7 +20,7 @@ const SYSTEM = 'system';
 const refused = (code) => Object.assign(new Error(code), { code });
 
 function createReceipt({
-  vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendMail, pageUrl, now = () => new Date(),
+  vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify = () => {}, now = () => new Date(),
 }) {
   const inflight = new Map();
 
@@ -37,7 +41,8 @@ function createReceipt({
   }
 
   /**
-   * Sends the mail of `voucher` with its PDF attached and records it. `to` is the address the operator typed, the giver's by default; a resend names it in the history.
+   * Sends the mail of `voucher` with its PDF attached through the stored template `voucher_receipt`, and records it (the core writes the row of the e-mail history). `to` is the address the
+   * operator typed, the giver's by default; a resend names it in the history. → `{ sent: true }`, or `{ sent: false }` when the operator switched the template off (nothing leaves, nothing is recorded).
    * Throws a refusal whose `code` is `NO_EMAIL`, `NO_SITE_ORIGIN`, `CODE_UNREADABLE` or `MAIL_FAILED` (the last one after flagging the voucher).
    */
   async function deliver(voucher, {
@@ -48,28 +53,46 @@ function createReceipt({
     const plain = decrypt(voucher.codeEncrypted);
     if (!plain.ok) throw refused('CODE_UNREADABLE');
     const pdf = await documents.voucherPdf(voucher);
-    const mail = renderMail({
-      voucher, title: titleOf(voucher), plainCode: plain.value, link: linkOf(voucher), language: voucher.language,
+    const title = titleOf(voucher);
+    const link = linkOf(voucher);
+    // Rule 19 — the facts are built for the side the core really uses (a template without English leaves in French, facts included).
+    const factsIn = (language) => voucherMailFacts({
+      voucher, title, plainCode: plain.value, link, language,
     });
+    let done;
     try {
-      await sendMail({
+      done = await sendTemplate({
+        stableKey: 'voucher_receipt',
         to: address,
-        subject: mail.subject,
-        text: mail.text,
         lang: voucher.language === 'en' ? 'en' : 'fr',
-        attachments: [{ filename: mail.filename, content: pdf, contentType: 'application/pdf' }],
+        vars: factsIn,
+        attachments: [{ filename: `${voucher.number}.pdf`, content: pdf, contentType: 'application/pdf' }],
         key: `gift-voucher:${voucher.id}`,
+        record: {
+          automatic: actor === SYSTEM,
+          kind: RECEIPT_KIND,
+          label: RECEIPT_LABEL,
+          mailKey: `gift-voucher:${voucher.id}`,
+          ficheUrl: `/bons-cadeaux?bon=${Number(voucher.id)}`,
+          clientLabel: clientLabelOf(voucher),
+          placeLabel: `Bon n° ${voucher.number}`,
+        },
       });
     } catch (error) {
-      vouchers.setMail(voucher.id, { error: String(error && error.message ? error.message : error).slice(0, 200) });
+      const message = String(error && error.message ? error.message : error).slice(0, 200);
+      // Rule 14 — a failed click of the operator must not re-open the automatic retry/notice of a voucher that had left: only the failure is noted.
+      if (actor === SYSTEM) vouchers.setMail(voucher.id, { error: message });
+      else vouchers.setMailError(voucher.id, message);
       throw refused('MAIL_FAILED');
     }
+    if (done && done.skipped === 'disabled') return { sent: false };
     transaction(() => {
       vouchers.setMail(voucher.id, { sentAt: now().toISOString() });
       movements.append({
         voucherId: voucher.id, kind: 'mail', actor, idempotencyKey, note: to && to !== voucher.email ? `Renvoyé à ${to}` : null,
       });
     });
+    return { sent: true };
   }
 
   /** The receipt of a voucher sold on the site: at most one at a time per voucher, never twice once it has left. */
@@ -79,7 +102,9 @@ function createReceipt({
       const voucher = vouchers.find(voucherId);
       if (!voucher || voucher.source !== 'site' || voucher.mailSentAt || voucher.cancelledAt) return;
       try {
-        await deliver(voucher, { actor: SYSTEM, idempotencyKey: `mail:receipt:${voucher.id}` });
+        const out = await deliver(voucher, { actor: SYSTEM, idempotencyKey: `mail:receipt:${voucher.id}` });
+        // Rule 20 — a template switched off is the operator's choice: the receipt is not retried (« Renvoyer » stays), and nobody is told it failed.
+        if (out && out.sent === false) vouchers.setMailGaveUp(voucher.id, now().toISOString());
       } catch (error) {
         if (error.code === 'NO_EMAIL' || error.code === 'NO_SITE_ORIGIN') vouchers.setMail(voucher.id, { error: error.code });
       }
@@ -95,7 +120,21 @@ function createReceipt({
       since: new Date(at - RETRY_FOR_MS).toISOString(), before: new Date(at - SETTLE_MS).toISOString(),
     });
     for (const voucher of waiting) await deliverReceipt(voucher.id); // eslint-disable-line no-await-in-loop
+    closeWindows(at);
     return waiting.length;
+  }
+
+  /**
+   * Rule 13 of specs/emails/outside-stay-email-log.md — a receipt whose three days of retry ended without success is told to the operator once, not at each attempt. A voucher whose last
+   * attempt left a failure is the one the operator must send again; a template switched off is the operator's own choice and says nothing.
+   */
+  function closeWindows(at) {
+    for (const voucher of vouchers.mailWindowClosed({ before: new Date(at - RETRY_FOR_MS).toISOString() })) {
+      vouchers.setMailGaveUp(voucher.id, new Date(at).toISOString());
+      if (voucher.mailError && !['NO_EMAIL', 'NO_SITE_ORIGIN'].includes(voucher.mailError)) {
+        notify(mailFailedNotice({ label: RECEIPT_LABEL, name: clientLabelOf(voucher) || 'le client', date: rules.formatFrDate(rules.parisDate(new Date(voucher.issuedAt))) }));
+      }
+    }
   }
 
   const idle = () => Promise.all([...inflight.values()]);

@@ -2,6 +2,7 @@
 // session's recap, its payment link (one item per line), the stored recap, the confirmation mail, the team's sale line; the hosted guests' count keeps the article's name.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../../sdk/testing');
 
@@ -37,7 +38,7 @@ const service = createPublicSessionService({
   engine: { quote: (request) => fx.standaloneSale.quote(request) },
   suggest: (resourceId) => suggested.resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
   notify() {},
-  sendMail: async (mail) => { mails.push(mail); },
+  sendTemplate: async (mail) => { mails.push(renderLikeCore(mail)); },
   address: () => '',
   companyName: () => 'Solio',
   basketSource: 'outsideSession',

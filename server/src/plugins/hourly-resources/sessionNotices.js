@@ -1,5 +1,5 @@
 /**
- * What the operator is told of a session sold outside a stay (specs/site-outside-resource-booking.md rule 23): a push on the shared channel `online-sales` and an e-mail, both built from the
+ * What the operator is told of a session sold outside a stay (specs/site/site-outside-resource-booking.md rule 23): a push on the shared channel `online-sales` and an e-mail, both built from the
  * booking and the resource, never from a literal activity. Pure: no database, no clock.
  *
  *   bookedNotice({ resourceName, date, start, end, customer, people, tenders, bookingId }) → { channel, title, body, url, subject, lines }
@@ -78,6 +78,21 @@ function refundNotice({
   };
 }
 
+/**
+ * Rule 13 of specs/emails/outside-stay-email-log.md — an e-mail the customer was owed did not leave and nothing retries it: told at once, with where to send it again.
+ */
+function mailFailedNotice({ label, name, date }) {
+  const sentence = `${label} pour ${name}, ${dayOf(date)} — à renvoyer depuis l’historique des emails.`;
+  return {
+    channel: CHANNEL,
+    title: 'Mail non envoyé',
+    body: sentence,
+    url: '/emails/historique?status=failed',
+    subject: `Mail non envoyé : ${label}, ${name}`,
+    lines: [sentence],
+  };
+}
+
 module.exports = {
-  CHANNEL, CHANNEL_LABEL, bookedNotice, refundNotice, amountText, dayOf,
+  CHANNEL, CHANNEL_LABEL, bookedNotice, refundNotice, mailFailedNotice, amountText, dayOf,
 };

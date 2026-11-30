@@ -954,6 +954,15 @@ Optional: a plugin that declares nothing reads « Actif ».
     site session confirmation use it. A plugin that sends a guest mail should: the guest sees one house, not one look per sender.
     > Test: `server/src/tests/plugin-mail-letter.unit.test.js`.
 
+61. **`ctx.mail` records, renders a stored template and names who sends again** (SDK **2.51.0**, 2026-11-30, Adrien; `specs/emails/outside-stay-email-log.md` rules 2, 10, 17). `send` takes an optional
+    `record: { kind, label, mailKey, saleId?, ficheUrl?, clientLabel?, placeLabel? }`: the **core** writes the row of « Historique des emails » (sent or failed, then throws as before), the line of the sale's
+    fiche, and never lets a plugin write `email_log`; without `record` nothing changes. `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing })` renders the stored template
+    of the plugin (`PLUGIN_OF_TEMPLATE`: a plugin sends its own only) from the facts it states — it computes, the core owns the words — and sends it as a letter → `{ sent: true, messageId, lang }`, or
+    `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is sent or recorded); an English side left empty sends the French (`onEnglishMissing: 'french'`, the default) or
+    throws `ENGLISH_VERSION_MISSING` (`'refuse'`, the operator's clicks). `onResend(kind, async ({ mailKey, to, row }) => …)` declares who sends a recorded kind again; it refuses with
+    `Object.assign(new Error('<French sentence>'), { refused: true })`. `vars` / `flags` may be a function `(usedLang) => ({ vars, flags })`, called once the core has picked the side (so a French fallback gets French facts). The `record` is checked before sending (required `kind`, `label`, `mailKey`; no kind of the core; only the contract's keys, plus `automatic?` for a retry that must not repeat a failure; never a `templateId`), and a recording error is logged, never thrown. A plugin is the owner of a kind only while it is live. The core module `emailMoney` (`emailAmount(amount, lang)`) joins the contract.
+    > Test: `server/src/tests/sdk-mail-record.unit.test.js`.
+
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins
   page shows « Échec du démarrage. » and offers only Désinstaller (« Activer » did nothing, 2026-10-04).

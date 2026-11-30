@@ -13,6 +13,7 @@
  */
 
 const { templateWhen } = require('./templateWhen');
+const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('./outsideMailTemplates');
 
 const NAMES = Object.freeze({
   reservation_confirmation: 'Confirmation',
@@ -31,6 +32,11 @@ const NAMES = Object.freeze({
   dates_unavailable_notice: 'Dates plus disponibles',
   balance_received: 'Solde reçu',
   site_quote: 'Devis du site',
+  session_booking_confirmation: 'Confirmation de séance',
+  voucher_use_confirmation: 'Confirmation Mon bain',
+  voucher_receipt: 'Bon cadeau',
+  voucher_payment_link: 'Lien de paiement du bon',
+  visit_payment_request: 'Lien de paiement d’un passage',
 });
 
 const MOMENTS = Object.freeze([
@@ -40,12 +46,15 @@ const MOMENTS = Object.freeze([
   { id: 'after', label: 'Après le départ' },
   { id: 'season', label: 'Saison' },
   { id: 'cancellation', label: 'Annulation' },
+  // specs/emails/outside-stay-email-log.md rule 21 — the e-mails of no stay.
+  { id: 'outside', label: 'Bain et bons cadeaux', when: 'Envoyés à la réservation ou à l’achat, hors séjour' },
 ]);
 
 // Within a moment, the order a guest receives the shipped emails.
 const ORDER = Object.freeze([
   'site_quote', 'reservation_confirmation', 'deposit_request', 'full_request', 'deposit_reminder', 'dates_unavailable_notice', 'balance_request', 'balance_reminder', 'balance_received',
   'installment_request', 'arrival_reminder_7d', 'arrival_reminder_1d', 'guest_thanks_j1', 'season_gift_vouchers', 'season_new_year', 'cancellation_notice',
+  'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request',
 ]);
 
 function displayNameOf(template) {
@@ -56,6 +65,7 @@ function displayNameOf(template) {
 function momentIdOf(template) {
   const t = template || {};
   if (t.stableKey === 'cancellation_notice') return 'cancellation';
+  if (OUTSIDE_STAY_TEMPLATE_KEYS.includes(t.stableKey)) return 'outside';
   if (['site_quote', 'deposit_request', 'balance_request', 'full_request', 'dates_unavailable_notice', 'balance_received'].includes(t.stableKey)) return 'booking';
   // An installment falls due before the arrival, with the other payment emails of that moment.
   if (t.stableKey === 'installment_request') return 'before';
@@ -88,6 +98,7 @@ function timeline(templates) {
     .map((m) => ({
       id: m.id,
       label: m.label,
+      ...(m.when ? { when: m.when } : {}),
       templates: sorted.filter((t) => momentIdOf(t) === m.id),
     }))
     .filter((m) => m.templates.length);

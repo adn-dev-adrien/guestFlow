@@ -221,6 +221,7 @@ export default function EmailTemplatesPage() {
         sendModeLocked: Boolean(row.sendModeLocked),
         sendModeLabel: row.sendModeLabel || '',
         sendModeHint: row.sendModeHint || '',
+        disabledHint: row.disabledHint || '',
         enabled: row.enabled !== 0,
         stableKey: row.stableKey,
         textsSection: row.textsSection,
@@ -441,6 +442,7 @@ export default function EmailTemplatesPage() {
             {groups.map((g) => (
               <Box key={g.id} component="section" aria-label={g.label}>
                 <Typography variant="overline" color="text.secondary" sx={{ display: 'block', px: 2, pt: 1.5 }}>{g.label}</Typography>
+                {g.when && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2 }}>{g.when}</Typography>}
                 {g.templates.map(rowOf)}
               </Box>
             ))}
@@ -617,6 +619,7 @@ export default function EmailTemplatesPage() {
               />
               <Typography variant="body2">{form.enabled ? 'Modèle activé' : 'Modèle désactivé'}</Typography>
             </Box>
+            {!form.enabled && form.disabledHint ? <FormHelperText>{form.disabledHint}</FormHelperText> : null}
           </FormControl>
 
           {/* specs/emails/guest-email-texts-made-simple.md rule 12 — a shipped template is written on « Textes

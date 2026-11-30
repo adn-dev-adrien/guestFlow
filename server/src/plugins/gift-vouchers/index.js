@@ -108,7 +108,7 @@ function userNameFrom(db) {
 
 function buildGiftVouchersApi({
   db, pepper, encrypt, decrypt, settingsStore = () => memorySettings(), now = () => new Date(), quote, pow, powSecret, guard,
-  sendMail, paymentMethods, userName = userNameFrom(db), companyName, pageUrl, terms = NO_TERMS, onlineSaleAvailable = () => false,
+  sendTemplate, paymentMethods, userName = userNameFrom(db), companyName, pageUrl, terms = NO_TERMS, onlineSaleAvailable = () => false,
   filesDir = () => { throw new Error('gift-vouchers: no folder for the visuals'); }, company = async () => ({ name: companyName(), town: '', website: siteOrigin(), logo: null }),
   linkBase = () => settingsStore().get('linkBase') || settings.DEFAULT_LINK_BASE,
   payments, siteOrigin = () => '', limiters = {}, isConverted = () => false, stayOf = () => null, collectedCents = () => 0, receipts = null,
@@ -146,7 +146,7 @@ function buildGiftVouchersApi({
   const ipOf = (req) => pow.ipKeyOf(req.visitor && req.visitor.ip ? req.visitor.ip : req.ip) || 'unknown';
 
   const receipt = createReceipt({
-    vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendMail, pageUrl, now,
+    vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify, now,
   });
   const books = createBooks({ vouchers, refunds });
   const proof = createProof({ pow, secret: powSecret });
@@ -166,14 +166,15 @@ function buildGiftVouchersApi({
     transaction,
   });
   const useService = createUseService({
-    vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendMail, address, companyName, durationText: offerService.durationText, basketSource: USE_SOURCE, prepaidSource: PREPAID_SOURCE, prepaidLabel: PREPAID_LABEL, notify, now, transaction,
+    vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendTemplate, address, companyName, durationText: offerService.durationText, basketSource: USE_SOURCE, prepaidSource: PREPAID_SOURCE, prepaidLabel: PREPAID_LABEL, notify, now, transaction,
+    saleCancelled: (saleId) => { const sale = saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(saleId) : null; return !sale || Boolean(sale.cancelledAt); },
     drinkRef: () => String(settingsStore().get('leftoverDrinkArticleRef') || ''),
   });
   const use = buildPublicUseController({
     useService, proof, respond, siteOrigin,
   });
   const admin = buildAdminController({
-    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendMail, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id),
+    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id),
   });
   const campaignsAdmin = buildCampaignsController({
     campaigns, catalogue, offerService, visuals, documents, recipe, linkBase, paymentMethods,
@@ -228,6 +229,7 @@ function buildGiftVouchersApi({
     releaseLapsedHolds: () => redemption.releaseLapsed({ isConverted }),
     lapseUses: () => useService.lapseDue(),
     useService,
+    resend: { receipt: admin.resendReceipt, link: admin.resendPaymentLink },
     uses,
     unused,
     redemption,
@@ -275,7 +277,7 @@ function register(ctx) {
     pow: sdk.proofOfWork,
     powSecret: () => sdk.secrets.getOrCreate(sdk.proofOfWork.SECRET_NAME, 32),
     guard: sdk.middleware.publicApi,
-    sendMail: (mail) => ctx.mail.send({ letter: true, ...mail }),
+    sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
     paymentMethods: () => sdk.coreModule('paymentTenders').METHODS.map(({ value, label }) => ({ value, label })),
     payments: {
       saleLink: (sale, options) => sdk.core.payments.saleLink({ source: SOURCE, ...sale }, options),
@@ -334,6 +336,10 @@ function register(ctx) {
     handler: (req, res) => api().attention.handler(req, res),
     summarize: (payload) => summarizeChecks(payload),
   });
+  // specs/emails/outside-stay-email-log.md rules 9-10 — « Renvoyer » of the e-mail history: this plugin sends its own three kinds again, with the data as they stand.
+  ctx.mail.onResend('voucher-receipt', (args) => api().resend.receipt(args));
+  ctx.mail.onResend('voucher-link', (args) => api().resend.link(args));
+  ctx.mail.onResend('voucher-use', (args) => api().useService.resendConfirmation(args));
   ctx.paymentBasket({ source: SOURCE, paid: (event) => api().orderPaid(event) });
   // Rule 29 — the remainder of a session booked with a voucher: on the bank's word, the slot is booked and the voucher settled, or the money is flagged « à rembourser » on its link.
   ctx.paymentBasket({

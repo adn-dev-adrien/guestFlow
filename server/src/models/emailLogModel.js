@@ -18,6 +18,7 @@
  *                                 proposed (specs/settings/settings-rationalization.md rule 17b), nor is the acompte
  *                                 reminder of a stay whose dates were taken (specs/payments/payment-link-lifecycle.md rule 65).
  *   history({ limit, offset, reservationId?, templateId?, status? }) → { rows, total }
+ *   latestForMailKey(mailKey) → the newest row of one message of no stay, or null (specs/emails/outside-stay-email-log.md rule 4)
  */
 
 const { todayIso: localTodayIso } = require('../utils/localDate');
@@ -39,22 +40,27 @@ const SEND_MODE_MANUAL_ONLY = "t.sendMode = 'manual'";
 // hidden by history() AND purged. The later of the two keeps a J+1 or a season e-mail, written after
 // the arrival, visible as long as any other (rule 9, 2026-10-27 spec review).
 const STAY_RETENTION_DAYS = 3;
+// specs/emails/outside-stay-email-log.md rule 15 — an e-mail of no stay is kept this many days after it was sent, then purged.
+const OUTSIDE_STAY_RETENTION_DAYS = 30;
+const OUTSIDE_COLUMNS = ['kind', 'label', 'mailKey', 'ownerPluginId', 'clientLabel', 'placeLabel', 'ficheUrl'];
 const CURRENT_ROW_SQL = (log) => `date(max(r.startDate, COALESCE(date(${log}.sentAt), r.startDate)), '+' || ? || ' days') >= date(?)`;
 
 function buildModel(database) {
   // The own channels, read at query time (specs/plugins/plugins-phase-p-productisation.md rule 19).
   registerDirectChannelSql(database);
   const HAS_SALE_REF = database.prepare('PRAGMA table_info(email_log)').all().some((c) => c.name === 'saleRef');
-  const SELECT_COLS = `id, templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey${HAS_SALE_REF ? ', saleRef' : ''}`;
+  const HAS_OUTSIDE = database.prepare('PRAGMA table_info(email_log)').all().some((c) => c.name === 'kind');
+  const OUTSIDE_SQL = HAS_OUTSIDE ? `, ${OUTSIDE_COLUMNS.join(', ')}` : '';
+  const SELECT_COLS = `id, templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey${HAS_SALE_REF ? ', saleRef' : ''}${OUTSIDE_SQL}`;
 
   // Resolve "today" to a UTC ISO date (matches SQLite's date('now')); injectable for tests.
   const resolveToday = (today) => (today ? String(today) : localTodayIso());
 
   const insertStmt = database.prepare(`
     INSERT INTO email_log
-      (templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey${HAS_SALE_REF ? ', saleRef' : ''})
+      (templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey${HAS_SALE_REF ? ', saleRef' : ''}${OUTSIDE_SQL})
     VALUES
-      (@templateId, @reservationId, datetime('now'), @status, @channel, @errorMessage, @renderedSubject, @renderedBody, @recipientEmail, @occurrenceKey${HAS_SALE_REF ? ', @saleRef' : ''})
+      (@templateId, @reservationId, datetime('now'), @status, @channel, @errorMessage, @renderedSubject, @renderedBody, @recipientEmail, @occurrenceKey${HAS_SALE_REF ? ', @saleRef' : ''}${HAS_OUTSIDE ? `, ${OUTSIDE_COLUMNS.map((c) => `@${c}`).join(', ')}` : ''})
   `);
 
   // The cron + pending list both need to know "has this (template, reservation) pair already
@@ -76,6 +82,12 @@ function buildModel(database) {
     ).get(Number(templateId), Number(reservationId), String(errorMessage)));
   }
 
+  // specs/emails/outside-stay-email-log.md rule 4 — the newest row of one message (its `mailKey`), to tell a repeated failure from a new one.
+  function latestForMailKey(mailKey) {
+    if (!HAS_OUTSIDE || !mailKey) return null;
+    return database.prepare(`SELECT ${SELECT_COLS} FROM email_log WHERE mailKey = ? ORDER BY id DESC LIMIT 1`).get(String(mailKey)) || null;
+  }
+
   function insert(payload) {
     const params = {
       templateId:      payload.templateId == null ? null : Number(payload.templateId),
@@ -88,6 +100,7 @@ function buildModel(database) {
       recipientEmail:  String(payload.recipientEmail || ''),
       occurrenceKey:   String(payload.occurrenceKey || ''),
       ...(HAS_SALE_REF ? { saleRef: payload.saleRef == null ? null : String(payload.saleRef) } : {}),
+      ...(HAS_OUTSIDE ? Object.fromEntries(OUTSIDE_COLUMNS.map((c) => [c, payload[c] == null ? null : String(payload[c])])) : {}),
     };
     const info = insertStmt.run(params);
     return database.prepare(`SELECT ${SELECT_COLS} FROM email_log WHERE id = ?`).get(info.lastInsertRowid);
@@ -311,23 +324,31 @@ function buildModel(database) {
     return rows.filter((row) => Number(row.templateId) !== Number(reminder.id) || !takenByOf(database, row.reservationId));
   }
 
-  // Rolling-window history (specs/emails/email-history-rolling-window.md §3 rule 2): only rows whose reservation
-  // exists AND is still current (today ≤ startDate + retention). The INNER JOIN to reservations also drops
-  // orphan rows (email_log has no FK cascade). The retention + today are bound, never interpolated.
+  // Rolling-window history (specs/emails/email-history-rolling-window.md §3 rule 2): the rows of a stay whose reservation exists AND is still
+  // current (today ≤ startDate + retention) — the join also drops orphan rows (email_log has no FK cascade) — and, since
+  // specs/emails/outside-stay-email-log.md rule 15, the rows of no stay for 30 days after they were sent. The retention + today are bound, never interpolated.
   function history({ limit = 50, offset = 0, reservationId, templateId, status, today } = {}) {
     const day = resolveToday(today);
-    // Window predicate first → its two params lead the positional list.
-    const where = [CURRENT_ROW_SQL('l')];
-    const params = [STAY_RETENTION_DAYS, day];
+    const outside = HAS_OUTSIDE
+      ? `OR (l.reservationId IS NULL AND (l.kind IS NOT NULL${HAS_SALE_REF ? ' OR l.saleRef IS NOT NULL' : ''}) AND date(l.sentAt, '+' || ? || ' days') >= date(?))`
+      : '';
+    // Window predicate first → its params lead the positional list.
+    const where = [`((r.id IS NOT NULL AND ${CURRENT_ROW_SQL('l')}) ${outside})`];
+    const params = [STAY_RETENTION_DAYS, day, ...(HAS_OUTSIDE ? [OUTSIDE_STAY_RETENTION_DAYS, day] : [])];
     if (reservationId != null) { where.push('l.reservationId = ?'); params.push(Number(reservationId)); }
     if (templateId    != null) { where.push('l.templateId    = ?'); params.push(Number(templateId)); }
     if (status        != null) { where.push('l.status        = ?'); params.push(String(status)); }
     const whereClause = `WHERE ${where.join(' AND ')}`;
+    const HAS_SALES = HAS_SALE_REF && Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'standalone_sales'").get());
+    const saleJoin = HAS_SALES ? "LEFT JOIN standalone_sales s ON l.saleRef = 'standalone:' || s.id" : '';
+    const outsideColumns = HAS_OUTSIDE
+      ? `, l.kind, l.label, l.mailKey, l.ownerPluginId, l.clientLabel, l.placeLabel, l.ficheUrl${HAS_SALE_REF ? ', l.saleRef' : ''}${HAS_SALES ? ', s.customerName AS saleCustomerName, s.soldAt AS saleSoldAt' : ''}`
+      : '';
 
     const total = database.prepare(`
       SELECT COUNT(*) AS n
       FROM email_log l
-      JOIN reservations r ON r.id = l.reservationId
+      LEFT JOIN reservations r ON r.id = l.reservationId
       ${whereClause}
     `).get(...params).n;
 
@@ -339,12 +360,13 @@ function buildModel(database) {
         TRIM(COALESCE(c.firstName, '') || ' ' || COALESCE(c.lastName, '')) AS clientFullName,
         COALESCE(p.name, '') AS propertyName,
         r.startDate AS reservationStartDate,
-        r.endDate   AS reservationEndDate
+        r.endDate   AS reservationEndDate${outsideColumns}
       FROM email_log l
-      JOIN reservations         r ON r.id = l.reservationId
+      LEFT JOIN reservations    r ON r.id = l.reservationId
       LEFT JOIN email_templates t ON t.id = l.templateId
       LEFT JOIN clients         c ON c.id = r.clientId
       LEFT JOIN properties      p ON p.id = r.propertyId
+      ${saleJoin}
       ${whereClause}
       ORDER BY l.sentAt DESC, l.id DESC
       LIMIT ? OFFSET ?
@@ -356,28 +378,24 @@ function buildModel(database) {
   // Purge every email_log row that is no longer current (specs/emails/email-history-rolling-window.md §3 rule 3):
   // no reservation backs it within the retention window — covers both past-window rows and orphans (the
   // reservation was deleted). Idempotent; returns the number of rows removed. `today` injectable for tests.
-  // End review R1-4 (outside-visit spec rule 42, pricing-components rule 86) — a sale's e-mail (`saleRef`, no reservation) is kept like a stay's: until
-  // the retention window after the later of its sale day and its send, never purged as an orphan the day it was sent.
+  // A row of no stay is never purged as an orphan the day it was sent: it has its own, longer window (specs/emails/outside-stay-email-log.md rule 15).
   function purgeRealizedStays(today) {
     const day = resolveToday(today);
-    const HAS_SALES = HAS_SALE_REF && Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'standalone_sales'").get());
     const stays = database.prepare(`
       DELETE FROM email_log
-      WHERE ${HAS_SALE_REF ? 'email_log.saleRef IS NULL AND ' : ''}NOT EXISTS (
+      WHERE ${HAS_SALE_REF ? 'email_log.saleRef IS NULL AND ' : ''}${HAS_OUTSIDE ? 'email_log.kind IS NULL AND ' : ''}NOT EXISTS (
         SELECT 1 FROM reservations r
         WHERE r.id = email_log.reservationId
           AND ${CURRENT_ROW_SQL('email_log')}
       )
     `).run(STAY_RETENTION_DAYS, day).changes;
-    const sales = HAS_SALES ? database.prepare(`
+    // Rule 15 — a row of no stay (a sale's link, a session, a voucher) is kept 30 days after it was sent, whatever the date of its sale.
+    const outside = HAS_OUTSIDE ? database.prepare(`
       DELETE FROM email_log
-      WHERE email_log.saleRef IS NOT NULL AND email_log.reservationId IS NULL AND NOT EXISTS (
-        SELECT 1 FROM standalone_sales s
-        WHERE 'standalone:' || s.id = email_log.saleRef
-          AND date(max(date(s.soldAt), COALESCE(date(email_log.sentAt), date(s.soldAt))), '+' || ? || ' days') >= date(?)
-      )
-    `).run(STAY_RETENTION_DAYS, day).changes : 0;
-    return stays + sales;
+      WHERE reservationId IS NULL AND (kind IS NOT NULL${HAS_SALE_REF ? ' OR saleRef IS NOT NULL' : ''})
+        AND date(sentAt, '+' || ? || ' days') < date(?)
+    `).run(OUTSIDE_STAY_RETENTION_DAYS, day).changes : 0;
+    return stays + outside;
   }
 
   function findById(id) {
@@ -400,6 +418,7 @@ function buildModel(database) {
     hasFailure,
     listPending,
     history,
+    latestForMailKey,
     purgeRealizedStays,
     findById,
     lastSentAt,
@@ -407,6 +426,7 @@ function buildModel(database) {
 }
 
 buildModel.STAY_RETENTION_DAYS = STAY_RETENTION_DAYS;
+buildModel.OUTSIDE_STAY_RETENTION_DAYS = OUTSIDE_STAY_RETENTION_DAYS;
 
 const defaultModel = (() => {
   try {

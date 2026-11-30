@@ -6,7 +6,16 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['gift-vouchers'])) return;
 
-const { renderMail } = require('../mailTemplate');
+const { voucherMailFacts } = require('../mailTemplate');
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
+
+// The letter as the customer reads it: the facts of the plugin laid in the shipped template (specs/emails/outside-stay-email-log.md rule 23).
+const renderMail = (args) => {
+  const facts = voucherMailFacts(args);
+  return renderLikeCore({
+    stableKey: 'voucher_receipt', lang: args.language, vars: facts.vars, flags: facts.flags,
+  });
+};
 const rules = require('../voucherRules');
 
 const voucher = {

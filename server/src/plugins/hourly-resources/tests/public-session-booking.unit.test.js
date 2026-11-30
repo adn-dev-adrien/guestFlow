@@ -2,6 +2,7 @@
 // duration with what each costs (every hour at its own band), the recap, the confirmation that holds the slot and mints the payment link, and the bank's word that books the session.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../../sdk/testing');
 
@@ -39,7 +40,7 @@ const service = createPublicSessionService({
   engine: { quote: (request) => fx.standaloneSale.quote(request) },
   suggest: () => [{ articleRef: `option:${board}`, label: 'Planche apéro', unitCents: fx.optionCents(board), max: 4 }],
   notify: (notice) => notices.push(notice),
-  sendMail: async (mail) => { mails.push(mail); },
+  sendTemplate: async (mail) => { mails.push(renderLikeCore(mail)); },
   address: () => '1 chemin du Lac',
   companyName: () => 'Solio',
   basketSource: 'outsideSession',
@@ -331,7 +332,7 @@ test('rule 13 — the paid callback books and marks the order in one transaction
     engine: { quote: (request) => fx.standaloneSale.quote(request) },
     suggest: () => [],
     notify: (notice) => notices.push(notice),
-    sendMail: async (mail) => { mails.push(mail); },
+    sendTemplate: async (mail) => { mails.push(renderLikeCore(mail)); },
     address: () => '',
     companyName: () => 'Solio',
     basketSource: 'outsideSession',
@@ -400,7 +401,7 @@ test('rule 23 — nothing is announced from inside a transaction: an outer rollb
 test('rule 6 — a start whose quote fails is left out of its own day alone, never of every date', () => {
   const failingOn = { ...fx.offer, quote: (args) => (args.date === fx.DAY && args.start === '12:00' ? { ok: false, code: 'SLOT_INVALID', message: 'x' } : fx.offer.quote(args)) };
   const picky = createPublicSessionService({
-    db: fx.db, offer: failingOn, orders, terms: fx.ctx.terms, payments: {}, engine: { quote: (r) => fx.standaloneSale.quote(r) }, suggest: () => [], notify() {}, sendMail: async () => {}, address: () => '', companyName: () => 'Solio', basketSource: 'outsideSession', now: () => fx.NOW,
+    db: fx.db, offer: failingOn, orders, terms: fx.ctx.terms, payments: {}, engine: { quote: (r) => fx.standaloneSale.quote(r) }, suggest: () => [], notify() {}, sendTemplate: async () => {}, address: () => '', companyName: () => 'Solio', basketSource: 'outsideSession', now: () => fx.NOW,
   });
   const days = picky.slots({
     resourceId: bath, from: fx.DAY, to: '2026-11-17', minutes: 60, // date-literal-ok: the suite runs on its own clock, never the real today

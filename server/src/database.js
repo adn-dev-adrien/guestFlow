@@ -3065,6 +3065,22 @@ require('./utils/pricingSalesMigration').runPricingSalesMigration(db, { deferTru
 // PR C (rule 8): the extra guests and the tax a sale reads as stored; their backfill needs the models and runs from `index.js`.
 require('./utils/pricingStoredFiguresMigration').runPricingStoredFiguresMigration(db);
 
+// specs/emails/outside-stay-email-log.md §5 — what an e-mail of no stay says about itself (its kind, label, key, owner, client, place and fiche).
+// Additive and idempotent; existing rows keep NULL and behave as before.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'email_log_outside_stay_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    db.transaction(() => {
+      const have = new Set(db.prepare('PRAGMA table_info(email_log)').all().map((c) => c.name));
+      for (const column of ['kind', 'label', 'mailKey', 'ownerPluginId', 'clientLabel', 'placeLabel', 'ficheUrl']) {
+        if (!have.has(column)) db.exec(`ALTER TABLE email_log ADD COLUMN ${column} TEXT`);
+      }
+      db.exec('CREATE INDEX IF NOT EXISTS idx_email_log_mail_key ON email_log(mailKey)');
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+    })();
+  }
+}
+
 // ---------- REJEU DU BASELINE ----------
 // Voir la note en tete de fichier : quand la premiere passe de schema.sql s'est interrompue sur
 // une base existante, les migrations gardees ci-dessus ont depuis ajoute les colonnes

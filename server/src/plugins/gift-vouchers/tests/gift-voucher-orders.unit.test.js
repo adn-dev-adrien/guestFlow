@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 
 const code = require('../code');
 const fx = require('./giftVoucherFixtures');
+const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const { termsStub } = require('./termsFixture');
 
 const HOUR = 60 * 60 * 1000;
@@ -42,10 +43,10 @@ async function withShop(fn, over = {}) {
       onlineSaleAvailable: () => state.available,
       terms,
       siteOrigin: () => 'https://site.example.test',
-      sendMail: async (m) => {
+      sendTemplate: async (m) => {
         if (mail.fail) throw new Error('SMTP down');
-        fixture.sent.push(m);
-        return { messageId: 'm' };
+        fixture.sent.push(renderLikeCore(m));
+        return { messageId: 'm', sent: true };
       },
       ...over.deps,
     },

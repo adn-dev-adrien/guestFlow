@@ -35,6 +35,7 @@ router.get('/pending', controller.pending);
 router.post('/pending/:templateId/:reservationId/acknowledge', controller.acknowledge);
 router.post('/pending/:templateId/:reservationId/mark-sent', controller.markSent);
 router.get('/history', controller.history);
+router.post('/history/:id/resend', controller.resendOutsideStay);
 router.get('/eligible-reservations', controller.eligibleReservations);
 router.post('/queue', controller.queue);
 

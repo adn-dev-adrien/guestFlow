@@ -472,6 +472,13 @@
           "contactMessageLimiter"
         ]
       }
+    },
+    {
+      "version": "2.51.0",
+      "modules": [
+        "emailMoney"
+      ],
+      "names": {}
     }
   ]
 }
