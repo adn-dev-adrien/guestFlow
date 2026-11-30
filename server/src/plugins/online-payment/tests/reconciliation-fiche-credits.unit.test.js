@@ -134,10 +134,10 @@ test('rule 10 — the fiche block no longer ships the credits', () => {
   assert.equal('credits' in block, false);
 });
 
-test('rule 1 — a reservation outside the scope or unknown is refused', () => {
+test('rule 1 — an unknown reservation is refused; a fiche outside the period answers (reconciliation-link-any-fiche rule 14)', () => {
   const past = addReservation({ startDate: dayAt(-83), endDate: dayAt(-81) });
   const { controller } = build();
-  assert.equal(controller.ficheCredits({ reservationId: past }).body.code, 'RESERVATION_OUT_OF_SCOPE');
+  assert.equal(controller.ficheCredits({ reservationId: past }).status, 200);
   assert.equal(controller.ficheCredits({ reservationId: 999999 }).status, 404);
 });
 

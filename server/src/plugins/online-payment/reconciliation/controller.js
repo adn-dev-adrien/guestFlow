@@ -8,14 +8,17 @@
 
 const { buildProposals, classify, DEFAULT_PATTERNS, DEFAULT_BATCH_PLATFORMS } = require('./matcher');
 const { stateOfReceipt, trancheDaysLate, fixText, isGap, euros } = require('./receiptStates');
-const { expectedReceipts, expectedReceiptsOfReservation, RESERVATION_SQL, installmentsReader, settlementsReader } = require('./expectedReceipts');
+const {
+  expectedReceipts, expectedReceiptsOfReservation, RESERVATION_SQL, RESERVATION_ANY_SQL, installmentsReader, settlementsReader, incomingRows, linkedRowReceipts, trancheReceipts, baseKeyOf, reservationBrief,
+} = require('./expectedReceipts');
+const { searchFiches, rowView } = require('./fichesSearch');
 const { cardCandidates, salesSince, sourcesOfSales } = require('./mollieCardSources');
-const { ficheCredits, creditReceipts, anchorOf } = require('./ficheCredits');
+const { ficheCredits, creditReceipts, anchorOf, parseSearch } = require('./ficheCredits');
 const { allocateFifo, summarize, validatePairs } = require('./allocation');
 const { runAutoConfirm } = require('./autoConfirm');
 const { decorateRows } = require('./deadlineDecorator');
-const { settlementReferenceOf, isMollieCredit } = require('./mollieSettlements');
-const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER } = require('./molliePaymentSplits');
+const { settlementReferenceOf, isMollieCredit, normalizeReference } = require('./mollieSettlements');
+const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER, splitFromSettlement, readReserveSettings } = require('./molliePaymentSplits');
 const { trancheView, scheduleView, TRANCHE_LABELS, immediateShareLabel, percentLabel } = require('./mollieTranches');
 const { mollieJournal } = require('./mollieJournal');
 const { randomUUID } = require('crypto');
@@ -38,6 +41,7 @@ const DEFAULT_CARD_FEE_PERCENT = 2.8;
 
 const { day } = require('./dates');
 const frDate = (iso) => (day(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
+const frFullDate = (iso) => (day(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const keyOf = (r) => `${r.reservationId}|${r.ledgerKey}`;
 // Rule 13 — late whether or not a proposal waits: the state may be « À confirmer », the tranche is late all the same.
@@ -211,6 +215,30 @@ function createReconciliationController({ db, settings, transactions, model, wri
     });
   }
 
+  /**
+   * One expected receipt as the matching and the allocation read it: what is still open on it, what completes it, the cap of a pair.
+   * The one definition shared by the whole pass and by the rows of any fiche (specs/accounting/reconciliation-link-any-fiche.md).
+   */
+  function toOpenReceipt(r, order, lines, netOf) {
+    const covered = lines.reduce((s, l) => s + l.amountCents, 0);
+    const isLink = r.channel === 'link';
+    // A Mollie tranche arrives in one credit, short of its fees at most (rule 5): one line settles it, like a link.
+    const isMollie = Boolean(r.mollie);
+    const open = isLink || isMollie ? (lines.length > 0 ? 0 : r.expectedCents) : Math.max(0, r.expectedCents - covered);
+    // A platform payout the fiche does not carry yet has no expected amount: the credit is the payout (v1 rule 36).
+    const unbounded = r.channel.startsWith('platform:') && !r.payoutRecorded;
+    const expectedBank = isLink ? netOf(r.expectedCents) : r.expectedCents;
+    // The credit of a payout the fiche does not carry yet is its payout, but never more than the stay can pay
+    // out: its gross (the platform's commission is not known to the cent), plus 1 % (review 2026-10-28).
+    const unboundedCap = Math.round(Math.max(0, r.grossCents) * 1.01);
+    return {
+      ...r, key: keyOf(r), openCents: open, order, anchor: anchorOf(r), unbounded,
+      fitCents: r.grossCents, capCents: unbounded ? unboundedCap : open, checkCap: !isLink,
+      needCents: unbounded ? unboundedCap : Math.max(0, expectedBank - covered), tolerance: isMollie ? (r.feeCents || 0) : (isLink ? Math.max(1, lines.length + 1) : 0),
+      alreadyCovered: isMollie ? lines.length > 0 : !unbounded && r.expectedCents > 0 && covered >= r.expectedCents,
+    };
+  }
+
   /** One full pass over stored data: receipts, credits, proposals, states. Never calls Qonto. */
   function compute() {
     const today = core.todayIso();
@@ -232,9 +260,15 @@ function createReconciliationController({ db, settings, transactions, model, wri
     }));
     // Rule 32 (loop t10 D10-2) — the paid links of sales outside a stay (no stay to list them under), from the reconciliation start.
     const saleLinks = splits ? paidSaleLinks(startDate) : [];
-    const baseReceipts = expectedReceipts({
+    const periodReceipts = expectedReceipts({
       db, startDate, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit, sales, saleLinks,
     });
+    // Rule 9 of link-any-fiche — a fiche row that carries a bank line or a Mollie payment attached by hand is a receipt, out of the period too.
+    const linked = linkedRowReceipts({
+      db, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit,
+      existing: periodReceipts, manualSplits: splits ? splits.manualAll() : [], lines: lineRows,
+    });
+    const baseReceipts = [...periodReceipts.filter((r) => !linked.drop.has(keyOf(r))), ...linked.add];
 
     const allocatedOf = new Map();
     const linesByReceipt = new Map();
@@ -253,26 +287,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       .map((t) => ({ ...t, remainingCents: t.amountCents - (allocatedOf.get(t.id) || 0) }))
       .filter((t) => t.remainingCents > 0);
 
-    const openReceipts = receipts.map((r, order) => {
-      const lines = linesByReceipt.get(keyOf(r)) || [];
-      const covered = lines.reduce((s, l) => s + l.amountCents, 0);
-      const isLink = r.channel === 'link';
-      // A Mollie tranche arrives in one credit, short of its fees at most (rule 5): one line settles it, like a link.
-      const isMollie = Boolean(r.mollie);
-      const open = isLink || isMollie ? (lines.length > 0 ? 0 : r.expectedCents) : Math.max(0, r.expectedCents - covered);
-      // A platform payout the fiche does not carry yet has no expected amount: the credit is the payout (v1 rule 36).
-      const unbounded = r.channel.startsWith('platform:') && !r.payoutRecorded;
-      const expectedBank = isLink ? netOf(r.expectedCents) : r.expectedCents;
-      // The credit of a payout the fiche does not carry yet is its payout, but never more than the stay can pay
-      // out: its gross (the platform's commission is not known to the cent), plus 1 % (review 2026-10-28).
-      const unboundedCap = Math.round(Math.max(0, r.grossCents) * 1.01);
-      return {
-        ...r, key: keyOf(r), openCents: open, order, anchor: anchorOf(r), unbounded,
-        fitCents: r.grossCents, capCents: unbounded ? unboundedCap : open, checkCap: !isLink,
-        needCents: unbounded ? unboundedCap : Math.max(0, expectedBank - covered), tolerance: isMollie ? (r.feeCents || 0) : (isLink ? Math.max(1, lines.length + 1) : 0),
-        alreadyCovered: isMollie ? lines.length > 0 : !unbounded && r.expectedCents > 0 && covered >= r.expectedCents,
-      };
-    });
+    const openReceipts = receipts.map((r, order) => toOpenReceipt(r, order, linesByReceipt.get(keyOf(r)) || [], netOf));
     // specs/resource-booking-pricing-and-invoicing.md rule 20 — the card sales made outside any stay, over the days the
     // credits cover.
     const days = matchable.map((t) => String(t.settledAt).slice(0, 10)).sort();
@@ -415,6 +430,152 @@ function createReconciliationController({ db, settings, transactions, model, wri
   const proposalsOf = (data) => new Map(Object.values(data.byTransaction).filter((slot) => slot.proposal).map((slot) => [slot.proposal.id, slot.proposal]));
   const pairsOfProposal = (p) => p.pairs || p.allocations.map((a) => ({ transactionId: p.transactionId, reservationId: a.reservationId, ledgerKey: a.ledgerKey, amountCents: a.amountCents }));
 
+
+  // ── The rows of any fiche (specs/accounting/reconciliation-link-any-fiche.md) ─────────────────────────────────────────
+
+  /** Rule 2 — one fiche, whatever its dates, with its incoming money rows; null when it is no fiche (a devis, cancelled, unknown). */
+  function ficheRowsOf(reservationId) {
+    const row = db.prepare(`${RESERVATION_ANY_SQL} AND r.id = ?`).get(Number(reservationId));
+    if (!row) return null;
+    const today = core.todayIso();
+    const startDate = day(settings.get('reconciliationStartDate'));
+    const cards = splits && day(settings.get('mollieCardOnSiteSince')) ? [row] : [];
+    const { splitFor, sourceSplit } = splitReaders(provisionalCards({ rows: cards, startDate, today, only: row.id }));
+    const { settlementsOf, settlementFigures } = settlementsReader(db);
+    return {
+      row,
+      rows: incomingRows(row, {
+        buildLedger: core.buildLedger, parseGroup: core.parseGroup, links: core.listLinks(row.id), installments: installmentsReader(db, core.listInstallments)(row.id),
+        settlements: settlementsOf(row.id), settlementFigures, splitFor, sourceSplit, today,
+      }),
+    };
+  }
+
+  /** Rules 3, 6 — what is linked to a row (every line on it or on its tranches) and the Mollie reserve still expected on it. */
+  function usageOf(data, reservationId, base) {
+    const prefix = `${reservationId}|${base}`;
+    let linkedCents = 0;
+    data.linesByReceipt.forEach((rows, key) => {
+      if (key === prefix || key.startsWith(`${prefix}#`)) linkedCents += rows.reduce((sum, l) => sum + l.amountCents, 0);
+    });
+    const reserveCents = data.receipts
+      .filter((r) => r.reservationId === reservationId && r.baseKey === base && r.mollie && r.mollie.tranche === 'retenue' && !(data.linesByReceipt.get(keyOf(r)) || []).length)
+      .reduce((sum, r) => sum + r.expectedCents, 0);
+    return { linkedCents, reserveCents };
+  }
+
+  const isOpen = (r) => r.openCents > 0 && !r.alreadyCovered;
+  /** Rule 4 — a row the first two groups already list is not repeated. */
+  const listedElsewhere = (data, reservationId, fr) => data.openReceipts.some((r) => r.reservationId === reservationId && isOpen(r)
+    && (r.ledgerKey === fr.ledgerKey || (fr.tranched && r.baseKey === fr.ledgerKey)));
+
+  /** A row of any fiche as an allocation receipt (rule 6): it takes what the row still accepts, no more. */
+  function rowReceipt(data, found, fr, order, netOf) {
+    const usage = usageOf(data, fr.reservationId, fr.ledgerKey);
+    const plain = toOpenReceipt(fr.receipt, order, data.linesByReceipt.get(`${fr.reservationId}|${fr.ledgerKey}`) || [], netOf);
+    // A platform payout the fiche does not carry yet keeps today's cap (assisted-matching rule 36).
+    if (plain.unbounded) return plain;
+    const linkable = Math.max(0, fr.amountCents - usage.linkedCents - usage.reserveCents);
+    return {
+      ...plain, rowCap: { amountCents: fr.amountCents, ...usage }, checkCap: false, alreadyCovered: false,
+      openCents: linkable, capCents: linkable, needCents: linkable,
+    };
+  }
+
+  const netOfFor = (cfg) => (c) => c - Math.round(c * (Number(cfg.acquiringFee.percent) || 0) / 100) - (Number(cfg.acquiringFee.fixedCents) || 0);
+
+  /**
+   * Rule 10 — the split of the Mollie payment a hand link of this amount pays, or why there is none. null = not a Mollie credit.
+   * @returns {null | { status: 'match'|'none'|'unknown', split?: object }}
+   */
+  function mollieMatch({ tx, amountCents, byReference, taken }) {
+    if (!splits || !isMollieCredit(tx)) return null;
+    const detail = byReference.get(normalizeReference(settlementReferenceOf(tx)));
+    const payments = detail ? detail.payments : null;
+    const alreadyKnown = new Set((payments || []).filter((p) => splits.byMolliePayment(p.molliePaymentId)).map((p) => String(p.molliePaymentId)));
+    return splitFromSettlement({
+      settlementPayments: payments, amountCents, settings, settledAt: tx.settledAt, taken: new Set([...taken, ...alreadyKnown]),
+    });
+  }
+
+  /**
+   * Rules 6, 9–11 — the pairs aimed at a row of any fiche (a row that is no receipt of the period): the receipt each one rests on,
+   * the Mollie payment a Mollie credit pays (its pair moves onto `<row>#immediat`), the reserve it leaves, and what is refused.
+   * A pair on a receipt of the period is left as it is.
+   */
+  function resolveOtherRows(data, list) {
+    const receiptsByKey = new Map(data.receiptsByKey);
+    const pairs = [];
+    const errors = [];
+    const plans = [];
+    const reserves = [];
+    const fiches = new Map();
+    const fiche = (id) => { if (!fiches.has(id)) fiches.set(id, ficheRowsOf(id)); return fiches.get(id); };
+    const byReference = mollieSettlements ? mollieSettlements.byReference() : new Map();
+    const manual = splits ? splits.manualAll() : [];
+    const taken = new Set();
+    const netOf = netOfFor(matcherSettings());
+    list.forEach((p, i) => {
+      const id = Number(p.reservationId);
+      const base = baseKeyOf(p.ledgerKey);
+      // A row that carries lines but is no receipt of the period (`viaRow`) is still a row of any fiche: its cap is the row's.
+      const known = data.receiptsByKey.get(`${id}|${p.ledgerKey}`);
+      const found = Number.isInteger(id) && id > 0 && (!known || known.viaRow) ? fiche(id) : null;
+      if (!found) { pairs.push(p); return; }
+      const fr = found.rows.find((r) => r.ledgerKey === base);
+      if (!fr || fr.tranched || !fr.receipt) {
+        errors.push({ code: 'UNKNOWN_ROW', field: `pairs.${i}`, message: 'Cette ligne n\'existe pas sur la fiche.' });
+        pairs.push(p);
+        return;
+      }
+      const plain = rowReceipt(data, found, fr, 1000 + i, netOf);
+      const tx = data.txById.get(String(p.transactionId));
+      const hasSplit = manual.some((m) => Number(m.reservationId) === id && m.ledgerKey === base);
+      const match = tx && !hasSplit ? mollieMatch({ tx, amountCents: p.amountCents, byReference, taken }) : null;
+      if (match && match.status === 'match') {
+        taken.add(match.split.sourceKey);
+        plans.push({ reservationId: id, ledgerKey: base, split: match.split });
+        const tranches = decorateMollieReceipts(trancheReceipts({
+          split: match.split, ledgerKey: base, label: fr.label, brief: reservationBrief(found.row), platform: String(found.row.platform || 'direct'), ledgerRow: base,
+        }), () => day(tx.settledAt), acquiringFeeOf());
+        tranches.forEach((r, n) => {
+          const open = toOpenReceipt(r, 1000 + i + n, [], netOf);
+          receiptsByKey.set(open.key, r.mollie.tranche === 'immediat'
+            ? { ...open, rowCap: { amountCents: fr.amountCents, linkedCents: plain.rowCap.linkedCents, reserveCents: plain.rowCap.reserveCents + match.split.reserveCents } } : open);
+        });
+        const reserve = tranches.find((r) => r.mollie.tranche === 'retenue');
+        reserves.push({
+          reservationId: id, ledgerKey: `${base}#immediat`, reserveCents: reserve ? reserve.expectedCents : 0, expectedDate: reserve ? reserve.expectedDate : null,
+          message: reserve ? `Retenue Mollie ${euros(reserve.expectedCents)} attendue sur cette ligne vers le ${frFullDate(reserve.expectedDate)}` : 'Aucune retenue attendue : ce paiement Mollie ne retient rien.',
+        });
+        pairs.push({ ...p, ledgerKey: `${base}#immediat` });
+        return;
+      }
+      receiptsByKey.set(`${id}|${base}`, plain);
+      pairs.push({ ...p, ledgerKey: base });
+      if (match) {
+        reserves.push({
+          reservationId: id, ledgerKey: base, reserveCents: 0, expectedDate: null,
+          message: match && match.status === 'unknown' ? 'Détail Mollie inconnu : aucune retenue attendue.' : 'Aucune retenue attendue : ce montant ne correspond à aucun paiement Mollie du versement.',
+        });
+      }
+    });
+    return { pairs, receiptsByKey, plans, reserves, errors };
+  }
+
+  /** Rules 1–5 — the « Autres fiches » group of a search, or null without a text token. */
+  function otherFiches(data, q, offset) {
+    const briefs = db.prepare(RESERVATION_ANY_SQL).all().map((row) => ({
+      ...reservationBrief(row), platformDisplay: core.platformDisplay(row.platform || 'direct'),
+    }));
+    return searchFiches({
+      tokens: parseSearch(q), briefs, offset, startDate: data.startDate,
+      rowsOf: (id) => { const found = ficheRowsOf(id); return found ? found.rows : []; },
+      usageOf: (id, key) => usageOf(data, id, key),
+      hidden: (id, fr) => listedElsewhere(data, id, fr),
+    });
+  }
+
   /** A refusal that is really « out of scope » says so (v1 wording). */
   function explainErrors(data, pairs, errors) {
     return errors.map((e) => {
@@ -427,24 +588,27 @@ function createReconciliationController({ db, settings, transactions, model, wri
   }
 
   /** The one write path of every confirmation: validate everything, then store every pair and mark the fiches, all or nothing. */
-  function linkPairs({ pairs, user, legacy = false, enforceCap = false, auto = false, proposalId = null }) {
+  function linkPairs({ pairs, user, legacy = false, enforceCap = false, auto = false, proposalId = null, otherRows = false }) {
     const data = compute();
-    const list = pairs.map((p) => ({ ...p, transactionId: String(p.transactionId) }));
-    if (new Set(list.map((p) => p.transactionId)).size > MAX_BATCH_CREDITS) {
+    const asked = pairs.map((p) => ({ ...p, transactionId: String(p.transactionId) }));
+    if (new Set(asked.map((p) => p.transactionId)).size > MAX_BATCH_CREDITS) {
       return { status: 422, body: { error: `Au plus ${MAX_BATCH_CREDITS} virements à la fois.`, code: 'INVALID_ALLOCATION' } };
     }
     // A platform receipt never takes more than it expects (it would rewrite the payout of the fiche): the
     // « another amount » latitude of v1 rule 36 is for the own channels only.
-    const capped = !proposalId && (enforceCap || list.some((p) => String((data.receiptsByKey.get(`${p.reservationId}|${p.ledgerKey}`) || {}).channel || '').startsWith('platform:')));
-    const errors = explainErrors(data, list, validatePairs({ pairs: list, creditsById: creditIndex(data), receiptsByKey: data.receiptsByKey, enforceCap: capped }));
+    // Rules 6, 10 — a pair aimed at a row of any fiche is resolved first: its receipt, its Mollie payment, its cap.
+    const resolved = otherRows ? resolveOtherRows(data, asked) : { pairs: asked, receiptsByKey: data.receiptsByKey, plans: [], reserves: [], errors: [] };
+    const list = resolved.pairs;
+    const capped = !proposalId && (enforceCap || list.some((p) => String((resolved.receiptsByKey.get(`${p.reservationId}|${p.ledgerKey}`) || {}).channel || '').startsWith('platform:')));
+    const errors = [...resolved.errors, ...explainErrors(data, list, validatePairs({ pairs: list, creditsById: creditIndex(data), receiptsByKey: resolved.receiptsByKey, enforceCap: capped }))];
     if (errors.length > 0) {
       const [first] = errors;
-      const status = first.code === 'UNKNOWN_TRANSACTION' ? 404 : (first.code === 'INVALID_ALLOCATION' && legacy ? 400 : 422);
+      const status = ['UNKNOWN_TRANSACTION', 'UNKNOWN_ROW'].includes(first.code) ? 404 : (first.code === 'INVALID_ALLOCATION' && legacy ? 400 : 422);
       return { status, body: { error: first.message, code: first.code, errors } };
     }
     const shares = proposalId ? sharesRefusal(data, proposalId, list) : null;
     if (shares) return { status: 422, body: { error: shares, code: 'SHARES_DO_NOT_SUM' } };
-    return writePairs({ data, list, user, auto });
+    return writePairs({ data: { ...data, receiptsByKey: resolved.receiptsByKey }, list, user, auto, plans: resolved.plans });
   }
 
   /** Rule 18 — a grouped payout confirmed with typed shares: they must make the credit to the cent, and cover its receipts only. */
@@ -496,7 +660,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     });
   }
 
-  function writePairs({ data, list, user, auto = false }) {
+  function writePairs({ data, list, user, auto = false, plans = [] }) {
     journalCache = null;
     const marked = [];
     const notWritten = [];
@@ -504,6 +668,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const netOf = (c) => c - Math.round(c * (Number(cfg.acquiringFee.percent) || 0) / 100) - (Number(cfg.acquiringFee.fixedCents) || 0);
     try {
       db.transaction(() => {
+        // Rule 10 — the Mollie payment this link records is stored with it: both or neither.
+        plans.forEach((plan) => splits.storeManual(plan));
         const groupId = list.length > 1 ? randomUUID() : null;
         list.forEach((a) => model.addLine({
           transactionId: a.transactionId, reservationId: Number(a.reservationId), ledgerKey: String(a.ledgerKey),
@@ -689,7 +855,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     linkBatch({ pairs, user, proposalId }) {
       if (!pairsRead(pairs) || !optionalScalar(proposalId)) return wrongShape();
       if (!connected()) return notConnected();
-      return linkPairs({ pairs: Array.isArray(pairs) ? pairs : [], user, enforceCap: true, proposalId });
+      return linkPairs({ pairs: Array.isArray(pairs) ? pairs : [], user, enforceCap: true, proposalId, otherRows: true });
     },
 
     /** POST /allocation-preview — what the ticked credits would do, written nowhere (rules 5–7). */
@@ -708,18 +874,29 @@ function createReconciliationController({ db, settings, transactions, model, wri
         const wanted = Array.isArray(receiptKeys) ? new Set(receiptKeys.map(String)) : null;
         const pool = data.openReceipts.filter((r) => r.openCents > 0 && !r.alreadyCovered
           && (reservationId == null ? Boolean(wanted) : r.reservationId === Number(reservationId)) && (!wanted || wanted.has(r.key)));
-        chosen = allocateFifo({ credits: ids.map((id) => index.get(id)).filter((c) => c.remainingCents > 0), receipts: pool });
+        // Rule 7 — the rows of other fiches ticked beside the open receipts join the same first-in, first-out.
+        const netOf = netOfFor(matcherSettings());
+        const rows = [...(wanted || [])].filter((k) => !data.receiptsByKey.has(k)).flatMap((k, n) => {
+          const [id, ...rest] = k.split('|');
+          const found = Number(id) > 0 && (reservationId == null || Number(id) === Number(reservationId)) ? ficheRowsOf(Number(id)) : null;
+          const fr = found ? found.rows.find((r) => r.ledgerKey === rest.join('|')) : null;
+          const receipt = fr && !fr.tranched && fr.receipt ? rowReceipt(data, found, fr, 1000 + n, netOf) : null;
+          return receipt && receipt.openCents > 0 ? [receipt] : [];
+        });
+        chosen = allocateFifo({ credits: ids.map((id) => index.get(id)).filter((c) => c.remainingCents > 0), receipts: [...pool, ...rows] });
       }
-      const errors = explainErrors(data, chosen, validatePairs({ pairs: chosen, creditsById: index, receiptsByKey: data.receiptsByKey, enforceCap: !proposalId }));
+      const resolved = resolveOtherRows(data, chosen);
+      chosen = resolved.pairs;
+      const errors = [...resolved.errors, ...explainErrors(data, chosen, validatePairs({ pairs: chosen, creditsById: index, receiptsByKey: resolved.receiptsByKey, enforceCap: !proposalId }))];
       if (errors.length === 0 && proposalId) {
         const refusal = sharesRefusal(data, proposalId, chosen.map((p) => ({ ...p, transactionId: String(p.transactionId) })));
         if (refusal) errors.push({ code: 'SHARES_DO_NOT_SUM', field: 'shares', message: refusal });
       }
-      const usable = chosen.filter((p) => index.has(String(p.transactionId)) && data.receiptsByKey.has(`${p.reservationId}|${p.ledgerKey}`));
+      const usable = chosen.filter((p) => index.has(String(p.transactionId)) && resolved.receiptsByKey.has(`${p.reservationId}|${p.ledgerKey}`));
       const credits = [...new Set(usable.map((p) => String(p.transactionId)))].map((id) => index.get(id));
-      const receiptsInUse = [...new Set(usable.map((p) => `${p.reservationId}|${p.ledgerKey}`))].map((k) => data.receiptsByKey.get(k));
+      const receiptsInUse = [...new Set(usable.map((p) => `${p.reservationId}|${p.ledgerKey}`))].map((k) => resolved.receiptsByKey.get(k));
       const summary = summarize({ credits, receipts: receiptsInUse, pairs: usable });
-      return { status: 200, body: { valid: errors.length === 0, pairs: chosen, ...summary, errors } };
+      return { status: 200, body: { valid: errors.length === 0, pairs: chosen, ...summary, reserves: resolved.reserves, errors } };
     },
 
     /** GET /reservations/:id/credits — the dialog's credits, plausible first (rules 1–4, 10). */
@@ -727,15 +904,19 @@ function createReconciliationController({ db, settings, transactions, model, wri
       if (!connected()) return notConnected();
       const data = compute();
       const id = Number(reservationId);
-      const item = data.items.find((i) => i.reservation.id === id);
-      if (!item) {
-        const row = db.prepare('SELECT 1 FROM reservations WHERE id = ?').get(id);
-        return row ? { status: 422, body: { error: 'Cette réservation est hors du périmètre du rapprochement.', code: 'RESERVATION_OUT_OF_SCOPE' } }
-          : { status: 404, body: { error: 'Réservation introuvable.', code: 'UNKNOWN_RESERVATION' } };
-      }
+      // Rule 14 — any fiche answers, out of the period too: its rows are those of rule 2.
+      const found = ficheRowsOf(id);
+      if (!found) return unknownReservation();
       const open = data.openReceipts.filter((r) => r.reservationId === id && r.openCents > 0 && !r.alreadyCovered);
       const credits = data.available.map((t) => creditEntity(data, t, id));
-      return { status: 200, body: ficheCredits({ credits, receipts: open, lastName: item.reservation.lastName || '', q, offset }) };
+      const outOfPeriod = day(found.row.endDate) < data.startDate;
+      return {
+        status: 200,
+        body: {
+          ...ficheCredits({ credits, receipts: open, lastName: found.row.lastName || '', q, offset }),
+          rows: outOfPeriod ? found.rows.filter((fr) => !listedElsewhere(data, id, fr)).map((fr) => rowView(fr, usageOf(data, id, fr.ledgerKey))) : null,
+        },
+      };
     },
 
     /** POST /confirm-all — the proposals the page showed, each in its own transaction (rules 12–13). */
@@ -773,10 +954,20 @@ function createReconciliationController({ db, settings, transactions, model, wri
     undo({ transactionId, user }) {
       journalCache = null;
       if (!connected()) return notConnected();
+      // Rule 13 — the payment this credit recorded goes with it, unless the reserve it left is already linked.
+      const mine = model.linesOfTransaction(transactionId);
+      const manual = splits ? splits.manualAll() : [];
+      const recorded = mine.flatMap((l) => manual.filter((m) => Number(m.reservationId) === Number(l.reservationId) && `${m.ledgerKey}#immediat` === l.ledgerKey));
+      const reserveLine = recorded.flatMap((m) => model.linesOfReceipt(m.reservationId, `${m.ledgerKey}#retenue`))[0];
+      if (reserveLine) {
+        const at = transactions.get(reserveLine.transactionId);
+        return { status: 409, body: { error: `Défaire d'abord la retenue du ${frDate(at ? at.settledAt : reserveLine.createdAt)}.`, code: 'RESERVE_LINKED' } };
+      }
       const refusal = writer.undoRefusal({ transactionId: String(transactionId) });
       if (refusal) return refusal;
       let result = { restored: [], untouched: [] };
       db.transaction(() => {
+        recorded.forEach((m) => splits.removeManual(m.sourceKey));
         result = writer.restoreForTransaction({ transactionId: String(transactionId), user });
         // Rule 21 — what the server confirmed alone and the operator took back is never confirmed again.
         model.removeLinesOfTransaction(transactionId).filter((l) => Number(l.auto) === 1)
@@ -817,7 +1008,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     },
 
     /** GET /candidates?transactionId=&q=&offset= — open receipts a credit can be linked to, plausible first (rule 14). */
-    candidates({ transactionId, q = '', offset = 0 } = {}) {
+    candidates({ transactionId, q = '', offset = 0, othersOffset = 0 } = {}) {
       if (!connected()) return notConnected();
       const data = compute();
       const credit = transactionId ? creditIndex(data).get(String(transactionId)) : null;
@@ -827,7 +1018,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const open = data.openReceipts.filter((r) => r.openCents > 0 && !r.alreadyCovered);
       const slot = credit ? data.byTransaction[credit.transactionId] : null;
       const suggested = new Set(slot && slot.proposal ? slot.proposal.allocations.map((a) => `${a.reservationId}|${a.ledgerKey}`) : []);
-      return { status: 200, body: creditReceipts({ credit, receipts: open, suggestedKeys: suggested, q, offset }) };
+      return { status: 200, body: { ...creditReceipts({ credit, receipts: open, suggestedKeys: suggested, q, offset }), otherFiches: otherFiches(data, q, othersOffset) } };
     },
 
     /** GET /bank-accounts — the settings select (no IBAN). */

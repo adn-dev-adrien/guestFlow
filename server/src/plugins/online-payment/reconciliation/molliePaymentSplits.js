@@ -26,7 +26,9 @@ const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * MS_DAY
 const RATE_MESSAGE = 'Le taux doit être compris entre 0 et 50 %';
 const HOLD_MESSAGE = 'La durée est un nombre de jours entre 1 et 365';
 const SINCE_MESSAGE = 'La date doit être un jour valide qui n\'est pas dans le futur';
-const SOURCE_TYPES = Object.freeze({ link: 'link', invoice: 'invoice', tender: 'tender' });
+// `manual`: a Mollie payment the operator attached to a fiche row by hand (specs/accounting/reconciliation-link-any-fiche.md
+// rule 10), keyed by the Mollie payment id.
+const SOURCE_TYPES = Object.freeze({ link: 'link', invoice: 'invoice', tender: 'tender', manual: 'manual' });
 /** Identity of a split, as the settlement payments and the receipts name it. */
 const splitIdOf = (sourceType, sourceKey) => `${sourceType}:${sourceKey}`;
 
@@ -131,6 +133,36 @@ const PAID_LINK_FILTER = "l.status = 'paid' AND l.paidAt IS NOT NULL AND l.amoun
 const reservePercentOf = (split) => (Number(split.grossCents) > 0 ? Math.round((10000 * Number(split.reserveCents)) / Number(split.grossCents)) / 100 : 0);
 /** The immediate share as a share of the payment (a reserve of 0 is a payment paid whole). */
 const immediatePercentOf = (split) => (Number(split.grossCents) > 0 ? Math.round((10000 * Number(split.immediateCents)) / Number(split.grossCents)) / 100 : 100);
+
+/**
+ * specs/accounting/reconciliation-link-any-fiche.md rule 10 — the payment of a Mollie settlement whose immediate share is
+ * the amount an operator links by hand. Pure: the settlement's stored payments in, the split to store out.
+ * @param {object[]|null} settlementPayments  `mollie_settlement_payments` rows of the credit's settlement; null = never read
+ * @param {number} amountCents                the amount linked to the fiche row
+ * @param {Set<string>} [taken]               Mollie payment ids already attached (a payment is attached once)
+ * @returns {{ status: 'unknown' } | { status: 'none' } | { status: 'match', payment: object, split: object }}
+ */
+function splitFromSettlement({ settlementPayments, amountCents, settings, settledAt, taken = new Set() }) {
+  if (!Array.isArray(settlementPayments) || settlementPayments.length === 0) return { status: 'unknown' };
+  const immediates = settlementPayments.filter((p) => p.kind === 'immediate');
+  const found = immediates.filter((p) => Number(p.amountCents) === Number(amountCents) && !taken.has(String(p.molliePaymentId)));
+  // A payments-only read names no reserve (its gross is the credited amount): nothing can be said about the reserve.
+  if (found.length === 0) return { status: 'none' };
+  const known = found.find((p) => p.reserveCents != null && Number(p.grossCents) > 0);
+  if (!known) return { status: 'unknown' };
+  const reserve = readReserveSettings(settings);
+  const gross = Math.round(Number(known.grossCents));
+  const reserveCents = Math.min(gross, Math.max(0, Math.round(Number(known.reserveCents))));
+  const settled = day(settledAt);
+  return {
+    status: 'match', payment: known,
+    split: {
+      sourceType: SOURCE_TYPES.manual, sourceKey: String(known.molliePaymentId), molliePaymentId: String(known.molliePaymentId),
+      grossCents: gross, reserveCents, immediateCents: gross - reserveCents, ratePercent: reserve.ratePercent, holdDays: reserve.holdDays,
+      paidAt: known.paidAt ? String(known.paidAt) : (settled ? addDays(settled, -IMMEDIATE_DELAY_DAYS) : null),
+    },
+  };
+}
 
 const TRANCHES = Object.freeze({ immediat: 'immediat', retenue: 'retenue' });
 const trancheKey = (ledgerKey, tranche) => `${ledgerKey}#${tranche}`;
@@ -325,6 +357,19 @@ function createSplitsModel(db) {
             OR (s.ledgerKey = 'complement' AND l.ledgerKey = 'checkoutComplement#retenue')))
         ORDER BY s.refundCheckedAt IS NOT NULL, s.refundCheckedAt, s.paidAt LIMIT ?`).all(limit);
     },
+    /** specs/accounting/reconciliation-link-any-fiche.md rule 10 — stores the split of a Mollie payment attached to a fiche row. */
+    storeManual({ reservationId, ledgerKey, split }, now = new Date()) {
+      return insert.run({
+        ...split, sourceType: SOURCE_TYPES.manual, reservationId: Number(reservationId), ledgerKey, createdAt: now.toISOString(),
+      }).changes;
+    },
+    /** Every split attached by hand (the receipts of the reconciliation read them, never the link sync). */
+    manualAll() {
+      return db.prepare("SELECT * FROM mollie_payment_splits WHERE sourceType = 'manual' ORDER BY paidAt, sourceKey").all();
+    },
+    removeManual(sourceKey) {
+      return db.prepare("DELETE FROM mollie_payment_splits WHERE sourceType = 'manual' AND sourceKey = ?").run(String(sourceKey)).changes;
+    },
     forLink(linkId) {
       return forSource(SOURCE_TYPES.link, linkId);
     },
@@ -353,6 +398,6 @@ function createSplitsModel(db) {
 
 module.exports = {
   PAID_LINK_FILTER, reservePercentOf, immediatePercentOf, DEFAULT_RATE_PERCENT, DEFAULT_HOLD_DAYS, IMMEDIATE_DELAY_DAYS, LATE_AFTER_DAYS, RESERVE_EARLY_DAYS, TRANCHES, SOURCE_TYPES, splitIdOf,
-  rateMessage, holdMessage, sinceMessage, readReserveSettings, computeSplit, afterRefund, expectedDates, linkLedgerKey, saleLinkLedgerKey, trancheKey,
+  rateMessage, holdMessage, sinceMessage, readReserveSettings, computeSplit, splitFromSettlement, afterRefund, expectedDates, linkLedgerKey, saleLinkLedgerKey, trancheKey,
   createSplitsModel, addDays,
 };

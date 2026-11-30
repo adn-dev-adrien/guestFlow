@@ -247,6 +247,125 @@ const RESERVATION_SQL = `
   LEFT JOIN properties p ON p.id = r.propertyId
   WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ?`;
 
+// Every fiche, whatever its dates (specs/accounting/reconciliation-link-any-fiche.md rule 1): the search and the rows a link rests on.
+const RESERVATION_ANY_SQL = `
+  SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
+  FROM reservations r
+  LEFT JOIN clients c ON c.id = r.clientId
+  LEFT JOIN properties p ON p.id = r.propertyId
+  WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL`;
+
+// The ledger rows that bring money in without being a receipt of the period (rule 2): the date column of each.
+const EXTRA_ROWS = {
+  deposit: { cash: 'depositPaidCash', paidDate: 'depositPaidDate', dueDate: 'depositDueDate' },
+  complement: { cash: 'complementPaidCash', paidDate: 'complementPaidDate', dueDate: null },
+  checkoutComplement: { cash: 'complementPaidCash', paidDate: 'complementPaidDate', dueDate: null },
+  endOfStayComplement: { cash: 'endOfStayComplementPaidCash', paidDate: 'endOfStayComplementPaidDate', dueDate: null },
+  midStayNotes: { cash: null, paidDate: null, dueDate: null },
+  cautionReceived: { cash: null, paidDate: 'cautionReceivedDate', dueDate: null },
+};
+const TRANCHE_SUFFIX = / · (versement immédiat|retenue Mollie)$/;
+/** The row a ledger key belongs to: `endOfStayComplement#immediat` → `endOfStayComplement`. */
+const baseKeyOf = (ledgerKey) => String(ledgerKey).split('#')[0];
+
+/**
+ * Rule 2 — the incoming money rows of ONE fiche, outside any period: deposit, balance or platform payout, installments,
+ * split payments, complements, mid-stay notes, guest-app orders, caution received. Outgoing rows (caution returned,
+ * refunds) and rows with no amount never. A row paid in cash never reaches the bank and is left out like in the period.
+ * Each row is `{ reservationId, ledgerKey, label, amountCents, paid, paidDate, dueDate, tranched, receipt }`: `receipt` is
+ * the expected receipt a link to this row rests on (`null` for a row already split in two tranches by a paid link).
+ */
+function incomingRows(row, deps) {
+  const receipts = receiptsOfReservation(row, deps);
+  const byBase = new Map();
+  receipts.forEach((rc) => {
+    const base = rc.baseKey || rc.ledgerKey;
+    byBase.set(base, [...(byBase.get(base) || []), rc]);
+  });
+  const rows = [...byBase.entries()].map(([ledgerKey, list]) => {
+    const [first] = list;
+    if (first.mollie) {
+      return {
+        reservationId: row.id, ledgerKey, label: first.label.replace(TRANCHE_SUFFIX, ''), amountCents: first.mollie.paymentGrossCents,
+        paid: true, paidDate: first.paidDate, dueDate: null, tranched: true, receipt: null,
+      };
+    }
+    return {
+      reservationId: row.id, ledgerKey, label: first.label, amountCents: first.payoutRecorded ? first.expectedCents : first.grossCents,
+      paid: first.paid, paidDate: first.paidDate, dueDate: first.dueDate, tranched: false, receipt: first,
+    };
+  });
+  // The caution is read from the row once received: the fiche froze its amount then.
+  const ledger = deps.buildLedger({ row, links: deps.links, today: deps.today, cautionAmount: flag(row.cautionReceived) ? Number(row.cautionAmount || 0) : 0 });
+  const brief = reservationBrief(row);
+  const platform = String(row.platform || 'direct');
+  const splitKinds = new Set((deps.settlements || []).flatMap((s) => (s.parts || []).map((p) => p.kind)));
+  ledger.rows.forEach((r) => {
+    const meta = EXTRA_ROWS[r.key];
+    if (!meta || byBase.has(r.key)) return;
+    if (['na', 'none', 'paid-group'].includes(r.state) || !(Number(r.amount) > 0)) return;
+    const paid = String(r.state).startsWith('paid');
+    if (meta.cash && flag(row[meta.cash])) return;
+    if (paid && splitKinds.has(r.key === 'checkoutComplement' ? 'complement' : r.key)) return;
+    const paidDate = paid && meta.paidDate ? day(row[meta.paidDate]) : null;
+    const dueDate = meta.dueDate ? day(row[meta.dueDate]) : null;
+    rows.push({
+      reservationId: row.id, ledgerKey: r.key, label: r.label, amountCents: cents(r.amount), paid, paidDate, dueDate, tranched: false,
+      receipt: {
+        reservationId: row.id, ledgerKey: r.key, label: r.label, channel: 'direct', platform,
+        expectedCents: cents(r.amount), grossCents: cents(r.amount), payoutRecorded: true,
+        expectedDate: paid ? paidDate : dueDate, dueDate, paid, paidDate, linkPaidAt: null, reservation: brief,
+      },
+    });
+  });
+  return rows;
+}
+
+/**
+ * Rule 9 — the receipts a fiche row earns by carrying a bank line or a Mollie payment attached by hand, even out of the
+ * period: `add` are the receipts to append, `drop` the receipt keys they replace (a row split in two tranches by a manual
+ * payment is no longer one receipt). A row nobody linked stays out: no gap is ever raised for the rest of the fiche.
+ * @param {object[]} deps.existing    the receipts of the period
+ * @param {object[]} deps.manualSplits the splits attached by hand
+ * @param {object[]} deps.lines        every reconciliation line
+ */
+function linkedRowReceipts({ db, today, buildLedger, parseGroup, listLinks, listInstallments, splitFor, sourceSplit, existing, manualSplits, lines }) {
+  const known = new Set(existing.map((r) => `${r.reservationId}|${r.ledgerKey}`));
+  const wanted = new Map();
+  // A fiche is read only when it holds something to add: a line outside the receipts, or a payment attached by hand.
+  const touch = (id) => { if (!wanted.has(id)) wanted.set(id, { splits: new Map(), bare: new Set() }); return wanted.get(id); };
+  manualSplits.forEach((s) => { if (Number(s.reservationId) > 0) touch(Number(s.reservationId)).splits.set(s.ledgerKey, s); });
+  lines.forEach((l) => {
+    const id = Number(l.reservationId);
+    if (id <= 0 || String(l.ledgerKey).includes('#')) return;
+    if (!known.has(`${id}|${l.ledgerKey}`) || (wanted.has(id) && wanted.get(id).splits.has(l.ledgerKey))) touch(id).bare.add(l.ledgerKey);
+  });
+  const add = [];
+  const drop = new Set();
+  const installmentsOf = installmentsReader(db, listInstallments);
+  const { settlementsOf, settlementFigures } = settlementsReader(db);
+  wanted.forEach((need, reservationId) => {
+    const row = db.prepare(`${RESERVATION_ANY_SQL} AND r.id = ?`).get(reservationId);
+    if (!row) return;
+    const deps = {
+      buildLedger, parseGroup, links: listLinks(row.id), installments: installmentsOf(row.id), settlements: settlementsOf(row.id), settlementFigures, splitFor, sourceSplit, today,
+    };
+    const brief = reservationBrief(row);
+    const platform = String(row.platform || 'direct');
+    incomingRows(row, deps).forEach((fr) => {
+      const split = need.splits.get(fr.ledgerKey);
+      if (split && !fr.tranched) {
+        drop.add(`${reservationId}|${fr.ledgerKey}`);
+        add.push(...trancheReceipts({ split, ledgerKey: fr.ledgerKey, label: fr.label, brief, platform, ledgerRow: fr.ledgerKey }));
+      }
+      if (need.bare.has(fr.ledgerKey) && fr.receipt && (split || !known.has(`${reservationId}|${fr.ledgerKey}`))) {
+        add.push({ ...fr.receipt, viaRow: true, expectedCents: Math.max(0, fr.receipt.expectedCents - (split ? split.grossCents : 0)) });
+      }
+    });
+  });
+  return { add, drop };
+}
+
 // The plan's rows, read through the core's installments model (a core table): a read failure is a real
 // error and surfaces, never an empty plan that would silently expect nothing (audit 2026-10-27).
 function installmentsReader(db, listInstallments) {
@@ -317,5 +436,5 @@ function expectedReceiptsOfReservation({ db, reservationId, startDate, today, bu
 
 module.exports = {
   expectedReceipts, expectedReceiptsOfReservation, receiptsOfReservation, reservationBrief, platformAcompteNet, saleReceipts,
-  RESERVATION_SQL, installmentsReader, settlementsReader,
+  RESERVATION_SQL, RESERVATION_ANY_SQL, installmentsReader, settlementsReader, incomingRows, linkedRowReceipts, trancheReceipts, baseKeyOf,
 };

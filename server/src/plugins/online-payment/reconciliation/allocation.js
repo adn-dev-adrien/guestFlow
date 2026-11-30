@@ -95,7 +95,7 @@ const err = (code, message, field = null) => ({ code, message, field });
  * @param {object} p
  * @param {object[]} p.pairs     `{ transactionId, reservationId, ledgerKey, amountCents }`
  * @param {Map<string, object>} p.creditsById  `{ remainingCents, dateLabel }`
- * @param {Map<string, object>} p.receiptsByKey receipts (shape above)
+ * @param {Map<string, object>} p.receiptsByKey receipts (shape above); `rowCap: { amountCents, linkedCents, reserveCents }` caps a row of any fiche (link-any-fiche rule 6)
  * @param {boolean} [p.enforceCap] refuse a pair above what the receipt still expects (the dialog); v1's single-credit link (rule 36) allows it
  */
 function validatePairs({ pairs, creditsById, receiptsByKey, enforceCap = true }) {
@@ -103,6 +103,7 @@ function validatePairs({ pairs, creditsById, receiptsByKey, enforceCap = true })
   if (!Array.isArray(pairs) || pairs.length === 0) return [err('INVALID_ALLOCATION', 'Aucun montant à rattacher.')];
   const perCredit = new Map();
   const perReceipt = new Map();
+  const lastPairOf = new Map();
   pairs.forEach((p, i) => {
     const field = `pairs.${i}`;
     if (!Number.isInteger(p.amountCents)) { errors.push(err('INVALID_ALLOCATION', 'Montant invalide : deux décimales au plus.', field)); return; }
@@ -113,6 +114,7 @@ function validatePairs({ pairs, creditsById, receiptsByKey, enforceCap = true })
     if (!receiptsByKey.has(key)) { errors.push(err('UNKNOWN_RECEIPT', 'Échéance inconnue ou hors du périmètre du rapprochement.', field)); return; }
     perCredit.set(credit.transactionId, (perCredit.get(credit.transactionId) || 0) + p.amountCents);
     perReceipt.set(key, (perReceipt.get(key) || 0) + p.amountCents);
+    lastPairOf.set(key, i);
   });
   perCredit.forEach((sum, id) => {
     const c = creditsById.get(id);
@@ -122,6 +124,13 @@ function validatePairs({ pairs, creditsById, receiptsByKey, enforceCap = true })
     const r = receiptsByKey.get(key);
     if (r.alreadyCovered) {
       errors.push(err('RECEIPT_ALREADY_COVERED', 'Cette échéance est déjà couverte par un autre virement.', `receipt.${key}`));
+      return;
+    }
+    // specs/accounting/reconciliation-link-any-fiche.md rule 6 — a row of any fiche takes no more than its amount, what is
+    // linked to it and the Mollie reserve it expects included.
+    if (r.rowCap && sum > r.rowCap.amountCents - r.rowCap.linkedCents - r.rowCap.reserveCents) {
+      const used = r.rowCap.linkedCents + r.rowCap.reserveCents;
+      errors.push(err('ROW_AMOUNT_EXCEEDED', `Dépasse la ligne : ${euros(r.rowCap.amountCents)}${used > 0 ? ` dont ${euros(used)} déjà rattachés` : ''}.`, `pairs.${lastPairOf.get(key)}`));
       return;
     }
     if (enforceCap && !(r.unbounded && !(r.capCents > 0)) && r.checkCap !== false && sum > r.capCents) {

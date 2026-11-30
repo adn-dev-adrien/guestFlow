@@ -34,7 +34,7 @@ function buildRouter(controller, statements) {
     proposalIds: req.body && req.body.proposalIds, amounts: req.body && req.body.amounts, user: req.user,
   })));
   router.get('/reservations/:id/credits', wrap((req) => controller.ficheCredits({ reservationId: req.params.id, q: req.query.q, offset: req.query.offset })));
-  router.get('/candidates', wrap((req) => controller.candidates({ transactionId: req.query.transactionId, q: req.query.q, offset: req.query.offset })));
+  router.get('/candidates', wrap((req) => controller.candidates({ transactionId: req.query.transactionId, q: req.query.q, offset: req.query.offset, othersOffset: req.query.othersOffset })));
   router.get('/reserve-attention', wrap(() => ({ status: 200, body: controller.reserveAttention() })));
   router.get('/bank-accounts', wrap(() => controller.bankAccounts()));
 

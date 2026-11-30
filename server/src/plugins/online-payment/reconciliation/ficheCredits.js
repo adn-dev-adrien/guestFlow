@@ -193,5 +193,5 @@ function creditReceipts({ credit, receipts, suggestedKeys = new Set(), q = '', o
 }
 
 module.exports = {
-  parseSearch, creditMatches, receiptMatches, plausibility, ficheCredits, creditReceipts, anchorOf, dueSort, MARGIN_CENTS, WINDOW_DAYS, PAGE_SIZE,
+  parseSearch, dateMatches, amountMatches, creditMatches, receiptMatches, plausibility, ficheCredits, creditReceipts, anchorOf, dueSort, MARGIN_CENTS, WINDOW_DAYS, PAGE_SIZE,
 };
