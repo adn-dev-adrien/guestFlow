@@ -1,0 +1,1 @@
+- Baby cots are no longer billed on Booking.com reservations (the supplement was against the platform's rules); a Booking reservation that already holds a cot line keeps it, and every other channel still pays 5 € per cot.

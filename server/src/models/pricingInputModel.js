@@ -44,7 +44,7 @@ const { isClientVisibleOption } = require('../utils/optionVisibility');
  * → null for any other stay.
  */
 function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
-  bookingId = null, keepSold = false, leadId = null, babyBeds = 0,
+  bookingId = null, keepSold = false, leadId = null, babyBeds = 0, platform = null,
 } = {}) {
   if (!composedStay || !Array.isArray(composedStay.optionProperties)) return null;
   const optionsByProperty = new Map();
@@ -65,7 +65,7 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     // Rule 16 — each property gates its cots on its own cot option (a booking stored with cots and no line for it predates the supplement).
     const cotOption = findBabyBedOption(Array.from(catalogue.values()));
     // Rule 32 — cots typed on the tile are this property's own count: they open the gate whatever the stay's total says.
-    return { ...entry, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds: entry.cotsTyped ? entry.babyBeds : babyBeds }) };
+    return { ...entry, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds: entry.cotsTyped ? entry.babyBeds : babyBeds, platform }) };
   });
   const stayWide = stayWideOf(db, composedStay, optionProperties, optionsByProperty, { bookingId, keepSold });
   const mandatory = (composedStay.mandatoryOptionIds || []).map(Number);
@@ -256,7 +256,7 @@ function load(input) {
   // with cots and no supplement line was sold before the supplement existed and bills 0 cot forever.
   const babyBedOption = findBabyBedOption(Array.from(optionsById.values()));
   const billableBabyBeds = resolveBillableBabyBeds({
-    database: db, bookingId, option: babyBedOption, babyBeds,
+    database: db, bookingId, option: babyBedOption, babyBeds, platform,
   });
 
   // specs/reservations/domain-privatization.md — a plugin composes a stay that spans several properties (null for every other stay); its schedule
@@ -267,7 +267,7 @@ function load(input) {
   // specs/reservations/multi-property-stays.md rules 13, 15-17 — a composed stay sells its options property by property: each property's own catalogue, its own
   // defaults, and the stay-level articles (the mandatory « Forfait privatisation ») that no property offers.
   const composedOptions = composedStayOptions(db, composedStay, optionsById, input.selectedOptions, {
-    bookingId, keepSold: Boolean(storedLodging), leadId: propertyId, babyBeds,
+    bookingId, keepSold: Boolean(storedLodging), leadId: propertyId, babyBeds, platform,
   });
   if (composedOptions) composedOptions.stayOptions.forEach((option) => optionsById.set(Number(option.id), option));
   // Rule 3 — « Arrivée anticipée » / « Départ tardif » are the stay's: the common option, at the highest price, is what the engine derives the line from.
