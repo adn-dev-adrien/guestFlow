@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   envFlag,
   shouldEnforceHttps,
+  listenerUsesTls,
   buildHelmetOptions,
   buildSessionCookieOptions,
 } = require('../utils/securityConfig');
@@ -19,6 +20,15 @@ const {
 //   | production  | true          | ON (SPA)   | ON    | ON                        | ON            |
 //
 // Changing the rules MUST update both the table above and the cases below.
+
+// ----- listenerUsesTls -----
+
+test('listenerUsesTls: TLS on the listener only when HTTPS is enforced and does not end at the proxy', () => {
+  assert.equal(listenerUsesTls({}), false);
+  assert.equal(listenerUsesTls({ HTTPS_ENABLED: 'true' }), true);
+  assert.equal(listenerUsesTls({ HTTPS_ENABLED: 'true', GUESTFLOW_TLS_UPSTREAM: '1' }), false);
+  assert.equal(listenerUsesTls({ HTTPS_ENABLED: 'false', GUESTFLOW_TLS_UPSTREAM: '1' }), false);
+});
 
 // ----- envFlag / shouldEnforceHttps -----
 

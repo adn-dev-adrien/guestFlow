@@ -18,7 +18,7 @@ const { resolvePaths, selfUpdateSupported, resolvePm2Binary, currentReleaseDir, 
 const { stageRelease, pruneReleases } = require('../utils/updateStaging');
 const { buildHelperArgs, spawnHelper } = require('../utils/updateHelper');
 const { createPreUpdateBackup, rotateBackups } = require('../utils/dbBackup');
-const { shouldEnforceHttps } = require('../utils/securityConfig');
+const { listenerUsesTls } = require('../utils/securityConfig');
 const { phaseLabel, isTerminal, errorMessage } = require('../constants/updatePhases');
 const updateStateModel = require('../models/updateStateModel');
 const { isBelowSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../utils/schemaFloor');
@@ -42,7 +42,7 @@ const isManaged = (env = process.env) => env.GUESTFLOW_MANAGED === '1';
 const outboundDisabled = (env = process.env) => env.GUESTFLOW_DISABLE_OUTBOUND === '1' && env.NODE_ENV === 'test';
 
 function healthUrl(env = process.env) {
-  const protocol = shouldEnforceHttps(env) ? 'https' : 'http';
+  const protocol = listenerUsesTls(env) ? 'https' : 'http';
   return `${protocol}://127.0.0.1:${env.PORT || 4000}/api/version`;
 }
 
