@@ -124,6 +124,9 @@ sticky header, tabs, `<Dialog>`, spinner or « Aucun… » text · uppercase but
 beside Save · honey as an action · a swallowed load error or a toast in its place · a card in a card · pages
 of identical icon+title+text cards · eyebrow labels above headings · decorative section numbers · gradient
 text · decorative blur/glass · coloured side border > 1 px · hard offset shadows · a confirm where undo would do.
+Text that explains the internal mechanics (how data travels, when it syncs, what the server does) — a line on
+screen exists only if it helps the user act or tells them what happened; « Mesures transmises par la maison dès
+qu'elles changent » is the example to never repeat. Applies to every surface: GuestFlow, the guest app, plugins.
 
 ## Before the PR
 On the real app at ≤600, ~900, ≥1200; report what was checked and what couldn't be.
