@@ -152,6 +152,8 @@ function FicheScreen({
         else await refresh();
         return true;
       }
+      // The edits are written: the leaving that follows must not be taken for an unsaved one (the form's dirty state has not caught up yet).
+      releaseGuard();
       if (afterAction) afterAction();
       else goBack();
       return true;
@@ -173,7 +175,7 @@ function FicheScreen({
     }
   }
 
-  const { requestLeave, dialog: unsavedDialog } = useUnsavedGuard({
+  const { requestLeave, releaseGuard, dialog: unsavedDialog } = useUnsavedGuard({
     isDirty: dirty,
     save: async (action) => { await save(action); },
     saveDisabledReason: gate.ready ? null : 'Calcul du prix en cours ou séance incomplète.',

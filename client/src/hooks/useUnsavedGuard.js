@@ -16,6 +16,8 @@
  *
  * Returns:
  *   requestLeave(action)    runs `action` at once when clean, else asks first
+ *   releaseGuard()          the edits were just saved and the page is about to leave: nothing stops the leaving back/forward
+ *                           entry even though the form's state has not caught up (until the next edit)
  *   dialog                  the `UnsavedChangesDialog` element — render it once in the page
  */
 import { createElement, useEffect, useRef, useState } from 'react';
@@ -29,7 +31,9 @@ export default function useUnsavedGuard({ isDirty, save, saveDisabledReason = nu
   const [open, setOpen] = useState(false);
   const pendingLeaveActionRef = useRef(null);
   const isDirtyRef = useRef(false);
-  isDirtyRef.current = isDirty;
+  const releasedRef = useRef(false);
+  isDirtyRef.current = isDirty && !releasedRef.current;
+  useEffect(() => { releasedRef.current = false; }, [isDirty]);
 
   const leavingByBackRef = useRef(false);
   useEffect(() => {
@@ -83,6 +87,11 @@ export default function useUnsavedGuard({ isDirty, save, saveDisabledReason = nu
     setOpen(true);
   };
 
+  const releaseGuard = () => {
+    releasedRef.current = true;
+    isDirtyRef.current = false;
+  };
+
   const takePending = () => {
     setOpen(false);
     const action = pendingLeaveActionRef.current;
@@ -104,5 +113,5 @@ export default function useUnsavedGuard({ isDirty, save, saveDisabledReason = nu
     saveDisabledReason,
   });
 
-  return { requestLeave, dialog };
+  return { requestLeave, releaseGuard, dialog };
 }
