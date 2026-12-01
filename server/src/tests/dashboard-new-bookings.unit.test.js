@@ -60,16 +60,16 @@ test('the contributor receives the window start', () => {
   assert.deepEqual(got, { since });
 });
 
-test('rule 12 — the controller mixes stays and sessions, newest first, ties by key', () => {
+test('rule 12 — the controller mixes stays and sessions, newest first; a tie keeps stays first, newest id first', () => {
   const tie = ago(0);
   const listNewBookings = () => [session('hourly-resources:4', tie), session('hourly-resources:3', ago(180))];
   const controller = buildController({
-    reservationsModel: { listNewReservations: () => [stay(10, tie), stay(9, ago(90))] },
+    reservationsModel: { listNewReservations: () => [stay(10, tie), stay(9, tie), stay(8, ago(90))] },
     listNewBookings,
   });
   let body;
   controller.newReservations({}, { json: (b) => { body = b; } });
-  assert.deepEqual(body.alerts.map((r) => r.key), ['hourly-resources:4', 'reservation:10', 'reservation:9', 'hourly-resources:3']);
+  assert.deepEqual(body.alerts.map((r) => r.key), ['reservation:10', 'reservation:9', 'hourly-resources:4', 'reservation:8', 'hourly-resources:3']);
 });
 
 test('rule 12 — the controller asks the contributors for the last 24 hours', () => {

@@ -13,6 +13,9 @@ const DDL = `
     date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, people INTEGER, createdAt TEXT
   );
   CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, state TEXT NOT NULL, bookingId INTEGER);
+  CREATE TABLE terms_acceptances (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, subjectType TEXT NOT NULL DEFAULT 'reservation', subjectRef TEXT, channel TEXT NOT NULL DEFAULT 'site'
+  );
 `;
 const since = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
@@ -63,6 +66,20 @@ test('rule 13 — « Site » when a booked website order produced it, « Direct 
   assert.deepEqual(labels, { [`hourly-resources:${site}`]: 'Site', [`hourly-resources:${held}`]: 'Direct', [`hourly-resources:${entered}`]: 'Direct' });
 });
 
+test('rule 13 — a session booked with a voucher reads its origin from the channel its terms were accepted on', () => {
+  const db = fresh();
+  const site = add(db, { age: '-1 hours' });
+  const monBain = add(db, { age: '-2 hours' });
+  const appli = add(db, { age: '-3 hours' });
+  const insert = db.prepare("INSERT INTO terms_acceptances (subjectType, subjectRef, channel) VALUES (?, ?, ?)");
+  insert.run('outsideBooking', site, 'site');
+  insert.run('outsideBooking', monBain, 'mon-bain');
+  insert.run('outsideBooking', appli, 'guest-app');
+  insert.run('reservation', appli, 'site');
+  const labels = Object.fromEntries(createNewBookings(db).list({ since: since() }).map((r) => [r.key, r.platformLabel]));
+  assert.deepEqual(labels, { [`hourly-resources:${site}`]: 'Site', [`hourly-resources:${monBain}`]: 'Mon bain', [`hourly-resources:${appli}`]: 'Direct' });
+});
+
 test('rule 13 — the client name falls back to the stored name, then to #id; people may be null', () => {
   const db = fresh();
   const named = add(db, { clientId: null, clientName: 'Paul Durand', people: null, age: '-1 hours' });
@@ -74,10 +91,11 @@ test('rule 13 — the client name falls back to the stored name, then to #id; pe
   assert.equal(named < anonymous, true);
 });
 
-test('rule 13 — without the order table the origin is « Direct »; without the bookings table nothing is listed', () => {
+test('rule 13 — without the order and terms tables the origin is « Direct »; without the bookings table nothing is listed', () => {
   const db = fresh();
   add(db);
   db.exec('DROP TABLE resource_session_orders');
+  db.exec('DROP TABLE terms_acceptances');
   assert.equal(createNewBookings(db).list({ since: since() })[0].platformLabel, 'Direct');
   assert.deepEqual(createNewBookings(new Database(':memory:')).list({ since: since() }), []);
 });

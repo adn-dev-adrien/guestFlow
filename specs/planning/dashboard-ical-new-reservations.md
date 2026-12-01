@@ -82,11 +82,14 @@ reservation stays visible for exactly 24 hours after its arrival.
     added to an existing stay (`reservationId` set) is **not** listed: it is not a new reservation, the
     stay's fiche and the planning already show it.
 12. *(Added 2026-12-01.)* Stays and sessions form **one list**, in one card, ordered by rule 6 over both
-    (`createdAt DESC`, ties by `key`). The card's count is the length of that list.
+    (`createdAt DESC`). Within the same second the stays come first, each source keeping its own order
+    (newest id first), as before the amendment. The card's count is the length of that list.
 13. *(Added 2026-12-01.)* A session row shows: client name, resource name (in place of the property),
     the session's day and slot, the number of people, its origin, and the « Arrivée il y a … » caption
     (rule 3). Origin: `Site` when a website order (`resource_session_orders`, state `booked`) produced
-    it, else `Direct`.
+    it; else the channel the session's terms were accepted on (`terms_acceptances`, `subjectType =
+    'outsideBooking'`): `site` → `Site`, `mon-bain` → `Mon bain` — a session booked online with a gift
+    voucher has no website order; else `Direct`.
 14. *(Added 2026-12-01.)* Clicking a session row opens its passage, `/passages/:bookingId`; a stay row
     still opens `/reservations/:id` (rule 4). The server writes the path of every row.
 15. *(Added 2026-12-01.)* A plugin that is switched off contributes nothing: the card is then exactly the
@@ -108,6 +111,9 @@ reservation stays visible for exactly 24 hours after its arrival.
   confirmed. A lapsed order never creates one.
 - *(2026-12-01)* A session deleted within the 24 h → absent (live read). A no-show session stays listed
   until its 24 h end (the card is about the booking event).
+- *(2026-12-01, known limit)* A session added to a stay and that stay deleted within the 24 h: the
+  foreign key sets its `reservationId` to NULL and it reads as a new `Direct` session. Rare, and the
+  orphan already existed before this card; not filtered.
 - Many imports in one day → all are listed (bounded in practice; a daily feed rarely imports more
   than a handful). No artificial cap in v1.
 
@@ -265,8 +271,9 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
 - [x] *(2026-12-01)* `server/src/tests/dashboard-new-bookings.unit.test.js` (**8 tests**) — the contributor
   utility (live plugins only, a throwing contributor skipped, rule 15) and the merged, sorted list with
   its `kind` / `key` / `to` (rules 12, 14); `server/src/plugins/hourly-resources/tests/new-bookings.unit.test.js`
-  (**6 tests**) — the plugin query: outside-stay session in the window listed, one attached to a stay excluded, one
-  older than 24 h excluded, `Site` for a booked website order else `Direct` (rules 11, 13).
+  (**7 tests**) — the plugin query: outside-stay session in the window listed, one attached to a stay excluded, one
+  older than 24 h excluded, `Site` for a booked website order, the terms channel for a voucher session
+  (`Site`, `Mon bain`), else `Direct` (rules 11, 13).
 
 ### Client unit tests
 - [x] *(2026-06-08)* `IcalNewReservationsAlert.test.jsx` — **5 tests**.

@@ -199,7 +199,7 @@ function buildController({
       const stays = injectedReservationsModel.listNewReservations();
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
       const alerts = [...stays, ...listNewBookings({ since })].sort(
-        (a, b) => datetimeKey(b.createdAt).localeCompare(datetimeKey(a.createdAt)) || String(a.key).localeCompare(String(b.key)),
+        (a, b) => datetimeKey(b.createdAt).localeCompare(datetimeKey(a.createdAt)),
       );
       return res.json({ alerts });
     },
