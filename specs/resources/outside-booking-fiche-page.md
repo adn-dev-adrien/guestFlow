@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (amended 2026-12-01, rules 22-29) |
+| **Status** | Implemented (2026-12-01) |
 | **Branch** | `feature/outside-booking-fiche-page` |
 | **Created** | 2026-12-01 |
 | **Author** | Adrien |

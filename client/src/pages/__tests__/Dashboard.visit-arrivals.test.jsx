@@ -38,9 +38,11 @@ const VISIT = {
   arrivalSasDone: false, cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 6000 },
 };
 const STAY = {
+  // date-literal-ok: the day is the mocked server `today`, not the clock
   id: 5, startDate: '2026-11-06', endDate: '2026-11-09', checkInTime: '16:00', propertyName: 'La Granja', firstName: 'Camille', lastName: 'Durand',
   doubleBeds: 1, singleBeds: 0, babyBeds: 0, options: [], resources: [],
 };
+// date-literal-ok: the day is the mocked server `today`, not the clock
 const lists = (arrivals) => ({ today: '2026-10-28', departures: [], arrivals, nextArrival: null });
 
 const renderPage = () => render(
@@ -50,6 +52,7 @@ const renderPage = () => render(
 beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: ['hourly-resources'] };
+  // date-literal-ok: the day is the mocked server `today`, not the clock
   api.getToday.mockResolvedValue({ today: '2026-10-28' });
   api.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
 });

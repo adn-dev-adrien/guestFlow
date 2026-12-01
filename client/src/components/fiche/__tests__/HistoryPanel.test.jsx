@@ -9,6 +9,7 @@ import HistoryPanel from '../HistoryPanel';
 const ENTRY = {
   id: 12,
   eventType: 'update',
+  // date-literal-ok: history timestamps rendered as given, never compared with today
   createdAt: '2026-08-07 07:52:12',
   changes: [
     { field: 'startDate', group: null, label: 'Date arrivée', kind: 'changed', fromText: '09/07/2026', toText: '12/07/2026' },
@@ -41,6 +42,7 @@ test('les recalculs sont dans un bloc à part', () => {
 
 test('une entrée sans changement affiche le libellé par défaut de son type', () => {
   render(<HistoryPanel open entries={[
+    // date-literal-ok: history timestamps rendered as given, never compared with today
     { id: 1, eventType: 'create', createdAt: '2026-08-07 07:00:00', changes: [], derived: [] },
     { id: 2, eventType: 'update', createdAt: '2026-08-07 07:10:00', changes: [], derived: [] },
   ]} />);

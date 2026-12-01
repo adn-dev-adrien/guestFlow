@@ -2,7 +2,7 @@
 // specs/sas/outside-booking-sas.md §7, specs/resources/outside-booking-fiche-page.md rules 31-35 — the arrival SAS of an outside client (the stay's wizard), at 1280 and 390 px: a walk-in session booked
 // for today, « Accueil » from the planning card, Arrivée → Prestations → Options → Récapitulatif, two drinks switched on (one offered), « Pas maintenant » leaving the reste on the card,
 // the reopened visit collecting it with « CB / Chèque », a walk that settles the whole session by card and turns the card's icon into the departure's « Départ » (rule 40), a departure that collects a session left owed at the arrival and turns the icon into « Revoir le départ », and no invoice block nor link action
-// while no provider is connected (rule 51 b: a silent refusal; the link needs a provider). The Qonto link cannot be exercised here (the E2E database never connects a provider): nothing is e-mailed.
+// while no provider is connected (specs/sas/outside-booking-sas.md rule 51 b: a silent refusal; the link needs a provider). The Qonto link cannot be exercised here (the E2E database never connects a provider): nothing is e-mailed.
 import { test, expect } from '../../fixtures/test.js';
 import { createHourlyResource, createCounterArticle } from '../../fixtures/apiSeed';
 
@@ -108,7 +108,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       })).json();
       await expect(dialog.getByTestId('remaining')).toHaveText(euros(quoted.totals.remainingCents));
       await expect(dialog.getByText(/^dont TVA 20 % : /)).toBeVisible();
-      // Qonto is not connected: the refusal is silent (rule 51 b) — no reason, no « Créer la facture dans Qonto » (rule 54).
+      // Qonto is not connected: the refusal is silent (specs/sas/outside-booking-sas.md rules 51 b, 54) — no reason, no « Créer la facture dans Qonto ».
       await expect(dialog.getByText(/Facturation Qonto non connectée/)).toHaveCount(0);
       await expect(dialog.getByText('Créer la facture dans Qonto')).toHaveCount(0);
 

@@ -54,6 +54,7 @@ const renderAt = (url) => render(
 test('rule 6 — the resource and the week of the URL are the ones on screen', async () => {
   // date-literal-ok: an address to follow, never compared with today
   renderAt('/resource-planning?resource=4&week=2026-11-30');
+  // date-literal-ok: the week comes from the URL under test, not from today
   await waitFor(() => expect(getResourceBookings).toHaveBeenCalledWith({ resourceId: 4, weekStart: '2026-11-30' }));
   expect(await screen.findByLabelText(/Client41/, {}, { timeout: 5000 })).toBeInTheDocument();
 });
@@ -61,6 +62,7 @@ test('rule 6 — the resource and the week of the URL are the ones on screen', a
 test('rule 6 — a date in the middle of the week reads as its Monday', async () => {
   // date-literal-ok: an address to follow, never compared with today
   renderAt('/resource-planning?resource=4&week=2026-12-02');
+  // date-literal-ok: the week comes from the URL under test, not from today
   await waitFor(() => expect(getResourceBookings).toHaveBeenCalledWith({ resourceId: 4, weekStart: '2026-11-30' }));
 });
 

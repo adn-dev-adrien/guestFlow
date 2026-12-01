@@ -32,6 +32,7 @@ function Host({ rows, ...props }) {
         rows={rows}
         formatAmount={formatCurrency}
         panels={panels}
+        // date-literal-ok: the ledger receives `today` as a prop; nothing reads the clock
         today="2026-12-02"
         onAction={vi.fn()}
         onSubmitMark={vi.fn().mockResolvedValue({ ok: true })}
@@ -66,6 +67,7 @@ test('« Marquer payé » opens the mark form inline; submitting calls onSubmitM
   fireEvent.click(screen.getAllByRole('button').find((b) => /enregistrer|confirmer|valider/i.test(b.textContent)));
   await waitFor(() => expect(onSubmitMark).toHaveBeenCalled());
   expect(onSubmitMark.mock.calls[0][0].key).toBe('balance');
+  // date-literal-ok: the ledger receives `today` as a prop; nothing reads the clock
   expect(onSubmitMark.mock.calls[0][1].date).toBe('2026-12-02');
 });
 
@@ -109,6 +111,7 @@ test('a split settlement offers « Modifier » and the reste, each through its c
     split: {
       methods: [{ value: 'card', label: 'Carte' }],
       settlements: [{
+        // date-literal-ok: the ledger receives `today` as a prop; nothing reads the clock
         id: 3, label: 'Perçu le 02/12', paidDate: '2026-12-02', lines: [{ label: 'Carte 40,00 €' }],
         edit: { dueCents: 4000, tenders: [{ method: 'card', amountCents: 4000 }], shortfallKind: null },
       }],

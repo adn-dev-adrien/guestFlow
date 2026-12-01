@@ -1,5 +1,5 @@
 /**
- * OfferedTimeField — the minutes offered on a booking, by steps of 15 (specs/resource-booking-pricing-and-invoicing.md
+ * OfferedTimeField — the minutes offered on a booking, by steps of 15 (specs/resources/resource-booking-pricing-and-invoicing.md
  * rules 7-9, A3). A stepper only: the server prices the offer and refuses what exceeds the slot; its refusal is shown here.
  *
  * Props:

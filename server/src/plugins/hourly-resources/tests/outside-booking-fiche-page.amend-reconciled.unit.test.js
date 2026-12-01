@@ -26,6 +26,7 @@ test('rule 30 — a card payment covered by a confirmed credit cannot be amended
   const id = await paidByCard();
   const before = await rowOf(id);
   assert.equal(before.action.label, 'Modifier');
+  // date-literal-ok: a stored createdAt stamp, never compared with today
   reco.db.prepare("INSERT INTO bank_reconciliation_sale_payments (transactionId, salePaymentId, amountCents, createdAt) VALUES ('batch', ?, 4000, '2026-01-01')").run(before.paymentId);
   const covered = await rowOf(id);
   assert.equal(covered.action, null);

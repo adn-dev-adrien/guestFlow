@@ -1,4 +1,4 @@
-// specs/resources/outside-booking-fiche-page.md rules 19-21 — the day's outside visits among « Arrivées du jour »: a generic core contribution point (`ctx.dayArrivals`) the plugin feeds,
+// specs/plugins/plugins-phase-1-sdk.md rule 62, specs/resources/outside-booking-fiche-page.md rules 19-21 — the day's outside visits among « Arrivées du jour »: a generic core contribution point (`ctx.dayArrivals`) the plugin feeds,
 // merged and ordered by time by the server with the stays' arrivals, the reception's projection without finance, nothing when the plugin is off.
 const test = require('node:test');
 const assert = require('node:assert/strict');
