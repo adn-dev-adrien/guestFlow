@@ -43,6 +43,8 @@ const CLIENT_EXPORTS = [
     names: ['FicheLayout', 'FicheSectionCard', 'ClientSectionCard', 'ClientDialog', 'EMPTY_CLIENT', 'resolveDuplicateClient', 'AdjustedPriceBlock', 'PaymentLedger', 'usePaymentLedgerPanels', 'SummaryCard', 'SummaryRow', 'SummaryGroupLabel', 'OfferButton', 'OfferedAmount', 'HistoryPanel', 'MiniPlanningStrip', 'OptionRow', 'ReservationFormProvider', 'PaymentMarkForm', 'useUnsavedGuard', 'getFromParam', 'navigateBack', 'navigateBackWithFrom', 'sasLockTooltip'],
     sdk: '2.52.0',
   },
+  // specs/resources/outside-booking-fiche-page.md rules 31, 35 — the arrival SAS wizard's shared parts, used by the stay SAS and the session SAS.
+  { names: ['SasWizardShell', 'SasStepBody', 'SasSettlementButtons', 'SasPaymentStep', 'SasToggleList', 'SasToggleRow', 'SasRecapFrame'], sdk: '2.52.0' },
 ];
 
 const floorOf = (text) => CLIENT_EXPORTS

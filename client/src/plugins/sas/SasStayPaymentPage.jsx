@@ -19,8 +19,8 @@
  */
 
 import React from 'react';
-import { Stack, Typography, Alert } from '@mui/material';
-import { formatCurrency } from '../sdk';
+import { Alert } from '@mui/material';
+import { formatCurrency, SasPaymentStep } from '../sdk';
 
 const MODE_CAPTION = {
   card: 'Encaissé par CB ou chèque.',
@@ -39,31 +39,21 @@ export default function SasStayPaymentPage({ stayPayment, pending = false, value
   const amount = (cents) => (stayPayment && !pending ? formatCurrency(cents) : '—');
 
   return (
-    <Stack spacing={1.5} aria-busy={pending || undefined} data-pending-block={pending ? '' : undefined}>
-      {/* On a platform booking the solde is the payout the OTA wires after the stay, not the guest's
-          money: say so before showing an amount someone could tick as collected. */}
-      {stay.channel === 'platform' && (
+    <SasPaymentStep
+      title="Séjour à régler :"
+      amount={amount(stay.total)}
+      lines={showBuckets ? [{ label: 'Acompte', text: amount(depositDue) }, { label: 'Solde', text: amount(balanceDue) }] : []}
+      // On a platform booking the solde is the payout the OTA wires after the stay, not the guest's money: say so before showing an amount someone could tick as collected.
+      notice={stay.channel === 'platform' ? (
         <Alert severity="warning" sx={{ alignItems: 'flex-start' }}>
           Ce solde est versé par la plateforme après le séjour. À n'encaisser que si le client paie sur place.
         </Alert>
-      )}
-      {/* Centred under the step's big icon, like the « Code portail » page: the amount IS the page. */}
-      <Stack spacing={0.5} sx={{ alignItems: 'center', textAlign: 'center' }}>
-        <Typography variant="body1">Séjour à régler :</Typography>
-        {/* Amounts never render in serif — kpiValue is the sans, tabular role. */}
-        <Typography variant="kpiValue" sx={{ fontSize: { xs: '2rem', sm: '2.6rem' }, lineHeight: 1.1 }}>
-          {amount(stay.total)}
-        </Typography>
-        {showBuckets && (
-          <Stack spacing={0.25} sx={{ alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Acompte : {amount(depositDue)}</Typography>
-            <Typography variant="body2" color="text.secondary">Solde : {amount(balanceDue)}</Typography>
-          </Stack>
-        )}
-      </Stack>
-      <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du séjour</Typography>
+      ) : null}
+      sectionTitle="Règlement du séjour"
+      caption={MODE_CAPTION[value] || MODE_CAPTION.defer}
+      pending={pending}
+    >
       {children}
-      <Typography variant="body2" color="text.secondary">{MODE_CAPTION[value] || MODE_CAPTION.defer}</Typography>
-    </Stack>
+    </SasPaymentStep>
   );
 }

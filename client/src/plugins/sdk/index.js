@@ -119,4 +119,11 @@ export { ReservationFormProvider } from '../../components/reservation/Reservatio
 export { default as PaymentMarkForm } from '../../components/reservation/PaymentMarkForm';
 export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
+// sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.52.0.
+export { default as SasWizardShell } from '../../components/sas/SasWizardShell';
+export { default as SasStepBody } from '../../components/sas/SasStepBody';
+export { default as SasSettlementButtons } from '../../components/sas/SasSettlementButtons';
+export { default as SasPaymentStep } from '../../components/sas/SasPaymentStep';
+export { SasToggleList, SasToggleRow } from '../../components/sas/SasToggleList';
+export { default as SasRecapFrame } from '../../components/sas/SasRecapFrame';
 export { sasLockTooltip } from '../../constants/receptionSasLock';
