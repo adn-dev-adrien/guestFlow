@@ -26,8 +26,7 @@ const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') 
 
 const paidByWords = (label) => `Réglé par ${label}`;
 
-function SalesBox({ fiche }) {
-  const { lines } = fiche;
+function SalesBox({ lines }) {
   return (
     <Box component="section" aria-label="Ventes de la séance" sx={{ mt: 2, p: 1.5, borderRadius: 1.5, bgcolor: 'background.default', display: 'grid', gap: 1 }}>
       <Typography variant="subsectionHeader">Ventes de la séance</Typography>
@@ -51,7 +50,10 @@ function SalesBox({ fiche }) {
   );
 }
 
-export function OptionsCard({ form, fiche, summary, editable }) {
+// `options` are the rows to switch (the fiche's, or the resource's « Options proposées » for a booking to create); `lines` the sale's lines, null while there is no sale to list.
+export function OptionsCard({
+  form, options, lines, summary, editable,
+}) {
   const { values, setOption } = form;
   const totals = useMemo(() => new Map(((summary && summary.options) || []).map((o) => [o.articleRef, o.totalCents])), [summary]);
   const context = useMemo(() => ({
@@ -59,7 +61,7 @@ export function OptionsCard({ form, fiche, summary, editable }) {
       selectedOptions: Object.entries(values.options)
         .filter(([, o]) => o.quantity > 0)
         .map(([ref, o]) => ({
-          optionId: ref, quantity: o.quantity, totalPrice: euros(totals.has(ref) ? totals.get(ref) : (fiche.options.find((x) => x.articleRef === ref) || {}).totalCents), inComplement: false,
+          optionId: ref, quantity: o.quantity, totalPrice: euros(totals.has(ref) ? totals.get(ref) : (options.find((x) => x.articleRef === ref) || {}).totalCents), inComplement: false,
         })),
       selectedResources: [],
       autoOptionsInComplement: [],
@@ -70,15 +72,15 @@ export function OptionsCard({ form, fiche, summary, editable }) {
     setOptionEnabled: (ref, on) => setOption(ref, { quantity: on ? 1 : 0, offered: false }),
     setOptionQuantity: (ref, quantity) => setOption(ref, { quantity }),
     hideComplement: true,
-  }), [values.options, values.people, totals, setOption, fiche.options]);
+  }), [values.options, values.people, totals, setOption, options]);
   return (
     <FicheSectionCard title="Options" data-testid="card-options">
-      {fiche.options.length === 0 ? (
+      {options.length === 0 ? (
         <Typography variant="body2" color="text.secondary">Aucune option proposée pour cette ressource.</Typography>
       ) : (
         <ReservationFormProvider value={context}>
           <Stack spacing={1.5}>
-            {fiche.options.map((option) => (
+            {options.map((option) => (
               <OptionRow
                 key={option.articleRef}
                 opt={{
@@ -95,7 +97,7 @@ export function OptionsCard({ form, fiche, summary, editable }) {
           </Stack>
         </ReservationFormProvider>
       )}
-      <SalesBox fiche={fiche} />
+      {lines && <SalesBox lines={lines} />}
     </FicheSectionCard>
   );
 }

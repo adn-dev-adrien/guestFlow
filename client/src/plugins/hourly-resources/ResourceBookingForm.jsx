@@ -12,7 +12,8 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
-  ClientPickerField, ClientSectionCard, DateField, FicheSectionCard, FormDialog, MiniPlanningStrip, QuantityField, StatusBadge, displayDateLong,
+  ClientDialog, ClientPickerField, ClientSectionCard, DateField, EMPTY_CLIENT, FicheSectionCard, FormDialog, MiniPlanningStrip, QuantityField, StatusBadge, api, displayDateLong,
+  resolveDuplicateClient, useAppDialogs,
 } from '../sdk';
 import { countLabel } from './equipmentWords';
 import {
@@ -192,25 +193,82 @@ export function SeanceCard({ form, resource, editable }) {
   );
 }
 
-export function ClientCard({ form, fiche, editable, onEditRegistered }) {
-  const { values, patch, clients } = form;
+// « Marie Dupont » → { firstName: 'Marie', lastName: 'Dupont' }: what a visitor's typed name gives the new-client dialog to start from.
+const namePartsOf = (name) => {
+  const [first = '', ...rest] = String(name || '').trim().split(/\s+/);
+  return { firstName: first, lastName: rest.join(' ') };
+};
+
+export function ClientCard({ form, fiche, editable, isNew }) {
+  const { values, patch, settle, clients } = form;
+  const { confirm } = useAppDialogs();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [dialog, setDialog] = useState(null);
+  const [visitorDialog, setVisitorDialog] = useState(null);
+  const [clientDialog, setClientDialog] = useState(null);
+  const [clientDraft, setClientDraft] = useState(EMPTY_CLIENT);
   const visitorName = values.clientName.trim();
-  const shown = values.client || (visitorName ? { firstName: visitorName, lastName: '' } : null);
+  const pending = values.pendingClient;
+  const shown = values.client || (pending ? { firstName: pending.firstName, lastName: pending.lastName } : null) || (visitorName ? { firstName: visitorName, lastName: '' } : null);
   const terms = fiche ? fiche.terms : [];
-  const openDialog = (mode) => setDialog({ mode, name: mode === 'edit' ? values.clientName : '', phone: mode === 'edit' ? values.clientPhone : '' });
 
   const pick = (client) => {
-    patch({ client: { id: client.id, firstName: client.firstName, lastName: client.lastName }, clientName: '', clientPhone: '' });
+    patch({
+      client: { id: client.id, firstName: client.firstName, lastName: client.lastName }, pendingClient: null, clientName: '', clientPhone: '',
+    });
     setSearchOpen(false);
+  };
+  const openClientDialog = (mode, initial) => {
+    setClientDraft({ ...EMPTY_CLIENT, ...initial });
+    setClientDialog(mode);
+  };
+  // « Nouveau client » on a booking made for a visitor without a record starts from the name and the phone typed.
+  const openCreate = () => openClientDialog('create', visitorName || values.clientPhone ? { ...namePartsOf(visitorName), phone: values.clientPhone } : {});
+  const openEdit = () => {
+    if (values.client) {
+      openClientDialog('edit', { firstName: values.client.firstName, lastName: values.client.lastName });
+      api.getClient(values.client.id).then((record) => { if (record) setClientDraft({ ...EMPTY_CLIENT, ...record }); }).catch(() => {});
+    } else if (pending) {
+      openClientDialog('edit', pending);
+    } else {
+      setVisitorDialog({ name: values.clientName, phone: values.clientPhone });
+    }
+  };
+  const closeClientDialog = () => { setClientDialog(null); setClientDraft(EMPTY_CLIENT); };
+
+  // The reservation fiche's rules (clients rule 13): nothing is written until the booking is — a client made on the fiche of a booking to create waits for the save.
+  const submitClient = async (payload) => {
+    if (clientDialog === 'edit' && values.client) {
+      const updated = await api.updateClient(values.client.id, payload);
+      const record = updated && updated.id ? updated : payload;
+      settle({ client: { id: values.client.id, firstName: record.firstName, lastName: record.lastName } });
+      closeClientDialog();
+      return;
+    }
+    if (clientDialog === 'edit') {
+      patch({ pendingClient: payload });
+      closeClientDialog();
+      return;
+    }
+    const resolved = await resolveDuplicateClient(payload, { api, confirm });
+    if (resolved.cancelled) return;
+    if (resolved.existing) {
+      pick(resolved.existing);
+    } else if (isNew) {
+      patch({
+        pendingClient: resolved.payload, client: null, clientName: '', clientPhone: '',
+      });
+      setSearchOpen(false);
+    } else {
+      pick(await api.createClient(resolved.payload));
+    }
+    closeClientDialog();
   };
   const submitVisitor = () => {
-    patch({ client: null, clientName: dialog.name.trim(), clientPhone: dialog.phone.trim() });
+    patch({ client: null, clientName: visitorDialog.name.trim(), clientPhone: visitorDialog.phone.trim() });
     setSearchOpen(false);
-    setDialog(null);
+    setVisitorDialog(null);
   };
-  const phone = values.client ? (fiche && fiche.client && fiche.client.phone) : values.clientPhone;
+  const phone = values.client ? (fiche && fiche.client && fiche.client.phone) : (pending ? pending.phone : values.clientPhone);
   return (
     <>
       <ClientSectionCard
@@ -221,8 +279,8 @@ export function ClientCard({ form, fiche, editable, onEditRegistered }) {
         onSearchOpenChange={setSearchOpen}
         onSearchInput={() => {}}
         onPick={pick}
-        onEdit={() => (values.client ? onEditRegistered(values.client.id) : openDialog('edit'))}
-        onCreate={() => openDialog('create')}
+        onEdit={openEdit}
+        onCreate={openCreate}
         renderSearch={() => (
           <ClientPickerField
             options={clients}
@@ -248,18 +306,19 @@ export function ClientCard({ form, fiche, editable, onEditRegistered }) {
           </Box>
         ) : null}
       />
+      <ClientDialog open={Boolean(clientDialog)} mode={clientDialog || 'create'} form={clientDraft} setForm={setClientDraft} onClose={closeClientDialog} onSubmit={submitClient} />
       <FormDialog
-        open={Boolean(dialog)}
-        onClose={() => setDialog(null)}
-        title={dialog && dialog.mode === 'edit' ? 'Modifier le client' : 'Client sans fiche'}
+        open={Boolean(visitorDialog)}
+        onClose={() => setVisitorDialog(null)}
+        title="Modifier le client"
         onSubmit={submitVisitor}
-        submitDisabled={!dialog || !dialog.name.trim()}
+        submitDisabled={!visitorDialog || !visitorDialog.name.trim()}
         submitLabel="Valider"
       >
-        {dialog && (
+        {visitorDialog && (
           <Stack spacing={2}>
-            <TextField label="Nom du client *" value={dialog.name} onChange={(e) => setDialog({ ...dialog, name: e.target.value })} fullWidth autoFocus />
-            <TextField label="Téléphone" value={dialog.phone} onChange={(e) => setDialog({ ...dialog, phone: e.target.value })} fullWidth />
+            <TextField label="Nom du client *" value={visitorDialog.name} onChange={(e) => setVisitorDialog({ ...visitorDialog, name: e.target.value })} fullWidth autoFocus />
+            <TextField label="Téléphone" value={visitorDialog.phone} onChange={(e) => setVisitorDialog({ ...visitorDialog, phone: e.target.value })} fullWidth />
           </Stack>
         )}
       </FormDialog>

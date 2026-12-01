@@ -69,6 +69,7 @@ export function valuesOf({ fiche, resource, initial }) {
       client: registered
         ? { id: b.clientId, firstName: b.firstName || fallbackName, lastName: b.lastName || '' }
         : null,
+      pendingClient: null,
       clientName: registered ? '' : (b.clientName || ''),
       clientPhone: registered ? '' : (b.clientPhone || ''),
       options: optionStateOf(fiche),
@@ -87,6 +88,7 @@ export function valuesOf({ fiche, resource, initial }) {
     propertyId: '',
     billing: EMPTY_BILLING,
     client: null,
+    pendingClient: null,
     clientName: '',
     clientPhone: '',
     options: {},
@@ -119,8 +121,15 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
   const [occupiedSlots, setOccupiedSlots] = useState([]);
   const [clients, setClients] = useState([]);
   const [properties, setProperties] = useState([]);
+  // A booking still to create has no fiche to read its « Options proposées » from: the server answers them for the resource (rule 26).
+  const [proposedOptions, setProposedOptions] = useState([]);
 
   const patch = useCallback((next) => setValues((prev) => ({ ...prev, ...next })), []);
+  // A change already written elsewhere (the client's own record): the draft and the baseline take it together, so it is not an unsaved change of the booking.
+  const settle = useCallback((next) => {
+    setValues((prev) => ({ ...prev, ...next }));
+    setBaselineValues((prev) => ({ ...prev, ...next }));
+  }, []);
   const setOption = useCallback((articleRef, next) => setValues((prev) => ({
     ...prev,
     options: { ...prev.options, [articleRef]: { ...(prev.options[articleRef] || { quantity: 0, offered: false }), ...next } },
@@ -149,6 +158,15 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
   }, [values.date, resource, ownId]);
 
   useEffect(() => { api.getProperties().then(setProperties).catch(() => {}); }, []);
+
+  useEffect(() => {
+    if (fiche || !resource) return undefined;
+    let current = true;
+    api.getResourceProposedOptions(resource.id)
+      .then((result) => { if (current) setProposedOptions(result.options || []); })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [fiche, resource]);
 
   // specs/resources/resource-booking-client-picker.md rules 1-2 — the server orders the clients against the session's day; a new day asks again, and the latest answer wins.
   useEffect(() => {
@@ -182,8 +200,8 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
       offeredMinutes: values.offeredMinutes,
       people: resource && resource.hasEquipment ? values.people : null,
     });
-    if (!base || !ownId) return base;
-    const typed = sessionBody(values);
+    if (!base) return base;
+    const typed = ownId ? sessionBody(values) : {};
     return {
       ...base,
       options: optionsBody(values.options).filter((o) => o.quantity > 0),
@@ -199,12 +217,12 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
   const gate = useMoneyCommit({
     previews: [preview],
     questions: [
-      values.date, values.startTime, values.endTime, isChronological, meetsMinimumDuration, values.client || values.clientName.trim(), slotAvailable, refusals.length === 0,
+      values.date, values.startTime, values.endTime, isChronological, meetsMinimumDuration, values.client || values.pendingClient || values.clientName.trim(), slotAvailable, refusals.length === 0,
     ].map(Boolean),
   });
 
   return {
-    values, baselineValues, patch, setOption, reset, dirty, occupiedSlots, clients, properties,
+    values, baselineValues, patch, settle, setOption, reset, dirty, occupiedSlots, clients, properties, proposedOptions,
     draft, preview, gate, refusals,
     minimumDurationMinutes, durationMinutes, isChronological, meetsMinimumDuration, slotAvailable,
     ownId,

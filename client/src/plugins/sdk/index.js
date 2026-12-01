@@ -108,6 +108,7 @@ export { default as useMoneyCommit, PreviewFailure, MoneyActions, useTenderDraft
 export { default as FicheLayout } from '../../components/fiche/FicheLayout';
 export { default as FicheSectionCard } from '../../components/fiche/FicheSectionCard';
 export { default as ClientSectionCard } from '../../components/fiche/ClientSectionCard';
+export { default as ClientDialog, EMPTY_CLIENT, resolveDuplicateClient } from '../../components/fiche/ClientDialog';
 export { default as AdjustedPriceBlock } from '../../components/fiche/AdjustedPriceBlock';
 export { default as PaymentLedger, usePaymentLedgerPanels } from '../../components/fiche/PaymentLedger';
 export { SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount } from '../../components/fiche/SummaryRows';

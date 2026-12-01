@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,7 +19,7 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.52.0",
   "changelog": {
-    "1.18.0": [
+    "1.19.0": [
       "La séance hors séjour a une fiche pleine page : elle présente la séance, le client, les participants, les options, la finance et les notes comme la fiche d’un séjour, avec un résumé tarifaire à droite.",
       "Les options de la séance sont celles proposées sur le site, dans leur ordre : activées, elles deviennent des lignes de la vente de la séance, avec leur quantité et « Offrir ».",
       "Le prix de la séance se règle comme celui d’un séjour : prix ajusté, réduction en pourcentage ou montant ajusté du paiement. Le prix brut calculé par le serveur reste affiché.",
@@ -30,6 +30,13 @@
       "À l’ouverture de l’accueil d’une séance non payée dont le lien de paiement est ouvert, le serveur demande l’état du lien au prestataire : un paiement fait entre-temps est enregistré, et un prestataire injoignable ne bloque rien.",
       "La carte d’une séance sur le planning s’ouvre d’un clic sur sa fiche, qui revient au planning à la fermeture ; elle porte l’icône « Accueil » des séjours, qui ouvre l’accueil de la séance sans quitter le planning. Le bouton « Arrivée » et le lien « Ouvrir la fiche » disparaissent.",
       "Calendrier › Ressources garde la ressource et la semaine dans son adresse : un clic sur une séance ou un créneau libre ouvre la fiche, et la fermeture ramène à la même semaine. L’ancienne fenêtre de réservation est remplacée par la fiche.",
+      "La fiche s’ouvre avec la séance en vue sur les tuiles d’une demi-heure, « Recentrer » y revient, et « Temps offert » tient sur une seule ligne dans le résumé.",
+      "Une option achetée sur le site apparaît activée dans la fiche et dans « Ventes de la séance », même si la ressource ne la propose plus.",
+      "La fiche d’une séance à créer propose les options comme celle d’un séjour ; elles sont enregistrées avec la séance. « Nouveau client » et le nom d’un client enregistré ouvrent la même fenêtre client que la fiche d’un séjour.",
+      "Demande le SDK 2.52.0 de GuestFlow."
+    ],
+    "1.18.0": [
+      "Les séances réservées hors séjour, sur le site ou dans GuestFlow, apparaissent dans « Nouvelles réservations » de l’accueil pendant 24 h, avec le jour, le créneau, le nombre de personnes et la source ; un clic ouvre le passage.",
       "Demande le SDK 2.52.0 de GuestFlow."
     ],
     "1.17.0": [

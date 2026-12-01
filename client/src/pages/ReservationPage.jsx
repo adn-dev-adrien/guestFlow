@@ -39,8 +39,7 @@ import PlatformPriceAlert from '../components/reservation/PlatformPriceAlert';
 import PricingNotices from '../components/reservation/PricingNotices';
 import DevisValidityChip from '../components/reservation/DevisValidityChip';
 import DevisExtensionSummary from '../components/reservation/DevisExtensionSummary';
-import ClientFormFields from '../components/ClientFormFields';
-import FormDialog from '../components/FormDialog';
+import ClientDialog, { EMPTY_CLIENT, resolveDuplicateClient } from '../components/fiche/ClientDialog';
 import ChoiceDialog from '../components/ChoiceDialog';
 import ManualPriceReviewContent, { manualPriceChoices, MANUAL_PRICE_REVIEW_TEXT } from '../components/reservation/ManualPriceReviewContent';
 import { ReservationFormProvider } from '../components/reservation/ReservationFormContext';
@@ -67,7 +66,6 @@ import ReservationCancelDialog from '../components/ReservationCancelDialog';
 import api from '../api';
 import { expandOptionGroups } from '../utils/optionGroups';
 import { getRangeOccupancyConflictInfo, isPlacementUnchanged } from '../utils/reservationConflicts';
-import { isValidEmail, isValidPhone } from '../utils/validation';
 import { devisPrefillForm } from '../utils/devisPrefill';
 import { DEFAULT_BACK_PATH, getFromParam, navigateBack, navigateBackWithFrom } from '../utils/navigation';
 import { applyQuoteToForm as applyQuoteToFormPure, applyQuoteToBaseline } from '../utils/applyQuoteToForm';
@@ -107,7 +105,6 @@ import {
   LOCKED_FICHE_BANNER, MID_STAY_EXTRAS_BANNER, UNLOCKED_FICHE_BANNER, UNLOCKED_NEW_FICHE_BANNER,
 } from '../constants/reservationLock';
 import { isQuotableStay, stayDatesMessage } from '../utils/stayDates';
-import usePostalCodeCities from '../hooks/usePostalCodeCities';
 
 const DEVIS_STATUS_OPTIONS = [
   { value: 'draft', label: 'Brouillon' },
@@ -187,22 +184,6 @@ const EMPTY_REFUND_REGISTER = {
   collectedTtc: 0,
 };
 
-const EMPTY_CLIENT = {
-  lastName: '',
-  firstName: '',
-  streetNumber: '',
-  street: '',
-  postalCode: '',
-  city: '',
-  address: '',
-  phone: '',
-  email: '',
-  notes: '',
-  // Without this the dialog sends no emailLanguage, and the model used to read that silence as
-  // « français » — editing a phone number reset an English guest. The server keeps the stored value
-  // now, but the form must still carry what it displays.
-  emailLanguage: 'fr',
-};
 
 // Only the 404 of the fiche or quote being opened means « introuvable »; a 404 on a side lookup (the
 // property of a new stay) is an ordinary load failure.
@@ -265,7 +246,7 @@ export default function ReservationPage() {
   const [createClientOpen, setCreateClientOpen] = useState(false);
   // Inline client display/edit (replaces the old dropdown). `selectedClient` is the source of truth
   // for the bold name; `clientSearchOpen` reveals the search to attach a DIFFERENT existing client;
-  // `clientDialogMode` switches the shared FormDialog between create and edit.
+  // `clientDialogMode` switches the shared ClientDialog between create and edit.
   const [selectedClient, setSelectedClient] = useState(null);
   // specs/clients/clients.md rule 13 — a client typed for a stay not saved yet: sent as `newClient` with the
   // first save, written with it, never before.
@@ -362,7 +343,6 @@ export default function ReservationPage() {
   // que le « total de séjour » et le split des compléments suivent.
   const [refundsVersion, setRefundsVersion] = useState(0);
   const [newClient, setNewClient] = useState(EMPTY_CLIENT);
-  const newClientCityOptions = usePostalCodeCities(newClient.postalCode, newClient.city, { enabled: createClientOpen });
   const [propertyOptions, setPropertyOptions] = useState([]);
   // Server-computed option grouping for the fiche (specs/options/option-categories.md §4.2) — `{ ungrouped,
   // groups }`, already visibility-filtered and ordered. null until a property is loaded, and on
@@ -648,8 +628,6 @@ export default function ReservationPage() {
     return () => { cancelled = true; };
   }, [form.propertyId]);
 
-  const newClientEmailError = !isValidEmail(newClient.email);
-  const newClientPhoneError = !isValidPhone(newClient.phone);
   // specs/sas/force-extras-complement-on-platform.md §3 rule 4: non-direct platforms route every
   // extras line to the Complément. Used below to project the pricing engine's preview before
   // the server enforces the same rule on save — see the `quoteInput` useMemo.
@@ -2451,18 +2429,7 @@ export default function ReservationPage() {
     api.getClient(form.clientId).then((c) => { if (c) setNewClient({ ...EMPTY_CLIENT, ...c }); }).catch(() => {});
   };
 
-  const handleSaveClient = async () => {
-    if (newClientEmailError || newClientPhoneError) {
-      await alert({ title: 'Client invalide', message: 'Format du mail ou du téléphone à corriger.' });
-      return;
-    }
-
-    const payload = {
-      ...newClient,
-      address: [newClient.streetNumber, newClient.street].filter(Boolean).join(' ').trim(),
-      phone: String(newClient.phone || '').trim(),
-    };
-
+  const handleSaveClient = async (payload) => {
     if (clientDialogMode === 'edit' && !form.clientId && pendingClient) {
       setPendingClient(pendingClient.allowDuplicate ? { ...payload, allowDuplicate: true } : payload);
       closeCreateClient();
@@ -2477,21 +2444,10 @@ export default function ReservationPage() {
     } else {
       // specs/clients/clients.md rule 12 — an email or phone already known: use that client, or — a couple or a
       // family sharing one phone — create a second one anyway (rule 14).
-      const duplicate = await api.findDuplicateClient({ email: payload.email, phone: payload.phone }).catch(() => null);
-      if (duplicate?.client) {
-        const choice = await confirm({
-          title: 'Client existant',
-          message: duplicate.message,
-          confirmLabel: 'Utiliser ce client',
-          secondaryLabel: 'Créer quand même',
-          cancelLabel: 'Modifier la saisie',
-          confirmColor: 'primary',
-        });
-        if (!choice) return;
-        if (choice === 'secondary') payload.allowDuplicate = true;
-      }
-      if (duplicate?.client && !payload.allowDuplicate) {
-        const existing = await api.getClient(duplicate.client.id).catch(() => duplicate.client);
+      const resolved = await resolveDuplicateClient(payload, { api, confirm });
+      if (resolved.cancelled) return;
+      if (resolved.existing) {
+        const { existing } = resolved;
         setPendingClient(null);
         setForm(prev => ({ ...prev, clientId: existing.id }));
         setClients(prev => prev.some(client => client.id === existing.id) ? prev : [...prev, existing]);
@@ -2499,6 +2455,7 @@ export default function ReservationPage() {
         closeCreateClient();
         return;
       }
+      payload = resolved.payload;
       if (!reservationId && !editingDevisId) {
         // specs/clients/clients.md rule 13 — nothing is written until the stay is.
         setPendingClient(payload);
@@ -4577,23 +4534,14 @@ export default function ReservationPage() {
       </FicheLayout>
 
       {/* Client create / edit dialog (shared fields, mode-driven) */}
-      <FormDialog
+      <ClientDialog
         open={createClientOpen}
+        mode={clientDialogMode}
+        form={newClient}
+        setForm={setNewClient}
         onClose={closeCreateClient}
-        title={clientDialogMode === 'edit' ? 'Modifier la fiche client' : 'Créer un nouveau client'}
         onSubmit={handleSaveClient}
-        submitDisabled={!newClient.lastName || !newClient.firstName || newClientEmailError || newClientPhoneError}
-        submitLabel="Enregistrer"
-        maxWidth="md"
-      >
-        <ClientFormFields
-          form={newClient}
-          setForm={setNewClient}
-          cityOptions={newClientCityOptions}
-          emailError={newClientEmailError}
-          phoneError={newClientPhoneError}
-        />
-      </FormDialog>
+      />
 
       <ChoiceDialog
         open={Boolean(manualPriceReview) && !miniSelectionAnchor}

@@ -108,15 +108,18 @@ test('rule 2 — a new session is created on /passages/nouveau, then the fiche r
   apiMock.previewResourceBooking.mockResolvedValue(PRICE());
   renderFiche(OutsideBookingPage, url('/passages/nouveau?resource=3&date=2099-03-04&time=18:00').replace('?from', '&from'));
   await screen.findByText('Nouvelle séance', {}, { timeout: 5000 });
-  expect(screen.queryByText('Options')).toBeNull();
   fireEvent.click(screen.getAllByRole('button', { name: '18h 00' })[0]);
   fireEvent.click(screen.getAllByRole('button', { name: '18h 30' })[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));
-  fireEvent.change(await screen.findByLabelText('Nom du client *'), { target: { value: 'Visiteur Test' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
+  fireEvent.change(await screen.findByLabelText(/^Nom/), { target: { value: 'Test' } });
+  fireEvent.change(screen.getByLabelText(/^Prénom/), { target: { value: 'Visiteur' } });
+  apiMock.createClient.mockResolvedValue({ id: 41, firstName: 'Visiteur', lastName: 'Test' });
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer', hidden: false }));
+  await waitFor(() => expect(screen.queryByLabelText(/^Prénom/)).toBeNull(), { timeout: 4000 });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled(), { timeout: 4000 });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(apiMock.createResourceBooking).toHaveBeenCalledWith(expect.objectContaining({ resourceId: 3, date: '2099-03-04', clientName: 'Visiteur Test' })));
+  await waitFor(() => expect(apiMock.createClient).toHaveBeenCalled());
+  await waitFor(() => expect(apiMock.createResourceBooking).toHaveBeenCalledWith(expect.objectContaining({ resourceId: 3, date: '2099-03-04', clientId: 41 })));
   await waitFor(() => expect(where()).toBe(FROM));
 });
 

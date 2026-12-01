@@ -11,6 +11,11 @@ export const apiMock = {
   getResourceBookingFiche: vi.fn(),
   getResources: vi.fn(),
   getOccupiedSlots: vi.fn(),
+  getResourceProposedOptions: vi.fn(),
+  createClient: vi.fn(),
+  updateClient: vi.fn(),
+  getClient: vi.fn(),
+  findDuplicateClient: vi.fn(),
   getClientPicker: vi.fn(),
   getProperties: vi.fn(),
   previewResourceBooking: vi.fn(),
@@ -78,6 +83,9 @@ export function resetApi() {
   apiMock.getOccupiedSlots.mockResolvedValue({ occupiedSlots: [] });
   apiMock.getClientPicker.mockResolvedValue({ options: [] });
   apiMock.getProperties.mockResolvedValue([]);
+  apiMock.getResourceProposedOptions.mockResolvedValue({ options: [] });
+  apiMock.findDuplicateClient.mockResolvedValue({ client: null });
+  apiMock.getClient.mockResolvedValue(null);
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: FICHE });
   apiMock.previewResourceBooking.mockResolvedValue(PRICE());
   apiMock.updateResourceBooking.mockResolvedValue({ ok: true, totalPrice: 60, warning: null });

@@ -19,7 +19,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
   api, ConfirmDialog, ErrorAlert, FicheLayout, HistoryPanel, LoadingState, PageActionBar, StatusBadge, formatCurrency, getFromParam, navigateBackWithFrom,
-  useToast, useUnsavedGuard, withFrom,
+  useToast, useUnsavedGuard,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import useResourceBookingForm, { normalizeResource, optionsBody } from './useResourceBookingForm';
@@ -59,7 +59,7 @@ function FicheScreen({
     values, baselineValues, dirty, preview, gate, ownId, durationMinutes, reset,
   } = form;
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState((location.state && location.state.error) || null);
   const [savedWarning, setSavedWarning] = useState((location.state && location.state.savedWarning) || null);
   const [confirming, setConfirming] = useState(null);
   const [refundAsk, setRefundAsk] = useState(null);
@@ -107,6 +107,13 @@ function FicheScreen({
     let wrote = false;
     let id = ownId;
     try {
+      // A client made on this fiche is written with the booking, not before (clients rule 13).
+      let { client } = values;
+      if (!client && values.pendingClient) {
+        const made = await api.createClient(values.pendingClient);
+        client = { id: made.id, firstName: made.firstName, lastName: made.lastName };
+        form.patch({ client, pendingClient: null });
+      }
       const data = {
         date: values.date,
         startTime: values.startTime,
@@ -115,8 +122,8 @@ function FicheScreen({
         offeredMinutes: values.offeredMinutes,
         propertyId: values.propertyId || null,
         displayedTotal: preview.price ? preview.price.total : undefined,
-        ...(values.client
-          ? { clientId: values.client.id, clientName: null, clientPhone: null }
+        ...(client
+          ? { clientId: client.id, clientName: null, clientPhone: null }
           : { clientId: null, clientName: values.clientName.trim() || null, clientPhone: values.clientPhone.trim() || null, billing: values.billing }),
       };
       let warning;
@@ -125,6 +132,9 @@ function FicheScreen({
         wrote = true;
         id = created.id;
         warning = created.warning;
+        // One save from the operator's side: the options typed go through the sale write once the booking exists; a refusal leaves the created booking open with its reason.
+        const sale = saleBodyOf();
+        if (sale) await api.writeResourceVisitSale(id, sale);
       } else {
         const updated = await api.updateResourceBooking(id, data);
         wrote = true;
@@ -151,9 +161,10 @@ function FicheScreen({
         setRefundAsk({ message: err.message });
         return false;
       }
-      setError(err && err.message ? err.message : 'Séance non enregistrée.');
+      const reason = err && err.message ? err.message : 'Séance non enregistrée.';
+      setError(reason);
       if (wrote && !isNew) await refresh().catch(() => {});
-      else if (wrote && isNew) navigate({ pathname: `/passages/${id}`, search: location.search }, { replace: true });
+      else if (wrote && isNew) navigate({ pathname: `/passages/${id}`, search: location.search }, { replace: true, state: { error: `Séance créée, mais ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` } });
       return false;
     } finally {
       confirmRefundRef.current = false;
@@ -233,7 +244,8 @@ function FicheScreen({
   const pricePending = Boolean(form.draft && preview.pending);
   const priceError = Boolean(form.draft && preview.error);
   const subtitle = [resource.name, values.date ? dayMonth(values.date) : null, values.startTime && values.endTime ? `${values.startTime}–${values.endTime}` : null].filter(Boolean).join(' · ');
-  const clientLabel = values.client ? `${values.client.firstName || ''} ${values.client.lastName || ''}`.trim() : values.clientName.trim();
+  const namedClient = values.client || values.pendingClient;
+  const clientLabel = namedClient ? `${namedClient.firstName || ''} ${namedClient.lastName || ''}`.trim() : values.clientName.trim();
   const cardState = booking && booking.cardState;
 
   const actionsBefore = isNew ? [] : [
@@ -331,9 +343,9 @@ function FicheScreen({
           {booking && booking.frozen && <Alert severity="info">Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</Alert>}
 
           <SeanceCard form={form} resource={resource} editable={editable} />
-          <ClientCard form={form} fiche={fiche} editable={editable} onEditRegistered={(clientId) => requestLeave(() => navigate(withFrom(`/clients?clientId=${clientId}`, `${location.pathname}${location.search}`)))} />
+          <ClientCard form={form} fiche={fiche} editable={editable} isNew={isNew} />
           <ParticipantsCard form={form} resource={resource} editable={editable && !(booking && booking.paid)} />
-          {!isNew && fiche && <OptionsCard form={form} fiche={fiche} summary={summary} editable={editable} />}
+          <OptionsCard form={form} options={isNew ? form.proposedOptions : fiche.options} lines={isNew ? null : fiche.lines} summary={summary} editable={editable} />
           {!isNew && fiche && (
             <FinanceCard
               form={form}
@@ -424,7 +436,8 @@ export default function OutsideBookingPage() {
   }, [isNew, bookingId, resourceParam]);
   useEffect(() => load(), [load]);
 
-  if (state.status !== 'ready') {
+  // Right after a creation the route is the stored booking's while the state is still the new one's: the fiche is read before it is shown.
+  if (state.status !== 'ready' || (!isNew && !state.fiche)) {
     return (
       <Box>
         <PageActionBar title={isNew ? 'Nouvelle séance' : 'Modifier la séance'} onBack={() => navigateBackWithFrom(navigate, from)} />
