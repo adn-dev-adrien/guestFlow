@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — amendment of 2026-10-06 (24-hour window, every origin) validated and implemented the same day |
-| **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06) |
+| **Status** | Approved — amendment of 2026-12-01 (outside-stay sessions of the plugins) validated; implementation in progress |
+| **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06), `feature/dashboard-new-bath-sessions` (2026-12-01) |
 | **Created** | 2026-06-08 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Amended** | 2026-10-06 — rolling 24-hour window instead of the UTC day; every new reservation, not only iCal imports |
+| **Amended** | 2026-10-06 — rolling 24-hour window instead of the UTC day; every new reservation, not only iCal imports. 2026-12-01 — a session booked outside any stay (bain nordique…) is a new reservation too |
 
 ---
 
@@ -29,6 +29,12 @@ iCal reservations imported during the current day, each clickable to open its re
 - Only **iCal imports** were listed. Bookings paid on the website (a public devis converted into a
   reservation) and reservations entered in GuestFlow never appeared, although they are new bookings
   too.
+
+**Amendment 2026-12-01.** A bain nordique session booked outside any stay — on the website or entered
+in GuestFlow — never showed on the card, while a stay booked the same evening did. The card reads the
+`reservations` table; the `hourly-resources` plugin stores such a session in its own
+`resource_bookings` table (a *passage*, `/passages/:id`), which the core does not know. For the
+operator both are new bookings and belong in the same list.
 
 ## 2. Goal
 
@@ -70,6 +76,23 @@ reservation stays visible for exactly 24 hours after its arrival.
 10. *(Added 2026-10-06.)* The card **refetches every 5 minutes** while the dashboard stays open, so a
     reservation leaves the card at the end of its 24 hours, and a new one appears, without a reload.
 
+11. *(Added 2026-12-01.)* The card also lists the **outside-stay sessions** a plugin declares through
+    `ctx.newBookings` (SDK 2.52.0): for `hourly-resources`, every `resource_bookings` row with
+    `reservationId IS NULL` whose `createdAt` is within the same rolling 24 hours (rule 2). A session
+    added to an existing stay (`reservationId` set) is **not** listed: it is not a new reservation, the
+    stay's fiche and the planning already show it.
+12. *(Added 2026-12-01.)* Stays and sessions form **one list**, in one card, ordered by rule 6 over both
+    (`createdAt DESC`, ties by `key`). The card's count is the length of that list.
+13. *(Added 2026-12-01.)* A session row shows: client name, resource name (in place of the property),
+    the session's day and slot, the number of people, its origin, and the « Arrivée il y a … » caption
+    (rule 3). Origin: `Site` when a website order (`resource_session_orders`, state `booked`) produced
+    it, else `Direct`.
+14. *(Added 2026-12-01.)* Clicking a session row opens its passage, `/passages/:bookingId`; a stay row
+    still opens `/reservations/:id` (rule 4). The server writes the path of every row.
+15. *(Added 2026-12-01.)* A plugin that is switched off contributes nothing: the card is then exactly the
+    stays' card. A plugin contributor that throws is skipped and logged; the stays still show (a
+    dashboard card must never break the page).
+
 **Edge cases:**
 - A reservation imported today then deleted the same day → it disappears from the card (the query
   reads live `reservations`, joined, so a deleted row is simply absent).
@@ -80,6 +103,11 @@ reservation stays visible for exactly 24 hours after its arrival.
 - A devis (`kind='devis'`) → never shown, even a website request; those have their own card
   (`DevisPublicRequestAlert`, specs/site/site-booking-notifications.md). Once paid and converted, the
   new reservation row appears here, its `createdAt` being the conversion time.
+- *(2026-12-01)* A website session order still waiting for its payment (`held`, a
+  `resource_booking_holds` row) → **not** shown: the `resource_bookings` row only exists once the bank
+  confirmed. A lapsed order never creates one.
+- *(2026-12-01)* A session deleted within the 24 h → absent (live read). A no-show session stays listed
+  until its 24 h end (the card is about the booking event).
 - Many imports in one day → all are listed (bounded in practice; a daily feed rarely imports more
   than a handful). No artificial cap in v1.
 
@@ -128,6 +156,17 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 **Response:** `{ "alerts": [ { reservationId, clientName, propertyName, platformLabel, startDate, endDate, createdAt } ] }`
 (shape unchanged).
 
+**Amendment 2026-12-01 — server pieces:**
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| plugin SDK | `plugins/sdk/createContext.js`, `plugins/sdk/registry.js`, `plugins/sdk/version.js` | T | New entry point `ctx.newBookings(list)` — `list({ since })` returns the plugin's bookings made outside any stay since `since` (UTC `YYYY-MM-DD HH:MM:SS`), already shaped as `NewBookingRow` (§4.3). One per plugin. SDK **2.52.0** (MINOR: an added entry point). |
+| `utils/` | `utils/newBookings.js` | C | Reads the contributors of every **live** plugin (`registry.isLive`, as `utils/standaloneSales.js` does), catches and logs a throwing one (rule 15). |
+| `controllers/` | `controllers/dashboardController.js` | T | `newReservations` merges the stays (`reservationsModel.listNewReservations`) and the plugin rows, sorts them (rule 12), returns `{ alerts }`. |
+| `models/` | `models/reservationsModel.js` | T | Each stay row gains `kind: 'stay'`, `key: 'reservation:<id>'`, `to: '/reservations/<id>'`. |
+| plugin | `plugins/hourly-resources/newBookings.js` | C | The query of rule 11 (joins `resources` for the name, `clients` / `clientName` for the client, `resource_session_orders` for `Site`), shaped as `NewBookingRow`. |
+| plugin | `plugins/hourly-resources/index.js`, `manifest.json` | T | Declares `ctx.newBookings`; plugin **1.18.0**, `sdk: ^2.52.0`, French changelog line. |
+
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
@@ -136,6 +175,11 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 | `pages/` | `pages/Dashboard.jsx` | T | Imports the renamed component, same place in the alert stack. |
 | `services/` | `api.js` | T | `getNewReservations: () => request('/dashboard/new-reservations')` (replaces `getIcalNewReservationsToday`). |
 | comments | `components/UpdateAvailableAlert.jsx`, `components/TariffRecipeRunsAlert.jsx` | T | Their header comments cite the card by name; follow the rename. |
+
+*(Amendment 2026-12-01.)* `components/NewReservationsAlert.jsx` (T) keys rows by `key`, links each
+through `ReservationLinkLine`'s `to` prop (the server's path), and draws the second line of a
+`kind: 'session'` row as « {day} · {start} → {end} · {n} pers. · Source : {platformLabel} » (rule 13).
+No new component.
 
 **Component reuse declaration:**
 
@@ -151,6 +195,14 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 | GET | `/api/dashboard/new-reservations` | internal (admin) | session (existing `/api` guard) | `{ alerts: [PublicAlertRow] }` |
 
 `PublicAlertRow = { reservationId:number, clientName:string, propertyName:string, platformLabel:string, startDate:string, endDate:string, createdAt:string }`.
+
+*(Amendment 2026-12-01.)* Every row also carries `kind`, `key` and `to`; the list mixes two shapes:
+
+- stay: `PublicAlertRow & { kind: 'stay', key: 'reservation:<id>', to: '/reservations/<id>' }`
+- session (`NewBookingRow`, what a plugin's `ctx.newBookings` returns):
+  `{ kind: 'session', key: '<pluginId>:<id>', to: string, clientName: string, propertyName: string /* the resource */, date: 'YYYY-MM-DD', startTime: 'HH:MM', endTime: 'HH:MM', people: number|null, platformLabel: string, createdAt: string }`
+
+Internal `/api` route, its only consumer ships in the same archive: no compatibility shim.
 
 `/api/dashboard/ical-new-today` is removed (2026-10-06). It is an internal `/api` route; the only
 consumer is this card, which ships in the same archive.
@@ -178,6 +230,11 @@ Example:
 
 ## 6. UI / UX
 
+*(Amendment 2026-12-01.)* A session row: `{clientName} · {resource}` (bold), then « **mer. 2 déc.** ·
+**18:00 → 20:00** · 2 pers. · Source : **Site** », then « Arrivée il y a … ». Rows of both kinds are
+mixed in one list (rule 12). Interactive mock-up with the three choices Adrien made:
+`docs/specs/2026-12-01-dashboard-new-bath-sessions.html`.
+
 A dashboard alert card, consistent with the other dashboard cards but **informational** (`severity="info"`):
 
 - **Title:** « Nouvelles réservations — N sur les dernières 24 h ». *(Amended 2026-10-06 — was
@@ -204,9 +261,18 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
   - ordering is `createdAt DESC`;
   - controller wraps the list as `{ alerts }`.
 
+- [ ] *(2026-12-01)* `server/src/tests/dashboard-new-bookings.unit.test.js` — the contributor
+  utility (live plugins only, a throwing contributor skipped, rule 15) and the merged, sorted list with
+  its `kind` / `key` / `to` (rules 12, 14); `server/src/plugins/hourly-resources/tests/new-bookings.unit.test.js`
+  — the plugin query: outside-stay session in the window listed, one attached to a stay excluded, one
+  older than 24 h excluded, `Site` for a booked website order else `Direct` (rules 11, 13).
+
 ### Client unit tests
 - [x] *(2026-06-08)* `IcalNewReservationsAlert.test.jsx` — **5 tests**.
 - [x] *(2026-10-06)* renamed `NewReservationsAlert.test.jsx` (**6 tests**): the 5 existing cases on the new title / caption, plus one that advances fake timers by 5 minutes and checks the refetch (rule 10). `Dashboard.test.jsx` follows the rename in its `vi.mock`.
+
+- [ ] *(2026-12-01)* `NewReservationsAlert.sessions.test.jsx` — a session row draws its day, slot,
+  people and source, and links to `/passages/:id`; mixed list keeps the server's order.
 
 ### Manual UI verification
 Done on 2026-10-06 on a copy of the dev database, served by the branch build:
@@ -225,6 +291,8 @@ Done on 2026-10-06 on a copy of the dev database, served by the branch build:
   own card.
 - A window other than 24 hours, or one the operator can configure.
 - Pending website **devis** — they have their own card until converted.
+- *(2026-12-01)* Sessions added to an existing stay; other lists of the home (today's arrivals, next
+  arrival) — unchanged.
 
 ## 9. Open questions
 
@@ -240,3 +308,9 @@ Done on 2026-10-06 on a copy of the dev database, served by the branch build:
   affichée sur le dashboard 24 h". Each reservation stays exactly 24 h after its `createdAt`.
 - **Q4 — Scope → every new reservation.** iCal imports, website bookings and reservations entered
   in GuestFlow (Adrien's choice among: all / iCal + site / iCal only).
+
+### Resolved (2026-12-01)
+- **Q5 — Sessions in the same card or their own → the same card.** One list, newest first.
+- **Q6 — Which sessions → only the ones outside any stay.** A session added to a stay is not a new
+  reservation.
+- **Q7 — What the session line says → day, slot, people and source.**
