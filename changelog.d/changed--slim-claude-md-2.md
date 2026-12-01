@@ -1,1 +1,0 @@
-- Agent guidance: CLAUDE.md condensed further (spec sync, architecture principle, changelog and communication rules restated once) and its stack line brought up to date (React 19, MUI 9, React Router 8, Vite, Express 5).

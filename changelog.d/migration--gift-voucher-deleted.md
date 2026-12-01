@@ -1,1 +1,0 @@
-- plugin:gift-vouchers `gift_vouchers` gains `deletedAt` and `deletedBy` (migration `gift_vouchers_deleted_v1`, idempotent). Both are null for every existing voucher; nothing is ever removed from the database, a deletion only hides the voucher from the operator's screens.
