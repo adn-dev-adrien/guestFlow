@@ -54,7 +54,7 @@ export function sasPayload(over = {}) {
     // specs/sas/sas-breakfast-and-catering-upsell.md — sale steps; nothing on offer by default.
     sasSales: over.sasSales || { persons: 0, nights: 0, breakfast: { available: false }, catering: { available: false, options: [] } },
     // specs/sas/collect-stay-payment-at-check-in.md — nothing owed on the stay by default (the ordinary
-    // prepaid case), so the « Séjour à régler » step is absent from every pre-existing flow.
+    // prepaid case), so the recap's « Règlement du séjour » block is absent from every pre-existing flow.
     stayPayment: over.stayPayment || { applicable: false },
     // specs/payments/single-payment-at-check-in.md §3.1 — the only thing the server settles here: is the
     // arrival complement still to be collected? The recap adds « and the stay step is shown, and the
@@ -129,9 +129,9 @@ export function renderDialog(props) {
 
 export const clickBtn = (name) => fireEvent.click(screen.getByRole('button', { name }));
 
-// Loop t22 (pricing-components rule 117 reading) — the stay page's settlement buttons wait for the plan's amount: a test chooses a
-// settlement once they are enabled, never on « — ».
+// Loop t22 (pricing-components rule 117 reading) — the settlement buttons wait for the plan's amount: a test chooses a settlement once they
+// are enabled, never on « — ». One settlement summary (collect-stay-payment-at-check-in §3.2, amended 2026-12-01): they are the recap's.
 export async function stayPageReady() {
-  await screen.findByText('Séjour à régler :');
+  await screen.findByText(/Récapitulatif — /);
   await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
 }

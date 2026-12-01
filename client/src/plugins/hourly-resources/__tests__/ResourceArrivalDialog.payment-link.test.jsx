@@ -35,7 +35,7 @@ beforeEach(() => {
 
 test('rule 34 — « Envoyer un lien de paiement » mints and shows the link; no e-mail leaves until « Envoyer par e-mail »', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await goToStep('Séance');
+  await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' }));
   expect(await screen.findByText('https://pay.example/9')).toBeInTheDocument();
   expect(api.mintVisitPaymentLink).toHaveBeenCalledWith(5, {});
@@ -63,6 +63,6 @@ test('rule 34 — the recap carries the same action; a settled choice and the li
 test('rule 34 — an unavailable provider draws no link action', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await goToStep('Séance');
+  await goToStep('Récapitulatif');
   expect(screen.queryByRole('button', { name: 'Envoyer un lien de paiement' })).toBeNull();
 });

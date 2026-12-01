@@ -55,8 +55,7 @@ test('rule 18 — nothing left to pay: « Rien à encaisser. », no payment line
   api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
-  await goToStep('Séance');
-  // Nothing owed: « Séance » is skipped (sas-hide-settled-steps), the walk lands on « Prestations ».
+  await goToStep('Prestations');
   expect(screen.getByTestId('sas-step-title')).toHaveTextContent('Prestations');
   await goToStep('Récapitulatif');
   expect(await screen.findByText('Rien à encaisser.')).toBeInTheDocument();

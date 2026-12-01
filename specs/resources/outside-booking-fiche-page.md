@@ -554,6 +554,7 @@ fiche itself is not started.
 - **Draft preview of a stored visit (rules 29, 36).** `bookingsModel.momentOf` gives `{ arrived, deferred, byArticle }`; `draftSummary` files each stored option under its bucket and a new draft line under the moment's; a Séance freeze only subtracts the lines filed under « Séance ». Arrival/end freezes are not applied in the preview (the figure is the fiche's, on save). Test `draft-buckets`.
 - **Departure payment link (rule 39).** `POST …/departure` takes `stamp: false` (lines and pricing written, departure not stamped, same refusals and locks); « Envoyer un lien de paiement » of the departure SAS first writes the added lines that way, then mints the link; « Valider et terminer » stamps later. Test `departure-link`, `ResourceDepartureDialog.invoiced-and-link`.
 - Nits: unused `displayDateLong` import and `MAX_MISSING_QUANTITY` (now the controller's limit for missing items) fixed; the `NO_SECOND_REQUEST` reason of the departure SAS corrected.
+- **One settlement summary per arrival SAS (done 2026-12-01).** `ResourceArrivalDialog` no longer draws the « Séance à régler » step (Arrivée → Prestations → Options → Récapitulatif); `ReservationSasDialog` no longer draws « Séjour à régler » (`SasStayPaymentPage` deleted; the stay is settled in the recap's « Règlement du séjour » block, which now also carries the platform-payout notice). Tests: `ResourceArrivalDialog.wizard-steps`, `ReservationSasDialog.stay-payment`, E2E `outside-visit`.
 
 ## 11. Amends
 

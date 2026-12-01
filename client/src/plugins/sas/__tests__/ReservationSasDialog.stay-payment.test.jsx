@@ -31,7 +31,7 @@ beforeEach(() => {
   api.previewArrivalSas.mockImplementation(previewLikeTheServer(api));
 });
 
-// ── « Séjour à régler » — specs/sas/collect-stay-payment-at-check-in.md ──────────────────────────────
+// ── Stay settled in the recap's « Règlement du séjour » (no page of its own, §3.2 amended 2026-12-01) — specs/sas/collect-stay-payment-at-check-in.md ──────────────────────────────
 
 // specs/sas/collect-stay-payment-at-check-in.md rule 6
 test('arrival SAS: the stay step is absent when nothing is owed on the séjour', async () => {
@@ -43,6 +43,28 @@ test('arrival SAS: the stay step is absent when nothing is owed on the séjour',
   clickBtn('Commencer');
   await screen.findByText('Récapitulatif — complément à percevoir');
   expect(screen.queryByText('Séjour à régler :')).toBeNull();
+  expect(screen.queryByText('Règlement du séjour')).toBeNull();
+});
+
+// specs/sas/collect-stay-payment-at-check-in.md §3.2 (amended 2026-12-01) — one settlement summary: no « Séjour à régler » page, the recap settles the owed stay.
+test('arrival SAS: no « Séjour à régler » page — the recap settles the owed stay', async () => {
+  api.getReservationSas.mockResolvedValue(sasPayload({
+    cleaning: { included: true, price: 80 },
+    reservation: { cautionAmount: 0 }, stayPayment: stayDue(),
+  }));
+  renderDialog({ mode: 'arrival' });
+  await screen.findByText('Commencer');
+  clickBtn('Commencer');
+  await screen.findByText('Récapitulatif — à percevoir');
+  expect(screen.queryByText('Séjour à régler :')).toBeNull();
+  expect(await screen.findByText(/Séjour : 480,00 €/)).toBeInTheDocument();
+  expect(screen.getByText('Règlement du séjour')).toBeInTheDocument();
+  await stayPageReady();
+  clickBtn('CB / Chèque');
+  clickBtn('Valider et terminer');
+  await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
+  expect(api.commitArrivalSas.mock.calls[0][1].stayPaid).toBe(true);
+  expect(api.commitArrivalSas.mock.calls[0][1].displayedStayDue).toBe(480);
 });
 
 // specs/sas/collect-stay-payment-at-check-in.md rule 10
@@ -56,16 +78,13 @@ test('arrival SAS: « CB / Chèque » on the stay step commits stayPaid without 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText('Séjour à régler :');
-  // UI9-1 — the amount is the plan's: « — » until the preview answers.
-  expect(await screen.findByText('480,00 €')).toBeInTheDocument();
+  // UI9-1 — the amount is the plan's: the recap draws it once the preview answers.
+  await screen.findByText('Récapitulatif — à percevoir');
+  expect(await screen.findByText(/Séjour : 480,00 €/)).toBeInTheDocument();
   // Direct channel → no platform warning.
   expect(screen.queryByText(/versé par la plateforme/)).toBeNull();
+  await stayPageReady();
   clickBtn('CB / Chèque');
-  clickBtn('Suivant');
-
-  await screen.findByText('Récapitulatif — à percevoir');
-  expect(screen.getByText(/Séjour : 480,00 €/)).toBeInTheDocument();
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
@@ -88,8 +107,6 @@ test('arrival SAS: « Payé en liquide » on the stay commits the caisse interne
   await stayPageReady();
   clickBtn('Payé en liquide');
   expect(screen.getByText('Encaissé en caisse interne (hors comptabilité).')).toBeInTheDocument();
-  clickBtn('Suivant');
-  await screen.findByText('Récapitulatif — à percevoir');
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
@@ -109,10 +126,8 @@ test('arrival SAS: « Pas maintenant » is the default — validating writes no 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText('Séjour à régler :');
-  expect(screen.getByText("Le séjour reste dû (rien n'est encaissé).")).toBeInTheDocument();
-  clickBtn('Suivant');
   await screen.findByText('Récapitulatif — à percevoir');
+  expect(await screen.findByText("Le séjour reste dû (rien n'est encaissé).")).toBeInTheDocument();
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
@@ -133,7 +148,7 @@ test('arrival SAS: an OTA stay warns that the solde is the platform payout, and 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText('Séjour à régler :');
+  await screen.findByText('Récapitulatif — à percevoir');
   expect(await screen.findByText(/versé par la plateforme après le séjour/)).toBeInTheDocument();
   expect(screen.getByText("Le séjour reste dû (rien n'est encaissé).")).toBeInTheDocument();
 });
@@ -155,13 +170,11 @@ test('arrival SAS: a re-opened SAS pre-selects the mode it recorded, and can und
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText('Séjour à régler :');
+  await screen.findByText('Récapitulatif — à percevoir');
   // The amount survives the re-open: it is what THIS SAS collected, not what is still owed.
-  expect(await screen.findByText('480,00 €')).toBeInTheDocument();
+  expect(await screen.findByText(/Séjour : 480,00 €/)).toBeInTheDocument();
   expect(screen.getByText('Encaissé en caisse interne (hors comptabilité).')).toBeInTheDocument();
   clickBtn('Pas maintenant');
-  clickBtn('Suivant');
-  await screen.findByText('Récapitulatif — à percevoir');
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
@@ -186,11 +199,8 @@ test('arrival SAS recap: both sides listed, and « Régler séparément » resto
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText('Séjour à régler :');
-  clickBtn('Suivant');
-
   await screen.findByText('Récapitulatif — à percevoir');
-  expect(screen.getByText(/Séjour : 480,00 €/)).toBeInTheDocument();
+  expect(await screen.findByText(/Séjour : 480,00 €/)).toBeInTheDocument();
   expect(screen.getByText(/Total complément : 50,00 €/)).toBeInTheDocument();
   expect(screen.getByText(/Total à percevoir à l'arrivée : 530,00 €/)).toBeInTheDocument();
   // One gesture by default — the guest hands over one card.

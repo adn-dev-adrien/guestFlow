@@ -120,7 +120,7 @@ const ROWS = {
         return { ...answer, invoiceable: sum === due ? { ok: true, code: null, reason: null } : refusalFor(sum, due) };
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await goToStep('Séance');
+      await goToStep('Récapitulatif');
       fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
       await goToStep('Récapitulatif');
       await waitFor(() => expect(screen.getByRole('checkbox', { name: /Créer la facture dans Qonto/ })).toBeEnabled());

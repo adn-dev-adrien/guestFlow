@@ -77,8 +77,7 @@ test('rule 34 — while the SAS holds a change of the stay amount the link waits
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText('Séjour à régler :');
-  await screen.findByText('400,00 €');
+  await screen.findByText('Récapitulatif — à percevoir');
   expect(screen.getByRole('button', { name: 'Envoyer un lien de paiement' })).toBeDisabled();
   expect(screen.getByText('Enregistrez d’abord les modifications du séjour.')).toBeInTheDocument();
   expect(api.createStayPaymentLink).not.toHaveBeenCalled();

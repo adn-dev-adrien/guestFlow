@@ -99,7 +99,7 @@ function invoiceableOf(payment, remainingCents) {
 
 // The arrival SAS is the stay's wizard (specs/resources/outside-booking-fiche-page.md rules 31, 35): a suite walks to the step it exercises. `title` is the band's step title
 // (« Séance », « Prestations », « Options », « Récapitulatif »); a step that is skipped (« Séance » on a paid visit) is never reached, the walk then stops on the next one.
-const STEP_ORDER = ['Arrivée', 'Séance', 'Prestations', 'Options', 'Récapitulatif'];
+const STEP_ORDER = ['Arrivée', 'Prestations', 'Options', 'Récapitulatif'];
 export const stepTitle = () => screen.getByTestId('sas-step-title').textContent;
 export async function goToStep(title) {
   await screen.findByTestId('sas-step-title');

@@ -280,6 +280,8 @@ wizard.
 
 ### 4.2 Client side (`client/src/`)
 
+> **Amended 2026-12-01:** the `stayPayment` step and `SasStayPaymentPage` below no longer exist; `ReservationSasDialog` keeps a `stayApplies` flag (plan-over-served `stayPayment.applicable`) and the recap carries the stay block, including the platform-payout notice.
+
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `components/sas/` | `components/sas/ReservationSasDialog.jsx` | T | New `stayPayment` step (key, icon `PaymentsIcon`, title « Séjour ») inserted after the caution steps; `stayPayMode` state (`'later' \| 'card' \| 'cash'`, default `'later'`) reused by the step and the recap block; re-open pre-fill from the payload flags; commit maps the mode → `stayPaid` / `stayPaidCash`; recap « Séjour » block + « Total à percevoir à l'arrivée ». |

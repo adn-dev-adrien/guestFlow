@@ -1,6 +1,6 @@
 // @ts-check
 // specs/sas/outside-booking-sas.md §7, specs/resources/outside-booking-fiche-page.md rules 31-35 — the arrival SAS of an outside client (the stay's wizard), at 1280 and 390 px: a walk-in session booked
-// for today, « Accueil » from the planning card, Arrivée → Séance → Prestations → Options → Récapitulatif, two drinks switched on (one offered), « Pas maintenant » leaving the reste on the card,
+// for today, « Accueil » from the planning card, Arrivée → Prestations → Options → Récapitulatif, two drinks switched on (one offered), « Pas maintenant » leaving the reste on the card,
 // the reopened visit collecting it with « CB / Chèque », a walk that settles the whole session by card and turns the card's icon into the departure's « Départ » (rule 40), a departure that collects a session left owed at the arrival and turns the icon into « Revoir le départ », and no invoice block nor link action
 // while no provider is connected (rule 51 b: a silent refusal; the link needs a provider). The Qonto link cannot be exercised here (the E2E database never connects a provider): nothing is e-mailed.
 import { test, expect } from '../../fixtures/test.js';
@@ -78,13 +78,12 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText('Hors séjour')).toBeVisible({ timeout: 15_000 });
       await expect(dialog.getByText(name, { exact: true })).toBeVisible();
-      await expect(dialog.getByText('1 sur 5')).toBeVisible();
+      await expect(dialog.getByText('1 sur 4')).toBeVisible();
       await dialog.getByRole('button', { name: 'Commencer' }).click();
 
-      await expect(dialog.getByText('Séance à régler :')).toBeVisible();
-      // The link needs a connected provider: none here, so no such action (outside rules 39).
-      await expect(dialog.getByRole('button', { name: 'Envoyer un lien de paiement' })).toHaveCount(0);
-      await dialog.getByRole('button', { name: 'Suivant' }).click();
+      // One settlement summary (rule 31): no « Séance » page between the arrival and the booked services.
+      await expect(dialog.getByTestId('sas-step-title')).toHaveText('Prestations');
+      await expect(dialog.getByText('Séance à régler :')).toHaveCount(0);
       await expect(dialog.getByText('Prestations réservées')).toBeVisible();
       await dialog.getByRole('button', { name: 'Suivant' }).click();
 
@@ -101,6 +100,9 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
 
       // The figures are the server's: the reste on screen is the quote's.
       await expect(dialog.getByText('Récapitulatif — à percevoir')).toBeVisible();
+      // The settlement is on the recap; the link needs a connected provider: none here, so no such action (outside rules 39).
+      await expect(dialog.getByRole('button', { name: 'CB / Chèque' })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Envoyer un lien de paiement' })).toHaveCount(0);
       const quoted = await (await request.post(`/api/resource-bookings/${id}/visit/quote`, {
         data: { extras: [{ articleRef: `option:${drinks.beer.id}`, quantity: 2, offered: false }, { articleRef: `option:${drinks.lemonade.id}`, quantity: 1, offered: true }] },
       })).json();
@@ -127,14 +129,13 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await page.goto('/planning');
       await expect(page.getByText(booking.cardState.label, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
-      // Reopened from the fiche (the card now carries « Départ »): « Séance » is back (something is owed), and « CB / Chèque » collects the whole reste.
+      // Reopened from the fiche (the card now carries « Départ »): the recap settles it, and « CB / Chèque » collects the whole reste.
       await reopenArrivalFromFiche(page, id);
       const again = page.getByRole('dialog');
       await expect(again.getByText('Hors séjour')).toBeVisible({ timeout: 15_000 });
       await again.getByRole('button', { name: 'Commencer' }).click();
-      await expect(again.getByText('Séance à régler :')).toBeVisible();
-      await again.getByRole('button', { name: 'CB / Chèque' }).click();
       await walkTo(again, 'Récapitulatif');
+      await again.getByRole('button', { name: 'CB / Chèque' }).click();
       await again.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(again).toBeHidden({ timeout: 15_000 });
       const paid = await (await request.get(`/api/resource-bookings/${id}`)).json();
@@ -144,16 +145,15 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       expect(flat(JSON.stringify(visit.history))).toContain('encaissés');
     });
 
-    test('an unpaid visit: Accueil → « Séance à régler » → « CB / Chèque » → … → « Valider et terminer » → the card offers « Départ »', async ({ page, request }) => {
+    test('an unpaid visit: Accueil → … → recap → « CB / Chèque » → « Valider et terminer » → the card offers « Départ »', async ({ page, request }) => {
       const { id, name, bathName } = await seedVisit(request, `${label}-card`);
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText(name, { exact: true })).toBeVisible({ timeout: 15_000 });
       await dialog.getByRole('button', { name: 'Commencer' }).click();
-      await expect(dialog.getByText('Séance à régler :')).toBeVisible();
+      await walkTo(dialog, 'Récapitulatif');
       await dialog.getByRole('button', { name: 'CB / Chèque' }).click();
       await expect(dialog.getByText('Encaissé par CB ou chèque.')).toBeVisible();
-      await walkTo(dialog, 'Récapitulatif');
       await dialog.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
       const booking = await (await request.get(`/api/resource-bookings/${id}`)).json();

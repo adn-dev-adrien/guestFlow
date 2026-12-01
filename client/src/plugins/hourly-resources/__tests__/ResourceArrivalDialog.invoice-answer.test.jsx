@@ -23,10 +23,10 @@ vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 const quote = fakeQuote();
 const answering = (invoiceable) => async (id, body) => ({ ...(await quote(id, body)), ...(body.payment ? { invoiceable } : {}) });
-// The payment is chosen on « Séance » (« CB / Chèque »); its invoice question is asked from then on, whatever step the operator is on.
+// The payment is chosen on the recap (« CB / Chèque »); its invoice question is asked from then on, whatever step the operator is on.
 const openDialog = async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await goToStep('Séance');
+  await goToStep('Récapitulatif');
   fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
 };
 const finish = () => screen.getByRole('button', { name: 'Valider et terminer' });
@@ -87,7 +87,7 @@ const refuseExtras = (error) => async (id, body) => {
 test('UI4-3 — a refusal of the draft itself is shown once, not again for the payment typed', async () => {
   api.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Article retiré du catalogue.'), { status: 409 })));
   await openDialog();
-  await goToStep('Options');
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));
   expect(await screen.findByText('Article retiré du catalogue.')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
@@ -97,7 +97,7 @@ test('UI4-3 — a refusal of the draft itself is shown once, not again for the p
 test('UI4-3 — a failed draft shows one error with one « Réessayer », not a second one for the payment', async () => {
   api.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Service indisponible'), { status: 503 })));
   await openDialog();
-  await goToStep('Options');
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));
   expect(await screen.findByText('Service indisponible')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
@@ -112,7 +112,7 @@ test('UI5-2 — « Réessayer » on a failed draft retries the payment answer to
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
   await openDialog();
-  await goToStep('Options');
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));
   expect(await screen.findByText('Service indisponible')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
@@ -147,7 +147,7 @@ test('UI24-2 — after a good « Réessayer », the new payment\'s invoice quest
   await openDialog();
   const paymentCalls = (quantity) => api.quoteResourceVisit.mock.calls
     .filter(([, body]) => body.payment && (body.extras || []).some((e) => e.quantity === quantity)).length;
-  await goToStep('Options');
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));
   await waitFor(() => expect(paymentCalls(1)).toBeGreaterThan(0));
   await goToStep('Récapitulatif');

@@ -1,7 +1,7 @@
 // The stay step after a credit — specs/pricing/pricing-components.md rules 117, 118 (stabilisation loop t9, O9-1).
 //
 // The stored row still asks 30 € of solde, but a paid line offered at the recap frees 45 € the plan credits to that solde: the plan's
-// « Séjour à régler » is 0 (`applicable: false`). The stay page never shows the stored 30 € in its place — before the first answer it reads
+// « Séjour à régler » is 0 (`applicable: false`). The recap never shows the stored 30 € in its place — before the first answer it reads
 // « — », once the plan answered the page is gone — and the commit marks nothing paid.
 import { screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -37,13 +37,12 @@ beforeEach(() => {
   }));
 });
 
-test('O9-1 — the credit brings the stay due to 0: the stored 30 € is never shown, the page goes, nothing is marked paid', async () => {
+test('O9-1 — the credit brings the stay due to 0: the stored 30 € is never shown, the recap carries no stay, nothing is marked paid', async () => {
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   expect(screen.queryByText('30,00 €')).not.toBeInTheDocument();
   clickBtn('Commencer');
   await screen.findByText('Prestations réservées');
-  expect(api.previewArrivalSas).toHaveBeenCalled();
   expect(screen.queryByText('Séjour à régler :')).not.toBeInTheDocument();
   expect(screen.queryByText('30,00 €')).not.toBeInTheDocument();
   clickBtn('Suivant');

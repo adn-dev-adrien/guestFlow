@@ -11,7 +11,7 @@ import { screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import api from '../../../api';
-import { sasPayload, stayDue, BREAKFAST_OFFER, MEAL_OFFER, salesPayload, renderDialog, clickBtn } from './sasFixtures';
+import { sasPayload, BREAKFAST_OFFER, MEAL_OFFER, salesPayload, renderDialog, clickBtn } from './sasFixtures';
 import { recapFor, departureRecapFor } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -35,9 +35,6 @@ const OFFLINE = () => Promise.reject(Object.assign(new Error('Service indisponib
 const UNAVAILABLE = 'Montant indisponible';
 const TOTAL_UNAVAILABLE = 'Total indisponible : pas de réponse du serveur.';
 
-const STAY = sasPayload({
-  reservation: { cautionAmount: 0 }, cleaning: { included: true, price: 80 }, stayPayment: stayDue(),
-});
 const SALES = (sales) => sasPayload({ reservation: { cautionReceived: 1, adults: 2 }, cleaning: { included: true, price: 80 }, sasSales: salesPayload(sales) });
 const RECAP = sasPayload({
   reservation: {
@@ -72,16 +69,6 @@ async function departureToExtinguisher(cleaning = 'OK') {
 
 // One row per page: the payload, how to reach the page, what says the failure, the buttons that act on the amount, the figure a fresh answer shows.
 const PAGES = {
-  'arrival:stayPayment': {
-    payload: STAY,
-    preview: 'previewArrivalSas',
-    answer: (draft) => recapFor(STAY, draft),
-    reach: async () => { await begin('arrival'); await screen.findByText('Séjour à régler :'); },
-    reason: UNAVAILABLE,
-    placeholder: () => expect(screen.getByText('—')).toBeInTheDocument(),
-    money: ['CB / Chèque', 'Payé en liquide', 'Pas maintenant'],
-    figure: () => screen.findByText('480,00 €'),
-  },
   'arrival:breakfastMornings': {
     payload: SALES({ breakfast: BREAKFAST_OFFER }),
     preview: 'previewArrivalSas',
@@ -155,7 +142,7 @@ beforeEach(() => {
 });
 
 test('the pages that show the preview\'s money, read from the code, are exactly the table', () => {
-  expect(ENUMERATED.length).toBeGreaterThanOrEqual(6);
+  expect(ENUMERATED.length).toBeGreaterThanOrEqual(5);
   expect(ENUMERATED).toEqual(Object.keys(PAGES).sort());
 });
 

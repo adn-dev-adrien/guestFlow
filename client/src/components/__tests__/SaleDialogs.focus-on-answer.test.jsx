@@ -119,7 +119,7 @@ const ROWS = [
         return { ...(await quote(id, body)), invoiceable: paymentAnswers > 1 ? outcome.invoiceable : { ok: true, code: null, reason: null } };
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await goToStep('Séance');
+      await goToStep('Récapitulatif');
       fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
       await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
@@ -268,7 +268,7 @@ const ROWS = [
   },
   {
     file: 'components/sas/SasStepBody.jsx',
-    name: '« Réessayer » of the stay page (the shared step body) goes with the failure',
+    name: '« Réessayer » of the recap’s failed preview (the shared step body) goes with the failure',
     run: async () => {
       const payload = sasPayload({ reservation: { cautionAmount: 0 }, cleaning: { included: true, price: 80 }, stayPayment: stayDue() });
       api.getReservationWeatherAlerts.mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] });
@@ -281,7 +281,7 @@ const ROWS = [
       api.previewArrivalSas.mockImplementation(async (id, draft) => recapFor(payload, draft));
       retry.focus();
       await act(async () => { fireEvent.click(retry); });
-      await screen.findByText('480,00 €');
+      await screen.findByText(/Séjour : 480,00 €/);
       await offBody();
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     },

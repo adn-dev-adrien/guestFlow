@@ -27,7 +27,7 @@ import { makeMockContext } from '../../components/reservation/__tests__/mockRese
 import { visitPayload, fakeQuote, goToStep, stepTitle } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
 import {
-  sasPayload, stayDue, renderDialog as renderSas, clickBtn, stayPageReady,
+  sasPayload, stayDue, renderDialog as renderSas, clickBtn,
 } from '../../plugins/sas/__tests__/sasFixtures';
 import { recapFor, departurePreviewLikeTheServer } from '../../plugins/sas/__tests__/sasPreviewFake';
 import giftVouchersApi from '../../plugins/gift-vouchers/giftVouchersApi';
@@ -282,7 +282,6 @@ const ROWS = {
       await screen.findByText('Commencer');
       clickBtn('Commencer');
       for (let i = 0; i < 12 && !screen.queryByText(/Récapitulatif — /); i += 1) {
-        if (screen.queryByText('Séjour à régler :')) await stayPageReady();
         await waitFor(() => expect(screen.getByRole('button', { name: 'Suivant' })).toBeEnabled());
         clickBtn('Suivant');
         await pause(50);
@@ -630,7 +629,6 @@ const SAS_SPLIT = {
       await screen.findByText('Commencer');
       clickBtn('Commencer');
       for (let i = 0; i < 12 && !screen.queryByText(/Récapitulatif — /); i += 1) {
-        if (screen.queryByText('Séjour à régler :')) await stayPageReady();
         await waitFor(() => expect(screen.getByRole('button', { name: 'Suivant' })).toBeEnabled());
         clickBtn('Suivant');
         await pause(50);

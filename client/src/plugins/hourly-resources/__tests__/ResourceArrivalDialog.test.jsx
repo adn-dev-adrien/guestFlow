@@ -34,7 +34,7 @@ test('rules 31, 35 — the session and its price lines, the offered time on « P
   expect(await screen.findByText('Jour · 18:00–19:00 · 1 h × 50,00 €')).toBeInTheDocument();
   expect(screen.getByText('Prestations réservées')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Plus 15 minutes' })).toBeInTheDocument();
-  expect(screen.getByText('3 sur 5')).toBeInTheDocument();
+  expect(screen.getByText('2 sur 4')).toBeInTheDocument();
   await goToStep('Récapitulatif');
   expect(screen.getByText('Reste à payer')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeInTheDocument();
@@ -81,7 +81,7 @@ test('rules 13, 21, 31 — offering 15 minutes asks the server again; one commit
 test('rules 21, 31 — « Pas maintenant » (the default) commits the arrival alone, with no payment and no invoice', async () => {
   api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await goToStep('Séance');
+  await goToStep('Récapitulatif');
   expect(screen.getByText(/La séance reste due/)).toBeInTheDocument();
   await goToStep('Récapitulatif');
   await waitFor(() => expect(finish()).toBeEnabled());
@@ -95,7 +95,7 @@ test('rules 21, 31 — « Pas maintenant » (the default) commits the arrival al
 test('rule 31 — « Payé en liquide » settles the whole remainder on the internal till, with no invoice offered', async () => {
   api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await goToStep('Séance');
+  await goToStep('Récapitulatif');
   fireEvent.click(screen.getByRole('button', { name: 'Payé en liquide' }));
   expect(screen.getByText('Encaissé en caisse interne (hors comptabilité).')).toBeInTheDocument();
   await goToStep('Récapitulatif');
