@@ -44,7 +44,7 @@ const CLIENT_EXPORTS = [
     sdk: '2.53.0',
   },
   // specs/resources/outside-booking-fiche-page.md rules 31, 35 — the arrival SAS wizard's shared parts, used by the stay SAS and the session SAS.
-  { names: ['SasWizardShell', 'SasStepBody', 'SasSettlementButtons', 'SasPaymentStep', 'SasToggleList', 'SasToggleRow', 'SasRecapFrame'], sdk: '2.53.0' },
+  { names: ['SasWizardShell', 'SasStepBody', 'SasSettlementButtons', 'SasToggleList', 'SasToggleRow', 'SasRecapFrame'], sdk: '2.53.0' },
   { names: ['SasAnswerButtons', 'SasIntroDateRow', 'SasQtyRow'], sdk: '2.53.0' },
 ];
 

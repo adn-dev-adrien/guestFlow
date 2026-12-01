@@ -503,5 +503,5 @@ client's language. Then the page reads « Lien envoyé — en attente du paiemen
 reservation's link poller settles it later). Rules: only on a direct stay (a platform solde is the OTA's payout) with no installment plan; the link bills the
 **stored** bucket, so while the SAS holds a change of the stay amount (the plan's figures differ from the served ones) the action is disabled and says
 « Enregistrez d'abord les modifications du séjour. »; « Envoyer par e-mail » is disabled when the client has no address. The page's shared parts
-(`SasPaymentStep`, `SasSettlementButtons`) are the session SAS's too (components/sas/); nothing else changes on the screen. Tests:
+(`SasSettlementButtons`; the former `SasPaymentStep` went with the page, 2026-12-01) are the session SAS's too (components/sas/); nothing else changes on the screen. Tests:
 `ReservationSasDialog.stay-payment-link`.

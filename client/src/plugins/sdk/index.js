@@ -123,7 +123,6 @@ export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/na
 export { default as SasWizardShell } from '../../components/sas/SasWizardShell';
 export { default as SasStepBody } from '../../components/sas/SasStepBody';
 export { default as SasSettlementButtons } from '../../components/sas/SasSettlementButtons';
-export { default as SasPaymentStep } from '../../components/sas/SasPaymentStep';
 export { SasToggleList, SasToggleRow } from '../../components/sas/SasToggleList';
 export { default as SasAnswerButtons } from '../../components/sas/SasAnswerButtons';
 export { default as SasIntroDateRow } from '../../components/sas/SasIntroDateRow';
