@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { visitPayload, fakeQuote } from './arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -29,21 +29,25 @@ const phone = () => {
 afterEach(() => { delete window.matchMedia; });
 beforeEach(() => { vi.clearAllMocks(); api.getResourceVisit.mockResolvedValue(visitPayload()); api.quoteResourceVisit.mockImplementation(fakeQuote()); });
 
-test('on a phone: full screen, the reste kept at the top, « Valider l\'arrivée » last and full width, 44 px targets', async () => {
+test('on a phone: full screen, « Commencer » / « Suivant » last under the thumb, 48 px footer and 44 px touch targets', async () => {
   phone();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   const dialog = await screen.findByRole('dialog');
   expect(dialog.className).toMatch(/MuiDialog-paperFullScreen/);
-  // The visit shows at once with the sale blocks' code (plugins-phase-1-sdk rule 54, loop t20 UI20-1).
-  expect(await screen.findByTestId('sticky-remaining')).toHaveTextContent('120,00 €');
-  const buttons = Array.from(dialog.querySelectorAll('button')).filter((b) => !b.closest('.MuiDialogContent-root'));
-  const last = buttons[buttons.length - 1];
-  expect(last).toHaveTextContent('Valider l’arrivée');
-  const sx = getComputedStyle(last);
-  expect(sx.minHeight).toBe('44px');
-  const plus = screen.getByRole('button', { name: 'Plus 15 minutes' });
-  expect(getComputedStyle(plus).minHeight).toBe('44px');
-  expect(getComputedStyle(await screen.findByRole('button', { name: /Bière locale/ })).minHeight).toBe('44px');
+  const footerLast = () => {
+    const buttons = Array.from(dialog.querySelectorAll('button')).filter((b) => !b.closest('.MuiDialogContent-root') && b.getAttribute('aria-label') !== 'Quitter' && b.getAttribute('aria-label') !== 'Précédent' && b.textContent !== 'Fiche');
+    return buttons[buttons.length - 1];
+  };
+  expect(await screen.findByRole('button', { name: 'Commencer' })).toBe(footerLast());
+  expect(parseInt(getComputedStyle(footerLast()).minHeight, 10)).toBeGreaterThanOrEqual(44);
+  await goToStep('Prestations');
+  expect(footerLast()).toHaveTextContent('Suivant');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'Plus 15 minutes' })).minHeight).toBe('44px');
+  await goToStep('Options');
+  expect(getComputedStyle(await screen.findByRole('button', { name: 'Autre article' })).minHeight).toBe('44px');
+  await goToStep('Récapitulatif');
+  expect(footerLast()).toHaveTextContent('Valider et terminer');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'CB / Chèque' })).minHeight).toBe('44px');
 });
 
 test('a centred dialog from sm up, with no sticky bar needed', async () => {
@@ -54,10 +58,11 @@ test('a centred dialog from sm up, with no sticky bar needed', async () => {
 test('a caller the server does not let write sees the visit read-only with the server\'s reason, and can only close', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload({ access: { writable: false, reason: 'Arrivée : le jour de la séance seulement.', reception: true } }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   expect(await screen.findByText('Arrivée : le jour de la séance seulement.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Plus 15 minutes' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Autre article' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Encaisser' })).toBeNull();
+  await goToStep('Récapitulatif');
+  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Fermer' })).toBeEnabled();
-  expect(screen.queryByRole('button', { name: 'Valider l’arrivée' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Valider et terminer' })).toBeNull();
 });

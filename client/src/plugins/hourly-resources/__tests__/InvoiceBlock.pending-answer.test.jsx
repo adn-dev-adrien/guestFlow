@@ -10,7 +10,7 @@ import { vi } from 'vitest';
 import api from '../../../api';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import { localIsoDate } from '../localDate';
-import { visitPayload, fakeQuote } from './arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -51,11 +51,18 @@ const DIALOGS = {
         return { ...(await quote(id, body)), invoiceable: answers > 1 ? second : ACCEPTED };
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await screen.findByText('Sa séance');
+      await goToStep('Séance');
+      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
       return { asked: () => answers };
     },
-    edit: () => screen.getByRole('button', { name: /Limonade/ }),
+    // The operator goes back to « Options », changes the draft, and returns to the recap where the « Facture » block lives.
+    async edit() {
+      fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+      fireEvent.click(await screen.findByLabelText('Limonade'));
+      await goToStep('Récapitulatif');
+    },
   },
 };
 const CASES = Object.keys(DIALOGS).flatMap((name) => [[name, 'accepted', ACCEPTED], [name, 'refused', REFUSED]]);
@@ -68,7 +75,7 @@ test.each(CASES)('%s — while the next « Facture » answer is on its way the b
   // The operator's own state: the box ticked (the card line ticks it), an address typed.
   expect(invoiceBox()).toBeChecked();
   fireEvent.change(streetField(), { target: { value: '12 rue' } });
-  fireEvent.click(dialog.edit());
+  await dialog.edit();
   await waitFor(() => expect(asked()).toBe(2));
   expect(invoiceBox()).toBeDisabled();
   expect(invoiceBox()).toBeChecked();

@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -40,6 +40,7 @@ test('V-4 — the open obligation is shown once with its words; « Marquer rembo
   }));
   api.closeStandaloneSaleObligation.mockResolvedValue({});
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('13,00 € à rembourser · Lien payé après un changement du reste')).toBeInTheDocument();
   expect(screen.getAllByText(/à rembourser/)).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Marquer remboursé' }));
@@ -54,6 +55,7 @@ test('V-4 — the open obligation is shown once with its words; « Marquer rembo
 test('V-4 — the unheld part (an offered paid line) stays the alert, beside the rows; the reception sees none', async () => {
   api.getResourceVisit.mockResolvedValueOnce(paidVisit({ totals: { totalCents: 12000, paidCents: 13800, remainingCents: 0, refundOwedCents: 1800, refundUnheldCents: 500 } }));
   const { unmount } = render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('5,00 € à rembourser')).toBeInTheDocument();
   expect(screen.getByText('13,00 € à rembourser · Lien payé après un changement du reste')).toBeInTheDocument();
   unmount();
@@ -61,6 +63,7 @@ test('V-4 — the unheld part (an offered paid line) stays the alert, beside the
     access: { writable: true, reason: null, reception: true }, totals: { totalCents: 12000, paidCents: 13300, remainingCents: 0 }, refundObligations: [],
   }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByTestId('remaining')).toBeInTheDocument();
   expect(screen.queryByText(/à rembourser/)).toBeNull();
   expect(screen.queryByRole('button', { name: 'Marquer remboursé' })).toBeNull();

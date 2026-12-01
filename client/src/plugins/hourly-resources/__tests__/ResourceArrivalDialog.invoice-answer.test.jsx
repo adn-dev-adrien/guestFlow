@@ -7,7 +7,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { visitPayload, fakeQuote } from './arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -23,7 +23,13 @@ vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 const quote = fakeQuote();
 const answering = (invoiceable) => async (id, body) => ({ ...(await quote(id, body)), ...(body.payment ? { invoiceable } : {}) });
-const openDialog = () => render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+// The payment is chosen on « Séance » (« CB / Chèque »); its invoice question is asked from then on, whatever step the operator is on.
+const openDialog = async () => {
+  render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Séance');
+  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+};
+const finish = () => screen.getByRole('button', { name: 'Valider et terminer' });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -36,33 +42,37 @@ test('UI3-4 — a failed answer for the payment typed is shown with « Réessaye
     if (body.payment && fail) throw Object.assign(new Error('Service indisponible'), { status: 503 });
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
-  openDialog();
+  await openDialog();
   expect(await screen.findByText('Facture non vérifiée pour ce paiement.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeDisabled();
+  await goToStep('Récapitulatif');
+  expect(finish()).toBeDisabled();
   fail = false;
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Créer la facture dans Qonto')).toBeInTheDocument();
   expect(screen.queryByText('Facture non vérifiée pour ce paiement.')).toBeNull();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeEnabled());
+  await waitFor(() => expect(finish()).toBeEnabled());
 });
 
 test('UI3-5 — « Caisse interne » is the server\'s INTERNAL_CASH, whatever the tenders typed', async () => {
   api.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'INTERNAL_CASH', reason: 'Caisse interne : hors comptabilité.', silent: false }));
-  openDialog();
+  await openDialog();
+  await goToStep('Récapitulatif');
   expect(await screen.findByText(/^Caisse interne : hors comptabilité, pas de facture/)).toBeInTheDocument();
   expect(screen.queryByText('Créer la facture dans Qonto')).toBeNull();
 });
 
 test('UI3-5 — another refusal for the payment typed prints the server\'s reason, never « une fois le paiement saisi »', async () => {
   api.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé : facture à établir dans Qonto.', silent: false }));
-  openDialog();
+  await openDialog();
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Le tarif a changé : facture à établir dans Qonto.')).toBeInTheDocument();
   expect(screen.queryByText('La facture se propose une fois le paiement saisi.')).toBeNull();
 });
 
 test('UI3-5 — a silent refusal shows no « Facture » block', async () => {
   api.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'ISSUER_UNAVAILABLE', reason: 'Qonto non connecté.', silent: true }));
-  openDialog();
+  await openDialog();
+  await goToStep('Récapitulatif');
   await waitFor(() => expect(api.quoteResourceVisit.mock.calls.some(([, body]) => body.payment)).toBe(true));
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   expect(screen.queryByText('Qonto non connecté.')).toBeNull();
@@ -76,8 +86,9 @@ const refuseExtras = (error) => async (id, body) => {
 
 test('UI4-3 — a refusal of the draft itself is shown once, not again for the payment typed', async () => {
   api.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Article retiré du catalogue.'), { status: 409 })));
-  openDialog();
-  fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+  await openDialog();
+  await goToStep('Options');
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
   expect(await screen.findByText('Article retiré du catalogue.')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   expect(screen.getAllByText('Article retiré du catalogue.')).toHaveLength(1);
@@ -85,8 +96,9 @@ test('UI4-3 — a refusal of the draft itself is shown once, not again for the p
 
 test('UI4-3 — a failed draft shows one error with one « Réessayer », not a second one for the payment', async () => {
   api.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Service indisponible'), { status: 503 })));
-  openDialog();
-  fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+  await openDialog();
+  await goToStep('Options');
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
   expect(await screen.findByText('Service indisponible')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   expect(screen.queryByText('Facture non vérifiée pour ce paiement.')).toBeNull();
@@ -99,8 +111,9 @@ test('UI5-2 — « Réessayer » on a failed draft retries the payment answer to
     if (fail && (body.extras || []).length > 0) throw Object.assign(new Error('Service indisponible'), { status: 503 });
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
-  openDialog();
-  fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+  await openDialog();
+  await goToStep('Options');
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
   expect(await screen.findByText('Service indisponible')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   fail = false;
@@ -112,7 +125,8 @@ test('UI5-2 — « Réessayer » on a failed draft retries the payment answer to
   await waitFor(() => expect(screen.queryByText('Service indisponible')).toBeNull());
   await waitFor(() => expect(paymentCalls()).toBeGreaterThan(before));
   expect(screen.queryByText('Facture non vérifiée pour ce paiement.')).toBeNull();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeEnabled());
+  await goToStep('Récapitulatif');
+  await waitFor(() => expect(finish()).toBeEnabled());
 });
 
 // Loop t24 UI24-2 — an edit whose draft quote fails. The invoice question is asked only for a payment typed against the draft on screen,
@@ -130,13 +144,16 @@ test('UI24-2 — after a good « Réessayer », the new payment\'s invoice quest
     if (body.payment && hold) await new Promise((resolve) => { held.push(resolve); });
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
-  openDialog();
+  await openDialog();
   const paymentCalls = (quantity) => api.quoteResourceVisit.mock.calls
     .filter(([, body]) => body.payment && (body.extras || []).some((e) => e.quantity === quantity)).length;
-  const beer = await screen.findByRole('button', { name: /Bière locale/ });
-  fireEvent.click(beer);
+  await goToStep('Options');
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
   await waitFor(() => expect(paymentCalls(1)).toBeGreaterThan(0));
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Créer la facture dans Qonto')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+  await screen.findByLabelText('Bière locale');
   await new Promise((resolve) => { setTimeout(resolve, 300); });
   fail = true;
   const quantity = screen.getByRole('textbox', { name: /Quantité/ });
@@ -154,9 +171,10 @@ test('UI24-2 — after a good « Réessayer », the new payment\'s invoice quest
   await waitFor(() => expect(held.length).toBeGreaterThan(0));
   expect(screen.queryByText('Facture non vérifiée pour ce paiement.')).toBeNull();
   expect(screen.queryAllByRole('button', { name: 'Réessayer' })).toHaveLength(0);
-  expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeDisabled();
   expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+  await goToStep('Récapitulatif');
+  expect(finish()).toBeDisabled();
   held.splice(0).forEach((go) => go());
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeEnabled());
+  await waitFor(() => expect(finish()).toBeEnabled());
   expect(screen.queryByText('Facture non vérifiée pour ce paiement.')).toBeNull();
 });

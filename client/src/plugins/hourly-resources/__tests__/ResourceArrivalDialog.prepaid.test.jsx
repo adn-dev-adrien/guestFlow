@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -38,9 +38,11 @@ beforeEach(() => { vi.clearAllMocks(); });
 test('rule 36 — the section is titled by the server, each line carries the server\'s mark, and the recap counts it paid', async () => {
   api.getResourceVisit.mockResolvedValue(covered());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   const list = await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
   expect(within(list).getByText('2 × Thé')).toBeInTheDocument();
   expect(within(list).getByText('Réglé par bon')).toBeInTheDocument();
+  await goToStep('Récapitulatif');
   expect(screen.getByText('Déjà payé')).toBeInTheDocument();
   expect(screen.getByTestId('remaining')).toHaveTextContent('0,00');
 });
@@ -49,6 +51,7 @@ test('rules 15, 36 — « Non pris » asks first, then calls the server and show
   api.getResourceVisit.mockResolvedValue(covered());
   api.markResourceVisitLineNotTaken.mockResolvedValue({ visit: covered(true) });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   const list = await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
   fireEvent.click(within(list).getByRole('button', { name: 'Non pris' }));
   expect(api.markResourceVisitLineNotTaken).not.toHaveBeenCalled();
@@ -61,15 +64,17 @@ test('a refused mark is said on screen', async () => {
   api.getResourceVisit.mockResolvedValue(covered());
   api.markResourceVisitLineNotTaken.mockRejectedValue(new Error('Ligne déjà marquée « non pris ».'));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   const list = await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
   fireEvent.click(within(list).getByRole('button', { name: 'Non pris' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmer' }));
   expect(await screen.findByText('Ligne déjà marquée « non pris ».')).toBeInTheDocument();
 });
 
-test('a prepaid line is not listed twice under « Proposés à l\'arrivée »', async () => {
+test('a prepaid line is not listed twice under « Prestations »', async () => {
   api.getResourceVisit.mockResolvedValue(covered());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
   expect(screen.getAllByText(/Thé/)).toHaveLength(1);
 });
@@ -78,7 +83,7 @@ test('« Ouvrir la fiche » is offered with the page\'s way to open it', async (
   api.getResourceVisit.mockResolvedValue(covered());
   const onOpenFiche = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} onOpenFiche={onOpenFiche} />);
-  await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
-  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche' }));
+  await goToStep('Prestations');
+  fireEvent.click(screen.getByRole('button', { name: 'Fiche' }));
   expect(onOpenFiche).toHaveBeenCalledWith(5);
 });

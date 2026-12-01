@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { visitPayload, sessionLine, fakeQuote } from './arrivalVisitFixtures';
+import { visitPayload, sessionLine, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -28,6 +28,7 @@ const STORED_DRINK = {
 test('the session reads « TVA 20 % », a stored drink « TVA 5,5 % »', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload({ lines: [sessionLine(), STORED_DRINK] }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   expect(await screen.findByText('TVA 20 %')).toBeInTheDocument();
   // The drink is drawn by the SDK's « Proposés à l'arrivée » step, whose code arrives on first render (loop t19 A19-1).
   expect(await screen.findByText('1 × 4,00 € · TVA 5,5 % · À payer')).toBeInTheDocument();
@@ -36,6 +37,7 @@ test('the session reads « TVA 20 % », a stored drink « TVA 5,5 % »', async (
 test('a line served without a rate prints none', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload({ lines: [sessionLine({ vatRate: null })] }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  const session = (await screen.findByText('Sa séance')).parentElement;
+  await goToStep('Prestations');
+  const session = (await screen.findByText('Prestations réservées')).parentElement;
   expect(within(session).queryByText(/TVA/)).toBeNull();
 });

@@ -353,6 +353,8 @@ function createVisitModel({
       draft: line.id == null && line.source !== 'paidElsewhere',
       ...(prepaidLines.has(line.ref) ? { prepaid: prepaidLines.get(line.ref) } : {}),
     }));
+    // Rule 31 of the fiche spec — « Total options » of the SAS's Options step: what the extras on the visit amount to (stored and being added), the instrument-prepaid ones left out.
+    totals.optionsCents = lines.filter((line) => line.kind === 'extra' && !line.prepaid && line.status !== 'cancelled').reduce((sum, line) => sum + (Number(line.totalCents) || 0), 0);
     // Rule 7 — the reception sees the door money only: never a refund amount (reception-role-checkin-only rule 12bis).
     if (reception) { delete totals.refundOwedCents; delete totals.refundUnheldCents; delete totals.internalHeldCents; }
     const payload = {

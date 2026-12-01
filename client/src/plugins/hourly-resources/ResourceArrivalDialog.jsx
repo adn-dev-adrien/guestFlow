@@ -1,58 +1,77 @@
 /**
- * ResourceArrivalDialog — the mini SAS of an outside client (specs/sas/outside-booking-sas.md rules 1-34, §6): « Sa séance » (the session, its offered time), « Proposés à l'arrivée »
- * (the generic suggested-articles step), « Récapitulatif » (Total, Déjà payé, Reste à payer), « Paiement » (the fiches' tender lines on the reste, « Pas maintenant »,
- * « Envoyer un lien ») and « Facture ». One commit: the server records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice
- * keeps the rest (invoicing rule 25).
+ * ResourceArrivalDialog — the arrival SAS of an outside client's session (specs/resources/outside-booking-fiche-page.md rules 31-35, specs/sas/outside-booking-sas.md rules 1-34, §6): the
+ * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasPaymentStep, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
+ * « Arrivée » (the intro, with the online-payment check), « Séance » (« Séance à régler », only while something is owed: « CB / Chèque », « Payé en liquide », « Pas maintenant »,
+ * « Envoyer un lien de paiement »), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
+ * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the settlement buttons while owed, the invoice, « Note »).
+ * One commit: « Valider et terminer » records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice keeps the rest (invoicing rule 25).
+ * « CB / Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
  *
  * It renders `GET /:id/visit` and the quotes of the draft (`useVisitQuote`) and never prices, sums or splits VAT: the draft is only what the operator typed (extras, offered
- * time, tenders). Stored lines change through explicit actions (« Offrir », « Retirer »), a paid one asking the administrator's confirmation of the refund it owes.
- * Specific: it composes the generic components. Full screen on a phone with the « Reste à payer » kept at the top and « Valider l'arrivée » last under the thumb;
- * two columns from `lg` (lines and picker left, recap and payment right).
+ * time, the settlement chosen). Stored lines change through explicit actions (« Offrir », « Retirer »), a paid one asking the administrator's confirmation of the refund it owes.
  *
  * Whether the money on the books can be invoiced now is the server's `invoiceable` ({ ok, code, reason, silent }, admin only): « Créer la facture » iff `ok`, its `reason`
  * otherwise — unless `silent`, or while a draft or a payment is typed (the reason reads the stored visit).
- * At « Payé maintenant » the checkbox « Créer la facture dans Qonto » reads the same answer from the quote of the draft with the payment typed (loop t2 B2-7);
+ * At « CB / Chèque » the checkbox « Créer la facture dans Qonto » reads the same answer from the quote of the draft with the payment typed (loop t2 B2-7);
  * the block is drawn with the content, pending (checkbox disabled, same height) until that answer comes (loop t21 UI21-1).
  * Each line names its VAT rate (`line.vatRate`). An invoiced visit offers « Nouvelle vente » on its client (`newSale.client`, rule 24): the counter's dialog seeded with it.
  *
- * The lines an instrument paid in advance (`prepaidSections`, specs/gift-vouchers/gift-voucher-campaigns.md rule 36) sit in a section above « Proposés à l'arrivée », titled and marked with the
+ * The lines an instrument paid in advance (`prepaidSections`, specs/gift-vouchers/gift-voucher-campaigns.md rule 36) sit in a section of « Prestations », titled and marked with the
  * instrument's own words, counted as paid by the server's recap; each can be marked « Non pris » (recorded, never refunded, so it asks a confirmation first).
  *
  * Props: open, bookingId, onClose, onDone (called after a successful commit), onOpenFiche (optional, opens the booking's fiche)
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogContent, DialogTitle, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery, useTheme,
+  Alert, Box, Button, Chip, Stack, Typography, Divider,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import RoomServiceIcon from '@mui/icons-material/RoomService';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
+import FlightLandIcon from '@mui/icons-material/FlightLand';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import PeopleIcon from '@mui/icons-material/People';
 import {
   api, formatCurrency, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
-  useSaleComponentsReady, FocusKeeper, MoneyActions, useMoneyCommit,
+  useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasPaymentStep, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
-import BookingPaymentFields, { paymentBody, paymentForDue, hasCard } from './BookingPaymentFields';
+import { paymentBody } from './BookingPaymentFields';
+import { localIsoDate } from './localDate';
 import BookingInvoiceBlock from './BookingInvoiceBlock';
 import useVisitQuote from './useVisitQuote';
 import PeopleField from './PeopleField';
 
 const TEXTS = Object.freeze({
-  session: 'Sa séance',
-  recap: 'Récapitulatif',
-  openFiche: 'Ouvrir la fiche',
+  booked: 'Prestations réservées',
+  proposed: 'Options proposées',
+  otherArticles: 'Articles ajoutés',
+  onVisit: 'Options sur la séance',
   notTaken: 'Non pris',
   notTakenAsk: (label) => `Marquer « ${label} » non pris ?`,
   notTakenHint: 'Jamais remboursé : l’élément réglé d’avance n’a pas été pris.',
   notTakenFailed: 'Marquage impossible.',
-  payment: 'Paiement',
   invoice: 'Facture',
   total: 'Total',
   paid: 'Déjà payé',
   remaining: 'Reste à payer',
+  optionsTotal: 'Total options',
   refund: (amount) => `${amount} à rembourser`,
   vat: (rate, amount) => `dont TVA ${rate} % : ${amount}`,
   nothingDue: 'Rien à encaisser.',
-  collect: 'Encaisser',
+  owed: 'Séance à régler :',
+  settlement: 'Règlement de la séance',
+  captions: {
+    card: 'Encaissé par CB ou chèque.',
+    cash: 'Encaissé en caisse interne (hors comptabilité).',
+    defer: 'La séance reste due (rien n’est encaissé).',
+  },
   later: 'Pas maintenant',
-  laterHint: 'La séance reste signalée au planning jusqu’au paiement.',
+  linkAction: 'Envoyer un lien de paiement',
+  linkWaiting: 'Lien envoyé — en attente du paiement',
   offer: 'Offrir',
   offered: 'Offert',
   vatRate: (rate) => `TVA ${rate} %`,
@@ -66,15 +85,22 @@ const TEXTS = Object.freeze({
   refundedAsk: 'Marquer comme remboursé ?',
   refundedFailed: 'Clôture impossible.',
   confirm: 'Confirmer',
-  validate: 'Valider l’arrivée',
-  save: 'Enregistrer',
+  start: 'Commencer',
+  next: 'Suivant',
+  finish: 'Valider et terminer',
   makeInvoice: 'Créer la facture',
   invoiceQuoteFailed: 'Facture non vérifiée pour ce paiement.',
   close: 'Fermer',
-  cancel: 'Annuler',
   saving: 'Enregistrement…',
   notFound: 'Réservation introuvable.',
   saveFailed: 'Impossible d’enregistrer l’arrivée.',
+  note: 'Note (optionnel)',
+  noteSaveFailed: 'Arrivée enregistrée, mais la note n’a pas pu l’être.',
+  outside: 'Hors séjour',
+  checking: 'Vérification du paiement en ligne…',
+  checkFound: (amount) => `Paiement en ligne reçu : ${amount}`,
+  checkFailed: 'Paiement en ligne non vérifié',
+  participants: (n) => `${n} participant${n > 1 ? 's' : ''}`,
 });
 
 const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
@@ -151,17 +177,37 @@ function PrepaidSection({ section, lines, disabled, busyId, onNotTaken }) {
   );
 }
 
+const STEP_META = {
+  intro: { title: 'Arrivée', Icon: MeetingRoomIcon },
+  payment: { title: 'Séance', Icon: PaymentsIcon },
+  booked: { title: 'Prestations', Icon: RoomServiceIcon },
+  options: { title: 'Options', Icon: LocalOfferIcon },
+  recap: { title: 'Récapitulatif', Icon: FactCheckIcon },
+};
+
+// The settlement the buttons chose, as the one tender of the whole remaining amount (« CB / Chèque » = card on the books, « Payé en liquide » = the internal till).
+const reportOf = (settle, dueCents) => ({
+  tenders: [{ method: settle === 'cash' ? 'cash' : 'card', amountCents: dueCents, internal: settle === 'cash' }],
+  paidAt: localIsoDate(), canSubmit: true, gapCents: 0, receivedCents: dueCents, dueCents, draft: null, live: () => true,
+});
+
+const dim = (on) => ({ opacity: on ? 0.6 : 1, transition: 'opacity 120ms' });
+
+function IntroChip({ icon, label }) {
+  return <Chip icon={icon} label={label} size="small" sx={{ height: 24, fontWeight: 700, color: 'common.white', bgcolor: 'warning.main', '& .MuiChip-icon': { color: 'common.white' } }} />;
+}
+
 export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone, onOpenFiche }) {
   const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
-  const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const [visit, setVisit] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [slowCheck, setSlowCheck] = useState(false);
+  const [stepKey, setStepKey] = useState('intro');
   const [offeredMinutes, setOfferedMinutes] = useState(0);
   const [sessionOffered, setSessionOffered] = useState(false);
   const [extras, setExtras] = useState([]);
-  const [mode, setMode] = useState('now');
-  const [payment, setPayment] = useState(null);
+  const [settle, setSettle] = useState('defer');
+  const [note, setNote] = useState('');
   const [invoiceChecked, setInvoiceChecked] = useState(false);
   const [billing, setBilling] = useState(EMPTY_BILLING);
   const [busy, setBusy] = useState(false);
@@ -182,22 +228,31 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
       setVisit(v);
       setOfferedMinutes(Number(v.session.offeredMinutes || 0));
       setBilling(v.booking.billing || EMPTY_BILLING);
-      setMode(v.booking.arrived ? 'later' : 'now');
+      setNote(v.booking.notes || '');
       return v;
     }).catch((e) => setLoadError(e.message || TEXTS.notFound));
   }, [bookingId]);
   useEffect(() => {
     if (!open || !bookingId) return;
     setVisit(null);
+    setStepKey('intro');
     setSessionOffered(false);
     setExtras([]);
-    setPayment(null);
+    setSettle('defer');
     setInvoiceChecked(false);
     setError(null);
     setInvoiceOutcome(null);
     setLink({ busy: false, error: null, sentTo: null });
     load();
   }, [open, bookingId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Rule 32 — the visit's own GET asks the provider when an open link is unpaid; a slow answer is that check, said as such on the intro (a paid visit answers at once and says nothing).
+  useEffect(() => {
+    setSlowCheck(false);
+    if (!open || visit || loadError) return undefined;
+    const timer = setTimeout(() => setSlowCheck(true), 500);
+    return () => clearTimeout(timer);
+  }, [open, visit, loadError]);
 
   const booking = visit ? visit.booking : null;
   // What this caller may do now is the server's answer (`access`: the day window, the role, an invoiced or absent visit — rules 5, 7, 24, 27).
@@ -214,7 +269,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const quote = useVisitQuote({ bookingId, draft, enabled: open, version: visit ? visit.document.version : 0 });
   const view = dirty ? (quote.visit || visit) : visit;
   // Loop t23 S23-1 — after a failed quote of the draft its amounts are unknown: the stored visit still gives the layout, but no total,
-  // remainder or VAT of it is drawn and no payment can be typed until a new answer (« Réessayer »).
+  // remainder or VAT of it is drawn and no payment can be chosen until a new answer (« Réessayer »).
   const amountsUnknown = dirty && quote.failed;
   const refusals = dirty ? quote.refusals : NO_REFUSALS;
 
@@ -235,14 +290,14 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   }, [view, extras, refusals]);
 
   const remainingCents = view && !amountsUnknown ? view.totals.remainingCents : 0;
-  const payNow = !readOnly && mode === 'now' && remainingCents > 0;
+  const payNow = !readOnly && (settle === 'card' || settle === 'cash') && remainingCents > 0;
+  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents) : null), [payNow, settle, remainingCents]);
   const hasChanges = dirty || payNow;
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const qontoReady = Boolean(view && view.invoiceReady);
-  // Loop t2 B2-7 (rule 54) — with « Payé maintenant », whether this commit could make the invoice is the server's answer for the payment typed.
-  // Loop t24 — asked only for the payment typed against the remainder of the draft on screen: while a newer quote is on its way, or the
-  // tenders have not yet followed it, the pair (draft, payment) is stale and its answer would be a false refusal drawn on the nominal
-  // path. Meanwhile the block is drawn pending (`invoiceAwaiting`, loop t25).
+  // Loop t2 B2-7 (rule 54) — with a payment chosen, whether this commit could make the invoice is the server's answer for the payment typed.
+  // Loop t24 — asked only for the payment against the remainder of the draft on screen: while a newer quote is on its way the pair (draft, payment) is stale and its
+  // answer would be a false refusal drawn on the nominal path. Meanwhile the block is drawn pending (`invoiceAwaiting`, loop t25).
   const paymentTyped = !reception && payNow && Boolean(paymentBody(payment));
   const draftCurrent = !dirty || quote.fresh;
   const paymentDraft = useMemo(
@@ -250,25 +305,22 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     [paymentTyped, draftCurrent, payment, remainingCents, draft],
   );
   const invoiceAwaiting = paymentTyped && !paymentDraft;
-  // The invoice question waits (null) while the typed payment catches up with a new due: back on the same pair it reuses its answer.
+  // The invoice question waits (null) while the payment catches up with a new due: back on the same pair it reuses its answer.
   const invoiceQuote = useVisitQuote({
     bookingId, draft: paymentDraft, enabled: open, version: visit ? visit.document.version : 0, reuseOnReenable: true,
   });
   // Loop t3 UI3-4/UI3-5 — no caption ↔ checkbox flip per keystroke: the pending block keeps the place of the answer (loop t21 `reserve`); the commit
-  // still waits for the answer to the payment typed (the commit gate below). « Caisse interne » and any other refusal are the server's words too.
+  // still waits for the answer to the payment chosen (the commit gate below). « Caisse interne » and any other refusal are the server's words too.
   const draftAnswerFailed = Boolean(quote.refusal || quote.error);
-  // Loop t25 — while the typed payment waits (`invoiceAwaiting`) or its answer is on its way, no answer is current for it: the block is drawn
-  // pending (checkbox disabled, as ticked as the operator left it, at the reserved height) instead of an older payment's answer (owner
-  // decision: no action on an unknown value).
+  // Loop t25 — while the payment waits (`invoiceAwaiting`) or its answer is on its way, no answer is current for it: the block is drawn
+  // pending (checkbox disabled, as ticked as the operator left it, at the reserved height) instead of an older payment's answer.
   const invoiceAnswer = paymentDraft && invoiceQuote.fresh && invoiceQuote.visit ? invoiceQuote.visit.invoiceable || null : null;
   const invoiceOffered = Boolean(invoiceAnswer && invoiceAnswer.ok);
   const draftInternalCash = Boolean(invoiceAnswer && invoiceAnswer.code === 'INTERNAL_CASH');
   const draftRefusal = invoiceAnswer && !invoiceAnswer.ok && !invoiceAnswer.silent && !draftInternalCash ? invoiceAnswer.reason : null;
-  // Loop t21 UI21-1 — the block is drawn with the content whenever « Payé maintenant » can invoice, in a pending state of the offered
-  // block's height until the server answers for the payment typed (the tenders report it on mount, so that answer always comes one quote
-  // after the content); the answer then fills it, and every outcome keeps that height (`reserve`): a refusal's caption, « Caisse interne »,
-  // and a `silent` answer, which shows nothing (UI3-5) — its section is hidden in place. A payment no longer readable shows the block's own
-  // « une fois le paiement saisi » caption. Before the tenders' first report the box reads as their default card line will set it.
+  // Loop t21 UI21-1 — the block is drawn with the content whenever a card payment can invoice, in a pending state of the offered block's height until the server
+  // answers for the payment chosen; the answer then fills it, and every outcome keeps that height (`reserve`): a refusal's caption, « Caisse interne », and a
+  // `silent` answer, which shows nothing (UI3-5) — its section is hidden in place.
   const invoiceSilenced = Boolean(invoiceAnswer && !invoiceAnswer.ok && invoiceAnswer.silent);
   const invoicePending = !reception && payNow && qontoReady && !invoiceAnswer && (!payment || Boolean(paymentDraft) || invoiceAwaiting);
   const invoiceAsked = !reception && payNow && qontoReady;
@@ -280,11 +332,9 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const invoiceReason = !invoiced && !invoiceOutcome && !hasChanges && invoiceable && !invoiceable.ok && !invoiceable.silent ? invoiceable.reason : null;
   const wantsInvoice = invoiceOffered && invoiceChecked && qontoReady;
   const commitMode = !invoiceOutcome && (!booking || !booking.arrived || hasChanges);
-  const primaryLabel = invoiceOutcome ? TEXTS.makeInvoice : (!booking || !booking.arrived ? TEXTS.validate : (hasChanges ? TEXTS.save : (invoiceStored ? TEXTS.makeInvoice : TEXTS.close)));
   const closesOnly = !commitMode && !invoiceOutcome && !invoiceStored;
   // The invoice question is answered before the commit, so the checkbox the operator sees is the one the commit carries. The money-dialog
-  // contract (plugins-phase-1-sdk rule 58): every answer judged by the draft it was for — the visit's quote, the invoice question of the
-  // payment typed — and the lines' report by the due on screen.
+  // contract (plugins-phase-1-sdk rule 58): every answer judged by the draft it was for — the visit's quote, the invoice question of the payment chosen.
   const gate = useMoneyCommit({
     previews: [...(dirty ? [quote] : []), ...(payNow && paymentDraft ? [invoiceQuote] : [])],
     dueCents: remainingCents,
@@ -292,10 +342,12 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     splitting: payNow,
     questions: [quoteReady, !(payNow && invoiceAwaiting)],
   });
-  const paymentNow = payNow ? gate.tendersNow : paymentForDue(payment, remainingCents);
+  const paymentNow = payNow ? gate.tendersNow : null;
   const canValidate = Boolean(visit) && !busy && (closesOnly || Boolean(invoiceOutcome) || (commitMode ? gate.ready : invoiceStored));
+  const noteChanged = Boolean(visit) && !reception && note !== (visit.booking.notes || '');
 
   const adopt = (next) => { setVisit(next); setOfferedMinutes(Number(next.session.offeredMinutes || 0)); };
+  const chooseSettle = (next) => { setSettle(next || 'defer'); setInvoiceChecked(next === 'card'); };
 
   // `issue` — the invoice block's « Créer la facture »: the explicit choice of an invoice for money already taken (invoicing rule 45).
   async function validate({ issue = false } = {}) {
@@ -309,6 +361,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
         onDone();
         return;
       }
+      if (noteChanged) await api.updateResourceBooking(booking.id, { notes: note });
       const res = await api.commitResourceVisit(booking.id, {
         ...draft,
         acceptedTotalCents: view.totals.totalCents,
@@ -395,12 +448,13 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
       const res = await work();
       if (res && res.visit) adopt(res.visit);
       setLink((state) => ({ ...state, busy: false, sentTo: res && res.recipientEmail ? res.recipientEmail : null }));
+      // « Lien envoyé — en attente du paiement »: the operator goes on as with « Pas maintenant ».
+      if (res && res.recipientEmail) chooseSettle('defer');
     } catch (e) {
       setLink((state) => ({ ...state, busy: false, error: e.message }));
     }
   }
 
-  const heading = booking ? `${booking.resourceName || 'Ressource'} · ${dayLabel(booking.date)} · client sans séjour` : '';
   const maxOffered = booking ? toMinutes(booking.endTime) - toMinutes(booking.startTime) : 0;
   const offerRefusal = refusals.find((r) => r.field === 'offeredMinutes');
 
@@ -411,243 +465,366 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
       error={link.error}
       sentTo={link.sentTo}
       disabled={dirty}
+      actionLabel={TEXTS.linkAction}
+      waitingNote={TEXTS.linkWaiting}
+      hint={dirty && view.paymentLink && view.paymentLink.available ? (extras.length > 0 ? TEXTS.linkAfterSave : TEXTS.rowsAfterSave) : null}
       onMint={(email) => linkAction(() => api.mintVisitPaymentLink(booking.id, email ? { email } : {}))}
-      onSendEmail={(open) => linkAction(() => api.emailVisitPaymentLink(booking.id, open.id))}
-      onWithdraw={(open) => linkAction(() => api.withdrawVisitPaymentLink(booking.id, open.id))}
+      onSendEmail={(openLink) => linkAction(() => api.emailVisitPaymentLink(booking.id, openLink.id))}
+      onWithdraw={(openLink) => linkAction(() => api.withdrawVisitPaymentLink(booking.id, openLink.id))}
     />
   );
 
-  return (
-    <Dialog open={open} onClose={onClose} fullScreen={fullScreen} maxWidth={wide ? 'md' : 'sm'} fullWidth>
-      <DialogTitle sx={{ pb: 0.5 }}>
-        Arrivée{booking ? ` · ${booking.displayName}` : ''}
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{heading}</Typography>
-      </DialogTitle>
-      {view && salesReady && (
-        <Box sx={{ position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', px: 3, py: 1, borderBottom: 1, borderColor: 'divider', display: { xs: 'flex', sm: 'none' }, justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Typography variant="body2">{TEXTS.remaining}</Typography>
-          <Typography data-testid="sticky-remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.3rem', fontVariantNumeric: 'tabular-nums', opacity: dirty && quote.pending ? 0.6 : 1 }}>{amountsUnknown ? '—' : euros(remainingCents)}</Typography>
-        </Box>
-      )}
-      <DialogContent sx={{ pt: 2 }}>
-        {(!visit || !salesReady) && !loadError && <LoadingState />}
-        {loadError && <ErrorAlert message={loadError} onRetry={load} />}
-        {view && salesReady && (
-          // Loop t22 UI22-1 — an answer that removes or hides the control holding the focus (the « Facture » address on a refusal, its whole
-          // section on a silent one) leaves the focus in the dialog, on the nearest region still drawn.
-          <FocusKeeper sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.2fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
-            <Box sx={{ display: 'grid', gap: 2.5, minWidth: 0 }}>
-              {readOnly && <Alert severity="info">{visit.access.reason}</Alert>}
-              <Box sx={{ display: 'grid', gap: 1 }}>
-                <Typography variant="subtitle2">{TEXTS.session}</Typography>
-                {/* Rule 24 of specs/resources/per-person-equipment.md — the people move the equipment line; the server's refusal stays under the field. */}
-                {booking.equipment && <PeopleField bookingId={booking.id} people={booking.people} onSaved={load} disabled={readOnly || busy} />}
-                <Box sx={{ border: 1, borderColor: offerRefusal ? 'error.main' : 'divider', borderRadius: 1.5, p: 1.5, display: 'grid', gap: 1.5, opacity: dirty && quote.pending ? 0.6 : 1, transition: 'opacity 120ms' }}>
-                  {sessionLines.map((line) => (
-                    <SessionLine
-                      key={line.ref || 'session'}
-                      line={line}
-                      disabled={readOnly}
-                      busy={busyLine != null && busyLine === line.id}
-                      unknown={amountsUnknown}
-                      onOffer={() => (line.draft ? setSessionOffered((v) => !v) : changeLine(line, { offered: !line.offered }))}
-                    />
-                  ))}
-                  {visit.session.editable && !readOnly && (
-                    <OfferedTimeField value={offeredMinutes} max={maxOffered} onChange={setOfferedMinutes} refusal={offerRefusal ? offerRefusal.error : null} />
-                  )}
-                </Box>
-              </Box>
-              {prepaidSections.map(({ section, lines }) => (
-                <PrepaidSection key={section.source} section={section} lines={lines} disabled={readOnly || dirty} busyId={busyLine} onNotTaken={setNotTakenAsk} />
-              ))}
-              <SuggestedArticlesStep
-                suggestions={view.suggestions}
-                search={readOnly ? null : search}
-                draft={extras}
-                draftLines={draftLines}
-                storedLines={storedExtras}
-                storedGroups={view.groups || []}
-                refusals={refusals}
-                pending={dirty && quote.pending}
+  // sas-hide-settled-steps — « Séance » exists only while the STORED visit owes something (a payment found at opening, a paid session, skip it).
+  const owedStored = Boolean(visit) && visit.totals.remainingCents > 0;
+  const activeKeys = useMemo(
+    () => ['intro', ...(owedStored && !readOnly ? ['payment'] : []), 'booked', ...(readOnly ? [] : ['options']), 'recap'],
+    [owedStored, readOnly],
+  );
+  const current = activeKeys.includes(stepKey) ? stepKey : activeKeys[activeKeys.length - 1];
+  const at = activeKeys.indexOf(current);
+  const goNext = () => setStepKey(activeKeys[Math.min(at + 1, activeKeys.length - 1)]);
+  const goBack = () => setStepKey(activeKeys[Math.max(at - 1, 0)]);
+  const meta = STEP_META[current];
+  const modeColor = theme.palette.warning.main;
+
+  const settlement = (disabled) => (
+    <SasSettlementButtons value={settle} onChange={chooseSettle} showDefer deferLabel={TEXTS.later} disabled={disabled}>{linkBlock}</SasSettlementButtons>
+  );
+
+  function renderIntro() {
+    if (loadError) return <ErrorAlert message={loadError} onRetry={load} />;
+    if (!visit) {
+      return (
+        <Stack spacing={1} sx={{ alignItems: 'center' }}>
+          <LoadingState />
+          {slowCheck && <Typography variant="body2" color="text.secondary" role="status">{TEXTS.checking}</Typography>}
+        </Stack>
+      );
+    }
+    const check = visit.onlineCheck || {};
+    const people = Number(booking.people) || 0;
+    return (
+      <Stack spacing={1.5}>
+        <Typography variant="sectionHeader" sx={{ textAlign: 'center' }}>{booking.resourceName || 'Ressource'}</Typography>
+        <Typography variant="pageTitle" component="p" sx={{ textAlign: 'center', color: 'primary.main', fontSize: '1.6rem', lineHeight: 1.15, overflowWrap: 'anywhere' }}>{booking.displayName}</Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'center' }}><StatusBadge status="neutral" label={TEXTS.outside} /></Box>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.75 }}>
+          <IntroChip icon={<FlightLandIcon sx={{ fontSize: 16 }} />} label="ARRIVÉE" />
+          <Typography variant="body1" sx={{ fontWeight: 600 }}>{dayLabel(booking.date)}</Typography>
+          <IntroChip icon={<AccessTimeIcon sx={{ fontSize: 14 }} />} label={`${booking.startTime}–${booking.endTime}`} />
+        </Stack>
+        {people > 0 && (
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+            <PeopleIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+            <Typography variant="body1">{TEXTS.participants(people)}</Typography>
+          </Stack>
+        )}
+        {check.found && <Alert severity="success">{TEXTS.checkFound(euros(visit.totals.paidCents))}</Alert>}
+        {check.failed && <Alert severity="warning">{TEXTS.checkFailed}</Alert>}
+      </Stack>
+    );
+  }
+
+  function renderPayment() {
+    return (
+      <SasPaymentStep
+        title={TEXTS.owed}
+        amount={amountsUnknown ? '—' : euros(view.totals.remainingCents)}
+        sectionTitle={TEXTS.settlement}
+        caption={TEXTS.captions[settle] || TEXTS.captions.defer}
+        pending={dirty && quote.pending}
+      >
+        {settlement(amountsUnknown)}
+      </SasPaymentStep>
+    );
+  }
+
+  function renderBooked() {
+    return (
+      <Stack spacing={2}>
+        {readOnly && <Alert severity="info">{visit.access.reason}</Alert>}
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          <Typography variant="subtitle2">{TEXTS.booked}</Typography>
+          {/* Rule 24 of specs/resources/per-person-equipment.md — the people move the equipment line; the server's refusal stays under the field. */}
+          {booking.equipment && <PeopleField bookingId={booking.id} people={booking.people} onSaved={load} disabled={readOnly || busy} />}
+          <Box sx={{ border: 1, borderColor: offerRefusal ? 'error.main' : 'divider', borderRadius: 1.5, p: 1.5, display: 'grid', gap: 1.5, ...dim(dirty && quote.pending) }}>
+            {sessionLines.map((line) => (
+              <SessionLine
+                key={line.ref || 'session'}
+                line={line}
                 disabled={readOnly}
-                busyId={busyLine}
-                showVatRate
-                onAdd={addExtra}
-                onDraftChange={(index, patch) => setExtras((prev) => prev.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))}
-                onDraftRemove={(index) => setExtras((prev) => prev.filter((_, i) => i !== index))}
-                onStoredOffer={(line, offered) => changeLine(line, { offered })}
-                onStoredRemove={(line) => changeLine(line, { remove: true })}
+                busy={busyLine != null && busyLine === line.id}
+                unknown={amountsUnknown}
+                onOffer={() => (line.draft ? setSessionOffered((v) => !v) : changeLine(line, { offered: !line.offered }))}
               />
+            ))}
+            {visit.session.editable && !readOnly && (
+              <OfferedTimeField value={offeredMinutes} max={maxOffered} onChange={setOfferedMinutes} refusal={offerRefusal ? offerRefusal.error : null} />
+            )}
+          </Box>
+        </Box>
+        {prepaidSections.map(({ section, lines }) => (
+          <PrepaidSection key={section.source} section={section} lines={lines} disabled={readOnly || dirty} busyId={busyLine} onNotTaken={setNotTakenAsk} />
+        ))}
+        {storedExtras.length > 0 && (
+          <SuggestedArticlesStep
+            title={TEXTS.onVisit}
+            storedLines={storedExtras}
+            storedGroups={view.groups || []}
+            pending={dirty && quote.pending}
+            disabled={readOnly}
+            busyId={busyLine}
+            showVatRate
+            onStoredOffer={(line, offered) => changeLine(line, { offered })}
+            onStoredRemove={(line) => changeLine(line, { remove: true })}
+          />
+        )}
+      </Stack>
+    );
+  }
+
+  function renderOptions() {
+    const entryOf = (suggestion) => extras.findIndex((entry) => entry.articleRef === suggestion.articleRef && !entry.offered);
+    const storedOf = (suggestion) => storedExtras.some((line) => line.articleKey === suggestion.articleRef && line.status !== 'cancelled');
+    return (
+      <Stack spacing={2}>
+        {view.suggestions.length > 0 && (
+          <Box sx={{ display: 'grid', gap: 1 }}>
+            <Typography variant="subtitle2">{TEXTS.proposed}</Typography>
+            <SasToggleList>
+              {view.suggestions.map((suggestion) => (
+                <SasToggleRow
+                  key={suggestion.articleRef}
+                  title={suggestion.label}
+                  caption={euros(suggestion.unitCents)}
+                  checked={entryOf(suggestion) >= 0 || storedOf(suggestion)}
+                  disabled={readOnly || storedOf(suggestion)}
+                  onChange={(on) => (on ? addExtra(suggestion) : setExtras((prev) => prev.filter((_, i) => i !== entryOf(suggestion))))}
+                />
+              ))}
+              <Typography variant="body2" sx={{ fontWeight: 700, pt: 1, fontVariantNumeric: 'tabular-nums', ...dim(dirty && quote.pending) }}>
+                {TEXTS.optionsTotal} : {amountsUnknown ? '—' : euros(view.totals.optionsCents)}
+              </Typography>
+            </SasToggleList>
+          </Box>
+        )}
+        <SuggestedArticlesStep
+          title={TEXTS.otherArticles}
+          search={readOnly ? null : search}
+          draft={extras}
+          draftLines={draftLines}
+          refusals={refusals}
+          pending={dirty && quote.pending}
+          disabled={readOnly}
+          showVatRate
+          onAdd={addExtra}
+          onDraftChange={(index, patch) => setExtras((prev) => prev.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))}
+          onDraftRemove={(index) => setExtras((prev) => prev.filter((_, i) => i !== index))}
+        />
+      </Stack>
+    );
+  }
+
+  function renderRecap() {
+    const shownLines = view.lines.filter((line) => line.status !== 'cancelled');
+    return (
+      <SasRecapFrame
+        title="Récapitulatif — à percevoir"
+        noteLabel={TEXTS.note}
+        noteValue={note}
+        onNoteChange={reception ? null : setNote}
+      >
+        {readOnly && <Alert severity="info">{visit.access.reason}</Alert>}
+        <Box sx={{ display: 'grid', gap: 0.75, ...dim(dirty && quote.pending) }}>
+          {shownLines.map((line) => (
+            <Box key={line.ref || line.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
+              <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {line.label}
+                {line.vatRate != null && <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>{TEXTS.vatRate(String(line.vatRate).replace('.', ','))}</Typography>}
+              </Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                {!amountsUnknown && line.offered && line.catalogueCents > 0 && <Box component="del" sx={{ color: 'text.secondary', mr: 0.75 }}>{euros(line.catalogueCents)}</Box>}
+                {amountsUnknown ? '—' : euros(line.totalCents)}
+              </Typography>
             </Box>
-
-            <Box sx={{ display: 'grid', gap: 2.5, minWidth: 0, position: { lg: 'sticky' }, top: { lg: 0 } }}>
-              <Box sx={{ display: 'grid', gap: 0.75, opacity: dirty && quote.pending ? 0.6 : 1, transition: 'opacity 120ms' }}>
-                <Typography variant="subtitle2">{TEXTS.recap}</Typography>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2">{TEXTS.total}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : euros(view.totals.totalCents)}</Typography>
-                </Box>
-                {view.totals.paidCents > 0 && (
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography variant="body2">{TEXTS.paid}</Typography>
-                    <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{euros(view.totals.paidCents)}</Typography>
-                  </Box>
-                )}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <Typography variant="body1" sx={{ fontWeight: 700 }}>{TEXTS.remaining}</Typography>
-                  <Typography data-testid="remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : euros(view.totals.remainingCents)}</Typography>
-                </Box>
-                {/* Loop t22 UI22-2 — the rates sit side by side on one line: an article of another rate adds its VAT beside the first one
-                    instead of a row that would push the payment down when the answer lands. */}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5 }}>
-                  {(amountsUnknown ? [] : view.vatByRate || []).filter((row) => row.vatCents > 0).map((row) => (
-                    <Typography key={row.rate} variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{TEXTS.vat(String(row.rate).replace('.', ','), euros(row.vatCents))}</Typography>
-                  ))}
-                </Box>
-                {(view.refundObligations || []).map((row) => (
-                  <Alert
-                    key={row.id}
-                    severity="warning"
-                    action={<Button color="inherit" size="small" disabled={busy || dirty} aria-describedby={`obligation-${row.id}`} onClick={() => setObligationAsk(row)} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.refunded}</Button>}
-                  >
-                    <span id={`obligation-${row.id}`}>{row.label}{row.detail ? ` · ${row.detail}` : ''}</span>
-                  </Alert>
-                ))}
-                {dirty && (view.refundObligations || []).length > 0 && <Typography variant="caption" color="text.secondary">{TEXTS.rowsAfterSave}</Typography>}
-                {view.totals.refundUnheldCents > 0 && <Alert severity="warning">{TEXTS.refund(euros(view.totals.refundUnheldCents))}</Alert>}
-              </Box>
-
-              {!readOnly && (
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Typography variant="subtitle2">{TEXTS.payment}</Typography>
-                  {amountsUnknown ? (
-                    <Typography variant="caption" color="text.secondary">—</Typography>
-                  ) : remainingCents <= 0 ? (
-                    <Typography variant="caption" color="text.secondary">{TEXTS.nothingDue}</Typography>
-                  ) : (
-                    <>
-                      <ToggleButtonGroup exclusive size="small" value={mode} onChange={(_, next) => { if (next) { setMode(next); setPayment(null); setInvoiceChecked(false); } }} aria-label={TEXTS.payment}>
-                        <ToggleButton value="now" sx={{ minHeight: 44, px: 2 }}>{TEXTS.collect}</ToggleButton>
-                        <ToggleButton value="later" sx={{ minHeight: 44, px: 2 }}>{TEXTS.later}</ToggleButton>
-                      </ToggleButtonGroup>
-                      {mode === 'now' ? (
-                        <BookingPaymentFields
-                          dueCents={remainingCents}
-                          whole={false}
-                          shortfallKinds={['due']}
-                          value={payment}
-                          onChange={(next) => {
-                            setPayment(next);
-                            if (!payment || hasCard(next) !== hasCard(payment)) setInvoiceChecked(hasCard(next));
-                          }}
-                        />
-                      ) : (
-                        <Typography variant="caption" color="text.secondary">{TEXTS.laterHint}</Typography>
-                      )}
-                      {linkBlock}
-                      {dirty && view.paymentLink && view.paymentLink.available && <Typography variant="caption" color="text.secondary">{extras.length > 0 ? TEXTS.linkAfterSave : TEXTS.rowsAfterSave}</Typography>}
-                    </>
-                  )}
-                </Box>
-              )}
-
-              {(readOnly || remainingCents <= 0) && !amountsUnknown && !reception && view.paymentLink && view.paymentLink.open && (
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Typography variant="subtitle2">{TEXTS.payment}</Typography>
-                  {linkBlock}
-                </Box>
-              )}
-
-              {!reception && invoiceReason && (
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Typography variant="subtitle2">{TEXTS.invoice}</Typography>
-                  <Typography variant="caption" color="text.secondary">{invoiceReason}</Typography>
-                </Box>
-              )}
-              {!reception && !invoiceReason && (invoiceAsked || invoiceOffered || invoiced || invoiceOutcome || invoiceStored || draftInternalCash || draftRefusal) && (
-                <Box sx={{ display: 'grid', gap: 1, ...(invoiceSilenced ? { visibility: 'hidden' } : {}) }} aria-hidden={invoiceSilenced || undefined} data-testid="invoice-section">
-                  <Typography variant="subtitle2">{TEXTS.invoice}</Typography>
-                  {invoiceOutcome && invoiceOutcome.code !== 'QONTO_NEEDS_ADDRESS' && <Alert severity="error">{invoiceOutcome.message}</Alert>}
-                  <BookingInvoiceBlock
-                    booking={booking}
-                    qontoReady={qontoReady}
-                    offered={invoiceOffered || Boolean(invoiceOutcome) || invoiceStored}
-                    checked={invoiceChecked || invoiceStored || Boolean(invoiceOutcome) || (invoicePending && !payment)}
-                    onCheck={setInvoiceChecked}
-                    billing={billing}
-                    onBilling={setBilling}
-                    addressAsked={Boolean(invoiceOutcome && invoiceOutcome.code === 'QONTO_NEEDS_ADDRESS')}
-                    internalCash={draftInternalCash || Boolean(booking.payment && !booking.payment.onTheBooks)}
-                    reason={draftRefusal}
-                    pending={invoicePending}
-                    reserve={invoiceAsked}
-                    cardDay={dayMonth((booking.payment && booking.payment.paidAt) || (payment && payment.paidAt))}
-                    onIssue={() => validate({ issue: true })}
-                    onAttach={() => attachWith({})}
-                    onPickTransaction={(transactionId) => attachWith({ transactionId })}
-                    showAddress={booking.external && !booking.clientId}
-                    busy={busy}
-                  />
-                </Box>
-              )}
+          ))}
+        </Box>
+        <Divider />
+        <Box sx={{ display: 'grid', gap: 0.75, ...dim(dirty && quote.pending) }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Typography variant="body2">{TEXTS.total}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : euros(view.totals.totalCents)}</Typography>
+          </Box>
+          {view.totals.paidCents > 0 && (
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Typography variant="body2">{TEXTS.paid}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{euros(view.totals.paidCents)}</Typography>
             </Box>
-            {quote.refusal && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{quote.refusal}</Alert>}
-            {quote.error && <ErrorAlert message={quote.error.message} onRetry={() => { quote.retry(); if (paymentDraft) invoiceQuote.retry(); }} sx={{ gridColumn: '1 / -1' }} />}
-            {/* Loop t4 UI4-3 — the payment request carries the draft: its refusal or failure is shown once, by the draft's own answer. */}
-            {paymentDraft && !draftAnswerFailed && invoiceQuote.refusal && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{invoiceQuote.refusal}</Alert>}
-            {paymentDraft && !draftAnswerFailed && invoiceQuote.error && <ErrorAlert message={TEXTS.invoiceQuoteFailed} onRetry={invoiceQuote.retry} sx={{ gridColumn: '1 / -1' }} />}
-            {error && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{error}</Alert>}
-          </FocusKeeper>
+          )}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Typography variant="body1" sx={{ fontWeight: 700 }}>{TEXTS.remaining}</Typography>
+            <Typography data-testid="remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : euros(view.totals.remainingCents)}</Typography>
+          </Box>
+          {/* Loop t22 UI22-2 — the rates sit side by side on one line: an article of another rate adds its VAT beside the first one instead of a row that would push the payment down. */}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5 }}>
+            {(amountsUnknown ? [] : view.vatByRate || []).filter((row) => row.vatCents > 0).map((row) => (
+              <Typography key={row.rate} variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{TEXTS.vat(String(row.rate).replace('.', ','), euros(row.vatCents))}</Typography>
+            ))}
+          </Box>
+          {(view.refundObligations || []).map((row) => (
+            <Alert
+              key={row.id}
+              severity="warning"
+              action={<Button color="inherit" size="small" disabled={busy || dirty} aria-describedby={`obligation-${row.id}`} onClick={() => setObligationAsk(row)} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.refunded}</Button>}
+            >
+              <span id={`obligation-${row.id}`}>{row.label}{row.detail ? ` · ${row.detail}` : ''}</span>
+            </Alert>
+          ))}
+          {dirty && (view.refundObligations || []).length > 0 && <Typography variant="caption" color="text.secondary">{TEXTS.rowsAfterSave}</Typography>}
+          {view.totals.refundUnheldCents > 0 && <Alert severity="warning">{TEXTS.refund(euros(view.totals.refundUnheldCents))}</Alert>}
+        </Box>
+
+        {!readOnly && (
+          <Box sx={{ display: 'grid', gap: 1 }}>
+            {amountsUnknown ? (
+              <Typography variant="caption" color="text.secondary">—</Typography>
+            ) : remainingCents <= 0 ? (
+              <Typography variant="caption" color="text.secondary">{TEXTS.nothingDue}</Typography>
+            ) : (
+              <>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{TEXTS.settlement}</Typography>
+                {settlement(false)}
+                <Typography variant="body2" color="text.secondary">{TEXTS.captions[settle] || TEXTS.captions.defer}</Typography>
+              </>
+            )}
+          </Box>
         )}
-      </DialogContent>
-      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — « Valider l’arrivée » goes busy on its click: the focus stays in the row. */}
-      <MoneyActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, gap: 1, p: 2, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
-        {onOpenFiche && booking && (
-          <Button variant="outlined" onClick={() => onOpenFiche(booking.id)} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' }, mr: { sm: visit && visit.newSale ? 0 : 'auto' } }}>{TEXTS.openFiche}</Button>
+
+        {(readOnly || remainingCents <= 0) && !amountsUnknown && !reception && view.paymentLink && view.paymentLink.open && linkBlock}
+
+        {!reception && invoiceReason && (
+          <Box sx={{ display: 'grid', gap: 1 }}>
+            <Typography variant="subtitle2">{TEXTS.invoice}</Typography>
+            <Typography variant="caption" color="text.secondary">{invoiceReason}</Typography>
+          </Box>
         )}
-        {visit && visit.newSale && salesReady && (
-          <Button variant="outlined" onClick={() => setNewSaleOpen(true)} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' }, mr: { sm: 'auto' } }}>{TEXTS.newSale}</Button>
+        {!reception && !invoiceReason && (invoiceAsked || invoiceOffered || invoiced || invoiceOutcome || invoiceStored || draftInternalCash || draftRefusal) && (
+          <Box sx={{ display: 'grid', gap: 1, ...(invoiceSilenced ? { visibility: 'hidden' } : {}) }} aria-hidden={invoiceSilenced || undefined} data-testid="invoice-section">
+            <Typography variant="subtitle2">{TEXTS.invoice}</Typography>
+            {invoiceOutcome && invoiceOutcome.code !== 'QONTO_NEEDS_ADDRESS' && <Alert severity="error">{invoiceOutcome.message}</Alert>}
+            <BookingInvoiceBlock
+              booking={booking}
+              qontoReady={qontoReady}
+              offered={invoiceOffered || Boolean(invoiceOutcome) || invoiceStored}
+              checked={invoiceChecked || invoiceStored || Boolean(invoiceOutcome) || (invoicePending && !payment)}
+              onCheck={setInvoiceChecked}
+              billing={billing}
+              onBilling={setBilling}
+              addressAsked={Boolean(invoiceOutcome && invoiceOutcome.code === 'QONTO_NEEDS_ADDRESS')}
+              internalCash={draftInternalCash || Boolean(booking.payment && !booking.payment.onTheBooks)}
+              reason={draftRefusal}
+              pending={invoicePending}
+              reserve={invoiceAsked}
+              cardDay={dayMonth((booking.payment && booking.payment.paidAt) || (payment && payment.paidAt))}
+              onIssue={() => validate({ issue: true })}
+              onAttach={() => attachWith({})}
+              onPickTransaction={(transactionId) => attachWith({ transactionId })}
+              showAddress={booking.external && !booking.clientId}
+              busy={busy}
+            />
+          </Box>
         )}
-        {!closesOnly && !readOnly && <Button onClick={onClose} disabled={busy} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}>{TEXTS.cancel}</Button>}
-        <Button
-          variant="contained"
-          onClick={closesOnly || readOnly ? onClose : () => validate()}
-          disabled={!salesReady || (!canValidate && !readOnly)}
-          sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}
-        >
-          {busy ? TEXTS.saving : (readOnly ? TEXTS.close : primaryLabel)}
-        </Button>
-      </MoneyActions>
-      {visit && visit.newSale && (
-        <StandaloneSaleDialog open={newSaleOpen} client={visit.newSale.client} onClose={() => setNewSaleOpen(false)} onSold={() => {}} />
+        {visit.newSale && salesReady && (
+          <Button variant="outlined" onClick={() => setNewSaleOpen(true)} sx={{ minHeight: 44, alignSelf: 'flex-start', textTransform: 'none' }}>{TEXTS.newSale}</Button>
+        )}
+      </SasRecapFrame>
+    );
+  }
+
+  function renderBody() {
+    if (current === 'intro' || !visit) return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
+    if (!salesReady) return <Box data-testid="sas-step-loading"><LoadingState /></Box>;
+    const content = { payment: renderPayment, booked: renderBooked, options: renderOptions, recap: renderRecap }[current]();
+    return (
+      <SasStepBody Icon={meta.Icon} color={modeColor}>
+        {/* Loop t22 UI22-1 — an answer that removes or hides the control holding the focus (the « Facture » address on a refusal, its whole section on a silent one) leaves
+            the focus in the dialog, on the nearest region still drawn. */}
+        <FocusKeeper sx={{ display: 'grid', gap: 2 }}>
+          {content}
+          {quote.refusal && <Alert severity="error">{quote.refusal}</Alert>}
+          {quote.error && <ErrorAlert message={quote.error.message} onRetry={() => { quote.retry(); if (paymentDraft) invoiceQuote.retry(); }} />}
+          {/* Loop t4 UI4-3 — the payment request carries the draft: its refusal or failure is shown once, by the draft's own answer. */}
+          {paymentDraft && !draftAnswerFailed && invoiceQuote.refusal && <Alert severity="error">{invoiceQuote.refusal}</Alert>}
+          {paymentDraft && !draftAnswerFailed && invoiceQuote.error && <ErrorAlert message={TEXTS.invoiceQuoteFailed} onRetry={invoiceQuote.retry} />}
+        </FocusKeeper>
+      </SasStepBody>
+    );
+  }
+
+  function renderActions() {
+    if (loadError) return <Button variant="contained" onClick={onClose}>{TEXTS.close}</Button>;
+    if (!visit) return null;
+    if (current === 'intro') return <Button variant="contained" onClick={goNext}>{TEXTS.start}</Button>;
+    if (current !== 'recap') return <Button variant="contained" onClick={goNext}>{TEXTS.next}</Button>;
+    const label = busy ? TEXTS.saving : (invoiceOutcome ? TEXTS.makeInvoice : (commitMode ? TEXTS.finish : (invoiceStored ? TEXTS.makeInvoice : TEXTS.close)));
+    return (
+      <Button variant="contained" onClick={closesOnly || readOnly ? onClose : () => validate()} disabled={!salesReady || (!canValidate && !readOnly)}>
+        {readOnly && !busy ? TEXTS.close : label}
+      </Button>
+    );
+  }
+
+  return (
+    <SasWizardShell
+      open={open}
+      onClose={onClose}
+      closing={busy}
+      color={modeColor}
+      Icon={meta.Icon}
+      title={meta.title}
+      stepKey={current}
+      subtitle={booking ? `${booking.displayName} · ${booking.resourceName || 'Ressource'}` : null}
+      onFiche={onOpenFiche && booking ? () => onOpenFiche(booking.id) : null}
+      onBack={at > 0 ? goBack : null}
+      showProgress
+      progress={{ number: at + 1, total: activeKeys.length }}
+      actions={renderActions()}
+      error={error}
+      extras={(
+        <>
+          {visit && visit.newSale && (
+            <StandaloneSaleDialog open={newSaleOpen} client={visit.newSale.client} onClose={() => setNewSaleOpen(false)} onSold={() => {}} />
+          )}
+          <ConfirmDialog
+            open={Boolean(refundAsk)}
+            title={TEXTS.refundTitle}
+            message={refundAsk && refundAsk.refundCents > 0 ? TEXTS.refundAskAmount(euros(refundAsk.refundCents)) : TEXTS.refundAsk}
+            confirmLabel={TEXTS.confirm}
+            onClose={() => setRefundAsk(null)}
+            onConfirm={() => { const ask = refundAsk; setRefundAsk(null); changeLine(ask.line, { ...ask.body, confirmRefund: true }); }}
+          />
+          <ConfirmDialog
+            open={Boolean(notTakenAsk)}
+            title={TEXTS.notTaken}
+            message={notTakenAsk ? `${TEXTS.notTakenAsk(notTakenAsk.label)} ${TEXTS.notTakenHint}` : ''}
+            confirmLabel={TEXTS.confirm}
+            confirmColor="primary"
+            onClose={() => setNotTakenAsk(null)}
+            onConfirm={() => { const line = notTakenAsk; setNotTakenAsk(null); markNotTaken(line); }}
+          />
+          <ConfirmDialog
+            open={Boolean(obligationAsk)}
+            title={TEXTS.refundedAsk}
+            message={obligationAsk ? [obligationAsk.label, obligationAsk.detail].filter(Boolean).join(' · ') : ''}
+            confirmLabel={TEXTS.refunded}
+            confirmColor="primary"
+            onClose={() => setObligationAsk(null)}
+            onConfirm={() => { const row = obligationAsk; setObligationAsk(null); closeObligation(row); }}
+          />
+        </>
       )}
-      <ConfirmDialog
-        open={Boolean(refundAsk)}
-        title={TEXTS.refundTitle}
-        message={refundAsk && refundAsk.refundCents > 0 ? TEXTS.refundAskAmount(euros(refundAsk.refundCents)) : TEXTS.refundAsk}
-        confirmLabel={TEXTS.confirm}
-        onClose={() => setRefundAsk(null)}
-        onConfirm={() => { const ask = refundAsk; setRefundAsk(null); changeLine(ask.line, { ...ask.body, confirmRefund: true }); }}
-      />
-      <ConfirmDialog
-        open={Boolean(notTakenAsk)}
-        title={TEXTS.notTaken}
-        message={notTakenAsk ? `${TEXTS.notTakenAsk(notTakenAsk.label)} ${TEXTS.notTakenHint}` : ''}
-        confirmLabel={TEXTS.confirm}
-        confirmColor="primary"
-        onClose={() => setNotTakenAsk(null)}
-        onConfirm={() => { const line = notTakenAsk; setNotTakenAsk(null); markNotTaken(line); }}
-      />
-      <ConfirmDialog
-        open={Boolean(obligationAsk)}
-        title={TEXTS.refundedAsk}
-        message={obligationAsk ? [obligationAsk.label, obligationAsk.detail].filter(Boolean).join(' · ') : ''}
-        confirmLabel={TEXTS.refunded}
-        confirmColor="primary"
-        onClose={() => setObligationAsk(null)}
-        onConfirm={() => { const row = obligationAsk; setObligationAsk(null); closeObligation(row); }}
-      />
-    </Dialog>
+    >
+      {renderBody()}
+    </SasWizardShell>
   );
 }

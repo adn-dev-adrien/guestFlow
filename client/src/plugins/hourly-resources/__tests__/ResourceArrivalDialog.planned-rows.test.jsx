@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -49,9 +49,12 @@ beforeEach(() => {
 
 test('B4-6 — the draft shows the row at the quote\'s amount, its action disabled until the draft is saved', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('13,00 € à rembourser')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Marquer remboursé' })).toBeEnabled();
-  fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('6,50 € à rembourser')).toBeInTheDocument();
   expect(screen.queryByText('13,00 € à rembourser')).toBeNull();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Marquer remboursé' })).toBeDisabled());
@@ -59,16 +62,20 @@ test('B4-6 — the draft shows the row at the quote\'s amount, its action disabl
 
 test('UI5-3 — while the draft is typed, the dead « Marquer remboursé » states why', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('13,00 € à rembourser')).toBeInTheDocument();
   expect(screen.queryByText('Enregistrer d’abord les modifications.')).toBeNull();
-  fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Enregistrer d’abord les modifications.')).toBeInTheDocument();
 });
 
 test('UI6-4 — offered minutes alone (no article added) read « les modifications », never « les articles ajoutés »', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  expect(await screen.findByText('13,00 € à rembourser')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Plus 15 minutes' }));
+  await goToStep('Prestations');
+  fireEvent.click(await screen.findByRole('button', { name: 'Plus 15 minutes' }));
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Enregistrer d’abord les modifications.')).toBeInTheDocument();
   expect(screen.queryByText('Enregistrer d’abord les articles ajoutés.')).toBeNull();
 });
