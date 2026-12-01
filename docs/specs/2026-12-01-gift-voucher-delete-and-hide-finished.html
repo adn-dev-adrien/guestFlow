@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bons cadeaux — supprimer un bon annulé, masquer les terminés</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --paper: #F8F5EF; --white: #FFF;
+    --ink: #27251F; --muted: #6E6A5E; --divider: rgba(60,54,36,.1);
+    --success: #3E7D54; --success-soft: #E5EFE8; --warn: #8F6A1D; --warn-soft: #F6EEDC;
+    --error: #A8433A; --error-soft: #F5E4E1; --info: #31556E; --info-soft: #E6EDF2; --neutral-soft: #EEECE6;
+    --radius: 14px; --shadow: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, "Inter", "Segoe UI", Roboto, sans-serif; }
+  h1, h2 { font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif; font-weight: 600; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; line-height: 1.25; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 16px 0 6px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px; }
+  @media (max-width: 600px) { .wrap { padding: 16px 12px 48px; } }
+  .lede { color: var(--muted); margin: 0 0 24px; max-width: 75ch; }
+  .panel { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 24px; }
+  .summary dt { font-weight: 600; margin-top: 12px; }
+  .summary dd { margin: 2px 0 0; }
+  .summary ul { margin: 4px 0 0; padding-left: 20px; }
+  .tab { font-variant-numeric: tabular-nums; }
+  button { font: inherit; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; overflow: hidden; background: var(--white); }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; min-height: 40px; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir-dark); font-weight: 600; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 10px; padding: 8px 14px; min-height: 44px; cursor: pointer; color: var(--fir); font-weight: 500; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.danger { color: var(--error); border-color: var(--error); }
+  .btn.danger.filled { background: var(--error); color: #fff; }
+  .btn.text { border-color: transparent; background: transparent; }
+  .btn:disabled { color: rgba(39,37,31,.35); border-color: var(--divider); cursor: not-allowed; background: var(--white); }
+  :focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .stagebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+
+  /* Device */
+  .device { background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; margin: 0 auto; position: relative; transition: max-width .25s ease; }
+  .device.phone { max-width: 390px; }
+  .device.desk { max-width: 1240px; }
+  .bar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .bar .title { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.25rem; }
+  .bar .tabs { display: flex; gap: 16px; margin-left: 16px; color: var(--muted); font-size: .9rem; }
+  .bar .tabs .on { color: var(--fir); font-weight: 600; border-bottom: 2px solid var(--fir); }
+  .bar .add { margin-left: auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--fir); color: var(--fir); display: grid; place-items: center; font-size: 1.3rem; }
+  .phone .bar .tabs { display: none; }
+  .content { padding: 20px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .desk .content.with-panel { grid-template-columns: minmax(0, 1fr) 360px; }
+  .phone .content { padding: 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .phone .filters { flex-direction: column; align-items: stretch; }
+  .field { border: 1px solid rgba(39,37,31,.23); border-radius: 10px; background: var(--white); padding: 8px 12px; min-height: 40px; color: var(--ink); }
+  .field.search { flex: 1; max-width: 320px; }
+  .phone .field.search { max-width: none; }
+  select.field { padding-right: 28px; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; user-select: none; color: var(--ink); font-size: .9rem; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch .track { width: 38px; height: 22px; border-radius: 999px; background: rgba(39,37,31,.25); position: relative; transition: background .2s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+  .switch input:checked + .track { background: var(--fir); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .switch.disabled { color: rgba(39,37,31,.4); cursor: not-allowed; }
+  .outstanding { color: var(--muted); font-size: .875rem; margin-left: auto; }
+  .phone .outstanding { margin-left: 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--white); border: 1px solid var(--divider); border-radius: var(--radius); overflow: hidden; font-size: .875rem; }
+  th { text-align: left; font-weight: 600; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--divider); }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--divider); }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: rgba(47,93,70,.04); }
+  tbody tr.sel { background: rgba(47,93,70,.08); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+  .b-active { background: var(--success-soft); color: var(--success); }
+  .b-started { background: var(--info-soft); color: var(--info); }
+  .b-exhausted { background: var(--neutral-soft); color: var(--muted); }
+  .b-expired { background: var(--warn-soft); color: var(--warn); }
+  .b-cancelled { background: var(--error-soft); color: var(--error); }
+  .cards { display: grid; gap: 8px; }
+  .card { background: var(--white); border: 1px solid var(--divider); border-radius: var(--radius); padding: 14px; cursor: pointer; }
+  .card.sel { border-color: var(--fir); }
+  .card .top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .card .muted { color: var(--muted); font-size: .875rem; }
+  .card .row2 { display: flex; justify-content: space-between; font-size: .875rem; margin-top: 4px; }
+  .empty { text-align: center; padding: 40px 16px; background: var(--white); border: 1px solid var(--divider); border-radius: var(--radius); }
+  .empty .ico { font-size: 2rem; }
+  .empty h3 { font-family: "Source Serif 4", Georgia, serif; font-size: 1.2rem; margin: 8px 0 4px; }
+  .below { margin-top: 10px; }
+  .detail { background: var(--white); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px; }
+  .detail .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .detail .head h2 { margin: 0; }
+  .si { display: flex; gap: 8px; font-size: .875rem; padding: 2px 0; }
+  .si span:first-child { color: var(--muted); min-width: 92px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .phone .actions { grid-template-columns: 1fr; }
+  .actions .btn { width: 100%; }
+  .hint { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .refund { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: .875rem; }
+  .sheet { position: absolute; inset: 0; background: rgba(39,37,31,.35); display: flex; align-items: flex-end; z-index: 5; }
+  .sheet .detail { width: 100%; border-radius: 18px 18px 0 0; max-height: 92%; overflow: auto; }
+  .modal { position: absolute; inset: 0; background: rgba(39,37,31,.35); display: grid; place-items: center; z-index: 10; padding: 16px; }
+  .modal .box { background: var(--white); border-radius: var(--radius); padding: 20px; max-width: 400px; width: 100%; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+  .modal .box h3 { margin-top: 0; font-size: 1.05rem; }
+  .modal .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .phone .modal .row { flex-direction: column-reverse; }
+  .phone .modal .row .btn { width: 100%; }
+  .snack { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .875rem; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .snack.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* Questions */
+  .q { border-top: 1px solid var(--divider); padding-top: 14px; margin-top: 14px; }
+  .q:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .q p { margin: 0 0 8px; font-weight: 600; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--divider); border-radius: 10px; margin-bottom: 6px; cursor: pointer; }
+  .opt:has(input:checked) { border-color: var(--fir); background: rgba(47,93,70,.05); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); }
+  .opt small { display: block; color: var(--muted); }
+  textarea { width: 100%; min-height: 120px; font: .85rem ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; background: var(--paper); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bons cadeaux — supprimer un bon annulé, masquer les terminés</h1>
+  <p class="lede">Spec : <code>specs/gift-vouchers/gift-voucher-delete-and-hide-finished.md</code>. Les trois choix de structure sont déjà tranchés dans le dialogue ; restent deux arbitrages d'écran, en bas de page.</p>
+
+  <section class="panel">
+    <h2>Résumé</h2>
+    <dl class="summary">
+      <dt>Constat</dt>
+      <dd>La liste garde tous les bons émis : les épuisés, expirés et annulés noient ceux qui servent encore, et un bon annulé (erreur de saisie, rétractation) ne peut jamais quitter l'écran.</dd>
+      <dt>Ce qu'on propose</dt>
+      <dd><ul>
+        <li><strong>« Supprimer le bon »</strong> sur un bon annulé, à la place d'« Annuler le bon », après confirmation. Le bon disparaît de la page (liste, recherche, filtres, lien direct) pour toujours.</li>
+        <li>Refusé tant qu'un remboursement reste « à rembourser » : « Marquer d’abord le remboursement effectué. » Un bon offert est supprimable dès qu'il est annulé.</li>
+        <li><strong>Terminés masqués</strong> (épuisés, expirés, annulés) quand l'état est sur « Tous » ; un interrupteur « Afficher les terminés (n) » les réaffiche. Choisir « Expirés » dans le filtre d'état les montre directement.</li>
+        <li>« Solde en cours » ne change pas.</li>
+      </ul></dd>
+      <dt>Ce qu'on ne fait pas</dt>
+      <dd>Rien n'est effacé de la base ni de la compta : la vente, l'avoir et l'historique du bon restent dans l'export, y compris des mois déjà envoyés. Pas d'écran pour retrouver un bon supprimé. Un bon non annulé ne se supprime pas (l'annuler d'abord).</dd>
+      <dt>Risque</dt>
+      <dd>Faible : deux colonnes ajoutées (<code>deletedAt</code>, <code>deletedBy</code>), aucune ligne existante modifiée. Un test prouve que la compta d'une période est identique avant et après une suppression.</dd>
+      <dt>Arbitrages en attente</dt>
+      <dd>Place de l'interrupteur, et s'il se souvient de son état — voir en bas.</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>À manipuler</h2>
+    <div class="stagebar">
+      <div class="seg" role="group" aria-label="Écran">
+        <button type="button" data-dev="desk" aria-pressed="true">Ordinateur</button>
+        <button type="button" data-dev="phone" aria-pressed="false">Téléphone</button>
+      </div>
+      <button type="button" class="btn text" id="reset">Remettre les données</button>
+    </div>
+    <p class="lede" style="margin-bottom:12px">À essayer : l'interrupteur ; ouvrir <strong>BC-0007</strong> (annulé, remboursement dû) → « Supprimer » grisé, « Marquer effectué », puis « Supprimer » ; ouvrir <strong>BC-0004</strong> (annulé, offert) ; choisir « Annulés » dans l'état.</p>
+    <div class="device desk" id="device">
+      <div class="bar">
+        <span class="title">Bons cadeaux</span>
+        <span class="tabs"><span class="on">Bons</span><span>Campagnes</span><span>Visuels</span></span>
+        <span class="add" title="Nouveau bon" aria-hidden="true">+</span>
+      </div>
+      <div class="content" id="content"></div>
+      <div class="snack" id="snack" role="status"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Arbitrages</h2>
+    <div class="q">
+      <p>1. Où placer l'interrupteur des bons terminés ?</p>
+      <label class="opt"><input type="radio" name="q1" value="filters" checked><span>Dans la ligne des filtres (recommandé)<small>Toujours visible, à côté de l'état ; sur téléphone il prend sa ligne.</small></span></label>
+      <label class="opt"><input type="radio" name="q1" value="below"><span>Sous la liste<small>Un lien « Afficher les n bons terminés » à la fin de la liste ; moins visible sur une longue liste.</small></span></label>
+    </div>
+    <div class="q">
+      <p>2. L'interrupteur se souvient-il de son état ?</p>
+      <label class="opt"><input type="radio" name="q2" value="no" checked><span>Non, coupé à chaque ouverture (recommandé)<small>La page s'ouvre toujours sur les bons en cours.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="yes"><span>Oui, sur cet appareil<small>Retrouve le dernier réglage au retour sur la page.</small></span></label>
+    </div>
+    <h3>Résumé des choix</h3>
+    <textarea id="choices" readonly></textarea>
+    <div style="margin-top:8px"><button type="button" class="btn primary" id="copy">Copier</button></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const SEED = [
+    { id: 1, number: 'BC-0012', campaign: 'Bain nordique 1 h', contents: 'Bain 1 h · journée', from: 'Claire', to: 'Marc Dupuis', amount: 5000, balance: 5000, expires: '24/05/2028', state: 'active' },
+    { id: 2, number: 'BC-0011', campaign: 'Séjour', contents: '150,00 €', from: 'Les enfants', to: 'Papa et Maman', amount: 15000, balance: 6200, expires: '02/05/2028', state: 'started' },
+    { id: 3, number: 'BC-0010', campaign: 'Bain nordique 1 h', contents: 'Bain 1 h · journée', from: 'Julie', to: 'Sophie Laurent', amount: 5000, balance: 0, expires: '30/04/2028', state: 'exhausted' },
+    { id: 4, number: 'BC-0004', campaign: 'Sur mesure', contents: 'Bain 2 h · soirée', from: 'Domaine Solio', to: 'Jeu concours', amount: 13300, balance: 0, expires: '10/03/2028', state: 'cancelled', offered: true, refund: null },
+    { id: 5, number: 'BC-0009', campaign: 'Séjour', contents: '200,00 €', from: 'Paul', to: 'Anne-Charlotte de La Rochefoucauld-Montbel', amount: 20000, balance: 20000, expires: '18/04/2028', state: 'active' },
+    { id: 6, number: 'BC-0003', campaign: 'Séjour', contents: '100,00 €', from: 'Hélène', to: 'Thomas', amount: 10000, balance: 4000, expires: '01/11/2026', state: 'expired' },
+    { id: 7, number: 'BC-0007', campaign: 'Bain nordique 1 h', contents: 'Bain 1 h · journée', from: 'Nora', to: 'Inès', amount: 5000, balance: 0, expires: '05/04/2028', state: 'cancelled', offered: false, refund: { amount: 5000, settled: false } },
+    { id: 8, number: 'BC-0008', campaign: 'Bain nordique 1 h', contents: 'Bain 1 h · journée', from: '—', to: 'Lucas', amount: 5000, balance: 5000, expires: '12/04/2028', state: 'active' },
+  ];
+  const BADGE = { active: 'Valable', started: 'Entamé', exhausted: 'Épuisé', expired: 'Expiré', cancelled: 'Annulé' };
+  const FINISHED = ['exhausted', 'expired', 'cancelled'];
+  const STATES = [['', 'Tous'], ['active', 'Valables'], ['started', 'Entamés'], ['exhausted', 'Épuisés'], ['expired', 'Expirés'], ['cancelled', 'Annulés']];
+  const STORE_KEY = 'gf-mock-finished';
+  let vouchers; let showFinished; let stateFilter = ''; let q = ''; let selected = null; let dialog = null; let device = 'desk';
+
+  const eur = (c) => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' €';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const choice = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+  const remembers = () => choice('q2') === 'yes';
+
+  function reset() {
+    vouchers = SEED.map((v) => ({ ...v, refund: v.refund ? { ...v.refund } : null }));
+    selected = null; dialog = null; stateFilter = ''; q = '';
+    showFinished = remembers() && localStorage.getItem(STORE_KEY) === '1';
+    render();
+  }
+
+  // What the server would answer (rules 10, 12): the client only renders it.
+  function serverList() {
+    const matches = vouchers.filter((v) => !q || (v.number + v.from + v.to).toLowerCase().includes(q.toLowerCase()));
+    const finishedCount = matches.filter((v) => FINISHED.includes(v.state)).length;
+    let items;
+    if (stateFilter) items = matches.filter((v) => v.state === stateFilter);
+    else items = showFinished ? matches : matches.filter((v) => !FINISHED.includes(v.state));
+    const outstanding = vouchers.filter((v) => v.state !== 'cancelled').reduce((s, v) => s + v.balance, 0);
+    return { items, finishedCount, outstanding };
+  }
+
+  function switchHtml(count) {
+    const dis = count === 0 ? ' disabled' : '';
+    return `<label class="switch${dis}"><input type="checkbox" id="sw" ${showFinished ? 'checked' : ''}${dis}><span class="track"></span><span>Afficher les terminés (${count})</span></label>`;
+  }
+  function belowHtml(count) {
+    if (count === 0) return '';
+    return `<div class="below"><button type="button" class="btn text" id="belowToggle">${showFinished ? 'Masquer les bons terminés' : `Afficher les ${count} bons terminés`}</button></div>`;
+  }
+
+  function listHtml(items) {
+    if (device === 'phone') {
+      return `<div class="cards">${items.map((v) => `<div class="card${selected === v.id ? ' sel' : ''}" data-id="${v.id}" tabindex="0">
+        <div class="top"><span>${v.number}</span><span class="badge b-${v.state}">${BADGE[v.state]}</span></div>
+        <div style="font-size:.875rem;overflow-wrap:anywhere">${esc(v.campaign)} · ${esc(v.contents)}</div>
+        <div class="muted" style="overflow-wrap:anywhere">${esc(v.from)} → ${esc(v.to)}</div>
+        <div class="row2"><span class="tab">${eur(v.balance)} / ${eur(v.amount)}</span><span class="muted tab">${v.expires}</span></div></div>`).join('')}</div>`;
+    }
+    const compact = selected !== null;
+    return `<table><thead><tr><th>N°</th>${compact ? '' : '<th>Campagne</th><th>De</th><th>Pour</th>'}<th>État</th><th class="num">Solde</th><th>Expire le</th></tr></thead><tbody>
+      ${items.map((v) => `<tr data-id="${v.id}" tabindex="0" class="${selected === v.id ? 'sel' : ''}"><td style="font-weight:600;white-space:nowrap">${v.number}</td>
+      ${compact ? '' : `<td>${esc(v.campaign)}</td><td>${esc(v.from)}</td><td style="overflow-wrap:anywhere">${esc(v.to)}</td>`}
+      <td><span class="badge b-${v.state}">${BADGE[v.state]}</span></td><td class="num">${eur(v.balance)} / ${eur(v.amount)}</td><td class="tab">${v.expires}</td></tr>`).join('')}
+    </tbody></table>`;
+  }
+
+  function detailHtml(v) {
+    const cancelled = v.state === 'cancelled';
+    const owed = cancelled && v.refund && !v.refund.settled;
+    const refund = cancelled ? (v.offered ? '<div class="refund" style="color:var(--muted)">Bon offert : aucun remboursement.</div>'
+      : (v.refund.settled ? `<div class="refund">Remboursé ${eur(v.refund.amount)} le 01/12/2026.</div>`
+        : `<div class="refund"><span class="badge b-expired">À rembourser ${eur(v.refund.amount)}</span><button type="button" class="btn" id="settle">Marquer effectué</button></div>`)) : '';
+    const last = cancelled
+      ? `<div><button type="button" class="btn danger" id="del" ${owed ? 'disabled' : ''}>Supprimer le bon</button>${owed ? '<div class="hint">Marquer d’abord le remboursement effectué.</div>' : ''}</div>`
+      : `<div><button type="button" class="btn danger" ${v.state === 'active' ? '' : 'disabled'}>Annuler le bon</button></div>`;
+    return `<div class="detail" role="${device === 'phone' ? 'dialog' : 'region'}" aria-label="Bon ${v.number}">
+      <div class="head"><h2>${v.number}</h2><span class="badge b-${v.state}">${BADGE[v.state]}</span></div>
+      <div class="si"><span>Campagne</span><span>${esc(v.campaign)}</span></div>
+      <div class="si"><span>Contenu</span><span>${esc(v.contents)}</span></div>
+      <div class="si"><span>Solde</span><span class="tab">${eur(v.balance)} / ${eur(v.amount)}</span></div>
+      <div class="si"><span>Expire le</span><span class="tab">${v.expires}</span></div>
+      <div class="si"><span>Pour</span><span style="overflow-wrap:anywhere">${esc(v.to)}</span></div>
+      ${refund}
+      <div class="actions">
+        <button type="button" class="btn" ${cancelled || v.state === 'exhausted' ? 'disabled' : ''}>Renvoyer le mail</button>
+        <button type="button" class="btn" ${cancelled || v.state === 'exhausted' ? 'disabled' : ''}>Télécharger le bon</button>
+        <button type="button" class="btn" ${cancelled || v.state === 'exhausted' ? 'disabled' : ''}>Imprimer</button>
+        <button type="button" class="btn" ${cancelled ? 'disabled' : ''}>Prolonger</button>
+        <button type="button" class="btn" ${cancelled ? 'disabled' : ''}>Corriger le solde</button>
+        ${last}
+      </div>
+      ${device === 'phone' ? '<div style="margin-top:12px"><button type="button" class="btn text" id="close" style="width:100%">Fermer</button></div>' : ''}
+    </div>`;
+  }
+
+  function render() {
+    const { items, finishedCount, outstanding } = serverList();
+    const placement = choice('q1');
+    const showSwitch = !stateFilter;
+    const filters = `<div class="filters">
+      <input class="field search" id="q" placeholder="Rechercher (n°, e-mail, nom)" value="${esc(q)}" aria-label="Rechercher">
+      <select class="field" id="state" aria-label="État">${STATES.map(([v, l]) => `<option value="${v}" ${v === stateFilter ? 'selected' : ''}>État : ${l}</option>`).join('')}</select>
+      ${showSwitch && placement === 'filters' ? switchHtml(finishedCount) : ''}
+      <span class="outstanding tab">Solde en cours : ${eur(outstanding)}</span></div>`;
+    let body;
+    if (!vouchers.length) body = '<div class="empty"><div class="ico">🎁</div><h3>Aucun bon cadeau</h3></div>';
+    else if (!items.length) body = `<div class="empty"><div class="ico">🎁</div><h3>${!stateFilter && !showFinished && !q ? 'Aucun bon en cours.' : 'Aucun bon ne correspond.'}</h3></div>`;
+    else body = listHtml(items);
+    if (showSwitch && placement === 'below') body += belowHtml(finishedCount);
+    const v = vouchers.find((x) => x.id === selected);
+    const content = document.getElementById('content');
+    content.className = 'content' + (v && device === 'desk' ? ' with-panel' : '');
+    content.innerHTML = `<div style="min-width:0">${filters}${body}</div>${v && device === 'desk' ? detailHtml(v) : ''}`;
+    document.querySelectorAll('.sheet, .modal').forEach((n) => n.remove());
+    const dev = document.getElementById('device');
+    if (v && device === 'phone') dev.insertAdjacentHTML('beforeend', `<div class="sheet">${detailHtml(v)}</div>`);
+    if (dialog === 'delete' && v) {
+      dev.insertAdjacentHTML('beforeend', `<div class="modal" role="alertdialog" aria-labelledby="mt"><div class="box">
+        <h3 id="mt">Supprimer le bon ${v.number} ?</h3>
+        <div>Le bon disparaît de la liste. Sa vente, son avoir et son historique restent en comptabilité.</div>
+        <div class="row"><button type="button" class="btn text" id="keep">Garder</button><button type="button" class="btn danger filled" id="confirm">Supprimer</button></div></div></div>`);
+      document.getElementById('keep').focus();
+    }
+    wire();
+    updateChoices();
+  }
+
+  function snack(text) {
+    const s = document.getElementById('snack');
+    s.textContent = text; s.classList.add('show');
+    clearTimeout(snack.t); snack.t = setTimeout(() => s.classList.remove('show'), 2200);
+  }
+
+  function setFinished(on) {
+    showFinished = on;
+    if (remembers()) localStorage.setItem(STORE_KEY, on ? '1' : '0');
+    render();
+  }
+
+  function wire() {
+    const $ = (id) => document.getElementById(id);
+    const qi = $('q');
+    qi.oninput = (e) => { q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('q'); n.focus(); n.setSelectionRange(pos, pos); };
+    $('state').onchange = (e) => { stateFilter = e.target.value; render(); };
+    if ($('sw')) $('sw').onchange = (e) => setFinished(e.target.checked);
+    if ($('belowToggle')) $('belowToggle').onclick = () => setFinished(!showFinished);
+    document.querySelectorAll('[data-id]').forEach((row) => {
+      const open = () => { selected = Number(row.dataset.id); render(); };
+      row.onclick = open;
+      row.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+    });
+    if ($('close')) $('close').onclick = () => { selected = null; render(); };
+    const sheet = document.querySelector('.sheet');
+    if (sheet) sheet.onclick = (e) => { if (e.target === sheet) { selected = null; render(); } };
+    if ($('settle')) $('settle').onclick = () => { vouchers.find((x) => x.id === selected).refund.settled = true; snack('Remboursement marqué effectué'); render(); };
+    if ($('del')) $('del').onclick = () => { dialog = 'delete'; render(); };
+    if ($('keep')) $('keep').onclick = () => { dialog = null; render(); };
+    if ($('confirm')) $('confirm').onclick = () => {
+      vouchers = vouchers.filter((x) => x.id !== selected);
+      selected = null; dialog = null; render(); snack('Bon supprimé');
+    };
+  }
+
+  function updateChoices() {
+    const q1 = choice('q1') === 'filters' ? 'dans la ligne des filtres' : 'sous la liste';
+    const q2 = remembers() ? 'oui, mémorisé sur l’appareil' : 'non, coupé à chaque ouverture';
+    document.getElementById('choices').value = [
+      'Bons cadeaux — supprimer / masquer les terminés : mes choix',
+      `1. Interrupteur des terminés : ${q1}`,
+      `2. Mémoriser l’interrupteur : ${q2}`,
+    ].join('\n');
+  }
+
+  document.querySelectorAll('[data-dev]').forEach((b) => {
+    b.onclick = () => {
+      device = b.dataset.dev;
+      document.querySelectorAll('[data-dev]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.getElementById('device').className = 'device ' + device;
+      render();
+    };
+  });
+  document.querySelectorAll('input[name="q1"], input[name="q2"]').forEach((r) => { r.onchange = render; });
+  document.getElementById('reset').onclick = reset;
+  document.getElementById('copy').onclick = async () => {
+    const t = document.getElementById('choices');
+    try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); }
+    snack('Copié');
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (dialog) dialog = null; else selected = null; render(); } });
+  reset();
+}());
+</script>
+</body>
+</html>
