@@ -239,7 +239,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     setError(null);
     setInvoiceOutcome(null);
     setLink({ busy: false, error: null, sentTo: null });
-    load();
+    // Rule 38 — a visit reopened with its complement deferred starts on « En fin de séance », so another choice can take it back.
+    load().then((v) => { if (v && v.deferComplementToEnd) setSettle('end'); });
   }, [open, bookingId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Rule 32 — the visit's own GET asks the provider when an open link is unpaid; a slow answer is that check, said as such on the intro (a paid visit answers at once and says nothing).
@@ -257,13 +258,16 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const invoiced = Boolean(visit && visit.invoice && !visit.invoice.cancelled);
 
   // The server is asked only when the draft says something the loaded visit does not: an extra, the session offered, another offered time.
-  const dirty = Boolean(visit) && !readOnly && (extras.length > 0 || sessionOffered || offeredMinutes !== Number(visit.session.offeredMinutes || 0));
+  // Rule 38 — the deferral the screen asks for against the stored one: « En fin de séance » chosen (with extras added, or already deferred) defers; any other choice takes it back.
+  const deferWanted = settle === 'end' && (extras.length > 0 || Boolean(visit && visit.deferComplementToEnd));
+  const deferChanged = Boolean(visit) && deferWanted !== Boolean(visit.deferComplementToEnd);
+  const dirty = Boolean(visit) && !readOnly && (extras.length > 0 || sessionOffered || deferChanged || offeredMinutes !== Number(visit.session.offeredMinutes || 0));
   const draft = useMemo(() => (dirty ? {
     ...(visit.session.editable ? { offeredMinutes, sessionOffered } : {}),
     extras: extras.map(({ articleRef, quantity, offered }) => ({ articleRef, quantity, offered: Boolean(offered) })),
     // Rule 38 — « En fin de séance »: what the door adds is filed with the end of the session, one bucket, taken at the departure.
-    ...(settle === 'end' && extras.length > 0 ? { deferComplementToEnd: true } : {}),
-  } : null), [dirty, visit, offeredMinutes, sessionOffered, extras, settle]);
+    ...(deferChanged ? { deferComplementToEnd: deferWanted } : {}),
+  } : null), [dirty, visit, offeredMinutes, sessionOffered, extras, deferChanged, deferWanted]);
   const quote = useVisitQuote({ bookingId, draft, enabled: open, version: visit ? visit.document.version : 0 });
   const view = dirty ? (quote.visit || visit) : visit;
   // Loop t23 S23-1 — after a failed quote of the draft its amounts are unknown: the stored visit still gives the layout, but no total,
