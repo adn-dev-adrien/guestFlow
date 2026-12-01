@@ -167,6 +167,9 @@ logement); `sm+` keeps rules 6, 7, 11, 13 unchanged.
     on iOS is measured on the largest viewport and left part of the box under the browser's toolbar):
     once the calendar is on screen, the finger always lands in it. `overscroll-behavior: contain` stays.
     A browser without `dvh` (iOS before 15.4) keeps `74vh`, so the box still scrolls.
+
+    > **Sans test** — a CSS height (`100dvh` under the page bars, `74vh` fallback): jsdom computes no
+    > layout nor viewport units; checked on the phone after install (release queue).
 21. **« Aujourd'hui » on a phone.** When today's month is drawn, the scroller scrolls smoothly (instantly
     under `prefers-reduced-motion`) to the today row, or to the month's title; otherwise the list restarts
     on today's month with the opening of rule 18. A change of `cache.scopeKey` (another logement) restarts
