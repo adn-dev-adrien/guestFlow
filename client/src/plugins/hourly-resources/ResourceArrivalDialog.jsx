@@ -40,7 +40,7 @@ import {
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
 import { paymentBody } from './BookingPaymentFields';
-import { localIsoDate } from './localDate';
+import { reportOf } from './sasSettlement';
 import BookingInvoiceBlock from './BookingInvoiceBlock';
 import useVisitQuote from './useVisitQuote';
 import PeopleField from './PeopleField';
@@ -186,12 +186,6 @@ const STEP_META = {
   options: { title: 'Options', Icon: LocalOfferIcon },
   recap: { title: 'Récapitulatif', Icon: FactCheckIcon },
 };
-
-// The settlement the buttons chose, as the one tender of the whole remaining amount (« CB / Chèque » = card on the books, « Payé en liquide » = the internal till).
-const reportOf = (settle, dueCents) => ({
-  tenders: [{ method: settle === 'cash' ? 'cash' : 'card', amountCents: dueCents, internal: settle === 'cash' }],
-  paidAt: localIsoDate(), canSubmit: true, gapCents: 0, receivedCents: dueCents, dueCents, draft: null, live: () => true,
-});
 
 const dim = (on) => ({ opacity: on ? 0.6 : 1, transition: 'opacity 120ms' });
 

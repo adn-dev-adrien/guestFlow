@@ -8,6 +8,7 @@ import {
 import { useLocation, useNavigate } from 'react-router';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import Inventory2Icon from '@mui/icons-material/Inventory2';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
@@ -17,6 +18,7 @@ import {
   api, OptionDayCard, useToast, formatCurrency, StatusBadge, withFrom, sasLockTooltip,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
+import ResourceDepartureDialog from './ResourceDepartureDialog';
 
 // « pour demain 09:00 » / « 22:00 → pour demain 06:00 » — the « démarrer » card says what it prepares
 // (specs/resources/resource-ignition-task.md §3 rule 5). A night-time ignition carries no hour of its own: the
@@ -53,18 +55,27 @@ function sasLabelOf(booking) {
   return booking.arrivalSasDone ? 'Revoir l’accueil' : 'Accueil';
 }
 
+// Rule 40 — once arrived, the card's launcher is the departure SAS's: « Départ », the green « Revoir le départ » once departed, the lock's reason for the reception.
+function departureLabelOf(booking) {
+  if (booking.departureSasLock) return sasLockTooltip('sessionDeparture', booking.departureSasLock);
+  return booking.departureSasDone ? 'Revoir le départ' : 'Départ';
+}
+
 function BookingCard({ booking, openable, reload }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { showSuccess } = useToast();
   const [arrivalOpen, setArrivalOpen] = useState(false);
+  const [departureOpen, setDepartureOpen] = useState(false);
   // Rules 4, 5 — the whole card opens the fiche, which closes back here.
   const open = () => navigate(withFrom(`/passages/${booking.id}`, `${location.pathname}${location.search}`));
   const turnover = Number(booking.turnoverMinutes || 0);
   const { cardState } = booking;
   const tone = cardState && cardState.state === 'paid' ? 'success' : 'info';
   const sasLock = booking.arrivalSasLock || null;
-  const sasLabel = sasLabelOf(booking);
+  const departing = Boolean(booking.arrivalSasDone);
+  const departureLock = booking.departureSasLock || null;
+  const sasLabel = departing ? departureLabelOf(booking) : sasLabelOf(booking);
   const stop = (e) => e.stopPropagation();
   return (
     <>
@@ -103,14 +114,19 @@ function BookingCard({ booking, openable, reload }) {
             <Tooltip title={sasLabel}>
               <span>
                 <IconButton
-                  color={booking.arrivalSasDone ? 'success' : 'primary'}
+                  color={(departing ? booking.departureSasDone : booking.arrivalSasDone) ? 'success' : 'primary'}
                   aria-label={sasLabel}
-                  aria-disabled={sasLock ? 'true' : undefined}
-                  onClick={(e) => { stop(e); if (!sasLock) setArrivalOpen(true); }}
+                  aria-disabled={(departing ? departureLock : sasLock) ? 'true' : undefined}
+                  onClick={(e) => {
+                    stop(e);
+                    if (departing) { if (!departureLock) setDepartureOpen(true); } else if (!sasLock) setArrivalOpen(true);
+                  }}
                   onKeyDown={stop}
-                  sx={{ p: 1, ...(sasLock ? { color: 'action.disabled' } : {}) }}
+                  sx={{ p: 1, ...((departing ? departureLock : sasLock) ? { color: 'action.disabled' } : {}) }}
                 >
-                  {booking.arrivalSasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ChecklistIcon sx={{ fontSize: 40 }} />}
+                  {departing
+                    ? (booking.departureSasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ExitToAppIcon sx={{ fontSize: 40 }} />)
+                    : (booking.arrivalSasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ChecklistIcon sx={{ fontSize: 40 }} />)}
                 </IconButton>
               </span>
             </Tooltip>
@@ -148,6 +164,12 @@ function BookingCard({ booking, openable, reload }) {
               ))}
             </Box>
           )}
+          {booking.departureDue && (
+            <Box sx={{ mt: 1 }}><StatusBadge status="warning" label="Séance terminée — départ à faire" /></Box>
+          )}
+          {booking.departureSasDone && (
+            <Box sx={{ mt: 1 }}><StatusBadge status="neutral" label="Parti" /></Box>
+          )}
           {cardState && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, flexWrap: 'wrap' }}>
               <EuroIcon sx={{ fontSize: 16, color: `${CARD_TONES[cardState.state]}.main`, flexShrink: 0 }} />
@@ -166,6 +188,15 @@ function BookingCard({ booking, openable, reload }) {
         </Box>
       </CardContent>
     </Card>
+    {departureOpen && (
+      <ResourceDepartureDialog
+        open
+        bookingId={booking.id}
+        onClose={() => setDepartureOpen(false)}
+        onOpenFiche={openable ? (id) => navigate(withFrom(`/passages/${id}`, `${location.pathname}${location.search}`)) : undefined}
+        onDone={() => { setDepartureOpen(false); reload(); showSuccess('Départ enregistré.'); }}
+      />
+    )}
     {arrivalOpen && (
       <ResourceArrivalDialog
         open

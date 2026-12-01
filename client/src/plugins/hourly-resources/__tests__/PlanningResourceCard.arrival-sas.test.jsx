@@ -52,10 +52,10 @@ test('rule 11 — closing the SAS leaves the planning as it was', () => {
   expect(reload).not.toHaveBeenCalled();
 });
 
-test('rule 16 — an arrived visit reads « Revoir l\'accueil » and still opens the SAS', () => {
+test('rules 16, 40 — once arrived the card’s launcher is the departure SAS’s (« Revoir l\'accueil » stays on the fiche), not the arrival one', () => {
   renderCard({ ...BOOKING, arrivalSasDone: true }, { onOpenReservation: vi.fn() });
-  fireEvent.click(screen.getByRole('button', { name: 'Revoir l’accueil' }));
-  expect(screen.getByTestId('arrival-dialog')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Revoir l’accueil' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Départ' })).toBeInTheDocument();
 });
 
 test.each([

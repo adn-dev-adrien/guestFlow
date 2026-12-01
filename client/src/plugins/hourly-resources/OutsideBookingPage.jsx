@@ -15,6 +15,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { Alert, Box, Button, Typography } from '@mui/material';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
@@ -22,6 +23,7 @@ import {
   useToast, useUnsavedGuard,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
+import ResourceDepartureDialog from './ResourceDepartureDialog';
 import useResourceBookingForm, { LEDGER_KEYS, normalizeResource, optionsBody } from './useResourceBookingForm';
 import {
   ClientCard, NotesCard, ParticipantsCard, SavedWarning, SeanceCard,
@@ -65,6 +67,7 @@ function FicheScreen({
   const [refundAsk, setRefundAsk] = useState(null);
   const confirmRefundRef = useRef(false);
   const [arrivalOpen, setArrivalOpen] = useState(false);
+  const [departureOpen, setDepartureOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [invoiceOutcome, setInvoiceOutcome] = useState(null);
   const [acting, setActing] = useState(false);
@@ -258,6 +261,12 @@ function FicheScreen({
       onClick: () => setArrivalOpen(true),
       color: booking && booking.arrivalSasDone ? 'success' : 'info',
     },
+    ...(booking.arrivalSasDone ? [{
+      icon: booking.departureSasDone ? <CheckCircleIcon /> : <ExitToAppIcon />,
+      tooltip: booking.departureSasDone ? 'Revoir le départ' : 'Départ',
+      onClick: () => setDepartureOpen(true),
+      color: booking.departureSasDone ? 'success' : 'info',
+    }] : []),
     ...(booking.actions && booking.actions.noShow ? [{
       icon: <PersonOffIcon />, tooltip: 'Client absent', onClick: () => setConfirming('noshow'), color: 'warning', disabled: acting,
     }] : []),
@@ -303,7 +312,8 @@ function FicheScreen({
         subtitle={!isNew && (cardState || (booking && booking.arrivalSasDone)) ? (
           <>
             {cardState && <StatusBadge status={CARD_TONES[cardState.state] || 'neutral'} label={cardState.label} />}
-            {booking.arrivalSasDone && <StatusBadge status="success" label="Arrivé" />}
+            {booking.arrivalSasDone && !booking.departureSasDone && <StatusBadge status="success" label="Arrivé" />}
+            {booking.departureSasDone && <StatusBadge status="neutral" label="Parti" />}
           </>
         ) : null}
         centerFrom="lg"
@@ -394,6 +404,14 @@ function FicheScreen({
         confirmLabel="Enregistrer"
         confirmColor="warning"
       />
+      {departureOpen && (
+        <ResourceDepartureDialog
+          open
+          bookingId={ownId}
+          onClose={() => setDepartureOpen(false)}
+          onDone={() => { setDepartureOpen(false); refresh().catch(() => {}); showSuccess('Départ enregistré.'); }}
+        />
+      )}
       {arrivalOpen && (
         <ResourceArrivalDialog
           open
