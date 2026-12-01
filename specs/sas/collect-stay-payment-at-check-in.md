@@ -483,3 +483,16 @@ Resolved during implementation (2026-08-30):
 Everything it touched was restored through the application's own endpoints (solde back to « payé le
 17/08 », caution and check-in flags cleared) **except `arrivalSasDoneAt`**, which no app path can
 un-set: that August arrival keeps a green ✓ on its planning card in dev only.
+
+## Amendment 2026-12-01 — « Envoyer un lien de paiement » (outside-booking-fiche-page rule 34)
+
+The « Séjour à régler » page carries a fourth action under « CB / Chèque », « Payé en liquide » and « Pas maintenant »: **« Envoyer un lien de paiement »**
+(`SasStayPaymentLink`, the shared `SalePaymentLink` block). The click calls `api.createStayPaymentLink(reservationId, type)` — `type` `full` when
+nothing is paid (acompte and solde both owed), else `balance` — which mints or reuses the reservation's link **without any e-mail**; the link is shown with
+« Copier le lien » and « Envoyer par e-mail », and `api.sendPaymentRequestOfType` leaves **only on that second click**, to the client's address in the
+client's language. Then the page reads « Lien envoyé — en attente du paiement » and the choice falls back to « Pas maintenant » (the stay stays owed; the
+reservation's link poller settles it later). Rules: only on a direct stay (a platform solde is the OTA's payout) with no installment plan; the link bills the
+**stored** bucket, so while the SAS holds a change of the stay amount (the plan's figures differ from the served ones) the action is disabled and says
+« Enregistrez d'abord les modifications du séjour. »; « Envoyer par e-mail » is disabled when the client has no address. The page's shared parts
+(`SasPaymentStep`, `SasSettlementButtons`) are the session SAS's too (components/sas/); nothing else changes on the screen. Tests:
+`ReservationSasDialog.stay-payment-link`.

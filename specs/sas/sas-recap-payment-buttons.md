@@ -159,3 +159,11 @@ Resolved during scoping (2026-07-20):
 - **« En fin de séjour » behaviour** → **leave the arrival complement unpaid → recalled at check-out** (reuse
   the existing recall mechanism; keep the two complements separate in the DB, accounting-safe). The alternative
   (merge into the end-of-stay complement as a 70600010 line) was rejected.
+
+## Amendment 2026-12-01 — shared buttons and the link action (outside-booking-fiche-page rules 31, 34, 35)
+
+The settlement buttons are the shared `SasSettlementButtons` (components/sas/), also drawn by the session's arrival SAS (« CB / Chèque », « Payé en liquide »,
+« Pas maintenant »: each settles the whole remaining amount, « Pas maintenant » leaves a reste). On the stay's recap, the **non-unified** « Séjour : … » block
+carries « Envoyer un lien de paiement » under its buttons, with the behaviour of `collect-stay-payment-at-check-in.md` (amendment 2026-12-01). The unified
+recap (séjour + complément settled together) draws no link: it would bill the stay's bucket only while the page collects both — « Régler séparément » reaches
+the stay's own block. The recap frame is the shared `SasRecapFrame` (title, content, note field).
