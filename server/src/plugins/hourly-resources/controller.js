@@ -130,7 +130,7 @@ function createController({
     const gross = body.bookingId ? model().priceBooking(body, { fresh: true }) : priced;
     if (gross.error) return null;
     return draftSummary({
-      body, priced: gross, resource, equipmentLine,
+      body, priced: gross, resource, equipmentLine, moment: body.bookingId ? model().momentOf(Number(body.bookingId)) : null,
     });
   }
 

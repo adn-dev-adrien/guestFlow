@@ -12,6 +12,7 @@ const resourceOccupancyModel = require('./occupancyModel');
 const { formatTimeShort } = sdk.coreModule('dateFr');
 const { priceBookingLines, offeredRefusal, vatOf } = require('./bookingPricing');
 const { createEquipment } = require('./equipment');
+const visitBuckets = require('./visitBuckets');
 const { bookingCardState } = require('./planningCardsModel');
 
 // A slot a plugin holds before it reaches the planning, when its source names it in no words of its own.
@@ -755,6 +756,22 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { ok: true };
   }
 
+  /**
+   * Rule 36 — where a stored visit stands for the draft preview: whether it has arrived, whether its arrival complement is deferred, and the bucket each of its option lines was sold into
+   * (`byArticle`), so a draft summary files every stored line where the fiche does. Null for a booking with no document yet.
+   */
+  function momentOf(id) {
+    const row = rawById(id);
+    const v = visitsOf(row);
+    if (!v) return null;
+    const document = v.documentOf(row);
+    const byArticle = {};
+    for (const line of document ? document.lines : []) {
+      if (line.id != null && line.status !== 'cancelled' && !line.fulfilmentRef && line.source !== 'paidElsewhere' && line.articleKey) byArticle[line.articleKey] = visitBuckets.keyOf(line, false);
+    }
+    return { arrived: Boolean(row.arrivedAt), deferred: Number(row.arrivalDeferred) === 1, byArticle };
+  }
+
   function rawById(id) {
     return database.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id) || null;
   }
@@ -923,6 +940,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     invoicedToWatch,
     standaloneSales,
     rawById,
+    momentOf,
     breakdownOf,
     priceBooking,
     checkBookable,

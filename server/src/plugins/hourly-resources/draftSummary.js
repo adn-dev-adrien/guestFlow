@@ -2,7 +2,7 @@
  * The summary figures of a booking draft (specs/resources/outside-booking-fiche-page.md rules 26-29): what `POST /api/resource-bookings/preview` adds to the price — the options typed, the adjusted
  * price or reduction, the frozen « Séance » amount — as the sale document would state them, quoted by the core and written nowhere. The same shape as the fiche's `summary`.
  *
- *   draftSummary({ body, priced, resource, equipmentLine }) → { summary } | { refusals: [{ code, field?, error }] }
+ *   draftSummary({ body, priced, resource, equipmentLine, moment }) → { summary } | { refusals: [{ code, field?, error }] }
  */
 const sdk = require('../sdk');
 const sessionAdjust = require('./sessionAdjust');
@@ -20,8 +20,20 @@ function optionsOf(body) {
   return { options: body.options.filter((o) => o.quantity > 0).map((o) => ({ articleRef: o.articleRef, quantity: o.quantity, offered: o.offered === true })) };
 }
 
+/**
+ * Rule 36 — the bucket of each line of the draft: a stored visit's lines keep the one they were sold into (`moment.byArticle`), a line new to the draft takes the moment's (the booking's « Séance »
+ * until the arrival, « Complément de fin de séance » after it), the session and its equipment are « Séance ». `moment` is null for a booking not yet made: all « Séance ».
+ */
+function filedLines(lines, moment) {
+  return lines.map((line) => {
+    const isOption = !line.fulfilmentRef && line.articleKey;
+    const bucket = !isOption || !moment ? 'seance' : (moment.byArticle[line.articleKey] || (moment.arrived ? 'end' : 'seance'));
+    return { ...line, bucket, draft: true };
+  });
+}
+
 function draftSummary({
-  body, priced, resource, equipmentLine = null,
+  body, priced, resource, equipmentLine = null, moment = null,
 }) {
   const typed = body.session && typeof body.session === 'object' && !Array.isArray(body.session) ? body.session : {};
   const shape = sessionAdjust.validate({ ...typed, ledger: body.ledger });
@@ -51,9 +63,9 @@ function draftSummary({
   if (quoted.status !== 200) return { refusals: [{ code: quoted.body.code, error: quoted.body.error }] };
   const autoSessionCents = sessionCents;
   const frozen = body.ledger && Number.isInteger(body.ledger.seance) ? body.ledger.seance : null;
-  // A booking still to be made is all « Séance » (rule 36): its one freeze is the Séance bucket's.
+  // A freeze of « Séance » takes only the lines filed under « Séance » (rule 37): what the arrival or the end of the session added is never subtracted from it.
   if (frozen !== null) {
-    const others = quoted.document.lines.filter((line) => line.fulfilmentRef !== DRAFT_REF).reduce((sum, line) => sum + line.totalCents, 0);
+    const others = filedLines(quoted.document.lines, moment).filter((line) => line.fulfilmentRef !== DRAFT_REF && line.bucket === 'seance').reduce((sum, line) => sum + line.totalCents, 0);
     const absorbed = sessionAdjust.absorbedCents({ ledgerTotalCents: frozen, othersCents: others });
     if (absorbed === null) return { refusals: [{ code: 'LEDGER_AMOUNT_TOO_LOW', field: 'ledger.seance', error: 'Montant ajusté inférieur aux options : le relever ou offrir une option.' }] };
     sessionCents = absorbed;
@@ -77,7 +89,9 @@ function draftSummary({
         adjustCents: typed.adjustedCents,
         reductionPercent: typed.reductionPercent,
       },
-      buckets: visitBuckets.bucketsOf(document.lines, { overrides: { seance: frozen }, sessionRef: DRAFT_REF, sessionAutoCents: autoSessionCents }),
+      buckets: visitBuckets.bucketsOf(filedLines(document.lines, moment), {
+        deferred: Boolean(moment && moment.deferred), overrides: { seance: frozen }, sessionRef: DRAFT_REF, sessionAutoCents: autoSessionCents,
+      }),
     }),
   };
 }
