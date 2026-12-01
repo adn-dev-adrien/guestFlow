@@ -2,7 +2,7 @@
 // open, and the failed-recompute helper. Not a test file; each suite keeps its own `vi.mock` of the api.
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import api from '../../../api';
-import { sasPayload, stayDue, renderDialog, clickBtn, stayPageReady } from './sasFixtures';
+import { sasPayload, stayDue, renderDialog, clickBtn } from './sasFixtures';
 import { recapFor, departurePreviewLikeTheServer } from './sasPreviewFake';
 
 export const offline = () => Object.assign(new Error('Service indisponible'), { status: 503 });
@@ -33,7 +33,6 @@ export async function arrivalRecap(state) {
 }
 export async function toRecap() {
   for (let i = 0; i < 12 && !screen.queryByText(/Récapitulatif — /); i += 1) {
-    if (screen.queryByText('Séjour à régler :')) await stayPageReady();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Suivant' })).toBeEnabled());
     clickBtn('Suivant');
     await pause(50);

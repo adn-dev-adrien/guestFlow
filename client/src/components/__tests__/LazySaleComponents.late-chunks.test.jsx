@@ -43,7 +43,7 @@ test('a later test of the same file meets the code cold and late again', async (
 });
 
 test('every dialog that waits for the sale code, read from the code, is rendered by a suite', () => {
-  expect(CONSUMERS).toEqual(['ReservationSasDialog', 'ResourceArrivalDialog']);
+  expect(CONSUMERS).toEqual(['ReservationSasDialog', 'ResourceArrivalDialog', 'ResourceDepartureDialog']);
   for (const name of CONSUMERS) {
     const rendering = suites.filter((f) => path.basename(f).startsWith(`${name}.`) || fs.readFileSync(f, 'utf8').includes(`<${name}`));
     expect(rendering.length, `${name} has no suite`).toBeGreaterThan(0);

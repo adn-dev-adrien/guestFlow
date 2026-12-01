@@ -63,7 +63,6 @@ async function clickNamed(ctx, name) {
 async function walkArrival(ctx) {
   await clickNamed(ctx, 'Commencer');
   for (let i = 0; i < 14 && !onRecap(); i += 1) {
-    if (/Séjour à régler :/.test(document.body.textContent)) await step(ctx);
     await clickNamed(ctx, 'Suivant');
   }
   ctx.focusedOnce = false;

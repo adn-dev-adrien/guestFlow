@@ -1,6 +1,6 @@
 // The stay step reads the plan — specs/pricing/pricing-components.md rule 117 (stabilisation loop t8, S8-1).
 //
-// A paid line put back to billed moves the solde inside the commit: the « Séjour à régler » the wizard shows is the latest preview's
+// A paid line put back to billed moves the solde inside the commit: the « Séjour » the recap shows is the latest preview's
 // (`recap.stayPayment`), the commit sends the « Séjour » the recap showed (`displayedStayDue`), and a 409 STAY_DUE_CHANGED reads the recap again.
 import { screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -35,15 +35,14 @@ beforeEach(() => {
   }));
 });
 
-test('rule 117 — the stay page shows the planned solde and the commit sends the « Séjour » the recap showed', async () => {
+test('rule 117 — the recap shows the planned solde and the commit sends the « Séjour » the recap showed', async () => {
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText('Séjour à régler :');
-  expect(await screen.findByText('525,00 €')).toBeInTheDocument();
-  clickBtn('CB / Chèque');
-  clickBtn('Suivant');
   await screen.findByText('Récapitulatif — à percevoir');
+  expect(await screen.findByText(/Séjour : 525,00 €/)).toBeInTheDocument();
+  await stayPageReady();
+  clickBtn('CB / Chèque');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];
@@ -59,8 +58,6 @@ test('rule 117 — a 409 STAY_DUE_CHANGED shows its message and reads the recap 
   clickBtn('Commencer');
   await stayPageReady();
   clickBtn('CB / Chèque');
-  clickBtn('Suivant');
-  await screen.findByText('Récapitulatif — à percevoir');
   const asked = api.previewArrivalSas.mock.calls.length;
   clickBtn('Valider et terminer');
   expect((await screen.findAllByText(/relire le récapitulatif/)).length).toBeGreaterThan(0);

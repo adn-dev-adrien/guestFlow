@@ -7,14 +7,14 @@ import api from '../api';
 import ResourceArrivalDialog from '../plugins/hourly-resources/ResourceArrivalDialog';
 import { visitPayload, SUGGESTIONS } from '../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import {
-  runFamily, formatFailures, harnessSeeds, harnessSteps, harnessTimeout, press, typeInto, findButton, actionButton, retryOp, remountOp, tenderBlocks,
-  articleRows, tendersOnScreen, tenderSig,
+  runFamily, formatFailures, harnessSeeds, harnessSteps, harnessTimeout, press, typeInto, findButton, actionButton, retryOp, remountOp, flush, centsOfText,
+  articleRows, tenderSig,
 } from './moneyDialogsHarness';
 
 vi.mock('../api', async () => (await import('./moneyDialogsHarness')).apiModule());
 vi.mock('../hooks/usePlugins', () => ({ usePlugin: () => true, usePlugins: () => ({ plugins: [] }) }));
 
-const TITLE = 'Proposés à l’arrivée';
+const TITLE = 'Articles ajoutés';
 const BASE = visitPayload();
 const draftKeyOf = (body) => JSON.stringify([body.offeredMinutes || 0, Boolean(body.sessionOffered), (body.extras || []).map((e) => `${e.articleRef}x${e.quantity}${e.offered ? 'o' : ''}`)]);
 const paymentSig = (payment) => tenderSig(payment.tenders, payment.shortfall && payment.shortfall.kind);
@@ -51,36 +51,101 @@ function answerOf(body) {
   return out;
 }
 
+// The arrival SAS is the stay's wizard (specs/resources/outside-booking-fiche-page.md rules 31, 35): the draft is typed on « Prestations » (offered time, « Offrir ») and « Options »
+// (the toggles, the added articles), the settlement, the invoice and the validation are on « Récapitulatif ». Every gesture walks to its step and comes back to the recap, where the
+// screen is judged; what a step drew is read while the step is on screen and remembered after it (the draft cannot change off its step).
+const ORDER = ['Arrivée', 'Séance', 'Prestations', 'Options', 'Récapitulatif'];
+const stepNow = () => ((document.querySelector('[data-testid="sas-step-title"]') || {}).textContent || null);
+const onRecap = () => stepNow() === 'Récapitulatif';
+async function toStep(ctx, title) {
+  for (let guard = 0; guard < 8; guard += 1) {
+    const here = stepNow();
+    if (here === title) return true;
+    if (!here) return false;
+    const forward = ORDER.indexOf(here) < ORDER.indexOf(title);
+    const button = forward ? findButton(ctx, /^(Commencer|Suivant)$/) : document.querySelector('[role="dialog"] [aria-label="Précédent"]');
+    if (!button || button.disabled) return false;
+    // eslint-disable-next-line no-await-in-loop
+    await press(ctx, button);
+    // eslint-disable-next-line no-await-in-loop
+    await flush();
+    ctx.track();
+  }
+  return stepNow() === title;
+}
+// A step left takes its typed texts with it: the field is drawn again from the draft when the step is next reached.
+const leaveTyped = (ctx) => [...ctx.typed.keys()].filter((k) => k.startsWith('qty:')).forEach((k) => ctx.typed.delete(k));
+async function around(ctx, title, work) {
+  if (!(await toStep(ctx, title))) return false;
+  const done = await work();
+  // What the step drew is read before it is left.
+  await flush();
+  ctx.track();
+  leaveTyped(ctx);
+  await toStep(ctx, 'Récapitulatif');
+  return done;
+}
+
 // The last number each quantity field showed (a row keeps its field until removed).
 let qtyCache = new WeakMap();
+let seen = { time: [0, false], extras: [] };
 function screenDraft() {
-  const minutes = Number((document.querySelector('[role="group"][aria-label="Temps offert"] p') || {}).textContent || 0);
-  const session = [...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find((b) => !b.closest('li') && /^Offer?t?/.test(b.textContent));
-  const sessionOffered = Boolean(session && session.getAttribute('aria-pressed') === 'true');
-  const extras = articleRows(TITLE).map((row) => {
-    const name = row.querySelector('p').textContent;
-    const article = SUGGESTIONS.find((a) => a.label === name);
-    const input = row.querySelector('input');
-    const offered = row.querySelector('button[aria-pressed="true"]') ? 'o' : '';
-    let quantity = /^\d+$/.test(input.value.trim()) ? Number(input.value.trim()) : qtyCache.get(input);
-    if (quantity != null) qtyCache.set(input, quantity);
-    if (quantity == null) quantity = 1;
-    return `${article ? article.articleRef : name}x${quantity}${offered}`;
-  });
-  if (minutes === 0 && !sessionOffered && extras.length === 0) return null;
-  return JSON.stringify([minutes, sessionOffered, extras]);
+  const here = stepNow();
+  if (here === 'Prestations') {
+    const minutes = Number((document.querySelector('[role="group"][aria-label="Temps offert"] p') || {}).textContent || 0);
+    const session = [...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find((b) => !b.closest('li') && /^Offer?t?/.test(b.textContent));
+    seen = { ...seen, time: [minutes, Boolean(session && session.getAttribute('aria-pressed') === 'true')] };
+  }
+  if (here === 'Options') {
+    seen = {
+      ...seen,
+      extras: articleRows(TITLE).map((row) => {
+        const name = row.querySelector('p').textContent;
+        const article = SUGGESTIONS.find((a) => a.label === name);
+        const input = row.querySelector('input');
+        const offered = row.querySelector('button[aria-pressed="true"]') ? 'o' : '';
+        let quantity = /^\d+$/.test(input.value.trim()) ? Number(input.value.trim()) : qtyCache.get(input);
+        if (quantity != null) qtyCache.set(input, quantity);
+        if (quantity == null) quantity = 1;
+        return `${article ? article.articleRef : name}x${quantity}${offered}`;
+      }),
+    };
+  }
+  const [minutes, sessionOffered] = seen.time;
+  if (minutes === 0 && !sessionOffered && seen.extras.length === 0) return null;
+  return JSON.stringify([minutes, sessionOffered, seen.extras]);
 }
-const collecting = () => Boolean([...document.querySelectorAll('[role="dialog"] button[aria-pressed="true"]')].find((b) => b.textContent === 'Encaisser'));
-function screenPayment() {
-  if (!collecting()) return null;
-  const block = tenderBlocks(document.body)[0];
-  if (!block) return null;
-  return tenderSig(tendersOnScreen(block), block.short ? block.shortfall : null);
+const SETTLE = { 'CB / Chèque': 'card', 'Payé en liquide': 'cash' };
+const chosen = () => [...document.querySelectorAll('[role="dialog"] button.MuiButton-contained')].map((b) => SETTLE[b.textContent.trim()]).find(Boolean) || null;
+// The payment the settlement buttons ask for: the whole remaining amount as one tender (`reportOf`). On the recap that amount is read on screen; on the steps before it the recap is
+// not drawn, and the dialog still holds the amount of the draft's latest answer (the base visit while nothing is typed), which is what the model reads.
+function screenPayment(ctx) {
+  const method = onRecap() ? chosen() : seen.method;
+  if (onRecap()) seen = { ...seen, method };
+  if (!method) return null;
+  let cents = null;
+  if (onRecap()) {
+    const remaining = document.querySelector('[data-testid="remaining"]');
+    [cents] = remaining ? centsOfText(remaining.textContent) : [];
+  } else if (ctx) {
+    const state = ctx.channelState(adapter.channels[0], screenDraft());
+    if (state.kind === 'idle') cents = dueOfAnswer(BASE);
+    else if (state.kind === 'fresh') cents = dueOfAnswer(state.req.answer);
+    else if (state.kind === 'pending') cents = ctx.server.accepted.draft ? dueOfAnswer(ctx.server.accepted.draft.answer) : dueOfAnswer(BASE);
+  }
+  if (cents == null) return null;
+  return tenderSig([{ method: method === 'cash' ? 'cash' : 'card', cents, internal: method === 'cash' }], null);
 }
-const validateButton = () => actionButton(/^(Valider l’arrivée|Enregistrer|Créer la facture|Enregistrement…)$/);
+const validateButton = () => actionButton(/^(Valider et terminer|Enregistrer|Créer la facture|Enregistrement…)$/);
 const invoiceBox = () => document.querySelector('[data-testid="invoice-block"] input[type="checkbox"]');
-const ready = () => Boolean(document.querySelector('[data-testid="remaining"]'));
+// The dialog is loaded (its visit read, its sale blocks there) once the intro offers « Commencer ».
+const ready = () => [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent.trim() === 'Commencer');
 const dueOfAnswer = (answer) => answer.totals.remainingCents;
+async function walkToRecap(ctx) {
+  seen = { time: [0, false], extras: [] };
+  qtyCache = new WeakMap();
+  if (!(await toStep(ctx, 'Récapitulatif'))) throw new Error(`the walk to the recap did not reach it (on ${stepNow()}; ${[...document.querySelectorAll('[role="dialog"] button')].map((b) => `${b.textContent}|${b.getAttribute('aria-label')}|${b.disabled}`).join(' ; ')})`);
+}
 
 const adapter = {
   name: 'ResourceArrivalDialog',
@@ -99,8 +164,8 @@ const adapter = {
   }),
   render: (ctx) => <ResourceArrivalDialog open bookingId={5} onClose={() => { ctx.closed = true; }} onDone={() => { ctx.done = true; }} />,
   ready,
-  setup: () => { qtyCache = new WeakMap(); },
-  onRemount: () => { qtyCache = new WeakMap(); },
+  setup: (ctx) => walkToRecap(ctx),
+  onRemount: () => { qtyCache = new WeakMap(); seen = { time: [0, false], extras: [] }; },
   channels: [
     { name: 'draft', key: screenDraft, failureWords: (req) => [req.message, /Total indisponible|Montant indisponible/] },
     {
@@ -108,7 +173,7 @@ const adapter = {
       reuseOnReenable: true,
       // The question is asked for the payment typed against the due of the draft on screen, once that draft is answered.
       key: (ctx) => {
-        const pay = screenPayment();
+        const pay = screenPayment(ctx);
         if (!pay) return null;
         // Asked once the draft on screen is answered (or there is none): before that the question waits, pending.
         const draft = ctx.channelState(adapter.channels[0], screenDraft());
@@ -144,16 +209,7 @@ const adapter = {
     return [];
   },
   findTick: () => invoiceBox(),
-  // « Créer la facture dans Qonto » follows the card: when a gesture on the lines adds or takes away the presence of a card line, the
-  // dialog ticks the box for a card and unticks it otherwise (`setInvoiceChecked(hasCard(next))`); any other gesture leaves it.
-  onTenderGesture: (ctx, before, after) => {
-    const card = (lines) => Boolean(lines && lines.some((l) => l.method === 'card'));
-    if (ctx.tickSnap.has('invoice') && card(before) !== card(after)) ctx.tickSnap.set('invoice', card(after));
-  },
-  snapshot: () => {
-    const block = tenderBlocks(document.body)[0];
-    return { draft: screenDraft(), payment: screenPayment(), tick: invoiceBox() ? invoiceBox().checked : null, offered: Boolean(block) };
-  },
+  snapshot: () => ({ draft: screenDraft(), payment: screenPayment(), tick: invoiceBox() ? invoiceBox().checked : null, offered: false }),
   commitCheck: (ctx, req, snap) => {
     const out = [];
     const [, body] = req.args;
@@ -168,55 +224,61 @@ const adapter = {
     addArticle: {
       weight: 3,
       gen: (rnd) => ({ label: rnd.pick(['Bière locale', 'Limonade']) }),
-      async run(ctx, { label }) {
-        const chip = [...document.querySelectorAll('[role="dialog"] [role="button"]')].find((b) => b.textContent.startsWith(label) && b.classList.contains('MuiChip-root'));
-        [...ctx.typed.keys()].filter((k) => k.startsWith('qty:')).forEach((k) => ctx.typed.delete(k));
-        return press(ctx, chip);
-      },
+      run: (ctx, { label }) => around(ctx, 'Options', () => {
+        const toggle = document.querySelector(`[role="dialog"] input[aria-label="${label}"]`);
+        return toggle && !toggle.checked ? press(ctx, toggle) : false;
+      }),
     },
     offeredTime: {
       weight: 2,
       gen: (rnd) => ({ more: rnd.next() < 0.6 }),
-      run: (ctx, { more }) => press(ctx, findButton(ctx, more ? 'Plus 15 minutes' : 'Moins 15 minutes')),
+      run: (ctx, { more }) => around(ctx, 'Prestations', () => press(ctx, findButton(ctx, more ? 'Plus 15 minutes' : 'Moins 15 minutes'))),
     },
     offerSession: {
       weight: 1,
-      run: (ctx) => press(ctx, [...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find((b) => !b.closest('li') && /^Offer?t?/.test(b.textContent))),
+      run: (ctx) => around(ctx, 'Prestations', () => press(ctx, [...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find((b) => !b.closest('li') && /^Offer?t?/.test(b.textContent)))),
     },
     stepper: {
       weight: 2,
-      applicable: () => articleRows(TITLE).length > 0,
       gen: (rnd) => ({ row: rnd.int(3), more: rnd.next() < 0.6 }),
-      async run(ctx, { row, more }) {
+      run: (ctx, { row, more }) => around(ctx, 'Options', () => {
         const list = articleRows(TITLE);
+        if (!list.length) return false;
         const target = list[row % list.length];
-        ctx.typed.delete(`qty:${row % list.length}`);
         return press(ctx, [...target.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === (more ? 'Un de plus' : 'Un de moins')));
-      },
+      }),
     },
     typeQuantity: {
       weight: 1,
-      applicable: () => articleRows(TITLE).length > 0,
       gen: (rnd) => ({ row: rnd.int(3), value: rnd.pick(['3', '13', '', 'x', '2']) }),
-      run: (ctx, { row, value }) => { const list = articleRows(TITLE); const i = row % list.length; return typeInto(ctx, list[i].querySelector('input'), value, `qty:${i}`); },
+      run: (ctx, { row, value }) => around(ctx, 'Options', async () => {
+        const list = articleRows(TITLE);
+        if (!list.length) return false;
+        const i = row % list.length;
+        const done = await typeInto(ctx, list[i].querySelector('input'), value, `qty:${i}`);
+        // Judged while the field is on screen: one commit later, the dialog has been through a render of its own.
+        await flush();
+        ctx.track();
+        return done;
+      }),
     },
     removeArticle: {
       weight: 1,
-      applicable: () => articleRows(TITLE).length > 0,
       gen: (rnd) => ({ row: rnd.int(3) }),
-      async run(ctx, { row }) {
+      run: (ctx, { row }) => around(ctx, 'Options', () => {
         const list = articleRows(TITLE);
-        [...ctx.typed.keys()].filter((k) => k.startsWith('qty:')).forEach((k) => ctx.typed.delete(k));
+        if (!list.length) return false;
         return press(ctx, [...list[row % list.length].querySelectorAll('button')].find((b) => b.textContent === 'Retirer'));
-      },
+      }),
     },
     mode: {
-      weight: 1,
-      applicable: () => Boolean([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Pas maintenant')),
-      gen: (rnd) => ({ now: rnd.next() < 0.6 }),
-      async run(ctx, { now }) {
-        ctx.tenderSnap = null; ctx.shortSnap = null; ctx.tickSnap.clear();
-        return press(ctx, [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === (now ? 'Encaisser' : 'Pas maintenant')));
+      weight: 2,
+      applicable: () => onRecap(),
+      gen: (rnd) => ({ label: rnd.pick(['CB / Chèque', 'Payé en liquide', 'Pas maintenant']) }),
+      async run(ctx, { label }) {
+        ctx.tickSnap.clear();
+        const button = findButton(ctx, label);
+        return button && !button.disabled ? press(ctx, button) : false;
       },
     },
     tick: {
@@ -231,7 +293,15 @@ const adapter = {
     },
     retry: retryOp,
     commit: { weight: 2, commit: true, applicable: () => Boolean(validateButton()), run: (ctx) => press(ctx, validateButton()) },
-    remount: remountOp(ready),
+    remount: {
+      ...remountOp(ready),
+      async run(ctx) {
+        const base = remountOp(ready);
+        await base.run(ctx);
+        await walkToRecap(ctx);
+        return true;
+      },
+    },
   },
 };
 

@@ -1,3 +1,5 @@
+import { screen, fireEvent, waitFor } from '@testing-library/react';
+
 // Shared fixtures of the mini SAS suites (specs/sas/outside-booking-sas.md §7): a visit payload as `GET /:id/visit` answers it, and a stand-in for the server's quote so a suite can
 // drive the draft. The stand-in prices only what the suites ask for; the dialog under test renders what it answers and computes nothing.
 export const BOOKING = {
@@ -31,7 +33,7 @@ export const visitPayload = (over = {}) => ({
   lines: [sessionLine()],
   groups: [],
   totals: {
-    totalCents: 12000, paidCents: 0, remainingCents: 12000, refundOwedCents: 0,
+    totalCents: 12000, paidCents: 0, remainingCents: 12000, refundOwedCents: 0, optionsCents: 0,
   },
   vatByRate: [{ rate: 20, vatCents: 2000 }],
   suggestions: SUGGESTIONS,
@@ -78,7 +80,7 @@ export function fakeQuote(base = visitPayload()) {
     return {
       ...base,
       lines,
-      totals: { ...base.totals, totalCents, remainingCents: totalCents - paidCents },
+      totals: { ...base.totals, totalCents, remainingCents: totalCents - paidCents, optionsCents: lines.filter((l) => l.kind === 'extra').reduce((sum, l) => sum + l.totalCents, 0) },
       vatByRate: [{ rate: 20, vatCents: Math.round((totalCents * 20) / 120) }],
       quoted: true,
       refusals,
@@ -93,4 +95,20 @@ function invoiceableOf(payment, remainingCents) {
   if (tenders.some((t) => t.internal)) return { ok: false, code: 'INTERNAL_CASH', reason: 'Caisse interne : hors comptabilité.' };
   const paid = tenders.reduce((sum, t) => sum + t.amountCents, 0);
   return paid === remainingCents ? { ok: true, code: null, reason: null } : { ok: false, code: 'REMAINING_DUE', reason: 'Reste à payer : facture après le solde.' };
+}
+
+// The arrival SAS is the stay's wizard (specs/resources/outside-booking-fiche-page.md rules 31, 35): a suite walks to the step it exercises. `title` is the band's step title
+// (« Séance », « Prestations », « Options », « Récapitulatif »); a step that is skipped (« Séance » on a paid visit) is never reached, the walk then stops on the next one.
+const STEP_ORDER = ['Arrivée', 'Prestations', 'Options', 'Récapitulatif'];
+export const stepTitle = () => screen.getByTestId('sas-step-title').textContent;
+export async function goToStep(title) {
+  await screen.findByTestId('sas-step-title');
+  for (let guard = 0; guard < 6; guard += 1) {
+    const here = stepTitle();
+    if (here === title || STEP_ORDER.indexOf(here) > STEP_ORDER.indexOf(title)) break;
+    const forward = await screen.findByRole('button', { name: /^(Commencer|Suivant)$/ });
+    fireEvent.click(forward);
+    await waitFor(() => expect(stepTitle()).not.toBe(here));
+  }
+  await waitFor(() => expect(screen.queryByTestId('sas-step-loading')).toBeNull());
 }

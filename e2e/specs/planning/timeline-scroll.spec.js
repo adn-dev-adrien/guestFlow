@@ -87,6 +87,12 @@ test('an empty planning asks for no more windows while nobody touches it', async
     }
     await route.fulfill({ json: { from, to, today, days, alerts: { arrivals: {}, departures: {} } } });
   });
+  // The plugins' own day lists (baths, orders, laundry) are what other specs leave on today in a database
+  // that is not wiped between runs: « empty » must not depend on what ran before.
+  await page.route('**/api/planning/resource-cards?*', (route) => route.fulfill({ json: { resourceCardsByDate: {} } }));
+  await page.route('**/api/resource-bookings/planning-events?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/planning/laundry/days?*', (route) => route.fulfill({ json: { days: {} } }));
+  await page.route('**/api/guest-app/planning/order-cards?*', (route) => route.fulfill({ json: { days: [] } }));
   await page.goto('/planning');
   await expect(page.getByTestId('planning-timeline')).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(1500);

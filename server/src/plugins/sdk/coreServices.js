@@ -226,7 +226,7 @@ module.exports = Object.freeze({
     // SDK 2.33.0 — the same with no stay: `({ source, ref, title, amountCents, validityMinutes?, items? }, { redirectUrl })` (`items` — SDK 2.46.0 — `[{ title, quantity, totalCents, vatRatePercent, description? }]` summing to `amountCents`: one link item per line) (`validityMinutes`, 1 to 1440, the link's own life, 30 when absent); the link is billed to `<source>:<ref>`
     // and its paid effect is `ctx.paymentBasket`'s, called with `reservationId: null`.
     saleLink: (sale, options) => basketPayments().saleLink(sale, options),
-    refreshBasketLink: (linkId) => basketPayments().refreshBasketLink(linkId),
+    refreshBasketLink: (linkId, options) => basketPayments().refreshBasketLink(linkId, options),
     withdrawBasketLink: (linkId) => basketPayments().withdrawBasketLink(linkId),
   }),
 });

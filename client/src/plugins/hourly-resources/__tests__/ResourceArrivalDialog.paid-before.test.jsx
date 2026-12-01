@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -38,10 +38,12 @@ test('rule 34 — paid at booking time: the session reads « Payée », nothing 
   api.commitResourceVisit.mockResolvedValue({ visit: paidBefore({}, { arrived: true }), invoice: null });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
+  await goToStep('Prestations');
   expect(await screen.findByText('Payée')).toBeInTheDocument();
-  expect(screen.getByText('Rien à encaisser.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Plus 15 minutes' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Valider l’arrivée' }));
+  await goToStep('Récapitulatif');
+  expect(screen.getByText('Rien à encaisser.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(onDone).toHaveBeenCalled());
   const body = api.commitResourceVisit.mock.calls[0][1];
   expect(body.payment).toBeNull();
@@ -52,6 +54,7 @@ test('A2 — arrived, paid, its invoice cancelled in Qonto: « Créer la facture
   api.getResourceVisit.mockResolvedValue(paidBefore({ invoiceReady: true, invoice: { number: 'F-1', cancelled: true }, invoiceable: { ok: true, code: null, reason: null } }, { arrived: true, invoice: { number: 'F-1', cancelled: true, attachment: { state: null } } }));
   api.issueResourceBookingInvoice.mockResolvedValue({});
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   // The footer button is drawn disabled until the dialog has the sale blocks' code (specs/tech/server-test-isolation.md rule 23, loop t23 UI23-1).
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1)).toBeEnabled());
   fireEvent.click(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1));
@@ -65,6 +68,7 @@ test('rule 44 — a refused « Réessayer » of the attachment is shown, never s
   }));
   api.attachResourceBookingInvoice.mockRejectedValue(new Error('Facturation Qonto non connectée.'));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Facturation Qonto non connectée.')).toBeInTheDocument();
 });

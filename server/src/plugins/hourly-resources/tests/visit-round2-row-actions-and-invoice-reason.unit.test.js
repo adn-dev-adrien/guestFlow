@@ -1,4 +1,4 @@
-// specs/sas/outside-booking-sas.md rule 51 (rules 6, 27, 48; loop t2 UI2-5, UI2-6, UI2-7) — every booking payload carries its `actions` ({ noShow, arrive }) judged on the server's clock:
+// specs/sas/outside-booking-sas.md rule 51 (rules 6, 27, 48; loop t2 UI2-5, UI2-6, UI2-7) — every booking payload carries its `actions` ({ noShow }) and the state of its mini SAS (`arrivalSasDone`, `arrivalSasLock` for the reception — outside-booking-fiche-page rules 15-16) judged on the server's clock:
 // the rows of the resource planning and of the planning's cards (the reception's projection keeps them), and the answer of « Client absent »; the screens compare no
 // date and read the booking again for nothing. The invoiceability marks `silent` the refusals that state no step for the operator (no Qonto, nothing to invoice).
 const test = require('node:test');
@@ -20,22 +20,30 @@ async function run(handler, req, on = controller) {
 }
 const resourceOf = (id) => f.row(id).resourceId;
 
-test('UI2-6, UI2-7 — the resource planning rows carry `actions`: today « Arrivée » and « Client absent » for the administrator, a later day neither', async () => {
+test('UI2-6 — the resource planning rows carry `actions`: today « Client absent » for the administrator, a later day none; the mini SAS state rides along (rules 15-16)', async () => {
   const today = f.book({ date: todayIso() });
   const later = f.book({ date: `${FAR_YEAR}-03-20` });
   const rowsOf = async (id, date, user = f.ADMIN) => (await run('list', { query: { resourceId: String(resourceOf(id)), date }, user })).body.filter((r) => r.kind === 'booking');
-  assert.deepEqual((await rowsOf(today, todayIso()))[0].actions, { noShow: true, arrive: true });
-  assert.deepEqual((await rowsOf(today, todayIso(), f.RECEPTION))[0].actions, { noShow: false, arrive: true }, 'the reception arrives the guest, never marks him absent');
-  assert.deepEqual((await rowsOf(later, `${FAR_YEAR}-03-20`))[0].actions, { noShow: false, arrive: false });
+  const adminToday = (await rowsOf(today, todayIso()))[0];
+  assert.deepEqual(adminToday.actions, { noShow: true });
+  assert.equal(adminToday.arrivalSasDone, false);
+  assert.ok(!('arrivalSasLock' in adminToday), 'an administrator is never locked: the payload carries no lock');
+  const receptionToday = (await rowsOf(today, todayIso(), f.RECEPTION))[0];
+  assert.deepEqual(receptionToday.actions, { noShow: false }, 'the reception never marks a guest absent');
+  assert.equal(receptionToday.arrivalSasLock, null, 'the reception opens the mini SAS of the day');
+  assert.deepEqual((await rowsOf(later, `${FAR_YEAR}-03-20`))[0].actions, { noShow: false });
+  assert.equal((await rowsOf(later, `${FAR_YEAR}-03-20`, f.RECEPTION))[0].arrivalSasLock, 'future');
 });
 
-test('UI2-7 — the planning cards carry `actions.arrive`, for the reception too; an arrived or absent visit is not offered the arrival', async () => {
+test('rules 15-16 — the planning cards carry `arrivalSasDone` (everyone) and `arrivalSasLock` (reception only); an arrived or absent visit is locked to the reception', async () => {
   const id = f.book({ date: todayIso() });
   const eventOf = async (user) => (await run('planningEvents', { query: { from: todayIso(), to: todayIso() }, user })).body.find((e) => e.id === id);
-  assert.equal((await eventOf(f.ADMIN)).actions.arrive, true);
-  assert.deepEqual((await eventOf(f.RECEPTION)).actions, { noShow: false, arrive: true });
+  assert.equal((await eventOf(f.ADMIN)).arrivalSasDone, false);
+  assert.deepEqual((await eventOf(f.RECEPTION)).actions, { noShow: false });
+  assert.equal((await eventOf(f.RECEPTION)).arrivalSasLock, null);
   f.db.prepare("UPDATE resource_bookings SET arrivedAt = datetime('now') WHERE id = ?").run(id);
-  assert.equal((await eventOf(f.ADMIN)).actions.arrive, false);
+  assert.equal((await eventOf(f.ADMIN)).arrivalSasDone, true);
+  assert.equal((await eventOf(f.RECEPTION)).arrivalSasLock, 'done');
 });
 
 test('UI2-6 — « Client absent » answers the booking with its `actions`: nothing is offered any more', async () => {
@@ -43,7 +51,7 @@ test('UI2-6 — « Client absent » answers the booking with its `actions`: noth
   const out = await run('noShow', { params: { id: String(id) }, user: f.ADMIN }, visitController);
   assert.equal(out.code, 200);
   assert.ok(out.body.booking.noShowAt);
-  assert.deepEqual(out.body.booking.actions, { noShow: false, arrive: false });
+  assert.deepEqual(out.body.booking.actions, { noShow: false });
 });
 
 test('UI2-5 — a paid visit on an install without Qonto: the refusal is silent; a reste still due is not', async () => {

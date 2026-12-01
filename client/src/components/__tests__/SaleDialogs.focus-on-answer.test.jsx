@@ -11,7 +11,8 @@ import { vi } from 'vitest';
 
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
+import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
+import { departurePayload, fakeDepartureQuote, goToStep as goToDepartureStep } from '../../plugins/hourly-resources/__tests__/departureFixtures';
 import BookingInvoiceBlock from '../../plugins/hourly-resources/BookingInvoiceBlock';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import SuggestedArticlesStep from '../SuggestedArticlesStep';
@@ -26,7 +27,8 @@ import { ReservationFormProvider } from '../reservation/ReservationFormContext';
 import { makeMockContext } from '../reservation/__tests__/mockReservationForm';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
 import { localIsoDate } from '../../plugins/hourly-resources/localDate';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import SasWizardShell from '../sas/SasWizardShell';
 import { sasPayload, stayDue, renderDialog, clickBtn } from '../../plugins/sas/__tests__/sasFixtures';
 import { recapFor } from '../../plugins/sas/__tests__/sasPreviewFake';
 
@@ -36,6 +38,9 @@ vi.mock('../../api', () => ({
   __esModule: true,
   default: {
     getResourceVisit: vi.fn(),
+    getResourceDeparture: vi.fn(),
+    quoteResourceDeparture: vi.fn(),
+    commitResourceDeparture: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
     searchResourceVisitArticles: vi.fn(),
@@ -114,15 +119,20 @@ const ROWS = [
         return { ...(await quote(id, body)), invoiceable: paymentAnswers > 1 ? outcome.invoiceable : { ok: true, code: null, reason: null } };
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await screen.findByText('Sa séance');
+      await goToStep('Récapitulatif');
+      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
       // The address typed against the current answer. A new draft asks a new answer: until it lands no answer is current for the payment, so
       // the block is drawn pending — address and checkbox kept as typed, disabled (loop t25) — and the focus stays on the control used.
       streetField().focus();
       fireEvent.change(streetField(), { target: { value: '12 rue' } });
-      const limonade = screen.getByRole('button', { name: /Limonade/ });
+      // The draft changes on « Options »: back one step, the article's switch, then the recap again.
+      fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+      const limonade = await screen.findByLabelText('Limonade');
       limonade.focus();
       fireEvent.click(limonade);
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(paymentAnswers).toBe(2));
       expect(streetField()).toBeDisabled();
       expect(streetField()).toHaveValue('12 rue');
@@ -140,39 +150,19 @@ const ROWS = [
     },
   })),
   {
-    file: 'plugins/hourly-resources/ResourceBookingDialog.jsx',
-    name: 'the address holds the focus when a refusal answers the next draft',
+    file: 'plugins/hourly-resources/ResourceDepartureDialog.jsx',
+    name: '« Réessayer » of a failed quote of the departure draft goes with the failure',
     run: async () => {
-      let paymentAnswers = 0;
-      api.getOccupiedSlots.mockResolvedValue({ occupiedSlots: [] });
-      api.getClientPicker.mockResolvedValue({ options: [] });
-      api.getProperties.mockResolvedValue([]);
-      api.previewResourceBooking.mockImplementation(async (draft) => {
-        if (!draft.payment) return PRICE;
-        paymentAnswers += 1;
-        if (paymentAnswers > 1) await held;
-        return { ...PRICE, invoiceable: paymentAnswers > 1 ? OUTCOMES[1].invoiceable : OUTCOMES[0].invoiceable };
-      });
-      render(<ResourceBookingDialog open resource={RESOURCE} initialDate={localIsoDate()} booking={null} onClose={() => {}} onSave={vi.fn()} onDelete={() => {}} />);
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
-      fireEvent.click(await screen.findByRole('option', { name: '17:00' }));
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
-      fireEvent.click(await screen.findByRole('option', { name: '18:00' }));
-      fireEvent.change(screen.getByRole('textbox', { name: /Nom du client/ }), { target: { value: 'Alex Exemple' } });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Maintenant' })).toBeEnabled());
-      fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }));
-      await waitFor(() => expect(invoiceBox()).toBeEnabled());
-      // Loop t25 — while the next draft's answer is on its way the block is pending (address and checkbox disabled, kept as left).
-      streetField().focus();
-      fireEvent.change(streetField(), { target: { value: '12 rue' } });
-      const more = screen.getByRole('button', { name: 'Plus 15 minutes' });
-      more.focus();
-      fireEvent.click(more);
-      await waitFor(() => expect(paymentAnswers).toBe(2));
-      expect(streetField()).toBeDisabled();
-      expect(streetField()).toHaveValue('12 rue');
-      await act(async () => { release(); });
-      await screen.findByText(OUTCOMES[1].invoiceable.reason);
+      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      api.quoteResourceDeparture.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+      render(<ResourceDepartureDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+      await goToDepartureStep('Pendant la séance');
+      fireEvent.click(await screen.findByLabelText('Limonade'));
+      const retry = await screen.findByRole('button', { name: 'Réessayer' });
+      api.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
+      retry.focus();
+      await act(async () => { fireEvent.click(retry); });
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull());
       await offBody();
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     },
@@ -261,8 +251,24 @@ const ROWS = [
     },
   },
   {
-    file: 'plugins/sas/ReservationSasDialog.jsx',
-    name: '« Réessayer » of the stay page goes with the failure',
+    file: 'components/sas/SasWizardShell.jsx',
+    name: 'the body region keeps the focus when the control holding it is removed by a new answer',
+    run: async () => {
+      const shell = (withAnswer) => (
+        <SasWizardShell open onClose={() => {}} color="#a60" title="Séance" stepKey="payment" actions={null} progress={{ number: 1, total: 2 }}>
+          {withAnswer ? <button type="button">Réessayer</button> : <span>Réponse</span>}
+        </SasWizardShell>
+      );
+      const { rerender } = render(shell(true));
+      screen.getByRole('button', { name: 'Réessayer' }).focus();
+      await act(async () => { rerender(shell(false)); });
+      await offBody();
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    },
+  },
+  {
+    file: 'components/sas/SasStepBody.jsx',
+    name: '« Réessayer » of the recap’s failed preview (the shared step body) goes with the failure',
     run: async () => {
       const payload = sasPayload({ reservation: { cautionAmount: 0 }, cleaning: { included: true, price: 80 }, stayPayment: stayDue() });
       api.getReservationWeatherAlerts.mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] });
@@ -275,7 +281,7 @@ const ROWS = [
       api.previewArrivalSas.mockImplementation(async (id, draft) => recapFor(payload, draft));
       retry.focus();
       await act(async () => { fireEvent.click(retry); });
-      await screen.findByText('480,00 €');
+      await screen.findByText(/Séjour : 480,00 €/);
       await offBody();
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     },

@@ -48,7 +48,7 @@ export { withFrom } from '../../utils/navigation';
 export { default as MonthYearPicker } from '../../components/MonthYearPicker';
 export { default as PlatformChip } from '../../components/PlatformChip';
 export { default as TableCard } from '../../components/TableCard';
-export { default as PageTabs } from '../../components/PageTabs';
+export { LazyPageTabs as PageTabs } from '../../components/LazyFicheComponents';
 export { ADMIN, userHasRole } from '../../constants/roles';
 // The report grammar (specs/design-system/report-grammar.md) — the accounting synthesis renders with it
 // (specs/accounting/accounting-synthesis.md rules 23-33) — SDK 2.23.0.
@@ -104,3 +104,15 @@ export { default as FocusKeeper } from '../../components/FocusKeeper';
 // sas, hourly-resources, online-payment — the money-dialog contract in one module: commit gating, typed lines kept, failure with its way
 // out, the actions row as a focus region (specs/plugins/plugins-phase-1-sdk.md rule 58, loop t26) — SDK 2.32.0.
 export { default as useMoneyCommit, PreviewFailure, MoneyActions, useTenderDraft, isRetryable } from '../../hooks/useMoneyCommit';
+// hourly-resources — the session fiche is built from the parts it shares with the reservation fiche (specs/resources/outside-booking-fiche-page.md rules 22-23, §4.2) — SDK 2.53.0.
+export { LazyFicheLayout as FicheLayout, LazyFicheSectionCard as FicheSectionCard, LazyClientSectionCard as ClientSectionCard, LazyClientDialog as ClientDialog, LazyAdjustedPriceBlock as AdjustedPriceBlock, LazyPaymentLedger as PaymentLedger, LazyHistoryPanel as HistoryPanel, LazyMiniPlanningStrip as MiniPlanningStrip, LazyOptionRow as OptionRow, LazyPaymentMarkForm as PaymentMarkForm, LazySummaryCard as SummaryCard, LazySummaryRow as SummaryRow, LazySummaryGroupLabel as SummaryGroupLabel, LazyOfferButton as OfferButton, LazyOfferedAmount as OfferedAmount, LazySasToggleList as SasToggleList, LazySasToggleRow as SasToggleRow } from '../../components/LazyFicheComponents';
+export { EMPTY_CLIENT } from '../../utils/clientDraft';
+export { lazyResolveDuplicateClient as resolveDuplicateClient } from '../../components/LazyFicheComponents';
+export { default as usePaymentLedgerPanels } from '../../hooks/usePaymentLedgerPanels';
+export { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
+export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
+export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
+// The fiche and SAS components load on demand like the sale blocks (components/LazyFicheComponents.jsx, specs/plugins/plugins-phase-1-sdk.md rule 54, reading 2026-12-01); the helpers, hooks and the two light list parts stay eager.
+// sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.53.0.
+export { LazySasWizardShell as SasWizardShell, LazySasStepBody as SasStepBody, LazySasSettlementButtons as SasSettlementButtons, LazySasAnswerButtons as SasAnswerButtons, LazySasIntroDateRow as SasIntroDateRow, LazySasQtyRow as SasQtyRow, LazySasRecapFrame as SasRecapFrame } from '../../components/LazyFicheComponents';
+export { sasLockTooltip } from '../../constants/receptionSasLock';

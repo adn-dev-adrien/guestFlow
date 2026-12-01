@@ -17,7 +17,7 @@ const NEGATIVE_MARGIN_ALLOWED = {
   'components/VatRegimeSwitchDialog.jsx': [1, 'radio aligned with its first text line'],
   'plugins/guest-app/GuestAppItemFields.jsx': [1, 'icon button aligned with its field row'],
   'plugins/online-payment/LinkTransactionDialog.jsx': [1, 'checkbox aligned with its text line'],
-  'pages/ReservationPage.jsx': [1, 'chip aligned with its text line'],
+  'components/fiche/ClientSectionCard.jsx': [1, 'chip aligned with its text line'],
   'components/DataChecksPanel.jsx': [1, 'caption pulled under the Panel title'],
   'pages/TouristTaxPage.jsx': [1, 'caption pulled under the Panel title'],
   'pages/settings/EmailSettingsPage.jsx': [1, 'caption pulled toward the card above it, no field involved'],

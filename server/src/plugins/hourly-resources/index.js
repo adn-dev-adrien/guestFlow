@@ -39,6 +39,7 @@ const { buildPublicSessionRouter } = require('./publicSessionRoutes');
 const { CHANNEL: ONLINE_SALES_CHANNEL, CHANNEL_LABEL: ONLINE_SALES_LABEL } = require('./sessionNotices');
 const { createLineMarksModel } = require('./lineMarksModel');
 const { createFicheModel } = require('./ficheModel');
+const { createDayArrivals } = require('./dayArrivals');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { SETTINGS, standaloneVatRateOf, outsideVatRateOf } = require('./settings');
@@ -87,8 +88,12 @@ function register(ctx) {
   const controller = lazy(() => createController({
     bookings, calendarItems, scheduling, planningCards, reservations, invoicing, equipment: equipmentRules,
   }));
-  const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks }));
+  const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks, bookings }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
+
+  // specs/resources/outside-booking-fiche-page.md rules 19-21 — the day's outside visits, among the home's « Arrivées du jour ».
+  const dayArrivals = lazy(() => createDayArrivals({ bookings }));
+  ctx.dayArrivals((args) => (hasTable(ctx.db, 'resource_bookings') ? dayArrivals().list(args) : []));
 
   // Rules 20-21 — the sales made outside any stay, for the journal and the card batch.
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));
@@ -304,6 +309,7 @@ function register(ctx) {
       planningCards.reset();
       scheduler.reset();
       controller.reset();
+      dayArrivals.reset();
     },
   });
 }

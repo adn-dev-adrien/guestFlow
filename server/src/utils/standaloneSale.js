@@ -4,6 +4,8 @@
  *   quote(request, { now })                              → { status: 200, document, customer, refusals } | { status, body }   writes nothing
  *   sell(request, { actor, now })                        → { status: 200, document } | { status, body }
  *   offerLine(saleId, lineId, { offered, confirmRefund, version, actor })    « Offrir » / « Offert » on one line (rule 14)
+ *   setLineTotal(saleId, lineId, { totalCents, confirmRefund, version })   « Prix ajusté » on one stored line (its catalogue figure kept)
+ *   amendPayment(saleId, paymentId, { tenders, shortfall, paidAt, version, actor })   « Modifier » a counter payment, re-validated and re-filed
  *   removeLine(saleId, lineId, { confirmRefund, version, actor })            a line taken off (an unpaid one freely, a paid one with the confirmation, rule 25)
  *   pay(saleId, { tenders, shortfall, paidAt, version, actor, source })      a payment on the reste, allocated by SETTLEMENT (rules 16-19)
  *   takePrepaid(saleId, { tender, covers, paidAt, actor })                   money a plugin's prepaid instrument already collected, filed on the lines it paid (SDK 2.33.0)
@@ -200,13 +202,18 @@ function paidElsewhereOf(list) {
   return { lines, allocations: lines.map((line) => ({ lineRef: line.ref, amountCents: line.totalCents, kind: 'payment', books: 1 })) };
 }
 
+// Rule 36 of the outside-visit spec — money files in the order of the visit's buckets (Séance, arrival, end), whatever the order the lines were written in: a session re-sold after the
+// arrival still comes first. The sort is stable, and every other sale (no bucket source) keeps its sale order.
+const BUCKET_RANK = Object.freeze({ 'visit-arrival': 1, 'visit-end': 2 });
+const bucketRankOf = (line) => BUCKET_RANK[line.source] || 0;
+
 function storedOf(saleId, { paidElsewhere = [] } = {}) {
   const before = paidElsewhereOf(paidElsewhere);
   if (!saleId) return { sale: null, stored: before.lines, allocations: before.allocations };
   const sale = sales.findSale(saleId);
   return {
     sale,
-    stored: [...before.lines, ...(sale ? sales.linesOf(saleId).map(storedLine) : [])],
+    stored: [...before.lines, ...(sale ? sales.linesOf(saleId).map(storedLine).sort((a, b) => bucketRankOf(a) - bucketRankOf(b)) : [])],
     allocations: [...before.allocations, ...(sale ? payments.allocationsOf(saleId) : [])],
   };
 }
@@ -691,6 +698,52 @@ function removeLine(saleId, lineId, { confirmRefund = false, version } = {}) {
   }, { lowered: () => ({ reason: `${label} retirée après paiement`, lineRef: sales.lineRef(lineId) }) });
 }
 
+/**
+ * The total of a stored line moved to `totalCents` (outside-booking-fiche-page rule 27, « Prix ajusté »): its catalogue figure is kept, so the line reads « adjusted from … ». Lowering a
+ * line the document already collected owes the difference back, as offering it does (`confirmRefund`). An offered line keeps its offer (409 `LINE_OFFERED`).
+ */
+function setLineTotal(saleId, lineId, { totalCents, confirmRefund = false, version } = {}) {
+  const target = Number(totalCents);
+  if (!Number.isInteger(target) || target < 0) return refuse(400, 'AMOUNT_INVALID', 'Montant invalide.');
+  let label = '';
+  let before = 0;
+  return change(saleId, version, () => {
+    const found = sales.findLine(saleId, lineId);
+    if (found && !found.cancelledAt && found.offered) return refuse(409, 'LINE_OFFERED', 'Ligne offerte : reprendre le prix avant de l’ajuster.');
+    const { row, refusal } = lineOf(saleId, lineId, { confirmRefund: found && target >= Number(found.totalCents) ? true : confirmRefund, lowerTo: { totalCents: target } });
+    if (refusal) return refusal;
+    label = row.label;
+    before = Number(row.totalCents);
+    if (before === target) return null;
+    const catalogue = row.catalogueCents == null ? row.totalCents : row.catalogueCents;
+    sales.updateLine(row.id, { totalCents: target, unitPrice: target / 100 / Math.max(1, Number(row.quantity) || 1), catalogueCents: catalogue });
+    sales.addHistory(saleId, `${row.label} : ${euros(before)} → ${euros(target)}`);
+    return null;
+  }, { lowered: () => (target < before ? { reason: `${label} ajustée après paiement`, lineRef: sales.lineRef(lineId) } : null) });
+}
+
+/**
+ * A payment taken at the counter corrected (outside-booking-fiche-page rule 27, « Modifier »): its tenders, its day and its shortfall are re-validated against the reste the document
+ * would have without it, and its allocations re-filed by SETTLEMENT, in one transaction. A payment that came through a link or a prepaid instrument is not the counter's: 409 `PAYMENT_NOT_EDITABLE`.
+ */
+function amendPayment(saleId, paymentId, {
+  tenders, shortfall = null, paidAt, version, actor = null,
+} = {}) {
+  return change(saleId, version, (sale) => {
+    if (sale.status === 'cancelled') return refuse(409, 'SALE_CANCELLED', 'Vente annulée.');
+    const payment = payments.paymentsOf(saleId).find((row) => row.id === Number(paymentId));
+    if (!payment) return refuse(404, 'PAYMENT_NOT_FOUND', 'Paiement introuvable.');
+    if (payment.source) return refuse(409, 'PAYMENT_NOT_EDITABLE', 'Paiement par lien ou d’avance : non modifiable ici.');
+    // Rule 30 — the bank line keys on the payment id, which a re-filing changes: a payment counted by a confirmed credit is untouched until the reconciliation is undone.
+    if (require('./salePaymentReconciliation').isCovered(payment.id)) return refuse(409, 'PAYMENT_RECONCILED', 'Déjà rapproché avec la banque : défaites le rapprochement d’abord.');
+    payments.remove(saleId, payment.id);
+    const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor });
+    if (taken.status) return taken;
+    sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié`, actor);
+    return null;
+  });
+}
+
 function pay(saleId, {
   tenders, shortfall = null, paidAt, version, actor = null, source = null,
 } = {}) {
@@ -760,9 +813,9 @@ function writeKept(saleId, obligation, { day = todayIso() } = {}) {
 
 // The payments of a document, oldest first, each with its tenders: what an invoice states and the card batch reads (the outside-visit spec rule 31).
 const paymentsOf = (saleId) => payments.paymentsOf(saleId).map((row) => ({
-  id: row.id, paidAt: row.paidAt, receivedCents: Number(row.receivedCents), tenders: row.tenders, source: row.source || null,
+  id: row.id, paidAt: row.paidAt, receivedCents: Number(row.receivedCents), tenders: row.tenders, source: row.source || null, shortfallCents: Number(row.shortfallCents) || 0, shortfallKind: row.shortfallKind || null,
 }));
 
 module.exports = {
-  quote, sell, offerLine, removeLine, pay, cancel, receive, documentOf, paymentsOf, takePayment, takePrepaid, paidByOf, recordHistory, historyOf, writeObligationRefund, writeKept, MAX_QUANTITY,
+  quote, sell, offerLine, removeLine, setLineTotal, pay, amendPayment, cancel, receive, documentOf, paymentsOf, takePayment, takePrepaid, paidByOf, recordHistory, historyOf, writeObligationRefund, writeKept, MAX_QUANTITY,
 };

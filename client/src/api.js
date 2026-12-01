@@ -426,6 +426,7 @@ const api = {
   // specs/planning/calendar-bath-sessions.md rule 2 — the hourly-resource sessions of a window, shaped by the server.
   getResourceBookingCalendarItems: (from, to, { signal } = {}) => request(`/resource-bookings/calendar-items?from=${from}&to=${to}`, { signal }),
   getOccupiedSlots: (resourceId, date) => request(`/resource-bookings/occupied-slots?resourceId=${resourceId}&date=${date}`),
+  getResourceProposedOptions: (resourceId) => request(`/resource-bookings/proposed-options?resourceId=${resourceId}`),
   // specs/resources/resource-supplements-total-server-side.md rule 21 — the price of a booking draft, written nowhere.
   previewResourceBooking: (draft, { signal } = {}) => request('/resource-bookings/preview', {
     method: 'POST', body: draft, signal, readOnly: true,
@@ -447,8 +448,18 @@ const api = {
   patchResourceVisitLine: (id, lineId, body) => request(`/resource-bookings/${id}/visit/lines/${lineId}`, { method: 'PATCH', body }),
   markResourceVisitLineNotTaken: (id, lineId) => request(`/resource-bookings/${id}/visit/lines/${lineId}/not-taken`, { method: 'POST' }),
   getResourceBookingFiche: (id) => request(`/resource-bookings/${id}/fiche`),
+  // specs/resources/outside-booking-fiche-page.md rules 26-27 — the fiche's sale (options, adjusted price, reduction, frozen ledger amount), « Marquer payé » and « Modifier » a payment; each answers `{ fiche }`
+  // except « Marquer payé » (the existing visit payment, which answers the visit: read the fiche again).
+  writeResourceVisitSale: (id, body) => request(`/resource-bookings/${id}/visit/sale`, { method: 'PUT', body }),
+  payResourceVisit: (id, body) => request(`/resource-bookings/${id}/visit/payment`, { method: 'POST', body }),
+  amendResourceVisitPayment: (id, paymentId, body) => request(`/resource-bookings/${id}/visit/payment/${paymentId}`, { method: 'PATCH', body }),
   getResourceEquipmentPrice: (id, count) => request(`/resources/${id}/equipment-price?count=${count}`),
   setResourceBookingPeople: (id, people) => request(`/resource-bookings/${id}/people`, { method: 'PATCH', body: { people } }),
+  getResourceDeparture: (id) => request(`/resource-bookings/${id}/departure`),
+  quoteResourceDeparture: (id, body, { signal } = {}) => request(`/resource-bookings/${id}/departure/quote`, {
+    method: 'POST', body, signal, readOnly: true,
+  }),
+  commitResourceDeparture: (id, body) => request(`/resource-bookings/${id}/departure`, { method: 'POST', body }),
   markResourceNoShow: (id) => request(`/resource-bookings/${id}/no-show`, { method: 'POST' }),
   mintVisitPaymentLink: (id, body = {}) => request(`/resource-bookings/${id}/visit/payment-link`, { method: 'POST', body }),
   withdrawVisitPaymentLink: (id, linkId) => request(`/resource-bookings/${id}/visit/payment-link/${linkId}`, { method: 'DELETE' }),
@@ -675,6 +686,9 @@ const api = {
   // specs/payments/deposit-blocks-the-dates.md rule 10 — no type: the server asks for the acompte when there
   // is one, for the whole stay otherwise, and says which in its response.
   sendPaymentRequestEmail: (id) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: {} }),
+  // specs/resources/outside-booking-fiche-page.md rule 34 — mints (or reuses) the stay's link of `type` ('balance' | 'full' | 'deposit') WITHOUT any e-mail: answers
+  // `{ id, type, amountCents, url, status, expiresAt, reused }`; the e-mail leaves only on the explicit `sendPaymentRequestOfType(id, type)` that follows, which reuses that same link.
+  createStayPaymentLink: (id, type) => request(`/payments/reservations/${id}/payment-links`, { method: 'POST', body: { type } }),
   sendBalanceRequestEmail: (id) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: { type: 'balance' } }),
   // specs/payments/reservation-payment-ledger.md rule 28 — « Renvoyer la demande » of a ledger row.
   sendPaymentRequestOfType: (id, type) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: { type } }),

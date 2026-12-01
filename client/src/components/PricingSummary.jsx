@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState } from 'react';
-import { Box, Card, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
+import React, { useContext, useState } from 'react';
+import { Box, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import StatusBadge from './StatusBadge';
+import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount } from './fiche/SummaryRows';
 import CompositionLines from './reservation/CompositionLines';
 import { formatCurrency, displayDate } from '../utils/formatters';
 import { touchHitArea } from '../utils/touchHitArea';
@@ -31,30 +32,8 @@ function ExtraGuestRow({ label, caption, amount, offered, onToggleOffered, chip 
           <Typography variant="caption" color="text.secondary">{caption}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-          {onToggleOffered && (
-            <Button
-              size="small"
-              variant={offered ? 'contained' : 'outlined'}
-              color={offered ? 'success' : 'inherit'}
-              onClick={onToggleOffered}
-              disabled={held}
-              sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
-            >
-              {offered ? '✓ Offert' : 'Offrir'}
-            </Button>
-          )}
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: 600,
-              whiteSpace: 'nowrap',
-              textDecoration: offered ? 'line-through' : 'none',
-              opacity: offered ? 0.6 : 1,
-              color: offered ? 'text.secondary' : 'inherit',
-            }}
-          >
-            {formatCurrency(amount)}
-          </Typography>
+          {onToggleOffered && <OfferButton offered={offered} onClick={onToggleOffered} disabled={held} />}
+          <OfferedAmount amount={amount} offered={offered} />
         </Box>
       </Box>
     </>
@@ -63,9 +42,6 @@ function ExtraGuestRow({ label, caption, amount, offered, onToggleOffered, chip 
 
 // specs/pricing/pricing-components.md rule 108 — an offered paid line whose money was refunded stays offered: sold again, it is a new line.
 const REFUNDED_SUFFIX = ' · remboursée';
-// specs/pricing/pricing-components.md rule 101 (reading 2026-11-17, loop t16 UI16-1) — while the fiche is not the server's, every
-// per-line control of the summary reads and takes no click: one flag, read by each control.
-const HeldContext = createContext(false);
 
 function ComplementChip({ active = true, onClick, readOnly = false }) {
   const held = useContext(HeldContext);
@@ -300,36 +276,12 @@ export default function PricingSummary({
   const unpricedNights = Array.isArray(quote?.unpricedNights) ? quote.unpricedNights : [];
 
   return (
-    <HeldContext.Provider value={held}>
-    <Box
-      sx={{
-        // Beside the form from lg (the fiche's two-column breakpoint), in the page flow below it.
-        position: { xs: 'static', lg: 'sticky' },
-        top: { lg: 148 },
-        // Desktop: the summary becomes its own scroll area so the wheel/trackpad scrolls inside the
-        // panel rather than the page when the cursor sits over it. We leave the mobile flow alone
-        // (`xs` keeps the natural page scroll).
-        maxHeight: { lg: 'calc(100vh - 148px - 16px)' },
-        overflowY: { lg: 'auto' },
-        // Hint browsers/scroll-snap engines to keep the inner scroll independent of the page.
-        overscrollBehavior: 'contain',
-      }}
+    <SummaryCard
+      subtitle={quote?.composition?.display?.propertyLabel || selectedProperty?.label || selectedProperty?.name || 'Logement non sélectionné'}
+      held={held}
+      heldReason={heldReason}
+      topNotice={topNotice}
     >
-      <Card variant="outlined" sx={{ bgcolor: 'background.paper', p: 2 }}>
-        <Typography variant="sectionHeader" sx={{ mb: 2 }}>
-          Résumé tarifaire
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: held ? 0.5 : 2, overflowWrap: 'anywhere' }}>
-          {quote?.composition?.display?.propertyLabel || selectedProperty?.label || selectedProperty?.name || 'Logement non sélectionné'}
-        </Typography>
-        {held && (
-          <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mb: 2 }}>
-            {heldReason}
-          </Typography>
-        )}
-
-        {topNotice}
-
         <Stack spacing={1.5}>
           {/* Prix hébergement */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
@@ -446,9 +398,7 @@ export default function PricingSummary({
           {optionsSelected.length > 0 && (
             <>
               <Divider />
-              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                Options
-              </Typography>
+              <SummaryGroupLabel>Options</SummaryGroupLabel>
               {mergedCleaning && (
                 <Box data-testid="merged-cleaning" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -592,10 +542,10 @@ export default function PricingSummary({
                         </Typography>
                       )}
                       {withOfferedToggle && (
-                        <Button
-                          size="small"
-                          variant={isOffered ? 'contained' : 'outlined'}
-                          color={isOffered ? 'success' : 'inherit'}
+                        <OfferButton
+                          offered={isOffered}
+                          label={isIncludedInRate ? 'Comprise' : null}
+                          disabled={held}
                           onClick={() => {
                             if (isCustom) {
                               const targetKey = String(so.customKey || '');
@@ -607,11 +557,7 @@ export default function PricingSummary({
                             else if (so.propertyId != null) onToggleOptionOffered(so.optionId, !isOffered, so.propertyId);
                             else onToggleOptionOffered(so.optionId, !isOffered);
                           }}
-                          disabled={held}
-                          sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
-                        >
-                          {isIncludedInRate ? 'Comprise' : (isOffered ? '✓ Offert' : 'Offrir')}
-                        </Button>
+                        />
                       )}
                       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                         {/* specs/options/welcome-pack-auto-options.md §6 — what the rate covers reads in the
@@ -625,19 +571,7 @@ export default function PricingSummary({
                             {formatCurrency(freeUnitsAmount)}
                           </Typography>
                         )}
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            fontWeight: 600,
-                            whiteSpace: 'nowrap',
-                            // Offered and included-in-rate alike: the real price, struck through.
-                            textDecoration: isOffered ? 'line-through' : 'none',
-                            opacity: isOffered ? 0.6 : 1,
-                            color: isOffered ? 'text.secondary' : 'inherit',
-                          }}
-                        >
-                          {formatCurrency(amount)}
-                        </Typography>
+                        <OfferedAmount amount={amount} offered={isOffered} />
                       </Box>
                     </Box>
                   </Box>
@@ -673,9 +607,7 @@ export default function PricingSummary({
           {resourcesSelected.length > 0 && (
             <>
               <Divider />
-              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                Ressources
-              </Typography>
+              <SummaryGroupLabel>Ressources</SummaryGroupLabel>
               {resourcesSelected.map(sr => {
                 const res = availableResources.find(r => r.id === sr.resourceId);
                 const isOffered = Boolean(sr.offered);
@@ -731,29 +663,9 @@ export default function PricingSummary({
                         <Typography variant="caption" sx={{ fontWeight: 600, color: 'success.main' }}>{`✓ Offert${refunded ? REFUNDED_SUFFIX : ''}`}</Typography>
                       )}
                       {withOfferedToggle && (
-                        <Button
-                          size="small"
-                          variant={isOffered ? 'contained' : 'outlined'}
-                          color={isOffered ? 'success' : 'inherit'}
-                          onClick={() => onToggleResourceOffered(sr.resourceId, !isOffered)}
-                          disabled={held}
-                          sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
-                        >
-                          {isOffered ? '✓ Offert' : 'Offrir'}
-                        </Button>
+                        <OfferButton offered={isOffered} onClick={() => onToggleResourceOffered(sr.resourceId, !isOffered)} disabled={held} />
                       )}
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          fontWeight: 600,
-                          whiteSpace: 'nowrap',
-                          textDecoration: isOffered ? 'line-through' : 'none',
-                          opacity: isOffered ? 0.6 : 1,
-                          color: isOffered ? 'text.secondary' : 'inherit',
-                        }}
-                      >
-                        {formatCurrency(amount)}
-                      </Typography>
+                      <OfferedAmount amount={amount} offered={isOffered} />
                     </Box>
                   </Box>
                 );
@@ -995,13 +907,7 @@ export default function PricingSummary({
             const totalPercu = Number(quote?.sejourNetTotal || 0);
             // The cascade flow (deductions → versement → +complément) only makes sense for a platform
             // reservation. Direct keeps a single « Total du séjour » + a complément line if any.
-            const row = (label, value, opts = {}) => (
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, ...(opts.pt ? { pt: 0.5 } : {}) }}>
-                <Typography variant={opts.strong ? 'subtitle2' : 'body2'} color={opts.strong ? 'text.primary' : 'text.secondary'} sx={opts.strong ? { fontWeight: 700 } : undefined}>{label}</Typography>
-                {/* sign + amount kept on a single line for readability (no wrap in the narrow column). */}
-                <Typography variant={opts.strong ? 'subtitle2' : 'body2'} sx={{ fontWeight: opts.strong ? 700 : 600, color: opts.color || 'inherit', whiteSpace: 'nowrap' }}>{opts.sign || ''}{formatCurrency(Math.abs(value))}</Typography>
-              </Box>
-            );
+            const row = (label, value, opts = {}) => <SummaryRow label={label} amount={value} {...opts} />;
             return (
               <>
                 {row('Total du séjour', grossTotal, { strong: true, color: 'primary.main', pt: true })}
@@ -1136,8 +1042,6 @@ export default function PricingSummary({
             <StatusBadge status="info" label="Caution restituée" />
           )}
         </Stack>
-      </Card>
-    </Box>
-    </HeldContext.Provider>
+    </SummaryCard>
   );
 }

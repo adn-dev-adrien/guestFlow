@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine, fakeQuote } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -28,21 +28,24 @@ beforeEach(() => {
 
 test('rule 13 — « Offrir » on an extra: the line is asked offered, its catalogue value stays struck through, the total drops', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
-  const list = await screen.findByRole('list', { name: 'Proposés à l’arrivée' });
+  await goToStep('Options');
+  fireEvent.click(await screen.findByLabelText('Bière locale'));
+  const list = await screen.findByRole('list', { name: 'Articles ajoutés' });
   fireEvent.click(await within(list).findByRole('button', { name: 'Offrir' }));
   await waitFor(() => expect(api.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ extras: [{ articleRef: 'option:7', quantity: 1, offered: true }] }), expect.anything()));
   const struck = await within(list).findByText('6,50 €', { selector: 'del' });
   expect(struck).toBeInTheDocument();
   expect(within(list).getByRole('button', { name: 'Offert' })).toHaveAttribute('aria-pressed', 'true');
+  await goToStep('Récapitulatif');
   await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('120,00'));
 });
 
 test('rule 13 — « Offrir » on the session offers the whole line', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await screen.findByText('Sa séance');
+  await goToStep('Prestations');
   fireEvent.click(screen.getAllByRole('button', { name: 'Offrir' })[0]);
   await waitFor(() => expect(api.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ sessionOffered: true }), expect.anything()));
+  await goToStep('Récapitulatif');
   await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('0,00'));
 });
 
@@ -66,9 +69,11 @@ test('rules 14, 23 — a stored unpaid line is offered by an explicit action car
     totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0 },
   }) });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  const list = await screen.findByRole('list', { name: 'Proposés à l’arrivée' });
+  await goToStep('Prestations');
+  const list = await screen.findByRole('list', { name: 'Options sur la séance' });
   fireEvent.click(within(list).getByRole('button', { name: 'Offrir' }));
   await waitFor(() => expect(api.patchResourceVisitLine).toHaveBeenCalledWith(5, 12, { offered: true, version: 3 }));
+  await goToStep('Récapitulatif');
   await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('0,00'));
 });
 
@@ -79,11 +84,13 @@ test('rule 25 — a paid line asks the confirmation of the refund; « Confirmer 
     totals: { totalCents: 800, paidCents: 12000, remainingCents: 0, refundOwedCents: 1500, refundUnheldCents: 1500 },
   }) });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   fireEvent.click((await screen.findAllByRole('button', { name: 'Offrir' }))[0]);
   const confirm = await screen.findByRole('dialog', { name: 'Remboursement' });
   expect(within(confirm).getByText('Ligne payée : remboursement à confirmer.')).toBeInTheDocument();
   fireEvent.click(within(confirm).getByRole('button', { name: 'Confirmer' }));
   await waitFor(() => expect(api.patchResourceVisitLine).toHaveBeenLastCalledWith(5, 11, { offered: true, confirmRefund: true, version: 3 }));
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('15,00 € à rembourser')).toBeInTheDocument();
 });
 
@@ -91,6 +98,7 @@ test('rule 25, mock M5 — the confirmation names the amount to refund when the 
   api.getResourceVisit.mockResolvedValue(storedVisit());
   api.patchResourceVisitLine.mockRejectedValueOnce(Object.assign(new Error('Ligne payée : remboursement à confirmer.'), { code: 'LINE_PAID', status: 409, refundCents: 1300 }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   fireEvent.click((await screen.findAllByRole('button', { name: 'Offrir' }))[0]);
   const confirm = await screen.findByRole('dialog', { name: 'Remboursement' });
   expect(within(confirm).getByText(/13,00\s€ à rembourser\./)).toBeInTheDocument();
@@ -103,9 +111,11 @@ test('rule 7 — the reception is never asked to confirm a refund: the server\'s
   }));
   api.patchResourceVisitLine.mockRejectedValue(Object.assign(new Error('Remboursement : réservé à l’administrateur.'), { code: 'ADMIN_ONLY', status: 403 }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Prestations');
   fireEvent.click((await screen.findAllByRole('button', { name: 'Offrir' }))[0]);
   expect(await screen.findByText('Remboursement : réservé à l’administrateur.')).toBeInTheDocument();
   expect(screen.queryByRole('dialog', { name: 'Remboursement' })).toBeNull();
   expect(screen.queryByText(/à rembourser/)).toBeNull();
+  await goToStep('Récapitulatif');
   expect(screen.queryByText('Facture')).toBeNull();
 });

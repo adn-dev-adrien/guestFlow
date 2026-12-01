@@ -845,6 +845,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     explicit no-op since guest-app rule 108 (a card order awaiting its payment reserves nothing; the first call that passes some is logged once);
     `commitOrder` answers `excessCents` (its 2.26.0 name) beside `overpaidCents`, the same cents. Removing either is a MAJOR.
     Tests: `mid-stay-order-sdk-2-26-shape`, `plugins-sdk-core-module-floor`, `plugins-sdk-history-shipped-minors`.
+    > _Amended 2026-12-01 (outside-booking fiche, bundle budget; rule 54):_ the fiche and SAS components added in SDK 2.53.0 (`FicheLayout`… `PaymentMarkForm`, `SummaryCard`… `OfferedAmount`, `SasWizardShell`… `SasToggleRow`) and `PageTabs` are exported through `components/LazyFicheComponents.jsx`: one `import()` (`ficheBundle`, one chunk — a chunk per part split the shared code into dozens of small ones and cost +19 kB gzip) started by the first render of any of them. A block suspends behind its page's boundary until the code is there and renders at once when it is loaded; `ClientDialog` carries its own boundary. `resolveDuplicateClient` stays async and waits for the bundle. Hooks and constants (`usePaymentLedgerPanels`, `useUnsavedGuard`, `EMPTY_CLIENT`, `ReservationFormProvider`, navigation helpers, `sasLockTooltip`) stay eager — they moved out of the components' modules (`hooks/usePaymentLedgerPanels.js`, `utils/clientDraft.js`, `utils/resolveDuplicateClient.js`). Initial JavaScript: 346.3 kB → 312.1 kB gzip (budget 315.3 kB, unchanged). Suites render the components at once (`setupFicheChunks.js` preloads the bundle); the suspending path is `LazyFicheComponents.late.test.jsx`. The core reservation fiche and stay SAS import the components directly.
 55. *(Added 2026-11-16, loop t1 AS-3.)* **The client SDK exports have floors too.** `plugin-core-hardening-floor` scans server sources only, so a plugin
     whose CLIENT code imports `StaySalesSection` (2.30.0), `SuggestedArticlesStep`, `SalePaymentLink` or `StandaloneSaleDialog` (2.32.0; the last
     one added to the list 2026-11-16, loop t2 AS2-1), `TransactionRef` (2.29.0, master's Mollie rule 51), `ClientPickerField` (2.27.0),
@@ -962,6 +963,14 @@ Optional: a plugin that declares nothing reads « Actif ».
     throws `ENGLISH_VERSION_MISSING` (`'refuse'`, the operator's clicks). `onResend(kind, async ({ mailKey, to, row }) => …)` declares who sends a recorded kind again; it refuses with
     `Object.assign(new Error('<French sentence>'), { refused: true })`. `vars` / `flags` may be a function `(usedLang) => ({ vars, flags })`, called once the core has picked the side (so a French fallback gets French facts). The `record` is checked before sending (required `kind`, `label`, `mailKey`; no kind of the core; only the contract's keys, plus `automatic?` for a retry that must not repeat a failure; never a `templateId`), and a recording error is logged, never thrown. A plugin is the owner of a kind only while it is live. The core module `emailMoney` (`emailAmount(amount, lang)`) joins the contract.
     > Test: `server/src/tests/sdk-mail-record.unit.test.js`.
+
+62. **`ctx.dayArrivals` — what arrives on a day besides the stays** (SDK **2.53.0**, 2026-12-01, Adrien; `specs/resources/outside-booking-fiche-page.md` rules 19-21). `ctx.dayArrivals(({ date, reception }) => [item])`, one
+    per plugin, synchronous: the plugin's arrivals of `date` that are not a stay, each `{ kind, cardKey, time, … }` (`kind` names the client slot row that draws it, `cardKey` is its stable key, `time` its `HH:MM`).
+    `reception: true` asks for the finance-free projection. The core (`utils/dayArrivals.js`) reads every live plugin's list, skips a throwing one (logged), and the planning-today payload
+    (`api.getPlanningToday`) merges the items into the stays' `arrivals[]` by time — the Accueil renders the list as given and knows nothing of the plugin. With the plugin off nothing is contributed. The core
+    module `standaloneSale` also gains `setLineTotal(saleId, lineId, { totalCents, confirmRefund, version })` (a stored line's total moved, its catalogue figure kept) and `amendPayment(saleId, paymentId, { tenders,
+    shortfall, paidAt, version, actor })` (a counter payment corrected and re-filed), and `paymentsOf` rows carry `shortfallCents` / `shortfallKind`.
+    > Test: `server/src/plugins/hourly-resources/tests/outside-booking-fiche-page.day-arrivals.unit.test.js`.
 
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins

@@ -33,7 +33,7 @@ function fullEvent() {
     propertyId: 1, propertyName: 'Gîte A', date: '2026-07-01', startTime: '10:00', endTime: '11:00',
     turnoverMinutes: 15, displayName: 'Jean Dupont',
     external: true, arrived: false, noShowAt: null, cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 12000 },
-    actions: { noShow: false, arrive: true },
+    actions: { noShow: false }, arrivalSasDone: false, arrivalSasLock: null, departureSasDone: false, departureSasLock: null, departureDue: false,
     options: [{ label: 'Planche apéro', quantity: 1 }], badges: [{ label: 'Bon cadeau' }],
     // sensitive — must NOT reach reception:
     clientPhone: '+33600000000', notes: 'allergique', totalPrice: 120, resourcePrice: 120,

@@ -6,7 +6,7 @@
 
 const sdk = require('../../sdk');
 const express = require('express');
-const { up, upV2, upV3, upV3b, upV4, TABLES } = require('./schema');
+const { up, upV2, upV3, upV3b, upV4, upV5, TABLES } = require('./schema');
 const { createBankTransactionsModel } = require('./bankTransactionsModel');
 const { createReconciliationModel } = require('./reconciliationModel');
 const { readTransactions } = require('./transactionsReader');
@@ -23,7 +23,7 @@ const READ_INTERVAL_MS = 8 * 60 * 60 * 1000;
 const STATEMENTS_INTERVAL_MS = 60 * 60 * 1000;
 
 function mountReconciliation(ctx, { store, attachPdf, companyName }) {
-  ctx.migrations([{ name: 'reconciliation_v1', up }, { name: 'reconciliation_v2', up: upV2 }, { name: 'reconciliation_v3', up: upV3 }, { name: 'reconciliation_v3b', up: upV3b }, { name: 'reconciliation_v4', up: upV4 }]);
+  ctx.migrations([{ name: 'reconciliation_v1', up }, { name: 'reconciliation_v2', up: upV2 }, { name: 'reconciliation_v3', up: upV3 }, { name: 'reconciliation_v3b', up: upV3b }, { name: 'reconciliation_v4', up: upV4 }, { name: 'reconciliation_v5', up: upV5 }]);
 
   let controller = null;
   let mollieConnection = null;

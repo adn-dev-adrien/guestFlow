@@ -44,21 +44,11 @@ test('a booking outside a stay shows its slot and payment, with nothing to tick'
   expect(screen.getByText('Payé')).toBeInTheDocument();
 });
 
-// specs/resources/resource-booking-pricing-and-invoicing.md rule 28 — a guest with no stay arrives from his card, until he has.
-test('rule 28 — an unpaid booking outside a stay offers « Arrivée » and says it is to collect', () => {
+test('an outside booking says it is to collect', () => {
   render(<MemoryRouter><PlanningResourceCard entry={{ key: 'rb-5', time: '18:00', kind: 'booking', item: {
     id: 5, resourceName: 'Bain nordique', date: localIsoDate(), startTime: '18:00', endTime: '19:00', displayName: 'Martin', paid: false, external: true, arrived: false, cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 12000 },
-    actions: { noShow: false, arrive: true },
   } }} reload={vi.fn()} /></MemoryRouter>);
   expect(screen.getByText('À encaisser')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Arrivée' })).toBeInTheDocument();
-});
-
-test('rule 28 — an arrived booking, or one tied to a stay, has no « Arrivée »', () => {
-  render(<MemoryRouter><PlanningResourceCard entry={{ key: 'rb-6', time: '18:00', kind: 'booking', item: {
-    id: 6, resourceName: 'Bain nordique', startTime: '18:00', endTime: '19:00', displayName: 'Martin', paid: false, external: true, arrived: true,
-  } }} reload={vi.fn()} /></MemoryRouter>);
-  expect(screen.queryByRole('button', { name: 'Arrivée' })).toBeNull();
 });
 
 test('the day counts the ignitions and the sessions, not the bookings', () => {
@@ -79,18 +69,8 @@ test('the cards of a window are keyed by day, each with its time', async () => {
   expect(days['2026-10-11'].map((e) => [e.kind, e.time])).toEqual([['booking', '18:00']]);
 });
 
-// specs/resources/resource-booking-pricing-and-invoicing.md rule 28 (R35-C-L4) — « on its day only », judged by the server (loop t2 UI2-7): a row whose `actions.arrive` is false
-// offers no « Arrivée », even dated today on the browser's clock.
-test('rule 28 — a booking the server does not offer the arrival for shows no « Arrivée »', () => {
-  render(<MemoryRouter><PlanningResourceCard entry={{ key: 'rb-7', time: '18:00', kind: 'booking', item: {
-    id: 7, resourceName: 'Bain nordique', date: localIsoDate(), startTime: '18:00', endTime: '19:00', displayName: 'Martin', paid: true, external: true, arrived: false,
-    actions: { noShow: false, arrive: false },
-  } }} reload={vi.fn()} /></MemoryRouter>);
-  expect(screen.queryByRole('button', { name: 'Arrivée' })).toBeNull();
-});
-
 // specs/sas/outside-booking-sas.md rules 6, 22 (C38) — the chip is the server's `cardState`, never derived from a payment.
-test('rule 22 — a visit closed with a reste reads « Reste 13,00 € » with no total beside it; « Absent » offers no « Arrivée »', () => {
+test('rule 22 — a visit closed with a reste reads « Reste 13,00 € » with no total beside it', () => {
   const booking = (cardState, more = {}) => ({
     id: 8, resourceName: 'Bain nordique', date: localIsoDate(), startTime: '18:00', endTime: '19:00', displayName: 'Martin', paid: false, external: true, arrived: false, totalPrice: 83, cardState, ...more,
   });
@@ -100,5 +80,4 @@ test('rule 22 — a visit closed with a reste reads « Reste 13,00 € » with n
   unmount();
   render(<MemoryRouter><PlanningResourceCard entry={{ key: 'rb-9', time: '18:00', kind: 'booking', item: booking({ state: 'absent', label: 'Absent', remainingCents: 0 }, { noShowAt: '2099-02-13T20:00:00.000Z' }) }} reload={vi.fn()} /></MemoryRouter>);
   expect(screen.getByText('Absent')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Arrivée' })).toBeNull();
 });

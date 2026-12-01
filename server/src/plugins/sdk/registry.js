@@ -84,6 +84,8 @@ function emptyRecord(id) {
     standaloneSales: null,
     // specs/planning/dashboard-ical-new-reservations.md rule 11 (SDK 2.52.0) — ({ since }) → [NewBookingRow]: the bookings made outside any stay since `since`.
     newBookings: null,
+    // specs/resources/outside-booking-fiche-page.md rule 21 (SDK 2.53.0) — `({ date, reception }) => [item]`: what arrives on a day besides the stays, merged into the home's « Arrivées du jour ».
+    dayArrivals: null,
     // specs/guest-app/guest-app-home-automation.md §4.1 (SDK 2.28.0) — what the house sends (declared by the Sowel connector)
     // and which of it the lodgings use (declared by the guest app).
     homeData: null,

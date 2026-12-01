@@ -13,9 +13,9 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Dialog, DialogContent, Button, Box, Typography, Stack,
-  CircularProgress, TextField, Link, Divider, Chip, Switch, useMediaQuery,
-  LinearProgress, IconButton,
+  Button, Box, Typography, Stack,
+  CircularProgress, TextField, Divider, Chip, Alert,
+  LinearProgress,
 } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import LocalCafeIcon from '@mui/icons-material/LocalCafe';
@@ -23,35 +23,29 @@ import EmojiFoodBeverageIcon from '@mui/icons-material/EmojiFoodBeverage';
 import FreeBreakfastIcon from '@mui/icons-material/FreeBreakfast';
 import LocalDrinkIcon from '@mui/icons-material/LocalDrink';
 import BakeryDiningIcon from '@mui/icons-material/BakeryDining';
-import CloseIcon from '@mui/icons-material/Close';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
 import LogoutIcon from '@mui/icons-material/Logout';
 import DialpadIcon from '@mui/icons-material/Dialpad';
 import SavingsIcon from '@mui/icons-material/Savings';
 import RoomServiceIcon from '@mui/icons-material/RoomService';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import PaymentsIcon from '@mui/icons-material/Payments';
-import SasStayPaymentPage from './SasStayPaymentPage';
+import SasStayPaymentLink from './SasStayPaymentLink';
 import KingBedIcon from '@mui/icons-material/KingBed';
 import CleaningServicesIcon from '@mui/icons-material/CleaningServices';
 import DryCleaningIcon from '@mui/icons-material/DryCleaning';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FireExtinguisherIcon from '@mui/icons-material/FireExtinguisher';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import FlightLandIcon from '@mui/icons-material/FlightLand';
-import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import PeopleIcon from '@mui/icons-material/People';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import LockIcon from '@mui/icons-material/Lock';
 import CheckIcon from '@mui/icons-material/Check';
 import { useNavigate } from 'react-router';
 import {
   api, getPlatformColor, formatPlatformLabel, ConfirmDialog, OccurrenceGrid, LoadingState, ErrorAlert,
-  useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, displayDateLong, PRICE_TYPE_LABELS,
+  useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, PRICE_TYPE_LABELS,
   sasLockTitle, sasLockMessage, Slot, Contribution, useSlot, WheatIcon, BaguetteIcon, StatusBadge,
-  TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady, FocusKeeper, MoneyActions,
-  TimeField,
+  TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady,
+  TimeField, SasAnswerButtons, SasIntroDateRow, SasQtyRow, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
 import buildArrivalDraft from './arrivalDraft';
@@ -101,7 +95,6 @@ function stepMeta(key, mode) {
     case 'intro': return { title: mode === 'arrival' ? 'Arrivée' : 'Départ', Icon: mode === 'arrival' ? MeetingRoomIcon : LogoutIcon };
     case 'portal': return { title: 'Portail', Icon: DialpadIcon };
     case 'caution': return { title: 'Caution', Icon: SavingsIcon };
-    case 'stayPayment': return { title: 'Séjour', Icon: PaymentsIcon };
     case 'options': return { title: 'Prestations', Icon: RoomServiceIcon };
     case 'breakfast': return { title: 'Petit déjeuner', Icon: FreeBreakfastIcon };
     // specs/sas/sas-breakfast-and-catering-upsell.md — the two sale steps at the end of the check-in.
@@ -122,80 +115,6 @@ function stepMeta(key, mode) {
     case 'recap': return { title: 'Récapitulatif', Icon: FactCheckIcon };
     default: return { title: '', Icon: null };
   }
-}
-
-// Big centred step icon above the page content + a slightly larger body type scale (refonte §6).
-function StepLayout({ Icon, color, children }) {
-  return (
-    <Stack spacing={2} sx={{ alignItems: 'center' }}>
-      {Icon && (
-        <Box sx={{ width: 84, height: 84, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: alpha(color, 0.1), color, flexShrink: 0 }}>
-          <Icon sx={{ fontSize: 48 }} />
-        </Box>
-      )}
-      {/* Loop t22 UI22-1 — an answer (or « Réessayer ») that removes the control holding the focus leaves it on the page's content. */}
-      <FocusKeeper sx={{ width: '100%', '& .MuiTypography-body1': { fontSize: '1.1rem' }, '& .MuiTypography-body2': { fontSize: '0.95rem' } }}>{children}</FocusKeeper>
-    </Stack>
-  );
-}
-
-// The alternative answer of a yes/no page: a neutral tonal button, ink on a light warm fill — never red
-// (specs/design-system/ui-review-2026-10-19-operations.md rule 2).
-const neutralAnswerSx = (t) => ({
-  bgcolor: alpha(t.palette.text.primary, 0.07),
-  color: 'text.primary',
-  boxShadow: 'none',
-  '&:hover': { bgcolor: alpha(t.palette.text.primary, 0.12), boxShadow: 'none' },
-});
-
-// Yes/No answer buttons (specs/design-system/ui-review-2026-10-19-operations.md rules 1-2, decision 5 of the UI/UX
-// review): the footer stacks in reading order on a phone, so the alternative (`bad`, rendered first) sits
-// on top and the frequent, reassuring answer (`good`, filled) lands at the bottom, under the thumb — on
-// the right from `sm`. The alternative is neutral; `badTone="error"` is kept for « Dégât / litige » only,
-// as an outlined error button (AA), never black on red.
-function AnswerButtons({ goodLabel, onGood, badLabel, onBad, badTone = 'neutral', noLabel, onNo }) {
-  return (
-    <>
-      {noLabel && <Button variant="outlined" color="error" onClick={onNo}>{noLabel}</Button>}
-      {badTone === 'error'
-        ? <Button variant="outlined" color="error" onClick={onBad}>{badLabel}</Button>
-        : <Button variant="contained" color="inherit" sx={neutralAnswerSx} onClick={onBad}>{badLabel}</Button>}
-      <Button variant="contained" onClick={onGood}>{goodLabel}</Button>
-    </>
-  );
-}
-
-// Settlement mode on the recap page (specs/sas/sas-recap-payment-buttons.md). A single-select set of
-// buttons replacing the former « encaissé » + « caisse interne » checkboxes:
-//   - 'card' → « CB / Chèque »   (encaissé, compta normale)
-//   - 'cash' → « Payé en liquide » (caisse interne, hors compta)
-//   - 'defer' → « En fin de séjour » (arrival only: leave unpaid → recalled at check-out)
-// Clicking the active mode again clears it — on the arrival recap that falls back to 'defer' (the
-// default) rather than to nothing, since an unsettled complement is collected at check-out anyway.
-// `deferLabel` — the third button is « En fin de séjour » on a complement, « Pas maintenant » on the
-// stay (specs/sas/collect-stay-payment-at-check-in.md §3.3 rule 10): same fallback semantics, different
-// promise. Everything else (single select, click-active-to-fall-back) is shared.
-function PaymentModeButtons({
-  value, onChange, showDefer, deferLabel = 'En fin de séjour', disabled = false,
-}) {
-  const optButton = (key, label) => (
-    <Button
-      variant={value === key ? 'contained' : 'outlined'}
-      color={key === 'defer' ? 'inherit' : 'primary'}
-      disabled={disabled}
-      onClick={() => onChange(value === key ? (showDefer ? 'defer' : null) : key)}
-      sx={{ flex: 1, minHeight: 44 }}
-    >
-      {label}
-    </Button>
-  );
-  return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: '100%' }}>
-      {optButton('card', 'CB / Chèque')}
-      {optButton('cash', 'Payé en liquide')}
-      {showDefer && optButton('defer', deferLabel)}
-    </Stack>
-  );
 }
 
 // specs/sas/sas-arrival-total-server-side.md rule 21 — the arrival recap could not be priced. Said, never
@@ -241,34 +160,8 @@ function RecapPreviewError({ error, onRetry, onBack, unavailable = 'Total indisp
   );
 }
 
-// Arrival / departure line in the SAS intro — same visual language as the planning cards:
-// a coloured ARRIVÉE/DÉPART chip (FlightLand/FlightTakeoff) + the date + a time pill, left-aligned.
-function IntroDateRow({ kind, date, time }) {
-  const isArrival = kind === 'arrival';
-  const bg = isArrival ? 'warning.main' : 'info.main'; // ochre arrival / slate departure (mode palette)
-  const Icon = isArrival ? FlightLandIcon : FlightTakeoffIcon;
-  return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-      <Chip
-        icon={<Icon sx={{ fontSize: 16 }} />}
-        label={isArrival ? 'ARRIVÉE' : 'DÉPART'}
-        size="small"
-        sx={{ height: 24, fontSize: 11, fontWeight: 800, color: 'common.white', bgcolor: bg, '& .MuiChip-icon': { ml: 1, mr: -0.25, color: 'common.white' } }}
-      />
-      <Typography variant="body1" sx={{ fontWeight: 600 }}>{displayDateLong(date)}</Typography>
-      <Chip
-        icon={<AccessTimeIcon sx={{ fontSize: 14 }} />}
-        label={time}
-        size="small"
-        sx={{ height: 20, fontSize: 12, fontWeight: 800, borderRadius: 1.5, color: 'common.white', bgcolor: bg, '& .MuiChip-icon': { ml: 0.5, mr: -0.25, color: 'common.white' } }}
-      />
-    </Stack>
-  );
-}
-
 export default function ReservationSasDialog({ open, reservationId, mode = 'arrival', onClose, onDone, canOpenReservation = true }) {
   const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const { showError } = useToast();
   const { confirm } = useAppDialogs();
@@ -630,6 +523,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const bedItems = useMemo(() => (data?.linenItems || []).filter((i) => i.category === 'bed'), [data]);
   const allItems = useMemo(() => (data?.linenItems || []), [data]);
 
+  // specs/sas/collect-stay-payment-at-check-in.md §3.2 (amended 2026-12-01) — the stay owed at the door is settled in the recap's
+  // « Règlement du séjour » block, never on a page of its own. Served `applicable: false` when there is nothing to collect (the prepaid stay)
+  // and for a reception-only user. pricing-components rule 117: once a preview answered, the PLAN decides; the served block stands in before.
+  const stayApplies = mode === 'arrival' && Boolean(data) && Boolean(planAsksStay ?? data.stayPayment?.applicable);
+
   // Ordered list of active page keys, given the data + current decisions.
   const activeKeys = useMemo(() => {
     if (!data) return [];
@@ -652,12 +550,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // The keypad code of the property, and/or the key a plugin holds for the stay (rule 17).
         (data.portalCode || data.pluginData?.['gate-access']?.available || portalLead) ? 'portal' : null,
         cautionStep ? 'caution' : null,
-        // specs/sas/collect-stay-payment-at-check-in.md §3.2 rule 5 — the door-money pages are grouped,
-        // caution first. Served `applicable: false` when there is nothing to collect (the ordinary
-        // prepaid stay) and for a reception-only user, who never sees the stay amounts.
-        // pricing-components rule 117 (loop t9 UI9-1): once a preview answered, the PLAN decides — a gesture can raise the stay the
-        // stored row leaves at 0, or settle the one it asks. The served block only stands in before the first answer.
-        (planAsksStay ?? Boolean(data.stayPayment?.applicable)) ? 'stayPayment' : null,
         hasOptions ? 'options' : null,
         data.breakfast?.applicable ? 'breakfast' : null,
         r.bedLinenAlert ? 'linen' : null,
@@ -698,7 +590,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       'recap',
     ].filter(Boolean), shownPluginSteps);
   }, [data, mode, r, linenOk, missingAsk, extinguisherOk, pluginSteps, pluginStepData, sasLock,
-    breakfastSold, cateringWanted, portalLead, planAsksStay]);
+    breakfastSold, cateringWanted, portalLead]);
 
   const goNext = useCallback(() => {
     const i = activeKeys.indexOf(stepKey);
@@ -748,17 +640,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     if (!stepKey || activeKeys.length === 0 || activeKeys.includes(stepKey) || !pluginSteps.some((c) => c.key === stepKey)) return;
     setStepKey(activeKeys.includes('recap') ? 'recap' : activeKeys[activeKeys.length - 1]);
   }, [activeKeys, stepKey, pluginSteps]);
-
-  // The stay page left by the plan (rule 117, loop t9 UI9-1): the operator is on it when the answer says nothing is due — go on to the
-  // page that followed it rather than leave « Suivant » reading an index of -1.
-  const previousKeysRef = useRef(activeKeys);
-  useEffect(() => {
-    const previous = previousKeysRef.current;
-    previousKeysRef.current = activeKeys;
-    if (stepKey !== 'stayPayment' || activeKeys.length === 0 || activeKeys.includes(stepKey)) return;
-    const after = previous.slice(previous.indexOf(stepKey) + 1).find((key) => activeKeys.includes(key));
-    setStepKey(after || 'recap');
-  }, [activeKeys, stepKey]);
 
   // ---- totals ----
   // specs/sas/sas-offer-complement-lines.md §3.1 — every billable line carries `offerKey` (its identity in
@@ -842,9 +723,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     offered,
   }) : null), [mode, data, cleaningOk, missingDep, extinguisherOk, extinguisherQty, extinguisherTariffs, storedKeys, offered]);
   // Rule 17 / rule 16 — the pages that show money ask the server; the others leave it alone.
-  // Rule 117 (loop t8 S8-1) — the stay page too: its « Séjour à régler » is the plan's, once the recap's gestures moved the solde.
   const previewShown = mode === 'arrival'
-    ? ['recap', 'breakfastMornings', 'cateringItems', 'stayPayment'].includes(stepKey)
+    ? ['recap', 'breakfastMornings', 'cateringItems'].includes(stepKey)
     : ['recap', 'extinguisherItems'].includes(stepKey);
   const draft = mode === 'arrival' ? arrivalDraft : departureDraft;
   const preview = useSasRecapPreview({
@@ -900,7 +780,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const departureSplitActive = mode === 'departure' && canSplitPayment && departureTenderOpen && Boolean(recap && recap.settleable);
   // specs/payments/mixed-method-payments.md rule 32 — the arrival lines only stand for the single payment (one amount asked).
   const arrivalSplitActive = mode === 'arrival' && arrivalTenderOpen && Boolean(recap && recap.unifiable)
-    && activeKeys.includes('stayPayment') && !splitSettlement;
+    && stayApplies && !splitSettlement;
   // Loop t25 — the lines' report counts only for the due on screen (`tendersForDue`): right after the recap's due moved, the older report
   // (and its shortfall choice) is pending, for the button and for the commit.
   const arrivalTendersNow = tendersForDue(arrivalTenders, recap ? Math.round(Number(recap.totalAtArrival) * 100) : null);
@@ -1055,13 +935,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // Tri-state: `undefined` when the step never ran, so a prepaid stay's acompte / solde are
           // left strictly untouched. « Pas maintenant » sends `false`, which also UNDOES a settlement
           // this SAS made on an earlier run.
-          stayPaid: activeKeys.includes('stayPayment') ? (stayPayMode === 'card' || stayPayMode === 'cash') : undefined,
+          stayPaid: stayApplies ? (stayPayMode === 'card' || stayPayMode === 'cash') : undefined,
           stayPaidCash: stayPayMode === 'cash',
           // Rule 22 — what the recap showed, compared by the server and never used as an amount.
           displayedArrivalTotal: recap ? recap.arrivalComplementTotal : undefined,
           // Pricing-components rule 117 (loop t8 S8-1) — the « Séjour » the recap showed: the server marks paid that, or refuses and the
           // recap is read again.
-          displayedStayDue: recap && activeKeys.includes('stayPayment') ? recap.stayDue : undefined,
+          displayedStayDue: recap && stayApplies ? recap.stayDue : undefined,
         };
         // The composition page ran — either for a booked breakfast or for one just sold (its counts
         // would otherwise be written back as zeros).
@@ -1126,23 +1006,15 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   };
 
   // ---- quantity stepper for a linen item row ----
-  const QtyRow = ({ item, qtyMap, setQtyMap }) => {
-    const qty = Number(qtyMap[item.id] || 0);
-    const set = (v) => setQtyMap({ ...qtyMap, [item.id]: Math.min(MAX_SAS_COUNT, Math.max(0, v)) });
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.label}</Typography>
-          <Typography variant="caption" color="text.secondary">{formatCurrency(item.price)} / unité</Typography>
-        </Box>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <Button size="small" variant="outlined" onClick={() => set(qty - 1)} disabled={qty <= 0} sx={{ minWidth: 36 }}>−</Button>
-          <TextField value={qty} onChange={(e) => set(Math.floor(Number(e.target.value) || 0))} size="small" sx={{ width: 56 }} slotProps={{ htmlInput: { style: { textAlign: 'center' } } }} />
-          <Button size="small" variant="outlined" onClick={() => set(qty + 1)} disabled={qty >= MAX_SAS_COUNT} sx={{ minWidth: 36 }}>+</Button>
-        </Stack>
-      </Stack>
-    );
-  };
+  const QtyRow = ({ item, qtyMap, setQtyMap }) => (
+    <SasQtyRow
+      label={item.label}
+      caption={`${formatCurrency(item.price)} / unité`}
+      value={qtyMap[item.id]}
+      max={MAX_SAS_COUNT}
+      onChange={(count) => setQtyMap({ ...qtyMap, [item.id]: count })}
+    />
+  );
 
   // Breakfast coherence: drink and food totals vs the server-resolved morning person count
   // (soft warnings — specs/sas/sas-breakfast-milk-and-food.md rule 3).
@@ -1277,7 +1149,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               </Typography>
             )}
             <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
-            {!departureSplitActive && <PaymentModeButtons value={departurePayMode} onChange={setDeparturePayMode} showDefer={false} />}
+            {!departureSplitActive && <SasSettlementButtons value={departurePayMode} onChange={setDeparturePayMode} showDefer={false} />}
             {departureSplitActive && (
               // Loop t24 — the lines the operator typed come back as typed when the block reappears (a recovery, the due back from 0).
               // Loop t25 UI25-2 — the first amount takes the focus only when the operator opens the block (the toggle empties the lines); a
@@ -1300,6 +1172,18 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         {keysReceived === false && <Typography variant="body2" color="warning.main">⚠ Clés non récupérées.</Typography>}
       </Stack>
     );
+  }
+
+  // specs/resources/outside-booking-fiche-page.md rule 34 — « Envoyer un lien de paiement » beside the stay's settlement buttons. Only on a direct stay with an amount at the door
+  // and no installment plan; it bills the STORED bucket, so it waits while the SAS holds a change of the stay amount (the plan's figures differ from the served ones).
+  function stayLinkBlock() {
+    const stored = data?.stayPayment;
+    const shown = recap ? recap.stayPayment : stored;
+    // A failed recompute leaves the stay's amount unknown: the link is not offered on it until the next answer (no live money control on an unknown amount).
+    if (preview.failed || !stored || !shown || stored.channel !== 'direct' || !(Number(shown.total) > 0) || Number(shown.installments?.due || 0) > 0 || sasLock) return null;
+    const changed = Boolean(recap) && (Number(recap.stayPayment.total) !== Number(stored.total) || Number(recap.stayPayment.deposit?.collectible) !== Number(stored.deposit?.collectible));
+    const nothingPaid = Number(stored.deposit?.due || 0) > 0 && Number(stored.balance?.due || 0) > 0;
+    return <SasStayPaymentLink Block={SalePaymentLink} reservationId={r.id} type={nothingPaid ? 'full' : 'balance'} dirty={changed} hasEmail={Boolean(r.email)} onSent={() => setStayPayMode('defer')} />;
   }
 
   function renderStepContent() {
@@ -1334,8 +1218,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             )}
             {/* 5. Arrival + departure — planning format, left-aligned. */}
             <Stack spacing={0.75} sx={{ alignItems: 'flex-start', mt: 0.5 }}>
-              <IntroDateRow kind="arrival" date={r.startDate} time={r.checkInTime || '15:00'} />
-              <IntroDateRow kind="departure" date={r.endDate} time={r.checkOutTime || '10:00'} />
+              <SasIntroDateRow kind="arrival" date={r.startDate} time={r.checkInTime || '15:00'} />
+              <SasIntroDateRow kind="departure" date={r.endDate} time={r.checkOutTime || '10:00'} />
             </Stack>
             {/* 6. People count. */}
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
@@ -1382,21 +1266,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             {caution === 'aucune' && <Chip label="Aucune caution pour ce séjour" color="error" variant="outlined" sx={{ alignSelf: 'flex-start' }} />}
           </Stack>
         );
-      case 'stayPayment': {
-        // Rule 117 (loop t22 UI22-3) — the amounts are the plan's: « — » until it answered, and while it fails. A failure says so with
-        // « Réessayer » (as the breakfast page), and the settlement buttons wait for an amount: none can be chosen on « — ».
-        const stayUnknown = !recap || preview.failed;
-        return (
-          <Stack spacing={1.5}>
-            <SasStayPaymentPage stayPayment={recap ? recap.stayPayment : data.stayPayment} pending={stayUnknown} value={stayPayMode}>
-              <PaymentModeButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={stayUnknown} />
-            </SasStayPaymentPage>
-            {preview.error && (
-              <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
-            )}
-          </Stack>
-        );
-      }
       case 'options': {
         const opts = (r.options || []);
         const reslist = (r.resources || []);
@@ -1591,7 +1460,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'cateringItems': {
         const options = salesOffer.catering?.options || [];
         return (
-          <Stack spacing={0.5} divider={<Divider />}>
+          <SasToggleList>
             {options.map((o) => {
               const grid = cateringGrids[o.optionId] || [];
               const chosen = grid.filter((x) => x.checked).length;
@@ -1602,36 +1471,27 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 ? (recap.sales?.catering?.options || []).find((x) => Number(x.optionId) === Number(o.optionId)) : null;
               const amount = money(sale ? sale.amount : null);
               return (
-                <Box key={o.optionId} sx={{ py: 0.5 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{o.title}</Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {formatCurrency(o.unitPrice)} {PRICE_TYPE_LABELS[o.priceType] || ''}
-                      </Typography>
-                    </Box>
-                    {/* Every row is taken the same way — by its switch (rule 7bis). A plain option gets
-                        its default quantity filled in; a card option opens its moments, which is
-                        what it actually sells, and turning it off clears them. */}
-                    <Switch
-                      checked={o.showsPlanningCard ? picked : units > 0}
-                      slotProps={{ input: { 'aria-label': o.title } }}
-                      onChange={(e) => {
-                        const on = e.target.checked;
-                        if (!o.showsPlanningCard) {
-                          setCateringUnits((prev) => ({ ...prev, [o.optionId]: on ? Number(o.defaultUnits) || 1 : 0 }));
-                          return;
-                        }
-                        setCateringPicked((prev) => ({ ...prev, [o.optionId]: on }));
-                        if (!on) {
-                          setCateringGrids((prev) => ({
-                            ...prev,
-                            [o.optionId]: (prev[o.optionId] || []).map((x) => ({ ...x, checked: false })),
-                          }));
-                        }
-                      }}
-                    />
-                  </Stack>
+                <SasToggleRow
+                  key={o.optionId}
+                  title={o.title}
+                  caption={`${formatCurrency(o.unitPrice)} ${PRICE_TYPE_LABELS[o.priceType] || ''}`}
+                  // Every row is taken the same way — by its switch (rule 7bis). A plain option gets its default quantity filled in; a card option opens its moments, which is
+                  // what it actually sells, and turning it off clears them.
+                  checked={o.showsPlanningCard ? picked : units > 0}
+                  onChange={(on) => {
+                    if (!o.showsPlanningCard) {
+                      setCateringUnits((prev) => ({ ...prev, [o.optionId]: on ? Number(o.defaultUnits) || 1 : 0 }));
+                      return;
+                    }
+                    setCateringPicked((prev) => ({ ...prev, [o.optionId]: on }));
+                    if (!on) {
+                      setCateringGrids((prev) => ({
+                        ...prev,
+                        [o.optionId]: (prev[o.optionId] || []).map((x) => ({ ...x, checked: false })),
+                      }));
+                    }
+                  }}
+                >
                   {o.showsPlanningCard ? (picked && (
                     <>
                       <OccurrenceGrid
@@ -1680,7 +1540,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                       onChange={(v) => setCateringUnits((prev) => ({ ...prev, [o.optionId]: v }))}
                     />
                   )}
-                </Box>
+                </SasToggleRow>
               );
             })}
             <Typography variant="body2" sx={{ fontWeight: 700, pt: 1, ...previewDim }}>
@@ -1689,7 +1549,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             {preview.error && (
               <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
             )}
-          </Stack>
+          </SasToggleList>
         );
       }
       case 'missingAsk':
@@ -1762,7 +1622,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // specs/sas/collect-stay-payment-at-check-in.md §3.5 — the séjour gets its own block, above the
           // complement and settled independently: the two are different accounting objects, and one
           // may be deferred to the check-out while the other is collected at the door.
-          const stayStep = activeKeys.includes('stayPayment');
+          const stayStep = stayApplies;
           if (!recap) {
             return preview.error
               ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
@@ -1787,16 +1647,25 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           const addedLines = recap.lines.filter((l) => l.group !== 'existing');
           const settleBlocked = failed;
           return (
-            <Stack spacing={1}>
-              <Typography variant="sectionHeader">
-                {stayStep ? 'Récapitulatif — à percevoir' : 'Récapitulatif — complément à percevoir'}
-              </Typography>
+            <SasRecapFrame
+              title={stayStep ? 'Récapitulatif — à percevoir' : 'Récapitulatif — complément à percevoir'}
+              noteLabel="Note pour le départ (optionnel)"
+              noteValue={handoverNote}
+              onNoteChange={setHandoverNote}
+              noteHelper="Affichée au check-out (SAS départ + carte planning)."
+            >
               <StaySalesSection section={data?.staySales} onCollectNow={mode === 'arrival' && !sasLock ? collectSalesNow : null} onOffer={mode === 'departure' && !sasLock ? offerPaidSale : null} />
+              {stayStep && recap.stayPayment?.channel === 'platform' && (
+                // On a platform booking the solde is the payout the OTA wires after the stay: say so before an amount someone could tick as collected.
+                <Alert severity="warning" sx={{ alignItems: 'flex-start' }}>
+                  Ce solde est versé par la plateforme après le séjour. À n'encaisser que si le client paie sur place.
+                </Alert>
+              )}
               {stayStep && !unifiedPayment && (
                 <>
                   <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ...previewDim }}>Séjour : {shown(stayDue)}</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du séjour</Typography>
-                  <PaymentModeButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={settleBlocked} />
+                  <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={settleBlocked}>{stayLinkBlock()}</SasSettlementButtons>
                   {stayPayMode === 'defer' && (
                     <Typography variant="body2" color="text.secondary">Le séjour reste dû (rien n'est encaissé).</Typography>
                   )}
@@ -1889,7 +1758,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 <>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
                   {!arrivalTenderOpen && (
-                    <PaymentModeButtons value={arrivalPayMode} onChange={setArrivalPayMode} showDefer deferLabel="Plus tard" disabled={settleBlocked} />
+                    <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showDefer deferLabel="Plus tard" disabled={settleBlocked} />
                   )}
                   {/* Loop t24 A24-2 — the lines are typed against the answer's total: after a failed recompute no line keeps the
                       older amount; they come back as the operator left them with the next answer (mixed-method-payments rule 59).
@@ -1927,7 +1796,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               ) : total > 0 && Number(r.complementPaid || 0) !== 1 && (
                 <>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du complément</Typography>
-                  <PaymentModeButtons value={arrivalPayMode} onChange={setArrivalPayMode} showDefer disabled={settleBlocked} />
+                  <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showDefer disabled={settleBlocked} />
                   {arrivalPayMode === 'defer' && (
                     <Typography variant="body2" color="text.secondary">Reporté au check-out (rappelé dans le SAS de départ).</Typography>
                   )}
@@ -1938,18 +1807,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                   )}
                 </>
               )}
-              <Divider />
-              <TextField
-                label="Note pour le départ (optionnel)"
-                value={handoverNote}
-                onChange={(e) => setHandoverNote(e.target.value)}
-                size="small"
-                multiline
-                minRows={2}
-                fullWidth
-                helperText="Affichée au check-out (SAS départ + carte planning)."
-              />
-            </Stack>
+            </SasRecapFrame>
           );
         }
         return renderDepartureRecap();
@@ -1984,13 +1842,12 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'portal': return <>{quit}{next()}</>;
       case 'caution':
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Caution perçue" onGood={() => { setCaution('fait'); goNext(); }}
             badLabel="Reporter au départ" onBad={() => { setCaution('reporte'); goNext(); }}
             noLabel="Non" onNo={() => { setCaution('aucune'); goNext(); }}
           />
         </>;
-      case 'stayPayment': return <>{quit}{next()}</>;
       case 'options': return <>{quit}{next()}</>;
       case 'breakfast':
         return <>{quit}
@@ -2001,7 +1858,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // goNext() reads is computed before this setState lands). « OK » = linen fine → clear any
         // (re-edit) pre-filled missing items so they aren't billed.
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="OK" onGood={() => { setLinenOk(true); setMissingBed({}); goNext(); }}
             badLabel="Pas OK" onBad={() => { setLinenOk(false); setStepKey('linenItems'); }}
           />
@@ -2010,7 +1867,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'cleaning':
         if (mode === 'departure') {
           return <>{quit}
-            <AnswerButtons
+            <SasAnswerButtons
               goodLabel="OK" onGood={() => { setCleaningOk(true); goNext(); }}
               badLabel="Pas OK" onBad={() => { setCleaningOk(false); goNext(); }}
             />
@@ -2052,7 +1909,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // « Oui » = all there → clear any (re-edit) pre-filled items so they aren't billed.
         // « Non » opens the conditional missing-items page — navigate explicitly (see linen above).
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Oui" onGood={() => { setMissingAsk(false); setMissingDep({}); goNext(); }}
             badLabel="Non" onBad={() => { setMissingAsk(true); setStepKey('missingItems'); }}
           />
@@ -2060,14 +1917,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'missingItems': return <>{quit}{next()}</>;
       case 'keys':
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Oui" onGood={() => { setKeysReceived(true); goNext(); }}
             badLabel="Non" onBad={() => { setKeysReceived(false); goNext(); }}
           />
         </>;
       case 'cautionReturn':
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Rendue" onGood={() => { setCautionReturned(true); goNext(); }}
             badLabel="Dégât / litige" badTone="error" onBad={() => { setCautionReturned(false); goNext(); }}
           />
@@ -2076,7 +1933,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // « Oui » = bon état → clear any (re-edit) charges so nothing is billed. « Non » opens the
         // tariff-quantity page — navigate explicitly (activeKeys is recomputed after this setState).
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Oui" onGood={() => { setExtinguisherOk(true); setExtinguisherQty({}); goNext(); }}
             badLabel="Non" onBad={() => { setExtinguisherOk(false); setStepKey('extinguisherItems'); }}
           />
@@ -2137,19 +1994,19 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     // from the one the recap showed, and the fiche's history keeps both.
     if (commitWarning) {
       return (
-        <StepLayout Icon={FactCheckIcon} color={modeColor}>
+        <SasStepBody Icon={FactCheckIcon} color={modeColor}>
           <Stack spacing={1.5} role="status">
             <Typography variant="body1" sx={{ fontWeight: 700, color: 'warning.dark', fontVariantNumeric: 'tabular-nums' }}>
               Enregistré à {formatCurrency(commitWarning.stored)} — le récap affichait {formatCurrency(commitWarning.displayed)}.
             </Typography>
             <Typography variant="body2" color="text.secondary">L’écart est noté dans l’historique de la fiche.</Typography>
           </Stack>
-        </StepLayout>
+        </SasStepBody>
       );
     }
     // Intro leads with the property photo, so suppress the big centred step icon there.
     const bodyIcon = stepKey === 'intro' ? null : metaFor(stepKey).Icon;
-    return <StepLayout Icon={bodyIcon} color={modeColor}>{renderStepContent()}</StepLayout>;
+    return <SasStepBody Icon={bodyIcon} color={modeColor}>{renderStepContent()}</SasStepBody>;
   }
 
   const meta = metaFor(stepKey);
@@ -2158,73 +2015,40 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const stepNumber = stepNumbering(activeKeys, stepKey);
   const bandTitle = sasLock ? lockedTitle : (meta.title || (mode === 'arrival' ? 'Arrivée' : 'Départ'));
   return (
-    <>
-    {/* Focus trap fully relinquished (disableAutoFocus + disableEnforceFocus + disableRestoreFocus):
-        on mobile Safari / an installed iOS PWA, MUI's focus trap intermittently re-steals focus on
-        open / re-render, leaving the « Suivant » & answer buttons unresponsive (taps do nothing, then
-        a burst registers and skips steps — random per step). Disabling auto-focus too stops the trap
-        from grabbing focus at all, so taps stay reliable. A SAS wizard needs no auto-focus.
-        (specs/sas/arrival-departure-sas.md §6 — extends the 2026-06-12 "buttons dead after wake" fix.) */}
-    <Dialog open={open} onClose={committing ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreen}
-      disableAutoFocus disableEnforceFocus disableRestoreFocus>
-      {/* Mode-coloured header band (specs/sas/arrival-departure-sas.md §6 refonte). The ✕ IS the Quitter. */}
-      <Box ref={bandRef} sx={{ bgcolor: modeColor, color: 'common.white', px: { xs: 2, sm: 3 }, pt: 1.5, pb: stepIdx >= 0 ? 1 : 1.5 }}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          {stepIdx > 0 && (
-            <IconButton onClick={goBack} disabled={committing} sx={{ color: 'common.white', ml: -0.5 }} aria-label="Précédent"><ArrowBackIcon /></IconButton>
-          )}
-          {StepIcon && <StepIcon sx={{ fontSize: 28 }} />}
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography ref={stepTitleRef} tabIndex={-1} data-testid="sas-step-title" data-step={stepKey} variant="sectionHeader" sx={{ display: 'block', lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: 0.5, color: 'inherit', outline: 'none' }}>{bandTitle}</Typography>
-            {r && <Typography variant="caption" noWrap sx={{ display: 'block', opacity: 0.9 }}>{r.firstName} {r.lastName} · {r.propertyName}</Typography>}
-          </Box>
-          {/* specs/sas/reception-role-checkin-only.md §3.4 — hidden for the reception role (no reservation
-              sheet access); the SAS itself stays fully usable. */}
-          {r && canOpenReservation && (
-            <Link component="button" type="button" variant="caption" underline="hover"
-              sx={{ color: 'common.white', whiteSpace: 'nowrap' }}
-              onClick={() => navigate(`/reservations/${reservationId}`)}>Fiche</Link>
-          )}
-          <IconButton onClick={onClose} disabled={committing} sx={{ color: 'common.white', ml: 0.5 }} aria-label="Quitter"><CloseIcon /></IconButton>
-        </Stack>
-        {stepIdx >= 0 && (
-          <Box sx={{ mt: 1 }}>
-            <LinearProgress variant="determinate" value={stepNumber ? (stepNumber.number / stepNumber.total) * 100 : 0}
-              sx={(t) => ({ height: 6, borderRadius: 3, bgcolor: alpha(t.palette.common.white, 0.3), '& .MuiLinearProgress-bar': { bgcolor: 'common.white' } })} />
-            {/* specs/design-system/ui-review-2026-10-19-operations.md rule 3 — « 3 sur 9 »: the total counts the
-                questions, so a page an answer opens never makes it grow. */}
-            {stepNumber && (
-              <Typography variant="caption" sx={{ opacity: 0.95, mt: 0.5, display: 'block', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                {stepNumber.number} sur {stepNumber.total}
-              </Typography>
-            )}
-          </Box>
-        )}
-      </Box>
-      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the body is a focus region too: a page replaced while its control held the focus (the
-          recap's commit, a step that changes) leaves the focus in the dialog, never on the page. */}
-      <FocusKeeper component={DialogContent} dividers sx={{ p: { xs: 2, sm: 3 }, minHeight: 240 }}>
-        {renderBody()}
-        {error && data && <Typography color="error" variant="body2" sx={{ mt: 2 }}>{error}</Typography>}
-      </FocusKeeper>
-      {/* Reading order on a phone: the primary action, rendered last, lands at the bottom under the
-          thumb (specs/design-system/ui-review-2026-10-19-operations.md rule 1); on the right from sm. */}
-      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the commit goes busy on its click: the focus stays in the footer. */}
-      <MoneyActions ref={footerRef} sx={{ p: { xs: 2, sm: 2 }, pb: 2, gap: 1, flexDirection: { xs: 'column', sm: 'row' }, justifyContent: { sm: 'flex-end' }, '& > :not(style) ~ :not(style)': { ml: 0 }, '& .MuiButton-root': { width: { xs: '100%', sm: 'auto' }, py: 1.5, fontSize: '1rem', minHeight: 48 } }}>
-        {renderActions()}
-      </MoneyActions>
-    </Dialog>
-    <ConfirmDialog
-      open={breakfastWarnOpen}
-      onClose={() => setBreakfastWarnOpen(false)}
-      onConfirm={() => { setBreakfastWarnOpen(false); goNext(); }}
-      title="Quantités ≠ personnes"
-      message={breakfastWarnMessage}
-      confirmLabel="Continuer"
-      cancelLabel="Modifier"
-      confirmColor="warning"
-      onExited={() => { if (stepTitleRef.current) stepTitleRef.current.focus({ preventScroll: true }); }}
-    />
-    </>
+    <SasWizardShell
+      open={open}
+      onClose={onClose}
+      closing={committing}
+      color={modeColor}
+      Icon={StepIcon}
+      title={bandTitle}
+      stepKey={stepKey}
+      subtitle={r ? `${r.firstName} ${r.lastName} · ${r.propertyName}` : null}
+      // specs/sas/reception-role-checkin-only.md §3.4 — hidden for the reception role (no reservation sheet access); the SAS itself stays fully usable.
+      onFiche={r && canOpenReservation ? () => navigate(`/reservations/${reservationId}`) : null}
+      onBack={stepIdx > 0 ? goBack : null}
+      showProgress={stepIdx >= 0}
+      progress={stepNumber}
+      titleRef={stepTitleRef}
+      bandRef={bandRef}
+      footerRef={footerRef}
+      actions={renderActions()}
+      error={data ? error : null}
+      extras={(
+        <ConfirmDialog
+          open={breakfastWarnOpen}
+          onClose={() => setBreakfastWarnOpen(false)}
+          onConfirm={() => { setBreakfastWarnOpen(false); goNext(); }}
+          title="Quantités ≠ personnes"
+          message={breakfastWarnMessage}
+          confirmLabel="Continuer"
+          cancelLabel="Modifier"
+          confirmColor="warning"
+          onExited={() => { if (stepTitleRef.current) stepTitleRef.current.focus({ preventScroll: true }); }}
+        />
+      )}
+    >
+      {renderBody()}
+    </SasWizardShell>
   );
 }

@@ -1,6 +1,6 @@
 // @ts-check
 // plugins/hourly-resources — specs/resources/resource-booking-client-picker.md rules 1-8. In a new session of a resource, the
-// « Client enregistré » list opens on the guest on site, then the one arriving within 7 days, then the later one, then
+// client picker opens on the guest on site, then the one arriving within 7 days, then the later one, then
 // the past one and the client without a stay; typing narrows it on every word, accents ignored.
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation, createHourlyResource } from '../../fixtures/apiSeed';
@@ -48,9 +48,9 @@ async function openPicker(page) {
   const create = page.getByRole('button', { name: 'Nouvelle réservation' }).first();
   await expect(create).toBeVisible({ timeout: 15_000 });
   await create.click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('switch', { name: 'Client enregistré' }).check();
-  const input = dialog.getByRole('combobox', { name: 'Client *' });
+  // The session's fiche (specs/resources/outside-booking-fiche-page.md rule 2): with no client yet, the client card opens on the picker.
+  const input = page.getByRole('combobox', { name: 'Rechercher un client' });
+  await expect(input).toBeVisible({ timeout: 15_000 });
   await input.click();
   return input;
 }

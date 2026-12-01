@@ -1064,7 +1064,12 @@
     "buildSaleDetail",
     "departureSection"
   ],
+  "salePaymentReconciliation": [
+    "badgesOf",
+    "isCovered"
+  ],
   "standaloneSale": [
+    "amendPayment",
     "cancel",
     "documentOf",
     "historyOf",
@@ -1077,6 +1082,7 @@
     "recordHistory",
     "removeLine",
     "sell",
+    "setLineTotal",
     "takePrepaid"
   ],
   "suggestedArticles": [
@@ -1193,5 +1199,8 @@
   ],
   "emailMoney": [
     "emailAmount"
+  ],
+  "complementBuckets": [
+    "splitComplementBuckets"
   ]
 }

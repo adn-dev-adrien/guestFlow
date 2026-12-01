@@ -16,17 +16,18 @@ import StandaloneSaleDialog from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
+import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
+import { departurePayload, fakeDepartureQuote, goToStep as goToDepartureStep, stepTitle as departureStepTitle } from '../../plugins/hourly-resources/__tests__/departureFixtures';
 import SplitSharesDialog from '../../plugins/online-payment/SplitSharesDialog';
 import LinkTransactionDialog from '../../plugins/online-payment/LinkTransactionDialog';
 import AddProductDialog from '../../components/AddProductDialog';
 import MidStayNoteDialog from '../../components/reservation/MidStayNoteDialog';
 import { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
 import { makeMockContext } from '../../components/reservation/__tests__/mockReservationForm';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep, stepTitle } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
 import {
-  sasPayload, stayDue, renderDialog as renderSas, clickBtn, stayPageReady,
+  sasPayload, stayDue, renderDialog as renderSas, clickBtn,
 } from '../../plugins/sas/__tests__/sasFixtures';
 import { recapFor, departurePreviewLikeTheServer } from '../../plugins/sas/__tests__/sasPreviewFake';
 import giftVouchersApi from '../../plugins/gift-vouchers/giftVouchersApi';
@@ -43,6 +44,9 @@ vi.mock('../../api', () => ({
     getResources: vi.fn(),
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
+    getResourceDeparture: vi.fn(),
+    quoteResourceDeparture: vi.fn(),
+    commitResourceDeparture: vi.fn(),
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -96,7 +100,7 @@ const liveMoneyFields = (draftInputs = []) => screen.queryAllByRole('textbox')
   .filter((input) => !input.disabled && /montant/i.test(labelOf(input)) && !draftInputs.includes(labelOf(input)));
 
 const SRC = path.resolve(__dirname, '..', '..');
-const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
+const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useDepartureQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
 function filesOf(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -108,6 +112,8 @@ const CONSUMERS = filesOf(SRC)
   .filter((f) => !HOOKS.includes(path.basename(f).replace(/\.jsx?$/, '')))
   .filter((f) => HOOKS.some((hook) => new RegExp(`\\b${hook}\\(`).test(fs.readFileSync(f, 'utf8'))))
   .map((f) => path.basename(f).replace(/\.jsx?$/, ''))
+    // The session fiche is a page, not a dialog: its failure contract (« Prix indisponible », « Réessayer », the save held) is OutsideBookingPage.actions rule 14.
+  .filter((name) => name !== 'useResourceBookingForm')
   .sort();
 
 const BEER = [{ articleRef: 'option:7', label: 'Bière locale', unitCents: 650, max: 12, category: 'Boissons' }];
@@ -195,40 +201,78 @@ const ROWS = {
     async recover() { await waitFor(() => expect(screen.getByTestId('sale-total')).toHaveTextContent('13,00')); },
   },
   ResourceArrivalDialog: {
+    // The arrival SAS is the stay's wizard (specs/resources/outside-booking-fiche-page.md rules 31, 35): the draft is typed on « Options », the amounts are read on « Récapitulatif ».
     async answer(state) {
       api.getResourceVisit.mockResolvedValue(visitPayload());
       const real = fakeQuote();
       api.quoteResourceVisit.mockImplementation(async (id, body, options) => { if (state.fail) throw offline(); return real(id, body, options); });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+      await goToStep('Options');
+      fireEvent.click(await screen.findByRole('switch', { name: /Bière locale/ }));
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('126,50'));
       await pause(300);
     },
-    async fail(state) { state.fail = true; press(screen.getByRole('button', { name: /Bière locale/ })); await screen.findByText('Service indisponible'); await pause(300); },
+    async fail(state) {
+      state.fail = true;
+      press(screen.getByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(stepTitle()).toBe('Options'));
+      const quantity = await screen.findByRole('textbox', { name: /Quantité/ });
+      quantity.focus();
+      fireEvent.change(quantity, { target: { value: '2' } });
+      await screen.findByText('Service indisponible');
+      await pause(300);
+    },
     stale: /126,50|× 6,50 €/,
-    drafts: () => [screen.getByRole('textbox', { name: /Quantité/ }), screen.getByRole('button', { name: 'Plus 15 minutes' })],
-    check() {
+    // « Options » holds the typed quantity, « Prestations » the offered time: both inputs are the request, so both stay mounted — each read on its own step.
+    async drafts() {
+      expect(screen.getByRole('textbox', { name: /Quantité/ })).toBeInTheDocument();
+      press(screen.getByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(stepTitle()).toBe('Prestations'));
+      return [screen.getByRole('button', { name: 'Plus 15 minutes' })];
+    },
+    async check() {
+      await goToStep('Récapitulatif');
       expect(screen.getByTestId('remaining')).toHaveTextContent('—');
-      expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
     },
     async recover() { await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('133,00')); },
   },
-  ResourceBookingDialog: {
+  ResourceDepartureDialog: {
+    // The departure SAS: the draft (options, missing items) is typed on « Pendant la séance », the amounts are read on « Récapitulatif ».
     async answer(state) {
-      api.previewResourceBooking.mockImplementation(async () => { if (state.fail) throw offline(); return bookingPrice(state.total || 70); });
-      render(<ResourceBookingDialog open resource={RESOURCE} booking={BOOKING} onClose={() => {}} onSave={() => {}} onDelete={() => {}} />);
-      await screen.findAllByText(/70,00 €/);
+      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      const real = fakeDepartureQuote();
+      api.quoteResourceDeparture.mockImplementation(async (id, body, options) => { if (state.fail) throw offline(); return real(id, body, options); });
+      render(<ResourceDepartureDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+      await goToDepartureStep('Pendant la séance');
+      fireEvent.click(await screen.findByRole('switch', { name: /Bière locale/ }));
+      press(screen.getByRole('button', { name: 'Suivant' }));
+      press(await screen.findByRole('button', { name: 'Oui' }));
+      await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('6,50'));
+      await pause(300);
     },
     async fail(state) {
       state.fail = true;
-      press(screen.getByRole('button', { name: 'Plus 15 minutes' }));
-      await screen.findByText(/Prix indisponible/);
+      press(screen.getByRole('button', { name: 'Précédent' }));
+      press(await screen.findByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(departureStepTitle()).toBe('Pendant la séance'));
+      fireEvent.click(await screen.findByRole('switch', { name: /Limonade/ }));
+      await screen.findByText('Service indisponible');
+      await pause(300);
     },
-    stale: /70,00 €/,
-    drafts: () => [screen.getByRole('button', { name: 'Plus 15 minutes' }), screen.getByText('min offertes')],
-    check() { expect(screen.getByRole('button', { name: /^Enregistrer/ })).toBeDisabled(); },
-    async recover(state) { state.total = 35; await screen.findAllByText(/35,00 €/); },
-    beforeRetry(state) { state.total = 35; },
+    stale: /× 6\.5 €/,
+    async drafts() {
+      return [screen.getByRole('switch', { name: /Limonade/ })];
+    },
+    async check() {
+      press(screen.getByRole('button', { name: 'Suivant' }));
+      press(await screen.findByRole('button', { name: 'Oui' }));
+      await waitFor(() => expect(departureStepTitle()).toBe('Récapitulatif'));
+      expect(screen.getByTestId('remaining')).toHaveTextContent('—');
+      expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
+    },
+    async recover() { await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('10,50')); },
   },
   ReservationSasDialog: {
     async answer(state) {
@@ -238,7 +282,6 @@ const ROWS = {
       await screen.findByText('Commencer');
       clickBtn('Commencer');
       for (let i = 0; i < 12 && !screen.queryByText(/Récapitulatif — /); i += 1) {
-        if (screen.queryByText('Séjour à régler :')) await stayPageReady();
         await waitFor(() => expect(screen.getByRole('button', { name: 'Suivant' })).toBeEnabled());
         clickBtn('Suivant');
         await pause(50);
@@ -531,9 +574,9 @@ test.each(Object.keys(ROWS))('%s — a recompute that fails after an answer: no 
   await row.fail(state);
   if (row.stale) expect(screen.queryAllByText(row.stale)).toHaveLength(0);
   expect(liveMoneyFields(row.draftInputs)).toHaveLength(0);
-  row.drafts().forEach((control) => expect(control).toBeInTheDocument());
+  (await row.drafts()).forEach((control) => expect(control).toBeInTheDocument());
   expect(focusLost()).toBe(false);
-  row.check();
+  await row.check();
   state.fail = false;
   if (row.beforeRetry) row.beforeRetry(state);
   const again = screen.getByRole('button', { name: 'Réessayer' });
@@ -586,7 +629,6 @@ const SAS_SPLIT = {
       await screen.findByText('Commencer');
       clickBtn('Commencer');
       for (let i = 0; i < 12 && !screen.queryByText(/Récapitulatif — /); i += 1) {
-        if (screen.queryByText('Séjour à régler :')) await stayPageReady();
         await waitFor(() => expect(screen.getByRole('button', { name: 'Suivant' })).toBeEnabled());
         clickBtn('Suivant');
         await pause(50);

@@ -5,7 +5,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -35,7 +35,7 @@ test('a silent refusal (no Qonto) shows no « Facture » block on a paid visit',
     totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0 }, invoiceReady: false,
   }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await screen.findByText('Payée');
+  await goToStep('Récapitulatif');
   expect(screen.queryByText('Facturation Qonto non connectée.')).toBeNull();
   expect(screen.queryByText('Facture')).toBeNull();
 });
@@ -43,7 +43,8 @@ test('a silent refusal (no Qonto) shows no « Facture » block on a paid visit',
 test('a stored reste reads its reason; taking the payment hides it, the save answers its own invoice', async () => {
   api.getResourceVisit.mockResolvedValue(reopened(REMAINING_DUE));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Reste à payer : facture après le solde.')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Encaisser' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
   expect(screen.queryByText('Reste à payer : facture après le solde.')).toBeNull();
 });

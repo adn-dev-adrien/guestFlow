@@ -13,6 +13,18 @@ const TOOLTIPS = {
     past: 'Check-in passé — seuls les check-in du jour sont modifiables',
     future: "Check-in à venir — modifiable le jour de l'arrivée",
   },
+  // specs/resources/outside-booking-fiche-page.md rule 17 — the mini SAS of an outside session.
+  session: {
+    done: "Accueil déjà fait — modification réservée à l'administrateur",
+    past: 'Séance passée — seules les séances du jour sont modifiables',
+    future: 'Séance à venir — modifiable le jour de la séance',
+  },
+  // Rule 40 — the departure SAS of an outside session.
+  sessionDeparture: {
+    done: "Départ déjà fait — modification réservée à l'administrateur",
+    past: 'Séance passée — seules les séances du jour sont modifiables',
+    future: 'Séance à venir — modifiable le jour de la séance',
+  },
   departure: {
     done: "Check-out déjà effectué — modification réservée à l'administrateur",
     past: 'Check-out passé — seuls les check-out du jour sont modifiables',

@@ -1,11 +1,14 @@
 /**
- * The mini SAS of an outside visit — HTTP handlers (specs/outside-booking-sas.md §4.3, rules 1-34, 39-42).
+ * The mini SAS of an outside visit — HTTP handlers (specs/sas/outside-booking-sas.md §4.3, rules 1-34, 39-42).
  *
  *   GET    /:id/visit                              the visit payload
  *   GET    /:id/visit/articles?q=                  « Autre article »: the articles sellable with no stay, filtered by `q`
  *   POST   /:id/visit/quote                        the payload of a draft, nothing written; with `payment`, `invoiceable` judges its commit (loop t2 B2-7)
  *   POST   /:id/visit                              « Valider l'arrivée » / « Enregistrer », then the invoice when asked (its failure never undoes the commit)
  *   POST   /:id/visit/payment                      a payment on the reste
+ *   GET    /:id/departure                          the departure SAS's payload (rules 39-40)
+ *   POST   /:id/departure/quote                    the same for a draft `{ options, missing }`, nothing written
+ *   POST   /:id/departure                          « Valider et terminer » of the departure SAS: end-of-session lines, payment, `departedAt`
  *   PATCH  /:id/visit/lines/:lineId                « Offrir » / « Retirer » a stored line
  *   POST   /:id/visit/lines/:lineId/not-taken      an element paid in advance that the client did not take (rules 15, 36 of the campaigns spec)
  *   GET    /:id/fiche                               the whole fiche of the booking (rule 53 of the campaigns spec), the administrator's
@@ -14,15 +17,18 @@
  *   DELETE /:id/visit/payment-link/:linkId         « Retirer le lien »
  *   POST   /:id/visit/payment-link/:linkId/email   « Envoyer par e-mail », on the click only
  *
- * Roles (rule 7): an administrator opens, commits and reopens at any time once the visit is opened; a reception user works inside the day window of
- * rule 5 only and never touches a paid line or a refund (403 `ADMIN_ONLY`). The window itself is the visit model's (the core's SAS clock).
+ * Roles (rule 7, amended by specs/resources/outside-booking-fiche-page.md rule 15): an administrator opens, commits and reopens on any day; a reception user works inside the day
+ * window of the stay SAS only, cannot reopen a done visit (403 `SAS_LOCKED`) and never touches a paid line or a refund (403 `ADMIN_ONLY`). The window is the core's SAS clock.
  */
 
 const sdk = require('../sdk');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
+const { sasLockMessage } = require('./arrivalSas');
+const departureSas = require('./departureSas');
+const sessionAdjust = require('./sessionAdjust');
 
-const NOT_TODAY = 'Arrivée : le jour de la séance seulement.';
+const ONLINE_CHECK_TIMEOUT_MS = 5000;
 const ADMIN_ONLY = 'Remboursement : réservé à l’administrateur.';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LINK_REFUSALS = Object.freeze({
@@ -33,9 +39,10 @@ const LINK_REFUSALS = Object.freeze({
 
 function createVisitController({
   bookings, visits, invoicing, fiche = null, bookingPayload = (booking) => booking,
+  refreshLink = (linkId, options) => sdk.core.payments.refreshBasketLink(linkId, options),
 }) {
   const fail = (res, result) => res.status(result.status).json({
-    error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.refusals ? { refusals: result.refusals } : {}), ...(result.field ? { field: result.field } : {}),
+    error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.reason ? { reason: result.reason } : {}), ...(result.refusals ? { refusals: result.refusals } : {}), ...(result.field ? { field: result.field } : {}),
     ...(result.refundCents ? { refundCents: result.refundCents } : {}),
   });
   const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,25 +56,26 @@ function createVisitController({
     return { row };
   }
 
-  // Rules 5, 7, 24, 27 — may this user write on the visit now?
-  // `adminAnyDay`: a gesture that only reduces what the visit exposes (withdrawing its link) is the administrator's on any day (end-review V-8).
-  function writeRefusal(row, req, { adminAnyDay = false } = {}) {
-    const reception = isReceptionOnly(req.user);
-    const window = visits().windowOf(row);
+  // Rules 5, 7, 24, 27 — may this user write on the visit now? The administrator writes on any day (specs/resources/outside-booking-fiche-page.md rule 15); the
+  // reception is bound to the stay SAS's window and cannot reopen a done visit: `403 SAS_LOCKED` with the reason, as the stay's SAS answers.
+  // `adminAnyDay`: a gesture that only reduces what the visit exposes (withdrawing its link) is the administrator's on any day, a no-show or an invoiced visit aside (end-review V-8).
+  // `markOnly` (rule 39, review 2026-12-01): the departure mark alone — nothing sold, nothing paid — is allowed on an invoiced visit, so `departureDue` can be cleared.
+  function writeRefusal(row, req, side = 'arrival', { markOnly = false } = {}) {
     if (row.noShowAt) return { status: 409, code: 'BOOKING_NO_SHOW', error: 'Client absent : la visite est close.' };
-    if (row.qontoInvoiceId && !row.invoiceCancelledAt) return { status: 409, code: 'BOOKING_INVOICED', error: 'Facturée : nouvelle vente séparée.' };
-    if (reception && !window.open) return { status: 409, code: 'ARRIVAL_NOT_TODAY', error: NOT_TODAY };
-    if (!reception && adminAnyDay) return null;
-    if (!window.open && !row.arrivedAt) return { status: 409, code: 'ARRIVAL_NOT_TODAY', error: NOT_TODAY };
+    if (row.qontoInvoiceId && !row.invoiceCancelledAt && !(markOnly && side === 'departure')) return { status: 409, code: 'BOOKING_INVOICED', error: 'Facturée : nouvelle vente séparée.' };
+    if (!isReceptionOnly(req.user)) return null;
+    const reason = side === 'departure' ? visits().departureLockOf(row) : visits().lockOf(row);
+    if (reason) return { status: 403, code: 'SAS_LOCKED', error: side === 'departure' ? departureSas.departureLockMessage(reason) : sasLockMessage(reason), reason };
     return null;
   }
 
   // What this caller may do on the visit now, so the screen shows it read-only instead of guessing the rules of rules 5, 7, 24, 27: `{ writable, reason, reception }`.
   // `withdrawLink` (loop t1 AV-7): the administrator withdraws an open link on any day, the reception inside the day window (V-8).
-  const accessOf = (row, req) => {
-    const refused = writeRefusal(row, req);
+  const accessOf = (row, req, side = 'arrival') => {
+    const refused = writeRefusal(row, req, side);
     return {
-      writable: !refused, reason: refused ? refused.error : null, reception: isReceptionOnly(req.user), withdrawLink: !writeRefusal(row, req, { adminAnyDay: true }),
+      writable: !refused, reason: refused ? refused.error : null, reception: isReceptionOnly(req.user), withdrawLink: !refused,
+      ...(side === 'departure' ? { departureMark: !writeRefusal(row, req, side, { markOnly: true }) } : {}),
     };
   };
 
@@ -94,11 +102,28 @@ function createVisitController({
     return res.json({ visit: { ...forCaller(out.body, req), access: accessOf(current, req) }, ...extra });
   };
 
-  function getVisit(req, res) {
+  // Rule 32 of the fiche spec — a visit still owing, with an open link, asks the provider for that link now (the call the poll makes, for this visit only) so
+  // a payment made minutes ago is recorded before the SAS answers. A paid visit asks nothing; a provider that fails or stays silent never blocks the SAS.
+  async function checkedOnline(row, first) {
+    const open = first.body.paymentLink && first.body.paymentLink.open;
+    if (!open || !(first.body.totals && first.body.totals.remainingCents > 0)) return { checked: false, found: false, failed: false };
+    try {
+      const status = await refreshLink(open.id, { strict: true, timeoutMs: ONLINE_CHECK_TIMEOUT_MS });
+      return { checked: true, found: status === 'paid', failed: false };
+    } catch {
+      return { checked: true, found: false, failed: true };
+    }
+  }
+
+  async function getVisit(req, res) {
     const { row, refusal } = bookingOf(req);
     if (refusal) return fail(res, refusal);
-    const out = visits().view(row, { reception: isReceptionOnly(req.user) });
-    return res.status(out.status).json(out.status === 200 ? { ...forCaller(out.body, req), access: accessOf(row, req) } : out.body);
+    const reception = { reception: isReceptionOnly(req.user) };
+    let out = visits().view(row, reception);
+    if (out.status !== 200) return res.status(out.status).json(out.body);
+    const onlineCheck = await checkedOnline(row, out);
+    if (onlineCheck.found) out = visits().view(bookings().rawById(row.id), reception);
+    return res.status(out.status).json(out.status === 200 ? { ...forCaller(out.body, req), access: accessOf(bookings().rawById(row.id), req), onlineCheck } : out.body);
   }
 
   // The quote body's shape, judged before the model (§4.3): extras a list of objects, flags booleans.
@@ -106,6 +131,7 @@ function createVisitController({
     if (body.extras !== undefined && (!Array.isArray(body.extras) || body.extras.some((extra) => !isPlainObject(extra)))) return 'Articles invalides.';
     if (body.sessionOffered !== undefined && typeof body.sessionOffered !== 'boolean') return 'Offrir : oui ou non.';
     if (body.customer !== undefined && body.customer !== null && !isPlainObject(body.customer)) return 'Client invalide.';
+    if (body.deferComplementToEnd !== undefined && typeof body.deferComplementToEnd !== 'boolean') return 'Report en fin de séance : oui ou non.';
     return null;
   }
 
@@ -210,7 +236,119 @@ function createVisitController({
   function getFiche(req, res) {
     const row = bookings().rawById(req.params.id);
     if (!row) return fail(res, { status: 404, code: 'BOOKING_NOT_FOUND', error: 'Réservation non trouvée' });
-    return res.json({ fiche: fiche().ficheOf(row) });
+    return res.json({ fiche: fiche().pageOf(row, { booking: bookingPayload(bookings().findById(row.id), req) }) });
+  }
+
+  // Rule 26 — GET /proposed-options?resourceId=N: the « Options proposées » of a resource, for the fiche of a booking not yet created.
+  function proposedOptions(req, res) {
+    const resourceId = Number(req.query.resourceId);
+    if (!Number.isInteger(resourceId) || resourceId <= 0) return fail(res, { status: 400, code: 'RESOURCE_REQUIRED', error: 'Ressource requise.' });
+    return res.json({ options: fiche().proposedOptionsOf(resourceId) });
+  }
+
+  const sendFiche = (res, row, req) => {
+    const current = bookings().rawById(row.id);
+    return res.json({ fiche: fiche().pageOf(current, { booking: bookingPayload(bookings().findById(row.id), req) }) });
+  };
+
+  const MAX_OPTION_QUANTITY = 99;
+  const MAX_MISSING_QUANTITY = 99;
+  // Rule 26-27 — the body of the fiche's sale write, judged before the model: options `{ articleRef, quantity, offered }` once each, the typed prices, the confirmation of a refund.
+  function saleBodyRefusal(body) {
+    if (body.options !== undefined) {
+      if (!Array.isArray(body.options) || body.options.some((option) => !isPlainObject(option))) return 'Options invalides.';
+      const refs = body.options.map((option) => option.articleRef);
+      if (refs.some((ref) => typeof ref !== 'string' || !ref) || new Set(refs).size !== refs.length) return 'Options invalides.';
+      if (body.options.some((option) => !Number.isInteger(option.quantity) || option.quantity < 0 || option.quantity > MAX_OPTION_QUANTITY)) return `Quantité : 0 à ${MAX_OPTION_QUANTITY}.`;
+      if (body.options.some((option) => option.offered !== undefined && typeof option.offered !== 'boolean')) return 'Offrir : oui ou non.';
+    }
+    if (body.session !== undefined && !isPlainObject(body.session)) return 'Prix de la séance invalide.';
+    const typed = sessionAdjust.validate({ ...(body.session || {}), ledger: body.ledger });
+    if (typed) return typed.error;
+    if (body.confirmRefund !== undefined && typeof body.confirmRefund !== 'boolean') return 'Remboursement : oui ou non.';
+    if (body.deferComplementToEnd !== undefined && typeof body.deferComplementToEnd !== 'boolean') return 'Report en fin de séance : oui ou non.';
+    return null;
+  }
+
+  // Rules 26-27 — PUT /:id/visit/sale: the options and the typed prices of the fiche, written together; the administrator's, as the fiche is.
+  function writeSale(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    if (isReceptionOnly(req.user)) return res.status(403).json({ error: 'Fiche : réservée à l’administrateur.', code: 'ADMIN_ONLY' });
+    const body = isPlainObject(req.body) ? req.body : {};
+    const shape = saleBodyRefusal(body);
+    if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
+    const closed = writeRefusal(row, req);
+    if (closed) return fail(res, closed);
+    const options = Array.isArray(body.options) ? body.options.map((option) => ({ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered === true })) : undefined;
+    const result = visits().writeSale(row, { ...body, options }, { actor: actorOf(req) });
+    if (result.error) return fail(res, result);
+    return sendFiche(res, row, req);
+  }
+
+  // Rule 27, « Modifier » — PATCH /:id/visit/payment/:paymentId `{ tenders, shortfall?, paidAt?, version? }`.
+  function amendPayment(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    if (isReceptionOnly(req.user)) return res.status(403).json({ error: ADMIN_ONLY, code: 'ADMIN_ONLY' });
+    const body = isPlainObject(req.body) ? req.body : {};
+    if (!Array.isArray(body.tenders)) return res.status(400).json({ error: 'Moyens de paiement invalides.', code: 'INVALID_PAYLOAD' });
+    const closed = writeRefusal(row, req);
+    if (closed) return fail(res, closed);
+    const result = visits().amendPayment(row, req.params.paymentId, body, { actor: actorOf(req) });
+    if (result.error) return fail(res, result);
+    return sendFiche(res, row, req);
+  }
+
+  // Rule 39 — the body of a departure draft or commit, judged before the model: options `{ articleRef, quantity, offered? }`, missing items `{ itemId, quantity }` once each, a payment object.
+  function departureBodyRefusal(body) {
+    if (body.options !== undefined && (!Array.isArray(body.options) || body.options.some((option) => !isPlainObject(option) || typeof option.articleRef !== 'string'))) return 'Options invalides.';
+    if (body.missing !== undefined) {
+      if (!Array.isArray(body.missing) || body.missing.some((item) => !isPlainObject(item) || !Number.isInteger(item.itemId))) return 'Éléments manquants invalides.';
+      if (new Set(body.missing.map((item) => item.itemId)).size !== body.missing.length) return 'Éléments manquants invalides.';
+      if (body.missing.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_MISSING_QUANTITY)) return `Quantité : 1 à ${MAX_MISSING_QUANTITY}.`;
+    }
+    if (body.payment !== undefined && body.payment !== null && !isPlainObject(body.payment)) return 'Paiement invalide.';
+    if (body.stamp !== undefined && typeof body.stamp !== 'boolean') return 'Départ invalide.';
+    return null;
+  }
+
+  const sendDeparture = (res, row, req) => {
+    const current = bookings().rawById(row.id);
+    const out = visits().departureView(current, { reception: isReceptionOnly(req.user) });
+    if (out.status !== 200) return res.status(out.status).json(out.body);
+    return res.json({ departure: { ...forCaller(out.body, req), access: accessOf(current, req, 'departure') } });
+  };
+
+  function getDeparture(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    return sendDeparture(res, row, req);
+  }
+
+  function departureQuote(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    const body = isPlainObject(req.body) ? req.body : {};
+    const shape = departureBodyRefusal(body);
+    if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
+    const out = visits().departureView(row, { reception: isReceptionOnly(req.user), draft: body });
+    if (out.status !== 200) return res.status(out.status).json(out.body);
+    return res.json({ departure: { ...forCaller(out.body, req), access: accessOf(row, req, 'departure') } });
+  }
+
+  function commitDeparture(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    const body = isPlainObject(req.body) ? req.body : {};
+    const shape = departureBodyRefusal(body);
+    if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
+    const writes = (Array.isArray(body.options) && body.options.length > 0) || (Array.isArray(body.missing) && body.missing.length > 0) || Boolean(body.payment) || body.stamp === false;
+    const closed = writeRefusal(row, req, 'departure', { markOnly: !writes });
+    if (closed) return fail(res, closed);
+    const result = visits().commitDeparture(row, body, { actor: actorOf(req) });
+    if (result.error) return fail(res, result);
+    return sendDeparture(res, row, req);
   }
 
   async function noShow(req, res) {
@@ -254,7 +392,7 @@ function createVisitController({
   async function withdrawLink(req, res) {
     const { row, refusal } = bookingOf(req);
     if (refusal) return fail(res, refusal);
-    const closed = writeRefusal(row, req, { adminAnyDay: true });
+    const closed = writeRefusal(row, req);
     if (closed) return fail(res, closed);
     const saleId = visits().saleIdOf(row);
     if (!saleId) return res.status(404).json({ error: 'Lien introuvable.', code: 'LINK_NOT_FOUND' });
@@ -278,7 +416,7 @@ function createVisitController({
   }
 
   return {
-    getVisit, articles, quote, commit, pay, patchLine, notTaken, getFiche, noShow, mintLink, withdrawLink, emailLink,
+    getVisit, getDeparture, departureQuote, commitDeparture, articles, quote, commit, pay, patchLine, notTaken, getFiche, proposedOptions, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
   };
 }
 

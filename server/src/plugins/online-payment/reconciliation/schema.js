@@ -1,11 +1,12 @@
 /**
- * The plugin-owned tables of the bank reconciliation (specs/qonto-bank-reconciliation.md §5), created by
+ * The plugin-owned tables of the bank reconciliation (specs/accounting/qonto-bank-reconciliation.md §5), created by
  * the migration `reconciliation_v1`. No core table is touched (plugin rule 6).
  */
 
 const TABLES = ['bank_transactions', 'bank_reconciliation_lines', 'bank_reconciliation_fiche_writes',
   'bank_reconciliation_discards', 'bank_transactions_outside', 'mollie_payment_splits', 'mollie_settlements',
-  'mollie_settlement_payments', 'mollie_balance_transactions', 'mollie_settlement_failures', 'mollie_settlement_statements'];
+  'mollie_settlement_payments', 'mollie_balance_transactions', 'mollie_settlement_failures', 'mollie_settlement_statements',
+  'bank_reconciliation_sale_payments'];
 
 function up(db) {
   db.exec(`
@@ -46,7 +47,7 @@ function up(db) {
   `);
 }
 
-/** `reconciliation_v2` — who confirmed a line and with which others (specs/reconciliation-assisted-matching.md §5). */
+/** `reconciliation_v2` — who confirmed a line and with which others (specs/accounting/reconciliation-assisted-matching.md §5). */
 function upV2(db) {
   const columns = new Set(db.prepare('PRAGMA table_info(bank_reconciliation_lines)').all().map((c) => c.name));
   if (!columns.has('auto')) db.exec('ALTER TABLE bank_reconciliation_lines ADD COLUMN auto INTEGER NOT NULL DEFAULT 0');
@@ -56,7 +57,7 @@ function upV2(db) {
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 const columnsOf = (db, table) => new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
 
-// The Mollie tables of specs/mollie-rolling-reserve-and-incoming-payments.md §5, in their final shape.
+// The Mollie tables of specs/payments/mollie-rolling-reserve-and-incoming-payments.md §5, in their final shape.
 const MOLLIE_SETTLEMENTS_SQL = `
   CREATE TABLE IF NOT EXISTS mollie_settlements (
     id TEXT PRIMARY KEY, reference TEXT NOT NULL, settledAt TEXT,
@@ -137,7 +138,7 @@ function rewriteLinkKeys(db) {
 }
 
 /**
- * `reconciliation_v3` (specs/mollie-rolling-reserve-and-incoming-payments.md §5) — the split of a Mollie payment (a link, a
+ * `reconciliation_v3` (specs/payments/mollie-rolling-reserve-and-incoming-payments.md §5) — the split of a Mollie payment (a link, a
  * Qonto invoice or a card payment recorded on site: `sourceType` + `sourceKey`), the
  * settlements read from Mollie, the Qonto transaction id, and the reconciliation lines of a paid link moved onto its
  * immediate tranche (rule 8). Idempotent: a rerun finds nothing to rewrite.
@@ -177,7 +178,7 @@ function upV3b(db) {
 }
 
 /**
- * `reconciliation_v4` (specs/mollie-settlement-receipts.md §5) — what became of the statement of each Mollie credit.
+ * `reconciliation_v4` (specs/accounting/mollie-settlement-receipts.md §5) — what became of the statement of each Mollie credit.
  * Additive: no existing row is touched.
  */
 function upV4(db) {
@@ -194,4 +195,18 @@ function upV4(db) {
     );`);
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4 };
+/**
+ * `reconciliation_v5` (specs/resources/outside-booking-fiche-page.md rule 30) — which payments of a sale outside a stay a confirmed card
+ * batch covered, one row per `standalone_sale_payments` row. Additive: no existing row is touched.
+ */
+function upV5(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS bank_reconciliation_sale_payments (
+      transactionId TEXT NOT NULL, salePaymentId INTEGER NOT NULL, amountCents INTEGER NOT NULL,
+      groupId TEXT, createdAt TEXT NOT NULL, createdBy INTEGER,
+      PRIMARY KEY (transactionId, salePaymentId)
+    );
+    CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_sale_payments_pay ON bank_reconciliation_sale_payments (salePaymentId);`);
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5 };

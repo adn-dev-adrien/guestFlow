@@ -8,6 +8,7 @@
  *
  *   record({ saleId, paidAt, tenders, receivedCents, shortfallCents, shortfallKind, source, createdBy, allocations })  → the payment id; an allocation is `internal` (caisse
  *                                 interne) or `prepaid` (money a plugin's instrument already collected, SDK 2.33.0): both are off the books (`books = 0`), told apart by their ref suffix
+ *   remove(saleId, id)            a payment and its allocations taken off (`standaloneSale.amendPayment` re-records the corrected one)
  *   paymentsOf(saleId)            the rows with their tenders parsed
  *   allocationsOf(saleId)         the document's `payment_allocations` rows, oldest first
  *   recordRefund({ saleId, obligationId, at, rows })   the money a `lineLowered` row gave back, as refund allocations (negative, `kind = 'refund'`,
@@ -44,6 +45,14 @@ function record({
     insert.run(`${paymentRef(id)}${off}`, documentRef(saleId), row.lineRef || null, row.amountCents, paidAt, off ? 0 : 1);
   }
   return id;
+}
+
+/** Takes a payment and its allocations off the document (the caller re-records the corrected one in the same transaction: `standaloneSale.amendPayment`). */
+function remove(saleId, id) {
+  const db = database();
+  const ref = paymentRef(id);
+  db.prepare('DELETE FROM payment_allocations WHERE documentRef = ? AND paymentRef IN (?, ?, ?)').run(documentRef(saleId), ref, `${ref}:internal`, `${ref}:prepaid`);
+  return db.prepare('DELETE FROM standalone_sale_payments WHERE id = ? AND saleId = ?').run(Number(id), Number(saleId)).changes;
 }
 
 const refundRef = (obligationId) => `standalone-refund:${Number(obligationId)}`;
@@ -155,5 +164,5 @@ function documentsPaidBetween(from, to) {
 }
 
 module.exports = {
-  record, recordRefund, recordKept, recordTransfer, paymentsOf, allocationsOf, paymentRef, documentsPaidBetween,
+  record, remove, recordRefund, recordKept, recordTransfer, paymentsOf, allocationsOf, paymentRef, documentsPaidBetween,
 };

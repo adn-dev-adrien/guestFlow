@@ -1,231 +1,482 @@
 /**
- * OutsideBookingPage — « Passage », the fiche of a booking made outside a stay (specs/gift-vouchers/gift-voucher-campaigns.md rule 53), at `/passages/:bookingId`.
+ * OutsideBookingPage — the fiche of a booking made outside a stay, at `/passages/:bookingId`, and the page that creates one at `/passages/nouveau`
+ * (specs/resources/outside-booking-fiche-page.md rules 1-14, 22-30). It takes the form of a stay's reservation fiche, built from the same shared parts:
+ * the frame, the section cards, the client card, the tile strip, the option rows, the adjusted price, the payment ledger, the summary rows, the history
+ * panel and the unsaved-changes guard.
  *
- * It renders `GET /api/resource-bookings/:id/fiche` and computes nothing: the client, the session(s), the sale's lines with what paid each (the words their payer gave,
- * « Réglé par … »), the payments and the lines to refund, the terms accepted, the arrival or the absence, and the journal newest first. The page bar's « Arrivée »
- * opens the visit's mini SAS; the party declared at booking shows in the session block and is corrected there (`PATCH …/people`; with an equipment per person it moves the visit's equipment line, specs/resources/per-person-equipment.md rule 24). From `md` the details sit left and the history right; on a phone one column, the history below.
+ * It opens from where the operator clicked, with `?from=`, and every way out (back, « Annuler », « Enregistrer », « Supprimer ») returns there (rules 4, 7-9).
+ * It renders what the server answers — `GET /resource-bookings/:id/fiche` and the draft's preview — and computes no price, date or status (CLAUDE.md §6.0).
+ * The arrival (« Accueil ») opens the visit's mini SAS on top of the fiche (rule 11).
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams, Link as RouterLink } from 'react-router';
+import React, {
+  useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import ChecklistIcon from '@mui/icons-material/Checklist';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
+import DeleteIcon from '@mui/icons-material/Delete';
+import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
-  Alert, Box, Link, Paper, TextField, Typography,
-} from '@mui/material';
-import LoginIcon from '@mui/icons-material/Login';
-import {
-  api, formatCurrency, displayDate, ErrorAlert, LoadingState, PageActionBar, StatusBadge, SummaryItem, useToast,
+  api, ConfirmDialog, ErrorAlert, FicheLayout, HistoryPanel, LoadingState, PageActionBar, StatusBadge, formatCurrency, getFromParam, navigateBackWithFrom,
+  useToast, useUnsavedGuard,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
-import PeopleField from './PeopleField';
+import ResourceDepartureDialog from './ResourceDepartureDialog';
+import useResourceBookingForm, { LEDGER_KEYS, normalizeResource, optionsBody } from './useResourceBookingForm';
+import {
+  ClientCard, NotesCard, ParticipantsCard, SavedWarning, SeanceCard,
+} from './ResourceBookingForm';
+import { FinanceCard, OptionsCard, SessionSummary } from './ResourceBookingMoney';
 
-const TEXTS = Object.freeze({
-  title: 'Passage',
-  back: 'Retour',
-  arrival: 'Arrivée',
-  client: 'Client',
-  sessions: 'Séance',
-  sales: 'Ventes',
-  noSales: 'Aucune vente enregistrée.',
-  paymentsTitle: 'Paiements',
-  noPayments: 'Aucun paiement.',
-  refunds: 'À rembourser',
-  terms: 'Conditions générales acceptées',
-  noTerms: 'Aucune acceptation enregistrée.',
-  visit: 'Arrivée et absence',
-  history: 'Historique',
-  email: 'E-mail',
-  phone: 'Téléphone',
-  linked: 'Fiche client',
-  notTaken: 'Non pris',
-  paidBy: (label) => `Réglé par ${label}`,
-  version: (v) => `version ${v}`,
-  loadFailed: 'La fiche n’a pas pu être chargée.',
-  arrivalDone: 'Arrivée enregistrée.',
-  total: 'Total',
-  paid: 'Déjà payé',
-  remaining: 'Reste à payer',
-});
+const CARD_TONES = { paid: 'success', toCollect: 'error', remaining: 'warning', absent: 'info' };
+const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
+const NOT_FOUND = 'Réservation introuvable.';
 
-const ARRIVAL_LABELS = Object.freeze({ expected: 'Attendu', arrived: 'Arrivé', noShow: 'Absent' });
-const ARRIVAL_TONES = Object.freeze({ expected: 'info', arrived: 'success', noShow: 'warning' });
+// The journal of the visit (`{ at, text, actor }`, newest first) in the history panel's rows.
+const historyEntriesOf = (history) => history.map((entry, index) => ({
+  id: index,
+  eventType: 'update',
+  createdAt: entry.at,
+  changes: [{
+    field: 'event', label: entry.text, kind: 'changed', fromText: null, toText: entry.actor || null,
+  }],
+  derived: [],
+}));
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
-const when = (at) => {
-  const date = new Date(String(at).replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? String(at) : date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-};
+function FicheScreen({
+  fiche: loaded, resource, initial, isNew, bookingId,
+}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { showSuccess, showError } = useToast();
+  const from = getFromParam(searchParams);
+  const goBack = useCallback(() => navigateBackWithFrom(navigate, from), [navigate, from]);
 
-function Block({ title, children }) {
-  return (
-    <Paper variant="outlined" component="section" aria-label={title} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1 }}>
-      <Typography variant="subtitle2" component="h2">{title}</Typography>
-      {children}
-    </Paper>
+  const [fiche, setFiche] = useState(loaded);
+  const form = useResourceBookingForm({ resource, fiche, initial });
+  const {
+    values, baselineValues, dirty, preview, gate, ownId, durationMinutes, reset,
+  } = form;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState((location.state && location.state.error) || null);
+  const [savedWarning, setSavedWarning] = useState((location.state && location.state.savedWarning) || null);
+  const [confirming, setConfirming] = useState(null);
+  const [refundAsk, setRefundAsk] = useState(null);
+  const confirmRefundRef = useRef(false);
+  const [arrivalOpen, setArrivalOpen] = useState(false);
+  const [departureOpen, setDepartureOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [invoiceOutcome, setInvoiceOutcome] = useState(null);
+  const [acting, setActing] = useState(false);
+  const savingRef = useRef(false);
+
+  const booking = fiche ? fiche.booking : null;
+  const editable = !(booking && booking.frozen) && !(booking && booking.noShow);
+  const canSave = dirty && gate.ready && !saving;
+
+  // The fiche as the server now has it: every write is answered by a read, and the form starts again from it.
+  const refresh = useCallback(async () => {
+    const res = await api.getResourceBookingFiche(bookingId);
+    setFiche(res.fiche);
+    reset(res.fiche);
+    return res.fiche;
+  }, [bookingId, reset]);
+
+  const saleBodyOf = () => {
+    const body = {};
+    const before = baselineValues;
+    if (JSON.stringify(optionsBody(values.options).filter((o) => o.quantity > 0)) !== JSON.stringify(optionsBody(before.options).filter((o) => o.quantity > 0))) body.options = optionsBody(values.options);
+    if (values.adjusted !== before.adjusted || values.reduction !== before.reduction) {
+      body.session = {
+        adjustedCents: values.adjusted === '' ? null : Math.round(Number(values.adjusted) * 100),
+        reductionPercent: values.reduction === '' ? null : Number(values.reduction),
+      };
+    }
+    const frozen = Object.fromEntries(LEDGER_KEYS.filter((key) => values.ledger[key] !== before.ledger[key]).map((key) => [key, values.ledger[key]]));
+    if (Object.keys(frozen).length) body.ledger = frozen;
+    return Object.keys(body).length ? body : null;
+  };
+
+  // Booking, then its party, then the sale (options, adjusted price, frozen amount): each the server's own step, in the order that lets the later ones read the earlier.
+  // A step the server refuses stops there: what was written stays, the fiche is read again, and the reason is said.
+  async function save(afterAction) {
+    if (savingRef.current || !dirty || !gate.ready) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setError(null);
+    setSavedWarning(null);
+    let wrote = false;
+    let id = ownId;
+    try {
+      // A client made on this fiche is written with the booking, not before (clients rule 13).
+      let { client } = values;
+      if (!client && values.pendingClient) {
+        const made = await api.createClient(values.pendingClient);
+        client = { id: made.id, firstName: made.firstName, lastName: made.lastName };
+        form.patch({ client, pendingClient: null });
+      }
+      const data = {
+        date: values.date,
+        startTime: values.startTime,
+        endTime: values.endTime,
+        notes: values.notes,
+        offeredMinutes: values.offeredMinutes,
+        propertyId: values.propertyId || null,
+        displayedTotal: preview.price ? preview.price.total : undefined,
+        ...(client
+          ? { clientId: client.id, clientName: null, clientPhone: null }
+          : { clientId: null, clientName: values.clientName.trim() || null, clientPhone: values.clientPhone.trim() || null, billing: values.billing }),
+      };
+      let warning;
+      if (isNew) {
+        const created = await api.createResourceBooking({ resourceId: resource.id, ...data, ...(resource.hasEquipment ? { people: values.people } : {}) });
+        wrote = true;
+        id = created.id;
+        warning = created.warning;
+        // One save from the operator's side: the options typed go through the sale write once the booking exists; a refusal leaves the created booking open with its reason.
+        const sale = saleBodyOf();
+        if (sale) await api.writeResourceVisitSale(id, sale);
+      } else {
+        const updated = await api.updateResourceBooking(id, data);
+        wrote = true;
+        warning = updated.warning;
+        const storedPeople = Number(booking.people) > 0 ? Number(booking.people) : baselineValues.people;
+        if (values.people !== storedPeople) await api.setResourceBookingPeople(id, values.people);
+        const sale = saleBodyOf();
+        if (sale) await api.writeResourceVisitSale(id, { ...sale, ...(confirmRefundRef.current ? { confirmRefund: true } : {}) });
+      }
+      showSuccess('Séance enregistrée.');
+      // Rule 8 — the save leaves the fiche only when nothing is left to read: a stored price that is not the one displayed stays.
+      if (warning) {
+        setSavedWarning(warning);
+        if (isNew) navigate({ pathname: `/passages/${id}`, search: location.search }, { replace: true, state: { savedWarning: warning } });
+        else await refresh();
+        return true;
+      }
+      // The edits are written: the leaving that follows must not be taken for an unsaved one (the form's dirty state has not caught up yet).
+      releaseGuard();
+      if (afterAction) afterAction();
+      else goBack();
+      return true;
+    } catch (err) {
+      // A paid line lowered: the booking is written, the sale waits for the operator's word on the refund — the draft stays as typed.
+      if (err && err.code === 'LINE_PAID' && !confirmRefundRef.current) {
+        setRefundAsk({ message: err.message });
+        return false;
+      }
+      const reason = err && err.message ? err.message : 'Séance non enregistrée.';
+      setError(reason);
+      if (wrote && !isNew) await refresh().catch(() => {});
+      else if (wrote && isNew) navigate({ pathname: `/passages/${id}`, search: location.search }, { replace: true, state: { error: `Séance créée, mais ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` } });
+      return false;
+    } finally {
+      confirmRefundRef.current = false;
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  const { requestLeave, releaseGuard, dialog: unsavedDialog } = useUnsavedGuard({
+    isDirty: dirty,
+    save: async (action) => { await save(action); },
+    saveDisabledReason: gate.ready ? null : 'Calcul du prix en cours ou séance incomplète.',
+  });
+
+  // The actions on a stored booking: each answers with the server's state, and the fiche reads it again.
+  async function act(run, failure) {
+    setActing(true);
+    setError(null);
+    try {
+      await run();
+      await refresh();
+    } catch (err) {
+      setError(err.message || failure);
+    } finally {
+      setActing(false);
+    }
+  }
+  const takeBackPayment = () => act(() => api.clearResourceBookingPayment(ownId), 'Action impossible.');
+  const markNoShow = () => act(() => api.markResourceNoShow(ownId), 'Action impossible.');
+  const issueInvoice = () => act(async () => {
+    try { await api.issueResourceBookingInvoice(ownId, values.client ? {} : { billing: values.billing }); setInvoiceOutcome(null); } catch (err) {
+      setInvoiceOutcome({ code: err.code || null, message: err.message });
+      throw err;
+    }
+  }, 'Facture non créée.');
+  const attachInvoice = () => act(() => api.attachResourceBookingInvoice(ownId), 'Action impossible.');
+  const pickTransaction = (transactionId) => act(() => api.attachResourceBookingInvoice(ownId, { transactionId }), 'Action impossible.');
+  const refreshTariffs = () => act(() => api.updateResourceBooking(ownId, {
+    date: baselineValues.date, startTime: baselineValues.startTime, endTime: baselineValues.endTime,
+  }), 'Tarifs non actualisés.');
+
+  const deleteBooking = async () => {
+    try {
+      await api.deleteResourceBooking(ownId);
+      showSuccess('Séance supprimée.');
+      navigateBackWithFrom(navigate, from);
+    } catch (err) {
+      showError(err.message || 'Impossible de supprimer la séance.');
+    }
+  };
+
+  const submitMark = async (row, { date, tenders, shortfall }) => {
+    try {
+      await api.payResourceVisit(ownId, { paidAt: date, tenders, ...(shortfall ? { shortfall } : {}) });
+      await refresh();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message || 'Paiement non enregistré.', field: err.field || null };
+    }
+  };
+  const modifySettlement = async (settlementId, { date, tenders, shortfall }) => {
+    try {
+      await api.amendResourceVisitPayment(ownId, settlementId, {
+        tenders, ...(shortfall ? { shortfall } : {}), paidAt: date, version: fiche.version,
+      });
+      await refresh();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message || 'Paiement non modifié.', field: err.field || null };
+    }
+  };
+
+  // The summary: the stored one while the fiche is as stored, the preview's for the draft on screen otherwise (rule 29).
+  const stored = fiche ? fiche.summary : null;
+  const answered = preview.price && preview.price.summary ? preview.price.summary : null;
+  const summary = isNew || dirty ? (answered || (isNew ? null : stored)) : stored;
+  const pricePending = Boolean(form.draft && preview.pending);
+  const priceError = Boolean(form.draft && preview.error);
+  const subtitle = [resource.name, values.date ? dayMonth(values.date) : null, values.startTime && values.endTime ? `${values.startTime}–${values.endTime}` : null].filter(Boolean).join(' · ');
+  const namedClient = values.client || values.pendingClient;
+  const clientLabel = namedClient ? `${namedClient.firstName || ''} ${namedClient.lastName || ''}`.trim() : values.clientName.trim();
+  const cardState = booking && booking.cardState;
+
+  const actionsBefore = isNew ? [] : [
+    {
+      icon: booking && booking.arrivalSasDone ? <CheckCircleIcon /> : <ChecklistIcon />,
+      tooltip: booking && booking.arrivalSasDone ? 'Revoir l’accueil' : 'Accueil',
+      onClick: () => setArrivalOpen(true),
+      color: booking && booking.arrivalSasDone ? 'success' : 'info',
+    },
+    ...(booking.arrivalSasDone ? [{
+      icon: booking.departureSasDone ? <CheckCircleIcon /> : <ExitToAppIcon />,
+      tooltip: booking.departureSasDone ? 'Revoir le départ' : 'Départ',
+      onClick: () => setDepartureOpen(true),
+      color: booking.departureSasDone ? 'success' : 'info',
+    }] : []),
+    ...(booking.actions && booking.actions.noShow ? [{
+      icon: <PersonOffIcon />, tooltip: 'Client absent', onClick: () => setConfirming('noshow'), color: 'warning', disabled: acting,
+    }] : []),
+  ];
+  const actionsAfter = isNew ? [] : [{
+    icon: <DeleteIcon />, tooltip: 'Supprimer', onClick: () => setConfirming('delete'), color: 'error', disabled: saving || Boolean(booking.frozen || booking.paid),
+  }];
+
+  const legacyPayment = booking && booking.paid && booking.payment && booking.payment.onTheBooks;
+  const invoice = {
+    booking: booking || {},
+    qontoReady: Boolean(booking && booking.invoiceReady),
+    later: Boolean(legacyPayment && (!booking.invoice || booking.invoice.cancelled)),
+    outcome: invoiceOutcome,
+    issue: issueInvoice,
+    attach: attachInvoice,
+    pickTransaction,
+    busy: acting,
+  };
+  const offeredMax = Math.max(0, durationMinutes - Number((preview.price && preview.price.freeMinutesApplied) || 0));
+
+  const summaryNode = (
+    <SessionSummary
+      form={form}
+      summary={summary}
+      subtitle={subtitle}
+      isNew={isNew}
+      stored={stored}
+      pricePending={pricePending}
+      priceError={priceError}
+      onRetry={preview.retry}
+      offeredMax={offeredMax}
+      editable={editable}
+    />
   );
-}
+  const headline = useMemo(() => (summary ? { label: 'Total de la séance', amount: (summary.totalCents || 0) / 100 } : null), [summary]);
 
-function ClientBlock({ client }) {
   return (
-    <Block title={TEXTS.client}>
-      <Typography variant="body1" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{client.name}</Typography>
-      {client.email && <SummaryItem label={TEXTS.email} value={client.email} />}
-      {client.phone && <SummaryItem label={TEXTS.phone} value={client.phone} />}
-      {client.clientId && (
-        <Link component={RouterLink} to={`/clients?clientId=${client.clientId}`} sx={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{TEXTS.linked}</Link>
+    <Box sx={{ pb: { xs: 0, lg: 4 } }}>
+      <PageActionBar
+        title={isNew ? 'Nouvelle séance' : 'Modifier la séance'}
+        onBack={() => requestLeave(goBack)}
+        subtitle={!isNew && (cardState || (booking && booking.arrivalSasDone)) ? (
+          <>
+            {cardState && <StatusBadge status={CARD_TONES[cardState.state] || 'neutral'} label={cardState.label} />}
+            {booking.arrivalSasDone && !booking.departureSasDone && <StatusBadge status="success" label="Arrivé" />}
+            {booking.departureSasDone && <StatusBadge status="neutral" label="Parti" />}
+          </>
+        ) : null}
+        centerFrom="lg"
+        identity={[clientLabel, subtitle].filter(Boolean).join(' · ')}
+        identityBelow="lg"
+        center={clientLabel ? (
+          <>
+            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2, maxWidth: 340, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{clientLabel}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, whiteSpace: 'nowrap' }}>{subtitle}</Typography>
+          </>
+        ) : null}
+        actionsBefore={actionsBefore}
+        onSave={() => save()}
+        saveDisabled={!canSave}
+        saveBusy={saving}
+        saveTooltip={pricePending ? 'Calcul du prix…' : 'Enregistrer'}
+        onCancel={() => requestLeave(goBack)}
+        actionsAfter={actionsAfter}
+      />
+
+      <FicheLayout
+        summary={summaryNode}
+        headline={headline}
+        history={!isNew && fiche ? (
+          <HistoryPanel entries={historyEntriesOf(fiche.history)} loading={false} open={historyOpen} onToggle={() => setHistoryOpen((open) => !open)} />
+        ) : null}
+      >
+        <Box sx={{ display: 'grid', gap: 2.5, alignContent: 'start', minWidth: 0 }}>
+          <SavedWarning warning={savedWarning} formatAmount={formatCurrency} />
+          {booking && booking.noShow && <Alert severity="info">Client absent : la visite est close.</Alert>}
+          {error && <Alert severity="error">{error}</Alert>}
+          {legacyPayment && (
+            <Alert
+              severity="success"
+              action={editable ? <Button size="small" color="inherit" onClick={() => setConfirming('payment')} disabled={acting} sx={{ minHeight: 44 }}>Retirer le paiement</Button> : null}
+            >
+              Encaissé : {booking.payment.label || 'Moyen non saisi'}, {formatCurrency(booking.totalPrice)}, le {dayMonth(booking.payment.paidAt)}.
+            </Alert>
+          )}
+          {booking && booking.frozen && <Alert severity="info">Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</Alert>}
+
+          <SeanceCard form={form} resource={resource} editable={editable} />
+          <ClientCard form={form} fiche={fiche} editable={editable} isNew={isNew} />
+          <ParticipantsCard form={form} resource={resource} editable={editable && !(booking && booking.paid)} />
+          <OptionsCard form={form} options={isNew ? form.proposedOptions : fiche.options} lines={isNew ? null : fiche.lines} summary={summary} editable={editable} />
+          {!isNew && fiche && (
+            <FinanceCard
+              form={form}
+              fiche={fiche}
+              summary={summary}
+              editable={editable}
+              onRefresh={refreshTariffs}
+              onSubmitMark={submitMark}
+              onModifySettlement={modifySettlement}
+              invoice={invoice}
+            />
+          )}
+          <NotesCard form={form} />
+        </Box>
+      </FicheLayout>
+
+      {unsavedDialog}
+      <ConfirmDialog
+        open={Boolean(confirming)}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => {
+          const what = confirming;
+          setConfirming(null);
+          if (what === 'delete') deleteBooking();
+          else if (what === 'noshow') markNoShow();
+          else takeBackPayment();
+        }}
+        title={{ delete: 'Supprimer la réservation ?', noshow: 'Client absent ?', payment: 'Retirer le paiement ?' }[confirming] || ''}
+        message={{
+          delete: 'La réservation quitte le planning.',
+          noshow: 'Les lignes non payées sont annulées. Les paiements déjà pris restent enregistrés.',
+          payment: `${formatCurrency(Number((booking && booking.totalPrice) || 0))} ne seront plus comptés comme encaissés.`,
+        }[confirming] || ''}
+        confirmLabel={{ delete: 'Supprimer', noshow: 'Confirmer', payment: 'Retirer' }[confirming] || 'Confirmer'}
+        confirmColor={confirming === 'noshow' ? 'warning' : 'error'}
+      />
+      <ConfirmDialog
+        open={Boolean(refundAsk)}
+        onClose={() => setRefundAsk(null)}
+        onConfirm={() => { confirmRefundRef.current = true; setRefundAsk(null); save(); }}
+        title="Une ligne déjà payée diminue"
+        message={`${refundAsk ? refundAsk.message : ''} Un remboursement sera à faire. Enregistrer quand même ?`}
+        confirmLabel="Enregistrer"
+        confirmColor="warning"
+      />
+      {departureOpen && (
+        <ResourceDepartureDialog
+          open
+          bookingId={ownId}
+          onClose={() => setDepartureOpen(false)}
+          onDone={() => { setDepartureOpen(false); refresh().catch(() => {}); showSuccess('Départ enregistré.'); }}
+        />
       )}
-    </Block>
-  );
-}
-
-function SalesBlock({ fiche }) {
-  const { lines, totals } = fiche;
-  return (
-    <Block title={TEXTS.sales}>
-      {!lines.length && <Typography variant="body2" color="text.secondary">{TEXTS.noSales}</Typography>}
-      {lines.map((line) => (
-        <Box key={line.ref} sx={{ display: 'grid', gap: 0.5 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>
-              {line.quantity > 1 ? `${line.quantity} × ` : ''}{line.label}
-            </Typography>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{euros(line.totalCents)}</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-            <StatusBadge status={line.status === 'paid' ? 'success' : 'warning'} label={line.statusLabel} />
-            {line.paidBy.map((paid) => <StatusBadge key={`${paid.kind}-${paid.label}`} status="info" label={TEXTS.paidBy(paid.label)} />)}
-            {line.notTaken && <StatusBadge status="neutral" label={TEXTS.notTaken} />}
-          </Box>
-        </Box>
-      ))}
-      {totals && (
-        <Box sx={{ display: 'grid', gap: 0.25, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-          <SummaryItem label={TEXTS.total} value={euros(totals.totalCents)} />
-          <SummaryItem label={TEXTS.paid} value={euros(totals.paidCents)} />
-          <SummaryItem label={TEXTS.remaining} value={euros(totals.remainingCents)} />
-        </Box>
+      {arrivalOpen && (
+        <ResourceArrivalDialog
+          open
+          bookingId={ownId}
+          onClose={() => setArrivalOpen(false)}
+          onDone={() => { setArrivalOpen(false); refresh().catch(() => {}); showSuccess('Arrivée enregistrée.'); }}
+        />
       )}
-    </Block>
-  );
-}
-
-function PaymentsBlock({ payments, refunds }) {
-  return (
-    <Block title={TEXTS.paymentsTitle}>
-      {!payments.length && <Typography variant="body2" color="text.secondary">{TEXTS.noPayments}</Typography>}
-      {payments.map((payment) => (
-        <Box key={payment.id} sx={{ display: 'grid', gap: 0.25 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
-            <Typography variant="body2">{when(payment.paidAt)}</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{euros(payment.receivedCents)}</Typography>
-          </Box>
-          {payment.tenders.map((tender, index) => (
-            <Typography key={index} variant="caption" color="text.secondary">{`${tender.label} · ${euros(tender.amountCents)}`}</Typography>
-          ))}
-        </Box>
-      ))}
-      {refunds.length > 0 && (
-        <Box sx={{ display: 'grid', gap: 0.5, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-          <Typography variant="subtitle2" component="h3">{TEXTS.refunds}</Typography>
-          {refunds.map((row) => (
-            <Alert key={row.id} severity="warning">{[row.label, row.detail].filter(Boolean).join(' · ')}</Alert>
-          ))}
-        </Box>
-      )}
-    </Block>
-  );
-}
-
-function TermsBlock({ terms }) {
-  return (
-    <Block title={TEXTS.terms}>
-      {!terms.length && <Typography variant="body2" color="text.secondary">{TEXTS.noTerms}</Typography>}
-      {terms.map((accepted) => (
-        <Typography key={`${accepted.activity}-${accepted.version}`} variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-          {`${accepted.activityLabel} · ${TEXTS.version(accepted.version)} · ${when(accepted.acceptedAt)} · ${accepted.channelLabel}`}
-        </Typography>
-      ))}
-    </Block>
-  );
-}
-
-function HistoryBlock({ history }) {
-  return (
-    <Block title={TEXTS.history}>
-      <Box component="ol" aria-label={TEXTS.history} sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.25 }}>
-        {history.map((entry, index) => (
-          <Box component="li" key={`${entry.at}-${index}`}>
-            <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{entry.text}</Typography>
-            <Typography variant="caption" color="text.secondary">{[when(entry.at), entry.actor].filter(Boolean).join(' · ')}</Typography>
-          </Box>
-        ))}
-      </Box>
-    </Block>
+    </Box>
   );
 }
 
 export default function OutsideBookingPage() {
   const { bookingId } = useParams();
   const navigate = useNavigate();
-  const { showSuccess } = useToast();
-  const [fiche, setFiche] = useState(null);
-  const [error, setError] = useState(null);
-  const [arrivalOpen, setArrivalOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const from = getFromParam(searchParams);
+  const isNew = !bookingId;
+  const resourceParam = Number(searchParams.get('resource'));
+  const [state, setState] = useState({ status: 'loading' });
 
   const load = useCallback(() => {
-    setError(null);
-    return api.getResourceBookingFiche(bookingId).then((res) => setFiche(res.fiche)).catch((e) => setError((e && e.message) || TEXTS.loadFailed));
-  }, [bookingId]);
-  useEffect(() => { setFiche(null); load(); }, [load]);
+    setState({ status: 'loading' });
+    if (isNew) {
+      if (!(resourceParam > 0)) { setState({ status: 'error', message: 'Ressource introuvable.' }); return () => {}; }
+      let current = true;
+      api.getResources()
+        .then((rows) => {
+          if (!current) return;
+          const raw = (rows || []).find((r) => Number(r.id) === resourceParam);
+          setState(raw ? { status: 'ready', fiche: null, resource: normalizeResource(raw) } : { status: 'error', message: 'Ressource introuvable.' });
+        })
+        .catch((e) => { if (current) setState({ status: 'error', message: (e && e.message) || 'La ressource n’a pas pu être chargée.' }); });
+      return () => { current = false; };
+    }
+    let current = true;
+    api.getResourceBookingFiche(bookingId)
+      .then((res) => { if (current) setState({ status: 'ready', fiche: res.fiche, resource: normalizeResource(res.fiche.resource) }); })
+      .catch((e) => {
+        if (current) setState({ status: 'error', message: e && e.status === 404 ? NOT_FOUND : ((e && e.message) || 'La fiche n’a pas pu être chargée.') });
+      });
+    return () => { current = false; };
+  }, [isNew, bookingId, resourceParam]);
+  useEffect(() => load(), [load]);
 
-  const closeArrival = () => setArrivalOpen(false);
-  let body;
-  if (error) body = <ErrorAlert message={error} onRetry={load} />;
-  else if (!fiche) body = <LoadingState />;
-  else {
-    const { booking, sessions, arrival } = fiche;
-    body = (
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.4fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
-        <Box sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
-          <ClientBlock client={fiche.client} />
-          <Block title={TEXTS.sessions}>
-            {sessions.map((session) => (
-              <Typography key={`${session.date}-${session.start}`} variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                {`${session.resourceName} · ${displayDate(session.date)} · ${session.start}–${session.end}`}
-              </Typography>
-            ))}
-            <PeopleField bookingId={booking.id} people={booking.people} onSaved={load} />
-            {booking.notes && <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{booking.notes}</Typography>}
-          </Block>
-          <SalesBlock fiche={fiche} />
-          <PaymentsBlock payments={fiche.payments} refunds={fiche.refunds} />
-          <TermsBlock terms={fiche.terms} />
-          <Block title={TEXTS.visit}>
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-              <StatusBadge status={ARRIVAL_TONES[arrival.state] || 'neutral'} label={ARRIVAL_LABELS[arrival.state] || arrival.state} />
-              {arrival.at && <Typography variant="body2" color="text.secondary">{when(arrival.at)}</Typography>}
-            </Box>
-          </Block>
+  // Right after a creation the route is the stored booking's while the state is still the new one's: the fiche is read before it is shown.
+  if (state.status !== 'ready' || (!isNew && !state.fiche)) {
+    return (
+      <Box>
+        <PageActionBar title={isNew ? 'Nouvelle séance' : 'Modifier la séance'} onBack={() => navigateBackWithFrom(navigate, from)} />
+        <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
+          {state.status === 'error' ? <ErrorAlert message={state.message} onRetry={load} /> : <LoadingState />}
         </Box>
-        <Box sx={{ minWidth: 0 }}><HistoryBlock history={fiche.history} /></Box>
       </Box>
     );
   }
-
+  const initial = isNew ? { date: searchParams.get('date') || undefined, time: searchParams.get('time') || '' } : null;
   return (
-    <Box>
-      <PageActionBar
-        title={fiche ? `${TEXTS.title} — ${fiche.client.name}` : TEXTS.title}
-        onBack={() => navigate(-1)}
-        actionsBefore={fiche ? [{ icon: <LoginIcon />, tooltip: TEXTS.arrival, onClick: () => setArrivalOpen(true), color: 'primary' }] : []}
-      />
-      <Box sx={{ p: { xs: 1.5, sm: 3 } }}>{body}</Box>
-      {arrivalOpen && (
-        <ResourceArrivalDialog
-          open
-          bookingId={Number(bookingId)}
-          onClose={closeArrival}
-          onDone={() => { closeArrival(); load(); showSuccess(TEXTS.arrivalDone); }}
-        />
-      )}
-    </Box>
+    <FicheScreen
+      key={isNew ? 'new' : bookingId}
+      fiche={state.fiche}
+      resource={state.resource}
+      initial={initial}
+      isNew={isNew}
+      bookingId={bookingId}
+    />
   );
 }

@@ -479,6 +479,19 @@
         "emailMoney"
       ],
       "names": {}
+    },
+    {
+      "version": "2.53.0",
+      "modules": [
+        "salePaymentReconciliation",
+        "complementBuckets"
+      ],
+      "names": {
+        "standaloneSale": [
+          "setLineTotal",
+          "amendPayment"
+        ]
+      }
     }
   ]
 }

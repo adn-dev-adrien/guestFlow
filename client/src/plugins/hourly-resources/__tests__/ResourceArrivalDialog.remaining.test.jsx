@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -31,6 +31,7 @@ test('rules 4, 15 — the figures are the payload\'s, even when they are not the
     vatByRate: [{ rate: 20, vatCents: 12345 }, { rate: 10, vatCents: 678 }],
   }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('987,65 €')).toBeInTheDocument();
   expect(screen.getByText('Déjà payé')).toBeInTheDocument();
   expect(screen.getByText('450,00 €')).toBeInTheDocument();
@@ -42,7 +43,7 @@ test('rules 4, 15 — the figures are the payload\'s, even when they are not the
 test('rule 15 — « Déjà payé » appears only once something was paid', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await screen.findByTestId('remaining');
+  await goToStep('Récapitulatif');
   expect(screen.queryByText('Déjà payé')).toBeNull();
 });
 
@@ -54,32 +55,32 @@ test('rule 18 — nothing left to pay: « Rien à encaisser. », no payment line
   api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
+  await goToStep('Prestations');
+  expect(screen.getByTestId('sas-step-title')).toHaveTextContent('Prestations');
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Rien à encaisser.')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Encaisser' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Valider l’arrivée' }));
+  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(onDone).toHaveBeenCalled());
   expect(api.commitResourceVisit.mock.calls[0][1].payment).toBeNull();
 });
 
-test('rule 17 — a payment below the reste offers « Reste à percevoir » only (no « Geste commercial »), and the commit sends it as the shortfall', async () => {
+test('rules 17, 31 — « CB / Chèque » collects the whole reste: the commit sends one card tender of the reste, no shortfall', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload());
   api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  const amount = await screen.findByRole('textbox', { name: 'Montant CB' });
-  fireEvent.change(amount, { target: { value: '50' } });
-  expect(await screen.findByRole('button', { name: /Reste à percevoir/ })).toBeInTheDocument();
-  expect(screen.queryByText('Geste commercial')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: /Reste à percevoir/ }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeEnabled());
-  fireEvent.click(screen.getByRole('button', { name: 'Valider l’arrivée' }));
+  await goToStep('Récapitulatif');
+  expect(screen.queryByRole('textbox', { name: 'Montant CB' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
   const { payment } = api.commitResourceVisit.mock.calls[0][1];
-  expect(payment.tenders).toEqual([{ method: 'card', amountCents: 5000, internal: false }]);
-  expect(payment.shortfall).toEqual({ kind: 'due' });
+  expect(payment.tenders).toEqual([{ method: 'card', amountCents: 12000, internal: false }]);
+  expect(payment.shortfall).toBeUndefined();
 });
 
-test('rule 22 — a reopened visit starts on « Pas maintenant »: closing it collects nothing, and the reste can be collected with « Encaisser »', async () => {
+test('rule 22 — a reopened visit starts on « Pas maintenant »: closing it collects nothing, and the reste can be collected with « CB / Chèque »', async () => {
   api.getResourceVisit.mockResolvedValue(visitPayload({
     booking: { ...BOOKING, arrived: true },
     lines: [sessionLine({ id: 12, ref: 'line:standalone_sale_lines:12', status: 'paid', statusLabel: 'Payée', settledCents: 12000, draft: false })],
@@ -87,11 +88,12 @@ test('rule 22 — a reopened visit starts on « Pas maintenant »: closing it co
   }));
   const onClose = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={onClose} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByTestId('remaining')).toHaveTextContent('13,00 €');
-  expect(screen.getByRole('button', { name: 'Pas maintenant' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Pas maintenant' })).toHaveClass('MuiButton-contained');
   fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
   expect(onClose).toHaveBeenCalled();
   expect(api.commitResourceVisit).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Encaisser' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeEnabled());
 });

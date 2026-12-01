@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -37,6 +37,7 @@ test('ok — « Créer la facture » is offered and issues the invoice of the ar
   api.issueResourceBookingInvoice.mockResolvedValue({});
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
+  await goToStep('Récapitulatif');
   // Loop t22 A22-1 — the footer button is drawn, disabled, until the dialog's sale code is there (useSaleComponentsReady): act once it is enabled.
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1)).toBeEnabled());
   const buttons = screen.getAllByRole('button', { name: 'Créer la facture' });
@@ -48,6 +49,7 @@ test('ok — « Créer la facture » is offered and issues the invoice of the ar
 test('refused — the server\'s reason is shown and nothing offers an invoice, even with everything paid and Qonto ready', async () => {
   api.getResourceVisit.mockResolvedValue(arrivedPaid({ ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé depuis le paiement : facture à établir dans Qonto.' }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   expect(await screen.findByText('Le tarif a changé depuis le paiement : facture à établir dans Qonto.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Créer la facture' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Fermer' })).toBeEnabled();
@@ -56,7 +58,7 @@ test('refused — the server\'s reason is shown and nothing offers an invoice, e
 test('the reception (invoiceable null): no invoice block at all', async () => {
   api.getResourceVisit.mockResolvedValue(arrivedPaid(null, { access: { writable: true, reason: null, reception: true } }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-  await screen.findByText('Payée');
+  await goToStep('Récapitulatif');
   expect(screen.queryByText('Facture')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Créer la facture' })).toBeNull();
 });

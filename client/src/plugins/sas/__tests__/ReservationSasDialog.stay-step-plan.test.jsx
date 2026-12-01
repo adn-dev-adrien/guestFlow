@@ -6,7 +6,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import api from '../../../api';
-import { sasPayload, stayDue, renderDialog, clickBtn } from './sasFixtures';
+import { sasPayload, stayDue, renderDialog, clickBtn, stayPageReady } from './sasFixtures';
 import { previewLikeTheServer } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -41,16 +41,14 @@ const load = (stayPayment) => api.getReservationSas.mockResolvedValue(sasPayload
 // « Prestations réservées » asks no preview: the recap entered after it asks the plan again.
 const OPTIONS = 'Prestations réservées';
 
-test('UI9-1 a — stored 300 €, the plan settles it at the recap: no « Séjour » page any more, nothing shown, nothing sent', async () => {
+test('UI9-1 a — stored 300 €, the plan settles it at the recap: nothing shown, nothing sent', async () => {
   load(stayDue({ total: 300, balance: { amount: 300, applicable: true, settled: false, due: 300, owned: false, collectible: 300 } }));
   planned = stayDue({ total: 300 });
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText('Séjour à régler :');
-  expect(await screen.findByText('300,00 €')).toBeInTheDocument();
-  clickBtn('Suivant');
   await screen.findByText(OPTIONS);
+  expect(screen.queryByText('Séjour à régler :')).not.toBeInTheDocument();
   planned = NOTHING;
   clickBtn('Suivant');
   await screen.findByText('Récapitulatif — complément à percevoir');
@@ -70,7 +68,7 @@ test('UI9-1 a — stored 300 €, the plan settles it at the recap: no « Séjou
   expect([payload.stayPaid, payload.displayedStayDue]).toEqual([undefined, undefined]);
 });
 
-test('UI9-1 b — nothing stored, the plan raises 300 € at the recap: the « Séjour » page comes in with that amount and the commit sends it', async () => {
+test('UI9-1 b — nothing stored, the plan raises 300 € at the recap: the recap’s « Règlement du séjour » carries that amount and the commit sends it', async () => {
   load({ ...NOTHING });
   planned = NOTHING;
   renderDialog({ mode: 'arrival' });
@@ -82,16 +80,8 @@ test('UI9-1 b — nothing stored, the plan raises 300 € at the recap: the « S
   clickBtn('Suivant');
   await screen.findByText('Récapitulatif — à percevoir');
   expect(await screen.findByText('Séjour : 300,00 €')).toBeInTheDocument();
-  clickBtn('Précédent');
-  await screen.findByText(OPTIONS);
-  clickBtn('Précédent');
-  await screen.findByText('Séjour à régler :');
-  expect(await screen.findByText('300,00 €')).toBeInTheDocument();
+  await stayPageReady();
   clickBtn('CB / Chèque');
-  clickBtn('Suivant');
-  await screen.findByText(OPTIONS);
-  clickBtn('Suivant');
-  await screen.findByText('Récapitulatif — à percevoir');
   fireEvent.click(await screen.findByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];

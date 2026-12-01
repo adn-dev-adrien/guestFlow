@@ -62,6 +62,13 @@ wizard.
 
 ### 3.2 The « Séjour à régler » step
 
+> **Amended 2026-12-01 (owner: « il ne faut en conserver qu'un »; `specs/resources/outside-booking-fiche-page.md`
+> rule 31).** The arrival SAS keeps **one** settlement summary, the recap (§3.5): the separate « Séjour à régler »
+> page of rules 5-13 is no longer drawn. What it showed and did — `stayDue`, its lines, the settlement buttons, the
+> payment link (rule 34 of the session spec), the caisse interne, the commit at « Valider et terminer » — lives in
+> the recap's « Règlement du séjour » block unchanged (it was already « one piece of state rendered on two pages »,
+> rule 13). The rules below still define the amount and the settlement; only the page is gone.
+
 5. **New arrival-SAS page**, placed **after** the caution page(s) and **before** « Prestations
    réservées » — the door-money pages are grouped, caution first. Departure SAS: never shown.
 6. **Shown only when** `stayPayment.applicable` is true, i.e. **the booking is DIRECT channel**
@@ -273,6 +280,8 @@ wizard.
 
 ### 4.2 Client side (`client/src/`)
 
+> **Amended 2026-12-01:** the `stayPayment` step and `SasStayPaymentPage` below no longer exist; `ReservationSasDialog` keeps a `stayApplies` flag (plan-over-served `stayPayment.applicable`) and the recap carries the stay block, including the platform-payout notice.
+
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `components/sas/` | `components/sas/ReservationSasDialog.jsx` | T | New `stayPayment` step (key, icon `PaymentsIcon`, title « Séjour ») inserted after the caution steps; `stayPayMode` state (`'later' \| 'card' \| 'cash'`, default `'later'`) reused by the step and the recap block; re-open pre-fill from the payload flags; commit maps the mode → `stayPaid` / `stayPaidCash`; recap « Séjour » block + « Total à percevoir à l'arrivée ». |
@@ -483,3 +492,16 @@ Resolved during implementation (2026-08-30):
 Everything it touched was restored through the application's own endpoints (solde back to « payé le
 17/08 », caution and check-in flags cleared) **except `arrivalSasDoneAt`**, which no app path can
 un-set: that August arrival keeps a green ✓ on its planning card in dev only.
+
+## Amendment 2026-12-01 — « Envoyer un lien de paiement » (outside-booking-fiche-page rule 34)
+
+The « Séjour à régler » page carries a fourth action under « CB / Chèque », « Payé en liquide » and « Pas maintenant »: **« Envoyer un lien de paiement »**
+(`SasStayPaymentLink`, the shared `SalePaymentLink` block). The click calls `api.createStayPaymentLink(reservationId, type)` — `type` `full` when
+nothing is paid (acompte and solde both owed), else `balance` — which mints or reuses the reservation's link **without any e-mail**; the link is shown with
+« Copier le lien » and « Envoyer par e-mail », and `api.sendPaymentRequestOfType` leaves **only on that second click**, to the client's address in the
+client's language. Then the page reads « Lien envoyé — en attente du paiement » and the choice falls back to « Pas maintenant » (the stay stays owed; the
+reservation's link poller settles it later). Rules: only on a direct stay (a platform solde is the OTA's payout) with no installment plan; the link bills the
+**stored** bucket, so while the SAS holds a change of the stay amount (the plan's figures differ from the served ones) the action is disabled and says
+« Enregistrez d'abord les modifications du séjour. »; « Envoyer par e-mail » is disabled when the client has no address. The page's shared parts
+(`SasSettlementButtons`; the former `SasPaymentStep` went with the page, 2026-12-01) are the session SAS's too (components/sas/); nothing else changes on the screen. Tests:
+`ReservationSasDialog.stay-payment-link`.

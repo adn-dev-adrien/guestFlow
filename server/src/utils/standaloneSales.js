@@ -8,7 +8,8 @@
  *
  * Sale shape: { key, date ('YYYY-MM-DD', the payment day), totalCents, booksCents (total minus caisse interne),
  *   cardCents, label, client: { firstName, lastName }, vatRate (percent | null when VAT is off),
- *   invoiceNumber | null, groups? } — `groups` (`[{ vatClass, rate, ttcCents, vatCents }]`) is a core document's VAT split, `vatRate` then null.
+ *   invoiceNumber | null, groups?, cardPayments? } — `groups` (`[{ vatClass, rate, ttcCents, vatCents }]`) is a core document's VAT split, `vatRate` then null.
+ *   `cardPayments` (`[{ id, cents }]`, core documents) are the day's card payments of `standalone_sale_payments`, what a confirmed card batch records as covered.
  */
 
 const registry = require('../plugins/sdk/registry');

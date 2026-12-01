@@ -18,6 +18,7 @@ const { frenchDayLabel, toArrivalCard, toDepartureRow } = require('../utils/upco
 const { checkWindow, relativeLabel, windowDays, idsByDate } = require('../utils/planningDays');
 const { expandComposedStays } = require('../utils/composedStayCards');
 const stayComposers = require('../utils/stayComposers');
+const dayArrivalsOfPlugins = require('../utils/dayArrivals');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -32,6 +33,7 @@ function buildController({
   planningDaysModel: injectedDaysModel = planningDaysModel,
   detailOf = (id) => reservationsModel.getByIdWithDetails(id),
   today = getTodayIsoDate,
+  dayArrivals = dayArrivalsOfPlugins,
   composed = {
     displayOf: (ids) => stayComposers.displayOf(require('../database'), ids),
     nameOf: (id) => (require('../database').prepare('SELECT name FROM properties WHERE id = ?').get(Number(id)) || { name: `#${id}` }).name,
@@ -59,6 +61,7 @@ function buildController({
      */
     today(req, res) {
       const current = today();
+      const reception = isReceptionOnly(req.user);
       const read = stayReader(req);
       const arrivals = idsByDate(injectedDaysModel.arrivalsInRange(current, current))[current];
       const departures = idsByDate(injectedDaysModel.departuresInRange(current, current))[current];
@@ -77,7 +80,8 @@ function buildController({
       return res.json({
         today: current,
         departures: cardsOf(stays(departures, read)).cards,
-        arrivals: cardsOf(stays(arrivals, read)).cards,
+        // Rule 21 of specs/resources/outside-booking-fiche-page.md — what plugins bring that is not a stay (an outside visit), merged by time.
+        arrivals: dayArrivals.merge(cardsOf(stays(arrivals, read)).cards, dayArrivals.list({ date: current, reception })),
         nextArrival,
       });
     },

@@ -15,15 +15,12 @@ import { vi } from 'vitest';
 
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import MidStayNoteDialog from '../reservation/MidStayNoteDialog';
 import { ReservationFormProvider } from '../reservation/ReservationFormContext';
 import { makeMockContext } from '../reservation/__tests__/mockReservationForm';
 import { localIsoDate } from '../../plugins/hourly-resources/localDate';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
-import { sasPayload, stayDue, renderDialog, clickBtn } from '../../plugins/sas/__tests__/sasFixtures';
-import { previewLikeTheServer } from '../../plugins/sas/__tests__/sasPreviewFake';
+import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 
 vi.mock('../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -57,7 +54,7 @@ let held = null;
 const hold = () => { held = new Promise((resolve) => { release = resolve; }); };
 const afterHold = (answer) => async (...args) => { await held; return answer(...args); };
 
-const SALE_BLOCKS = ['StaySalesSection', 'SuggestedArticlesStep', 'SalePaymentLink', 'StandaloneSaleDialog', 'TenderLines', 'BookingPaymentFields', 'BookingInvoiceBlock', 'SasStayPaymentPage'];
+const SALE_BLOCKS = ['StaySalesSection', 'SuggestedArticlesStep', 'SalePaymentLink', 'StandaloneSaleDialog', 'TenderLines', 'BookingPaymentFields', 'BookingInvoiceBlock'];
 const SRC = path.resolve(__dirname, '..', '..');
 function sourcesOf(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -146,12 +143,6 @@ const saleQuote = (body) => {
     customer: { clientId: 1, label: 'Passage', kind: 'passage' }, refusals: [], quoted: true, paymentLink: { available: false, reason: 'PROVIDER_NOT_READY', email: null, open: null },
   };
 };
-const PLATFORM_STAY = stayDue({
-  total: 480, channel: 'platform', platformLabel: 'Booking',
-  deposit: { amount: 144, applicable: true, settled: false, due: 144, owned: false, collectible: 144 },
-  balance: { amount: 336, applicable: true, settled: false, due: 336, owned: false, collectible: 336 },
-});
-
 // One row per late block of each dialog: `open` mounts the dialog with the second request held and goes to the block, `pending` checks the block
 // is drawn with the content, `filled` checks the answer filled it.
 const DIALOGS = {
@@ -162,7 +153,9 @@ const DIALOGS = {
       api.getResourceVisit.mockResolvedValue(visitPayload());
       api.quoteResourceVisit.mockImplementation(async (id, body) => (body.payment ? afterHold(outcome.answer(quote))(id, body) : quote(id, body)));
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await screen.findByText('Sa séance');
+      await goToStep('Récapitulatif');
+      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      await goToStep('Récapitulatif');
     },
     pending: () => {
       expect(screen.getByText('Facture')).toBeInTheDocument();
@@ -178,55 +171,6 @@ const DIALOGS = {
       expect(screen.getByTestId('invoice-block')).toHaveStyle({ minHeight: `${PENDING_HEIGHT}px` });
     },
   })),
-  'plugins/hourly-resources/ResourceBookingDialog.jsx': [{
-    block: '« Facture » of « Maintenant »',
-    open: async () => {
-      api.getOccupiedSlots.mockResolvedValue({ occupiedSlots: [] });
-      api.getClientPicker.mockResolvedValue({ options: [] });
-      api.getProperties.mockResolvedValue([]);
-      api.previewResourceBooking.mockImplementation(async (draft) => (draft.payment ? afterHold(() => ({ ...PRICE, invoiceable: { ok: true, code: null, reason: null } }))() : PRICE));
-      render(<ResourceBookingDialog open resource={RESOURCE} initialDate={localIsoDate()} booking={null} onClose={() => {}} onSave={vi.fn()} onDelete={() => {}} />);
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
-      fireEvent.click(await screen.findByRole('option', { name: '17:00' }));
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
-      fireEvent.click(await screen.findByRole('option', { name: '18:00' }));
-      fireEvent.change(screen.getByRole('textbox', { name: /Nom du client/ }), { target: { value: 'Alex Exemple' } });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Maintenant' })).toBeEnabled());
-      fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }));
-      await screen.findByText('Facture');
-    },
-    pending: () => {
-      expect(screen.queryByText('La facture se propose une fois le paiement saisi.')).toBeNull();
-      expect(invoiceBox()).toBeDisabled();
-      expect(invoiceBox()).toBeChecked();
-    },
-    filled: async () => {
-      await waitFor(() => expect(invoiceBox()).toBeEnabled());
-    },
-  }],
-  'plugins/sas/ReservationSasDialog.jsx': [{
-    block: '« Séjour à régler » (the stay page reads the preview)',
-    open: async () => {
-      api.getReservationWeatherAlerts.mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] });
-      api.getReservationSas.mockResolvedValue(sasPayload({ cleaning: { included: true, price: 80 }, reservation: { cautionAmount: 0 }, stayPayment: PLATFORM_STAY }));
-      api.previewArrivalSas.mockImplementation(afterHold(previewLikeTheServer(api)));
-      renderDialog({ mode: 'arrival' });
-      await screen.findByText('Commencer');
-      clickBtn('Commencer');
-      await screen.findByText('Séjour à régler :');
-    },
-    pending: () => {
-      expect(screen.getByText(/Ce solde est versé par la plateforme/)).toBeInTheDocument();
-      expect(screen.getByText('Acompte : —')).toBeInTheDocument();
-      expect(screen.getByText('Solde : —')).toBeInTheDocument();
-      expect(screen.getByText('—')).toBeInTheDocument();
-    },
-    filled: async () => {
-      expect(await screen.findByText('480,00 €')).toBeInTheDocument();
-      expect(screen.getByText('Acompte : 144,00 €')).toBeInTheDocument();
-      expect(screen.getByText('Solde : 336,00 €')).toBeInTheDocument();
-    },
-  }],
   // Loop t26 UI26-2 — « Total de la note » is drawn from the opening, « — » until the preview answers.
   'components/reservation/MidStayNoteDialog.jsx': [{
     block: '« Total de la note » on opening',
@@ -273,8 +217,13 @@ beforeEach(() => {
   hold();
 });
 
+// Dialogs that draw sale blocks but read no second request: nothing is drawn pending, so no late block is to be held.
+const NO_SECOND_REQUEST = {
+  'plugins/sas/ReservationSasDialog.jsx': 'the stay arrival SAS has one settlement summary, the recap (collect-stay-payment-at-check-in §3.2, 2026-12-01): it draws « Chargement » until its one preview answers, then the whole recap, so no block lands under content already drawn',
+  'plugins/hourly-resources/ResourceDepartureDialog.jsx': 'the departure SAS asks one quote (its draft) and has no invoice question: while pending the stored figures are drawn dimmed and `gate.ready` blocks the commit; « — » is drawn only when the quote failed (useLatestPreview.failed-recompute)',
+};
 test('the dialogs enumerated from the code are exactly the table', () => {
-  expect(dialogs).toEqual(Object.keys(DIALOGS).sort());
+  expect(dialogs).toEqual([...Object.keys(DIALOGS), ...Object.keys(NO_SECOND_REQUEST)].sort());
 });
 
 describe.each(Object.keys(DIALOGS))('%s', (file) => {

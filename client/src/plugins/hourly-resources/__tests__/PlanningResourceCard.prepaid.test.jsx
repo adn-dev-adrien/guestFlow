@@ -1,9 +1,9 @@
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 35 — the planning card of an outside booking is the preparation ticket: the badge of what was paid in advance and every option to prepare,
-// both read from the server's `badges` and `options`, and a link to the booking's fiche.
+// both read from the server's `badges` and `options`.
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
+import { MemoryRouter, Routes, Route } from 'react-router';
 import PlanningResourceCard from '../PlanningResourceCard';
 
 vi.mock('../../../api', () => ({ default: {} }));
@@ -17,7 +17,7 @@ const BOOKING = {
   options: [{ label: 'Thé', quantity: 2 }, { label: 'Peignoir', quantity: 1 }],
 };
 
-const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+const Where = () => null;
 const renderCard = (item, onOpenReservation = vi.fn(), ...none) => render(
   <MemoryRouter initialEntries={['/planning']}>
     <Routes>
@@ -35,19 +35,13 @@ test('the badge and every option to prepare are shown under the client', () => {
   expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['2 × Thé', 'Peignoir']);
 });
 
-test('« Ouvrir la fiche » goes to the fiche, not to the booking editor', () => {
-  renderCard(BOOKING);
-  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche' }));
-  expect(screen.getByTestId('where').textContent).toBe('/passages/12');
-});
-
 test('a booking with no badge and no option draws neither', () => {
   renderCard({ ...BOOKING, badges: [], options: [] });
   expect(screen.queryByRole('list', { name: 'À préparer' })).toBeNull();
   expect(screen.queryByText('Bon cadeau')).toBeNull();
 });
 
-test('the inert reception card offers no link to the fiche', () => {
-  renderCard(BOOKING, undefined, 'inert');
+test('the card carries no « Ouvrir la fiche » link: the whole card opens it (rule 5)', () => {
+  renderCard(BOOKING);
   expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).toBeNull();
 });

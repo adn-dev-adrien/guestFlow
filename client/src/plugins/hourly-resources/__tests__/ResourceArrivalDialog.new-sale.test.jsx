@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -46,6 +46,7 @@ beforeEach(() => {
 test('invoiced: « Nouvelle vente » opens the counter dialog on the visit\'s client, whose quote carries its clientId', async () => {
   api.getResourceVisit.mockResolvedValue(invoicedVisit({ client: CLIENT }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle vente' }));
   const sale = await screen.findByRole('dialog', { name: 'Vente hors séjour' });
   expect(within(sale).getByText('Claire Martin')).toBeInTheDocument();
@@ -59,6 +60,7 @@ test('invoiced: « Nouvelle vente » opens the counter dialog on the visit\'s cl
 test('no `newSale` from the server: no « Nouvelle vente »', async () => {
   api.getResourceVisit.mockResolvedValue(invoicedVisit(null));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  await goToStep('Récapitulatif');
   await screen.findByText('Facturée : nouvelle vente séparée.');
   expect(screen.queryByRole('button', { name: 'Nouvelle vente' })).toBeNull();
 });

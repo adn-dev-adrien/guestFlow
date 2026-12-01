@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
-import { BOOKING, visitPayload, sessionLine } from './arrivalVisitFixtures';
+import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../api', () => ({
   default: {
@@ -37,8 +37,9 @@ test.each([['cheque', CHEQUE], ['card', CARD]])('rule 45 — paid by %s before, 
   api.commitResourceVisit.mockResolvedValue({ visit: paidBefore(payment, true), invoice: null });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
+  await goToStep('Récapitulatif');
   // The visit shows with the sale blocks' code (plugins-phase-1-sdk rule 54, loop t20 UI20-1): the button is live once they are there.
-  const validate = await screen.findByRole('button', { name: 'Valider l’arrivée' });
+  const validate = await screen.findByRole('button', { name: 'Valider et terminer' });
   await waitFor(() => expect(validate).toBeEnabled());
   fireEvent.click(validate);
   await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -53,6 +54,7 @@ test('rule 45 — « Créer la facture » is the explicit choice: the commit goe
   api.commitResourceVisit.mockResolvedValue({ visit: paidBefore(CHEQUE, true), invoice: { ok: true, number: 'F-1' } });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
+  await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Créer la facture' }));
   await waitFor(() => expect(onDone).toHaveBeenCalled());
   expect(api.commitResourceVisit).toHaveBeenCalledTimes(1);

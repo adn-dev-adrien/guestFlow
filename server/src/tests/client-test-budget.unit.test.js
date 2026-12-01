@@ -11,9 +11,8 @@ const clientDir = path.join(__dirname, '..', '..', '..', 'client');
 const read = (file) => fs.readFileSync(path.join(clientDir, file), 'utf8');
 
 const RULE_16_FILES = [
-  'src/plugins/hourly-resources/__tests__/ResourceBookingDialog.created-id.test.jsx',
-  'src/plugins/hourly-resources/__tests__/ResourceBookingDialog.payment-refused.test.jsx',
-  'src/plugins/hourly-resources/__tests__/ResourceBookingDialog.paid-actions.test.jsx',
+  // The former ResourceBookingDialog suites live on in the fiche's (specs/resources/outside-booking-fiche-page.md §10).
+  'src/plugins/hourly-resources/__tests__/OutsideBookingPage.actions.test.jsx',
   'src/plugins/hourly-resources/__tests__/ResourceArrivalDialog.paid-before.test.jsx',
   'src/plugins/hourly-resources/__tests__/ResourceArrivalDialog.no-unasked-invoice.test.jsx',
   'src/plugins/hourly-resources/__tests__/ResourceArrivalDialog.test.jsx',

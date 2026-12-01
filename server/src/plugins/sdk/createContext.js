@@ -404,6 +404,13 @@ function createContext(id, {
       if (record.newBookings) throw new Error(`${prefix} newBookings is already declared`);
       record.newBookings = list;
     },
+    // SDK 2.53.0 — ({ date, reception }) → [{ kind, cardKey, time, ... }] — the arrivals of a day that are not a stay, for the home's « Arrivées du jour »
+    // (specs/resources/outside-booking-fiche-page.md rules 19-21). Synchronous; `reception` asks for the finance-free projection; `kind` names the client slot row that draws it.
+    dayArrivals(list) {
+      if (typeof list !== 'function') throw new Error(`${prefix} dayArrivals needs a function`);
+      if (record.dayArrivals) throw new Error(`${prefix} dayArrivals is already declared`);
+      record.dayArrivals = list;
+    },
     // SDK 2.28.0 (specs/guest-app/guest-app-home-automation.md §4.1) — the house's data as the Sowel connector stores it, and the
     // light commands it relays. One per instance; read as `ctx.core.homeData()`.
     homeData(provider) {

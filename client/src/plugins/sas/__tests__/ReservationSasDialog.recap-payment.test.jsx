@@ -143,8 +143,6 @@ async function openUnifiedRecap() {
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText('Séjour à régler :');
-  clickBtn('Suivant');
   await screen.findByText('Récapitulatif — à percevoir');
 }
 
