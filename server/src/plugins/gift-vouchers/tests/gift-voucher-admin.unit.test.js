@@ -87,10 +87,10 @@ test('rule 24: the list — searchable by number, e-mail or name, filtered by st
     voucherId: c.id, kind: 'redeem', amountCents: -5000, actor: 'system', idempotencyKey: 'x',
   });
   await server.call('POST', url(b.id, '/cancel'), {});
-  const all = (await server.call('GET', '/api/gift-vouchers')).body;
+  const all = (await server.call('GET', '/api/gift-vouchers?finished=1')).body; // the finished vouchers are hidden unless asked (delete-and-hide-finished spec rule 10)
   assert.equal(all.items.length, 3);
   assert.equal(all.outstandingCents, 10000, 'cancelled and used-up vouchers owe nothing');
-  const ids = async (query) => (await server.call('GET', `/api/gift-vouchers?${query}`)).body.items.map((i) => i.id);
+  const ids = async (query) => (await server.call('GET', `/api/gift-vouchers?${query}&finished=1`)).body.items.map((i) => i.id);
   assert.deepEqual(await ids('q=dupont'), [a.id]);
   assert.deepEqual(await ids('q=JEAN@EXAMPLE'), [a.id]);
   assert.deepEqual(await ids(`q=${b.number}`), [b.id]);
@@ -290,7 +290,7 @@ test('rule 10: a voucher partly used reads « started » — in the list, its fi
   api.movements.append({
     voucherId: a.id, kind: 'redeem', amountCents: -2500, actor: 'system', idempotencyKey: 'started-1',
   });
-  const ids = async (query) => (await server.call('GET', `/api/gift-vouchers?${query}`)).body.items.map((i) => i.id);
+  const ids = async (query) => (await server.call('GET', `/api/gift-vouchers?${query}&finished=1`)).body.items.map((i) => i.id);
   assert.deepEqual(await ids('state=started'), [a.id]);
   assert.deepEqual(await ids('state=active'), [b.id]);
   assert.equal((await server.call('GET', url(a.id))).body.state, 'started');
