@@ -33,6 +33,9 @@
       "La fiche s’ouvre avec la séance en vue sur les tuiles d’une demi-heure, « Recentrer » y revient, et « Temps offert » tient sur une seule ligne dans le résumé.",
       "Une option achetée sur le site apparaît activée dans la fiche et dans « Ventes de la séance », même si la ressource ne la propose plus.",
       "La fiche d’une séance à créer propose les options comme celle d’un séjour ; elles sont enregistrées avec la séance. « Nouveau client » et le nom d’un client enregistré ouvrent la même fenêtre client que la fiche d’un séjour.",
+      "Le sas d’arrivée d’une séance est le sas d’arrivée d’un séjour : mêmes pages, même cadre, mêmes boutons. Arrivée, Séance (seulement tant qu’il reste à payer), Prestations, Options, puis Récapitulatif — à percevoir.",
+      "« CB / Chèque » et « Payé en liquide » règlent tout le reste à payer de la séance ; « Pas maintenant » le laisse dû. « Envoyer un lien de paiement » crée le lien sans mail, et le mail ne part qu’au clic sur « Envoyer par e-mail ».",
+      "Les options proposées par la ressource sont une liste à interrupteurs avec leur « Total options » ; « Autre article » cherche les autres articles, « Temps offert » avance par 15 minutes.",
       "Demande le SDK 2.52.0 de GuestFlow."
     ],
     "1.18.0": [

@@ -66,7 +66,6 @@ test('the consumers read from the code are the known ones', () => {
     'components/reservation/MidStayNoteDialog.jsx',
     'components/reservation/PaymentMarkForm.jsx',
     'plugins/hourly-resources/BookingPaymentFields.jsx',
-    'plugins/hourly-resources/ResourceArrivalDialog.jsx',
     'plugins/sas/ReservationSasDialog.jsx',
   ]);
 });

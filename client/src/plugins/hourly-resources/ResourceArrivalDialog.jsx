@@ -742,8 +742,11 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   }
 
   function renderBody() {
-    if (current === 'intro' || !visit) return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
+    if (!visit && !loadError) return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
+    if (loadError) return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
+    // Plugins-phase-1-sdk rule 54 — the content shows once the sale blocks' code is there, the intro included: nothing lands under it later.
     if (!salesReady) return <Box data-testid="sas-step-loading"><LoadingState /></Box>;
+    if (current === 'intro') return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
     const content = { payment: renderPayment, booked: renderBooked, options: renderOptions, recap: renderRecap }[current]();
     return (
       <SasStepBody Icon={meta.Icon} color={modeColor}>
@@ -763,7 +766,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
 
   function renderActions() {
     if (loadError) return <Button variant="contained" onClick={onClose}>{TEXTS.close}</Button>;
-    if (!visit) return null;
+    if (!visit || !salesReady) return null;
     if (current === 'intro') return <Button variant="contained" onClick={goNext}>{TEXTS.start}</Button>;
     if (current !== 'recap') return <Button variant="contained" onClick={goNext}>{TEXTS.next}</Button>;
     const label = busy ? TEXTS.saving : (invoiceOutcome ? TEXTS.makeInvoice : (commitMode ? TEXTS.finish : (invoiceStored ? TEXTS.makeInvoice : TEXTS.close)));

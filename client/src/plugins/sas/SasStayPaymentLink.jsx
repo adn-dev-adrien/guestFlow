@@ -6,10 +6,10 @@
  * the e-mail goes only on that second click, to the client's address, in the client's language. The link bills the STORED bucket, so the action is disabled while the SAS holds an
  * uncommitted change of the stay amount (« Enregistrez d'abord … »). After the e-mail the page reads « Lien envoyé — en attente du paiement » and the operator goes on as with « Pas maintenant ».
  *
- * Props: reservationId, type ('full' | 'balance' — the link's type: the whole pre-arrival amount when nothing is paid, else the solde), dirty, hasEmail, onSent (optional, the dialog learns the link left).
+ * Props: Block (the SDK's SalePaymentLink, handed in by the dialog that gates its sale blocks on `useSaleComponentsReady`), reservationId, type ('full' | 'balance' — the link's type: the whole pre-arrival amount when nothing is paid, else the solde), dirty, hasEmail, onSent (optional, the dialog learns the link left).
  */
 import React, { useState } from 'react';
-import { api, SalePaymentLink } from '../sdk';
+import { api } from '../sdk';
 
 const TEXTS = Object.freeze({
   action: 'Envoyer un lien de paiement',
@@ -18,7 +18,7 @@ const TEXTS = Object.freeze({
   failed: 'Lien impossible.',
 });
 
-export default function SasStayPaymentLink({ reservationId, type, dirty = false, hasEmail = true, onSent = null }) {
+export default function SasStayPaymentLink({ Block, reservationId, type, dirty = false, hasEmail = true, onSent = null }) {
   const [state, setState] = useState({ open: null, busy: false, error: null, sentTo: null });
 
   const mint = async () => {
@@ -43,7 +43,7 @@ export default function SasStayPaymentLink({ reservationId, type, dirty = false,
   };
 
   return (
-    <SalePaymentLink
+    <Block
       link={{ available: true, reason: null, hasEmail, open: state.open }}
       busy={state.busy}
       error={state.error}

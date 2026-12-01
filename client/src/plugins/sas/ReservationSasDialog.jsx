@@ -13,9 +13,9 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Dialog, DialogContent, Button, Box, Typography, Stack,
-  CircularProgress, TextField, Link, Divider, Chip, useMediaQuery,
-  LinearProgress, IconButton,
+  Button, Box, Typography, Stack,
+  CircularProgress, TextField, Divider, Chip,
+  LinearProgress,
 } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import LocalCafeIcon from '@mui/icons-material/LocalCafe';
@@ -23,7 +23,6 @@ import EmojiFoodBeverageIcon from '@mui/icons-material/EmojiFoodBeverage';
 import FreeBreakfastIcon from '@mui/icons-material/FreeBreakfast';
 import LocalDrinkIcon from '@mui/icons-material/LocalDrink';
 import BakeryDiningIcon from '@mui/icons-material/BakeryDining';
-import CloseIcon from '@mui/icons-material/Close';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
 import LogoutIcon from '@mui/icons-material/Logout';
 import DialpadIcon from '@mui/icons-material/Dialpad';
@@ -39,7 +38,6 @@ import DryCleaningIcon from '@mui/icons-material/DryCleaning';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FireExtinguisherIcon from '@mui/icons-material/FireExtinguisher';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FlightLandIcon from '@mui/icons-material/FlightLand';
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import PeopleIcon from '@mui/icons-material/People';
@@ -51,8 +49,8 @@ import {
   api, getPlatformColor, formatPlatformLabel, ConfirmDialog, OccurrenceGrid, LoadingState, ErrorAlert,
   useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, displayDateLong, PRICE_TYPE_LABELS,
   sasLockTitle, sasLockMessage, Slot, Contribution, useSlot, WheatIcon, BaguetteIcon, StatusBadge,
-  TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady, FocusKeeper, MoneyActions,
-  TimeField, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow,
+  TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady,
+  TimeField, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
 import buildArrivalDraft from './arrivalDraft';
@@ -221,7 +219,6 @@ function IntroDateRow({ kind, date, time }) {
 
 export default function ReservationSasDialog({ open, reservationId, mode = 'arrival', onClose, onDone, canOpenReservation = true }) {
   const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const { showError } = useToast();
   const { confirm } = useAppDialogs();
@@ -1263,7 +1260,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     if (!stored || !shown || stored.channel !== 'direct' || !(Number(shown.total) > 0) || Number(shown.installments?.due || 0) > 0 || sasLock) return null;
     const changed = Boolean(recap) && (Number(recap.stayPayment.total) !== Number(stored.total) || Number(recap.stayPayment.deposit?.collectible) !== Number(stored.deposit?.collectible));
     const nothingPaid = Number(stored.deposit?.due || 0) > 0 && Number(stored.balance?.due || 0) > 0;
-    return <SasStayPaymentLink reservationId={r.id} type={nothingPaid ? 'full' : 'balance'} dirty={changed} hasEmail={Boolean(r.email)} onSent={() => setStayPayMode('defer')} />;
+    return <SasStayPaymentLink Block={SalePaymentLink} reservationId={r.id} type={nothingPaid ? 'full' : 'balance'} dirty={changed} hasEmail={Boolean(r.email)} onSent={() => setStayPayMode('defer')} />;
   }
 
   function renderStepContent() {

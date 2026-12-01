@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -11,8 +11,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.48.0",
+  "sdk": "^2.52.0",
   "changelog": {
+    "1.13.0": [
+      "Le sas d’arrivée d’un séjour propose « Envoyer un lien de paiement » à côté de « CB / Chèque », « Payé en liquide » et « Pas maintenant », sur la page « Séjour à régler » et sur le récapitulatif : le lien est créé sans mail, copiable, et le mail ne part qu’au clic sur « Envoyer par e-mail ».",
+      "Le cadre du sas, ses pages, ses boutons de règlement, sa liste d’options et son récapitulatif sont les mêmes que ceux du sas d’une séance hors séjour, sans changement à l’écran.",
+      "Demande le SDK 2.52.0 de GuestFlow."
+    ],
     "1.12.1": [
       "Les sous-titres du sas suivent la nouvelle échelle de titres de GuestFlow.",
       "Demande le SDK 2.44.0 de GuestFlow."

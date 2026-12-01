@@ -69,7 +69,7 @@ const CONSUMERS = {
       api.quoteResourceVisit.mockImplementation(fakeQuote());
     },
     mount: (open) => render(<ResourceArrivalDialog open={open} bookingId={5} onClose={() => {}} onDone={() => {}} />),
-    content: () => screen.queryByText('Sa séance'),
+    content: () => screen.queryByText('Claire Martin'),
     loaded: () => expect(api.getResourceVisit).toHaveBeenCalled(),
   },
   'plugins/sas/ReservationSasDialog.jsx': {

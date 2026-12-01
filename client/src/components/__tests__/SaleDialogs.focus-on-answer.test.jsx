@@ -25,7 +25,8 @@ import { ReservationFormProvider } from '../reservation/ReservationFormContext';
 import { makeMockContext } from '../reservation/__tests__/mockReservationForm';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
 import { localIsoDate } from '../../plugins/hourly-resources/localDate';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import SasWizardShell from '../sas/SasWizardShell';
 import { sasPayload, stayDue, renderDialog, clickBtn } from '../../plugins/sas/__tests__/sasFixtures';
 import { recapFor } from '../../plugins/sas/__tests__/sasPreviewFake';
 
@@ -113,15 +114,20 @@ const ROWS = [
         return { ...(await quote(id, body)), invoiceable: paymentAnswers > 1 ? outcome.invoiceable : { ok: true, code: null, reason: null } };
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await screen.findByText('Sa séance');
+      await goToStep('Séance');
+      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
       // The address typed against the current answer. A new draft asks a new answer: until it lands no answer is current for the payment, so
       // the block is drawn pending — address and checkbox kept as typed, disabled (loop t25) — and the focus stays on the control used.
       streetField().focus();
       fireEvent.change(streetField(), { target: { value: '12 rue' } });
-      const limonade = screen.getByRole('button', { name: /Limonade/ });
+      // The draft changes on « Options »: back one step, the article's switch, then the recap again.
+      fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+      const limonade = await screen.findByLabelText('Limonade');
       limonade.focus();
       fireEvent.click(limonade);
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(paymentAnswers).toBe(2));
       expect(streetField()).toBeDisabled();
       expect(streetField()).toHaveValue('12 rue');
@@ -222,8 +228,24 @@ const ROWS = [
     },
   },
   {
-    file: 'plugins/sas/ReservationSasDialog.jsx',
-    name: '« Réessayer » of the stay page goes with the failure',
+    file: 'components/sas/SasWizardShell.jsx',
+    name: 'the body region keeps the focus when the control holding it is removed by a new answer',
+    run: async () => {
+      const shell = (withAnswer) => (
+        <SasWizardShell open onClose={() => {}} color="#a60" title="Séance" stepKey="payment" actions={null} progress={{ number: 1, total: 2 }}>
+          {withAnswer ? <button type="button">Réessayer</button> : <span>Réponse</span>}
+        </SasWizardShell>
+      );
+      const { rerender } = render(shell(true));
+      screen.getByRole('button', { name: 'Réessayer' }).focus();
+      await act(async () => { rerender(shell(false)); });
+      await offBody();
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    },
+  },
+  {
+    file: 'components/sas/SasStepBody.jsx',
+    name: '« Réessayer » of the stay page (the shared step body) goes with the failure',
     run: async () => {
       const payload = sasPayload({ reservation: { cautionAmount: 0 }, cleaning: { included: true, price: 80 }, stayPayment: stayDue() });
       api.getReservationWeatherAlerts.mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] });

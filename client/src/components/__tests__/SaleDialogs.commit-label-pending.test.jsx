@@ -14,7 +14,7 @@ import { vi } from 'vitest';
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 
 vi.mock('../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -106,7 +106,7 @@ const counterQuote = (lines) => {
 // `labels` the only labels allowed on the way.
 const ROWS = {
   ResourceArrivalDialog: {
-    button: () => screen.queryByRole('button', { name: /^(Valider l’arrivée|Enregistrer|Fermer)/ }),
+    button: () => screen.queryByRole('button', { name: /^(Valider et terminer|Suivant|Créer la facture|Fermer)/ }),
     async open() {
       api.getResourceVisit.mockResolvedValue(visitPayload());
       const real = fakeQuote();
@@ -119,15 +119,23 @@ const ROWS = {
         return { ...answer, invoiceable: sum === due ? { ok: true, code: null, reason: null } : refusalFor(sum, due) };
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+      await goToStep('Séance');
+      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(screen.getByRole('checkbox', { name: /Créer la facture dans Qonto/ })).toBeEnabled());
     },
-    edit() { fireEvent.click(screen.getByRole('button', { name: /Bière locale/ })); },
+    // The draft is changed on « Options »: the operator steps back, switches the article on and returns to the recap (the footer reads « Suivant » on the way).
+    async edit() {
+      fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+      fireEvent.click(await screen.findByLabelText('Bière locale'));
+      await goToStep('Récapitulatif');
+    },
     async settled() {
       await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('126,50'));
       await waitFor(() => expect(api.quoteResourceVisit.mock.calls.some(([, b]) => b.payment && sumOf(b.payment) === 12650)).toBe(true));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeEnabled());
     },
-    labels: ['Valider l’arrivée'],
+    labels: ['Valider et terminer', 'Suivant'],
   },
   StandaloneSaleDialog: {
     button: () => screen.queryByRole('button', { name: /^Enregistrer la vente/ }),
@@ -154,7 +162,7 @@ test.each(Object.keys(ROWS))('%s — the commit label stays stable through a pen
   const row = ROWS[name];
   await row.open();
   const { seen, stop } = watch(row.button);
-  row.edit();
+  await row.edit();
   await row.settled();
   await pause(100);
   stop();

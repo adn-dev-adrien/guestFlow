@@ -20,7 +20,7 @@ import MidStayNoteDialog from '../reservation/MidStayNoteDialog';
 import { ReservationFormProvider } from '../reservation/ReservationFormContext';
 import { makeMockContext } from '../reservation/__tests__/mockReservationForm';
 import { localIsoDate } from '../../plugins/hourly-resources/localDate';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import { sasPayload, stayDue, renderDialog, clickBtn } from '../../plugins/sas/__tests__/sasFixtures';
 import { previewLikeTheServer } from '../../plugins/sas/__tests__/sasPreviewFake';
 
@@ -161,7 +161,9 @@ const DIALOGS = {
       api.getResourceVisit.mockResolvedValue(visitPayload());
       api.quoteResourceVisit.mockImplementation(async (id, body) => (body.payment ? afterHold(outcome.answer(quote))(id, body) : quote(id, body)));
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      await screen.findByText('Sa séance');
+      await goToStep('Séance');
+      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      await goToStep('Récapitulatif');
     },
     pending: () => {
       expect(screen.getByText('Facture')).toBeInTheDocument();
