@@ -125,5 +125,8 @@ export { default as SasStepBody } from '../../components/sas/SasStepBody';
 export { default as SasSettlementButtons } from '../../components/sas/SasSettlementButtons';
 export { default as SasPaymentStep } from '../../components/sas/SasPaymentStep';
 export { SasToggleList, SasToggleRow } from '../../components/sas/SasToggleList';
+export { default as SasAnswerButtons } from '../../components/sas/SasAnswerButtons';
+export { default as SasIntroDateRow } from '../../components/sas/SasIntroDateRow';
+export { default as SasQtyRow } from '../../components/sas/SasQtyRow';
 export { default as SasRecapFrame } from '../../components/sas/SasRecapFrame';
 export { sasLockTooltip } from '../../constants/receptionSasLock';

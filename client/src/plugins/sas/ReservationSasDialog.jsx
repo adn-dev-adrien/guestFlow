@@ -38,10 +38,7 @@ import DryCleaningIcon from '@mui/icons-material/DryCleaning';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FireExtinguisherIcon from '@mui/icons-material/FireExtinguisher';
-import FlightLandIcon from '@mui/icons-material/FlightLand';
-import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import PeopleIcon from '@mui/icons-material/People';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import LockIcon from '@mui/icons-material/Lock';
 import CheckIcon from '@mui/icons-material/Check';
 import { useNavigate } from 'react-router';
@@ -50,7 +47,7 @@ import {
   useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, displayDateLong, PRICE_TYPE_LABELS,
   sasLockTitle, sasLockMessage, Slot, Contribution, useSlot, WheatIcon, BaguetteIcon, StatusBadge,
   TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady,
-  TimeField, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,
+  TimeField, SasAnswerButtons, SasIntroDateRow, SasQtyRow, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
 import buildArrivalDraft from './arrivalDraft';
@@ -123,32 +120,6 @@ function stepMeta(key, mode) {
   }
 }
 
-// The alternative answer of a yes/no page: a neutral tonal button, ink on a light warm fill — never red
-// (specs/design-system/ui-review-2026-10-19-operations.md rule 2).
-const neutralAnswerSx = (t) => ({
-  bgcolor: alpha(t.palette.text.primary, 0.07),
-  color: 'text.primary',
-  boxShadow: 'none',
-  '&:hover': { bgcolor: alpha(t.palette.text.primary, 0.12), boxShadow: 'none' },
-});
-
-// Yes/No answer buttons (specs/design-system/ui-review-2026-10-19-operations.md rules 1-2, decision 5 of the UI/UX
-// review): the footer stacks in reading order on a phone, so the alternative (`bad`, rendered first) sits
-// on top and the frequent, reassuring answer (`good`, filled) lands at the bottom, under the thumb — on
-// the right from `sm`. The alternative is neutral; `badTone="error"` is kept for « Dégât / litige » only,
-// as an outlined error button (AA), never black on red.
-function AnswerButtons({ goodLabel, onGood, badLabel, onBad, badTone = 'neutral', noLabel, onNo }) {
-  return (
-    <>
-      {noLabel && <Button variant="outlined" color="error" onClick={onNo}>{noLabel}</Button>}
-      {badTone === 'error'
-        ? <Button variant="outlined" color="error" onClick={onBad}>{badLabel}</Button>
-        : <Button variant="contained" color="inherit" sx={neutralAnswerSx} onClick={onBad}>{badLabel}</Button>}
-      <Button variant="contained" onClick={onGood}>{goodLabel}</Button>
-    </>
-  );
-}
-
 // specs/sas/sas-arrival-total-server-side.md rule 21 — the arrival recap could not be priced. Said, never
 // hidden: no reachable server → « Total indisponible » + « Réessayer »; a plugin refusing the draft
 // (409, e.g. a slot taken meanwhile) → its reason + the way back to its step.
@@ -189,31 +160,6 @@ function RecapPreviewError({ error, onRetry, onBack, unavailable = 'Total indisp
         </Button>
       </Stack>
     </Box>
-  );
-}
-
-// Arrival / departure line in the SAS intro — same visual language as the planning cards:
-// a coloured ARRIVÉE/DÉPART chip (FlightLand/FlightTakeoff) + the date + a time pill, left-aligned.
-function IntroDateRow({ kind, date, time }) {
-  const isArrival = kind === 'arrival';
-  const bg = isArrival ? 'warning.main' : 'info.main'; // ochre arrival / slate departure (mode palette)
-  const Icon = isArrival ? FlightLandIcon : FlightTakeoffIcon;
-  return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-      <Chip
-        icon={<Icon sx={{ fontSize: 16 }} />}
-        label={isArrival ? 'ARRIVÉE' : 'DÉPART'}
-        size="small"
-        sx={{ height: 24, fontSize: 11, fontWeight: 800, color: 'common.white', bgcolor: bg, '& .MuiChip-icon': { ml: 1, mr: -0.25, color: 'common.white' } }}
-      />
-      <Typography variant="body1" sx={{ fontWeight: 600 }}>{displayDateLong(date)}</Typography>
-      <Chip
-        icon={<AccessTimeIcon sx={{ fontSize: 14 }} />}
-        label={time}
-        size="small"
-        sx={{ height: 20, fontSize: 12, fontWeight: 800, borderRadius: 1.5, color: 'common.white', bgcolor: bg, '& .MuiChip-icon': { ml: 0.5, mr: -0.25, color: 'common.white' } }}
-      />
-    </Stack>
   );
 }
 
@@ -1076,23 +1022,15 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   };
 
   // ---- quantity stepper for a linen item row ----
-  const QtyRow = ({ item, qtyMap, setQtyMap }) => {
-    const qty = Number(qtyMap[item.id] || 0);
-    const set = (v) => setQtyMap({ ...qtyMap, [item.id]: Math.min(MAX_SAS_COUNT, Math.max(0, v)) });
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.label}</Typography>
-          <Typography variant="caption" color="text.secondary">{formatCurrency(item.price)} / unité</Typography>
-        </Box>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <Button size="small" variant="outlined" onClick={() => set(qty - 1)} disabled={qty <= 0} sx={{ minWidth: 36 }}>−</Button>
-          <TextField value={qty} onChange={(e) => set(Math.floor(Number(e.target.value) || 0))} size="small" sx={{ width: 56 }} slotProps={{ htmlInput: { style: { textAlign: 'center' } } }} />
-          <Button size="small" variant="outlined" onClick={() => set(qty + 1)} disabled={qty >= MAX_SAS_COUNT} sx={{ minWidth: 36 }}>+</Button>
-        </Stack>
-      </Stack>
-    );
-  };
+  const QtyRow = ({ item, qtyMap, setQtyMap }) => (
+    <SasQtyRow
+      label={item.label}
+      caption={`${formatCurrency(item.price)} / unité`}
+      value={qtyMap[item.id]}
+      max={MAX_SAS_COUNT}
+      onChange={(count) => setQtyMap({ ...qtyMap, [item.id]: count })}
+    />
+  );
 
   // Breakfast coherence: drink and food totals vs the server-resolved morning person count
   // (soft warnings — specs/sas/sas-breakfast-milk-and-food.md rule 3).
@@ -1296,8 +1234,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             )}
             {/* 5. Arrival + departure — planning format, left-aligned. */}
             <Stack spacing={0.75} sx={{ alignItems: 'flex-start', mt: 0.5 }}>
-              <IntroDateRow kind="arrival" date={r.startDate} time={r.checkInTime || '15:00'} />
-              <IntroDateRow kind="departure" date={r.endDate} time={r.checkOutTime || '10:00'} />
+              <SasIntroDateRow kind="arrival" date={r.startDate} time={r.checkInTime || '15:00'} />
+              <SasIntroDateRow kind="departure" date={r.endDate} time={r.checkOutTime || '10:00'} />
             </Stack>
             {/* 6. People count. */}
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
@@ -1929,7 +1867,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'portal': return <>{quit}{next()}</>;
       case 'caution':
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Caution perçue" onGood={() => { setCaution('fait'); goNext(); }}
             badLabel="Reporter au départ" onBad={() => { setCaution('reporte'); goNext(); }}
             noLabel="Non" onNo={() => { setCaution('aucune'); goNext(); }}
@@ -1946,7 +1884,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // goNext() reads is computed before this setState lands). « OK » = linen fine → clear any
         // (re-edit) pre-filled missing items so they aren't billed.
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="OK" onGood={() => { setLinenOk(true); setMissingBed({}); goNext(); }}
             badLabel="Pas OK" onBad={() => { setLinenOk(false); setStepKey('linenItems'); }}
           />
@@ -1955,7 +1893,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'cleaning':
         if (mode === 'departure') {
           return <>{quit}
-            <AnswerButtons
+            <SasAnswerButtons
               goodLabel="OK" onGood={() => { setCleaningOk(true); goNext(); }}
               badLabel="Pas OK" onBad={() => { setCleaningOk(false); goNext(); }}
             />
@@ -1997,7 +1935,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // « Oui » = all there → clear any (re-edit) pre-filled items so they aren't billed.
         // « Non » opens the conditional missing-items page — navigate explicitly (see linen above).
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Oui" onGood={() => { setMissingAsk(false); setMissingDep({}); goNext(); }}
             badLabel="Non" onBad={() => { setMissingAsk(true); setStepKey('missingItems'); }}
           />
@@ -2005,14 +1943,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       case 'missingItems': return <>{quit}{next()}</>;
       case 'keys':
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Oui" onGood={() => { setKeysReceived(true); goNext(); }}
             badLabel="Non" onBad={() => { setKeysReceived(false); goNext(); }}
           />
         </>;
       case 'cautionReturn':
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Rendue" onGood={() => { setCautionReturned(true); goNext(); }}
             badLabel="Dégât / litige" badTone="error" onBad={() => { setCautionReturned(false); goNext(); }}
           />
@@ -2021,7 +1959,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // « Oui » = bon état → clear any (re-edit) charges so nothing is billed. « Non » opens the
         // tariff-quantity page — navigate explicitly (activeKeys is recomputed after this setState).
         return <>{quit}
-          <AnswerButtons
+          <SasAnswerButtons
             goodLabel="Oui" onGood={() => { setExtinguisherOk(true); setExtinguisherQty({}); goNext(); }}
             badLabel="Non" onBad={() => { setExtinguisherOk(false); setStepKey('extinguisherItems'); }}
           />

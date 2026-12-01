@@ -68,8 +68,10 @@ const TEXTS = Object.freeze({
     card: 'Encaissé par CB ou chèque.',
     cash: 'Encaissé en caisse interne (hors comptabilité).',
     defer: 'La séance reste due (rien n’est encaissé).',
+    end: 'Le complément d’arrivée sera réglé en fin de séance (rien n’est encaissé maintenant).',
   },
   later: 'Pas maintenant',
+  atEnd: 'En fin de séance',
   linkAction: 'Envoyer un lien de paiement',
   linkWaiting: 'Lien envoyé — en attente du paiement',
   offer: 'Offrir',
@@ -265,7 +267,9 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const draft = useMemo(() => (dirty ? {
     ...(visit.session.editable ? { offeredMinutes, sessionOffered } : {}),
     extras: extras.map(({ articleRef, quantity, offered }) => ({ articleRef, quantity, offered: Boolean(offered) })),
-  } : null), [dirty, visit, offeredMinutes, sessionOffered, extras]);
+    // Rule 38 — « En fin de séance »: what the door adds is filed with the end of the session, one bucket, taken at the departure.
+    ...(settle === 'end' && extras.length > 0 ? { deferComplementToEnd: true } : {}),
+  } : null), [dirty, visit, offeredMinutes, sessionOffered, extras, settle]);
   const quote = useVisitQuote({ bookingId, draft, enabled: open, version: visit ? visit.document.version : 0 });
   const view = dirty ? (quote.visit || visit) : visit;
   // Loop t23 S23-1 — after a failed quote of the draft its amounts are unknown: the stored visit still gives the layout, but no total,
@@ -488,7 +492,17 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const modeColor = theme.palette.warning.main;
 
   const settlement = (disabled) => (
-    <SasSettlementButtons value={settle} onChange={chooseSettle} showDefer deferLabel={TEXTS.later} disabled={disabled}>{linkBlock}</SasSettlementButtons>
+    <SasSettlementButtons
+      value={settle}
+      onChange={chooseSettle}
+      showDefer
+      deferLabel={TEXTS.later}
+      showEnd={extras.length > 0 || Boolean(view && view.deferComplementToEnd)}
+      endLabel={TEXTS.atEnd}
+      disabled={disabled}
+    >
+      {linkBlock}
+    </SasSettlementButtons>
   );
 
   function renderIntro() {
