@@ -44,6 +44,7 @@ test('une entrée sans changement affiche le libellé par défaut de son type', 
   render(<HistoryPanel open entries={[
     // date-literal-ok: history timestamps rendered as given, never compared with today
     { id: 1, eventType: 'create', createdAt: '2026-08-07 07:00:00', changes: [], derived: [] },
+    // date-literal-ok: history timestamps rendered as given, never compared with today
     { id: 2, eventType: 'update', createdAt: '2026-08-07 07:10:00', changes: [], derived: [] },
   ]} />);
 
