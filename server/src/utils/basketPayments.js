@@ -5,8 +5,9 @@
  *
  *   basketLink(reservationId, basket, { redirectUrl }) → { linkId, url, amountCents, expiresAt }   throws { httpStatus, error, message }
  *   saleLink({ source, ref, title, amountCents, validityMinutes?, items? }, { redirectUrl }) → { linkId, url, amountCents, expiresAt, reused }   a basket with no stay (SDK 2.33.0); `items` — `[{ title, quantity, totalCents, vatRatePercent, description? }]`, summing to `amountCents` — makes one link item per line
- *   refreshBasketLink(linkId)  → the link's status after an on-demand read of the provider (`open`, `paid`, …), or null; a sale link
- *                                past its end is lapsed on the spot (`expired`), its deactivation owed to the poll
+ *   refreshBasketLink(linkId, { strict?, timeoutMs? }) → the link's status after an on-demand read of the provider (`open`, `paid`, …), or null; a sale link
+ *                                past its end is lapsed on the spot (`expired`), its deactivation owed to the poll. The read is best effort (the poll reads
+ *                                it later); `strict` lets a provider error — or `timeoutMs` elapsing — throw instead, for a caller that must say « non vérifié »
  *   withdrawBasketLink(linkId) → the link's status once withdrawn (`cancelled`), `paid` when the guest paid meanwhile
  */
 
@@ -31,7 +32,12 @@ const deps = () => ({ ...require('./paymentEffectDeps').buildPaymentEffectDeps()
 
 // Like the booking's status page (public-online-payment.md §3bis): the guest waits on the order page, so its open
 // link is read now rather than at the next poll. Exempt from the cadence, counted towards it.
-async function refreshBasketLink(linkId) {
+const unanswered = (ms) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(Object.assign(new Error('Le moyen de paiement ne répond pas.'), { code: 'PROVIDER_TIMEOUT' })), ms);
+  if (timer.unref) timer.unref();
+});
+
+async function refreshBasketLink(linkId, { strict = false, timeoutMs = null } = {}) {
   const links = paymentLinksModel();
   const link = links.findById(Number(linkId));
   if (!link) return null;
@@ -39,12 +45,15 @@ async function refreshBasketLink(linkId) {
   if (link.status === 'open' && link.providerLinkId && provider && link.provider === provider.id) {
     try {
       links.touchPolled(link.id);
-      const pay = await provider.getPayment(link.providerLinkId, { origin: 'basket' });
+      const read = provider.getPayment(link.providerLinkId, { origin: 'basket' });
+      const pay = await (timeoutMs ? Promise.race([read, unanswered(timeoutMs)]) : read);
       if (pay && pay.paid) {
         const { processPaidLink } = require('./paymentPollRunner');
         await processPaidLink({ ...deps(), paymentLinksModel: links, link, paidPayment: pay });
       }
-    } catch { /* best effort: the poll reads it later */ }
+    } catch (err) {
+      if (strict) throw err;
+    }
   }
   let now = links.findById(Number(linkId));
   if (now && now.saleRef && now.status === 'open') {

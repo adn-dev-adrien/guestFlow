@@ -24,6 +24,7 @@ const { isReceptionOnly } = sdk.coreModule('roles');
 const { sasLockMessage } = require('./arrivalSas');
 const sessionAdjust = require('./sessionAdjust');
 
+const ONLINE_CHECK_TIMEOUT_MS = 5000;
 const ADMIN_ONLY = 'Remboursement : réservé à l’administrateur.';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LINK_REFUSALS = Object.freeze({
@@ -34,6 +35,7 @@ const LINK_REFUSALS = Object.freeze({
 
 function createVisitController({
   bookings, visits, invoicing, fiche = null, bookingPayload = (booking) => booking,
+  refreshLink = (linkId, options) => sdk.core.payments.refreshBasketLink(linkId, options),
 }) {
   const fail = (res, result) => res.status(result.status).json({
     error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.reason ? { reason: result.reason } : {}), ...(result.refusals ? { refusals: result.refusals } : {}), ...(result.field ? { field: result.field } : {}),
@@ -94,11 +96,28 @@ function createVisitController({
     return res.json({ visit: { ...forCaller(out.body, req), access: accessOf(current, req) }, ...extra });
   };
 
-  function getVisit(req, res) {
+  // Rule 32 of the fiche spec — a visit still owing, with an open link, asks the provider for that link now (the call the poll makes, for this visit only) so
+  // a payment made minutes ago is recorded before the SAS answers. A paid visit asks nothing; a provider that fails or stays silent never blocks the SAS.
+  async function checkedOnline(row, first) {
+    const open = first.body.paymentLink && first.body.paymentLink.open;
+    if (!open || !(first.body.totals && first.body.totals.remainingCents > 0)) return { checked: false, found: false, failed: false };
+    try {
+      const status = await refreshLink(open.id, { strict: true, timeoutMs: ONLINE_CHECK_TIMEOUT_MS });
+      return { checked: true, found: status === 'paid', failed: false };
+    } catch {
+      return { checked: true, found: false, failed: true };
+    }
+  }
+
+  async function getVisit(req, res) {
     const { row, refusal } = bookingOf(req);
     if (refusal) return fail(res, refusal);
-    const out = visits().view(row, { reception: isReceptionOnly(req.user) });
-    return res.status(out.status).json(out.status === 200 ? { ...forCaller(out.body, req), access: accessOf(row, req) } : out.body);
+    const reception = { reception: isReceptionOnly(req.user) };
+    let out = visits().view(row, reception);
+    if (out.status !== 200) return res.status(out.status).json(out.body);
+    const onlineCheck = await checkedOnline(row, out);
+    if (onlineCheck.found) out = visits().view(bookings().rawById(row.id), reception);
+    return res.status(out.status).json(out.status === 200 ? { ...forCaller(out.body, req), access: accessOf(bookings().rawById(row.id), req), onlineCheck } : out.body);
   }
 
   // The quote body's shape, judged before the model (§4.3): extras a list of objects, flags booleans.
