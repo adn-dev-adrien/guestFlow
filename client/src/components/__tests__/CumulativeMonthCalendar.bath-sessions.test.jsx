@@ -144,7 +144,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
     contribute(async () => [session('a', '2026-07-18', '10:00')]);
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-session="a"]')).not.toBeNull());
-    // The neighbouring months (June, August) are drawn only once they land (rule 16): wait for both.
+    // The neighbouring months (June, August) are drawn only once they land (specs/planning/cumulative-month-calendar.md rule 16): wait for both.
     await waitFor(() => expect(container.textContent.match(/Aucune réservation/g)).toHaveLength(2));
   });
 
