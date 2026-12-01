@@ -274,18 +274,18 @@ One new route pair (§4.3) and three nullable columns (§5); no destructive migr
 
 **Shared with the reservation fiche (rule 22) — extracted once, used by both pages:**
 
-| Shared component | Extracted from | Session-fiche use |
+| Shared component | Extracted from | Props (exact) · session-fiche use |
 |---|---|---|
-| `components/fiche/FicheLayout.jsx` (C) | `ReservationPage` frame: width, grid `1fr / 320`, padding, summary column sticky + `StickyTotalBar` below lg, history slot | Whole page frame |
-| `components/fiche/FicheSectionCard.jsx` (C) | `formSectionCardSx` / `formSectionContentSx` + `sectionHeader` + optional aside (capacity, « Actualiser tarifs ») | Every card |
-| `components/fiche/ClientSectionCard.jsx` (C) | The client card of `ReservationPage` (chip, badges, « Changer / Nouveau client », search, client dialog, CGV line) | Client card |
-| `components/MiniPlanningStrip` (T, generalised) | The day strip of `StaySection` | Half-hour tiles: unit, labels and busy state as props |
-| `components/reservation/OptionRow.jsx` (T if needed) | Option rows of `ExtrasSection` | The bath's options |
-| `components/fiche/AdjustedPriceBlock.jsx` (C) | « Prix hébergement brut / ajusté » of `FinanceSection` | « Prix séance brut / ajusté » |
-| `components/fiche/PaymentLedger.jsx` (C) | The ledger rows of `FinanceSection` (amount pencil, state, « Marquer payé » + `PaymentMarkForm`, « Modifier », reconciliation badge, link actions, refunds) | Paiements |
-| `components/fiche/SummaryRows.jsx` (C) | Row / group / « Offrir » / total primitives of `PricingSummary` | Résumé tarifaire |
-| `components/reservation/ReservationHistoryPanel.jsx` → `components/fiche/HistoryPanel.jsx` (T, renamed) | — | Historique des modifications |
-| `hooks/useUnsavedGuard.js` (C) | `backGuard` + `UnsavedChangesDialog` wiring of `ReservationPage` | Dirty guard |
+| `components/fiche/FicheLayout.jsx` (C) | `ReservationPage` frame | `children` (left column), `summary`, `history?`, `headline? { label, amount, secondary? }`, `sheetTitle?` — grid `1fr / 320`, padding, input backgrounds, summary column, history slot, `StickyTotalBar` below lg. Session: whole page frame |
+| `components/fiche/FicheSectionCard.jsx` (C) | `formSectionCardSx` / `formSectionContentSx` + `sectionHeader` | `title?`, `aside?`, `asidePlacement?` (`'beside'` default = capacity, `'end'` = action button), `cardSx?`, `contentSx?`, `headerMb?`, `...rest`; also exports `ficheSectionCardSx` / `ficheSectionContentSx`. Reservation fiche: « Client », « Plateforme », « Notes », « Voyageurs » (capacity as aside); the page's context still hands the two sx to the other sections. Session: every card |
+| `components/fiche/ClientSectionCard.jsx` (C) | The client card of `ReservationPage` | `client`, `clients`, `clientId`, `searchOpen`, `onSearchOpenChange`, `onSearchInput`, `onPick`, `onEdit`, `onCreate`, `badges?`, `footer?`, `title?`, `cardSx?`, `contentSx?`. The parent owns the client dialog and the search state. Session: client card |
+| `components/MiniPlanningStrip.jsx` (T, generalised) | The day strip of `StaySection` | Day mode unchanged. Slot mode when `tiles` is given: `tiles [{ key, hour, minute, busy?, busyLabel?, inRange?, isStart?, isEnd? }]`, `onTileClick(key)`, `title`, `onPrev`, `onNext`, `prevDisabled?`, `nextDisabled?`, `recenterDisabled?`; common `onRecenter`, `isLocked`, `caption?`, `prevLabel?`, `nextLabel?`. Session: half-hour tiles |
+| `components/reservation/OptionRow.jsx` (T, unchanged) | Option rows of `ExtrasSection` | Already renders from a minimal `ReservationFormProvider` value (`form { selectedOptions, selectedResources, autoOptionsInComplement }`, `updateForm`, `quantityPersons`, `quantityNights`, `setOptionEnabled`, `setOptionQuantity`; the rest optional) — test `OptionRow.session-context`. Session: the bath's options |
+| `components/fiche/AdjustedPriceBlock.jsx` (C) | « Prix hébergement brut / ajusté » of `FinanceSection` | `grossLabel`, `grossValue`, `grossCaption?`, `adjustedLabel`, `adjustedFieldLabel?`, `adjustedValue`, `onCommitAdjusted`, `deltaText?`, `hideAdjusted?`, `disabled?`, `formatAmount`, `children?` (the reservation's discount fields), `containerSx?`. Session: « Prix séance brut / ajusté » |
+| `components/fiche/PaymentLedger.jsx` (C) | The ledger wiring of `FinanceSection` | `usePaymentLedgerPanels()` → `{ panel, setPanel, folds, toggleFold, close }` handed in as `panels`; props `rows`, `closing`, `formatAmount`, `footer`, `today`, `locked`, `lockedReason`, `onAction(row)` (every kind but `mark`), `onSubmitMark(row, values)`, `markFormProps?(row)`, `onCheckAmount(rowKey, raw)`, `onApplyAmount(formPatch)`, `onRefundFromAmount?`, `amountLabelFor?(row)`, `renderPanel?(row, panels)`, `foldable?`, `renderFold?`, `renderPenalties?`, `onResend?`, `onWithdraw?`, `onSettle?`, `onModifySettlement?`, `onCollectRemainder?`, `renderBefore?`. It draws the amount pencil, state, « Marquer payé » + `PaymentMarkForm`, « Modifier » / reste of split settlements, the reconciliation badge, link actions; échéancier, caution, pénalité, complements, platform statement stay in `FinanceSection` through the `render*` slots. Session: Paiements |
+| `components/fiche/SummaryRows.jsx` (C) | Row / group / « Offrir » / card primitives of `PricingSummary` | `SummaryCard { title?, subtitle, held?, heldReason?, topNotice?, children }`, `SummaryRow { label, amount, sign?, strong?, color?, pt? }`, `SummaryGroupLabel`, `OfferButton { offered, onClick, label?, disabled? }`, `OfferedAmount { amount, offered? }`, `HeldContext`. Session: Résumé tarifaire |
+| `components/fiche/HistoryPanel.jsx` (T, renamed from `components/reservation/ReservationHistoryPanel.jsx`) | — | `entries`, `loading`, `open`, `onToggle`. Session: Historique des modifications |
+| `hooks/useUnsavedGuard.js` (C) | `backGuard` + `UnsavedChangesDialog` wiring of `ReservationPage` | `useUnsavedGuard({ isDirty, save(action), saveDisabledReason? })` → `{ requestLeave(action), dialog }` (render `dialog` once). Session: dirty guard |
 
 The reservation fiche is refactored onto these components with **no visible change** (its existing Vitest and E2E
 suites must pass untouched — they are the proof). Server side, the visit's ledger rows are built in the reservation
@@ -411,6 +411,10 @@ Historique — with the identity line under the bar and the total bar at the bot
 - **Rule 32 — payment checked at opening (done 2026-12-01).** `visitController.getVisit` calls `sdk.core.payments.refreshBasketLink(linkId, { strict: true, timeoutMs: 5000 })` when the visit owes something and has an open link, re-reads the visit when the link was paid, and answers `onlineCheck: { checked, found, failed }`. Tests: `outside-booking-fiche-page.sas-online-check` (the 5 s timeout itself is not exercised).
 - **Rule 34 — stay SAS payment link, server (done 2026-12-01): nothing to add.** `POST /api/payments/reservations/:id/payment-links` `{ type }` already mints or reuses a stay's link with no e-mail (`{ id, type, amountCents, url, status, expiresAt, reused }`); `POST …/payment-emails` `{ type }` then reuses that open link and sends the e-mail. The client picks `type` (`balance`, or `full` when nothing is paid); `api.createStayPaymentLink(id, type)` added. The amount is the stored bucket's, so the SAS must have committed its changes before it mints.
 - Tests: 6 files, `outside-booking-fiche-page.{sas-lock,day-arrivals,payload,reconciliation,reconciliation-badge,sas-online-check}.unit.test.js`.
+
+**Client shared components — done (2026-12-01).** Rules 22-23: the ten components of §4.2 extracted and the reservation fiche moved onto them
+with no visible change (its Vitest suites untouched; one test file per shared component under `client/src/components/fiche/__tests__/`). The session
+fiche itself is not started.
 
 ## 11. Amends
 

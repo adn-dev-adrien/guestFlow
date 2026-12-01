@@ -27,7 +27,7 @@ test('SummaryGroupLabel prints the caption', () => {
   expect(screen.getByText('Options')).toBeInTheDocument();
 });
 
-test('OfferButton toggles « Offrir » / « ✓ Offert », takes a custom label, and is inert while the fiche is held', async () => {
+test('OfferButton toggles « Offrir » / « ✓ Offert », takes a custom label, and is a plain button', async () => {
   const onClick = vi.fn();
   const { rerender } = wrap(<OfferButton offered={false} onClick={onClick} />);
   await userEvent.click(screen.getByRole('button', { name: 'Offrir' }));
@@ -38,8 +38,8 @@ test('OfferButton toggles « Offrir » / « ✓ Offert », takes a custom label,
   expect(screen.getByRole('button', { name: 'Comprise' })).toBeInTheDocument();
 });
 
-test('a held SummaryCard disables the offer buttons and states why', () => {
-  wrap(<SummaryCard subtitle="x" held heldReason="Fiche à relire."><OfferButton offered={false} onClick={() => {}} /></SummaryCard>);
+test('a held SummaryCard states why; the offer button takes the held flag as disabled', () => {
+  wrap(<SummaryCard subtitle="x" held heldReason="Fiche à relire."><OfferButton offered={false} onClick={() => {}} disabled /></SummaryCard>);
   expect(screen.getByRole('button', { name: 'Offrir' })).toBeDisabled();
   expect(screen.getByRole('status')).toHaveTextContent('Fiche à relire.');
 });

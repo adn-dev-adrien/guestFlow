@@ -19,6 +19,7 @@ import { COMPLEMENT_LABELS, COMPLEMENT_BREAKDOWN_LABELS } from '../constants/com
  * platform already billed can't be offered).
  */
 function ExtraGuestRow({ label, caption, amount, offered, onToggleOffered, chip = null }) {
+  const held = useContext(HeldContext);
   return (
     <>
       <Divider />
@@ -31,7 +32,7 @@ function ExtraGuestRow({ label, caption, amount, offered, onToggleOffered, chip 
           <Typography variant="caption" color="text.secondary">{caption}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-          {onToggleOffered && <OfferButton offered={offered} onClick={onToggleOffered} />}
+          {onToggleOffered && <OfferButton offered={offered} onClick={onToggleOffered} disabled={held} />}
           <OfferedAmount amount={amount} offered={offered} />
         </Box>
       </Box>
@@ -544,6 +545,7 @@ export default function PricingSummary({
                         <OfferButton
                           offered={isOffered}
                           label={isIncludedInRate ? 'Comprise' : null}
+                          disabled={held}
                           onClick={() => {
                             if (isCustom) {
                               const targetKey = String(so.customKey || '');
@@ -661,7 +663,7 @@ export default function PricingSummary({
                         <Typography variant="caption" sx={{ fontWeight: 600, color: 'success.main' }}>{`✓ Offert${refunded ? REFUNDED_SUFFIX : ''}`}</Typography>
                       )}
                       {withOfferedToggle && (
-                        <OfferButton offered={isOffered} onClick={() => onToggleResourceOffered(sr.resourceId, !isOffered)} />
+                        <OfferButton offered={isOffered} onClick={() => onToggleResourceOffered(sr.resourceId, !isOffered)} disabled={held} />
                       )}
                       <OfferedAmount amount={amount} offered={isOffered} />
                     </Box>

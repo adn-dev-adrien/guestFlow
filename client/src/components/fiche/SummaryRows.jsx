@@ -9,11 +9,12 @@
  * - `SummaryRow`         `label … amount` line. label, amount (number, printed in absolute value), sign? (« − » / « + »),
  *                        strong? (the total's weight), color? (palette colour of the amount), pt? (top padding)
  * - `SummaryGroupLabel`  the small upper-case caption of a group (« Options »)
- * - `OfferButton`        the « Offrir » / « ✓ Offert » toggle of a line. offered, onClick, label? (e.g. « Comprise »)
+ * - `OfferButton`        the « Offrir » / « ✓ Offert » toggle of a line. offered, onClick, label? (e.g. « Comprise »),
+ *                        disabled? (pass the held flag: `HeldContext` value of the summary)
  * - `OfferedAmount`      a line's amount, struck through and dimmed when `offered`. amount
- * - `HeldContext`        true while the fiche is held; `OfferButton` reads it, per-line controls may too
+ * - `HeldContext`        true while the fiche is held; per-line controls read it
  */
-import React, { createContext, useContext } from 'react';
+import React, { createContext } from 'react';
 import { Box, Button, Card, Typography } from '@mui/material';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -78,15 +79,14 @@ export function SummaryGroupLabel({ children }) {
   );
 }
 
-export function OfferButton({ offered, onClick, label = null }) {
-  const held = useContext(HeldContext);
+export function OfferButton({ offered, onClick, label = null, disabled = false }) {
   return (
     <Button
       size="small"
       variant={offered ? 'contained' : 'outlined'}
       color={offered ? 'success' : 'inherit'}
       onClick={onClick}
-      disabled={held}
+      disabled={disabled}
       sx={{ minWidth: 60, fontSize: 11, textTransform: 'none' }}
     >
       {label || (offered ? '✓ Offert' : 'Offrir')}
