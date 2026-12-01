@@ -522,7 +522,7 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-verso [hidden] { display: none !important; }
 .gf-verso .gf-v-t { line-height: var(--lh-sans, 1.326); overflow-wrap: anywhere; font-style: normal; }
 .gf-verso .gf-v-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-.gf-v-safe { position: absolute; left: calc(var(--m-safe, 5) * var(--mm)); top: calc(var(--m-safe, 5) * var(--mm)); right: calc((var(--m-safe, 5) + var(--m-legal-strip, 5)) * var(--mm)); bottom: calc((var(--m-safe, 5) + var(--m-footer-line, 4) + 1.5) * var(--mm)); display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
+.gf-v-safe { position: absolute; left: calc(var(--m-safe, 5) * var(--mm)); top: calc(var(--m-safe, 5) * var(--mm)); right: calc((var(--m-safe, 5) + var(--m-legal-strip, 5)) * var(--mm)); bottom: calc((var(--m-safe, 5) + var(--m-footer-line, 4) + var(--m-contact-line, 0) + 1.5) * var(--mm)); display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
 .gf-v-logo { flex: none; display: flex; align-items: center; justify-content: center; height: calc(var(--m-logo, 10) * var(--mm)); margin-bottom: calc(var(--p-logo-gap, 6) * var(--pt)); }
 .gf-v-logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 .gf-v-logo.is-name { height: auto; font-family: "GF Card Serif", Georgia, serif; font-weight: 600; font-size: calc(var(--p-logo-name, 12) * var(--pt)); color: var(--gfc-muted); text-align: center; }
@@ -551,6 +551,7 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-v-foot { position: absolute; left: calc(var(--m-safe, 5) * var(--mm)); right: calc((var(--m-safe, 5) + var(--m-legal-strip, 5)) * var(--mm)); bottom: calc(var(--m-safe, 5) * var(--mm)); text-align: center; font-size: calc(var(--p-footer, 8) * var(--pt)); }
 .gf-v-foot .gf-v-t { line-height: calc(var(--m-footer-line, 4) * var(--mm)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gf-v-identity { font-style: italic; color: var(--gfc-honey); }
+.gf-v-foot .gf-v-contact { line-height: calc(var(--m-contact-line, 3.5) * var(--mm)); font-size: calc(var(--p-contact, 7) * var(--pt)); color: var(--gfc-muted); }
 .gf-v-legal { position: absolute; right: calc(var(--m-safe, 5) * var(--mm)); top: 50%; width: calc(var(--m-legal-strip, 5) * var(--mm)); height: 0; }
 .gf-v-legal .gf-v-t { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(90deg); white-space: nowrap; font-size: calc(var(--p-legal, 7) * var(--pt)); color: var(--gfc-muted); }
 .gf-v-pill { position: absolute; z-index: 1; top: calc(3 * var(--mm)); right: calc(3 * var(--mm)); padding: calc(1 * var(--mm)) calc(1.6 * var(--mm)); border-radius: 99px; background: var(--gfc-chip); color: #fff; font: 600 calc(6.5 * var(--pt))/1 "GF Card Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
