@@ -304,9 +304,10 @@ export function SessionSummary({
             <Button size="small" onClick={onRetry} sx={{ minHeight: 44, minWidth: 44 }}>Réessayer</Button>
           </Box>
         )}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Typography variant="body2" color="text.secondary">Temps offert</Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>Temps offert</Typography>
           <OfferedTimeField
+            compact
             value={values.offeredMinutes}
             max={offeredMax}
             onChange={(minutes) => patch({ offeredMinutes: minutes })}

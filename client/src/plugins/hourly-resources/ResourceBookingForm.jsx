@@ -6,7 +6,7 @@
  * Every card reads and writes the form of `useResourceBookingForm` (`form`) and renders what the server answered: refusals are the preview's, the slots are
  * the occupied slots of the day. Nothing here prices anything.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert, Box, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography, useMediaQuery,
 } from '@mui/material';
@@ -16,7 +16,7 @@ import {
 } from '../sdk';
 import { countLabel } from './equipmentWords';
 import {
-  TILE_MINUTES, dayTiles, isSlotAvailable, minutesToTime, timeChoices, timeToMinutes,
+  TILE_MINUTES, dayTiles, isSlotAvailable, minutesToTime, stripWindowStart, timeChoices, timeToMinutes,
 } from './sessionSlots';
 
 const FIELD_ROW_SX = { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 };
@@ -31,11 +31,10 @@ function SeanceStrip({ form, resource, editable }) {
   const visible = narrow ? 5 : 8;
   const { values, patch, occupiedSlots } = form;
   const all = useMemo(() => dayTiles(resource.openTime, resource.closeTime), [resource.openTime, resource.closeTime]);
-  const center = (key) => {
-    const index = all.findIndex((tile) => tile.key === key);
-    return Math.max(0, Math.min(all.length - visible, (index < 0 ? 0 : index) - Math.floor(visible / 2)));
-  };
-  const [from, setFrom] = useState(() => center(values.startTime));
+  const onSession = () => stripWindowStart({ tiles: all, visible, startTime: values.startTime, endTime: values.endTime });
+  const [from, setFrom] = useState(onSession);
+  // The window holds 8 tiles on a wide screen and 5 on a narrow one: the width known after the first paint opens it on the session again.
+  useEffect(() => { setFrom(stripWindowStart({ tiles: all, visible, startTime: values.startTime, endTime: values.endTime })); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pick, setPick] = useState('start');
   const first = Math.max(0, Math.min(from, all.length - visible));
   const startMinutes = values.startTime ? timeToMinutes(values.startTime) : null;
@@ -75,7 +74,8 @@ function SeanceStrip({ form, resource, editable }) {
       onNext={() => setFrom(Math.min(all.length - visible, first + Math.floor(visible / 2)))}
       prevDisabled={first === 0}
       nextDisabled={first + visible >= all.length}
-      onRecenter={() => setFrom(center(values.startTime))}
+      onRecenter={() => setFrom(onSession())}
+      recenterDisabled={!values.startTime}
       isLocked={!editable}
     />
   );

@@ -48,3 +48,17 @@ export function dayTiles(openTime, closeTime) {
   }
   return out;
 }
+
+/**
+ * Where the strip's window begins (index of its first tile) so that the session shows: its start tile one tile from the left, like the stay strip opens on the arrival, and its end
+ * inside the window whenever the session fits it. No session yet: the opening tile.
+ */
+export function stripWindowStart({ tiles, visible, startTime, endTime }) {
+  if (!startTime) return 0;
+  const startIndex = tiles.findIndex((tile) => tile.key === startTime);
+  if (startIndex < 0) return 0;
+  const lastIndex = endTime ? tiles.findIndex((tile) => timeToMinutes(tile.key) + TILE_MINUTES === timeToMinutes(endTime)) : startIndex;
+  let first = Math.max(0, startIndex - 1);
+  if (lastIndex >= first + visible && lastIndex - (visible - 1) <= startIndex) first = lastIndex - (visible - 1);
+  return Math.max(0, Math.min(first, Math.max(0, tiles.length - visible)));
+}
