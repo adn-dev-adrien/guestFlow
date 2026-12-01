@@ -15,6 +15,7 @@ const { isReceptionOnly } = sdk.coreModule('roles');
 const { toReceptionPlanningEventList } = sdk.coreModule('receptionView');
 const { checkPlanningRange } = sdk.coreModule('planningDateRange');
 const { arrivalSasOf } = require('./arrivalSas');
+const { draftSummary } = require('./draftSummary');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value);
@@ -22,19 +23,19 @@ const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value
 const wholeNumber = (value) => (typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN);
 
 function createController({
-  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, equipment = null,
+  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, equipment = null, now = () => new Date(),
 }) {
   // Rule 2 — whether an invoice can be made now: the server's answer, never guessed by the screen.
   const invoiceReady = () => sdk.coreModule('invoiceIssuers').ready();
   // Loop t1 UI-9 (outside-visit rule 27) — « Client absent » is offered when the server would take it: an administrator, a visit with no stay, from its day on,
   // not arrived nor already absent. The screen reads `actions.noShow` and compares no date with the browser's clock.
-  const dayLock = (booking) => sdk.coreModule('sasEditWindow').sasLockReason({ stay: { startDate: booking.date, endDate: booking.date }, side: 'arrival', doneAt: null, now: new Date() });
+  const dayLock = (booking) => sdk.coreModule('sasEditWindow').sasLockReason({ stay: { startDate: booking.date, endDate: booking.date }, side: 'arrival', doneAt: null, now: now() });
   const noShowOffered = (booking, req) => Boolean(req) && !isReceptionOnly(req.user) && !booking.reservationId && !booking.arrived && !booking.noShowAt
     && dayLock(booking) !== 'future';
   // Every booking payload carries its `actions` (the screens read them and re-read nothing) and the state of its mini SAS: `arrivalSasDone`, plus `arrivalSasLock` for the
   // reception (specs/resources/outside-booking-fiche-page.md rules 15-16 — they replace `actions.arrive`).
   const actionsOf = (booking, req) => ({ noShow: noShowOffered(booking, req) });
-  const sasOf = (booking, req) => (booking.external ? arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user)) : {});
+  const sasOf = (booking, req) => (booking.external ? arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()) : {});
   const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const withReady = (booking, req = null) => (booking ? { ...booking, invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}) });
@@ -118,6 +119,18 @@ function createController({
     };
   }
 
+  function summaryOfDraft(body, priced, owed) {
+    const resource = body.resourceId ? model().getResourceForBooking(Number(body.resourceId)) : null;
+    if (!resource || body.reservationId) return null;
+    const equipmentLine = owed && owed.units > 0 ? equipment().line(resource, owed.units, 'hourly-slot:draft:equipment', EXTRA_PERSON_LABEL).line || null : null;
+    // The gross is the slot's own price: a booking already sold on a document answers its document's figure unless asked fresh.
+    const gross = body.bookingId ? model().priceBooking(body, { fresh: true }) : priced;
+    if (gross.error) return null;
+    return draftSummary({
+      body, priced: gross, resource, equipmentLine,
+    });
+  }
+
   function preview(req, res) {
     const body = req.body || {};
     const result = model().priceBooking(body);
@@ -128,8 +141,15 @@ function createController({
       ? invoicing().draftInvoiceability({ id: body.bookingId ? Number(body.bookingId) : null, totalPrice: result.total, payment }) : undefined;
     // Rules 8, 23 — the preview re-quotes the equipment of the people typed: the client shows it, never computes it.
     const owed = equipmentOwedBy(body);
+    // specs/resources/outside-booking-fiche-page.md rules 26-29 — the same summary figures as the fiche, for a draft: the options typed, the adjusted price, the frozen amount.
+    const summary = summaryOfDraft(body, result, owed);
     return res.json({
-      ...result, invoiceReady: invoiceReady(), ...(owed ? { equipment: owed } : {}), ...(invoiceable ? { invoiceable } : {}),
+      ...result,
+      invoiceReady: invoiceReady(),
+      ...(owed ? { equipment: owed } : {}),
+      ...(invoiceable ? { invoiceable } : {}),
+      ...(summary && summary.summary ? { summary: summary.summary } : {}),
+      ...(summary && summary.refusals && summary.refusals.length ? { summaryRefusals: summary.refusals } : {}),
     });
   }
 

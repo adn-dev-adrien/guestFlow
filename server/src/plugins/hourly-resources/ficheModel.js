@@ -6,15 +6,26 @@
  *   ficheOf(row) → { booking, client, sessions, lines, totals, payments, refunds, terms, arrival, history }
  *
  * Everything is read, nothing is computed here but the order of the journal: money comes from the sale document (SETTLEMENT), the journal from `standalone_sale_history`.
+ *
+ *   pageOf(row, { booking }) → ficheOf(row) plus everything the fiche page renders (specs/resources/outside-booking-fiche-page.md rules 1-3, 24-29): the booking as every route answers it
+ *       (`cardState`, `actions`, `arrivalSasDone`), `resource` (opening hours, step, minimum duration, capacity), `occupiedSlots` of its day, the resource's `options` (« Options proposées »,
+ *       in order, with their price rule and what is on the visit), `summary` (the figures of the Résumé tarifaire), `ledger` (the payments as the reservation ledger's rows) and
+ *       `paymentLink`. Still nothing computed here: the figures are the sale document's.
  */
 
 const sdk = require('../sdk');
+const { createEquipment, DEFAULT_MAX_PEOPLE } = require('./equipment');
+const { sessionRefOf } = require('./visitModel');
+const { buildVisitLedger } = require('./visitLedger');
+const { summaryFigures } = require('./summaryFigures');
 
 const CHANNEL_LABELS = Object.freeze({
   site: 'Site', 'guest-app': 'Appli du séjour', 'payment-link': 'Lien de paiement', 'mon-bain': 'Mon bain',
 });
 
-function createFicheModel({ db, visits, marks }) {
+function createFicheModel({
+  db, visits, marks, bookings = null, reconciliationOf = null,
+}) {
   const core = () => sdk.coreModule('standaloneSale');
   const { lineLabel } = sdk.coreModule('paymentTenders');
   const termsModel = () => sdk.coreModule('termsModel');
@@ -50,7 +61,11 @@ function createFicheModel({ db, visits, marks }) {
 
   function linesOf(document, paidBy, marked) {
     return document.lines.map((line) => ({
+      id: line.id,
       ref: line.ref,
+      articleRef: line.articleKey || null,
+      offered: Boolean(line.offered),
+      catalogueCents: line.catalogueCents,
       label: line.label,
       detail: line.detail,
       quantity: line.quantity,
@@ -93,7 +108,82 @@ function createFicheModel({ db, visits, marks }) {
     };
   }
 
-  return { ficheOf };
+  // Rule 26 — the resource's « Options proposées », in the list's order, each with its price rule and what the visit holds of it.
+  function optionsOf(row, lines) {
+    const suggested = sdk.coreModule('suggestedArticles');
+    const proposed = suggested.resolve({ context: { kind: 'resource', id: String(row.resourceId) }, customerContext: 'external' });
+    if (!proposed.length) return [];
+    const unitLabels = new Map(suggested.catalogue({ customerContext: 'external' }).map((entry) => [entry.articleRef, entry.unitLabel || null]));
+    return proposed.map((option) => {
+      const line = lines.find((l) => l.articleKey === option.articleRef && !l.fulfilmentRef && l.id != null && l.status !== 'cancelled' && !l.legacy) || null;
+      return {
+        articleRef: option.articleRef,
+        label: option.label,
+        priceRule: { unitCents: option.unitCents, unitLabel: unitLabels.get(option.articleRef) || null },
+        max: option.max,
+        selected: Boolean(line),
+        quantity: line ? Number(line.quantity) : 0,
+        offered: line ? Boolean(line.offered) : false,
+        lineId: line ? line.id : null,
+        totalCents: line ? line.totalCents : 0,
+        status: line ? line.status : null,
+        statusLabel: line ? line.statusLabel : null,
+        settledCents: line ? line.settledCents : 0,
+      };
+    });
+  }
+
+  // Rule 29 — the figures of the Résumé tarifaire, read off the sale document the visit shows (the stored one, or the quote of the session still to sell).
+  const summaryOf = (row, view) => summaryFigures({
+    lines: view.lines,
+    totals: view.totals,
+    vatByRate: view.vatByRate,
+    sessionRef: sessionRefOf(row.id),
+    facts: {
+      resourceName: resourceNameOf(row), date: row.date, startTime: row.startTime, endTime: row.endTime, offeredMinutes: Number(row.offeredMinutes) || 0,
+      adjustCents: row.sessionAdjustCents, reductionPercent: row.sessionReductionPercent, ledgerAmountCents: row.ledgerAmountCents,
+    },
+  });
+
+  function resourceOf(row) {
+    const resource = db.prepare('SELECT * FROM resources WHERE id = ?').get(row.resourceId);
+    if (!resource) return null;
+    const found = createEquipment({ db }).of(resource);
+    return {
+      id: resource.id,
+      name: resource.name,
+      openTime: resource.openTime,
+      closeTime: resource.closeTime,
+      slotMinutes: Number(resource.slotDuration) || 60,
+      minimumUsageMinutes: Number(resource.minimumUsageMinutes) || 0,
+      capacity: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : DEFAULT_MAX_PEOPLE,
+      equipment: found ? { label: found.label, included: found.included } : null,
+    };
+  }
+
+  function pageOf(row, { booking = null } = {}) {
+    const base = ficheOf(row);
+    const viewed = visits().view(row, { reception: false });
+    const view = viewed.status === 200 ? viewed.body : null;
+    const saleId = visits().saleIdOf(row);
+    const payments = saleId ? core().paymentsOf(saleId) : [];
+    const current = bookings ? bookings().findById(row.id) : null;
+    return {
+      ...base,
+      booking: { ...base.booking, ...(booking || current || {}) },
+      resource: resourceOf(row),
+      occupiedSlots: bookings ? bookings().getOccupiedSlots(row.resourceId, row.date) : [],
+      options: view ? optionsOf(row, view.lines) : [],
+      summary: view ? summaryOf(row, view) : null,
+      ledger: view ? buildVisitLedger({
+        booking: row, document: { totals: view.totals, document: view.document }, payments, canAct: !row.noShowAt, reconciliationOf, paymentLink: view.paymentLink,
+      }) : null,
+      paymentLink: view ? view.paymentLink : null,
+      version: view ? view.document.version : 0,
+    };
+  }
+
+  return { ficheOf, pageOf };
 }
 
 module.exports = { createFicheModel };

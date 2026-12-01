@@ -87,7 +87,7 @@ function register(ctx) {
   const controller = lazy(() => createController({
     bookings, calendarItems, scheduling, planningCards, reservations, invoicing, equipment: equipmentRules,
   }));
-  const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks }));
+  const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks, bookings }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
 
   // specs/resources/outside-booking-fiche-page.md rules 19-21 — the day's outside visits, among the home's « Arrivées du jour ».

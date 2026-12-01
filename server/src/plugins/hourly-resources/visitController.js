@@ -22,6 +22,7 @@ const sdk = require('../sdk');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { sasLockMessage } = require('./arrivalSas');
+const sessionAdjust = require('./sessionAdjust');
 
 const ADMIN_ONLY = 'Remboursement : réservé à l’administrateur.';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -209,7 +210,59 @@ function createVisitController({
   function getFiche(req, res) {
     const row = bookings().rawById(req.params.id);
     if (!row) return fail(res, { status: 404, code: 'BOOKING_NOT_FOUND', error: 'Réservation non trouvée' });
-    return res.json({ fiche: fiche().ficheOf(row) });
+    return res.json({ fiche: fiche().pageOf(row, { booking: bookingPayload(bookings().findById(row.id), req) }) });
+  }
+
+  const sendFiche = (res, row, req) => {
+    const current = bookings().rawById(row.id);
+    return res.json({ fiche: fiche().pageOf(current, { booking: bookingPayload(bookings().findById(row.id), req) }) });
+  };
+
+  const MAX_OPTION_QUANTITY = 99;
+  // Rule 26-27 — the body of the fiche's sale write, judged before the model: options `{ articleRef, quantity, offered }` once each, the typed prices, the confirmation of a refund.
+  function saleBodyRefusal(body) {
+    if (body.options !== undefined) {
+      if (!Array.isArray(body.options) || body.options.some((option) => !isPlainObject(option))) return 'Options invalides.';
+      const refs = body.options.map((option) => option.articleRef);
+      if (refs.some((ref) => typeof ref !== 'string' || !ref) || new Set(refs).size !== refs.length) return 'Options invalides.';
+      if (body.options.some((option) => !Number.isInteger(option.quantity) || option.quantity < 0 || option.quantity > MAX_OPTION_QUANTITY)) return `Quantité : 0 à ${MAX_OPTION_QUANTITY}.`;
+      if (body.options.some((option) => option.offered !== undefined && typeof option.offered !== 'boolean')) return 'Offrir : oui ou non.';
+    }
+    if (body.session !== undefined && !isPlainObject(body.session)) return 'Prix de la séance invalide.';
+    const typed = sessionAdjust.validate({ ...(body.session || {}), ledgerAmountCents: body.ledgerAmountCents });
+    if (typed) return typed.error;
+    if (body.confirmRefund !== undefined && typeof body.confirmRefund !== 'boolean') return 'Remboursement : oui ou non.';
+    return null;
+  }
+
+  // Rules 26-27 — PUT /:id/visit/sale: the options and the typed prices of the fiche, written together; the administrator's, as the fiche is.
+  function writeSale(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    if (isReceptionOnly(req.user)) return res.status(403).json({ error: 'Fiche : réservée à l’administrateur.', code: 'ADMIN_ONLY' });
+    const body = isPlainObject(req.body) ? req.body : {};
+    const shape = saleBodyRefusal(body);
+    if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
+    const closed = writeRefusal(row, req);
+    if (closed) return fail(res, closed);
+    const options = Array.isArray(body.options) ? body.options.map((option) => ({ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered === true })) : undefined;
+    const result = visits().writeSale(row, { ...body, options }, { actor: actorOf(req) });
+    if (result.error) return fail(res, result);
+    return sendFiche(res, row, req);
+  }
+
+  // Rule 27, « Modifier » — PATCH /:id/visit/payment/:paymentId `{ tenders, shortfall?, paidAt?, version? }`.
+  function amendPayment(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    if (isReceptionOnly(req.user)) return res.status(403).json({ error: ADMIN_ONLY, code: 'ADMIN_ONLY' });
+    const body = isPlainObject(req.body) ? req.body : {};
+    if (!Array.isArray(body.tenders)) return res.status(400).json({ error: 'Moyens de paiement invalides.', code: 'INVALID_PAYLOAD' });
+    const closed = writeRefusal(row, req);
+    if (closed) return fail(res, closed);
+    const result = visits().amendPayment(row, req.params.paymentId, body, { actor: actorOf(req) });
+    if (result.error) return fail(res, result);
+    return sendFiche(res, row, req);
   }
 
   async function noShow(req, res) {
@@ -277,7 +330,7 @@ function createVisitController({
   }
 
   return {
-    getVisit, articles, quote, commit, pay, patchLine, notTaken, getFiche, noShow, mintLink, withdrawLink, emailLink,
+    getVisit, articles, quote, commit, pay, patchLine, notTaken, getFiche, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
   };
 }
 

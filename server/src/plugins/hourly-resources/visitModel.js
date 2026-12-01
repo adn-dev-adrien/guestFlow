@@ -32,6 +32,7 @@
 const sdk = require('../sdk');
 const { createLineMarksModel } = require('./lineMarksModel');
 const arrivalSas = require('./arrivalSas');
+const sessionAdjust = require('./sessionAdjust');
 const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 
 const SALE_REF = /^standalone:([1-9]\d*)$/;
@@ -68,7 +69,9 @@ function createVisitModel({
       resourceId: row.resourceId, bookingId: row.id, date: row.date, startTime: row.startTime, endTime: row.endTime, propertyId: row.propertyId, offeredMinutes: minutes,
     }, { fresh: true });
     if (priced.error) return { refusal: refuse(priced.status || 400, 'SESSION_REFUSED', priced.error, { field: 'offeredMinutes' }) };
-    const totalCents = toCents(priced.total);
+    const brutCents = toCents(priced.total);
+    // Rule 27 of specs/resources/outside-booking-fiche-page.md — the operator's adjusted price or reduction; an offered session is not adjusted, it is free.
+    const totalCents = offered === true ? brutCents : sessionAdjust.targetCents({ brutCents, adjustCents: row.sessionAdjustCents, reductionPercent: row.sessionReductionPercent });
     const parts = partsOf(priced);
     return {
       line: {
@@ -79,7 +82,7 @@ function createVisitModel({
         quantity: 1,
         unitCents: totalCents,
         totalCents,
-        catalogueCents: totalCents,
+        catalogueCents: brutCents,
         offered: offered === true,
         vatClass: 'resources',
         components: parts,
@@ -332,6 +335,8 @@ function createVisitModel({
       id: line.id,
       ref: line.ref,
       kind: line.kind,
+      articleKey: line.articleKey,
+      fulfilmentRef: line.fulfilmentRef,
       label: line.label,
       detail: line.detail,
       components: line.components,
@@ -480,8 +485,21 @@ function createVisitModel({
     });
   }
 
+  // Rule 27 of specs/resources/outside-booking-fiche-page.md, the ledger's rule 9 — a payment is dated a real day, not in the future, not before today − 5 years; absent, it is today's.
+  function paidAtRefusal(paidAt) {
+    if (paidAt === undefined || paidAt === null || paidAt === '') return null;
+    const real = typeof paidAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(paidAt) && new Date(`${paidAt}T00:00:00Z`).toISOString().slice(0, 10) === paidAt;
+    if (!real) return refuse(400, 'PAID_AT_INVALID', 'Date de paiement invalide.', { field: 'paidAt' });
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(now());
+    if (paidAt > today) return refuse(400, 'PAID_AT_FUTURE', 'Un encaissement ne peut pas être daté dans le futur.', { field: 'paidAt' });
+    if (paidAt < `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`) return refuse(400, 'PAID_AT_TOO_OLD', 'Date trop ancienne : 5 ans au plus.', { field: 'paidAt' });
+    return null;
+  }
+
   /** Rules 16-19, 22 — a payment on the reste after the visit was opened: SETTLEMENT allocates it, a shortfall stays « à percevoir ». */
   function pay(row, body = {}, { actor = null } = {}) {
+    const dated = paidAtRefusal(body.paidAt);
+    if (dated) return dated;
     return inTransaction((stop) => {
       const saleId = ensureDocument(row, { actor, stop });
       if (!saleId) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
@@ -642,13 +660,135 @@ function createVisitModel({
     if (settled) return settled;
     const fresh = sessionDraft(row, { offered: lines.some((line) => line.offered) });
     if (fresh.refusal) return fresh.refusal;
-    if (fresh.line.totalCents === lines.reduce((sum, line) => sum + line.catalogueCents, 0)) return { ok: true };
+    if (fresh.line.catalogueCents === lines.reduce((sum, line) => sum + line.catalogueCents, 0)) return { ok: true };
     for (const line of lines) {
       const removed = core().removeLine(saleId, line.id, {});
       if (removed.status !== 200) return fromCore(removed);
     }
     const sold = core().sell({ saleId, lines: [], fulfilments: [fresh.line], originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
-    return sold.status === 200 ? { ok: true } : fromCore(sold);
+    if (sold.status !== 200) return fromCore(sold);
+    return applyPricing(row, { actor });
+  }
+
+  // ── the fiche's sale (specs/resources/outside-booking-fiche-page.md rules 26-27) ─────────────────────────────────────────────────────────────
+
+  const optionLinesOf = (document, articleRef) => (document
+    ? document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && !line.fulfilmentRef && line.source !== 'paidElsewhere' && line.articleKey === articleRef) : []);
+
+  /**
+   * The session line's price follows what the operator typed (rule 27): the ledger's frozen total less the other lines, else the adjusted price, else the reduction of the gross, else
+   * the gross. A paid line lowered owes the difference back (`confirmRefund`, the core's 409 `LINE_PAID`). No document or a session paid on the booking's own columns: nothing to do.
+   */
+  function applyPricing(row, { actor = null, confirmRefund = false } = {}) {
+    const fresh = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(row.id);
+    const saleId = saleIdOf(fresh);
+    if (!saleId || paidOnBooking(fresh)) return { ok: true };
+    const document = documentOf(fresh);
+    const session = document.lines.find((line) => line.fulfilmentRef === sessionRefOf(fresh.id) && line.status !== 'cancelled' && line.id != null);
+    if (!session || session.offered) return { ok: true };
+    let target = sessionAdjust.targetCents({ brutCents: session.catalogueCents, adjustCents: fresh.sessionAdjustCents, reductionPercent: fresh.sessionReductionPercent });
+    if (Number.isInteger(fresh.ledgerAmountCents)) {
+      const others = document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && line.source !== 'paidElsewhere' && line.id !== session.id)
+        .reduce((sum, line) => sum + line.totalCents, 0);
+      target = sessionAdjust.absorbedCents({ ledgerTotalCents: fresh.ledgerAmountCents, othersCents: others });
+      if (target === null) return refuse(409, 'LEDGER_AMOUNT_TOO_LOW', 'Montant ajusté inférieur aux options : le relever ou offrir une option.', { field: 'ledgerAmountCents' });
+    }
+    if (target === session.totalCents) return { ok: true };
+    const set = core().setLineTotal(saleId, session.id, { totalCents: target, confirmRefund });
+    if (set.status !== 200) return fromCore(set);
+    keepStoredFigure(fresh);
+    return { ok: true };
+  }
+
+  /** The options of the fiche (rule 26): for each of the resource's « Options proposées » in `wanted` — `{ articleRef, quantity, offered }` — the sale's line is added, re-quantified, offered or taken off. */
+  function syncOptions(row, wanted, { actor = null, confirmRefund = false } = {}) {
+    let saleId = saleIdOf(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(row.id));
+    const known = new Set(suggestionsOf(row).map((suggestion) => suggestion.articleRef));
+    for (const option of wanted) {
+      if (!known.has(option.articleRef)) return refuse(400, 'OPTION_UNKNOWN', 'Option inconnue pour cette ressource.', { field: option.articleRef });
+      const document = saleId ? documentOf(row) : null;
+      const [line] = optionLinesOf(document, option.articleRef);
+      if (!line && option.quantity === 0) continue;
+      if (line && option.quantity === 0) {
+        const out = patchLine(row, line.id, { remove: true, confirmRefund });
+        if (out.error) return out;
+        continue;
+      }
+      if (line && Number(line.quantity) !== option.quantity) {
+        if (line.settledCents > 0) return refuse(409, 'LINE_PAID', 'Option déjà réglée : la retirer ou l’offrir depuis les ventes.', { field: option.articleRef });
+        const removed = patchLine(row, line.id, { remove: true });
+        if (removed.error) return removed;
+        const sold = core().sell({ saleId, lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }], paidElsewhere: legacySession(row), originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
+        if (sold.status !== 200) return fromCore(sold);
+        continue;
+      }
+      if (line) {
+        if (Boolean(line.offered) !== option.offered) {
+          const out = patchLine(row, line.id, { offered: option.offered, confirmRefund });
+          if (out.error) return out;
+        }
+        continue;
+      }
+      const sold = core().sell({
+        saleId: saleId || undefined,
+        lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }],
+        paidElsewhere: legacySession(row),
+        customer: saleId ? undefined : customerOf(row, {}),
+        originRef: originRefOf(row.id),
+        source: 'visit',
+      }, { actor, now: now() });
+      if (sold.status !== 200) return fromCore(sold);
+      if (!saleId) {
+        saleId = sold.document.document.id;
+        setSaleRef(row, saleId);
+      }
+    }
+    return { ok: true };
+  }
+
+  /**
+   * Rules 26-27 — the fiche's whole sale write, in one transaction: the typed price columns, the document (born with its session at the adjusted price), the options, then the session's price
+   * re-applied over the lines now sold. `body` is `{ options?, session?: { adjustedCents, reductionPercent }, ledgerAmountCents?, confirmRefund? }`; `ledgerAmountCents` is the amount of the ledger's
+   * unpaid row, the document's total being what is already paid plus it.
+   */
+  function writeSale(row, body = {}, { actor = null } = {}) {
+    return inTransaction((stop) => {
+      const typed = body.session || {};
+      const columns = [];
+      const values = [];
+      if ('adjustedCents' in typed) { columns.push('sessionAdjustCents'); values.push(typed.adjustedCents === undefined ? null : typed.adjustedCents); }
+      if ('reductionPercent' in typed) { columns.push('sessionReductionPercent'); values.push(typed.reductionPercent === undefined ? null : typed.reductionPercent); }
+      if ('adjustedCents' in typed && typed.adjustedCents !== null) { columns.push('sessionReductionPercent'); values.push(null); }
+      if ('ledgerAmountCents' in body) {
+        const paidCents = (documentOf(row) || { totals: { paidCents: 0 } }).totals.paidCents;
+        columns.push('ledgerAmountCents');
+        values.push(body.ledgerAmountCents === null || body.ledgerAmountCents === undefined ? null : paidCents + body.ledgerAmountCents);
+      }
+      if (columns.length) db.prepare(`UPDATE resource_bookings SET ${columns.map((c) => `${c} = ?`).join(', ')}, updatedAt = datetime('now') WHERE id = ?`).run(...values, row.id);
+      const current = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(row.id);
+      const wanted = Array.isArray(body.options) ? body.options : [];
+      if (saleIdOf(current) || wanted.some((option) => option.quantity > 0)) {
+        ensureDocument(current, { actor, stop });
+        const synced = syncOptions(current, wanted, { actor, confirmRefund: body.confirmRefund === true });
+        if (synced.error) stop(synced);
+      }
+      const priced = applyPricing(current, { actor, confirmRefund: body.confirmRefund === true });
+      if (priced.error) stop(priced);
+      keepStoredFigure(current);
+      return { ok: true };
+    });
+  }
+
+  /** Rule 27, « Modifier » — a payment of the counter corrected; the core re-validates it against the reste it would leave. */
+  function amendPayment(row, paymentId, body = {}, { actor = null } = {}) {
+    const saleId = saleIdOf(row);
+    if (!saleId) return refuse(404, 'PAYMENT_NOT_FOUND', 'Paiement introuvable.');
+    const dated = paidAtRefusal(body.paidAt);
+    if (dated) return dated;
+    const out = core().amendPayment(saleId, paymentId, {
+      tenders: body.tenders, shortfall: body.shortfall || null, paidAt: body.paidAt, version: body.version, actor,
+    });
+    return out.status === 200 ? { ok: true } : fromCore(out);
   }
 
   /** Rule 26 — the booking of an unpaid visit is deleted with its document cancelled; a visit holding money is never deleted. */
@@ -664,7 +804,7 @@ function createVisitModel({
   }
 
   return {
-    view, commit, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, inTransaction, saleIdOf, paidOnBooking,
+    view, commit, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPricing, syncOptions, writeSale, amendPayment, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, inTransaction, saleIdOf, paidOnBooking,
   };
 }
 

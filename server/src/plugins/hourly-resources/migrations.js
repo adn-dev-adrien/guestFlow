@@ -354,6 +354,15 @@ const sessionOrdersLanguage = (db) => {
   }
 };
 
+// specs/resources/outside-booking-fiche-page.md rule 27 — what the operator typed on the fiche's Finance: the adjusted session price, the reduction and the ledger's frozen amount. NULL for every existing row.
+const BOOKING_PRICING_COLUMNS = [['sessionAdjustCents', 'INTEGER'], ['sessionReductionPercent', 'REAL'], ['ledgerAmountCents', 'INTEGER']];
+const bookingsFichePricing = (db) => {
+  if (!hasTable(db, 'resource_bookings')) return;
+  BOOKING_PRICING_COLUMNS.forEach(([column, type]) => {
+    if (!hasColumn(db, 'resource_bookings', column)) db.exec(`ALTER TABLE resource_bookings ADD COLUMN ${column} ${type}`);
+  });
+};
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -374,9 +383,10 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_ignition_done_v15', up: bookingsIgnitionDone },
     { name: 'resource_bookings_people_locked_v16', up: bookingsPeopleLocked },
     { name: 'resource_session_orders_language_v17', up: sessionOrdersLanguage },
+    { name: 'resource_bookings_fiche_pricing_v18', up: bookingsFichePricing },
   ];
 }
 
 module.exports = {
-  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
+  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
 };
