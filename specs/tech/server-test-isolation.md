@@ -436,7 +436,12 @@ being on the preload's lists fails the run once the suite executes the read (rul
    `npm test` the preload (`src/tests/setup/envTrace.js`, called from
    `isolateDefaultDb.js`) replaces `process.env` in every test process with a `Proxy` over it that records
    each string key read through `get`, `has` or `getOwnPropertyDescriptor`, and each `ownKeys` (the
-   environment taken whole: a spread, `Object.keys`, `JSON.stringify`, a child spawned without `env`). A
+   environment taken whole: a spread, `Object.keys`, `JSON.stringify`), and each child spawned without `env`,
+   another whole take: the tracer wraps the `child_process` spawners (`spawn`, `spawnSync`, `execFile`,
+   `execFileSync`, `exec`, `execSync`, `fork`, keeping their own properties, so `util.promisify` still
+   resolves `{ stdout, stderr }`) and records the call when it is given no `env` (2026-12-01: Node 24.23.0
+   stopped enumerating `process.env` for such a child, so the `ownKeys` trap no longer saw it and the rule's
+   own test failed on CI, master included, while 24.22.3 had passed the night before). A
    record is attributed to the first stack frame outside the tracer: it counts only when that frame is a file
    of `server/src/` outside any `tests` or `node_modules` folder, so the reads of a test, of a package, of a
    `node -e` script, and the key reads Node makes on the app's behalf (`FORCE_COLOR` for a `console.log`,

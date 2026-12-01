@@ -12,7 +12,8 @@
  *   it does nothing, and clears the variable.
  * - `install({ dir, srcRoot })` replaces `process.env` with a Proxy over it. A string key read through
  *   `get`, `has` or `getOwnPropertyDescriptor` that `appEnvNames.js` does not cover, and every `ownKeys`
- *   (the environment taken whole: a spread, `Object.keys`, a child spawned without `env`), is attributed to
+ *   (the environment taken whole: a spread, `Object.keys`), and every child spawned without `env` (the
+ *   `child_process` spawners are wrapped, since Node 24.23 no longer enumerates the Proxy for it), is attributed to
  *   the first frame of the stack outside this file: kept when it is a file of `srcRoot` outside any `tests`
  *   or `node_modules` folder, dropped otherwise (a test, a package, `node -e`, Node's own code for a key
  *   read; a whole take walks past Node's frames). The names a whole take reads on its own line are part of
@@ -73,6 +74,27 @@ function siteOf(srcRoot, skip, { throughNode }) {
   return null;
 }
 
+const SPAWNERS = ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'execSync', 'fork'];
+
+// A child spawned without `env` inherits the whole environment. Node up to 24.22 built its copy by enumerating
+// `process.env` (an `ownKeys` the Proxy saw); 24.23 hands the real environment over without touching the Proxy,
+// so the take is recorded where the app calls the spawner, whatever Node does inside.
+function traceChildrenWithoutEnv(srcRoot, whole) {
+  const childProcess = require('node:child_process');
+  for (const name of SPAWNERS) {
+    const original = childProcess[name];
+    childProcess[name] = function tracedSpawner(...args) {
+      const options = args.slice(1).find((arg) => arg !== null && typeof arg === 'object' && !Array.isArray(arg));
+      if (!options || options.env == null) {
+        const at = siteOf(srcRoot, tracedSpawner, { throughNode: true });
+        if (at) whole.add(at.site);
+      }
+      return original.apply(this, args);
+    };
+    Object.defineProperties(childProcess[name], Object.getOwnPropertyDescriptors(original));
+  }
+}
+
 function install({ dir, srcRoot: root = SERVER_SRC }) {
   const srcRoot = fs.realpathSync(root);
   const reads = new Map();
@@ -98,6 +120,7 @@ function install({ dir, srcRoot: root = SERVER_SRC }) {
     },
     set(t, key, value) { return Reflect.set(t, key, value); },
   });
+  traceChildrenWithoutEnv(srcRoot, whole);
 
   process.on('exit', () => {
     const own = {};

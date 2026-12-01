@@ -4,6 +4,31 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.12.0] - 2026-12-01
+
+### Summary
+- Le calendrier de tous les logements affiche les séances de bain nordique du mois, aussi sur téléphone.
+- Les mails hors séjour (séance, bon cadeau, lien de paiement) figurent dans « Historique des emails » et se renvoient.
+- Ces mails deviennent des modèles modifiables, en français et en anglais, envoyés dans la langue de la page.
+- Rapprochement : les fiches au montant exact du virement sont proposées sans recherche, même hors période.
+- Rapprochement : une ligne Mollie n'accepte plus qu'un versement Mollie, et le terminal de paiement Qonto n'est plus pris pour Mollie.
+
+### Added
+- The all-logements calendar (Dashboard and Calendrier) now shows every nordic-bath session of the month as a pill under the stays, and on the phone mixes them with the stays in one chronological list; the `hourly-resources` plugin serves them at `GET /api/resource-bookings/calendar-items` (1.16.0).
+- **E-mails of no stay in « Historique des emails »** (spec `specs/emails/outside-stay-email-log.md`, 2026-11-30). The session confirmation of the website, the « Mon bain » confirmation, the voucher receipt (and its operator resend), the voucher payment-link mail and the payment link of a visit are recorded at each attempt (sent or failed), listed with the stays' rows for 30 days, with the client, the fiche they belong to and a « Renvoyer » (confirmation, same address, owner of the mail sends again; refused with a sentence when the voucher is used or the link closed, disabled with a reason when its module is off). The passage fiche's history gets « … envoyé à … » or « … : échec de l'envoi à … ». An automatic mail that fails for good (confirmations at once, the receipt when its three days of retry end) notifies the operator (« Mail non envoyé », push + e-mail).
+- **These mails are editable templates** (« Modèles › Bain et bons cadeaux »: Confirmation de séance, Confirmation Mon bain, Bon cadeau, Lien de paiement du bon, and the link of a visit), French and English, with a preview on an example; the shipped French reads exactly what was sent before (pinned byte for byte). A switched-off confirmation or receipt is not sent.
+- **The confirmations leave in the language of the page** (`hourly-resources` 1.16.0, `gift-vouchers` 1.13.0): the session and « Mon bain » confirmations are sent in English from the English page, also when the payment arrives later or on « Renvoyer »; an empty English side sends the French.
+- **SDK 2.51.0**: `ctx.mail.send({ record })`, `ctx.mail.sendTemplate(...)`, `ctx.mail.onResend(...)`, and the core module `emailMoney`.
+- **Reconciliation:** without typing anything, the « Rattacher » dialog of a credit proposes « Fiches au montant exact »: the fiches (finished or already perçue included, ended at most 90 days before the credit) with a row that equals the credit to the cent, at most 5, under « Échéances probables ». A muted line under the list says to type the client's name to search every fiche.
+
+### Fixed
+- **Reconciliation:** a credit that is not a Mollie settlement (a platform payout, a transfer) can no longer be linked to a Mollie tranche (`#immediat` / `#retenue`): such lines are no longer offered to it and the preview, the batch link and the legacy confirm refuse with 422 `MOLLIE_TRANCHE_NEEDS_MOLLIE_CREDIT`. Closes the case where 2,80 € of a GreenGo payout was linked to a Mollie reserve line.
+- **Reconciliation:** a payout of Qonto's card terminal (`card_acquirer_payout`, « Paiements-En-Personne-… ») is no longer read as a Mollie settlement: it is the day's on-site card batch, and when no fiche covers it, it stays « Non rattaché » with its own note.
+- **Reconciliation:** a perçue row already linked in part can be ticked for its remainder in the link dialog (the preview refused it while the link itself accepted it).
+
+### Migration
+- `email_log` gains seven nullable columns (`kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`, `placeLabel`, `ficheUrl`) and an index on `mailKey` (`email_log_outside_stay_v1`); existing rows keep `NULL`. A row of no stay is now kept 30 days after it was sent (a link e-mail of a visit used to follow its sale's date + 3 days). `resource_session_orders.language` and `gift_voucher_uses.language` (`fr` by default), `gift_vouchers.mailGaveUpAt` (every voucher whose receipt had not left is closed, so no old voucher is announced). Four default templates are seeded on start (`session_booking_confirmation`, `voucher_use_confirmation`, `voucher_receipt`, `voucher_payment_link`).
+
 ## [4.11.1] - 2026-11-30
 
 ### Summary
