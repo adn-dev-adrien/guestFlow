@@ -85,7 +85,7 @@ test('rule 26 — the sale write is judged before the model: bad quantities, dup
   await sale(id, { options: [{ articleRef: optionRef(f.beer), quantity: 1 }] });
   assert.equal((await f.callPage('pay', { id, body: { tenders: f.card(5650), shortfall: null } })).code, 200);
   const paid = await sale(id, { options: [{ articleRef: optionRef(f.beer), quantity: 2 }] });
-  assert.deepEqual([paid.code, paid.body.code], [409, 'LINE_PAID']);
+  assert.deepEqual([paid.code, paid.body.code], [409, 'OPTION_PAID']);
 });
 
 test('rule 27 — « Prix ajusté » and « Réduction (%) »: the session line is re-priced, its gross kept, the options and the total follow', async () => {

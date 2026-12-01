@@ -718,7 +718,7 @@ function createVisitModel({
         continue;
       }
       if (line && Number(line.quantity) !== option.quantity) {
-        if (line.settledCents > 0) return refuse(409, 'LINE_PAID', 'Option déjà réglée : la retirer ou l’offrir depuis les ventes.', { field: option.articleRef });
+        if (line.settledCents > 0) return refuse(409, 'OPTION_PAID', 'Option déjà réglée : une quantité plus basse se règle depuis le mini SAS (remboursement), pas depuis la fiche.', { field: option.articleRef });
         const removed = patchLine(row, line.id, { remove: true });
         if (removed.error) return removed;
         const sold = core().sell({ saleId, lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }], paidElsewhere: legacySession(row), originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
