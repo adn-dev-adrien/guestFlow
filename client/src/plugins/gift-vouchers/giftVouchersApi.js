@@ -46,13 +46,14 @@ const upload = (path, method, { file, fields = {} }) => {
 
 const giftVouchersApi = {
   list: ({
-    q = '', state = '', campaignId = '', kind = '',
+    q = '', state = '', campaignId = '', kind = '', finished = false,
   } = {}) => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (state) params.set('state', state);
     if (campaignId) params.set('campaignId', String(campaignId));
     if (kind) params.set('kind', kind);
+    if (finished) params.set('finished', '1');
     const query = params.toString();
     return call(query ? `?${query}` : '');
   },
@@ -60,6 +61,7 @@ const giftVouchersApi = {
   create: (body) => call('', { method: 'POST', body }),
   extend: (id, expiresOn) => call(`/${id}/extend`, { method: 'POST', body: { expiresOn } }),
   cancel: (id, { force = false, reason = '' } = {}) => call(`/${id}/cancel`, { method: 'POST', body: force ? { force: true, reason } : {} }),
+  remove: (id) => call(`/${id}`, { method: 'DELETE' }),
   settleRefund: (id, refundId) => call(`/${id}/refunds/${refundId}/settle`, { method: 'POST', body: {} }),
   adjust: (id, amountCents, reason) => call(`/${id}/adjust`, { method: 'POST', body: { amountCents, reason } }),
   resend: (id, email) => call(`/${id}/resend`, { method: 'POST', body: email ? { email } : {} }),

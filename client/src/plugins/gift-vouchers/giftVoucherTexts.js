@@ -25,6 +25,8 @@ export const TEXTS = Object.freeze({
   search: 'Numéro, e-mail ou nom',
   stateFilter: 'État',
   empty: 'Aucun bon cadeau pour le moment.',
+  emptyActive: 'Aucun bon en cours.',
+  finishedSwitch: (count) => `Afficher les terminés (${count})`,
   emptyFiltered: 'Aucun bon ne correspond à la recherche.',
   loadError: 'Les bons cadeaux n’ont pas pu être chargés.',
   detailError: 'Le bon n’a pas pu être chargé.',
@@ -39,7 +41,7 @@ export const TEXTS = Object.freeze({
   detail: {
     code: 'Code', reveal: 'Afficher le code', hide: 'Masquer le code', expiry: 'Valable jusqu’au', balance: 'Solde',
     from: 'De la part de', to: 'Pour', email: 'E-mail', vat: 'TVA', message: 'Message', movements: 'Mouvements', close: 'Fermer',
-    resend: 'Renvoyer le mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', adjust: 'Corriger le solde',
+    resend: 'Renvoyer le mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', delete: 'Supprimer le bon', adjust: 'Corriger le solde',
     campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',
     notDownloadable: 'Ce bon est utilisé, expiré ou annulé : il ne peut plus être téléchargé ni renvoyé.',
     cancelNotAllowed: 'Ce bon a déjà servi : il ne peut plus être annulé.',
@@ -49,7 +51,7 @@ export const TEXTS = Object.freeze({
     forcedCancel: 'Annulé après le délai de rétractation',
     noEmail: 'Aucune adresse e-mail sur ce bon.',
     mailError: 'Dernier envoi en échec.',
-    resent: 'Mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', adjusted: 'Solde corrigé.',
+    resent: 'Mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', deleted: 'Bon supprimé', adjusted: 'Solde corrigé.',
   },
   cancelDialog: {
     title: 'Annuler ce bon ?',
@@ -60,6 +62,11 @@ export const TEXTS = Object.freeze({
     forcedMessage: (number, endsOn, amount) => `Le délai de rétractation de 14 jours s’est terminé le ${endsOn}. Annuler le bon ${number} est un geste commercial : ${amount} sont à rembourser.`,
     forcedMessageOffered: (number, endsOn) => `Le délai de rétractation de 14 jours s’est terminé le ${endsOn}. Annuler le bon ${number} est un geste commercial.`,
     reason: 'Motif', reasonRequired: 'Un motif est demandé.', forcedConfirm: 'Annuler quand même',
+  },
+  deleteDialog: {
+    title: (number) => `Supprimer le bon ${number} ?`,
+    message: 'Le bon disparaît de la liste. Sa vente, son avoir et son historique restent en comptabilité.',
+    confirm: 'Supprimer', keep: 'Garder',
   },
   resendDialog: {
     title: 'Renvoyer le mail', email: 'Autre adresse e-mail (facultatif)', help: 'Sans adresse saisie, le mail repart à l’adresse de l’offreur.', submit: 'Renvoyer',

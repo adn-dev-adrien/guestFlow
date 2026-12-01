@@ -5,7 +5,10 @@
  * Cancelling follows the 14-day withdrawal the server reports (`withdrawal.open`): a confirmation naming the voucher and the amount to refund within it, a forcing
  * dialog with a mandatory reason after it (specs/gift-vouchers/gift-voucher-campaigns.md rule 54); a cancelled voucher carries its refund line, marked settled from here.
  *
- * Props: voucher (the server's detail payload), onChange(voucher), onClose (shown as « Fermer » when given)
+ * A cancelled voucher offers « Supprimer le bon » in place of « Annuler le bon » (specs/gift-vouchers/gift-voucher-delete-and-hide-finished.md rules 1-3, 8): the server says whether it can
+ * (`canDelete`, `deleteHint`), the confirmation names what stays in the books, and `onDeleted` closes the panel.
+ *
+ * Props: voucher (the server's detail payload), onChange(voucher), onDeleted (called once the voucher is gone), onClose (shown as « Fermer » when given)
  */
 import React, { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -24,7 +27,9 @@ import { STATE_BADGES, TEXTS } from './giftVoucherTexts';
 
 const T = TEXTS.detail;
 
-export default function GiftVoucherDetail({ voucher, onChange, onClose }) {
+export default function GiftVoucherDetail({
+  voucher, onChange, onDeleted, onClose,
+}) {
   const { showSuccess, showError } = useToast();
   const [code, setCode] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -66,9 +71,24 @@ export default function GiftVoucherDetail({ voucher, onChange, onClose }) {
       setBusy(false);
     }
   };
+  const remove = async () => {
+    setDialog(null);
+    setBusy(true);
+    try {
+      await giftVouchersApi.remove(voucher.id);
+      showSuccess(T.deleted);
+      if (onDeleted) onDeleted();
+    } catch (err) {
+      if (err && err.code === 'VOUCHER_NOT_FOUND' && onDeleted) onDeleted();
+      else showError((err && err.message) || 'L’action n’a pas abouti.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const done = (v) => { setDialog(null); onChange(v); };
   const withinWithdrawal = !voucher.withdrawal || voucher.withdrawal.open;
   const D = TEXTS.cancelDialog;
+  const DD = TEXTS.deleteDialog;
   const cancelMessage = voucher.refundCents > 0 ? D.message(voucher.number, formatCents(voucher.refundCents)) : D.messageOffered(voucher.number);
 
   const actions = [
@@ -77,8 +97,10 @@ export default function GiftVoucherDetail({ voucher, onChange, onClose }) {
     { key: 'print', label: T.print, onClick: () => setDialog('print'), disabled: !voucher.canDownload },
     { key: 'extend', label: T.extend, onClick: () => setDialog('extend'), disabled: cancelled },
     { key: 'adjust', label: T.adjust, onClick: () => setDialog('adjust'), disabled: cancelled },
-    {
-      key: 'cancel', label: T.cancel, onClick: () => setDialog(withinWithdrawal ? 'cancel' : 'forced'), disabled: !voucher.canCancel, hint: !voucher.canCancel && !cancelled ? T.cancelNotAllowed : null, color: 'error',
+    cancelled ? {
+      key: 'delete', label: T.delete, onClick: () => setDialog('delete'), disabled: !voucher.canDelete, hint: voucher.deleteHint, color: 'error',
+    } : {
+      key: 'cancel', label: T.cancel, onClick: () => setDialog(withinWithdrawal ? 'cancel' : 'forced'), disabled: !voucher.canCancel, hint: !voucher.canCancel ? T.cancelNotAllowed : null, color: 'error',
     },
   ];
 
@@ -192,6 +214,10 @@ export default function GiftVoucherDetail({ voucher, onChange, onClose }) {
       />
       <ResendDialog open={dialog === 'resend'} onClose={() => setDialog(null)} voucher={voucher} onDone={done} />
       <ForcedCancelDialog open={dialog === 'forced'} onClose={() => setDialog(null)} voucher={voucher} onDone={done} />
+      <ConfirmDialog
+        open={dialog === 'delete'} onClose={() => setDialog(null)} onConfirm={remove} title={DD.title(voucher.number)}
+        message={DD.message} confirmLabel={DD.confirm} cancelLabel={DD.keep}
+      />
       <ConfirmDialog
         open={dialog === 'cancel'} onClose={() => setDialog(null)} onConfirm={cancel} title={D.title}
         message={cancelMessage} confirmLabel={D.confirm} cancelLabel={D.keep}
