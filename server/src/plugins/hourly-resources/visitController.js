@@ -6,6 +6,9 @@
  *   POST   /:id/visit/quote                        the payload of a draft, nothing written; with `payment`, `invoiceable` judges its commit (loop t2 B2-7)
  *   POST   /:id/visit                              « Valider l'arrivée » / « Enregistrer », then the invoice when asked (its failure never undoes the commit)
  *   POST   /:id/visit/payment                      a payment on the reste
+ *   GET    /:id/departure                          the departure SAS's payload (rules 39-40)
+ *   POST   /:id/departure/quote                    the same for a draft `{ options, missing }`, nothing written
+ *   POST   /:id/departure                          « Valider et terminer » of the departure SAS: end-of-session lines, payment, `departedAt`
  *   PATCH  /:id/visit/lines/:lineId                « Offrir » / « Retirer » a stored line
  *   POST   /:id/visit/lines/:lineId/not-taken      an element paid in advance that the client did not take (rules 15, 36 of the campaigns spec)
  *   GET    /:id/fiche                               the whole fiche of the booking (rule 53 of the campaigns spec), the administrator's
@@ -22,6 +25,7 @@ const sdk = require('../sdk');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { sasLockMessage } = require('./arrivalSas');
+const departureSas = require('./departureSas');
 const sessionAdjust = require('./sessionAdjust');
 
 const ONLINE_CHECK_TIMEOUT_MS = 5000;
@@ -55,19 +59,19 @@ function createVisitController({
   // Rules 5, 7, 24, 27 — may this user write on the visit now? The administrator writes on any day (specs/resources/outside-booking-fiche-page.md rule 15); the
   // reception is bound to the stay SAS's window and cannot reopen a done visit: `403 SAS_LOCKED` with the reason, as the stay's SAS answers.
   // `adminAnyDay`: a gesture that only reduces what the visit exposes (withdrawing its link) is the administrator's on any day, a no-show or an invoiced visit aside (end-review V-8).
-  function writeRefusal(row, req) {
+  function writeRefusal(row, req, side = 'arrival') {
     if (row.noShowAt) return { status: 409, code: 'BOOKING_NO_SHOW', error: 'Client absent : la visite est close.' };
     if (row.qontoInvoiceId && !row.invoiceCancelledAt) return { status: 409, code: 'BOOKING_INVOICED', error: 'Facturée : nouvelle vente séparée.' };
     if (!isReceptionOnly(req.user)) return null;
-    const reason = visits().lockOf(row);
-    if (reason) return { status: 403, code: 'SAS_LOCKED', error: sasLockMessage(reason), reason };
+    const reason = side === 'departure' ? visits().departureLockOf(row) : visits().lockOf(row);
+    if (reason) return { status: 403, code: 'SAS_LOCKED', error: side === 'departure' ? departureSas.departureLockMessage(reason) : sasLockMessage(reason), reason };
     return null;
   }
 
   // What this caller may do on the visit now, so the screen shows it read-only instead of guessing the rules of rules 5, 7, 24, 27: `{ writable, reason, reception }`.
   // `withdrawLink` (loop t1 AV-7): the administrator withdraws an open link on any day, the reception inside the day window (V-8).
-  const accessOf = (row, req) => {
-    const refused = writeRefusal(row, req);
+  const accessOf = (row, req, side = 'arrival') => {
+    const refused = writeRefusal(row, req, side);
     return {
       writable: !refused, reason: refused ? refused.error : null, reception: isReceptionOnly(req.user), withdrawLink: !refused,
     };
@@ -293,6 +297,55 @@ function createVisitController({
     return sendFiche(res, row, req);
   }
 
+  // Rule 39 — the body of a departure draft or commit, judged before the model: options `{ articleRef, quantity, offered? }`, missing items `{ itemId, quantity }` once each, a payment object.
+  function departureBodyRefusal(body) {
+    if (body.options !== undefined && (!Array.isArray(body.options) || body.options.some((option) => !isPlainObject(option) || typeof option.articleRef !== 'string'))) return 'Options invalides.';
+    if (body.missing !== undefined) {
+      if (!Array.isArray(body.missing) || body.missing.some((item) => !isPlainObject(item) || !Number.isInteger(item.itemId))) return 'Éléments manquants invalides.';
+      if (new Set(body.missing.map((item) => item.itemId)).size !== body.missing.length) return 'Éléments manquants invalides.';
+      if (body.missing.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_OPTION_QUANTITY)) return `Quantité : 1 à ${MAX_OPTION_QUANTITY}.`;
+    }
+    if (body.payment !== undefined && body.payment !== null && !isPlainObject(body.payment)) return 'Paiement invalide.';
+    return null;
+  }
+
+  const sendDeparture = (res, row, req) => {
+    const current = bookings().rawById(row.id);
+    const out = visits().departureView(current, { reception: isReceptionOnly(req.user) });
+    if (out.status !== 200) return res.status(out.status).json(out.body);
+    return res.json({ departure: { ...forCaller(out.body, req), access: accessOf(current, req, 'departure') } });
+  };
+
+  function getDeparture(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    return sendDeparture(res, row, req);
+  }
+
+  function departureQuote(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    const body = isPlainObject(req.body) ? req.body : {};
+    const shape = departureBodyRefusal(body);
+    if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
+    const out = visits().departureView(row, { reception: isReceptionOnly(req.user), draft: body });
+    if (out.status !== 200) return res.status(out.status).json(out.body);
+    return res.json({ departure: { ...forCaller(out.body, req), access: accessOf(row, req, 'departure') } });
+  }
+
+  function commitDeparture(req, res) {
+    const { row, refusal } = bookingOf(req);
+    if (refusal) return fail(res, refusal);
+    const body = isPlainObject(req.body) ? req.body : {};
+    const shape = departureBodyRefusal(body);
+    if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
+    const closed = writeRefusal(row, req, 'departure');
+    if (closed) return fail(res, closed);
+    const result = visits().commitDeparture(row, body, { actor: actorOf(req) });
+    if (result.error) return fail(res, result);
+    return sendDeparture(res, row, req);
+  }
+
   async function noShow(req, res) {
     const { row, refusal } = bookingOf(req);
     if (refusal) return fail(res, refusal);
@@ -358,7 +411,7 @@ function createVisitController({
   }
 
   return {
-    getVisit, articles, quote, commit, pay, patchLine, notTaken, getFiche, proposedOptions, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
+    getVisit, getDeparture, departureQuote, commitDeparture, articles, quote, commit, pay, patchLine, notTaken, getFiche, proposedOptions, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
   };
 }
 

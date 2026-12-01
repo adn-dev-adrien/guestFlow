@@ -37,6 +37,9 @@ function buildRouter(controller, visitController = null) {
     router.post('/:id/visit/payment-link', wrap((req, res) => visitController().mintLink(req, res)));
     router.delete('/:id/visit/payment-link/:linkId', wrap((req, res) => visitController().withdrawLink(req, res)));
     router.post('/:id/visit/payment-link/:linkId/email', wrap((req, res) => visitController().emailLink(req, res)));
+    router.get('/:id/departure', wrap((req, res) => visitController().getDeparture(req, res)));
+    router.post('/:id/departure/quote', wrap((req, res) => visitController().departureQuote(req, res)));
+    router.post('/:id/departure', wrap((req, res) => visitController().commitDeparture(req, res)));
     router.post('/:id/no-show', wrap((req, res) => visitController().noShow(req, res)));
   }
   router.patch('/:id/people', (req, res) => controller().setPeople(req, res));
