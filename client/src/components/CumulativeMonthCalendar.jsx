@@ -114,6 +114,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                 <Box
                   key={`s-${it.key}`}
                   data-session={it.key}
+                  data-agenda-row="true"
                   data-current-week={it.key === firstCurrentKey ? 'true' : undefined}
                   role={clickable ? 'button' : undefined}
                   tabIndex={clickable ? 0 : undefined}
@@ -150,6 +151,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
             return (
               <Box
                 key={it.key}
+                data-agenda-row="true"
                 data-current-week={it.key === firstCurrentKey ? 'true' : undefined}
                 onClick={() => !closure && onReservationClick && onReservationClick(it.reservationId)}
                 sx={{
