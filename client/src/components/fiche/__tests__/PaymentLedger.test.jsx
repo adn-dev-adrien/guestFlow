@@ -5,7 +5,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { vi } from 'vitest';
-import PaymentLedger, { usePaymentLedgerPanels } from '../PaymentLedger';
+import PaymentLedger from '../PaymentLedger';
+import usePaymentLedgerPanels from '../../../hooks/usePaymentLedgerPanels';
 import { formatCurrency } from '../../../utils/formatters';
 
 const NONE = { editable: false, mode: 'none', min: null, max: null, reason: null };

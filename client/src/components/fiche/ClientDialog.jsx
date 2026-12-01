@@ -12,55 +12,16 @@
  *   onClose   () => void
  *   onSubmit  (payload) => void   only called with a valid draft; `payload` is `clientPayloadOf(form)`
  *
- * Also exported: `EMPTY_CLIENT`, `clientPayloadOf(form)` (the address composed, the phone trimmed) and `resolveDuplicateClient(payload, { api, confirm })`
- * (specs/clients/clients.md rules 12, 14: the client already holding the mail or phone is offered before a second one is made).
+ * The draft helpers are apart, so the plugin SDK can hand them out without loading this dialog: `EMPTY_CLIENT` and `clientPayloadOf(form)` (the address composed, the phone trimmed)
+ * in utils/clientDraft.js; `resolveDuplicateClient(payload, { api, confirm })` in utils/resolveDuplicateClient.js (specs/clients/clients.md rules 12, 14: the client already
+ * holding the mail or phone is offered before a second one is made).
  */
 import React from 'react';
 import FormDialog from '../FormDialog';
 import ClientFormFields from '../ClientFormFields';
 import usePostalCodeCities from '../../hooks/usePostalCodeCities';
+import { EMPTY_CLIENT, clientPayloadOf } from '../../utils/clientDraft';
 import { isValidEmail, isValidPhone } from '../../utils/validation';
-
-export const EMPTY_CLIENT = {
-  lastName: '',
-  firstName: '',
-  streetNumber: '',
-  street: '',
-  postalCode: '',
-  city: '',
-  address: '',
-  phone: '',
-  email: '',
-  notes: '',
-  // Without this the dialog sends no emailLanguage, and the model used to read that silence as « français » — editing a phone number reset an English guest.
-  emailLanguage: 'fr',
-};
-
-export const clientPayloadOf = (form) => ({
-  ...form,
-  address: [form.streetNumber, form.street].filter(Boolean).join(' ').trim(),
-  phone: String(form.phone || '').trim(),
-});
-
-/**
- * → `{ existing }` the client to use instead, `{ payload }` the payload to create (`allowDuplicate` set when the operator wants a second one anyway), or `{ cancelled: true }` to go back to the dialog.
- */
-export async function resolveDuplicateClient(payload, { api, confirm }) {
-  const duplicate = await api.findDuplicateClient({ email: payload.email, phone: payload.phone }).catch(() => null);
-  if (!duplicate || !duplicate.client) return { payload };
-  const choice = await confirm({
-    title: 'Client existant',
-    message: duplicate.message,
-    confirmLabel: 'Utiliser ce client',
-    secondaryLabel: 'Créer quand même',
-    cancelLabel: 'Modifier la saisie',
-    confirmColor: 'primary',
-  });
-  if (!choice) return { cancelled: true };
-  if (choice === 'secondary') return { payload: { ...payload, allowDuplicate: true } };
-  const existing = await api.getClient(duplicate.client.id).catch(() => duplicate.client);
-  return { existing };
-}
 
 export default function ClientDialog({
   open, mode, form, setForm, onClose, onSubmit,

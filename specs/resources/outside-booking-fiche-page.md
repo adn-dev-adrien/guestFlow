@@ -564,3 +564,5 @@ fiche itself is not started.
   rule 28's arrival entry points follow rule 11.
 - `sas/outside-booking-sas.md` rules 5, 6, 51 — window per role, entry points and `actions.arrive` replaced by rules 11, 15-17.
 - `sas/reception-sas-today-only.md` — its lock now also covers the outside visit's mini SAS.
+
+- **Bundle budget (done 2026-12-01).** The static SDK re-exports of §4.2's components put the first page at 346.3 kB gzip (budget 315.3 kB). They now load on demand through `LazyFicheComponents` (one `ficheBundle` chunk, `plugins-phase-1-sdk.md` rule 54, amended 2026-12-01); `usePaymentLedgerPanels`, `EMPTY_CLIENT` and `resolveDuplicateClient` moved to their own modules so the hook and constants stay eager; `PageTabs` rides in the same chunk. First page: 312.1 kB. The reservation fiche and the stay SAS are unchanged.
