@@ -57,7 +57,7 @@ test('rule 36 — one ledger row per bucket, the payments listed after them with
   const labels = within(finance).getAllByText(/^(Séance|Complément d’arrivée|Complément de fin de séance|Paiement)$/).map((el) => el.textContent);
   expect(labels).toEqual(['Séance', 'Complément d’arrivée', 'Complément de fin de séance', 'Paiement']);
   expect(within(finance).getAllByRole('button', { name: /^Marquer payé/ })).toHaveLength(3);
-  expect(within(finance).getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
+  expect(within(finance).getByRole('button', { name: 'Modifier : Paiement' })).toBeInTheDocument();
   expect(within(finance).getByText('À rapprocher')).toBeInTheDocument();
 });
 
