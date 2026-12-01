@@ -10,7 +10,7 @@
  *   proposedOptionsOf(resourceId) → the resource's « Options proposées » with their price rule, none on (the fiche of a booking to create)
  *   pageOf(row, { booking }) → ficheOf(row) plus everything the fiche page renders (specs/resources/outside-booking-fiche-page.md rules 1-3, 24-29): the booking as every route answers it
  *       (`cardState`, `actions`, `arrivalSasDone`), `resource` (opening hours, step, minimum duration, capacity), `occupiedSlots` of its day, the resource's `options` (« Options proposées »,
- *       in order, with their price rule and what is on the visit), `summary` (the figures of the Résumé tarifaire), `ledger` (the payments as the reservation ledger's rows) and
+ *       in order, with their price rule and what is on the visit), `summary` (the figures of the Résumé tarifaire, `buckets` by moment), `ledger` (`rows`: one per bucket of the reservation ledger's row contract; `payments`: the money movements) and
  *       `paymentLink`. Still nothing computed here: the figures are the sale document's.
  */
 
@@ -19,6 +19,7 @@ const { createEquipment, DEFAULT_MAX_PEOPLE } = require('./equipment');
 const { sessionRefOf } = require('./visitModel');
 const { buildVisitLedger } = require('./visitLedger');
 const { summaryFigures } = require('./summaryFigures');
+const visitBuckets = require('./visitBuckets');
 
 const CHANNEL_LABELS = Object.freeze({
   site: 'Site', 'guest-app': 'Appli du séjour', 'payment-link': 'Lien de paiement', 'mon-bain': 'Mon bain',
@@ -60,9 +61,10 @@ function createFicheModel({
     }];
   }
 
-  function linesOf(document, paidBy, marked) {
+  function linesOf(document, paidBy, marked, deferred) {
     return document.lines.map((line) => ({
       id: line.id,
+      bucket: visitBuckets.keyOf({ source: line.source }, deferred),
       ref: line.ref,
       articleRef: line.articleKey || null,
       offered: Boolean(line.offered),
@@ -82,7 +84,7 @@ function createFicheModel({
 
   function arrivalOf(row) {
     if (row.noShowAt) return { state: 'noShow', at: row.noShowAt };
-    if (row.arrivedAt) return { state: 'arrived', at: row.arrivedAt };
+    if (row.arrivedAt) return { state: 'arrived', at: row.arrivedAt, departedAt: row.departedAt || null };
     return { state: 'expected', at: null };
   }
 
@@ -97,7 +99,7 @@ function createFicheModel({
       },
       client: clientOf(row, document),
       sessions: [{ date: row.date, start: row.startTime, end: row.endTime, resourceName: resourceNameOf(row) }],
-      lines: document ? linesOf(document, paidBy, marked) : [],
+      lines: document ? linesOf(document, paidBy, marked, Number(row.arrivalDeferred) === 1) : [],
       totals: document ? document.totals : null,
       payments: saleId ? core().paymentsOf(saleId).map((payment) => ({
         id: payment.id, paidAt: payment.paidAt, receivedCents: payment.receivedCents, tenders: payment.tenders.map((tender) => ({ label: lineLabel(tender), amountCents: tender.amountCents })),
@@ -157,8 +159,9 @@ function createFicheModel({
     sessionRef: sessionRefOf(row.id),
     facts: {
       resourceName: resourceNameOf(row), date: row.date, startTime: row.startTime, endTime: row.endTime, offeredMinutes: Number(row.offeredMinutes) || 0,
-      adjustCents: row.sessionAdjustCents, reductionPercent: row.sessionReductionPercent, ledgerAmountCents: row.ledgerAmountCents,
+      adjustCents: row.sessionAdjustCents, reductionPercent: row.sessionReductionPercent,
     },
+    buckets: view.buckets,
   });
 
   function resourceOf(row) {
@@ -194,9 +197,10 @@ function createFicheModel({
       options: view ? optionsOf(row, view.lines) : [],
       summary: view ? summaryOf(row, view) : null,
       ledger: view ? buildVisitLedger({
-        booking: row, document: { totals: view.totals, document: view.document }, payments, canAct: !row.noShowAt, reconciliationOf, paymentLink: view.paymentLink,
+        booking: row, document: { totals: view.totals, document: view.document }, payments, buckets: view.buckets, canAct: !row.noShowAt, reconciliationOf, paymentLink: view.paymentLink,
       }) : null,
       paymentLink: view ? view.paymentLink : null,
+      deferComplementToEnd: Number(row.arrivalDeferred) === 1,
       version: view ? view.document.version : 0,
     };
   }

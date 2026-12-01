@@ -6,6 +6,7 @@
  * the core merges the items into the stays' cards and orders them by time.
  */
 const { arrivalSasOf } = require('./arrivalSas');
+const { departureSasOf } = require('./departureSas');
 
 const partyLabel = (people) => (Number(people) > 0 ? `${Number(people)} pers. · Hors séjour` : 'Hors séjour');
 
@@ -23,6 +24,7 @@ function createDayArrivals({ bookings }) {
         displayName: booking.displayName,
         party: partyLabel(booking.people),
         ...arrivalSasOf(booking, reception, now),
+        ...departureSasOf(booking, reception, now),
         ...(reception ? {} : { cardState: booking.cardState }),
       }));
   }

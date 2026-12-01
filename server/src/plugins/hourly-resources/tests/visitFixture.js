@@ -9,7 +9,7 @@ const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const plugin = require('..');
 const {
-  createTables, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsFichePricing,
+  createTables, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsFichePricing, bookingsBuckets,
 } = require('../migrations');
 const bookingsModel = require('../bookingsModel');
 const { createVisitModel } = require('../visitModel');
@@ -28,6 +28,7 @@ bookingsV4(db);
 bookingsV5(db);
 bookingsV6(db);
 bookingsFichePricing(db);
+bookingsBuckets(db);
 registry.reset();
 registry.configure({ isActive: () => true, allows: () => true });
 plugin.register(createContext(plugin.id, { db }));

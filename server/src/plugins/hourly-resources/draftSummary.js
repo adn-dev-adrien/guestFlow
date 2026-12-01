@@ -1,11 +1,12 @@
 /**
  * The summary figures of a booking draft (specs/resources/outside-booking-fiche-page.md rules 26-29): what `POST /api/resource-bookings/preview` adds to the price — the options typed, the adjusted
- * price or reduction, the frozen ledger amount — as the sale document would state them, quoted by the core and written nowhere. The same shape as the fiche's `summary`.
+ * price or reduction, the frozen « Séance » amount — as the sale document would state them, quoted by the core and written nowhere. The same shape as the fiche's `summary`.
  *
  *   draftSummary({ body, priced, resource, equipmentLine }) → { summary } | { refusals: [{ code, field?, error }] }
  */
 const sdk = require('../sdk');
 const sessionAdjust = require('./sessionAdjust');
+const visitBuckets = require('./visitBuckets');
 const { summaryFigures } = require('./summaryFigures');
 
 const DRAFT_REF = 'hourly-slot:draft';
@@ -23,7 +24,7 @@ function draftSummary({
   body, priced, resource, equipmentLine = null,
 }) {
   const typed = body.session && typeof body.session === 'object' && !Array.isArray(body.session) ? body.session : {};
-  const shape = sessionAdjust.validate({ ...typed, ledgerAmountCents: body.ledgerAmountCents });
+  const shape = sessionAdjust.validate({ ...typed, ledger: body.ledger });
   if (shape) return { refusals: [{ code: 'INVALID_PAYLOAD', ...shape }] };
   const { options, refusal } = optionsOf(body);
   if (refusal) return { refusals: [refusal] };
@@ -48,10 +49,13 @@ function draftSummary({
   let sessionCents = sessionAdjust.targetCents({ brutCents, adjustCents: typed.adjustedCents, reductionPercent: typed.reductionPercent });
   let quoted = quote(sessionCents);
   if (quoted.status !== 200) return { refusals: [{ code: quoted.body.code, error: quoted.body.error }] };
-  if (Number.isInteger(body.ledgerAmountCents)) {
+  const autoSessionCents = sessionCents;
+  const frozen = body.ledger && Number.isInteger(body.ledger.seance) ? body.ledger.seance : null;
+  // A booking still to be made is all « Séance » (rule 36): its one freeze is the Séance bucket's.
+  if (frozen !== null) {
     const others = quoted.document.lines.filter((line) => line.fulfilmentRef !== DRAFT_REF).reduce((sum, line) => sum + line.totalCents, 0);
-    const absorbed = sessionAdjust.absorbedCents({ ledgerTotalCents: body.ledgerAmountCents, othersCents: others });
-    if (absorbed === null) return { refusals: [{ code: 'LEDGER_AMOUNT_TOO_LOW', field: 'ledgerAmountCents', error: 'Montant ajusté inférieur aux options : le relever ou offrir une option.' }] };
+    const absorbed = sessionAdjust.absorbedCents({ ledgerTotalCents: frozen, othersCents: others });
+    if (absorbed === null) return { refusals: [{ code: 'LEDGER_AMOUNT_TOO_LOW', field: 'ledger.seance', error: 'Montant ajusté inférieur aux options : le relever ou offrir une option.' }] };
     sessionCents = absorbed;
     quoted = quote(sessionCents);
   }
@@ -72,8 +76,8 @@ function draftSummary({
         offeredMinutes: body.offeredMinutes,
         adjustCents: typed.adjustedCents,
         reductionPercent: typed.reductionPercent,
-        ledgerAmountCents: body.ledgerAmountCents,
       },
+      buckets: visitBuckets.bucketsOf(document.lines, { overrides: { seance: frozen }, sessionRef: DRAFT_REF, sessionAutoCents: autoSessionCents }),
     }),
   };
 }

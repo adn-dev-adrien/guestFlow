@@ -15,6 +15,7 @@ const { isReceptionOnly } = sdk.coreModule('roles');
 const { toReceptionPlanningEventList } = sdk.coreModule('receptionView');
 const { checkPlanningRange } = sdk.coreModule('planningDateRange');
 const { arrivalSasOf } = require('./arrivalSas');
+const { departureSasOf } = require('./departureSas');
 const { draftSummary } = require('./draftSummary');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,9 +34,11 @@ function createController({
   const noShowOffered = (booking, req) => Boolean(req) && !isReceptionOnly(req.user) && !booking.reservationId && !booking.arrived && !booking.noShowAt
     && dayLock(booking) !== 'future';
   // Every booking payload carries its `actions` (the screens read them and re-read nothing) and the state of its mini SAS: `arrivalSasDone`, plus `arrivalSasLock` for the
-  // reception (specs/resources/outside-booking-fiche-page.md rules 15-16 — they replace `actions.arrive`).
+  // reception (specs/resources/outside-booking-fiche-page.md rules 15-16 — they replace `actions.arrive`), and of its departure SAS: `departureSasDone`, `departureDue`, `departureSasLock` (rules 39-40).
   const actionsOf = (booking, req) => ({ noShow: noShowOffered(booking, req) });
-  const sasOf = (booking, req) => (booking.external ? arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()) : {});
+  const sasOf = (booking, req) => (booking.external
+    ? { ...arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()), ...departureSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()) }
+    : {});
   const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const withReady = (booking, req = null) => (booking ? { ...booking, invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}) });

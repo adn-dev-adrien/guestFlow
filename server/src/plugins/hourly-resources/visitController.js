@@ -125,6 +125,7 @@ function createVisitController({
     if (body.extras !== undefined && (!Array.isArray(body.extras) || body.extras.some((extra) => !isPlainObject(extra)))) return 'Articles invalides.';
     if (body.sessionOffered !== undefined && typeof body.sessionOffered !== 'boolean') return 'Offrir : oui ou non.';
     if (body.customer !== undefined && body.customer !== null && !isPlainObject(body.customer)) return 'Client invalide.';
+    if (body.deferComplementToEnd !== undefined && typeof body.deferComplementToEnd !== 'boolean') return 'Report en fin de séance : oui ou non.';
     return null;
   }
 
@@ -255,9 +256,10 @@ function createVisitController({
       if (body.options.some((option) => option.offered !== undefined && typeof option.offered !== 'boolean')) return 'Offrir : oui ou non.';
     }
     if (body.session !== undefined && !isPlainObject(body.session)) return 'Prix de la séance invalide.';
-    const typed = sessionAdjust.validate({ ...(body.session || {}), ledgerAmountCents: body.ledgerAmountCents });
+    const typed = sessionAdjust.validate({ ...(body.session || {}), ledger: body.ledger });
     if (typed) return typed.error;
     if (body.confirmRefund !== undefined && typeof body.confirmRefund !== 'boolean') return 'Remboursement : oui ou non.';
+    if (body.deferComplementToEnd !== undefined && typeof body.deferComplementToEnd !== 'boolean') return 'Report en fin de séance : oui ou non.';
     return null;
   }
 

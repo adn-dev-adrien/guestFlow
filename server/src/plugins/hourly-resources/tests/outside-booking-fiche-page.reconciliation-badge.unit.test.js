@@ -11,7 +11,7 @@ const reco = optionalPlugin(() => require('../../online-payment/tests/reconcilia
 const skip = { skip: skipWithout(['online-payment']) };
 
 const itemsOf = (controller) => ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items);
-const badgeOf = async (id, index = 0) => (await f.callPage('getFiche', { id })).body.fiche.ledger.rows[index].detail;
+const badgeOf = async (id, index = 0) => (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[index].detail;
 const PENDING = { reconciliation: { tone: 'pending', label: 'À rapprocher' } };
 const DONE = { reconciliation: { tone: 'done', label: 'Rapproché' } };
 

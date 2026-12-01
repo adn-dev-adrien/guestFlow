@@ -20,7 +20,7 @@ async function paidByCard() {
   assert.equal(paid.code, 200);
   return id;
 }
-const rowOf = async (id) => (await f.callPage('getFiche', { id })).body.fiche.ledger.rows[0];
+const rowOf = async (id) => (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[0];
 
 test('rule 30 — a card payment covered by a confirmed credit cannot be amended: 409, badge and payment kept, no « Modifier »', skip, async () => {
   const id = await paidByCard();

@@ -111,7 +111,7 @@ test('rule 27 — « Prix ajusté » and « Réduction (%) »: the session line 
 test('rule 27 — the typed prices are judged strictly (integer cents, a percent from 0 to 100) and an offered session stays offered', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
   const id = f.book();
-  for (const body of [{ session: { adjustedCents: 40.5 } }, { session: { adjustedCents: -1 } }, { session: { reductionPercent: 101 } }, { session: { reductionPercent: '10' } }, { ledgerAmountCents: 1.5 }, { session: 'x' }]) {
+  for (const body of [{ session: { adjustedCents: 40.5 } }, { session: { adjustedCents: -1 } }, { session: { reductionPercent: 101 } }, { session: { reductionPercent: '10' } }, { ledger: { seance: 1.5 } }, { session: 'x' }]) {
     const refused = await sale(id, body);
     assert.deepEqual([refused.code, refused.body.code], [400, 'INVALID_PAYLOAD'], JSON.stringify(body));
   }
@@ -122,21 +122,21 @@ test('rule 27 — the typed prices are judged strictly (integer cents, a percent
 test('rule 27 — « Montant ajusté » freezes the total: the session absorbs the difference when an option changes; below the options it is refused', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
   const id = f.bookWithDrinks();
-  const frozen = await sale(id, { options: [{ articleRef: optionRef(f.beer), quantity: 2 }], ledgerAmountCents: 6000 });
+  const frozen = await sale(id, { options: [{ articleRef: optionRef(f.beer), quantity: 2 }], ledger: { seance: 6000 } });
   assert.equal(frozen.code, 200);
-  assert.deepEqual([frozen.body.fiche.summary.totalCents, frozen.body.fiche.summary.session.totalCents, frozen.body.fiche.summary.ledgerAmountCents], [6000, 4700, 6000]);
-  const row = frozen.body.fiche.ledger.rows.find((r) => r.key === 'sale');
+  assert.deepEqual([frozen.body.fiche.summary.totalCents, frozen.body.fiche.summary.session.totalCents, frozen.body.fiche.summary.buckets[0].overrideCents], [6000, 4700, 6000]);
+  const row = frozen.body.fiche.ledger.rows.find((r) => r.key === 'seance');
   assert.deepEqual([row.amount, row.amountEdit.adjusted, row.amountEdit.help], [60, true, 'Montant figé — l’écart est absorbé par le total de la séance.']);
 
   const more = await sale(id, { options: [{ articleRef: optionRef(f.beer), quantity: 2 }, { articleRef: optionRef(f.lemonade), quantity: 1 }] });
   assert.equal(more.body.fiche.summary.totalCents, 6000, 'the total stays frozen, the session gives way');
   assert.equal(more.body.fiche.summary.session.totalCents, 4300);
 
-  const low = await sale(id, { ledgerAmountCents: 1000 });
+  const low = await sale(id, { ledger: { seance: 1000 } });
   assert.deepEqual([low.code, low.body.code], [409, 'LEDGER_AMOUNT_TOO_LOW']);
   assert.equal((await fiche(id)).summary.totalCents, 6000, 'a refused write changes nothing');
 
-  const auto = await sale(id, { ledgerAmountCents: null });
+  const auto = await sale(id, { ledger: { seance: null } });
   assert.equal(auto.body.fiche.summary.totalCents, 5000 + 1300 + 400);
   assert.equal(auto.body.fiche.ledger.rows[0].amountEdit.adjusted, false);
 });
@@ -148,7 +148,7 @@ test('rule 27 — the ledger rows are in the reservation ledger\'s row contract:
   assert.equal(ledger.rows.length, 1);
   const [row] = ledger.rows;
   for (const key of ['key', 'label', 'amount', 'state', 'tone', 'stateLabel', 'action', 'amountEdit', 'detail']) assert.ok(key in row, key);
-  assert.deepEqual([row.key, row.label, row.amount, row.state, row.tone, row.stateLabel], ['sale', 'Séance et options', 50, 'due', 'due', 'À payer à l’arrivée']);
+  assert.deepEqual([row.key, row.label, row.amount, row.state, row.tone, row.stateLabel], ['seance', 'Séance', 50, 'due', 'due', 'À payer à l’arrivée']);
   assert.deepEqual([row.action.kind, row.action.label, row.action.dateLabel, row.action.split.dueCents], ['mark', 'Marquer payé', 'Perçu le', 5000]);
   assert.ok(row.action.split.methods.some((m) => m.value === 'card'));
   assert.deepEqual(Object.keys(row.amountEdit).sort(), ['adjusted', 'autoCents', 'editable', 'help', 'max', 'min', 'mode', 'paidCents', 'reason']);
@@ -161,18 +161,20 @@ test('rule 27 — « Marquer payé » (the body the PaymentMarkForm sends) write
   const part = await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.cash(2000), shortfall: { kind: 'due' } } });
   assert.equal(part.code, 200);
   const page = await fiche(id);
-  assert.deepEqual(page.ledger.rows.map((r) => [r.key.replace(/\d+$/, 'N'), r.amount, r.state]), [['payment-N', 20, 'paid'], ['remaining', 30, 'due']]);
-  const [paid, rest] = page.ledger.rows;
+  assert.deepEqual(page.ledger.payments.map((r) => [r.key.replace(/\d+$/, 'N'), r.amount, r.state]), [['payment-N', 20, 'paid']]);
+  const [paid] = page.ledger.payments;
+  const [rest] = page.ledger.rows;
   assert.equal(paid.stateLabel.startsWith('Perçu le '), true);
   assert.ok(paid.stateLabel.endsWith('Espèces'));
   assert.deepEqual([paid.action.kind, paid.action.label, paid.amountEdit.editable, paid.paidDate], ['modify', 'Modifier', false, DAY]);
-  assert.deepEqual([rest.label, rest.state, rest.amountEdit.paidCents], ['Reste à payer', 'due', 2000]);
+  assert.deepEqual([rest.label, rest.state, rest.stateLabel, rest.amountEdit.paidCents, rest.remainingCents], ['Séance', 'due', 'Reste 30,00\u00a0€', 2000, 3000]);
   assert.deepEqual([page.summary.paidCents, page.summary.remainingCents, page.booking.cardState.state], [2000, 3000, page.booking.cardState.state]);
   const settled = await f.callPage('pay', { id, body: { tenders: f.card(3000), shortfall: null } });
   assert.equal(settled.code, 200);
   const done = await fiche(id);
   assert.deepEqual(done.ledger.remaining, { label: 'Tout est perçu', amount: 0, tone: 'done', settled: true });
-  assert.equal(done.ledger.rows.length, 2);
+  assert.equal(done.ledger.payments.length, 2);
+  assert.deepEqual([done.ledger.rows[0].state, done.ledger.rows[0].stateLabel], ['paid', 'Perçu']);
   assert.equal(done.summary.remainingCents, 0);
 });
 
@@ -193,7 +195,7 @@ test('rule 27 — « Modifier » a counter payment: its tenders and day are rewr
   const id = f.book();
   await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.card(5000), shortfall: null } });
   const before = await fiche(id);
-  const [row] = before.ledger.rows;
+  const [row] = before.ledger.payments;
   assert.deepEqual(row.split.settlements[0].edit.tenders, [{ method: 'card', amountCents: 5000, internal: false }]);
   assert.equal(row.split.settlements[0].edit.dueCents, 5000);
 
@@ -205,7 +207,7 @@ test('rule 27 — « Modifier » a counter payment: its tenders and day are rewr
   assert.equal(after.summary.remainingCents, 0);
   assert.ok(after.history.some((h) => h.text.includes('modifié')));
 
-  const tooMuch = await f.callPage('amendPayment', { id, paymentId: after.ledger.rows[0].paymentId, body: { tenders: f.cash(9000), shortfall: null } });
+  const tooMuch = await f.callPage('amendPayment', { id, paymentId: after.ledger.payments[0].paymentId, body: { tenders: f.cash(9000), shortfall: null } });
   assert.equal(tooMuch.code, 400);
   assert.equal((await fiche(id)).payments[0].receivedCents, 5000, 'a refused correction changes nothing');
   assert.deepEqual((await f.callPage('amendPayment', { id, paymentId: 9999, body: { tenders: f.cash(100) } })).body.code, 'PAYMENT_NOT_FOUND');
@@ -220,7 +222,7 @@ test('rule 27 — a payment that came through a link or a prepaid instrument is 
   const saleId = f.visits.saleIdOf(f.row(id));
   require('../../../utils/standaloneSale').receive(saleId, { method: 'card', amountCents: 5000, paidAt: DAY, source: 'payment-link:41' });
   const page = await fiche(id);
-  const [row] = page.ledger.rows;
+  const [row] = page.ledger.payments;
   assert.ok(row.stateLabel.endsWith('lien de paiement'));
   assert.equal(row.action, null);
   const refused = await f.callPage('amendPayment', { id, paymentId: row.paymentId, body: { tenders: f.cash(5000) } });
@@ -252,9 +254,9 @@ test('rule 29 — the preview answers the same summary figures for a draft: the 
   assert.equal(out.total, 50, 'the price itself is unchanged');
   assert.deepEqual([out.summary.session.brutCents, out.summary.session.totalCents, out.summary.totalCents], [5000, 4000, 5300]);
   assert.deepEqual(out.summary.options.map((o) => [o.articleRef, o.quantity, o.totalCents]), [[optionRef(f.beer), 2, 1300]]);
-  const frozen = f.callHourly('preview', { body: { ...draft, session: undefined, ledgerAmountCents: 6000 } }).body;
+  const frozen = f.callHourly('preview', { body: { ...draft, session: undefined, ledger: { seance: 6000 } } }).body;
   assert.deepEqual([frozen.summary.totalCents, frozen.summary.session.totalCents], [6000, 4700]);
-  const low = f.callHourly('preview', { body: { ...draft, session: undefined, ledgerAmountCents: 500 } }).body;
+  const low = f.callHourly('preview', { body: { ...draft, session: undefined, ledger: { seance: 500 } } }).body;
   assert.equal(low.summaryRefusals[0].code, 'LEDGER_AMOUNT_TOO_LOW');
   assert.ok(!('summary' in low));
   const stored = f.book({ startTime: '17:00', endTime: '18:00', resourceId });

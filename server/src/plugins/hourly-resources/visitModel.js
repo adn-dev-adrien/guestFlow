@@ -33,6 +33,7 @@ const sdk = require('../sdk');
 const { createLineMarksModel } = require('./lineMarksModel');
 const arrivalSas = require('./arrivalSas');
 const sessionAdjust = require('./sessionAdjust');
+const buckets = require('./visitBuckets');
 const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 
 const SALE_REF = /^standalone:([1-9]\d*)$/;
@@ -216,7 +217,7 @@ function createVisitModel({
     const line = offered ? {
       ...priced.line, offered: true, unitCents: 0, totalCents: 0, catalogueCents: priced.line.totalCents,
     } : priced.line;
-    const sold = core().sell({ saleId, lines: [], fulfilments: [line], originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
+    const sold = core().sell({ saleId, lines: [], fulfilments: [line], originRef: originRefOf(row.id), source: buckets.SOURCES.seance }, { actor, now: now() });
     return sold.status === 200 ? { ok: true } : fromCore(sold);
   }
 
@@ -229,6 +230,9 @@ function createVisitModel({
       db.prepare("UPDATE resource_bookings SET people = ?, updatedAt = datetime('now') WHERE id = ?").run(people, row.id);
       const synced = syncEquipment({ ...row, people }, { actor });
       if (!synced.ok && synced.status) stop(synced);
+      // Rule 37 — a frozen « Séance » absorbs the equipment its people now owe.
+      const priced = applyPricing(row, { actor });
+      if (priced.error) stop(priced);
       return { ok: true, people };
     });
   }
@@ -331,6 +335,10 @@ function createVisitModel({
     const sale = saleId ? document.document : null;
     const totals = { ...document.totals };
     const prepaidLines = prepaidByRef(saleId, row);
+    // Rule 38 — the arrival SAS's own choice (`deferComplementToEnd`) when the draft carries it, else the stored one.
+    const deferred = draft && typeof draft.deferComplementToEnd === 'boolean' ? draft.deferComplementToEnd : Number(row.arrivalDeferred) === 1;
+    // Rule 36 — a line being sold by the arrival SAS (no id yet) is an arrival line; the session and the equipment it carries are the booking's.
+    const sourceOf = (line) => (line.id == null && line.source !== 'paidElsewhere' ? (line.fulfilmentRef ? buckets.SOURCES.seance : buckets.SOURCES.arrival) : line.source);
     const lines = document.lines.map((line) => ({
       id: line.id,
       ref: line.ref,
@@ -351,6 +359,8 @@ function createVisitModel({
       vatRate: line.vatRate,
       legacy: line.source === 'paidElsewhere',
       draft: line.id == null && line.source !== 'paidElsewhere',
+      source: sourceOf(line),
+      bucket: buckets.keyOf({ source: sourceOf(line) }, deferred),
       ...(prepaidLines.has(line.ref) ? { prepaid: prepaidLines.get(line.ref) } : {}),
     }));
     // Rule 31 of the fiche spec — « Total options » of the SAS's Options step: what the extras on the visit amount to (stored and being added), the instrument-prepaid ones left out.
@@ -367,6 +377,8 @@ function createVisitModel({
         client: document.document.client,
       },
       lines,
+      buckets: bucketsOfRow(row, lines, deferred),
+      deferComplementToEnd: deferred,
       groups: document.groups,
       prepaidSections: prepaidSectionsOf(lines),
       totals,
@@ -420,7 +432,7 @@ function createVisitModel({
     if (session.refusal) return stop(session.refusal);
     const equipmentLine = pendingEquipment(row, null);
     const sold = core().sell({
-      fulfilments: [session.line, ...(equipmentLine ? [equipmentLine] : [])], customer: customerOf(row, draft), originRef: originRefOf(row.id), source: 'visit',
+      fulfilments: [session.line, ...(equipmentLine ? [equipmentLine] : [])], customer: customerOf(row, draft), originRef: originRefOf(row.id), source: buckets.SOURCES.seance,
     }, { actor, now: now() });
     if (sold.status !== 200) return stop(fromCore(sold));
     setSaleRef(row, sold.document.document.id);
@@ -445,6 +457,17 @@ function createVisitModel({
   }
 
   /**
+   * Rule 38 — the arrival complement deferred to the end of the session (the stay's « En fin de séjour »): every view then files the arrival lines under « Complément de fin de séance ».
+   * Moving the lines of a bucket changes what a freeze of the arrival or end bucket covered, so both freezes are given back to the engine when the choice changes.
+   */
+  function setDeferral(row, deferred, actor = null) {
+    const fresh = db.prepare('SELECT arrivalDeferred FROM resource_bookings WHERE id = ?').get(row.id);
+    if (Boolean(Number(fresh.arrivalDeferred)) === deferred) return;
+    db.prepare("UPDATE resource_bookings SET arrivalDeferred = ?, ledgerArrivalCents = NULL, ledgerEndCents = NULL, updatedAt = datetime('now') WHERE id = ?").run(deferred ? 1 : 0, row.id);
+    history(row, deferred ? 'Complément d’arrivée reporté en fin de séance' : 'Complément d’arrivée perçu à l’arrivée', actor);
+  }
+
+  /**
    * Rule 21 — « Valider l'arrivée » (first commit) or « Enregistrer » (reopened): the session line when it is not sold yet, the extras (appended,
    * rule 12), the payment and its allocations, the arrival mark — one transaction, the quote re-run inside it (`acceptedTotalCents`, `version`).
    */
@@ -463,24 +486,29 @@ function createVisitModel({
         stop(refuse(409, 'SESSION_SOLD', 'Séance déjà enregistrée : l’offrir en entier si besoin.', { field: 'offeredMinutes' }));
       }
       const extras = extrasOf(body);
-      if (body.payment && !saleId && !session.line && !extras.length && !pendingEquipment(row, stored)) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
       const equipmentLine = pendingEquipment(row, stored);
-      const sells = saleId || session.line || extras.length || equipmentLine;
-      if (sells) {
+      if (body.payment && !saleId && !session.line && !extras.length && !equipmentLine) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
+      // Rule 36 — the booking's own lines (the session, the equipment of its people) are « Séance »; what the arrival SAS adds is « Complément d'arrivée »: two sells, one transaction, the
+      // payment and the accepted total on the last.
+      const bookingLines = [...(session.line ? [session.line] : []), ...(equipmentLine ? [equipmentLine] : [])];
+      let target = saleId;
+      const sellInto = (request) => {
         const sold = core().sell({
-          saleId: saleId || undefined,
-          lines: extras,
-          fulfilments: [...(session.line ? [session.line] : []), ...(equipmentLine ? [equipmentLine] : [])],
+          saleId: target || undefined,
           paidElsewhere: legacySession(row),
-          customer: saleId ? undefined : customerOf(row, body),
-          acceptedTotalCents: body.acceptedTotalCents,
+          customer: target ? undefined : customerOf(row, body),
           originRef: originRefOf(row.id),
-          source: 'visit',
-          payment: body.payment || undefined,
+          ...request,
         }, { actor, now: now() });
         if (sold.status !== 200) stop(fromCore(sold));
-        if (!saleId) setSaleRef(row, sold.document.document.id);
-      }
+        if (!target) { target = sold.document.document.id; setSaleRef(row, target); }
+      };
+      const last = { acceptedTotalCents: body.acceptedTotalCents, payment: body.payment || undefined };
+      if (bookingLines.length) sellInto({ lines: [], fulfilments: bookingLines, source: buckets.SOURCES.seance, ...(extras.length ? {} : last) });
+      if (extras.length || (target && !bookingLines.length)) sellInto({ lines: extras, fulfilments: [], source: buckets.SOURCES.arrival, ...last });
+      if (typeof body.deferComplementToEnd === 'boolean') setDeferral(row, body.deferComplementToEnd, actor);
+      const priced = applyPricing(row, { actor });
+      if (priced.error) stop(priced);
       db.prepare("UPDATE resource_bookings SET arrivedAt = COALESCE(arrivedAt, datetime('now')), updatedAt = datetime('now') WHERE id = ?").run(row.id);
       if (!row.arrivedAt) history(row, 'Arrivée enregistrée', actor);
       return { ok: true };
@@ -517,7 +545,20 @@ function createVisitModel({
    * Rules 13, 25 — « Offrir » / « Offert » or « Retirer » on a stored line of the document. A line already paid answers 409 `LINE_PAID` until the
    * administrator confirms the refund it owes (`confirmRefund`); the reception never gets that far (the controller's 403).
    */
-  function patchLine(row, lineId, body = {}) {
+  function patchLine(row, lineId, body = {}, { settle = true } = {}) {
+    return inTransaction((stop) => {
+      const patched = patchStoredLine(row, lineId, body);
+      if (patched.error) stop(patched);
+      // Rule 37 — a frozen bucket takes the line offered or retired. `{ settle: false }`: the fiche's own sale write re-applies the prices once, after all its options.
+      if (settle) {
+        const priced = applyPricing(row, { confirmRefund: body.confirmRefund === true });
+        if (priced.error) stop(priced);
+      }
+      return patched;
+    });
+  }
+
+  function patchStoredLine(row, lineId, body) {
     const saleId = saleIdOf(row);
     if (!saleId) return refuse(404, 'LINE_NOT_FOUND', 'Ligne introuvable.');
     // The session is the booking's: it is offered, or the booking deleted (rule 26) — never retired alone from the visit.
@@ -535,7 +576,6 @@ function createVisitModel({
       ? core().removeLine(saleId, lineId, options)
       : core().offerLine(saleId, lineId, { ...options, offered: body.offered !== false });
     if (result.status !== 200) return fromCore(result);
-    keepStoredFigure(row);
     return { ok: true };
   }
 
@@ -667,7 +707,7 @@ function createVisitModel({
       const removed = core().removeLine(saleId, line.id, {});
       if (removed.status !== 200) return fromCore(removed);
     }
-    const sold = core().sell({ saleId, lines: [], fulfilments: [fresh.line], originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
+    const sold = core().sell({ saleId, lines: [], fulfilments: [fresh.line], originRef: originRefOf(row.id), source: buckets.SOURCES.seance }, { actor, now: now() });
     if (sold.status !== 200) return fromCore(sold);
     return applyPricing(row, { actor });
   }
@@ -677,27 +717,60 @@ function createVisitModel({
   const optionLinesOf = (document, articleRef) => (document
     ? document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && !line.fulfilmentRef && line.source !== 'paidElsewhere' && line.articleKey === articleRef) : []);
 
+  /** The buckets of a visit (rule 36) with the freezes the row carries and the session's own price as the engine would ask it (rule 37). */
+  function bucketsOfRow(row, lines, deferred) {
+    const sessionRef = sessionRefOf(row.id);
+    const session = lines.find((line) => line.fulfilmentRef === sessionRef && line.status !== 'cancelled');
+    return buckets.bucketsOf(lines, {
+      deferred,
+      overrides: overridesOf(row),
+      sessionRef,
+      sessionAutoCents: session && !session.offered ? sessionAdjust.targetCents({ brutCents: session.catalogueCents, adjustCents: row.sessionAdjustCents, reductionPercent: row.sessionReductionPercent }) : null,
+    });
+  }
+
+  const overridesOf = (row) => Object.fromEntries(buckets.ORDER.map((key) => [key, row[buckets.OVERRIDE_COLUMNS[key]]]));
+
   /**
-   * The session line's price follows what the operator typed (rule 27): the ledger's frozen total less the other lines, else the adjusted price, else the reduction of the gross, else
-   * the gross. A paid line lowered owes the difference back (`confirmRefund`, the core's 409 `LINE_PAID`). No document or a session paid on the booking's own columns: nothing to do.
+   * The prices of the document follow what the operator typed (rules 27, 37). The session line: the adjusted price, else the reduction of the gross, else the gross. A frozen bucket
+   * (« Montant ajusté » of the ledger row, `ledgerSeanceCents` / `ledgerArrivalCents` / `ledgerEndCents`) keeps its total: the line that absorbs it — the session for « Séance », the last priced
+   * line sold into the bucket otherwise — takes what the bucket's other lines leave of it. A frozen bucket absorbs only its own lines: what is sold later belongs to the bucket of its moment
+   * (`visitBuckets`), so it never moves a frozen total. A freeze on a bucket with no line is given back to the engine. A paid line lowered owes the difference back (`confirmRefund`, the
+   * core's 409 `LINE_PAID`). No document: nothing to do.
    */
   function applyPricing(row, { actor = null, confirmRefund = false } = {}) {
     const fresh = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(row.id);
     const saleId = saleIdOf(fresh);
-    if (!saleId || paidOnBooking(fresh)) return { ok: true };
+    if (!saleId) return { ok: true };
     const document = documentOf(fresh);
-    const session = document.lines.find((line) => line.fulfilmentRef === sessionRefOf(fresh.id) && line.status !== 'cancelled' && line.id != null);
-    if (!session || session.offered) return { ok: true };
-    let target = sessionAdjust.targetCents({ brutCents: session.catalogueCents, adjustCents: fresh.sessionAdjustCents, reductionPercent: fresh.sessionReductionPercent });
-    if (Number.isInteger(fresh.ledgerAmountCents)) {
-      const others = document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && line.source !== 'paidElsewhere' && line.id !== session.id)
-        .reduce((sum, line) => sum + line.totalCents, 0);
-      target = sessionAdjust.absorbedCents({ ledgerTotalCents: fresh.ledgerAmountCents, othersCents: others });
-      if (target === null) return refuse(409, 'LEDGER_AMOUNT_TOO_LOW', 'Montant ajusté inférieur aux options : le relever ou offrir une option.', { field: 'ledgerAmountCents' });
+    const stored = document.lines.filter((line) => line.id != null && line.status !== 'cancelled' && line.source !== 'paidElsewhere');
+    const sessionRef = sessionRefOf(fresh.id);
+    const session = !paidOnBooking(fresh) ? stored.find((line) => line.fulfilmentRef === sessionRef) : null;
+    const targets = new Map();
+    if (session && !session.offered) targets.set(session.id, sessionAdjust.targetCents({ brutCents: session.catalogueCents, adjustCents: fresh.sessionAdjustCents, reductionPercent: fresh.sessionReductionPercent }));
+    // A line the freeze of its bucket lowered or raised goes back to its own price once the freeze is cleared (an option's total is its catalogue figure, an offered line is 0 €).
+    stored.filter((line) => line !== session && !line.offered && line.totalCents !== line.catalogueCents).forEach((line) => targets.set(line.id, line.catalogueCents));
+    const byKey = buckets.filed(document.lines.filter((line) => line.id != null || line.source === 'paidElsewhere'), Number(fresh.arrivalDeferred) === 1);
+    for (const key of buckets.ORDER) {
+      const column = buckets.OVERRIDE_COLUMNS[key];
+      if (!Number.isInteger(fresh[column])) continue;
+      if (!byKey[key].length) {
+        db.prepare(`UPDATE resource_bookings SET ${column} = NULL WHERE id = ?`).run(fresh.id);
+        continue;
+      }
+      const absorber = buckets.absorberOf(key, byKey[key], sessionRef);
+      if (!absorber) continue;
+      const others = byKey[key].filter((line) => line.id !== absorber.id).reduce((sum, line) => sum + line.totalCents, 0);
+      const target = sessionAdjust.absorbedCents({ ledgerTotalCents: fresh[column], othersCents: others });
+      if (target === null) return refuse(409, 'LEDGER_AMOUNT_TOO_LOW', 'Montant ajusté inférieur aux autres lignes : le relever ou offrir une ligne.', { field: `ledger.${key}` });
+      targets.set(absorber.id, target);
     }
-    if (target === session.totalCents) return { ok: true };
-    const set = core().setLineTotal(saleId, session.id, { totalCents: target, confirmRefund });
-    if (set.status !== 200) return fromCore(set);
+    for (const [lineId, target] of targets) {
+      const line = stored.find((l) => l.id === lineId);
+      if (line.totalCents === target) continue;
+      const set = core().setLineTotal(saleId, lineId, { totalCents: target, confirmRefund });
+      if (set.status !== 200) return fromCore(set);
+    }
     keepStoredFigure(fresh);
     return { ok: true };
   }
@@ -705,6 +778,9 @@ function createVisitModel({
   /** The options of the fiche (rule 26): for each of the resource's « Options proposées » in `wanted` — `{ articleRef, quantity, offered }` — the sale's line is added, re-quantified, offered or taken off. */
   function syncOptions(row, wanted, { actor = null, confirmRefund = false } = {}) {
     let saleId = saleIdOf(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(row.id));
+    // Rule 36 — an option added from the fiche belongs to the moment it is sold: the booking's « Séance » until the arrival, « Complément de fin de séance » after it.
+    const arrived = Boolean(db.prepare('SELECT arrivedAt FROM resource_bookings WHERE id = ?').get(row.id).arrivedAt);
+    const momentSource = arrived ? buckets.SOURCES.end : buckets.SOURCES.seance;
     const known = new Set(suggestionsOf(row).map((suggestion) => suggestion.articleRef));
     for (const option of wanted) {
       // An option bought on the site stays a line of the sale the operator can change, even when « Options proposées » no longer lists it.
@@ -713,21 +789,22 @@ function createVisitModel({
       const [line] = optionLinesOf(document, option.articleRef);
       if (!line && option.quantity === 0) continue;
       if (line && option.quantity === 0) {
-        const out = patchLine(row, line.id, { remove: true, confirmRefund });
+        const out = patchLine(row, line.id, { remove: true, confirmRefund }, { settle: false });
         if (out.error) return out;
         continue;
       }
       if (line && Number(line.quantity) !== option.quantity) {
         if (line.settledCents > 0) return refuse(409, 'OPTION_PAID', 'Option déjà réglée : une quantité plus basse se règle depuis le mini SAS (remboursement), pas depuis la fiche.', { field: option.articleRef });
-        const removed = patchLine(row, line.id, { remove: true });
+        const removed = patchLine(row, line.id, { remove: true }, { settle: false });
         if (removed.error) return removed;
-        const sold = core().sell({ saleId, lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }], paidElsewhere: legacySession(row), originRef: originRefOf(row.id), source: 'visit' }, { actor, now: now() });
+        // A re-quantified line stays in the bucket it was sold into.
+        const sold = core().sell({ saleId, lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }], paidElsewhere: legacySession(row), originRef: originRefOf(row.id), source: line.source || momentSource }, { actor, now: now() });
         if (sold.status !== 200) return fromCore(sold);
         continue;
       }
       if (line) {
         if (Boolean(line.offered) !== option.offered) {
-          const out = patchLine(row, line.id, { offered: option.offered, confirmRefund });
+          const out = patchLine(row, line.id, { offered: option.offered, confirmRefund }, { settle: false });
           if (out.error) return out;
         }
         continue;
@@ -738,7 +815,7 @@ function createVisitModel({
         paidElsewhere: legacySession(row),
         customer: saleId ? undefined : customerOf(row, {}),
         originRef: originRefOf(row.id),
-        source: 'visit',
+        source: momentSource,
       }, { actor, now: now() });
       if (sold.status !== 200) return fromCore(sold);
       if (!saleId) {
@@ -751,21 +828,26 @@ function createVisitModel({
 
   /**
    * Rules 26-27 — the fiche's whole sale write, in one transaction: the typed price columns, the document (born with its session at the adjusted price), the options, then the session's price
-   * re-applied over the lines now sold. `body` is `{ options?, session?: { adjustedCents, reductionPercent }, ledgerAmountCents?, confirmRefund? }`; `ledgerAmountCents` is the amount of the ledger's
-   * unpaid row, the document's total being what is already paid plus it.
+   * re-applied over the lines now sold. `body` is `{ options?, session?: { adjustedCents, reductionPercent }, ledger?: { seance?, arrival?, end? }, deferComplementToEnd?, confirmRefund? }`; each
+   * `ledger` value is the total of its bucket (rule 37).
    */
   function writeSale(row, body = {}, { actor = null } = {}) {
     return inTransaction((stop) => {
+      if (typeof body.deferComplementToEnd === 'boolean') setDeferral(row, body.deferComplementToEnd, actor);
+      if (body.ledger && 'arrival' in body.ledger && Number(db.prepare('SELECT arrivalDeferred FROM resource_bookings WHERE id = ?').get(row.id).arrivalDeferred) === 1) {
+        stop(refuse(409, 'ARRIVAL_DEFERRED', 'Complément d’arrivée reporté : ajuster le complément de fin de séance.', { field: 'ledger.arrival' }));
+      }
       const typed = body.session || {};
       const columns = [];
       const values = [];
       if ('adjustedCents' in typed) { columns.push('sessionAdjustCents'); values.push(typed.adjustedCents === undefined ? null : typed.adjustedCents); }
       if ('reductionPercent' in typed) { columns.push('sessionReductionPercent'); values.push(typed.reductionPercent === undefined ? null : typed.reductionPercent); }
       if ('adjustedCents' in typed && typed.adjustedCents !== null) { columns.push('sessionReductionPercent'); values.push(null); }
-      if ('ledgerAmountCents' in body) {
-        const paidCents = (documentOf(row) || { totals: { paidCents: 0 } }).totals.paidCents;
-        columns.push('ledgerAmountCents');
-        values.push(body.ledgerAmountCents === null || body.ledgerAmountCents === undefined ? null : paidCents + body.ledgerAmountCents);
+      // Rule 37 — each key of `ledger` is the TOTAL of its bucket (paid part included), or null to give the row back to the engine.
+      for (const key of buckets.ORDER) {
+        if (!body.ledger || !(key in body.ledger)) continue;
+        columns.push(buckets.OVERRIDE_COLUMNS[key]);
+        values.push(body.ledger[key] === null || body.ledger[key] === undefined ? null : body.ledger[key]);
       }
       if (columns.length) db.prepare(`UPDATE resource_bookings SET ${columns.map((c) => `${c} = ?`).join(', ')}, updatedAt = datetime('now') WHERE id = ?`).run(...values, row.id);
       const current = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(row.id);

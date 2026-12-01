@@ -210,6 +210,10 @@ const PLANNING_EVENT_KEEP = [
   // specs/resources/outside-booking-fiche-page.md rules 15-16 — the state of the visit's mini SAS, resolved by the server like a stay's (`arrivalSasLock`: reception payload only).
   'arrivalSasDone',
   'arrivalSasLock',
+  // Rules 39-40 — the state of the visit's departure SAS, the same way (`departureSasLock`: reception payload only).
+  'departureSasDone',
+  'departureSasLock',
+  'departureDue',
   // Rule 35 of the campaigns spec — the card is the preparation ticket: the options to prepare and the badge of what paid them (no amount, no client detail).
   'options',
   'badges',

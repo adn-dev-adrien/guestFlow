@@ -1,10 +1,11 @@
 /**
  * The money of an outside visit as a ledger, in the row contract of a stay's reservation ledger (specs/payments/reservation-payment-ledger.md rule 3; specs/resources/outside-booking-fiche-page.md
  * rule 27): every row carries `key`, `label`, `amount` (euros, the contract's number; `amountCents` beside it), `state`, `tone`, `stateLabel`, at most one `action`, an `amountEdit` descriptor and
- * an optional `detail`. A visit has one sale document, so the rows are its payments — one each, with « Modifier » — then the reste with « Marquer payé » and the pencil of « Montant ajusté ».
+ * an optional `detail`. A visit has one sale document split by the moment its lines were sold (`visitBuckets`, rule 36): one row per non-empty bucket, each with the pencil of « Montant ajusté » (rule 37)
+ * and « Marquer payé » while something is left; the payments are listed apart (`payments`), one each with « Modifier ».
  * The core's row helpers (`formatEuros`, `shortDate`) and tender words are reused; nothing here adds or allocates money — the document's figures (SETTLEMENT) and its payments are read as they are.
  *
- *   buildVisitLedger({ booking, document, payments, canAct, reconciliationOf, paymentLink }) → { rows, remaining: { label, amount, tone, settled } }
+ *   buildVisitLedger({ booking, document, payments, buckets, canAct, reconciliationOf, paymentLink }) → { rows, payments, remaining: { label, amount, tone, settled } }
  */
 const sdk = require('../sdk');
 
@@ -64,45 +65,69 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
   };
 }
 
-function dueRow({ document, payments, booking, canAct, paymentLink }) {
-  const { totalCents, paidCents, remainingCents } = document.totals;
-  const adjusted = Number.isInteger(booking.ledgerAmountCents);
-  const autoCents = remainingCents;
-  const cancelled = document.document && document.document.status === 'cancelled';
-  const base = { key: payments.length ? 'remaining' : 'sale', label: payments.length ? 'Reste à payer' : 'Séance et options', amount: remainingCents / 100, amountCents: remainingCents };
-  if (cancelled) return { ...base, state: 'none', tone: 'muted', stateLabel: 'Vente annulée', action: null, amountEdit: NONE, detail: null };
-  if (totalCents === 0) return { ...base, state: 'none', tone: 'muted', stateLabel: 'Rien à percevoir', action: null, amountEdit: NONE, detail: null };
-  const link = paymentLink && paymentLink.open ? { link: paymentLink } : {};
+const STATE_WORDS = Object.freeze({ seance: 'À payer à l’arrivée', arrival: 'À payer à l’arrivée', end: 'À payer en fin de séance' });
+
+// One row per non-empty bucket (rule 36): the bucket's total with the pencil of « Montant ajusté » (rule 37), what is paid and what is left, « Marquer payé » while something is left.
+function bucketRow(bucket, { booking, canAct, cancelled, remainingCents, paymentLink, first }) {
+  const base = {
+    key: bucket.key,
+    label: bucket.label,
+    amount: bucket.totalCents / 100,
+    amountCents: bucket.totalCents,
+    paidCents: bucket.paidCents,
+    remainingCents: bucket.remainingCents,
+    lines: bucket.lines,
+  };
+  const none = (stateLabel) => ({ ...base, state: 'none', tone: 'muted', stateLabel, action: null, amountEdit: NONE, detail: null });
+  if (cancelled) return none('Vente annulée');
+  const editable = canAct && !booking.noShowAt ? {
+    editable: true,
+    mode: 'price',
+    min: 0,
+    max: null,
+    reason: null,
+    adjusted: bucket.adjusted,
+    autoCents: bucket.autoCents,
+    paidCents: bucket.paidCents,
+    help: bucket.adjusted ? (bucket.key === 'seance' ? 'Montant figé — l’écart est absorbé par le total de la séance.' : 'Montant figé — l’écart est absorbé par ce complément.') : `Calcul auto (${formatEuros(bucket.autoCents / 100)})`,
+  } : NONE;
+  if (bucket.totalCents === 0) return { ...none('Rien à percevoir'), amountEdit: editable };
+  if (bucket.remainingCents === 0) {
+    return { ...base, state: 'paid', tone: 'done', stateLabel: 'Perçu', action: null, amountEdit: editable, detail: null };
+  }
+  const partial = bucket.paidCents > 0;
+  const link = first && paymentLink && paymentLink.open ? { link: paymentLink } : {};
   return {
     ...base,
     state: 'due',
     tone: 'due',
-    stateLabel: 'À payer à l’arrivée',
+    stateLabel: partial ? `Reste ${formatEuros(bucket.remainingCents / 100)}` : STATE_WORDS[bucket.key],
     action: canAct ? { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: remainingCents, methods: SPLIT_METHODS } } : null,
-    amountEdit: canAct ? {
-      editable: true,
-      mode: 'price',
-      min: 0,
-      max: null,
-      reason: null,
-      adjusted,
-      autoCents,
-      paidCents,
-      help: adjusted ? 'Montant figé — l’écart est absorbé par le total de la séance.' : `Calcul auto (${formatEuros(autoCents / 100)})`,
-    } : NONE,
+    amountEdit: editable,
     detail: tidy(link),
   };
 }
 
+/**
+ * `rows`: one per non-empty bucket (« Séance », « Complément d'arrivée », « Complément de fin de séance »). `payments`: the money movements, one row each with « Modifier » and the
+ * reconciliation badge (rule 30) — a payment belongs to the document, SETTLEMENT files it on the lines in sale order, so it is not a row of one bucket. A visit with no line yet has one
+ * empty « Séance » row. « Marquer payé » carries the document's reste (the tenders are checked against it, as the stay's rows do).
+ */
 function buildVisitLedger({
-  booking, document, payments, canAct = true, reconciliationOf = null, paymentLink = null,
+  booking, document, payments, buckets = [], canAct = true, reconciliationOf = null, paymentLink = null,
 }) {
   const year = String(booking.date || '').slice(0, 4);
   const remainingCents = document.totals.remainingCents;
-  const rows = payments.map((payment) => paymentRow(payment, { year, canAct, reconciliationOf, remainingCents }));
-  if (remainingCents > 0 || rows.length === 0) rows.push(dueRow({ document, payments, booking, canAct, paymentLink }));
+  const cancelled = Boolean(document.document && document.document.status === 'cancelled');
+  const shown = buckets.length ? buckets : [{
+    key: 'seance', label: 'Séance', group: 'Séance', lines: [], totalCents: document.totals.totalCents, paidCents: document.totals.paidCents, remainingCents, adjusted: false, overrideCents: null, autoCents: document.totals.totalCents,
+  }];
+  const firstDue = shown.find((bucket) => bucket.remainingCents > 0);
   return {
-    rows,
+    rows: shown.map((bucket) => bucketRow(bucket, {
+      booking, canAct, cancelled, remainingCents, paymentLink, first: bucket === firstDue,
+    })),
+    payments: payments.map((payment) => paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })),
     remaining: remainingCents === 0 ? { label: 'Tout est perçu', amount: 0, tone: 'done', settled: true } : { label: 'Reste à percevoir', amount: remainingCents / 100, tone: 'due', settled: false },
   };
 }
