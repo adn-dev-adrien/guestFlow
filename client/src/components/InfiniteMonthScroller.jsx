@@ -22,24 +22,21 @@
  *   minWidth?:              CSS min-width of the blocks, so a narrow screen scrolls sideways instead of squashing them.
  *   sx?:                    extra styles for the scroll container (height…).
  * A change of `cache.scopeKey` keeps the month that was in view.
+ *
+ * On a phone (`xs`) the feed is `useSteadyMonthFeed` (specs/planning/cumulative-month-calendar.md rules 15-21): only
+ * landed months are drawn, nothing but the finger moves what is on screen. `sm+` keeps the original behaviour.
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import ErrorAlert from './ErrorAlert';
 import useInfiniteMonthScroll from '../hooks/useInfiniteMonthScroll';
+import useSteadyMonthFeed, { titleClearance } from '../hooks/useSteadyMonthFeed';
 import { MONTH_NAMES } from '../utils/calendarVisuals';
 
-const STICKY_TITLE_CLEARANCE = 48;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_MOTION).matches;
-}
-
-// Below a block's sticky header (title, plus the weekday names when the caller adds them).
-function titleClearance(block) {
-  const header = block && block.firstElementChild;
-  return Math.max(STICKY_TITLE_CLEARANCE, header ? header.getBoundingClientRect().height + 4 : 0);
 }
 
 function rowTopIn(el, selector) {
@@ -81,7 +78,7 @@ function MonthBlock({ year, month, entry, onRetry, stickyHeader, children }) {
   );
 }
 
-export default function InfiniteMonthScroller({
+function DesktopMonthScroller({
   cache, renderMonth, initialMonth, onVisibleMonthChange, toolbarEnd = null, belowToolbar = null, stickyHeader = null,
   todaySelector, today, minWidth, sx,
 }) {
@@ -282,4 +279,60 @@ export default function InfiniteMonthScroller({
       </Box>
     </Box>
   );
+}
+
+const PHONE_BOX_HEIGHT = 'calc(100dvh - var(--gf-page-bar-bottom, 64px) - 16px)';
+
+function PhoneMonthScroller({
+  cache, renderMonth, initialMonth, onVisibleMonthChange, toolbarEnd = null, belowToolbar = null, stickyHeader = null,
+  todaySelector, today, sx,
+}) {
+  const { months, opened, scrollRef, tailRef, handleScroll, goToday } = useSteadyMonthFeed({
+    cache, initialMonth, today, todaySelector, onVisibleMonthChange,
+  });
+  const { entries, retry } = cache;
+  return (
+    <Box>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+        <Button onClick={goToday} size="small" variant="outlined" sx={{ minHeight: 44 }}>Aujourd'hui</Button>
+        {toolbarEnd}
+      </Stack>
+      {belowToolbar}
+      <Box
+        ref={scrollRef}
+        onScroll={handleScroll}
+        sx={{
+          overflowY: 'auto', pr: 0.5, overscrollBehavior: 'contain', overflowAnchor: 'none',
+          height: PHONE_BOX_HEIGHT,
+          // Before iOS 15.4 there is no dvh: the whole calc() would be dropped and the box would never scroll.
+          '@supports not (height: 100dvh)': { height: '74vh' },
+          ...sx,
+        }}
+      >
+        {!opened && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>Chargement…</Typography>}
+        {/* Same nesting as the desktop path (scroller > list > month blocks). */}
+        <Box>
+          {months.map(({ year, month }) => {
+            const entry = entries[`${year}-${month}`];
+            return (
+              <MonthBlock key={`${year}-${month}`} year={year} month={month} entry={entry} onRetry={() => retry(year, month)} stickyHeader={stickyHeader}>
+                {renderMonth({ year, month, data: entry && entry.status === 'ready' ? entry.data : null, status: entry ? entry.status : 'loading' })}
+              </MonthBlock>
+            );
+          })}
+        </Box>
+        {opened && (
+          <Typography ref={tailRef} variant="caption" color="text.secondary" sx={{ display: 'block', py: 2, textAlign: 'center' }}>
+            Chargement des mois suivants…
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+export default function InfiniteMonthScroller(props) {
+  const theme = useTheme();
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+  return isPhone ? <PhoneMonthScroller {...props} /> : <DesktopMonthScroller {...props} />;
 }

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendrier logement — défilement sur téléphone</title>
+<style>
+  :root { color-scheme: light;
+    --fir: #2F5D46; --fir-light: #CFE0D5; --bg: #F8F5EF; --paper: #fff; --ink: #24231F; --muted: #6E6A5E;
+    --line: #E3DED3; --warn-soft: #F6EDD7; --warn: #6F5112; --err-soft: #F7E8E5; --err: #A8433A;
+    --serif: 'Iowan Old Style', Charter, Georgia, serif; --sans: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  body.locked { overflow: hidden; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.5rem/1.25 var(--serif); margin: 0 0 4px; }
+  h2 { font: 600 1.1rem/1.3 var(--serif); margin: 28px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; }
+  .card p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .label { font-size: .72rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .btn { appearance: none; border: 1px solid var(--fir); background: var(--paper); color: var(--fir); border-radius: 10px;
+         min-height: 44px; padding: 0 16px; font: 600 15px var(--sans); cursor: pointer; }
+  .btn.primary { background: var(--fir); color: #fff; }
+  .btn:active { transform: scale(.98); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .q { margin: 14px 0; }
+  .q legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .q fieldset { border: 0; margin: 0; padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; cursor: pointer; background: var(--paper); }
+  .opt:has(input:checked) { border-color: var(--fir); background: #F1F6F3; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); }
+  .opt small { display: block; color: var(--muted); }
+  textarea { width: 100%; min-height: 110px; font: 13px/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #FCFBF8; }
+  .copied { color: var(--fir); font-weight: 600; margin-left: 8px; opacity: 0; transition: opacity 200ms ease-out; }
+  .copied.on { opacity: 1; }
+
+  /* ---------- Demo overlay = a phone screen: its own scroller stands for the page ---------- */
+  #demo { position: fixed; inset: 0; z-index: 50; background: #d9d4c8; display: none; }
+  #demo.open { display: block; }
+  #screen { position: absolute; inset: 0; margin: 0 auto; max-width: 430px; background: var(--bg);
+            overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .appbar { position: sticky; top: 0; z-index: 20; background: var(--fir); color: #fff; height: 56px;
+            display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+  .appbar .title { font: 600 1.05rem var(--serif); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar button { appearance: none; border: 0; background: transparent; color: #fff; min-width: 44px; min-height: 44px; font-size: 20px; cursor: pointer; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.16); border-radius: 9px; padding: 2px; }
+  .seg button { font: 600 13px var(--sans); min-height: 36px; min-width: 0; padding: 0 10px; border-radius: 7px; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--fir); }
+  .content { padding: 12px; }
+  .ph { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .ph h3 { font: 600 1.05rem var(--serif); margin: 0 0 8px; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .row:first-of-type { border-top: 0; }
+  .hint { font-size: 12.5px; color: var(--muted); background: var(--warn-soft); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .toolbar .btn { min-height: 40px; font-size: 14px; }
+  .box { overflow-anchor: none; max-height: 74vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+         border-radius: 10px; outline: 1px dashed #c9c2b2; outline-offset: 2px; }
+  .month { margin-bottom: 16px; }
+  .mtitle { position: sticky; top: 0; z-index: 6; background: var(--paper); border-bottom: 2px solid var(--fir-light);
+            font: 600 1.05rem var(--serif); padding: 4px 6px 4px; text-transform: capitalize; }
+.box.tall { max-height: none; height: calc(100dvh - 56px - 24px); }
+  .tail { font-size: 12px; color: var(--muted); padding: 12px 6px; }
+  .loading .mtitle::after { content: ''; display: block; height: 2px; width: 64px; background: var(--fir); margin-top: 2px; animation: ld 900ms ease-in-out infinite alternate; }
+  @keyframes ld { from { transform: translateX(0) } to { transform: translateX(180px) } }
+  @media (prefers-reduced-motion: reduce) { .loading .mtitle::after { animation: none; } }
+  .stay { display: flex; align-items: center; gap: 8px; padding: 8px; margin-top: 8px; border-radius: 10px; background: var(--paper);
+          border-left: 5px solid; box-shadow: 0 1px 2px rgba(0,0,0,.08); min-height: 48px; }
+  .stay.now { outline: 2px solid var(--fir); }
+  .stay .who { flex: 1; min-width: 0; }
+  .stay b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stay span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stay .when { text-align: right; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; color: #fff; }
+  .empty { font-size: 12px; color: var(--muted); padding: 8px 6px; }
+  .prev { width: 100%; margin: 0 0 12px; }
+  .sentinel { height: 1px; }
+  .counter { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 60;
+             background: rgba(36,35,31,.86); color: #fff; font-size: 12px; border-radius: 20px; padding: 6px 12px; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="label">GuestFlow · calendrier logement · téléphone</div>
+  <h1>Un seul défilement pour le calendrier sur téléphone</h1>
+  <p class="sub">Accueil et page Calendrier · largeur téléphone (&lt; 600 px) · tablette et bureau inchangés</p>
+
+  <div class="card">
+    <p class="label">Constat</p>
+    <p>Sur téléphone, le calendrier est une <b>zone qui défile dans une page qui défile</b> (une boîte de 74 % de l'écran).</p>
+    <ul>
+      <li><b>Geste pas toujours pris</b> : l'iPhone choisit à chaque glissement qui défile, la page ou la boîte. Si la page bouge encore, ou si le doigt se pose au bord, c'est la page qui le prend.</li>
+      <li><b>Ça part vite et loin</b> : un mois ne fait que quelques lignes, un lancer en traverse plusieurs, et chaque mois ajouté en charge un autre (jusqu'à 6 d'affilée, vers le haut comme vers le bas). Le code corrige aussi la position pendant l'élan, ce qui fait sauter la liste sur Safari.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <p class="label">Proposition : garder la boîte, la rendre fiable</p>
+    <p><b>Une seule règle : seul le doigt fait bouger ce qui est affiché.</b> Aucune arrivée de données, aucun mois ajouté ne déplace la vue, doigt posé ou non.</p>
+    <ul>
+      <li><b>La boîte remplit l'écran</b> sous les barres du haut (hauteur réellement visible, et non plus 74 % de la hauteur théorique) : une fois le calendrier à l'écran, le doigt tombe toujours dedans.</li>
+      <li><b>Un mois n'entre dans la liste qu'une fois ses données reçues</b>, déjà rempli. Plus aucun mois vide qui se remplit sous les yeux.</li>
+      <li><b>En dessous</b>, il s'ajoute à la fin, sous tout le reste : rien ne bouge, même doigt posé ou pendant l'élan.</li>
+      <li><b>Au-dessus</b>, il s'ajoute seulement doigt levé et liste immobile. La position est décalée exactement de la hauteur ajoutée : ce qu'on regarde reste au pixel près.</li>
+      <li><b>Jamais d'écriture de la position pendant le geste ni pendant l'élan.</b> Aujourd'hui, chaque mois qui arrive la réécrit en plein geste, et Safari abandonne le défilement : c'est le « pas détecté ».</li>
+      <li><b>Ouverture</b> : le mois en cours d'abord, affiché directement sur la semaine en cours ; puis un mois à la fois de chaque côté, jusqu'à ce que la zone soit pleine avec au moins 4 réservations cachées au-dessus et 4 en dessous (au plus 12 mois de chaque côté, pour les saisons vides). Ensuite, des mois ne sont demandés que lorsqu'on fait défiler, au plus 2 à la fois de chaque côté, quand il reste moins d'un écran et demi au bord. Aujourd'hui, sur téléphone, l'ouverture peut en enchaîner jusqu'à 6 de chaque côté.</li>
+    </ul>
+    <p class="label" style="margin-top:12px">Ce qui ne change pas</p>
+    <ul>
+      <li>L'accueil s'ouvre en haut ; dans la boîte, le calendrier s'ouvre sur la semaine en cours, comme aujourd'hui.</li>
+      <li>Tablette et bureau (600 px et plus) : rien ne bouge.</li>
+      <li>L'élan de l'iPhone reste natif ; les mois passés se chargent tout seuls, sans bouton.</li>
+    </ul>
+    <p class="label" style="margin-top:12px">Risque</p>
+    <p>En remontant sans jamais lever le doigt ni laisser la liste s'arrêter, on peut atteindre le haut avant que le mois précédent ne soit inséré. Il apparaît alors à la première pause, sans que la vue bouge.</p>
+  </div>
+
+  <h2>Essayer</h2>
+  <p class="sub">À ouvrir sur le téléphone : la maquette prend tout l'écran, comme l'appli. Dans la barre du haut : « Avant » (l'actuel) et « Amélioré » (seul le doigt fait bouger la liste ; les mois arrivent hors de l'écran, déjà remplis). Le compteur en bas indique les mois chargés.</p>
+  <div class="btns">
+    <button class="btn primary" data-open="dash">Accueil</button>
+    <button class="btn" data-open="cal">Page Calendrier</button>
+  </div>
+
+  <h2>Choix retenus</h2>
+  <div class="card">
+    <ul>
+      <li>Mois passés : chargés automatiquement en remontant, sans bouton (comme avant).</li>
+      <li>Accueil : la page s'ouvre en haut.</li>
+      <li>Téléphone seulement (moins de 600 px).</li>
+    </ul>
+  </div>
+</main>
+
+<div id="demo" role="dialog" aria-modal="true" aria-label="Maquette">
+  <div id="screen">
+    <div class="appbar">
+      <button id="close" aria-label="Fermer">✕</button>
+      <div class="title" id="dtitle">Accueil</div>
+      <div class="seg" role="group" aria-label="Version">
+        <button id="vBefore" aria-pressed="false">Avant</button>
+        <button id="vAfter" aria-pressed="true">Amélioré</button>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+  <div class="counter" id="counter"></div>
+</div>
+
+<script>
+(() => {
+  const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  const TODAY = { y: 2026, m: 11, d: 1 };
+  const HOMES = [['Gîte', '#2F5D46'], ['Lodge', '#31556E'], ['Roulotte', '#C99038']];
+  const PLATFORMS = [['Booking', '#2F6BB3'], ['Airbnb', '#D9534F'], ['Direct', '#2F5D46'], ['Abritel', '#5B4B8A']];
+  const GUESTS = ['M. et Mme Martin', 'Famille Durand', 'Léa Bernard', 'Thomas Petit', 'Famille Moreau', 'Julie Laurent', 'Hugo Simon', 'Famille Michel', 'Clara Lefèvre', 'Nina Garcia'];
+  const key = (y, m) => y * 12 + m;
+  const fromKey = (k) => ({ y: Math.floor(k / 12), m: k % 12 });
+  const rnd = (seed) => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+
+  // A few stays per month (2 to 5): short blocks, as on a real phone agenda.
+  function staysOf(k) {
+    const { y, m } = fromKey(k);
+    const r = rnd(k * 7 + 3);
+    const n = 2 + Math.floor(r() * 4);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const d = 1 + Math.floor((i * 28) / n + r() * 4);
+      const len = 2 + Math.floor(r() * 5);
+      out.push({ d, len, home: HOMES[Math.floor(r() * 3)], plat: PLATFORMS[Math.floor(r() * 4)], guest: GUESTS[Math.floor(r() * GUESTS.length)], m, y });
+    }
+    return out.sort((a, b) => a.d - b.d);
+  }
+  const past = (s) => key(s.y, s.m) < key(TODAY.y, TODAY.m) || (key(s.y, s.m) === key(TODAY.y, TODAY.m) && s.d + s.len < TODAY.d);
+  const range = (s) => {
+    const end = new Date(s.y, s.m, s.d + s.len);
+    return `${s.d}/${s.m + 1} → ${end.getDate()}/${end.getMonth() + 1}`;
+  };
+
+  const state = { page: 'dash', version: 'after' };
+  const screen = document.getElementById('screen');
+  const content = document.getElementById('content');
+  const counter = document.getElementById('counter');
+  let months = [];
+  let scroller = null;
+  let loaded = new Set();
+  let teardown = () => {};
+
+  function monthHtml(k, shown = loaded) {
+    const { y, m } = fromKey(k);
+    const isLoaded = shown.has(k);
+    let body = '';
+    if (isLoaded) {
+      const list = staysOf(k);
+      const isNow = k === key(TODAY.y, TODAY.m);
+      const firstNow = isNow ? list.find((s) => !past(s)) : null;
+      body = list.map((s) => `<div class="stay${s === firstNow ? ' now' : ''}" ${s === firstNow ? 'data-today' : ''} style="border-left-color:${s.home[1]}">
+          <div class="who"><b>${s.home[0]}</b><span>${s.guest}</span></div>
+          <div class="when">${range(s)}<br><span class="chip" style="background:${past(s) ? '#B9B4A8' : s.plat[1]}">${s.plat[0]}</span></div></div>`).join('');
+    }
+    return `<section class="month${isLoaded ? '' : ' loading'}" data-k="${k}"><div class="mtitle">${MONTHS[m]} ${y}</div>${body}</section>`;
+  }
+
+  // Data lands a moment after the month is drawn, as from the API: the block grows.
+  function load(k, onGrow) {
+    setTimeout(() => { loaded.add(k); onGrow(k); }, 280);
+  }
+
+  function dashTop() {
+    return `<div class="ph"><h3>Arrivées</h3><div class="row"><span>Famille Durand · Gîte</span><span>aujourd'hui</span></div><div class="row"><span>Léa Bernard · Lodge</span><span>jeu. 3</span></div></div>
+      <div class="ph"><h3>Départs</h3><div class="row"><span>Hugo Simon · Roulotte</span><span>aujourd'hui</span></div><div class="row"><span>Julie Laurent · Gîte</span><span>sam. 5</span></div></div>
+      <div class="ph"><h3>À traiter</h3><div class="row"><span>Solde à encaisser · Moreau</span><span>420 €</span></div><div class="row"><span>Caution à rendre · Petit</span><span>300 €</span></div></div>`;
+  }
+
+  function render() {
+    teardown();
+    loaded = new Set();
+    const now = key(TODAY.y, TODAY.m);
+    months = [now - 1, now, now + 1];
+    document.getElementById('dtitle').textContent = state.page === 'dash' ? 'Accueil' : 'Calendrier';
+    document.getElementById('vBefore').setAttribute('aria-pressed', state.version === 'before');
+    document.getElementById('vAfter').setAttribute('aria-pressed', state.version === 'after');
+    const hint = state.version === 'before'
+      ? '<div class="hint">Avant : le calendrier défile dans sa boîte (bordure pointillée), à l\'intérieur de la page.</div>'
+      : '<div class="hint">Amélioré : seul le doigt fait bouger la liste ; les mois arrivent hors de l\'écran, déjà remplis.</div>';
+    const top = state.page === 'dash' ? dashTop() : '';
+    content.innerHTML = `${hint}${top}<div class="toolbar"><button class="btn" id="today">Aujourd'hui</button><span class="label">Légende</span></div>
+      <div id="cal" class="${state.version === 'before' ? 'box' : 'box tall'}"></div>`;
+    screen.scrollTop = 0;
+    if (state.version === 'before') setupBefore(); else setupAfter();
+    updateCounter();
+  }
+
+  function updateCounter() {
+    if (!months.length) { counter.textContent = 'Chargement du mois en cours…'; return; }
+    const a = fromKey(months[0]); const b = fromKey(months[months.length - 1]);
+    counter.textContent = `${months.length} mois chargés · ${MONTHS[a.m]} ${a.y} → ${MONTHS[b.m]} ${b.y}`;
+  }
+
+  // ---------- Before: the bounded box, auto-extended at both ends (chained up to 6) ----------
+  function setupBefore() {
+    const cal = document.getElementById('cal');
+    scroller = cal;
+    let chain = 0;
+    const draw = () => { cal.innerHTML = months.map(monthHtml).join(''); updateCounter(); };
+    const keepFirst = (fn) => {
+      const first = cal.querySelector('.month');
+      const k = first && first.dataset.k; const t = first && first.getBoundingClientRect().top;
+      fn(); draw();
+      const again = k && cal.querySelector(`[data-k="${k}"]`);
+      if (again) cal.scrollTop += again.getBoundingClientRect().top - t;
+    };
+    const grow = () => {
+      // A month above that grows is corrected by writing scrollTop, even mid-fling.
+      const anchor = [...cal.querySelectorAll('.month')].find((n) => n.getBoundingClientRect().bottom > cal.getBoundingClientRect().top + 40);
+      const k = anchor && anchor.dataset.k; const t = anchor && anchor.getBoundingClientRect().top;
+      draw();
+      const again = k && cal.querySelector(`[data-k="${k}"]`);
+      if (again) cal.scrollTop += again.getBoundingClientRect().top - t;
+      extend();
+    };
+    const extend = () => {
+      if (chain >= 6) return;
+      const bottom = cal.scrollHeight - cal.scrollTop - cal.clientHeight;
+      if (cal.scrollTop < 200) { chain++; keepFirst(() => months.unshift(months[0] - 1)); load(months[0], grow); }
+      if (bottom < 200) { chain++; months.push(months[months.length - 1] + 1); draw(); load(months[months.length - 1], grow); }
+    };
+    draw();
+    months.forEach((k) => load(k, grow));
+    requestAnimationFrame(() => {
+      const cur = cal.querySelector(`[data-k="${key(TODAY.y, TODAY.m)}"]`);
+      if (cur) cal.scrollTop = cur.offsetTop - cal.offsetTop;
+    });
+    const onScroll = () => { chain = 0; extend(); };
+    cal.addEventListener('scroll', onScroll, { passive: true });
+    document.getElementById('today').onclick = () => {
+      const t = cal.querySelector('[data-today]') || cal.querySelector(`[data-k="${key(TODAY.y, TODAY.m)}"]`);
+      if (t) cal.scrollTo({ top: cal.scrollTop + t.getBoundingClientRect().top - cal.getBoundingClientRect().top - 40, behavior: 'smooth' });
+    };
+    teardown = () => cal.removeEventListener('scroll', onScroll);
+  }
+
+  // ---------- Improved: only the finger moves what is on screen ----------
+  // A month enters the list only once its data has landed, already filled. Below: appended after
+  // everything (nothing on screen moves, even under a finger). Above: inserted only when the finger is
+  // up and the list at rest, and the position is shifted by exactly the height added.
+  function setupAfter() {
+    const AHEAD = 2;                       // months asked at once on each side, at most
+    const cal = document.getElementById('cal');
+    scroller = cal;
+    const full = { has: () => true };
+    const node = (k) => { const t = document.createElement('template'); t.innerHTML = monthHtml(k, full).trim(); return t.content.firstChild; };
+    let touching = false; let lastScroll = 0; let restTimer = 0; let list = null;
+    const waitingAbove = [];               // landed, not yet inserted (closest month first)
+    let loadingUp = 0; let loadingDown = 0;
+    let upNext; let downNext;              // next month to ask for on each side
+    const atRest = () => !touching && Date.now() - lastScroll > 120;
+
+    const askDown = () => {
+      while (loadingDown < AHEAD && cal.scrollHeight - cal.scrollTop - cal.clientHeight < cal.clientHeight * 1.5) {
+        const k = downNext++; loadingDown++;
+        load(k, () => {
+          loadingDown--;
+          // Months land in order; one landing early waits for its predecessor.
+          pendingDown.set(k, true); flushDown();
+        });
+        if (loadingDown >= AHEAD) break;
+      }
+    };
+    const pendingDown = new Map(); let nextAppend;
+    const flushDown = () => {
+      while (pendingDown.has(nextAppend)) {
+        pendingDown.delete(nextAppend);
+        months.push(nextAppend);
+        list.appendChild(node(nextAppend));
+        nextAppend++;
+      }
+      updateCounter();
+    };
+    const askUp = () => {
+      while (loadingUp + waitingAbove.length < AHEAD && cal.scrollTop < cal.clientHeight * 1.5) {
+        const k = upNext--; loadingUp++;
+        load(k, () => { loadingUp--; waitingAbove.push(k); waitingAbove.sort((x, y) => y - x); insertAbove(); });
+      }
+    };
+    // Opening: months are asked one at a time on each side until the box is full and at least 4 stays
+    // sit hidden above it and 4 below (at most 12 months a side, for empty seasons). Then only scrolling asks.
+    const HIDDEN = 4; const OPENING_MAX = 12;
+    let opening = false;
+    const hidden = () => {
+      const r = cal.getBoundingClientRect();
+      const rows = [...list.querySelectorAll('.stay')];
+      return { above: rows.filter((n) => n.getBoundingClientRect().bottom <= r.top).length,
+        below: rows.filter((n) => n.getBoundingClientRect().top >= r.bottom).length };
+    };
+    const fillOpening = () => {
+      if (!opening) return;
+      const { above, below } = hidden();
+      const needDown = below < HIDDEN && downNext - now <= OPENING_MAX;
+      const needUp = above < HIDDEN && now - upNext <= OPENING_MAX;
+      if (needDown && loadingDown === 0 && pendingDown.size === 0) {
+        const k = downNext++; loadingDown++;
+        load(k, () => { loadingDown--; pendingDown.set(k, true); flushDown(); fillOpening(); });
+      }
+      if (needUp && loadingUp === 0 && waitingAbove.length === 0) {
+        const k = upNext--; loadingUp++;
+        load(k, () => { loadingUp--; waitingAbove.push(k); insertAbove(); fillOpening(); });
+      }
+      if (!needDown && !needUp) opening = false;
+    };
+    const insertAbove = () => {
+      if (!atRest()) return;
+      // Only an unbroken run next to the first drawn month can go in.
+      const run = [];
+      while (waitingAbove.length && waitingAbove[0] === months[0] - 1 - run.length) run.push(waitingAbove.shift());
+      if (!run.length) return;
+      const ref = list.firstElementChild;
+      const before = ref.getBoundingClientRect().top;
+      run.forEach((k) => { list.insertBefore(node(k), list.firstElementChild); months.unshift(k); });
+      cal.scrollTop += ref.getBoundingClientRect().top - before;
+      ownTop = cal.scrollTop;
+      updateCounter();
+      fillOpening();
+    };
+    // More months are asked only by the operator's scrolling: a month landing never asks for another.
+    const onRest = () => { if (atRest()) insertAbove(); else scheduleRest(); };
+    const scheduleRest = () => { clearTimeout(restTimer); restTimer = setTimeout(onRest, 130); };
+    // The list's own repositioning fires a scroll event too: it is not the operator's and asks for nothing.
+    let ownTop = null;
+    const onScroll = () => {
+      if (ownTop !== null && Math.abs(cal.scrollTop - ownTop) < 1) { ownTop = null; return; }
+      ownTop = null;
+      lastScroll = Date.now(); scheduleRest(); askDown(); askUp();
+    };
+    const down = () => { touching = true; };
+    const up = () => { touching = false; scheduleRest(); };
+
+    // Opening: nothing is drawn until the current month has landed; it is then drawn on today's row in
+    // the same frame, so the first thing seen is already in place.
+    const now = key(TODAY.y, TODAY.m);
+    months = [];
+    cal.innerHTML = '<div class="empty">Chargement…</div>';
+    upNext = now - 1; downNext = now + 1; nextAppend = now + 1;
+    load(now, () => {
+      // The tail keeps a screen of room below the last month (« Chargement… »): a month inserted above
+      // can always be compensated, even while the list is still shorter than the screen.
+      cal.innerHTML = '<div id="list"></div><div class="tail">Chargement des mois suivants…</div>';
+      list = cal.querySelector('#list');
+      cal.querySelector('.tail').style.minHeight = `${cal.clientHeight}px`;
+      months.push(now); list.appendChild(node(now));
+      const t = cal.querySelector('[data-today]');
+      cal.scrollTop = t ? t.offsetTop - cal.offsetTop - 40 : 0;
+      ownTop = cal.scrollTop;
+      updateCounter();
+      cal.addEventListener('scroll', onScroll, { passive: true });
+      opening = true;
+      fillOpening();
+    });
+    cal.addEventListener('touchstart', down, { passive: true });
+    cal.addEventListener('touchend', up, { passive: true });
+    cal.addEventListener('touchcancel', up, { passive: true });
+    document.getElementById('today').onclick = () => {
+      const t = cal.querySelector('[data-today]') || cal.querySelector(`[data-k="${now}"]`);
+      if (t) cal.scrollTo({ top: cal.scrollTop + t.getBoundingClientRect().top - cal.getBoundingClientRect().top - 40, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    teardown = () => { clearTimeout(restTimer); cal.removeEventListener('scroll', onScroll); cal.removeEventListener('touchstart', down); cal.removeEventListener('touchend', up); cal.removeEventListener('touchcancel', up); };
+  }
+
+  // ---------- Shell ----------
+  const demo = document.getElementById('demo');
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
+    state.page = b.dataset.open; demo.classList.add('open'); document.body.classList.add('locked'); render();
+  }));
+  document.getElementById('close').onclick = () => { teardown(); demo.classList.remove('open'); document.body.classList.remove('locked'); };
+  document.getElementById('vBefore').onclick = () => { state.version = 'before'; render(); };
+  document.getElementById('vAfter').onclick = () => { state.version = 'after'; render(); };
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+- Calendar on a phone (Dashboard and Calendrier): only the finger moves the list. Months now arrive already filled and out of sight, nothing jumps while the finger is down or the list is coasting, a swipe is no longer dropped, the calendar box fills the visible screen, and the opening loads just enough months to fill it.
