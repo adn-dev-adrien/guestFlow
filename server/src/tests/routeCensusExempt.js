@@ -206,6 +206,10 @@ const EXEMPT = {
     'POST /api/resource-bookings/:id/visit/payment-link/:linkId/email',
     'POST /api/resource-bookings/:id/visit/quote',
   ],
+  'Judged by outside-booking-fiche-page.payload of hourly-resources (specs/resources/outside-booking-fiche-page.md rule 27): the sale and the payment amendment refuse every field with a code, money in integer cents, 404 on an unknown booking or payment.': [
+    'PATCH /api/resource-bookings/:id/visit/payment/:paymentId',
+    'PUT /api/resource-bookings/:id/visit/sale',
+  ],
   'Judged by domain-privatization-quote-routes (specs/reservations/domain-privatization.md §4.3): two reads that write nothing — the dates refused with a code, a stay with no night, every refusal of the placement answered together.': [
     'POST /api/privatizations/placement',
     'POST /api/privatizations/quote',

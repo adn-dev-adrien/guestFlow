@@ -170,6 +170,18 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     séance » in fir, then « Déjà payé » / « Reste à payer ». Built from the shared summary row components, not
     re-styled.
 
+30. **Reconciliation badge on a visit's payment** _(decided 2026-12-01, after the server pass found no per-payment
+    state)_. The reconciliation remembers which outside-sale payments a confirmed bank credit covered: when the
+    operator confirms a day's card-batch proposal (`matcher.js` rule 31) that counted outside-stay card sales, the
+    plugin writes one row per covered `standalone_sale_payments` row (new table `bank_reconciliation_sale_payments`:
+    transactionId, salePaymentId, amountCents, groupId, createdAt, createdBy), and removes them when the line or group
+    is undone. A Mollie payment-link payment is covered when the Mollie settlement that carries it is reconciled (the
+    existing `mollie_settlement_payments` link). `buildVisitLedger`'s `reconciliationOf(payment)` reads these: card,
+    transfer and Mollie payments show « À rapprocher » until covered, then « Rapproché »; cash, cheque and gift
+    voucher show no badge. The matching itself (which proposals exist, their amounts, their order) does not change —
+    only what a confirmation records. Amends `specs/accounting/qonto-bank-reconciliation.md` rule 31 (« nothing is
+    written for them » becomes « one row per covered sale payment »).
+
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.
 - `/passages/nouveau` without a valid `resource` → `ErrorAlert` with the back arrow.
@@ -351,7 +363,7 @@ Historique — with the identity line under the bar and the total bar at the bot
 - Rules 1-3, 26-27, 29: `ficheModel.pageOf`, `visitLedger.js`, `summaryFigures.js`, `PUT /:id/visit/sale`, preview `summary`; adjusted price through `standaloneSale.setLineTotal`.
 - Rules 27-28: « Marquer payé » = the existing `POST /:id/visit/payment` (date now judged); « Modifier » = `PATCH /:id/visit/payment/:paymentId` (`standaloneSale.amendPayment`); every payment stays in
   `standalone_sale_payments`, so `standaloneSales.list` and the card batch read them unchanged (test `outside-booking-fiche-page.reconciliation`).
-- **Deviation — the ledger row's reconciliation badge.** The reconciliation has no per-payment state for a sale outside a stay: its card payments are counted as a day's batch (`matcher.js` rule 31) and its
+- **Superseded by rule 30 (decided 2026-12-01) — the ledger row's reconciliation badge.** The reconciliation has no per-payment state for a sale outside a stay: its card payments are counted as a day's batch (`matcher.js` rule 31) and its
   Mollie tranches are keyed by sale, never by payment, and rule 28 forbids changing a reconciliation rule. `buildVisitLedger` therefore takes an optional `reconciliationOf(payment)` and puts its answer in
   `row.detail.reconciliation`; nothing feeds it yet, so no row carries a badge. The client must not draw « À rapprocher » / « Rapproché » until a reconciliation spec states what that means for a day's batch.
 - Tests: 4 files, `outside-booking-fiche-page.{sas-lock,day-arrivals,payload,reconciliation}.unit.test.js`.

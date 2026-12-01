@@ -1065,6 +1065,7 @@
     "departureSection"
   ],
   "standaloneSale": [
+    "amendPayment",
     "cancel",
     "documentOf",
     "historyOf",
@@ -1077,6 +1078,7 @@
     "recordHistory",
     "removeLine",
     "sell",
+    "setLineTotal",
     "takePrepaid"
   ],
   "suggestedArticles": [

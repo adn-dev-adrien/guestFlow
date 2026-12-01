@@ -95,6 +95,7 @@ const PLUGIN_ROUTES = {
     'DELETE /api/resource-bookings/:id/visit/payment-link/:linkId',
     'PATCH /api/resource-bookings/:id/people',
     'PATCH /api/resource-bookings/:id/visit/lines/:lineId',
+    'PATCH /api/resource-bookings/:id/visit/payment/:paymentId',
     'POST /api/planning/resource-cards/done',
     'POST /api/resource-bookings',
     'POST /api/resource-bookings/:id/invoice',
@@ -109,6 +110,7 @@ const PLUGIN_ROUTES = {
     'POST /api/resource-bookings/:id/visit/quote',
     'POST /api/resource-bookings/preview',
     'PUT /api/resource-bookings/:id',
+    'PUT /api/resource-bookings/:id/visit/sale',
   ],
   'linen': [
     'DELETE /api/laundry/extra-trips/:date',
