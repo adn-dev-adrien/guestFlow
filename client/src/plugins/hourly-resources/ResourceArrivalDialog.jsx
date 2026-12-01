@@ -1,9 +1,8 @@
 /**
  * ResourceArrivalDialog — the arrival SAS of an outside client's session (specs/resources/outside-booking-fiche-page.md rules 31-35, specs/sas/outside-booking-sas.md rules 1-34, §6): the
- * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasPaymentStep, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
- * « Arrivée » (the intro, with the online-payment check), « Séance » (« Séance à régler », only while something is owed: « CB / Chèque », « Payé en liquide », « Pas maintenant »,
- * « Envoyer un lien de paiement »), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
- * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the settlement buttons while owed, the invoice, « Note »).
+ * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
+ * « Arrivée » (the intro, with the online-payment check), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
+ * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB / Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
  * One commit: « Valider et terminer » records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice keeps the rest (invoicing rule 25).
  * « CB / Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
  *
@@ -27,7 +26,6 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
-import PaymentsIcon from '@mui/icons-material/Payments';
 import RoomServiceIcon from '@mui/icons-material/RoomService';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
@@ -36,7 +34,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import PeopleIcon from '@mui/icons-material/People';
 import {
   api, formatCurrency, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
-  useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasPaymentStep, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
+  useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
 import { paymentBody } from './BookingPaymentFields';
@@ -62,7 +60,6 @@ const TEXTS = Object.freeze({
   refund: (amount) => `${amount} à rembourser`,
   vat: (rate, amount) => `dont TVA ${rate} % : ${amount}`,
   nothingDue: 'Rien à encaisser.',
-  owed: 'Séance à régler :',
   settlement: 'Règlement de la séance',
   captions: {
     card: 'Encaissé par CB ou chèque.',
@@ -181,7 +178,6 @@ function PrepaidSection({ section, lines, disabled, busyId, onNotTaken }) {
 
 const STEP_META = {
   intro: { title: 'Arrivée', Icon: MeetingRoomIcon },
-  payment: { title: 'Séance', Icon: PaymentsIcon },
   booked: { title: 'Prestations', Icon: RoomServiceIcon },
   options: { title: 'Options', Icon: LocalOfferIcon },
   recap: { title: 'Récapitulatif', Icon: FactCheckIcon },
@@ -476,11 +472,10 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     />
   );
 
-  // sas-hide-settled-steps — « Séance » exists only while the STORED visit owes something (a payment found at opening, a paid session, skip it).
-  const owedStored = Boolean(visit) && visit.totals.remainingCents > 0;
+  // One settlement summary: the recap. What the session owes is settled there, never on a page of its own.
   const activeKeys = useMemo(
-    () => ['intro', ...(owedStored && !readOnly ? ['payment'] : []), 'booked', ...(readOnly ? [] : ['options']), 'recap'],
-    [owedStored, readOnly],
+    () => ['intro', 'booked', ...(readOnly ? [] : ['options']), 'recap'],
+    [readOnly],
   );
   const current = activeKeys.includes(stepKey) ? stepKey : activeKeys[activeKeys.length - 1];
   const at = activeKeys.indexOf(current);
@@ -534,20 +529,6 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
         {check.found && <Alert severity="success">{TEXTS.checkFound(euros(visit.totals.paidCents))}</Alert>}
         {check.failed && <Alert severity="warning">{TEXTS.checkFailed}</Alert>}
       </Stack>
-    );
-  }
-
-  function renderPayment() {
-    return (
-      <SasPaymentStep
-        title={TEXTS.owed}
-        amount={amountsUnknown ? '—' : euros(view.totals.remainingCents)}
-        sectionTitle={TEXTS.settlement}
-        caption={TEXTS.captions[settle] || TEXTS.captions.defer}
-        pending={dirty && quote.pending}
-      >
-        {settlement(amountsUnknown)}
-      </SasPaymentStep>
     );
   }
 
@@ -759,7 +740,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     // Plugins-phase-1-sdk rule 54 — the content shows once the sale blocks' code is there, the intro included: nothing lands under it later.
     if (!salesReady) return <Box data-testid="sas-step-loading"><LoadingState /></Box>;
     if (current === 'intro') return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
-    const content = { payment: renderPayment, booked: renderBooked, options: renderOptions, recap: renderRecap }[current]();
+    const content = { booked: renderBooked, options: renderOptions, recap: renderRecap }[current]();
     return (
       <SasStepBody Icon={meta.Icon} color={modeColor}>
         {/* Loop t22 UI22-1 — an answer that removes or hides the control holding the focus (the « Facture » address on a refusal, its whole section on a silent one) leaves

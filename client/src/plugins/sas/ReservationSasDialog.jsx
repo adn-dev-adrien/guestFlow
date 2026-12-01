@@ -14,7 +14,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Button, Box, Typography, Stack,
-  CircularProgress, TextField, Divider, Chip,
+  CircularProgress, TextField, Divider, Chip, Alert,
   LinearProgress,
 } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
@@ -29,8 +29,6 @@ import DialpadIcon from '@mui/icons-material/Dialpad';
 import SavingsIcon from '@mui/icons-material/Savings';
 import RoomServiceIcon from '@mui/icons-material/RoomService';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import PaymentsIcon from '@mui/icons-material/Payments';
-import SasStayPaymentPage from './SasStayPaymentPage';
 import SasStayPaymentLink from './SasStayPaymentLink';
 import KingBedIcon from '@mui/icons-material/KingBed';
 import CleaningServicesIcon from '@mui/icons-material/CleaningServices';
@@ -97,7 +95,6 @@ function stepMeta(key, mode) {
     case 'intro': return { title: mode === 'arrival' ? 'Arrivée' : 'Départ', Icon: mode === 'arrival' ? MeetingRoomIcon : LogoutIcon };
     case 'portal': return { title: 'Portail', Icon: DialpadIcon };
     case 'caution': return { title: 'Caution', Icon: SavingsIcon };
-    case 'stayPayment': return { title: 'Séjour', Icon: PaymentsIcon };
     case 'options': return { title: 'Prestations', Icon: RoomServiceIcon };
     case 'breakfast': return { title: 'Petit déjeuner', Icon: FreeBreakfastIcon };
     // specs/sas/sas-breakfast-and-catering-upsell.md — the two sale steps at the end of the check-in.
@@ -526,6 +523,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const bedItems = useMemo(() => (data?.linenItems || []).filter((i) => i.category === 'bed'), [data]);
   const allItems = useMemo(() => (data?.linenItems || []), [data]);
 
+  // specs/sas/collect-stay-payment-at-check-in.md §3.2 (amended 2026-12-01) — the stay owed at the door is settled in the recap's
+  // « Règlement du séjour » block, never on a page of its own. Served `applicable: false` when there is nothing to collect (the prepaid stay)
+  // and for a reception-only user. pricing-components rule 117: once a preview answered, the PLAN decides; the served block stands in before.
+  const stayApplies = mode === 'arrival' && Boolean(data) && Boolean(planAsksStay ?? data.stayPayment?.applicable);
+
   // Ordered list of active page keys, given the data + current decisions.
   const activeKeys = useMemo(() => {
     if (!data) return [];
@@ -548,12 +550,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // The keypad code of the property, and/or the key a plugin holds for the stay (rule 17).
         (data.portalCode || data.pluginData?.['gate-access']?.available || portalLead) ? 'portal' : null,
         cautionStep ? 'caution' : null,
-        // specs/sas/collect-stay-payment-at-check-in.md §3.2 rule 5 — the door-money pages are grouped,
-        // caution first. Served `applicable: false` when there is nothing to collect (the ordinary
-        // prepaid stay) and for a reception-only user, who never sees the stay amounts.
-        // pricing-components rule 117 (loop t9 UI9-1): once a preview answered, the PLAN decides — a gesture can raise the stay the
-        // stored row leaves at 0, or settle the one it asks. The served block only stands in before the first answer.
-        (planAsksStay ?? Boolean(data.stayPayment?.applicable)) ? 'stayPayment' : null,
         hasOptions ? 'options' : null,
         data.breakfast?.applicable ? 'breakfast' : null,
         r.bedLinenAlert ? 'linen' : null,
@@ -594,7 +590,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       'recap',
     ].filter(Boolean), shownPluginSteps);
   }, [data, mode, r, linenOk, missingAsk, extinguisherOk, pluginSteps, pluginStepData, sasLock,
-    breakfastSold, cateringWanted, portalLead, planAsksStay]);
+    breakfastSold, cateringWanted, portalLead]);
 
   const goNext = useCallback(() => {
     const i = activeKeys.indexOf(stepKey);
@@ -644,17 +640,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     if (!stepKey || activeKeys.length === 0 || activeKeys.includes(stepKey) || !pluginSteps.some((c) => c.key === stepKey)) return;
     setStepKey(activeKeys.includes('recap') ? 'recap' : activeKeys[activeKeys.length - 1]);
   }, [activeKeys, stepKey, pluginSteps]);
-
-  // The stay page left by the plan (rule 117, loop t9 UI9-1): the operator is on it when the answer says nothing is due — go on to the
-  // page that followed it rather than leave « Suivant » reading an index of -1.
-  const previousKeysRef = useRef(activeKeys);
-  useEffect(() => {
-    const previous = previousKeysRef.current;
-    previousKeysRef.current = activeKeys;
-    if (stepKey !== 'stayPayment' || activeKeys.length === 0 || activeKeys.includes(stepKey)) return;
-    const after = previous.slice(previous.indexOf(stepKey) + 1).find((key) => activeKeys.includes(key));
-    setStepKey(after || 'recap');
-  }, [activeKeys, stepKey]);
 
   // ---- totals ----
   // specs/sas/sas-offer-complement-lines.md §3.1 — every billable line carries `offerKey` (its identity in
@@ -738,9 +723,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     offered,
   }) : null), [mode, data, cleaningOk, missingDep, extinguisherOk, extinguisherQty, extinguisherTariffs, storedKeys, offered]);
   // Rule 17 / rule 16 — the pages that show money ask the server; the others leave it alone.
-  // Rule 117 (loop t8 S8-1) — the stay page too: its « Séjour à régler » is the plan's, once the recap's gestures moved the solde.
   const previewShown = mode === 'arrival'
-    ? ['recap', 'breakfastMornings', 'cateringItems', 'stayPayment'].includes(stepKey)
+    ? ['recap', 'breakfastMornings', 'cateringItems'].includes(stepKey)
     : ['recap', 'extinguisherItems'].includes(stepKey);
   const draft = mode === 'arrival' ? arrivalDraft : departureDraft;
   const preview = useSasRecapPreview({
@@ -796,7 +780,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const departureSplitActive = mode === 'departure' && canSplitPayment && departureTenderOpen && Boolean(recap && recap.settleable);
   // specs/payments/mixed-method-payments.md rule 32 — the arrival lines only stand for the single payment (one amount asked).
   const arrivalSplitActive = mode === 'arrival' && arrivalTenderOpen && Boolean(recap && recap.unifiable)
-    && activeKeys.includes('stayPayment') && !splitSettlement;
+    && stayApplies && !splitSettlement;
   // Loop t25 — the lines' report counts only for the due on screen (`tendersForDue`): right after the recap's due moved, the older report
   // (and its shortfall choice) is pending, for the button and for the commit.
   const arrivalTendersNow = tendersForDue(arrivalTenders, recap ? Math.round(Number(recap.totalAtArrival) * 100) : null);
@@ -951,13 +935,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // Tri-state: `undefined` when the step never ran, so a prepaid stay's acompte / solde are
           // left strictly untouched. « Pas maintenant » sends `false`, which also UNDOES a settlement
           // this SAS made on an earlier run.
-          stayPaid: activeKeys.includes('stayPayment') ? (stayPayMode === 'card' || stayPayMode === 'cash') : undefined,
+          stayPaid: stayApplies ? (stayPayMode === 'card' || stayPayMode === 'cash') : undefined,
           stayPaidCash: stayPayMode === 'cash',
           // Rule 22 — what the recap showed, compared by the server and never used as an amount.
           displayedArrivalTotal: recap ? recap.arrivalComplementTotal : undefined,
           // Pricing-components rule 117 (loop t8 S8-1) — the « Séjour » the recap showed: the server marks paid that, or refuses and the
           // recap is read again.
-          displayedStayDue: recap && activeKeys.includes('stayPayment') ? recap.stayDue : undefined,
+          displayedStayDue: recap && stayApplies ? recap.stayDue : undefined,
         };
         // The composition page ran — either for a booked breakfast or for one just sold (its counts
         // would otherwise be written back as zeros).
@@ -1282,21 +1266,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             {caution === 'aucune' && <Chip label="Aucune caution pour ce séjour" color="error" variant="outlined" sx={{ alignSelf: 'flex-start' }} />}
           </Stack>
         );
-      case 'stayPayment': {
-        // Rule 117 (loop t22 UI22-3) — the amounts are the plan's: « — » until it answered, and while it fails. A failure says so with
-        // « Réessayer » (as the breakfast page), and the settlement buttons wait for an amount: none can be chosen on « — ».
-        const stayUnknown = !recap || preview.failed;
-        return (
-          <Stack spacing={1.5}>
-            <SasStayPaymentPage stayPayment={recap ? recap.stayPayment : data.stayPayment} pending={stayUnknown} value={stayPayMode}>
-              <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={stayUnknown}>{stayLinkBlock()}</SasSettlementButtons>
-            </SasStayPaymentPage>
-            {preview.error && (
-              <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
-            )}
-          </Stack>
-        );
-      }
       case 'options': {
         const opts = (r.options || []);
         const reslist = (r.resources || []);
@@ -1653,7 +1622,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // specs/sas/collect-stay-payment-at-check-in.md §3.5 — the séjour gets its own block, above the
           // complement and settled independently: the two are different accounting objects, and one
           // may be deferred to the check-out while the other is collected at the door.
-          const stayStep = activeKeys.includes('stayPayment');
+          const stayStep = stayApplies;
           if (!recap) {
             return preview.error
               ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
@@ -1686,6 +1655,12 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               noteHelper="Affichée au check-out (SAS départ + carte planning)."
             >
               <StaySalesSection section={data?.staySales} onCollectNow={mode === 'arrival' && !sasLock ? collectSalesNow : null} onOffer={mode === 'departure' && !sasLock ? offerPaidSale : null} />
+              {stayStep && recap.stayPayment?.channel === 'platform' && (
+                // On a platform booking the solde is the payout the OTA wires after the stay: say so before an amount someone could tick as collected.
+                <Alert severity="warning" sx={{ alignItems: 'flex-start' }}>
+                  Ce solde est versé par la plateforme après le séjour. À n'encaisser que si le client paie sur place.
+                </Alert>
+              )}
               {stayStep && !unifiedPayment && (
                 <>
                   <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ...previewDim }}>Séjour : {shown(stayDue)}</Typography>
@@ -1873,7 +1848,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             noLabel="Non" onNo={() => { setCaution('aucune'); goNext(); }}
           />
         </>;
-      case 'stayPayment': return <>{quit}{next()}</>;
       case 'options': return <>{quit}{next()}</>;
       case 'breakfast':
         return <>{quit}
