@@ -36,7 +36,7 @@ const offline = () => Object.assign(new Error('Service indisponible'), { status:
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 const SRC = path.resolve(__dirname, '..', '..');
-const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
+const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useDepartureQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
 function filesOf(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -197,6 +197,7 @@ const NOT_MEMBERS = {
   AddProductDialog: 'a draft that cannot be asked (no product, a quantity not above 0) draws no price (`quote = valid ? data : null`); « Ajouter » needs the answer for the draft on screen (loop t26 verifier)',
   MidStayNoteDialog: 'its draft is asked as soon as the opening is taken and until the dialog closes: nothing on screen disables it',
   ResourceArrivalDialog: 'an undirtied draft is null and the stored visit is drawn; the invoice question reads only a fresh answer (pending block otherwise)',
+  ResourceDepartureDialog: 'an undirtied draft is null and the stored departure is drawn (`view = dirty ? quote.departure || data : data`); a failed draft draws « — » (`amountsUnknown`)',
   useResourceBookingForm: 'the session fiche draws the summary of the preview only for a draft (`isNew || dirty ? answered : stored`); a failed or refused draft keeps the stored one and says so',
   ReservationSasDialog: 'a page without money disables the recap; the money pages draw `last` with « — » while failed',
   CampaignEditor: 'a composition that cannot be asked (no resource) draws the idle sentence, never `data` (`!previewable` comes first)',

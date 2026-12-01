@@ -38,7 +38,7 @@ vi.mock('../../api', () => ({
 }));
 
 const SRC = path.resolve(__dirname, '..', '..');
-const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
+const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useDepartureQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
 function filesOf(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -54,6 +54,7 @@ const CONSUMERS = filesOf(SRC)
 
 // Screens whose commit label is not a decision read from an answer.
 const STATIC_LABELS = {
+  ResourceDepartureDialog: 'fixed « Valider et terminer »: disabled until the quote of the draft on screen is fresh, « Enregistrement… » only while its own commit is in flight',
   useResourceBookingForm: 'the session fiche saves from the page bar: its « Enregistrer » tooltip alone reads « Calcul du prix… » (OutsideBookingPage.actions)',
   PlatformPenaltyDialog: 'fixed « Enregistrer »',
   CampaignEditor: 'its commit is the page bar’s « Enregistrer », whose label never changes; the price decides nothing it saves',

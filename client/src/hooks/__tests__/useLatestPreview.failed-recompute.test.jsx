@@ -16,6 +16,8 @@ import StandaloneSaleDialog from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
+import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
+import { departurePayload, fakeDepartureQuote, goToStep as goToDepartureStep, stepTitle as departureStepTitle } from '../../plugins/hourly-resources/__tests__/departureFixtures';
 import SplitSharesDialog from '../../plugins/online-payment/SplitSharesDialog';
 import LinkTransactionDialog from '../../plugins/online-payment/LinkTransactionDialog';
 import AddProductDialog from '../../components/AddProductDialog';
@@ -42,6 +44,9 @@ vi.mock('../../api', () => ({
     getResources: vi.fn(),
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
+    getResourceDeparture: vi.fn(),
+    quoteResourceDeparture: vi.fn(),
+    commitResourceDeparture: vi.fn(),
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -95,7 +100,7 @@ const liveMoneyFields = (draftInputs = []) => screen.queryAllByRole('textbox')
   .filter((input) => !input.disabled && /montant/i.test(labelOf(input)) && !draftInputs.includes(labelOf(input)));
 
 const SRC = path.resolve(__dirname, '..', '..');
-const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
+const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useDepartureQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
 function filesOf(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -232,6 +237,42 @@ const ROWS = {
       expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
     },
     async recover() { await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('133,00')); },
+  },
+  ResourceDepartureDialog: {
+    // The departure SAS: the draft (options, missing items) is typed on « Pendant la séance », the amounts are read on « Récapitulatif ».
+    async answer(state) {
+      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      const real = fakeDepartureQuote();
+      api.quoteResourceDeparture.mockImplementation(async (id, body, options) => { if (state.fail) throw offline(); return real(id, body, options); });
+      render(<ResourceDepartureDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+      await goToDepartureStep('Pendant la séance');
+      fireEvent.click(await screen.findByRole('switch', { name: /Bière locale/ }));
+      press(screen.getByRole('button', { name: 'Suivant' }));
+      press(await screen.findByRole('button', { name: 'Oui' }));
+      await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('6,50'));
+      await pause(300);
+    },
+    async fail(state) {
+      state.fail = true;
+      press(screen.getByRole('button', { name: 'Précédent' }));
+      press(await screen.findByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(departureStepTitle()).toBe('Pendant la séance'));
+      fireEvent.click(await screen.findByRole('switch', { name: /Limonade/ }));
+      await screen.findByText('Service indisponible');
+      await pause(300);
+    },
+    stale: /× 6\.5 €/,
+    async drafts() {
+      return [screen.getByRole('switch', { name: /Limonade/ })];
+    },
+    async check() {
+      press(screen.getByRole('button', { name: 'Suivant' }));
+      press(await screen.findByRole('button', { name: 'Oui' }));
+      await waitFor(() => expect(departureStepTitle()).toBe('Récapitulatif'));
+      expect(screen.getByTestId('remaining')).toHaveTextContent('—');
+      expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
+    },
+    async recover() { await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('10,50')); },
   },
   ReservationSasDialog: {
     async answer(state) {

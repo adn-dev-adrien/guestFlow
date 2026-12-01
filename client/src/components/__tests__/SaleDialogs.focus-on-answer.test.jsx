@@ -11,6 +11,8 @@ import { vi } from 'vitest';
 
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
+import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
+import { departurePayload, fakeDepartureQuote, goToStep as goToDepartureStep } from '../../plugins/hourly-resources/__tests__/departureFixtures';
 import BookingInvoiceBlock from '../../plugins/hourly-resources/BookingInvoiceBlock';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import SuggestedArticlesStep from '../SuggestedArticlesStep';
@@ -36,6 +38,9 @@ vi.mock('../../api', () => ({
   __esModule: true,
   default: {
     getResourceVisit: vi.fn(),
+    getResourceDeparture: vi.fn(),
+    quoteResourceDeparture: vi.fn(),
+    commitResourceDeparture: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
     searchResourceVisitArticles: vi.fn(),
@@ -144,6 +149,24 @@ const ROWS = [
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     },
   })),
+  {
+    file: 'plugins/hourly-resources/ResourceDepartureDialog.jsx',
+    name: '« Réessayer » of a failed quote of the departure draft goes with the failure',
+    run: async () => {
+      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      api.quoteResourceDeparture.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+      render(<ResourceDepartureDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+      await goToDepartureStep('Pendant la séance');
+      fireEvent.click(await screen.findByLabelText('Limonade'));
+      const retry = await screen.findByRole('button', { name: 'Réessayer' });
+      api.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
+      retry.focus();
+      await act(async () => { fireEvent.click(retry); });
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull());
+      await offBody();
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    },
+  },
   ...OUTCOMES.slice(1).map((outcome) => ({
     file: 'plugins/hourly-resources/BookingInvoiceBlock.jsx',
     name: `the block alone: the address holds the focus and the answer is ${outcome.name}`,

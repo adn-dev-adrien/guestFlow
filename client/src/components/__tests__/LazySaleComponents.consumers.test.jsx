@@ -10,6 +10,8 @@ import { vi } from 'vitest';
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
+import { departurePayload, fakeDepartureQuote } from '../../plugins/hourly-resources/__tests__/departureFixtures';
 import { sasPayload, renderDialog } from '../../plugins/sas/__tests__/sasFixtures';
 import { departureRecapFor } from '../../plugins/sas/__tests__/sasPreviewFake';
 
@@ -32,6 +34,9 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 vi.mock('../../api', () => ({
   default: {
     getResourceVisit: vi.fn(),
+    getResourceDeparture: vi.fn(),
+    quoteResourceDeparture: vi.fn(),
+    commitResourceDeparture: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
     searchResourceVisitArticles: vi.fn(),
@@ -71,6 +76,15 @@ const CONSUMERS = {
     mount: (open) => render(<ResourceArrivalDialog open={open} bookingId={5} onClose={() => {}} onDone={() => {}} />),
     content: () => screen.queryByText('Claire Martin'),
     loaded: () => expect(api.getResourceVisit).toHaveBeenCalled(),
+  },
+  'plugins/hourly-resources/ResourceDepartureDialog.jsx': {
+    arrange: () => {
+      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      api.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
+    },
+    mount: (open) => render(<ResourceDepartureDialog open={open} bookingId={5} onClose={() => {}} onDone={() => {}} />),
+    content: () => screen.queryByText('Claire Martin'),
+    loaded: () => expect(api.getResourceDeparture).toHaveBeenCalled(),
   },
   'plugins/sas/ReservationSasDialog.jsx': {
     arrange: () => {

@@ -30,7 +30,7 @@ const PRICE_ONLY = {
   'plugins/hourly-resources/ResourceBookingMoney.jsx': 'the session fiche is a page: covered by OutsideBookingPage.* (see above)',
   'plugins/gift-vouchers/CampaignEditor.jsx': 'previews the price of a campaign being configured; « Enregistrer » stores the campaign, nothing is sold or collected',
 };
-const MEMBER = /\b(useLatestPreview|useVisitQuote|useResourceBookingPreview|useSasRecapPreview|useMoneyCommit)\(|<(TenderLines|BookingPaymentFields|BookingInvoiceBlock|StandaloneSaleDialog|StaySalesSection|SuggestedArticlesStep|SalePaymentLink)\b|\b(tendersForDue|paymentForDue)\(/;
+const MEMBER = /\b(useLatestPreview|useVisitQuote|useDepartureQuote|useResourceBookingPreview|useSasRecapPreview|useMoneyCommit)\(|<(TenderLines|BookingPaymentFields|BookingInvoiceBlock|StandaloneSaleDialog|StaySalesSection|SuggestedArticlesStep|SalePaymentLink)\b|\b(tendersForDue|paymentForDue)\(/;
 
 function filesOf(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -41,8 +41,8 @@ function filesOf(dir) {
 }
 
 // Each member and the families whose generated runs drive it (a shared piece: every family that draws it).
-const TENDERS = ['counter', 'visit', 'sas', 'note', 'fiche'];
-const PREVIEWS = ['counter', 'visit', 'sas', 'note', 'penalty', 'reconciliation'];
+const TENDERS = ['counter', 'visit', 'departure', 'sas', 'note', 'fiche'];
+const PREVIEWS = ['counter', 'visit', 'departure', 'sas', 'note', 'penalty', 'reconciliation'];
 const MEMBERS = {
   'components/StandaloneSaleDialog.jsx': ['counter'],
   'components/AddProductDialog.jsx': ['product'],
@@ -57,6 +57,8 @@ const MEMBERS = {
   'plugins/hourly-resources/BookingPaymentFields.jsx': ['visit'],
   'plugins/hourly-resources/ResourceArrivalDialog.jsx': ['visit'],
   'plugins/hourly-resources/useVisitQuote.js': ['visit'],
+  'plugins/hourly-resources/ResourceDepartureDialog.jsx': ['departure'],
+  'plugins/hourly-resources/useDepartureQuote.js': ['departure'],
   'plugins/online-payment/LinkTransactionDialog.jsx': ['reconciliation'],
   'plugins/online-payment/SplitSharesDialog.jsx': ['reconciliation'],
   'plugins/sas/ReservationSasDialog.jsx': ['sas'],
@@ -67,6 +69,7 @@ const MEMBERS = {
 const RENDERS = {
   counter: ['StandaloneSaleDialog'],
   visit: ['ResourceArrivalDialog'],
+  departure: ['ResourceDepartureDialog'],
   sas: ['renderDialog'],
   note: ['MidStayNoteDialog'],
   penalty: ['PlatformPenaltyDialog'],
