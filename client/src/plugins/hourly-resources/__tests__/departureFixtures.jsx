@@ -58,7 +58,9 @@ export function fakeDepartureQuote(base = departurePayload()) {
     });
     const collect = { ...base.collect, endCents: end, totalCents: base.collect.sessionCents + base.collect.arrivalCents + end };
     return {
-      ...base, quoted: true, refusals: [], lines: [...base.lines, ...lines], collect, totals: { ...base.totals, totalCents: base.totals.totalCents + end, remainingCents: collect.totalCents },
+      departure: {
+        ...base, quoted: true, refusals: [], lines: [...base.lines, ...lines], collect, totals: { ...base.totals, totalCents: base.totals.totalCents + end, remainingCents: collect.totalCents },
+      },
     };
   };
 }

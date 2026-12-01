@@ -35,7 +35,7 @@ function answerOf(body) {
   });
   const endCents = lines.reduce((sum, l) => sum + l.totalCents, 0);
   const collect = { sessionCents: 0, arrivalCents: 0, endCents, totalCents: endCents };
-  return { ...BASE, lines, collect, totals: { ...BASE.totals, totalCents: BASE.totals.totalCents + endCents, remainingCents: endCents }, quoted: true, refusals };
+  return { departure: { ...BASE, lines, collect, totals: { ...BASE.totals, totalCents: BASE.totals.totalCents + endCents, remainingCents: endCents }, quoted: true, refusals } };
 }
 
 // The wizard: the options are typed on « Pendant la séance », the settlement and the validation are on « Récapitulatif » (reached by « Oui » to the towels question).
@@ -92,7 +92,7 @@ function screenDraft() {
 }
 const SETTLE = { 'CB / Chèque': 'card', 'Payé en liquide': 'cash' };
 const chosen = () => [...document.querySelectorAll('[role="dialog"] button.MuiButton-contained')].map((b) => SETTLE[b.textContent.trim()]).find(Boolean) || null;
-const dueOfAnswer = (answer) => answer.collect.totalCents;
+const dueOfAnswer = (answer) => (answer.departure || answer).collect.totalCents;
 function screenPayment(ctx) {
   const method = onRecap() ? chosen() : seen.method;
   if (onRecap()) seen = { ...seen, method };
@@ -144,7 +144,7 @@ const adapter = {
   requirements: (ctx) => {
     const draft = ctx.states.draft;
     const out = [];
-    if (draft.kind === 'fresh' && draft.req.answer.refusals.length) out.push('the draft has refusals');
+    if (draft.kind === 'fresh' && draft.req.answer.departure.refusals.length) out.push('the draft has refusals');
     return out;
   },
   dueOf: (ctx) => {
@@ -157,7 +157,7 @@ const adapter = {
   },
   nominal: (ctx) => {
     const state = ctx.states.draft;
-    return { known: state.kind === 'fresh' && !state.req.answer.refusals.length, elements: [document.querySelector('[data-testid="remaining"]')] };
+    return { known: state.kind === 'fresh' && !state.req.answer.departure.refusals.length, elements: [document.querySelector('[data-testid="remaining"]')] };
   },
   findTyped: (_ctx, ident) => {
     if (ident.startsWith('qty:')) { const row = articleRows(TITLE)[Number(ident.split(':')[1])]; return row ? [row.querySelector('input')] : []; }

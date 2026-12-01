@@ -18,7 +18,7 @@ const REFUSAL_STATUSES = [400, 409];
 export default function useDepartureQuote({
   bookingId, draft, enabled, version = 0, reuseOnReenable = false,
 }) {
-  const fetcher = useCallback((body, options) => api.quoteResourceDeparture(bookingId, body, options), [bookingId]);
+  const fetcher = useCallback((body, options) => api.quoteResourceDeparture(bookingId, body, options).then((res) => res.departure), [bookingId]);
   const {
     data, pending, error, failed, fresh, retry, answerKey, draftKey,
   } = useLatestPreview({
