@@ -19,6 +19,11 @@
  *   error                 the server's refusal, shown under the block
  *   sentTo                the address the e-mail was sent to (shows « E-mail envoyé à … »)
  *   disabled              read-only
+ *   actionLabel           the mint action's wording (default « Envoyer un lien »; « Envoyer un lien de paiement » in the arrival SAS, specs/resources/outside-booking-fiche-page.md rule 34)
+ *   waitingNote           shown once the e-mail left (`sentTo`): the SAS reads « Lien envoyé — en attente du paiement »
+ *   hint                  a caption under the mint action (why it is disabled)
+ *
+ * `onWithdraw` is optional: without it « Retirer le lien » is not drawn (the stay's link is withdrawn from its fiche).
  */
 import React, { useState } from 'react';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
@@ -41,7 +46,9 @@ const TEXTS = Object.freeze({
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export default function SalePaymentLink({ link, onMint, onSendEmail, onWithdraw, busy = false, error = null, sentTo = null, disabled = false }) {
+export default function SalePaymentLink({
+  link, onMint, onSendEmail, onWithdraw = null, busy = false, error = null, sentTo = null, disabled = false, actionLabel = TEXTS.action, waitingNote = null, hint = null,
+}) {
   const [email, setEmail] = useState('');
   const [copyState, setCopyState] = useState(null);
   if (!link || link.reason === 'PROVIDER_NOT_READY') return null;
@@ -65,12 +72,13 @@ export default function SalePaymentLink({ link, onMint, onSendEmail, onWithdraw,
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <Button variant="outlined" size="small" onClick={copy} disabled={busy} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.copy}</Button>
           <Button variant="outlined" size="small" onClick={() => onSendEmail(open)} disabled={disabled || busy || !(link.email || link.hasEmail)} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.email}</Button>
-          <Button color="error" size="small" onClick={() => onWithdraw(open)} disabled={disabled || busy} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.withdraw}</Button>
+          {onWithdraw && <Button color="error" size="small" onClick={() => onWithdraw(open)} disabled={disabled || busy} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.withdraw}</Button>}
         </Box>
         <Box aria-live="polite">
           {copyState === 'copied' && <Typography variant="caption" color="text.secondary">{TEXTS.copied}</Typography>}
           {copyState === 'failed' && <Typography variant="caption" color="error">{TEXTS.copyFailed}</Typography>}
           {sentTo && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{TEXTS.sent(sentTo)}</Typography>}
+          {sentTo && waitingNote && <Typography variant="body2" sx={{ fontWeight: 600, display: 'block' }}>{waitingNote}</Typography>}
         </Box>
         {error && <Alert severity="error">{error}</Alert>}
       </FocusKeeper>
@@ -85,8 +93,9 @@ export default function SalePaymentLink({ link, onMint, onSendEmail, onWithdraw,
   return (
     <FocusKeeper sx={{ display: 'grid', gap: 1 }}>
       <Box>
-        <Button variant="outlined" onClick={() => onMint(needsEmail ? typed : null)} disabled={!canMint} sx={{ minHeight: 44, textTransform: 'none' }}>{TEXTS.action}</Button>
+        <Button variant="outlined" onClick={() => onMint(needsEmail ? typed : null)} disabled={!canMint} sx={{ minHeight: 44, textTransform: 'none' }}>{actionLabel}</Button>
       </Box>
+      {hint && <Typography variant="caption" color="text.secondary">{hint}</Typography>}
       {needsEmail && (
         <>
           <Typography variant="caption" color="text.secondary">{TEXTS.needsEmail}</Typography>

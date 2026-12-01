@@ -32,6 +32,7 @@ import RoomServiceIcon from '@mui/icons-material/RoomService';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import SasStayPaymentPage from './SasStayPaymentPage';
+import SasStayPaymentLink from './SasStayPaymentLink';
 import KingBedIcon from '@mui/icons-material/KingBed';
 import CleaningServicesIcon from '@mui/icons-material/CleaningServices';
 import DryCleaningIcon from '@mui/icons-material/DryCleaning';
@@ -1254,6 +1255,17 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     );
   }
 
+  // specs/resources/outside-booking-fiche-page.md rule 34 — « Envoyer un lien de paiement » beside the stay's settlement buttons. Only on a direct stay with an amount at the door
+  // and no installment plan; it bills the STORED bucket, so it waits while the SAS holds a change of the stay amount (the plan's figures differ from the served ones).
+  function stayLinkBlock() {
+    const stored = data?.stayPayment;
+    const shown = recap ? recap.stayPayment : stored;
+    if (!stored || !shown || stored.channel !== 'direct' || !(Number(shown.total) > 0) || Number(shown.installments?.due || 0) > 0 || sasLock) return null;
+    const changed = Boolean(recap) && (Number(recap.stayPayment.total) !== Number(stored.total) || Number(recap.stayPayment.deposit?.collectible) !== Number(stored.deposit?.collectible));
+    const nothingPaid = Number(stored.deposit?.due || 0) > 0 && Number(stored.balance?.due || 0) > 0;
+    return <SasStayPaymentLink reservationId={r.id} type={nothingPaid ? 'full' : 'balance'} dirty={changed} hasEmail={Boolean(r.email)} onSent={() => setStayPayMode('defer')} />;
+  }
+
   function renderStepContent() {
     if (sasWaiting) return <LoadingState py={5} />;
     if (error && !data) return <ErrorAlert message={error} />;
@@ -1341,7 +1353,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         return (
           <Stack spacing={1.5}>
             <SasStayPaymentPage stayPayment={recap ? recap.stayPayment : data.stayPayment} pending={stayUnknown} value={stayPayMode}>
-              <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={stayUnknown} />
+              <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={stayUnknown}>{stayLinkBlock()}</SasSettlementButtons>
             </SasStayPaymentPage>
             {preview.error && (
               <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
@@ -1742,7 +1754,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 <>
                   <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ...previewDim }}>Séjour : {shown(stayDue)}</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du séjour</Typography>
-                  <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={settleBlocked} />
+                  <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={settleBlocked}>{stayLinkBlock()}</SasSettlementButtons>
                   {stayPayMode === 'defer' && (
                     <Typography variant="body2" color="text.secondary">Le séjour reste dû (rien n'est encaissé).</Typography>
                   )}
