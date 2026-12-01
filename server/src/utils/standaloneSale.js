@@ -729,6 +729,8 @@ function amendPayment(saleId, paymentId, {
     const payment = payments.paymentsOf(saleId).find((row) => row.id === Number(paymentId));
     if (!payment) return refuse(404, 'PAYMENT_NOT_FOUND', 'Paiement introuvable.');
     if (payment.source) return refuse(409, 'PAYMENT_NOT_EDITABLE', 'Paiement par lien ou d’avance : non modifiable ici.');
+    // Rule 30 — the bank line keys on the payment id, which a re-filing changes: a payment counted by a confirmed credit is untouched until the reconciliation is undone.
+    if (require('./salePaymentReconciliation').isCovered(payment.id)) return refuse(409, 'PAYMENT_RECONCILED', 'Déjà rapproché avec la banque : défaites le rapprochement d’abord.');
     payments.remove(saleId, payment.id);
     const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor });
     if (taken.status) return taken;

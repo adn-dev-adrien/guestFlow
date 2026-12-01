@@ -54,4 +54,9 @@ function badgesOf(payments) {
   }));
 }
 
-module.exports = { badgesOf };
+/** Whether a confirmed card batch counted this payment: re-filing it would orphan the bank line (rule 30), so « Modifier » is refused. */
+function isCovered(paymentId) {
+  return coveredByBatch(database(), [Number(paymentId)]).size > 0;
+}
+
+module.exports = { badgesOf, isCovered };

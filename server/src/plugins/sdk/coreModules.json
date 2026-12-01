@@ -1065,7 +1065,8 @@
     "departureSection"
   ],
   "salePaymentReconciliation": [
-    "badgesOf"
+    "badgesOf",
+    "isCovered"
   ],
   "standaloneSale": [
     "amendPayment",

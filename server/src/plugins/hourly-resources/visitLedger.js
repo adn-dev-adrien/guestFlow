@@ -27,7 +27,8 @@ const editableOf = (payment) => !payment.source && !payment.tenders.some((tender
 
 function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents }) {
   const day = shortDate(payment.paidAt, year);
-  const edit = canAct && editableOf(payment) ? {
+  const covered = reconciliationOf && reconciliationOf(payment) && reconciliationOf(payment).tone === 'done';
+  const edit = canAct && editableOf(payment) && !covered ? {
     // What the document would ask were this payment not there: its reste plus what the payment received.
     dueCents: remainingCents + payment.receivedCents,
     tenders: payment.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 || t.internal === true })),
