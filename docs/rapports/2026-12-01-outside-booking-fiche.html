@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche et accueil du bain nordique — résumé à valider</title>
+<style>
+:root{
+  --primary:#2F5D46; --primary-dark:#214131; --honey:#C99038;
+  --paper:#F8F5EF; --card:#FFFFFF; --ink:#27251F; --mute:#6E6A5E;
+  --ok:#3E7D54; --ok-soft:#E6EFE7; --ok-text:#2c5b3c; --warn:#8F6A1D; --warn-soft:#F6EDD7;
+  --err:#A8433A; --err-soft:#F7E8E5; --info:#31556E; --info-soft:#E4EDF3;
+  --line:rgba(60,54,36,.10); --line-strong:rgba(60,54,36,.18);
+  --shadow:0 3px 16px rgba(60,54,36,.09); --panel:0 1px 2px rgba(39,37,31,.04);
+  --r:14px;
+  --serif:"Source Serif 4","Source Serif Pro",Georgia,"Times New Roman",serif;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans)}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+button{font-family:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 24px 80px}
+h1{font:600 2rem/1.15 var(--serif);margin:0 0 .4rem}
+h2{font:600 1.35rem/1.25 var(--serif);margin:2.4rem 0 .8rem}
+p{margin:.4rem 0 .8rem;max-width:72ch}
+.lede{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.panelx{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 20px}
+.panelx h3{font:600 1.05rem/1.3 var(--serif);margin:0 0 .4rem}
+.panelx ul{margin:.2rem 0 0;padding-left:1.1rem}
+.panelx li{margin:.25rem 0}
+code{font:500 .85em var(--mono);background:rgba(60,54,36,.06);padding:1px 5px;border-radius:5px}
+
+/* Demo controls */
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 14px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line-strong);border-radius:999px;padding:3px}
+.seg button{font:600 .85rem var(--sans);border:0;background:transparent;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.ghost{font:600 .85rem var(--sans);border:1px solid var(--line-strong);background:var(--card);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.seg button:active,.ghost:active{transform:scale(.97)}
+.trail{font-size:.86rem;color:var(--mute);margin:0 0 10px;min-height:1.4em}
+.trail b{color:var(--ink)}
+
+/* Frames */
+.desk{background:#E9E4DA;border-radius:18px;padding:22px}
+.phone{width:390px;max-width:100%;height:800px;margin:0 auto;border-radius:44px;background:#1f1d19;padding:12px;box-shadow:0 12px 40px rgba(39,37,31,.22)}
+.phone .app{height:100%;border-radius:34px}
+@media (max-width:720px){.wrap{padding:24px 12px 64px}.desk{padding:10px}.phone{padding:8px;border-radius:36px}.phone .app{border-radius:28px}}
+
+/* The simulated app */
+.app{background:var(--paper);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 10px 36px rgba(60,54,36,.16);font-size:15px}
+.desk .app{height:720px}
+.url{display:flex;gap:8px;align-items:center;background:#EFEBE3;border-bottom:1px solid var(--line);padding:7px 12px;font:500 .78rem var(--mono);color:var(--mute);min-width:0}
+.url span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.url .dot{width:9px;height:9px;border-radius:50%;background:#d8d2c5;flex:none}
+.topbar{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);height:52px;padding:0 14px;flex:none}
+.brand{font:700 1.05rem var(--serif);color:var(--primary)}
+.shell{display:flex;flex:1;min-height:0}
+.side{width:200px;flex:none;background:var(--paper);border-right:1px solid var(--line);padding:10px 8px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;text-align:left;padding:10px 14px;border-radius:28px;cursor:pointer;font:500 .9rem var(--sans);min-height:44px}
+.nav.sub{padding-left:40px;font-size:.84rem}
+.nav[aria-current="page"]{background:rgba(47,93,70,.08);color:var(--primary);font-weight:600}
+.main{flex:1;min-width:0;overflow-y:auto;position:relative}
+.app.mobile .side{position:absolute;z-index:5;top:52px;bottom:0;left:0;width:240px;box-shadow:4px 0 20px rgba(39,37,31,.15);transform:translateX(-105%);transition:transform .2s cubic-bezier(.2,0,0,1)}
+.app.mobile .side.open{transform:none}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-strong);background:#fff;display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn.plain{border-color:transparent}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn.save{background:var(--primary);border-color:var(--primary);color:#fff}
+.iconbtn.save:hover{background:var(--primary-dark)}
+.iconbtn.info{border-color:var(--info);color:var(--info)}
+.iconbtn.warn{border-color:var(--warn);color:var(--warn)}
+.iconbtn.danger{border-color:var(--err);color:var(--err)}
+.iconbtn[disabled]{opacity:.4;cursor:not-allowed}
+.iconbtn:active:not([disabled]){transform:scale(.96)}
+
+/* Page bar */
+.pbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;min-height:60px}
+.pbar .ttl{font:600 1.2rem/1.2 var(--serif);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar .grow{flex:1}
+.pbar .acts{display:flex;gap:6px;align-items:center}
+.app.mobile .pbar .ttl{font-size:1.05rem}
+.menu{position:absolute;right:10px;top:56px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(39,37,31,.18);padding:6px;z-index:6;min-width:190px}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:transparent;padding:10px 12px;border-radius:8px;cursor:pointer;font:500 .9rem var(--sans);min-height:44px;text-align:left}
+.menu button:hover{background:rgba(60,54,36,.05)}
+
+.page{padding:16px}
+.app.mobile .page{padding:12px}
+.badge{display:inline-flex;align-items:center;font:600 .74rem var(--sans);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok-text)} .badge.err{background:var(--err-soft);color:#7d3029}
+.badge.info{background:var(--info-soft);color:var(--info)} .badge.warn{background:var(--warn-soft);color:var(--warn)}
+.muted{color:var(--mute)}
+.small{font-size:.82rem}
+.tab{font-variant-numeric:tabular-nums}
+
+/* Planning */
+.dayhead{font:600 1.15rem var(--serif);margin:4px 0 10px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:border-color .15s ease-out}
+.pcard:hover{border-color:var(--line-strong)}
+.pcard .r1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pcard .who{font-weight:600}
+.pcard .home{font-weight:700;color:var(--primary)}
+.btn{font:600 .84rem var(--sans);border-radius:10px;border:1px solid var(--line-strong);background:#fff;padding:0 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:active:not([disabled]){transform:scale(.97)}
+.link{border:0;background:none;color:var(--primary);text-decoration:underline;text-underline-offset:3px;font:500 .86rem var(--sans);cursor:pointer;min-height:44px;padding:0}
+
+/* Calendrier */
+.calrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calday{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:120px;padding:6px}
+.calday .d{font:600 .78rem var(--sans);color:var(--mute);margin-bottom:4px}
+.calitem{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:4px 6px;margin-bottom:4px;font:500 .74rem/1.25 var(--sans);cursor:pointer;background:var(--info-soft);color:var(--info);min-height:36px}
+.calitem.stay{background:var(--ok-soft);color:var(--ok-text)}
+.app.mobile .calrow{grid-template-columns:1fr}
+.app.mobile .calday{min-height:0}
+
+/* Ressources week grid */
+.rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.rsel{border:1px solid var(--line-strong);border-radius:10px;padding:0 10px;min-height:44px;display:inline-flex;align-items:center;background:#fff;font-weight:500}
+.rgrid{display:grid;grid-template-columns:42px repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.rgrid .h{font:600 .72rem var(--sans);color:var(--mute);text-align:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.rgrid .t{font:500 .68rem var(--sans);color:var(--mute);text-align:right;padding:2px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rgrid .c{border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:34px;cursor:pointer;background:transparent;border-right:0;border-bottom:0;padding:0}
+.rgrid .c:hover{background:rgba(47,93,70,.05)}
+.rgrid .bk{border:0;border-left:1px solid var(--line);margin:2px;border-radius:8px;background:var(--info-soft);color:var(--info);font:600 .7rem/1.2 var(--sans);text-align:left;padding:4px 6px;cursor:pointer;overflow:hidden}
+.app.mobile .rgrid{grid-template-columns:34px repeat(7,minmax(0,1fr))}
+.app.mobile .rgrid .bk{font-size:.62rem;padding:3px}
+
+/* Fiche */
+.fiche{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+.app.mobile .fiche{grid-template-columns:1fr}
+.col{display:grid;gap:14px;min-width:0}
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px}
+.card h2{font:600 1.15rem/1.25 var(--serif);margin:0 0 10px}
+.card h3{font:600 .95rem/1.35 var(--sans);margin:12px 0 6px}
+.frow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.app.mobile .frow{grid-template-columns:1fr 1fr}
+.app.mobile .frow.when > .fld:first-child{grid-column:1/-1}
+.fld{position:relative;margin-top:8px}
+.fld label{position:absolute;left:10px;top:-8px;background:#fff;padding:0 4px;font:500 .72rem var(--sans);color:var(--mute)}
+.fld input,.fld textarea,.fld select{width:100%;border:1px solid var(--line-strong);border-radius:10px;padding:0 12px;min-height:46px;font:500 .95rem var(--sans);background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.fld textarea{padding:10px 12px;min-height:64px;resize:vertical}
+.fld input:focus,.fld textarea:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.fld.bad input{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+.fld.bad label{color:var(--err)}
+.help{font-size:.76rem;color:var(--mute);margin:4px 2px 0}
+.fld.bad .help{color:var(--err)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;margin-top:8px}
+.stepper button{border:0;background:transparent;width:44px;height:44px;cursor:pointer;font-size:1.1rem}
+.stepper button[disabled]{opacity:.35;cursor:not-allowed}
+.stepper span{min-width:28px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.sum{background:var(--paper);border-radius:10px;padding:10px 12px;margin-top:10px}
+.sline{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:2px 0}
+.sline.tot{font-weight:700;font-size:1rem;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+.toggle{display:inline-flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
+.toggle button{border:0;background:#fff;padding:0 16px;min-height:44px;cursor:pointer;font:500 .88rem var(--sans)}
+.toggle button[aria-pressed="true"]{background:rgba(47,93,70,.1);color:var(--primary);font-weight:600}
+.hist{display:grid;gap:8px}
+.fpage{padding:16px 16px 24px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.fgrid > .col{display:grid;gap:20px;min-width:0}
+.fgrid > .col + .sum-card + .col{grid-column:1}
+.fgrid.one{grid-template-columns:minmax(0,1fr)}
+.fgrid .sum-card{position:sticky;top:76px}
+.fgrid.one .sum-card{position:static}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:28px;padding:16px}
+.app.mobile .toast{bottom:76px}
+.fcard h2{font:600 1.2rem/1.25 var(--serif);margin:0 0 14px}
+.fcard h3{font:600 1rem/1.35 var(--sans);margin:12px 0 6px}
+.fcard .fld select{appearance:auto}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+.app.mobile .g2{grid-template-columns:1fr}
+.strip{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:14px 0 6px}
+.striphead{display:flex;justify-content:space-between;gap:8px;font:600 .82rem var(--sans);margin-bottom:6px;flex-wrap:wrap}
+.slots{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
+.slot{height:22px;border-radius:4px;background:rgba(60,54,36,.05)}
+.slot.busy{background:rgba(60,54,36,.22)}
+.slot.mine{background:var(--primary)}
+.errline{color:var(--err);font-size:.86rem;margin-top:8px}
+.cchip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(47,93,70,.22);background:rgba(47,93,70,.08);color:var(--primary-dark);border-radius:28px;padding:6px 12px;min-height:44px;cursor:pointer;font:inherit;max-width:100%}
+.cchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.cacts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:10px}
+.app.mobile .cacts{flex-direction:column}.app.mobile .cacts .btn{width:100%}
+.subcard{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.subcard h3{margin-top:0}
+.fcard:has(.subcard){border:0;padding:0;background:transparent}
+.vline{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.vline:first-of-type{border-top:0}
+.sline.strong{font-weight:700}
+.stepper.sm{margin:0}.stepper.sm button{width:36px;height:36px}
+.histhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.histhead h2{margin:0}
+.pcenter{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+.pcenter b{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pleft{min-width:0;flex:0 1 auto}
+.identity{position:sticky;top:60px;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:6px 14px;font:500 .8rem var(--sans);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.totalbar{position:sticky;bottom:0;margin:16px -12px -24px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:.9rem}
+.totalbar b{font-size:1.15rem}
+.check{display:flex;gap:8px;align-items:center;font-size:.88rem;min-height:44px}
+.check input{width:18px;height:18px;accent-color:var(--primary)}
+.hist div{font-size:.84rem;border-left:2px solid var(--line-strong);padding-left:10px}
+.alert{border-radius:10px;padding:10px 12px;font-size:.86rem;margin:0 0 12px}
+.alert.warn{background:var(--warn-soft);color:#6d5216}
+.alert.info{background:var(--info-soft);color:var(--info)}
+
+/* Overlays */
+.scrim{position:absolute;inset:0;background:rgba(39,37,31,.35);display:grid;place-items:center;z-index:10;padding:16px}
+.dialog{background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(39,37,31,.25);width:100%;max-width:520px;max-height:100%;overflow:auto}
+.dialog .dh{padding:16px 18px 6px;font:600 1.15rem var(--serif)}
+.dialog .db{padding:6px 18px 12px;font-size:.9rem}
+.dialog .df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.app.mobile .dialog{max-width:none;height:100%;border-radius:0}
+.app.mobile .scrim{padding:0}
+.app.mobile .dialog .df{flex-direction:column-reverse}
+.app.mobile .dialog .df .btn{width:100%}
+.sasbtn{width:56px;height:56px;border-radius:14px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--primary);flex:none}
+.sasbtn svg{width:40px;height:40px}
+.sasbtn.done{color:var(--ok)}
+.sasbtn[aria-disabled="true"]{color:#bdb7aa;cursor:not-allowed}
+.sasbtn:hover:not([aria-disabled="true"]){background:rgba(47,93,70,.06)}
+.pcard .r0{display:flex;gap:10px;align-items:flex-start}
+.pcard .r0 > .body{flex:1;min-width:0}
+.tip{position:relative}
+.tip[data-tip]:hover::after,.tip[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;right:0;top:100%;margin-top:4px;background:#27251F;color:#fff;font:500 .74rem/1.35 var(--sans);padding:6px 9px;border-radius:8px;width:220px;z-index:8;text-align:left}
+table.arr{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:.84rem}
+table.arr th{text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.arr td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:middle}
+table.arr tr.row{cursor:pointer}
+table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
+.arrcards{display:grid;gap:8px}
+.arrcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;width:100%;font:inherit}
+.fold{font:600 1.1rem var(--serif);margin:6px 0 10px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ok-soft);color:var(--ok-text);font:600 .86rem var(--sans);padding:10px 16px;border-radius:12px;box-shadow:var(--shadow);z-index:12;white-space:nowrap;animation:rise .18s ease-out}
+.toast.bad{background:var(--err-soft);color:#7d3029}
+@keyframes rise{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+.pain{position:absolute;left:12px;right:12px;top:10px;z-index:11;background:var(--err-soft);color:#7d3029;border-radius:10px;padding:8px 12px;font:600 .82rem var(--sans);box-shadow:var(--shadow)}
+
+/* Questions */
+.q{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;margin:12px 0}
+.q legend{font:600 1.02rem/1.35 var(--serif);padding:0;margin-bottom:6px}
+.q fieldset{border:0;margin:0;padding:0}
+.q label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+.q label.opt:hover{background:rgba(60,54,36,.04)}
+.q input[type=radio]{width:18px;height:18px;accent-color:var(--primary);margin-top:3px;flex:none}
+.q .why{font-size:.84rem;color:var(--mute);display:block}
+.rec{font-size:.72rem;font-weight:700;color:var(--primary);background:var(--ok-soft);padding:1px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+.q textarea{width:100%;min-height:60px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;font:400 .9rem var(--sans);margin-top:6px}
+.copybox{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;margin-top:16px}
+.copybox pre{white-space:pre-wrap;font:500 .82rem/1.5 var(--mono);background:rgba(60,54,36,.05);border-radius:10px;padding:10px 12px;margin:10px 0}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}.app.mobile .side{transition:none}.seg button:active,.ghost:active,.btn:active,.iconbtn:active{transform:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Séance bain nordique : une vraie fiche, et un accueil comme un logement</h1>
+  <p class="lede">Résumé de la spec <code>specs/resources/outside-booking-fiche-page.md</code> — séances hors séjour (clients extérieurs).</p>
+
+  <h2>Résumé</h2>
+  <div class="grid2">
+    <div class="panelx">
+      <h3>Constat</h3>
+      <ul>
+        <li>Deux écrans pour une même séance : un <b>éditeur en dialogue</b>, qui n'existe que dans Calendrier › Ressources, et une page <b>« Passage »</b> en lecture seule.</li>
+        <li>Depuis le Planning, la carte bascule sur Calendrier › Ressources puis ouvre le dialogue : en le fermant, on reste sur Ressources. Même détour pour « Arrivée ».</li>
+        <li>L'accueil d'une visite bain ne ressemble pas à celui d'un logement : petit bouton « Arrivée » seulement le jour même, qui disparaît une fois l'arrivée faite et mène à une page réservée à l'administrateur (cassé pour la réception). La visite n'apparaît pas dans « Arrivées du jour » sur l'Accueil.</li>
+      </ul>
+    </div>
+    <div class="panelx">
+      <h3>Ce qu'on propose</h3>
+      <ul>
+        <li><b>Une seule fiche</b>, pleine page (<code>/passages/:id</code>), <b>présentée comme la fiche logement</b> : mêmes cartes aux mêmes places (Séance ≙ Séjour, Client, Voyageurs, Ventes, Finance, Notes), résumé tarifaire à droite, historique en dessous. Ce qui n'a pas de sens pour une séance est retiré (Plateforme, Options).</li>
+        <li>Elle s'ouvre <b>directement</b> depuis le Planning, le Calendrier ou Ressources, et <b>retour, Annuler, Enregistrer, Supprimer ramènent là d'où on vient</b>.</li>
+        <li>Calendrier › Ressources garde ressource et semaine dans l'adresse : on y revient sur la même semaine.</li>
+        <li><b>Accueil du bain = accueil d'un logement</b> : la grande icône « Accueil » sur la carte ouvre le mini sas sur place, puis la coche verte « Revoir l'accueil ». L'administrateur l'ouvre n'importe quel jour ; la réception voit l'icône grisée avec la raison. La visite du jour figure dans « Arrivées du jour ».</li>
+      </ul>
+    </div>
+    <div class="panelx">
+      <h3>Ce qu'on ne fait pas</h3>
+      <ul>
+        <li>Aucune règle de prix, paiement, facture ou absence ne change : elles déménagent du dialogue vers la page.</li>
+        <li>Les séances d'un séjour restent sur la fiche logement. La réception n'ouvre toujours pas la fiche d'une séance extérieure : elle ouvre son mini sas, comme pour un logement.</li>
+        <li>Le contenu du mini sas ne change pas.</li>
+      </ul>
+    </div>
+    <div class="panelx">
+      <h3>Risque</h3>
+      <ul>
+        <li>Le dialogue (≈ 800 lignes, argent et facture) est déplacé : les tests existants le suivent tels quels, et un E2E « Planning → fiche → Enregistrer → retour au Planning » est ajouté.</li>
+        <li>Pas de changement de base. Côté serveur : un verrou de sas pour la réception (« fait », « passé », « à venir ») comme celui des logements, la fenêtre du jour qui ne bloque plus l'administrateur, et les visites du jour ajoutées aux « Arrivées du jour ».</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Essayer</h2>
+  <p class="small muted">Cliquez dans l'application simulée : l'Accueil et ses « Arrivées du jour », la carte bain du Planning et sa grande icône « Accueil », l'élément du Calendrier, un bloc ou une case vide de Ressources. Modifiez la fiche (heures, personnes), puis revenez en arrière. Les réponses aux questions plus bas changent le comportement de la maquette.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Version">
+      <button type="button" data-mode="before" aria-pressed="false">Aujourd'hui</button>
+      <button type="button" data-mode="after" aria-pressed="true">Proposé</button>
+    </div>
+    <div class="seg" role="group" aria-label="Appareil">
+      <button type="button" data-device="desk" aria-pressed="true">Ordinateur</button>
+      <button type="button" data-device="phone" aria-pressed="false">Téléphone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Rôle">
+      <button type="button" data-role="admin" aria-pressed="true">Administrateur</button>
+      <button type="button" data-role="reception" aria-pressed="false">Réception</button>
+    </div>
+    <div class="seg" role="group" aria-label="Jour de la séance">
+      <button type="button" data-when="past" aria-pressed="false">Séance hier</button>
+      <button type="button" data-when="today" aria-pressed="true">Aujourd'hui</button>
+      <button type="button" data-when="future" aria-pressed="false">Demain</button>
+    </div>
+    <button type="button" class="ghost" id="reset">Recommencer</button>
+  </div>
+  <p class="trail" id="trail" aria-live="polite"></p>
+  <div id="frame" class="desk"><div class="app" id="app"></div></div>
+
+  <h2>Arbitrages</h2>
+  <form id="qs">
+    <div class="q"><fieldset><legend>Q1 — Créer une séance depuis Calendrier › Ressources (case vide, « Nouvelle réservation »)</legend>
+      <label class="opt"><input type="radio" name="q1" value="page" checked><span>Ouvre aussi la fiche pleine page (<code>/passages/nouveau</code>)<span class="rec">Recommandé</span><span class="why">Un seul écran à connaître et à maintenir ; Enregistrer ramène sur la même semaine.</span></span></label>
+      <label class="opt"><input type="radio" name="q1" value="dialog"><span>Garder un dialogue pour la création seulement<span class="why">Création plus rapide sans quitter la grille, mais deux écrans à faire évoluer ensemble.</span></span></label>
+    </fieldset></div>
+    <div class="q"><fieldset><legend>Q2 — Après « Enregistrer »</legend>
+      <label class="opt"><input type="radio" name="q2" value="back" checked><span>Retour là d'où on vient, comme la fiche logement<span class="rec">Recommandé</span><span class="why">Sauf s'il reste quelque chose à lire ou à faire : prix enregistré différent de l'aperçu, facture à compléter, paiement refusé.</span></span></label>
+      <label class="opt"><input type="radio" name="q2" value="stay"><span>Rester sur la fiche<span class="why">On voit l'historique mis à jour, mais il faut un clic de plus pour revenir.</span></span></label>
+    </fieldset></div>
+    <div class="panelx" style="margin:12px 0"><h3>Déjà tranché le 01/12</h3><ul>
+      <li>Un autre jour que celui de la séance : comme un logement. L'administrateur ouvre et encaisse n'importe quel jour ; la réception voit l'icône grisée avec la raison.</li>
+      <li>Les visites bain du jour figurent dans « Arrivées du jour » sur l'Accueil.</li>
+      <li>La grande icône « Accueil » de la carte ouvre le mini sas par-dessus le Planning (remplace l'ancienne question sur le bouton « Arrivée »).</li>
+    </ul></div>
+    <div class="q"><fieldset><legend>Q3 — Administrateur : clic sur la ligne bain dans « Arrivées du jour »</legend>
+      <label class="opt"><input type="radio" name="q3" value="fiche" checked><span>Ouvre la fiche de la séance, comme une ligne logement ouvre la fiche logement<span class="rec">Recommandé</span><span class="why">Même geste que pour un logement. La réception, elle, ouvre le mini sas en cliquant la ligne, comme pour un logement.</span></span></label>
+      <label class="opt"><input type="radio" name="q3" value="sas"><span>Ouvre le mini sas, pour l'administrateur aussi<span class="why">Plus direct pour encaisser, mais la ligne bain ne réagit pas comme la ligne logement juste à côté.</span></span></label>
+    </fieldset></div>
+    <div class="q"><fieldset><legend>Q4 — Titre de la fiche</legend>
+      <label class="opt"><input type="radio" name="q4" value="resource" checked><span>« Bain nordique · Jean Dupont »<span class="rec">Recommandé</span><span class="why">Dit ce qu'est la séance, comme le planning l'affiche.</span></span></label>
+      <label class="opt"><input type="radio" name="q4" value="passage"><span>« Passage — Jean Dupont » (titre actuel)<span class="why">Inchangé pour les liens des bons cadeaux.</span></span></label>
+    </fieldset></div>
+    <div class="q"><fieldset><legend>Q5 — Barre du haut, maintenant que la fiche reprend la forme logement</legend>
+      <label class="opt"><input type="radio" name="q5" value="logement" checked><span>« Modifier la séance » à gauche, client et séance au centre, comme la fiche logement<span class="rec">Recommandé</span><span class="why">Même place que « Modifier la réservation » + nom du client au centre. « Bain nordique » et l’heure restent visibles, sous le nom du client (sur téléphone : ligne sous la barre).</span></span></label>
+      <label class="opt"><input type="radio" name="q5" value="resource"><span>Garder « Bain nordique · Jean Dupont » comme titre (ta réponse à Q4)<span class="why">Rien au centre ; la barre ne ressemble plus tout à fait à celle d’un logement.</span></span></label>
+    </fieldset></div>
+    <div class="q"><label for="free"><b>Autre remarque</b> (facultatif)</label><textarea id="free" placeholder="Ex. : un détail de mise en page"></textarea></div>
+  </form>
+  <div class="copybox">
+    <b>Résumé des choix</b>
+    <pre id="summary"></pre>
+    <button type="button" class="btn primary" id="copy">Copier</button> <span class="small muted" id="copied" aria-live="polite"></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const app = $('#app');
+  const ICON = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    arrive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>',
+    absent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6M3 3l18 18"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
+  };
+  const DAYS = ['Lun 30', 'Mar 1', 'Mer 2', 'Jeu 3', 'Ven 4', 'Sam 5', 'Dim 6'];
+  const WEEKS = ['30 nov. – 6 déc. 2026', '7 – 13 déc. 2026', '14 – 20 déc. 2026'];
+  const MONDAYS = ['2026-11-30', '2026-12-07', '2026-12-14'];
+  const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+  const BASE = { date: '2026-12-01', start: '10:00', end: '12:00', people: 2, name: 'Jean Dupont', phone: '06 12 34 56 78', notes: '', pay: 'arrival' };
+  let S;
+  function fresh() {
+    S = {
+      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today',
+      stayDone: false, view: 'home', week: 0, booking: { ...BASE }, exists: true,
+      draft: null, isNew: false, from: null, overlay: null, menu: false, nav: false, toast: null, pain: null, arrived: false,
+      history: ['30/11 14:02 · Réservée par téléphone', '30/11 14:03 · Mail de confirmation envoyé'],
+    };
+  }
+  const answers = () => Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5'].map((k) => [k, (document.querySelector(`input[name=${k}]:checked`) || {}).value]));
+
+  const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const eur = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  // Mock of the server's preview — the real page never computes this.
+  function price(b) {
+    const mins = toMin(b.end) - toMin(b.start);
+    if (mins < 60) return null;
+    const hours = mins / 60;
+    const session = 40 + (hours - 1) * 30;
+    const robes = Math.max(0, b.people - 2) * 8;
+    return { session, robes, total: session + robes, hours };
+  }
+  function errors(b) {
+    const e = {};
+    if (toMin(b.end) <= toMin(b.start)) e.end = 'La fin doit suivre le début.';
+    else if (toMin(b.end) - toMin(b.start) < 60) e.end = 'Durée minimale 60 min.';
+    if (!b.name.trim()) e.name = 'Nom du client requis.';
+    if (toMin(b.start) < toMin('09:00') || toMin(b.end) > toMin('21:00')) e.start = 'Ouvert de 09:00 à 21:00.';
+    return e;
+  }
+  const dirty = () => S.draft && JSON.stringify(S.draft) !== JSON.stringify(S.isNew ? S.newBase : S.booking);
+
+  function pathOf(view) {
+    if (view === 'home') return '/';
+    if (view === 'planning') return '/planning?date=2026-12-01';
+    if (view === 'calendar') return '/calendar';
+    if (view === 'resources') return `/resource-planning?resource=3&week=${MONDAYS[S.week]}`;
+    return '/';
+  }
+  function urlNow() {
+    if (S.view === 'fiche') {
+      const base = S.isNew ? `/passages/nouveau?resource=3&date=${S.draft.date}&time=${S.draft.start}` : '/passages/42';
+      return `${base}${S.isNew ? '&' : '?'}from=${encodeURIComponent(S.from.path)}`;
+    }
+    if (S.mode === 'before' && S.view === 'resources') return S.pendingHandoff ? '/resource-planning?booking=42&resource=3&date=2026-12-01' : '/resource-planning';
+    return S.mode === 'before' && S.view === 'planning' ? '/planning' : pathOf(S.view);
+  }
+
+  function titleOf() {
+    const a = answers();
+    if (S.isNew) return 'Nouvelle séance · Bain nordique';
+    return a.q4 === 'passage' ? `Passage — ${S.booking.name}` : `Bain nordique · ${S.booking.name}`;
+  }
+
+  function badge() {
+    if (S.arrived) return '<span class="badge ok">Arrivé</span>';
+    if (S.booking.pay === 'now') return '<span class="badge ok">Payé</span>';
+    return '<span class="badge err">À encaisser</span>';
+  }
+
+  // ---------- Views ----------
+  const DAYHEAD = { past: 'Lundi 30 novembre · hier', today: 'Mardi 1 décembre · aujourd’hui', future: 'Mercredi 2 décembre · demain' };
+  // Mirrors the server's arrivalSasLock: reception only, never for the administrator.
+  function sasLock(done) {
+    if (S.role === 'admin') return null;
+    if (done) return 'done';
+    return S.when === 'today' ? null : S.when;
+  }
+  const LOCK_TIP = {
+    stay: { done: 'Check-in déjà effectué — modification réservée à l’administrateur', past: 'Check-in passé — seuls les check-in du jour sont modifiables', future: 'Check-in à venir — modifiable le jour de l’arrivée' },
+    bath: { done: 'Accueil déjà fait — modification réservée à l’administrateur', past: 'Séance passée — seules les séances du jour sont modifiables', future: 'Séance à venir — modifiable le jour de la séance' },
+  };
+  function sasButton(kind, done) {
+    const lock = sasLock(done);
+    const label = lock ? LOCK_TIP[kind][lock] : (done ? 'Revoir l’accueil' : 'Accueil');
+    const icon = done
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h2v2H3zm4 0h14v2H7zM3 11h2v2H3zm4 0h14v2H7zm-4 6h2v2H3zm4 0h14v2H7z"/></svg>';
+    return `<button type="button" class="sasbtn tip${done ? ' done' : ''}" data-act="${kind}-sas" data-tip="${label}" aria-label="${label}" ${lock ? 'aria-disabled="true"' : ''}>${icon}</button>`;
+  }
+  function viewPlanning() {
+    const p = price(S.booking);
+    const newSas = S.mode === 'after';
+    return `<div class="page"><div class="dayhead">${DAYHEAD[S.when]}</div>
+      <div class="pcard" data-act="stay-card" tabindex="0" role="button" aria-label="Ouvrir la fiche logement">
+        <div class="r0"><div class="body"><div class="r1"><span class="badge ok">ARRIVÉE</span><span class="badge ok tab">16:00</span></div>
+        <div class="home">Granja</div><div class="who">Famille Martin</div><div class="small muted">4 nuits · 4 personnes</div></div>
+        ${sasButton('stay', S.stayDone)}</div>
+      </div>
+      ${S.exists ? `<div class="pcard" data-act="bath-card" tabindex="0" role="button" aria-label="Ouvrir la séance ${S.booking.start}–${S.booking.end}">
+        <div class="r0"><div class="body">
+        <div class="r1"><span class="badge info">BAIN NORDIQUE</span><span class="badge info tab">${S.booking.start}–${S.booking.end}</span><span style="flex:1"></span>
+          ${!newSas && !S.arrived && S.when === 'today' ? '<button type="button" class="btn" data-act="card-arrival">Arrivée</button>' : ''}</div>
+        <div class="who">${esc(S.booking.name)} <span class="small muted">· ${esc(S.booking.phone)}</span></div>
+        <div class="small muted">${S.booking.people} personnes · Hors séjour</div>
+        <div style="margin-top:6px">${S.arrived ? '<span class="badge ok">Arrivé</span>' : (S.booking.pay === 'now' ? `<span class="badge ok">Payé : ${p ? eur(p.total) : '—'}</span>` : `<span class="badge err">À encaisser : ${p ? eur(p.total) : '—'}</span>`)}</div>
+        ${S.mode === 'before' ? '<button type="button" class="link" data-act="old-link">Ouvrir la fiche</button>' : ''}
+        </div>${newSas ? sasButton('bath', S.arrived) : ''}</div>
+      </div>` : '<p class="small muted">Séance supprimée.</p>'}
+    </div>`;
+  }
+  function viewHome() {
+    const p = price(S.booking);
+    const showBath = S.mode === 'after' && S.exists && S.when === 'today';
+    const rows = [];
+    if (showBath) rows.push({ kind: 'bath', time: S.booking.start, place: 'Bain nordique', who: S.booking.name, what: `${S.booking.people} pers. · Hors séjour`, pay: S.arrived ? 'Arrivé' : (S.booking.pay === 'now' ? 'Payé' : `À encaisser ${p ? eur(p.total) : ''}`), done: S.arrived });
+    rows.push({ kind: 'stay', time: '16:00', place: 'Granja', who: 'Famille Martin', what: '2 doubles · 1 simple', pay: 'Solde reçu', done: S.stayDone });
+    const mobile = S.device === 'phone';
+    const admin = S.role === 'admin';
+    const list = mobile
+      ? `<div class="arrcards">${rows.map((r) => `<button type="button" class="arrcard" data-act="home-${r.kind}"><div class="r1"><span class="badge ${r.kind === 'bath' ? 'info' : 'ok'} tab">${r.time}</span><b>${esc(r.place)}</b>${r.done ? '<span class="badge ok">Arrivé</span>' : ''}</div><div>${esc(r.who)}</div><div class="small muted">${esc(r.what)}${admin ? ` · ${esc(r.pay)}` : ''}</div></button>`).join('')}</div>`
+      : `<table class="arr"><thead><tr><th>Prêt</th><th>Arrivé</th><th>Heure</th><th>Logement</th><th>Client</th><th>Lits / personnes</th>${admin ? '<th>Paiements</th>' : ''}</tr></thead><tbody>
+        ${rows.map((r) => `<tr class="row" data-act="home-${r.kind}"><td>${r.kind === 'bath' ? '—' : '☐'}</td><td>${r.done ? '<span class="badge ok">Arrivé</span>' : (r.kind === 'bath' ? '—' : '☐')}</td><td class="tab">${r.time}</td><td>${esc(r.place)}</td><td>${esc(r.who)}</td><td>${esc(r.what)}</td>${admin ? `<td>${esc(r.pay)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+    const note = S.mode === 'before' ? '<p class="small muted">Aujourd’hui, la séance bain n’apparaît pas ici.</p>' : (S.when !== 'today' ? '<p class="small muted">La séance n’est pas aujourd’hui : elle n’est pas dans la liste.</p>' : '');
+    return `<div class="page"><div class="fold">Arrivées du jour</div>${list}${note}
+      <p class="small muted" style="margin-top:12px">${admin ? 'Administrateur : la ligne ouvre la fiche (logement ou séance, selon Q3).' : 'Réception : la ligne ouvre le sas (logement) ou le mini sas (bain).'}</p></div>`;
+  }
+  function viewCalendar() {
+    const cells = DAYS.map((d, i) => `<div class="calday"><div class="d">${d}</div>
+      ${i === 1 && S.exists ? `<button type="button" class="calitem" data-act="cal-item">${S.booking.start} Bain · ${esc(S.booking.name)}</button>` : ''}
+      ${i === 1 ? '<button type="button" class="calitem stay" data-act="stay-card">Granja · Martin</button>' : ''}
+      ${i === 4 ? '<button type="button" class="calitem stay" data-act="stay-card">Estiva · Rossi</button>' : ''}
+    </div>`).join('');
+    return `<div class="page"><div class="dayhead">Semaine du 30 novembre</div><div class="calrow">${cells}</div></div>`;
+  }
+  function viewResources() {
+    let cells = `<div class="h"></div>${DAYS.map((d) => `<div class="h">${d}</div>`).join('')}`;
+    const b = S.booking;
+    const showB = S.exists && S.week === 0;
+    const bStart = Math.floor(toMin(b.start) / 60); const bEnd = Math.ceil(toMin(b.end) / 60);
+    HOURS.forEach((h, r) => {
+      cells += `<div class="t" style="grid-row:${r + 2}">${String(h).padStart(2, '0')}h</div>`;
+      DAYS.forEach((_, c) => {
+        if (showB && c === 1 && h >= bStart && h < bEnd) {
+          if (h === bStart) cells += `<button type="button" class="bk" style="grid-column:${c + 2};grid-row:${r + 2} / span ${bEnd - bStart}" data-act="res-block">${b.start}–${b.end}<br>${esc(b.name)}</button>`;
+          return;
+        }
+        cells += `<button type="button" class="c" style="grid-column:${c + 2};grid-row:${r + 2}" data-act="res-slot" data-day="${c}" data-hour="${h}" aria-label="Nouvelle séance ${DAYS[c]} ${h}h"></button>`;
+      });
+    });
+    return `<div class="page"><div class="rhead"><span class="rsel">Bain nordique ▾</span>
+      <button type="button" class="iconbtn" data-act="week-prev" aria-label="Semaine précédente" ${S.week === 0 ? 'disabled' : ''}>${ICON.back}</button>
+      <span class="tab small" style="font-weight:600">${WEEKS[S.week]}</span>
+      <button type="button" class="iconbtn" data-act="week-next" aria-label="Semaine suivante" ${S.week === 2 ? 'disabled' : ''} style="transform:scaleX(-1)">${ICON.back}</button>
+      <span style="flex:1"></span><button type="button" class="btn primary" data-act="res-new">Nouvelle réservation</button></div>
+      <div class="rgrid">${cells}</div></div>`;
+  }
+
+  function legacyBlocks(d, e) {
+    const p = price(d);
+    const sum = `<div class="sum">${p ? `<div class="sline"><span>Séance ${p.hours.toLocaleString('fr-FR')} h</span><span class="amt">${eur(p.session)}</span></div>
+      ${p.robes ? `<div class="sline"><span>Peignoirs (${d.people - 2})</span><span class="amt">${eur(p.robes)}</span></div>` : ''}
+      <div class="sline tot"><span>Total</span><span class="amt">${eur(p.total)}</span></div>` : '<div class="sline"><span class="muted">Prix indisponible</span><span class="amt">—</span></div>'}
+      <div class="small muted" style="margin-top:4px">Aperçu calculé par le serveur (montants fictifs ici).</div></div>`;
+    const fld = (k, label, type, val, extra = '') => `<div class="fld ${e[k] ? 'bad' : ''}"><label for="f-${k}">${label}</label><input id="f-${k}" type="${type}" value="${esc(val)}" data-f="${k}" ${extra}>${e[k] ? `<div class="help" role="alert">${e[k]}</div>` : ''}</div>`;
+    const mobile = S.device === 'phone';
+    return `<section class="card" aria-label="Séance"><h2>Séance</h2>
+        ${mobile ? sum : ''}
+        <div class="frow when">${fld('date', 'Date', 'date', d.date)}${fld('start', 'Début', 'time', d.start, 'step="1800"')}${fld('end', 'Fin', 'time', d.end, 'step="1800"')}</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><div class="small muted" style="margin-top:8px">Personnes</div><div class="stepper"><button type="button" data-act="ppl-" aria-label="Moins" ${d.people <= 1 ? 'disabled' : ''}>−</button><span>${d.people}</span><button type="button" data-act="ppl+" aria-label="Plus" ${d.people >= 6 ? 'disabled' : ''}>+</button></div></div>
+          <div class="small muted" style="flex:1;min-width:160px;margin-top:22px">2 peignoirs inclus, 8 € par personne au-delà · 6 au plus</div>
+        </div>
+        ${mobile ? '' : sum}
+      </section>
+      <section class="card" aria-label="Client"><h2>Client</h2>
+        <div class="frow" style="grid-template-columns:1fr 1fr">${fld('name', 'Nom du client *', 'text', d.name)}${fld('phone', 'Téléphone', 'tel', d.phone)}</div>
+        <div class="fld"><label for="f-notes">Notes</label><textarea id="f-notes" data-f="notes">${esc(d.notes)}</textarea></div>
+      </section>
+      <section class="card" aria-label="Paiement"><h2>Paiement</h2>
+        <div class="toggle" role="group" aria-label="Moment du paiement"><button type="button" data-act="pay-arrival" aria-pressed="${d.pay === 'arrival'}">À l'arrivée</button><button type="button" data-act="pay-now" aria-pressed="${d.pay === 'now'}">Maintenant</button></div>
+        <div class="small muted" style="margin-top:8px">${d.pay === 'arrival' ? "Le paiement et la facture se feront dans le sas d'arrivée, le jour de la séance." : 'Moyens de paiement et facture, comme aujourd\'hui dans le dialogue.'}</div>
+      </section>`;
+  }
+  const TIMES = []; for (let m = 9 * 60; m <= 21 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  const dayLabel = (iso) => { const d = new Date(`${iso}T12:00:00`); return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const short = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
+  function sel(k, label, val, bad) {
+    return `<div class="fld ${bad ? 'bad' : ''}"><label for="f-${k}">${label}</label><select id="f-${k}" data-f="${k}">${TIMES.map((t) => `<option ${t === val ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+  }
+  // Séance ≙ the stay fiche's « Séjour » card: resource (≙ Logement), mini day strip (≙ MiniPlanningStrip), date, start/end (≙ arrival/departure times), the refusals in red under the fields.
+  function cardSeance(d, e) {
+    const strip = TIMES.slice(0, -1).map((t) => {
+      const m = toMin(t); const mine = m >= toMin(d.start) && m < toMin(d.end);
+      const other = !S.isNew && d.date === '2026-12-01' && m >= toMin('15:00') && m < toMin('16:30');
+      return `<span class="slot${mine ? ' mine' : ''}${other ? ' busy' : ''}" title="${t}"></span>`;
+    }).join('');
+    const errs = Object.entries(e).filter(([k]) => k !== 'name').map(([, v]) => `<div class="errline">${v}</div>`).join('');
+    return `<section class="fcard" aria-labelledby="h-seance"><h2 id="h-seance">Séance</h2>
+      <div class="fld"><label for="f-res">Ressource</label><select id="f-res"><option>Bain nordique</option></select></div>
+      <div class="strip" aria-label="Journée du bain"><div class="striphead"><span>${dayLabel(d.date)}</span><span class="small muted">09:00 → 21:00 · gris : déjà réservé</span></div><div class="slots">${strip}</div></div>
+      <div class="g2"><div class="fld"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(d.date)}" data-f="date"></div>
+        <div class="fld"><label for="f-home">Logement (optionnel)</label><select id="f-home"><option>—</option><option>Granja</option><option>Estiva</option></select></div></div>
+      <div class="g2">${sel('start', 'Heure de début', d.start, e.start)}${sel('end', 'Heure de fin', d.end, e.end)}</div>
+      ${errs}
+    </section>`;
+  }
+  // Client ≙ the stay fiche's « Client » card: the name chip that edits, badges, « Changer le client » / « Nouveau client », the terms accepted line.
+  function cardClient(d, e) {
+    const named = d.name.trim();
+    return `<section class="fcard" aria-labelledby="h-client"><h2 id="h-client">Client</h2>
+      ${named ? `<button type="button" class="cchip" data-act="edit-client"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><b>${esc(d.name)}</b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        <div class="badges"><span class="badge info">FR</span><span class="badge info">Hors séjour</span>${d.phone ? `<span class="small muted tab">${esc(d.phone)}</span>` : ''}</div>`
+        : `<div class="fld ${e.name ? 'bad' : ''}"><label for="f-name">Rechercher un client *</label><input id="f-name" type="text" value="" data-f="name" placeholder="Nom, téléphone, e-mail">${e.name ? `<div class="help" role="alert">${e.name}</div>` : ''}</div>`}
+      <div class="cacts"><button type="button" class="btn" data-act="change-client">Changer le client</button><button type="button" class="btn" data-act="new-client">Nouveau client</button></div>
+      ${S.isNew ? '' : '<div class="small muted" style="margin-top:8px">CGV bain nordique acceptées · version 3 · 30/11 14:02 · téléphone</div>'}
+    </section>`;
+  }
+  // Voyageurs ≙ the stay fiche's « Voyageurs » card.
+  function cardVoyageurs(d) {
+    return `<section class="fcard" aria-labelledby="h-voy"><h2 id="h-voy">Voyageurs</h2>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div><div class="small muted">Personnes</div><div class="stepper"><button type="button" data-act="ppl-" aria-label="Moins" ${d.people <= 1 ? 'disabled' : ''}>−</button><span>${d.people}</span><button type="button" data-act="ppl+" aria-label="Plus" ${d.people >= 6 ? 'disabled' : ''}>+</button></div></div>
+      <div class="small muted" style="flex:1;min-width:160px">2 peignoirs inclus, 8 € par personne au-delà · 6 au plus</div></div>
+    </section>`;
+  }
+  // Ventes ≙ the stay fiche's sales panel: the visit's lines with what paid each.
+  function cardVentes() {
+    if (S.isNew) return '';
+    const p = price(S.booking);
+    const paid = S.booking.pay === 'now';
+    const line = (label, amt) => `<div class="vline"><div><div>${label}</div><div style="margin-top:3px">${paid ? '<span class="badge ok">Payé</span> <span class="badge info">Réglé par carte</span>' : '<span class="badge warn">À payer</span>'}</div></div><span class="amt">${eur(amt)}</span></div>`;
+    return `<section class="fcard" aria-labelledby="h-ventes"><div class="subcard"><h3 id="h-ventes">Ventes</h3>
+      ${p ? line(`Séance bain nordique ${p.hours.toLocaleString('fr-FR')} h`, p.session) : ''}${p && p.robes ? line(`Peignoirs × ${S.booking.people - 2}`, p.robes) : ''}</div></section>`;
+  }
+  // Finance ≙ the stay fiche's « Finance » card: « Paiements » (when, tender lines, what was taken), then « Facture ».
+  function cardFinance(d) {
+    const p = price(d);
+    const taken = !S.isNew && S.booking.pay === 'now';
+    return `<section class="fcard" aria-labelledby="h-fin"><h2 id="h-fin">Finance</h2>
+      <h3>Paiements</h3>
+      ${taken ? `<div class="vline"><div><div class="tab">01/12 09:14 · Carte</div><div class="small muted">Séance et peignoirs</div></div><span class="amt">${p ? eur(p.total) : '—'}</span></div>` : ''}
+      <div class="toggle" role="group" aria-label="Moment du paiement" style="margin-top:6px"><button type="button" data-act="pay-arrival" aria-pressed="${d.pay === 'arrival'}">À l'arrivée</button><button type="button" data-act="pay-now" aria-pressed="${d.pay === 'now'}">Maintenant</button></div>
+      <div class="small muted" style="margin-top:8px">${d.pay === 'arrival' ? "Le paiement et la facture se feront dans le sas d'arrivée, le jour de la séance." : 'Moyens de paiement (carte, espèces, bon cadeau…), comme dans le dialogue actuel.'}</div>
+      ${d.pay === 'now' ? '<h3>Facture</h3><label class="check"><input type="checkbox" checked> Créer la facture à l’enregistrement</label>' : ''}
+    </section>`;
+  }
+  function cardNotes(d) {
+    return `<section class="fcard" aria-labelledby="h-notes"><h2 id="h-notes">Notes</h2><div class="fld"><label for="f-notes">Notes</label><textarea id="f-notes" data-f="notes" rows="3">${esc(d.notes)}</textarea></div></section>`;
+  }
+  // Résumé tarifaire ≙ the stay fiche's right panel (sticky from lg; below lg in the flow + the sticky total bar).
+  function summaryCard(d) {
+    const p = price(d);
+    const paid = !S.isNew && S.booking.pay === 'now' ? (price(S.booking) || { total: 0 }).total : 0;
+    const row = (l, v, cls = '') => `<div class="sline ${cls}"><span>${l}</span><span class="amt">${v}</span></div>`;
+    return `<aside class="fcard sum-card" aria-labelledby="h-sum"><h2 id="h-sum">Résumé tarifaire</h2><div class="small muted" style="margin:-4px 0 10px">Bain nordique · ${short(d.date)} · ${d.start}–${d.end}</div>
+      ${p ? `${row(`Séance ${p.hours.toLocaleString('fr-FR')} h`, eur(p.session))}
+      <div class="sline"><span>Temps offert</span><span class="stepper sm"><button type="button" aria-label="Moins" disabled>−</button><span class="tab">0 min</span><button type="button" aria-label="Plus">+</button></span></div>
+      ${p.robes ? row(`Peignoirs (${d.people - 2})`, eur(p.robes)) : ''}
+      ${row('Total de la séance', eur(p.total), 'tot')}
+      ${S.isNew ? '' : `${row('Déjà payé', eur(paid))}${row('Reste à payer', eur(Math.max(0, p.total - paid)), 'strong')}`}
+      ${!S.isNew && S.booking.pay === 'now' ? '<div style="margin-top:6px"><span class="badge ok">Payé</span></div>' : ''}`
+      : '<div class="small" style="color:var(--err)">Prix indisponible</div>'}
+      <div class="small muted" style="margin-top:8px">Calculé par le serveur (montants fictifs ici).</div></aside>`;
+  }
+  function viewFiche() {
+    const d = S.draft; const e = errors(d);
+    const mobile = S.device === 'phone';
+    const hist = S.isNew ? '' : `<section class="fcard" aria-labelledby="h-hist"><div class="histhead"><h2 id="h-hist">Historique des modifications</h2><button type="button" class="link" data-act="hist">${S.histOpen ? 'Masquer historique' : 'Voir historique'}</button></div>
+      ${S.histOpen ? `<div class="hist" style="margin-top:8px">${S.history.slice().reverse().map((h) => `<div>${esc(h)}</div>`).join('')}</div>` : ''}</section>`;
+    const left = `${cardSeance(d, e)}${cardClient(d, e)}${cardVoyageurs(d)}${cardVentes()}${cardFinance(d)}${cardNotes(d)}`;
+    const p = price(d);
+    return `<div class="page fpage">
+      ${S.savedWarning ? '<div class="alert warn" role="status">Enregistré à 75,00 € — l\'aperçu affichait 70,00 €.</div>' : ''}
+      <div class="fgrid${mobile ? ' one' : ''}"><div class="col">${left}</div>${summaryCard(d)}<div class="col">${hist}</div></div>
+      ${mobile ? `<div class="totalbar"><span>Total de la séance</span><b class="amt">${p ? eur(p.total) : '—'}</b></div>` : ''}</div>`;
+  }
+  function identity() {
+    const d = S.draft;
+    return [d.name.trim(), `Bain nordique · ${short(d.date)} · ${d.start}–${d.end}`].filter(Boolean).join(' · ');
+  }
+  function pageBar() {
+    const can = dirty() && !Object.keys(errors(S.draft)).length;
+    const mobile = S.device === 'phone';
+    const a = answers();
+    const extra = S.isNew ? [] : [
+      { act: 'fiche-arrival', icon: ICON.arrive, tip: S.arrived ? 'Revoir l’accueil' : 'Accueil', cls: 'info' },
+      { act: 'fiche-absent', icon: ICON.absent, tip: 'Client absent', cls: 'warn' },
+    ];
+    const del = S.isNew ? [] : [{ act: 'fiche-delete', icon: ICON.del, tip: 'Supprimer', cls: 'danger' }];
+    const btn = (x) => `<button type="button" class="iconbtn ${x.cls}" data-act="${x.act}" title="${x.tip}" aria-label="${x.tip}">${x.icon}</button>`;
+    const err = Object.values(errors(S.draft))[0];
+    const logementForm = a.q5 !== 'resource';
+    const title = logementForm ? (S.isNew ? 'Nouvelle séance' : 'Modifier la séance') : titleOf();
+    const center = logementForm && !mobile && S.draft.name.trim()
+      ? `<div class="pcenter"><b>${esc(S.draft.name)}</b><span class="small muted">Bain nordique · ${short(S.draft.date)} · ${S.draft.start}–${S.draft.end}</span></div>` : '<span class="grow"></span>';
+    return `<div class="pbar">
+      <button type="button" class="iconbtn plain" data-act="fiche-back" title="Retour" aria-label="Retour">${ICON.back}</button>
+      <div class="pleft"><div class="ttl">${esc(title)}</div>${S.isNew ? '' : `<div style="margin-top:2px">${badge()}</div>`}</div>
+      ${center}
+      <div class="acts">
+        ${mobile ? '' : extra.map(btn).join('')}
+        <button type="button" class="iconbtn save" data-act="fiche-save" ${can ? '' : 'disabled'} title="${err || (dirty() ? 'Enregistrer' : 'Aucune modification')}" aria-label="Enregistrer">${ICON.save}</button>
+        <button type="button" class="iconbtn" data-act="fiche-cancel" title="Annuler" aria-label="Annuler">${ICON.close}</button>
+        ${mobile ? ((extra.length + del.length) ? `<button type="button" class="iconbtn" data-act="menu" aria-label="Plus d'actions" aria-expanded="${S.menu}">${ICON.more}</button>` : '') : del.map(btn).join('')}
+      </div>
+      ${S.menu ? `<div class="menu" role="menu">${extra.concat(del).map((x) => `<button type="button" role="menuitem" data-act="${x.act}">${x.icon.replace('<svg', '<svg width="18" height="18"')} ${x.tip}</button>`).join('')}</div>` : ''}
+    </div>${logementForm && (mobile) ? `<div class="identity">${esc(identity())}</div>` : ''}`;
+  }
+  function overlay() {
+    const o = S.overlay; if (!o) return '';
+    if (o.kind === 'unsaved') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dh"><div class="dh" id="dh">Modifications non enregistrées</div><div class="db">Quitter la fiche sans enregistrer ?</div><div class="df"><button type="button" class="btn" data-act="leave">Quitter sans enregistrer</button><button type="button" class="btn primary" data-act="stay">Rester</button></div></div></div>`;
+    if (o.kind === 'delete') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"><div class="dh">Supprimer la réservation ?</div><div class="db">La réservation quitte le planning.</div><div class="df"><button type="button" class="btn" data-act="stay">Annuler</button><button type="button" class="btn primary" style="background:var(--err);border-color:var(--err)" data-act="confirm-delete">Supprimer</button></div></div></div>`;
+    if (o.kind === 'absent') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"><div class="dh">Client absent ?</div><div class="db">Les lignes non payées sont annulées. Les paiements déjà pris restent enregistrés.</div><div class="df"><button type="button" class="btn" data-act="stay">Annuler</button><button type="button" class="btn primary" data-act="stay">Confirmer</button></div></div></div>`;
+    if (o.kind === 'sas') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"><div class="dh">${o.stay ? 'Accueil · Granja · Famille Martin' : `Accueil · ${esc(S.booking.name)}`}</div><div class="db">${o.stay ? 'Sas d’arrivée du logement (inchangé, non simulé ici).' : 'Mini sas de la visite (inchangé, non simulé ici) : ventes, paiement, facture.'}
+      ${!o.stay && S.when !== 'today' ? `<div class="alert info" style="margin-top:8px">Séance ${S.when === 'past' ? 'd’hier' : 'de demain'} : l’administrateur peut l’ouvrir et encaisser.</div>` : ''}
+      <div class="small muted" style="margin-top:8px">Ouvert par-dessus : <b>${{ fiche: 'la fiche', planning: 'le Planning', home: 'l’Accueil', resources: 'Calendrier › Ressources' }[S.view] || ''}</b></div></div><div class="df"><button type="button" class="btn" data-act="sas-close">Fermer</button><button type="button" class="btn primary" data-act="${o.stay ? 'stay-sas-done' : 'sas-done'}">${(o.stay ? S.stayDone : S.arrived) ? 'Enregistrer' : 'Enregistrer l’arrivée'}</button></div></div></div>`;
+    if (o.kind === 'olddialog') {
+      const d = S.draft; const e = errors(d);
+      return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" style="max-width:640px"><div class="dh">${S.isNew ? 'Nouvelle réservation' : 'Modifier la réservation'}<div class="small muted" style="font-family:var(--sans);font-weight:400">Bain nordique · 09:00–21:00 · Min 60 min</div></div>
+        <div class="db" style="display:grid;gap:12px">${legacyBlocks(d, e)}</div>
+        <div class="df">${S.isNew ? '' : '<button type="button" class="btn" style="color:var(--err);margin-right:auto" data-act="old-delete">Supprimer</button>'}<button type="button" class="btn" data-act="old-close">Annuler</button><button type="button" class="btn primary" data-act="old-save" ${Object.keys(e).length ? 'disabled' : ''}>Enregistrer</button></div></div></div>`;
+    }
+    return '';
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function render() {
+    const mobile = S.device === 'phone';
+    $('#frame').className = mobile ? 'phone' : 'desk';
+    app.className = `app${mobile ? ' mobile' : ''}`;
+    const navItem = (v, label, sub) => `<button type="button" class="nav${sub ? ' sub' : ''}" data-nav="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${label}</button>`;
+    const body = S.view === 'home' ? viewHome() : S.view === 'planning' ? viewPlanning() : S.view === 'calendar' ? viewCalendar() : S.view === 'resources' ? viewResources() : viewFiche();
+    app.innerHTML = `<div class="url"><span class="dot"></span><span>${esc(urlNow())}</span></div>
+      <div class="topbar">${mobile ? `<button type="button" class="iconbtn plain" data-act="burger" aria-label="Menu" aria-expanded="${S.nav}">${ICON.menu}</button>` : ''}<span class="brand">GuestFlow</span></div>
+      <div class="shell"><nav class="side${S.nav ? ' open' : ''}" aria-label="Navigation">${navItem('home', 'Accueil')}${navItem('planning', 'Planning')}${S.role === 'admin' ? `${navItem('calendar', 'Calendrier')}${navItem('resources', 'Ressources', true)}` : ''}</nav>
+        <main class="main">${S.view === 'fiche' ? pageBar() : ''}${body}</main></div>
+      ${S.pain ? `<div class="pain" role="status">${esc(S.pain)}</div>` : ''}
+      ${overlay()}${S.toast ? `<div class="toast${S.toast.bad ? ' bad' : ''}" role="status">${esc(S.toast.text)}</div>` : ''}`;
+    trail();
+    if (S.focus) { const el = document.getElementById(S.focus); if (el) { el.focus(); const v = el.value; if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(v.length, v.length); } S.focus = null; }
+  }
+  function trail() {
+    const t = $('#trail');
+    if (S.view === 'fiche') t.innerHTML = `Fiche ouverte depuis <b>${S.from.label}</b> · retour, Annuler, Enregistrer et Supprimer ramènent à <code>${esc(S.from.path)}</code>`;
+    else if (S.mode === 'before' && S.view === 'resources' && S.cameFrom) t.innerHTML = `Vous étiez sur <b>${S.cameFrom}</b> : vous voilà sur Calendrier › Ressources.`;
+    else t.textContent = '';
+  }
+  let toastTimer;
+  function toast(text, bad) { S.toast = { text, bad }; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = null; render(); }, 2600); }
+  let painTimer;
+  function pain(text) { S.pain = text; clearTimeout(painTimer); painTimer = setTimeout(() => { S.pain = null; render(); }, 3800); }
+
+  const LABEL = { home: 'l’Accueil', planning: 'le Planning', calendar: 'le Calendrier', resources: `Calendrier › Ressources (${WEEKS[0]})` };
+  function openFiche(origin, isNew, slot) {
+    S.from = { view: origin, path: pathOf(origin), label: origin === 'resources' ? `Calendrier › Ressources (${WEEKS[S.week]})` : LABEL[origin], week: S.week };
+    S.isNew = Boolean(isNew);
+    if (isNew) {
+      const start = `${String(slot.hour).padStart(2, '0')}:00`;
+      const day = new Date(`${MONDAYS[S.week]}T12:00:00`); day.setDate(day.getDate() + slot.day);
+      S.newBase = { date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`, start, end: `${String(Math.min(slot.hour + 2, 21)).padStart(2, '0')}:00`, people: 2, name: '', phone: '', notes: '', pay: 'arrival' };
+      S.draft = { ...S.newBase };
+    } else S.draft = { ...S.booking };
+    S.view = 'fiche'; S.menu = false; S.nav = false; S.savedWarning = false;
+    render();
+    const first = app.querySelector('.pbar .iconbtn'); if (first) first.focus();
+  }
+  function goBack() {
+    S.view = S.from.view; S.week = S.from.week; S.draft = null; S.menu = false; S.overlay = null; S.isNew = false; S.savedWarning = false;
+  }
+  function leaveFiche() { if (dirty()) { S.overlay = { kind: 'unsaved' }; S.menu = false; render(); return; } goBack(); render(); }
+
+  function saveFiche() {
+    if (S.isNew) { S.booking = { ...S.draft }; S.exists = true; S.history = ['01/12 09:14 · Réservée depuis GuestFlow']; }
+    else { S.history.push(`01/12 09:14 · Modifiée (${S.draft.start}–${S.draft.end}, ${S.draft.people} pers.)`); S.booking = { ...S.draft }; }
+    const a = answers();
+    if (a.q2 === 'back') { goBack(); toast('Réservation enregistrée.'); render(); }
+    else { S.isNew = false; S.draft = { ...S.booking }; toast('Réservation enregistrée.'); render(); }
+  }
+
+  // ---------- Events ----------
+  app.addEventListener('click', (ev) => {
+    const nav = ev.target.closest('[data-nav]');
+    if (nav) {
+      const go = () => { S.view = nav.dataset.nav; S.nav = false; S.cameFrom = null; S.pendingHandoff = false; render(); };
+      if (S.view === 'fiche' && dirty()) { S.overlay = { kind: 'unsaved', then: go }; render(); return; }
+      if (S.view === 'fiche') { S.draft = null; S.isNew = false; }
+      go(); return;
+    }
+    const el = ev.target.closest('[data-act]'); if (!el) { if (S.menu) { S.menu = false; render(); } return; }
+    const act = el.dataset.act; const a = answers();
+    switch (act) {
+      case 'burger': S.nav = !S.nav; render(); break;
+      case 'stay-card': if (S.role === 'admin') { toast('Ouvre la fiche logement (inchangée).'); render(); } break;
+      case 'stay-sas': case 'bath-sas':
+        ev.stopPropagation();
+        if (el.getAttribute('aria-disabled') === 'true') { toast(el.dataset.tip, true); render(); break; }
+        S.overlay = { kind: 'sas', stay: act === 'stay-sas' }; render(); break;
+      case 'stay-sas-done': S.overlay = null; S.stayDone = true; toast('Accueil enregistré.'); render(); break;
+      case 'home-stay':
+        if (S.role === 'admin') toast('Ouvre la fiche logement (inchangée).');
+        else if (sasLock(S.stayDone)) { toast(LOCK_TIP.stay[sasLock(S.stayDone)], true); }
+        else S.overlay = { kind: 'sas', stay: true };
+        render(); break;
+      case 'home-bath':
+        if (S.role === 'admin' && a.q3 === 'fiche') openFiche('home');
+        else if (sasLock(S.arrived)) { toast(LOCK_TIP.bath[sasLock(S.arrived)], true); render(); }
+        else { S.overlay = { kind: 'sas' }; render(); }
+        break;
+      case 'bath-card':
+      case 'old-link':
+        ev.stopPropagation();
+        if (S.role === 'reception') break;
+        if (S.mode === 'after') openFiche('planning');
+        else if (act === 'old-link') { pain('Fiche « Passage » en lecture seule : pour modifier, il faut repasser par Calendrier › Ressources.'); S.cameFrom = null; toast('Passage (lecture seule) — non simulé.'); render(); }
+        else { S.cameFrom = 'le Planning'; S.view = 'resources'; S.week = 0; S.pendingHandoff = true; S.draft = { ...S.booking }; S.isNew = false; S.overlay = { kind: 'olddialog' }; render(); }
+        break;
+      case 'card-arrival':
+        ev.stopPropagation();
+        if (S.role === 'reception') { pain('« Arrivée » mène à Calendrier › Ressources, réservé à l’administrateur : la réception tombe sur une page refusée.'); render(); break; }
+        S.cameFrom = 'le Planning'; S.view = 'resources'; S.overlay = { kind: 'sas' }; render();
+        break;
+      case 'cal-item':
+        if (S.mode === 'after') openFiche('calendar');
+        else { toast('Ouvre « Passage », en lecture seule.'); pain('Pour modifier cette séance, il faut aller dans Calendrier › Ressources.'); render(); }
+        break;
+      case 'res-block':
+        if (S.mode === 'after') openFiche('resources');
+        else { S.draft = { ...S.booking }; S.isNew = false; S.overlay = { kind: 'olddialog' }; render(); }
+        break;
+      case 'res-slot': case 'res-new': {
+        const slot = act === 'res-new' ? { day: 1, hour: 14 } : { day: Number(el.dataset.day), hour: Number(el.dataset.hour) };
+        if (S.mode === 'after' && a.q1 === 'page') openFiche('resources', true, slot);
+        else {
+          S.newBase = { date: '2026-12-01', start: `${String(slot.hour).padStart(2, '0')}:00`, end: `${String(Math.min(slot.hour + 2, 21)).padStart(2, '0')}:00`, people: 2, name: '', phone: '', notes: '', pay: 'arrival' };
+          S.draft = { ...S.newBase }; S.isNew = true; S.overlay = { kind: 'olddialog' }; render();
+        }
+        break;
+      }
+      case 'week-prev': S.week = Math.max(0, S.week - 1); render(); break;
+      case 'week-next': S.week = Math.min(2, S.week + 1); render(); break;
+      case 'ppl-': S.draft.people = Math.max(1, S.draft.people - 1); render(); break;
+      case 'ppl+': S.draft.people = Math.min(6, S.draft.people + 1); render(); break;
+      case 'pay-arrival': S.draft.pay = 'arrival'; render(); break;
+      case 'pay-now': S.draft.pay = 'now'; render(); break;
+      case 'menu': S.menu = !S.menu; render(); break;
+      case 'hist': S.histOpen = !S.histOpen; render(); break;
+      case 'edit-client': toast('Ouvre la fiche client (dialogue partagé avec la fiche logement).'); render(); break;
+      case 'change-client': S.draft.name = ''; S.draft.phone = ''; S.focus = 'f-name'; render(); break;
+      case 'new-client': toast('Ouvre « Créer un nouveau client » (dialogue partagé).'); render(); break;
+      case 'fiche-back': case 'fiche-cancel': leaveFiche(); break;
+      case 'fiche-save': saveFiche(); break;
+      case 'fiche-delete': S.menu = false; S.overlay = { kind: 'delete' }; render(); break;
+      case 'fiche-absent': S.menu = false; S.overlay = { kind: 'absent' }; render(); break;
+      case 'fiche-arrival': S.menu = false; S.overlay = { kind: 'sas' }; render(); break;
+      case 'confirm-delete': S.exists = false; goBack(); toast('Réservation supprimée.'); render(); break;
+      case 'leave': { const then = S.overlay.then; S.overlay = null; if (then) { S.draft = null; S.isNew = false; then(); } else { goBack(); render(); } break; }
+      case 'stay': S.overlay = null; render(); break;
+      case 'sas-close': S.overlay = null; render(); break;
+      case 'sas-done': S.overlay = null; S.arrived = true; S.history.push('01/12 10:02 · Arrivée enregistrée'); toast('Arrivée enregistrée.'); render(); break;
+      case 'old-close': S.overlay = null; S.draft = null; S.isNew = false; render(); if (S.cameFrom) pain(`Dialogue fermé : vous restez sur Calendrier › Ressources, pas sur ${S.cameFrom}.`), render(); break;
+      case 'old-save':
+        if (S.isNew) { S.booking = { ...S.draft }; S.exists = true; } else S.booking = { ...S.draft };
+        S.overlay = null; S.draft = null; S.isNew = false; toast('Réservation enregistrée.'); render();
+        if (S.cameFrom) { pain(`Enregistré : vous restez sur Calendrier › Ressources, pas sur ${S.cameFrom}.`); render(); }
+        break;
+      case 'old-delete': S.exists = false; S.overlay = null; S.draft = null; toast('Réservation supprimée.'); render(); break;
+      default: break;
+    }
+  });
+  app.addEventListener('keydown', (ev) => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('pcard')) { ev.preventDefault(); ev.target.click(); }
+    if (ev.key === 'Escape' && S.overlay) { S.overlay = null; render(); }
+  });
+  app.addEventListener('change', (ev) => {
+    if (ev.target.tagName !== 'SELECT' || !ev.target.dataset.f || !S.draft) return;
+    S.draft[ev.target.dataset.f] = ev.target.value; render();
+  });
+  app.addEventListener('input', (ev) => {
+    const k = ev.target.dataset.f; if (!k || !S.draft) return;
+    S.draft[k] = ev.target.value;
+    S.focus = ev.target.id;
+    // Re-render on change of time/date only (keeps typing smooth in text fields); text fields refresh the bar.
+    if (ev.target.tagName === 'TEXTAREA' || ev.target.type === 'text' || ev.target.type === 'tel') {
+      const bar = app.querySelector('.pbar'); if (bar) { const tmp = document.createElement('div'); tmp.innerHTML = pageBar(); bar.replaceWith(tmp.firstElementChild); }
+      const f = ev.target.closest('.fld'); const e = errors(S.draft)[k];
+      if (f) { f.classList.toggle('bad', Boolean(e)); let h = f.querySelector('.help'); if (e && !h) { h = document.createElement('div'); h.className = 'help'; h.setAttribute('role', 'alert'); f.appendChild(h); } if (h) { if (e) h.textContent = e; else h.remove(); } }
+      S.focus = null;
+    } else render();
+  });
+
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    S.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    fresh(); render();
+  }));
+  document.querySelectorAll('[data-device]').forEach((b) => b.addEventListener('click', () => {
+    S.device = b.dataset.device; S.menu = false; S.nav = false; document.querySelectorAll('[data-device]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
+  }));
+  document.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
+    S.role = b.dataset.role; document.querySelectorAll('[data-role]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (S.role === 'reception' && !['home', 'planning'].includes(S.view)) { S.view = 'home'; S.draft = null; S.isNew = false; }
+    S.overlay = null; S.menu = false; render();
+  }));
+  document.querySelectorAll('[data-when]').forEach((b) => b.addEventListener('click', () => {
+    S.when = b.dataset.when; document.querySelectorAll('[data-when]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); S.overlay = null; render();
+  }));
+  $('#reset').addEventListener('click', () => { fresh(); render(); });
+
+  // ---------- Summary ----------
+  const TXT = {
+    q1: { page: 'Création depuis Ressources : fiche pleine page (/passages/nouveau)', dialog: 'Création depuis Ressources : garder un dialogue pour la création' },
+    q2: { back: 'Après Enregistrer : retour à l\'origine (sauf prix différent / facture / paiement refusé)', stay: 'Après Enregistrer : rester sur la fiche' },
+    q3: { fiche: 'Administrateur, ligne bain des Arrivées du jour : ouvre la fiche de la séance (comme un logement)', sas: 'Administrateur, ligne bain des Arrivées du jour : ouvre le mini sas' },
+    q5: { logement: 'Barre : « Modifier la séance » + client et séance au centre (comme logement)', resource: 'Barre : titre « Bain nordique · Jean Dupont »' },
+    q4: { resource: 'Titre : « Bain nordique · Jean Dupont »', passage: 'Titre : « Passage — Jean Dupont »' },
+  };
+  function summary() {
+    const a = answers(); const free = $('#free').value.trim();
+    const lines = ['Fiche séance bain nordique (specs/resources/outside-booking-fiche-page.md) — mes choix :'];
+    ['q1', 'q2', 'q3', 'q4', 'q5'].forEach((k) => lines.push(`- ${k.toUpperCase()} : ${TXT[k][a[k]]}`));
+    if (free) lines.push(`- Remarque : ${free}`);
+    $('#summary').textContent = lines.join('\n');
+  }
+  $('#qs').addEventListener('change', () => { summary(); render(); });
+  $('#free').addEventListener('input', summary);
+  $('#copy').addEventListener('click', async () => {
+    const text = $('#summary').textContent;
+    try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Copié.'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('#summary')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = 'Texte sélectionné : ⌘C pour copier.'; }
+  });
+
+  fresh(); summary(); render();
+})();
+</script>
+</body>
+</html>
