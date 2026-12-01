@@ -14,15 +14,15 @@
  *   DELETE /:id/visit/payment-link/:linkId         « Retirer le lien »
  *   POST   /:id/visit/payment-link/:linkId/email   « Envoyer par e-mail », on the click only
  *
- * Roles (rule 7): an administrator opens, commits and reopens at any time once the visit is opened; a reception user works inside the day window of
- * rule 5 only and never touches a paid line or a refund (403 `ADMIN_ONLY`). The window itself is the visit model's (the core's SAS clock).
+ * Roles (rule 7, amended by specs/resources/outside-booking-fiche-page.md rule 15): an administrator opens, commits and reopens on any day; a reception user works inside the day
+ * window of the stay SAS only, cannot reopen a done visit (403 `SAS_LOCKED`) and never touches a paid line or a refund (403 `ADMIN_ONLY`). The window is the core's SAS clock.
  */
 
 const sdk = require('../sdk');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
+const { sasLockMessage } = require('./arrivalSas');
 
-const NOT_TODAY = 'Arrivée : le jour de la séance seulement.';
 const ADMIN_ONLY = 'Remboursement : réservé à l’administrateur.';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LINK_REFUSALS = Object.freeze({
@@ -35,7 +35,7 @@ function createVisitController({
   bookings, visits, invoicing, fiche = null, bookingPayload = (booking) => booking,
 }) {
   const fail = (res, result) => res.status(result.status).json({
-    error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.refusals ? { refusals: result.refusals } : {}), ...(result.field ? { field: result.field } : {}),
+    error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.reason ? { reason: result.reason } : {}), ...(result.refusals ? { refusals: result.refusals } : {}), ...(result.field ? { field: result.field } : {}),
     ...(result.refundCents ? { refundCents: result.refundCents } : {}),
   });
   const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,16 +49,15 @@ function createVisitController({
     return { row };
   }
 
-  // Rules 5, 7, 24, 27 — may this user write on the visit now?
-  // `adminAnyDay`: a gesture that only reduces what the visit exposes (withdrawing its link) is the administrator's on any day (end-review V-8).
-  function writeRefusal(row, req, { adminAnyDay = false } = {}) {
-    const reception = isReceptionOnly(req.user);
-    const window = visits().windowOf(row);
+  // Rules 5, 7, 24, 27 — may this user write on the visit now? The administrator writes on any day (specs/resources/outside-booking-fiche-page.md rule 15); the
+  // reception is bound to the stay SAS's window and cannot reopen a done visit: `403 SAS_LOCKED` with the reason, as the stay's SAS answers.
+  // `adminAnyDay`: a gesture that only reduces what the visit exposes (withdrawing its link) is the administrator's on any day, a no-show or an invoiced visit aside (end-review V-8).
+  function writeRefusal(row, req) {
     if (row.noShowAt) return { status: 409, code: 'BOOKING_NO_SHOW', error: 'Client absent : la visite est close.' };
     if (row.qontoInvoiceId && !row.invoiceCancelledAt) return { status: 409, code: 'BOOKING_INVOICED', error: 'Facturée : nouvelle vente séparée.' };
-    if (reception && !window.open) return { status: 409, code: 'ARRIVAL_NOT_TODAY', error: NOT_TODAY };
-    if (!reception && adminAnyDay) return null;
-    if (!window.open && !row.arrivedAt) return { status: 409, code: 'ARRIVAL_NOT_TODAY', error: NOT_TODAY };
+    if (!isReceptionOnly(req.user)) return null;
+    const reason = visits().lockOf(row);
+    if (reason) return { status: 403, code: 'SAS_LOCKED', error: sasLockMessage(reason), reason };
     return null;
   }
 
@@ -67,7 +66,7 @@ function createVisitController({
   const accessOf = (row, req) => {
     const refused = writeRefusal(row, req);
     return {
-      writable: !refused, reason: refused ? refused.error : null, reception: isReceptionOnly(req.user), withdrawLink: !writeRefusal(row, req, { adminAnyDay: true }),
+      writable: !refused, reason: refused ? refused.error : null, reception: isReceptionOnly(req.user), withdrawLink: !refused,
     };
   };
 
@@ -254,7 +253,7 @@ function createVisitController({
   async function withdrawLink(req, res) {
     const { row, refusal } = bookingOf(req);
     if (refusal) return fail(res, refusal);
-    const closed = writeRefusal(row, req, { adminAnyDay: true });
+    const closed = writeRefusal(row, req);
     if (closed) return fail(res, closed);
     const saleId = visits().saleIdOf(row);
     if (!saleId) return res.status(404).json({ error: 'Lien introuvable.', code: 'LINK_NOT_FOUND' });

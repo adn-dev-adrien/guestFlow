@@ -205,8 +205,11 @@ const PLANNING_EVENT_KEEP = [
   'arrived',
   'noShowAt',
   'cardState',
-  // Loop t2 UI2-6, UI2-7 — what the caller may do on the visit now (`{ noShow, arrive }`, booleans the server judged for this caller).
+  // Loop t2 UI2-6 — what the caller may do on the visit now (`{ noShow }`, a boolean the server judged for this caller).
   'actions',
+  // specs/resources/outside-booking-fiche-page.md rules 15-16 — the state of the visit's mini SAS, resolved by the server like a stay's (`arrivalSasLock`: reception payload only).
+  'arrivalSasDone',
+  'arrivalSasLock',
   // Rule 35 of the campaigns spec — the card is the preparation ticket: the options to prepare and the badge of what paid them (no amount, no client detail).
   'options',
   'badges',

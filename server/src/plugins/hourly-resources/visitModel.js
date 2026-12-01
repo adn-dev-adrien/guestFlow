@@ -31,6 +31,7 @@
 
 const sdk = require('../sdk');
 const { createLineMarksModel } = require('./lineMarksModel');
+const arrivalSas = require('./arrivalSas');
 const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 
 const SALE_REF = /^standalone:([1-9]\d*)$/;
@@ -244,6 +245,9 @@ function createVisitModel({
     if (row.noShowAt) return { open: false, reason: 'noShow' };
     return { open: reason === null, reason };
   }
+
+  // Rules 15-17 of specs/resources/outside-booking-fiche-page.md — why the reception cannot work on this visit now (`null`: it can), on the model's clock.
+  const lockOf = (row) => arrivalSas.lockOf(row, now());
 
   const extrasOf = (draft) => (draft && Array.isArray(draft.extras) ? draft.extras : []).map((extra) => ({
     articleRef: extra && extra.articleRef, quantity: extra && extra.quantity, offered: Boolean(extra && extra.offered === true),
@@ -660,7 +664,7 @@ function createVisitModel({
   }
 
   return {
-    view, commit, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, inTransaction, saleIdOf, paidOnBooking,
+    view, commit, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, inTransaction, saleIdOf, paidOnBooking,
   };
 }
 

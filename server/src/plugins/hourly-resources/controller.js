@@ -14,6 +14,7 @@ const { billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { toReceptionPlanningEventList } = sdk.coreModule('receptionView');
 const { checkPlanningRange } = sdk.coreModule('planningDateRange');
+const { arrivalSasOf } = require('./arrivalSas');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value);
@@ -30,13 +31,12 @@ function createController({
   const dayLock = (booking) => sdk.coreModule('sasEditWindow').sasLockReason({ stay: { startDate: booking.date, endDate: booking.date }, side: 'arrival', doneAt: null, now: new Date() });
   const noShowOffered = (booking, req) => Boolean(req) && !isReceptionOnly(req.user) && !booking.reservationId && !booking.arrived && !booking.noShowAt
     && dayLock(booking) !== 'future';
-  // Loop t2 UI2-7 (outside-visit rules 5, 6; resource-booking-pricing-and-invoicing rule 28) — « Arrivée » is offered on a visit with no stay, not arrived nor
-  // absent, inside its day window (D 00:00 → D+1 04:00 on the server's clock), the window the visit's writes are judged by. The screen compares no date.
-  const arriveOffered = (booking) => Boolean(booking.external) && !booking.reservationId && !booking.arrived && !booking.noShowAt && dayLock(booking) === null;
-  // Loop t2 UI2-6 — every booking payload carries its `actions`, the planning rows included: the screens read them and re-read nothing.
-  const actionsOf = (booking, req) => ({ noShow: noShowOffered(booking, req), arrive: arriveOffered(booking) });
-  const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req) } : booking);
-  const withReady = (booking, req = null) => (booking ? { ...booking, invoiceReady: invoiceReady(), actions: actionsOf(booking, req) } : booking);
+  // Every booking payload carries its `actions` (the screens read them and re-read nothing) and the state of its mini SAS: `arrivalSasDone`, plus `arrivalSasLock` for the
+  // reception (specs/resources/outside-booking-fiche-page.md rules 15-16 — they replace `actions.arrive`).
+  const actionsOf = (booking, req) => ({ noShow: noShowOffered(booking, req) });
+  const sasOf = (booking, req) => (booking.external ? arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user)) : {});
+  const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
+  const withReady = (booking, req = null) => (booking ? { ...booking, invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}) });
 
   function planningEvents(req, res) {
@@ -47,7 +47,7 @@ function createController({
     const rangeError = checkPlanningRange(from, to);
     if (rangeError) return res.status(rangeError.status).json({ error: rangeError.error, message: rangeError.message });
 
-    const events = model().listPlanningEvents(from, to).map((event) => ({ ...event, actions: actionsOf(event, req) }));
+    const events = model().listPlanningEvents(from, to).map((event) => ({ ...event, actions: actionsOf(event, req), ...sasOf(event, req) }));
     // Reception must never receive the finance (price/paid) or PII (phone/notes/raw names) that the
     // full planning payload carries — project through the whitelist (AUTH-4). Admin keeps everything.
     if (isReceptionOnly(req.user)) return res.json(toReceptionPlanningEventList(events));
