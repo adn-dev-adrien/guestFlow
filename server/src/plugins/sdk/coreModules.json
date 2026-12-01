@@ -1199,5 +1199,8 @@
   ],
   "emailMoney": [
     "emailAmount"
+  ],
+  "complementBuckets": [
+    "splitComplementBuckets"
   ]
 }

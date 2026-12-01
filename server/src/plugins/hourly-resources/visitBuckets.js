@@ -19,7 +19,9 @@
  *   filed(lines, deferred)                                  the live lines by bucket `{ seance, arrival, end }`
  *   absorberOf(key, members, sessionRef)                    the line that takes the gap of a frozen bucket: the session for « Séance », else the last priced line
  */
-const { splitComplementBuckets } = require('../../utils/complementBuckets');
+const sdk = require('../sdk');
+
+const splitComplementBuckets = (args) => sdk.coreModule('complementBuckets').splitComplementBuckets(args);
 
 const BUCKETS = Object.freeze({
   seance: Object.freeze({ key: 'seance', label: 'Séance', group: 'Séance' }),

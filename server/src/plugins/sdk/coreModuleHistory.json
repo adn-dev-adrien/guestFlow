@@ -483,7 +483,8 @@
     {
       "version": "2.53.0",
       "modules": [
-        "salePaymentReconciliation"
+        "salePaymentReconciliation",
+        "complementBuckets"
       ],
       "names": {
         "standaloneSale": [
