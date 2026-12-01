@@ -124,6 +124,83 @@ export function buildMiniStripDayGradient({
   return { background, textColor: isPartialDay ? 'text.primary' : '#fff' };
 }
 
+function SlotTile({ tile, isLocked, onClick }) {
+  const { key, hour, minute, busy, busyLabel, inRange, isStart, isEnd } = tile;
+  const marked = isStart || isEnd;
+  const filled = inRange || marked;
+  const primary = useTheme().palette.primary.main;
+  const background = busy
+    ? `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 5px, #e0e0e0 5px 10px)`
+    : isStart && isEnd
+      ? primary
+      : isStart
+        ? `linear-gradient(135deg, ${EMPTY_DAY_COLOR} 50%, ${primary} 50%)`
+        : isEnd
+          ? `linear-gradient(135deg, ${primary} 50%, ${EMPTY_DAY_COLOR} 50%)`
+          : inRange ? primary : EMPTY_DAY_COLOR;
+  const textColor = busy ? 'text.disabled' : (inRange && !marked ? '#fff' : 'text.primary');
+  return (
+    <Box
+      component="button"
+      type="button"
+      onClick={() => onClick(key)}
+      disabled={isLocked || busy}
+      aria-pressed={Boolean(filled)}
+      aria-label={`${hour}${minute ? ` ${minute}` : ''}${busy ? ` (${busyLabel || 'déjà réservé'})` : ''}`}
+      title={busy ? (busyLabel || 'Déjà réservé') : undefined}
+      sx={{
+        font: 'inherit',
+        borderRadius: 1,
+        borderStyle: 'solid',
+        borderWidth: marked ? 3 : 1,
+        borderColor: filled ? 'primary.main' : 'divider',
+        background,
+        backgroundClip: 'padding-box',
+        minHeight: 56,
+        px: 0.5,
+        py: 1,
+        textAlign: 'center',
+        cursor: busy || isLocked ? 'not-allowed' : 'pointer',
+        opacity: isLocked ? 0.85 : 1,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
+      <Typography component="span" variant="caption" sx={{ fontWeight: 700, color: textColor, lineHeight: 1.1 }}>{hour}</Typography>
+      <Typography component="span" variant="body2" sx={{ fontWeight: 700, color: textColor, lineHeight: 1.15, minHeight: '1.15em' }}>{minute}</Typography>
+    </Box>
+  );
+}
+
+/**
+ * MiniPlanningStrip — the tile strip of a booking fiche (« Séjour » of the reservation fiche, « Séance » of the
+ * session fiche, specs/resources/outside-booking-fiche-page.md rule 24). The same card, header, ‹ › arrows and
+ * caption draw two kinds of tile:
+ *
+ *  - DAYS (default, the reservation fiche): driven by `miniCalendarStart`, `miniVisibleDays`, the other
+ *    reservations of the property and the current reservation, exactly as before.
+ *  - SLOTS (a session's half-hours), when `tiles` is given: the strip only renders what the server decided.
+ *
+ * Common props: `onRecenter`, `isLocked`, `caption?` (text under the tiles), `prevLabel?` / `nextLabel?`
+ * (accessible names of the arrows, default « Jour précédent » / « Jour suivant »).
+ *
+ * Day props: `miniCalendarStart`, `setMiniCalendarStart`, `miniVisibleDays`, `reservations`, `selectedPropertyId`,
+ *   `currentReservation`, `currentReservationId`, `onDateClick(day)`.
+ *
+ * Slot props:
+ *   tiles?          [{ key, hour, minute, busy?, busyLabel?, inRange?, isStart?, isEnd? }]  the visible tiles, in order;
+ *                   `hour` (« 9h ») and `minute` (« 30 » / «  ») are the two printed lines. `busy` = hatched and not
+ *                   clickable (its `busyLabel` is the tooltip and accessible suffix); `isStart` / `isEnd` are drawn as a
+ *                   stay's arrival / departure (half fill); `inRange` tiles are filled.
+ *   onTileClick(key)
+ *   title?          string  text at the left of the header row (the day)
+ *   onPrev / onNext ()      arrows
+ *   prevDisabled? / nextDisabled?  boolean
+ *   recenterDisabled? boolean
+ */
 export default function MiniPlanningStrip({
   miniCalendarStart,
   setMiniCalendarStart = () => {},
@@ -135,7 +212,19 @@ export default function MiniPlanningStrip({
   onDateClick = () => {},
   onRecenter = () => {},
   isLocked,
+  caption = "Date d'arrivée puis date de départ à cliquer.",
+  prevLabel = 'Jour précédent',
+  nextLabel = 'Jour suivant',
+  tiles = null,
+  onTileClick = () => {},
+  title = '',
+  onPrev = () => {},
+  onNext = () => {},
+  prevDisabled = false,
+  nextDisabled = false,
+  recenterDisabled = false,
 }) {
+  const slotMode = Array.isArray(tiles);
   const theme = useTheme();
   const safeReservations = Array.isArray(reservations) ? reservations : [];
   // Use getPlatformColor so the lookup tolerates UpperCamelCase (post-PR #118 normalisation),
@@ -187,7 +276,7 @@ export default function MiniPlanningStrip({
     <Card variant="outlined" sx={{ bgcolor: 'background.paper' }}>
       <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
         <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
-          {miniDays.length > 0 && (() => {
+          {slotMode ? <Typography variant="caption" sx={{ fontWeight: 600 }}>{title}</Typography> : miniDays.length > 0 && (() => {
             const firstDate = parseDate(miniDays[0]);
             const lastDate = parseDate(miniDays[miniDays.length - 1]);
             const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -200,7 +289,7 @@ export default function MiniPlanningStrip({
               : `${firstMonth} ${firstYear} - ${lastMonth} ${lastYear}`;
             return <Typography variant="caption" sx={{ fontWeight: 600 }}>{monthDisplay}</Typography>;
           })()}
-          <Button size="small" variant="outlined" onClick={onRecenter} disabled={isLocked || !currentReservation?.startDate}>
+          <Button size="small" variant="outlined" onClick={onRecenter} disabled={isLocked || (slotMode ? recenterDisabled : !currentReservation?.startDate)}>
             Recentrer
           </Button>
         </Stack>
@@ -208,9 +297,9 @@ export default function MiniPlanningStrip({
         <Box sx={{ display: 'flex', alignItems: 'stretch', gap: 1 }}>
           <IconButton
             size="small"
-            onClick={() => setMiniCalendarStart(addDays(miniCalendarStart, -1))}
-            aria-label="Jour précédent"
-            disabled={isLocked}
+            onClick={() => (slotMode ? onPrev() : setMiniCalendarStart(addDays(miniCalendarStart, -1)))}
+            aria-label={prevLabel}
+            disabled={isLocked || (slotMode && prevDisabled)}
             sx={{
               width: 26,
               minWidth: 26,
@@ -224,8 +313,10 @@ export default function MiniPlanningStrip({
             <ChevronLeftIcon fontSize="small" />
           </IconButton>
 
-          <Box sx={{ flex: 1, display: 'grid', gridTemplateColumns: `repeat(${miniDays.length || 1}, minmax(0, 1fr))`, gap: 1 }}>
-            {miniDays.map((day) => {
+          <Box sx={{ flex: 1, display: 'grid', gridTemplateColumns: `repeat(${(slotMode ? tiles.length : miniDays.length) || 1}, minmax(0, 1fr))`, gap: 1 }}>
+            {slotMode ? tiles.map((tile) => (
+              <SlotTile key={tile.key} tile={tile} isLocked={isLocked} onClick={onTileClick} />
+            )) : miniDays.map((day) => {
             const isArrival = isArrivalDay(day);
             const isDeparture = isDepartureDay(day);
             const dateObj = parseDate(day);
@@ -319,9 +410,9 @@ export default function MiniPlanningStrip({
 
           <IconButton
             size="small"
-            onClick={() => setMiniCalendarStart(addDays(miniCalendarStart, 1))}
-            aria-label="Jour suivant"
-            disabled={isLocked}
+            onClick={() => (slotMode ? onNext() : setMiniCalendarStart(addDays(miniCalendarStart, 1)))}
+            aria-label={nextLabel}
+            disabled={isLocked || (slotMode && nextDisabled)}
             sx={{
               width: 26,
               minWidth: 26,
@@ -337,7 +428,7 @@ export default function MiniPlanningStrip({
         </Box>
 
         <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-          Date d'arrivée puis date de départ à cliquer.
+          {caption}
         </Typography>
       </CardContent>
     </Card>
