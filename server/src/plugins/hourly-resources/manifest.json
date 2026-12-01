@@ -36,6 +36,9 @@
       "Le sas d’arrivée d’une séance est le sas d’arrivée d’un séjour : mêmes pages, même cadre, mêmes boutons. Arrivée, Séance (seulement tant qu’il reste à payer), Prestations, Options, puis Récapitulatif — à percevoir.",
       "« CB / Chèque » et « Payé en liquide » règlent tout le reste à payer de la séance ; « Pas maintenant » le laisse dû. « Envoyer un lien de paiement » crée le lien sans mail, et le mail ne part qu’au clic sur « Envoyer par e-mail ».",
       "Les options proposées par la ressource sont une liste à interrupteurs avec leur « Total options » ; « Autre article » cherche les autres articles, « Temps offert » avance par 15 minutes.",
+      "Un paiement de la séance déjà rapproché avec la banque ne peut plus être modifié : « Modifier » n’apparaît plus sur sa ligne, et le serveur le refuse.",
+      "Depuis l’accueil du jour sur téléphone, le sas d’une séance se ferme normalement ; après « Enregistrer », la fiche se quitte sans demander d’enregistrer les modifications.",
+      "Changer la quantité d’une option déjà réglée depuis la fiche dit qu’elle se règle depuis le sas (remboursement), au lieu de redemander une confirmation de remboursement sans fin.",
       "Demande le SDK 2.52.0 de GuestFlow."
     ],
     "1.18.0": [

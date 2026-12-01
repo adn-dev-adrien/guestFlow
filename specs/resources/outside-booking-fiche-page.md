@@ -497,6 +497,15 @@ fiche itself is not started.
   - **Stay recap** keeps its own content; only the frame, the buttons and the link are shared. The stay link is not drawn on the unified recap (see the amended stay specs).
   - `SasStayPaymentLink` receives the `SalePaymentLink` block from the dialog, so the dialog keeps gating its sale blocks on `useSaleComponentsReady`.
 
+**Targeted fixes after the SAS rebuild — done (2026-12-01).**
+
+- **Amending a reconciled payment (rules 27, 30).** `standaloneSale.amendPayment` re-files the payment under a new id, and `bank_reconciliation_sale_payments` is keyed by it: a payment counted by a confirmed bank credit is refused — 409 `PAYMENT_RECONCILED`, « Déjà rapproché avec la banque : défaites le rapprochement d’abord. » (the stay's own wording) — and the ledger row of such a payment carries no « Modifier » (`action` and `split.settlements[].edit` null). `salePaymentReconciliation.isCovered(paymentId)` is the shared read. Link payments are already not editable. Test `outside-booking-fiche-page.amend-reconciled`.
+- **Closing the visit SAS from the Accueil on a phone.** `VisitCard` rendered the dialog inside the clickable card, so the portal's events reopened it; the dialog now sits beside the card as `VisitRow`'s does. Test `DashboardVisitRow.close-sas`.
+- **No unsaved dialog after a save (rule 10).** A successful save leaves through `goBack()` while the form is still dirty; `useUnsavedGuard` returns `releaseGuard()`, called right before leaving, so the back-entry guard lets the page go. Test `OutsideBookingPage.save-leaves`.
+- **A paid option changed from the fiche (rule 26).** `syncOptions` answers 409 `OPTION_PAID` (« une quantité plus basse se règle depuis le mini SAS (remboursement) ») instead of `LINE_PAID`, which the page reads as « confirm the refund » and which looped. `LINE_PAID` keeps its meaning (lowering a paid line through the sale write or the mini SAS). The sale write is one transaction, so the refusal keeps nothing of the same write; the booking's own fields were written by the step before, as for any refused sale step. Tests `outside-booking-fiche-page.option-paid` (server), `OutsideBookingPage.option-paid`.
+- **Stay SAS: no payment link on an unknown amount.** `stayLinkBlock` is withheld while the recap's recompute has failed (the `useLatestPreview` failed-recompute invariant: no live money control on an unknown amount).
+- **Suites that drove the one-screen layout** now walk the wizard: `useLatestPreview.failed-recompute` (visit row: type on « Options », read on « Récapitulatif », the offered time on « Prestations ») and `moneyDialogs.invariants.visit` (each gesture goes to its step and comes back to the recap; settlement = the three buttons). No assertion was weakened.
+
 ## 11. Amends
 
 - `gift-vouchers/gift-voucher-campaigns.md` rule 53 — the « Passage » page becomes the editable fiche.
