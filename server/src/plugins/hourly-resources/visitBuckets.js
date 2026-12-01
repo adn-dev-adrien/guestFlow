@@ -17,7 +17,7 @@
  *   bucketsOf(lines, { deferred, overrides, sessionRef, sessionAutoCents }) → the non-empty buckets, in order:
  *       `{ key, label, group, lines: [{ lineId, label, quantity, totalCents, offered, status, settledCents }], totalCents, paidCents, remainingCents, adjusted, overrideCents, autoCents }`
  *   filed(lines, deferred)                                  the live lines by bucket `{ seance, arrival, end }`
- *   absorberOf(key, members, sessionRef)                    the line that takes the gap of a frozen bucket: the session for « Séance », else the last priced line
+ *   absorberOf(key, members, sessionRef)                    the line that takes the gap of a frozen bucket: the session for « Séance », else the last priced line (a line being quoted, flagged `draft`, counts)
  */
 const sdk = require('../sdk');
 
@@ -45,7 +45,7 @@ const keyOf = (line, deferred) => {
 
 /** The line a frozen bucket absorbs its gap in: the session for « Séance » (when it is priced), else the last priced line sold into the bucket. Null when none can. */
 function absorberOf(key, members, sessionRef) {
-  const priced = members.filter((line) => line.id != null && !line.offered && line.source !== 'paidElsewhere');
+  const priced = members.filter((line) => (line.id != null || line.draft === true) && !line.offered && line.source !== 'paidElsewhere');
   if (key === 'seance') return priced.find((line) => line.fulfilmentRef === sessionRef) || null;
   return priced.length ? priced[priced.length - 1] : null;
 }

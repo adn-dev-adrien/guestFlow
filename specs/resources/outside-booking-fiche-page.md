@@ -238,9 +238,16 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
     is sold; the client never decides. Each bucket is a ledger row of the fiche (rule 27) and a group of the summary
     (« À l'arrivée », « En fin de séance »), with the stay's wording and order.
 37. **« Montant ajusté » is per bucket**, exactly as `specs/sas/adjustable-complement-amounts.md`: the pencil of a
-    row freezes that row only; the gap is absorbed by that row; a line sold later never lands in a frozen bucket — it
-    goes to the bucket of its moment. Clearing the field gives the row back to the engine, paid or not. This replaces
-    the single `ledgerAmountCents` freeze of rule 27 (review finding: a later sale was silently absorbed).
+    row freezes that row only; the gap is absorbed by that row. _(Reworded 2026-12-01, owner: « même fonctionnement que
+    les logements »)_ A frozen bucket **keeps its frozen total and absorbs the lines later sold into the SAME bucket**
+    (the arrival reopened and a line added; a line added to the booking before the arrival into a frozen « Séance »),
+    as a stay's frozen complement does; a line sold at another moment lands in that moment's bucket and is never
+    absorbed by another bucket's freeze. The server computes every line's target first (a line of a still-frozen
+    bucket keeps the figure it holds, a line of an unfrozen bucket goes back to its own price), then the absorber
+    takes what the others leave; the arrival and departure quotes show that frozen figure; the payment of a commit
+    is taken after the pricing, so a paid line is never lowered by the commit that paid it, and `acceptedTotalCents`
+    is judged on the priced document. Clearing the field gives the row back to the engine, paid or not. This
+    replaces the single `ledgerAmountCents` freeze of rule 27 (review finding: a later sale was silently absorbed).
 38. **Arrival SAS recap** offers the stay's fourth settlement choice « En fin de séance » (≙ « En fin de séjour »,
     `specs/sas/defer-arrival-complement-to-checkout.md`): the arrival complement is deferred; every view then shows one
     merged « Complément de fin de séance » (arrival + end-of-session), one detail, one total, one « payé ».
