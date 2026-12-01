@@ -68,14 +68,25 @@ test('rule 39 — « Pas maintenant »: no payment, the end lines stay due and t
   assert.equal(done.body.departure.departure.done, true);
 });
 
-test('rule 39 — a session still owed is not collected at the departure: the payment is refused (SESSION_STILL_DUE), the departure without payment is recorded', async () => {
+test('rule 39 (amended) — a session still owed is collected with the departure: one payment pays the whole reste in sale order', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
   const id = f.bookWithDrinks();
   await f.call('commit', { id, body: {} });
-  const refused = await departure(id, { options: [{ articleRef: optionRef(f.beer), quantity: 1 }], payment: pay(f.card(650)) });
-  assert.deepEqual([refused.code, refused.body.code], [409, 'SESSION_STILL_DUE']);
-  assert.equal(f.row(id).departedAt, null, 'a refused departure writes nothing');
-  assert.equal((await read(id)).body.departure.sessionOwedCents, 5000);
+  const before = (await read(id)).body.departure;
+  assert.deepEqual([before.sessionOwedCents, before.collect.sessionCents, before.collect.totalCents], [5000, 5000, 5000]);
+  const draft = (await f.callPage('departureQuote', { id, body: { options: [{ articleRef: optionRef(f.beer), quantity: 1 }] } })).body.departure;
+  assert.deepEqual([draft.collect.sessionCents, draft.collect.endCents, draft.collect.totalCents], [5000, 650, 5650]);
+  const done = await departure(id, { options: [{ articleRef: optionRef(f.beer), quantity: 1 }], payment: pay(f.card(5650)) });
+  assert.equal(done.code, 200, JSON.stringify(done.body));
+  assert.deepEqual(done.body.departure.buckets.map((b) => [b.key, b.remainingCents]), [['seance', 0], ['end', 0]]);
+  assert.equal(done.body.departure.sessionOwedCents, 0);
+  assert.notEqual(f.row(id).departedAt, null);
+});
+
+test('rule 39 — « Pas maintenant » at the departure leaves a session still owed owed, and the departure is recorded', async () => {
+  f.setNow(`${DAY}T10:00:00Z`);
+  const id = f.bookWithDrinks();
+  await f.call('commit', { id, body: {} });
   const recorded = await departure(id, { options: [{ articleRef: optionRef(f.beer), quantity: 1 }] });
   assert.equal(recorded.code, 200);
   assert.equal(recorded.body.departure.sessionOwedCents, 5000);

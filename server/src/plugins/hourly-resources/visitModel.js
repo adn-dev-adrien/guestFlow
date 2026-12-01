@@ -566,8 +566,8 @@ function createVisitModel({
 
   /**
    * Rules 39-40 — the departure SAS's payload (`draft` = the quote body `{ options, missing }`, nothing written): the booking, the lines with their bucket, the buckets, the resource's
-   * « Options proposées », the priced missing items, and what the departure collects — the arrival complement still owed and the end of the session — while a session still owed
-   * is shown apart (`sessionOwedCents`), never collected here.
+   * « Options proposées », the priced missing items, and what the departure collects — the session still owed, the arrival complement still owed and the end of the session
+   * (`collect.sessionCents` + `arrivalCents` + `endCents` = `totalCents`; `sessionOwedCents` repeats the first for the recap's recall).
    */
   function departureView(row, { reception = false, draft = null } = {}) {
     const inputs = departureInputs(row, draft || {});
@@ -603,8 +603,10 @@ function createVisitModel({
       options: suggestionsOf(row),
       missingItems: missingItemsOf(),
       sessionOwedCents: remainingOf('seance'),
-      // What the departure collects: the arrival complement left unpaid (recalled), then the end of the session — one figure when the arrival is deferred.
-      collect: { arrivalCents: remainingOf('arrival'), endCents: remainingOf('end'), totalCents: remainingOf('arrival') + remainingOf('end') },
+      // What the departure collects, in sale order: the session left unpaid, the arrival complement left unpaid (recalled), then the end — one figure when the arrival is deferred.
+      collect: {
+        sessionCents: remainingOf('seance'), arrivalCents: remainingOf('arrival'), endCents: remainingOf('end'), totalCents: remainingOf('seance') + remainingOf('arrival') + remainingOf('end'),
+      },
       paymentLink: linkOf(row, document, null),
       invoice: row.qontoInvoiceId ? { number: row.invoiceNumber || null, cancelled: Boolean(row.invoiceCancelledAt) } : null,
       history: reception || !document ? [] : (document.history || []),
@@ -615,8 +617,7 @@ function createVisitModel({
 
   /**
    * Rule 39 — « Valider et terminer » of the departure SAS: the end-of-session options and the missing items sold as « Complément de fin de séance », the payment of what the departure
-   * collects (the arrival complement still owed, then the end — SETTLEMENT files money in sale order), the departure mark and its journal line, in one transaction. A payment while the
-   * session itself is still owed is refused (409 `SESSION_STILL_DUE`): it would pay the session first, and the session is settled on the fiche. `body`:
+   * collects (the session and the arrival complement still owed, then the end — SETTLEMENT files money in sale order), the departure mark and its journal line, in one transaction. `body`:
    * `{ options?: [{ articleRef, quantity, offered? }], missing?: [{ itemId, quantity }], payment?, acceptedTotalCents?, version? }`.
    */
   function commitDeparture(row, body = {}, { actor = null } = {}) {
@@ -630,9 +631,6 @@ function createVisitModel({
       const selling = inputs.options.length > 0 || inputs.missing.length > 0;
       if (body.payment) {
         if (!saleId && !selling) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
-        const stored = saleId ? documentOf(row) : null;
-        const owed = stored ? bucketsOfRow(row, shapeLines(row, saleId, stored, { deferred: Number(row.arrivalDeferred) === 1, draftSource: buckets.SOURCES.end }), Number(row.arrivalDeferred) === 1).find((bucket) => bucket.key === 'seance') : null;
-        if (owed && owed.remainingCents > 0) stop(refuse(409, 'SESSION_STILL_DUE', 'La séance elle-même reste due : elle se règle sur la fiche.'));
       }
       if (selling || (saleId && body.payment)) {
         const sold = core().sell({
