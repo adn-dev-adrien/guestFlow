@@ -252,8 +252,10 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
     quantities, the stay's rule 14.ter list) → **Récapitulatif fin de séance** (recalls an unpaid arrival complement as
     the stay's departure SAS does, the end-of-session lines « libellé × qté = total », « Complément de fin de séance »,
     « Règlement de fin de séance » CB / Chèque · Payé en liquide · Pas maintenant · Envoyer un lien de paiement, « Valider
-    et terminer »). A session still owed is not collected here: it reads « La séance elle-même reste due : elle se
-    règle sur la fiche » (as a stay's solde is not a departure item).
+    et terminer »). A session still owed (« Pas maintenant » at the arrival) is recalled too, as « Séance (non réglée) » first
+    in the recap, and the settlement collects the whole reste at once (the core files it in sale order: Séance, then
+    arrival, then end) — the guest leaves with nothing owed unless « Pas maintenant » again _(amended 2026-12-01: the
+    server pass first refused a departure payment while the session was owed, `SESSION_STILL_DUE`; that refusal goes)_.
 40. **Opening the departure SAS** _(decided 2026-12-01: there was no departure SAS for a session; three entry
     points chosen)_. (a) **Planning card**: before the arrival the card carries « Accueil » (rule 11); once arrived it
     carries the stay departure card's icon « Départ », which opens the departure SAS in place; once departed, the green
