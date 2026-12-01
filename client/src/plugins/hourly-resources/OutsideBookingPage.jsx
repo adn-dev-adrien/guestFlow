@@ -22,7 +22,7 @@ import {
   useToast, useUnsavedGuard,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
-import useResourceBookingForm, { normalizeResource, optionsBody } from './useResourceBookingForm';
+import useResourceBookingForm, { LEDGER_KEYS, normalizeResource, optionsBody } from './useResourceBookingForm';
 import {
   ClientCard, NotesCard, ParticipantsCard, SavedWarning, SeanceCard,
 } from './ResourceBookingForm';
@@ -92,7 +92,8 @@ function FicheScreen({
         reductionPercent: values.reduction === '' ? null : Number(values.reduction),
       };
     }
-    if (values.ledgerCents !== before.ledgerCents) body.ledgerAmountCents = values.ledgerCents;
+    const frozen = Object.fromEntries(LEDGER_KEYS.filter((key) => values.ledger[key] !== before.ledger[key]).map((key) => [key, values.ledger[key]]));
+    if (Object.keys(frozen).length) body.ledger = frozen;
     return Object.keys(body).length ? body : null;
   };
 

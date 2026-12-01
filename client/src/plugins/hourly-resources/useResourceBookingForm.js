@@ -44,12 +44,12 @@ export function normalizeResource(raw) {
 
 const optionStateOf = (fiche) => Object.fromEntries((fiche ? fiche.options : []).map((o) => [o.articleRef, { quantity: Number(o.quantity) || 0, offered: Boolean(o.offered) }]));
 
-// What a stored fiche says of the ledger's due row: its typed amount, when the operator froze it (`amountEdit.adjusted`).
-const dueRowOf = (fiche) => (fiche && fiche.ledger ? fiche.ledger.rows.find((row) => row.action && row.action.kind === 'mark') || fiche.ledger.rows.find((row) => row.key === 'remaining' || row.key === 'sale') : null) || null;
-const frozenCentsOf = (fiche) => {
-  const row = dueRowOf(fiche);
-  return row && row.amountEdit && row.amountEdit.adjusted ? row.amountCents : null;
-};
+// What a stored fiche says of each bucket's row: its typed total, when the operator froze it (`amountEdit.adjusted`), else null (the engine's) — rule 37.
+export const LEDGER_KEYS = ['seance', 'arrival', 'end'];
+const frozenOf = (fiche) => Object.fromEntries(LEDGER_KEYS.map((key) => {
+  const row = fiche && fiche.ledger ? fiche.ledger.rows.find((r) => r.key === key) : null;
+  return [key, row && row.amountEdit && row.amountEdit.adjusted ? row.amountCents : null];
+}));
 
 export function valuesOf({ fiche, resource, initial }) {
   if (fiche) {
@@ -75,7 +75,7 @@ export function valuesOf({ fiche, resource, initial }) {
       options: optionStateOf(fiche),
       adjusted: summary && Number.isInteger(summary.adjustCents) ? summary.adjustCents / 100 : '',
       reduction: summary && summary.reductionPercent != null ? Number(summary.reductionPercent) : '',
-      ledgerCents: frozenCentsOf(fiche),
+      ledger: frozenOf(fiche),
     };
   }
   return {
@@ -94,7 +94,7 @@ export function valuesOf({ fiche, resource, initial }) {
     options: {},
     adjusted: '',
     reduction: '',
-    ledgerCents: null,
+    ledger: { seance: null, arrival: null, end: null },
   };
 }
 
@@ -188,7 +188,6 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
 
   // The price is the server's: the draft is what it needs to price the session, its options, the adjusted figure and the frozen amount; the answer is rendered as is
   // (specs/resources/resource-supplements-total-server-side.md rules 8-14; rules 26-29 of the fiche).
-  const paidCents = fiche && fiche.summary ? fiche.summary.paidCents : 0;
   const draft = useMemo(() => {
     const base = resourceBookingDraft({
       resourceId: resource && resource.id,
@@ -206,10 +205,10 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
       ...base,
       options: optionsBody(values.options).filter((o) => o.quantity > 0),
       ...(Object.keys(typed).length ? { session: typed } : {}),
-      // The preview reads the document's total, the write reads the unpaid row's amount: what is paid goes on the preview's side only.
-      ...(values.ledgerCents != null ? { ledgerAmountCents: values.ledgerCents + paidCents } : {}),
+      // The preview prices the session: only the Séance freeze goes along (rule 37; a booking still to be made is all « Séance »).
+      ...(values.ledger.seance != null ? { ledger: { seance: values.ledger.seance } } : {}),
     };
-  }, [resource, ownId, values, paidCents]);
+  }, [resource, ownId, values]);
   const preview = useResourceBookingPreview({ draft, enabled: Boolean(resource) });
 
   const refusals = preview.price && Array.isArray(preview.price.summaryRefusals) ? preview.price.summaryRefusals : [];

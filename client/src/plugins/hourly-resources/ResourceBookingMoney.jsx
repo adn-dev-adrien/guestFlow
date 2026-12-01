@@ -18,7 +18,12 @@ import OfferedTimeField from './OfferedTimeField';
 import { localIsoDate } from './localDate';
 
 const euros = (cents) => (Number(cents) || 0) / 100;
-const FROZEN_HELP = 'Montant figé — l’écart est absorbé par le total de la séance.';
+const FROZEN_HELP = {
+  seance: 'Montant figé — l’écart est absorbé par le total de la séance.',
+  arrival: 'Montant figé — l’écart est absorbé par ce complément.',
+  end: 'Montant figé — l’écart est absorbé par ce complément.',
+};
+const AUTO_LABEL = (amount) => `Calcul auto (${amount})`;
 const HELD_REASON = 'Enregistrez la séance pour mettre à jour les paiements.';
 const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 
@@ -117,8 +122,21 @@ export function FinanceCard({
   const { values, patch, dirty } = form;
   const panels = usePaymentLedgerPanels();
   const { booking, ledger } = fiche;
-  const rows = useMemo(() => ledger.rows.map((row) => {
-    let next = row.action && row.action.kind === 'modify' ? { ...row, action: null } : row;
+  // Rule 36 — one row per bucket (the server's), then the payments the document holds. A bucket typed on this screen shows its typed total until it is saved.
+  const bucketRows = useMemo(() => ledger.rows.map((row) => {
+    let next = dirty ? { ...row, action: null } : row;
+    const typed = values.ledger[row.key];
+    if (typed != null && next.amountEdit) {
+      next = { ...next, amount: euros(typed), amountCents: typed, amountEdit: { ...next.amountEdit, adjusted: true, help: FROZEN_HELP[row.key] || FROZEN_HELP.end } };
+    }
+    if (next.amountEdit && (typed != null || next.amountEdit.adjusted) && next.amountEdit.autoCents != null) {
+      const patch = { ledgerKey: row.key, ledgerCents: null };
+      next = { ...next, amountEdit: { ...next.amountEdit, reset: { label: AUTO_LABEL(formatCurrency(euros(next.amountEdit.autoCents))), patch } } };
+    }
+    return next;
+  }), [ledger.rows, dirty, values.ledger]);
+  const paymentRows = useMemo(() => ledger.payments.map((row) => {
+    let next = row.action && row.action.kind === 'modify' && (!editable || dirty) ? { ...row, action: null } : row;
     if (dirty) {
       next = {
         ...next,
@@ -126,11 +144,9 @@ export function FinanceCard({
         split: next.split ? { ...next.split, settlements: next.split.settlements.map((s) => ({ ...s, edit: null })) } : next.split,
       };
     }
-    if (values.ledgerCents != null && next.amountEdit && next.amountEdit.mode === 'price') {
-      next = { ...next, amount: euros(values.ledgerCents), amountCents: values.ledgerCents, amountEdit: { ...next.amountEdit, adjusted: true, help: FROZEN_HELP } };
-    }
     return next;
-  }), [ledger.rows, dirty, values.ledgerCents]);
+  }), [ledger.payments, dirty, editable]);
+  const rows = useMemo(() => [...bucketRows, ...paymentRows], [bucketRows, paymentRows]);
   const closing = { label: ledger.remaining.label, amount: ledger.remaining.settled ? null : ledger.remaining.amount, tone: ledger.remaining.tone };
   const session = summary && summary.session;
   const sessionCents = session ? session.brutCents : null;
@@ -138,7 +154,7 @@ export function FinanceCard({
   const checkAmount = async (rowKey, raw) => {
     const cents = parseTyped(raw);
     if (Number.isNaN(cents)) return { ok: false, reason: 'Montant invalide.' };
-    return { ok: true, effects: cents === null ? ['Calcul automatique du montant.'] : [], formPatch: { ledgerAmountCents: cents } };
+    return { ok: true, effects: cents === null ? ['Calcul automatique du montant.'] : [], formPatch: { ledgerKey: rowKey, ledgerCents: cents } };
   };
 
   const showInvoice = Boolean(invoice.booking.invoice) || invoice.later || Boolean(invoice.outcome);
@@ -199,7 +215,7 @@ export function FinanceCard({
               return res;
             }}
             onCheckAmount={checkAmount}
-            onApplyAmount={(formPatch) => patch({ ledgerCents: formPatch.ledgerAmountCents })}
+            onApplyAmount={(formPatch) => patch({ ledger: { ...values.ledger, [formPatch.ledgerKey]: formPatch.ledgerCents } })}
             amountLabelFor={() => 'Montant ajusté (€)'}
             onModifySettlement={editable ? async (settlementId, vals, closeSplit) => {
               const res = await onModifySettlement(settlementId, vals);
@@ -267,6 +283,26 @@ function AdjustedSessionRow({ session }) {
   );
 }
 
+// Rule 36 — the groups of the summary by moment, as the stay's summary draws its complement buckets: what was sold at that moment, then the bucket's total (loud while owed).
+function BucketGroup({ bucket }) {
+  const owed = bucket.remainingCents > 0;
+  return (
+    <Box data-testid={`summary-group-${bucket.key}`} sx={{ display: 'grid', gap: 0.75, pt: 0.5 }}>
+      <SummaryGroupLabel>{bucket.group}</SummaryGroupLabel>
+      {bucket.lines.map((line) => (
+        <Box key={line.lineId} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{line.label}{line.quantity > 1 ? ` ×${line.quantity}` : ''}</Typography>
+          <OfferedAmount amount={euros(line.totalCents)} offered={line.offered} />
+        </Box>
+      ))}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+        <Typography variant="body2" sx={{ color: owed ? 'error.main' : 'text.secondary', fontWeight: owed ? 600 : 400 }}>{bucket.label}</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(euros(bucket.totalCents))}</Typography>
+      </Box>
+    </Box>
+  );
+}
+
 export function SessionSummary({
   form, summary, subtitle, isNew, stored, pricePending, priceError, onRetry, offeredMax, editable,
 }) {
@@ -286,10 +322,12 @@ export function SessionSummary({
     );
   }
   const { session } = summary;
+  const moments = (summary.buckets || []).filter((bucket) => bucket.key !== 'seance');
   const showPaid = !isNew && !dirty && stored;
   return (
     <SummaryCard subtitle={subtitle}>
       <Box aria-busy={pricePending || undefined} sx={{ display: 'grid', gap: 1, opacity: pricePending ? 0.55 : 1, transition: 'opacity 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
+        {moments.length > 0 && <SummaryGroupLabel>Séance</SummaryGroupLabel>}
         {session && (
           <Box>
             <AdjustedSessionRow session={session} />
@@ -334,6 +372,7 @@ export function SessionSummary({
             ))}
           </Box>
         )}
+        {moments.map((bucket) => <BucketGroup key={bucket.key} bucket={bucket} />)}
         <Box sx={{ display: 'grid', gap: 0.5, pt: 0.5 }}>
           <SummaryRow label="Total HT" amount={euros(summary.htCents)} />
           {summary.vat.map((rate) => <SummaryRow key={rate.rate} label={`TVA ${String(rate.rate).replace('.', ',')} %`} amount={euros(rate.vatCents)} />)}

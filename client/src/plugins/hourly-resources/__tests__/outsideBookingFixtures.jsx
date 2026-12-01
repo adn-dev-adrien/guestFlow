@@ -40,7 +40,11 @@ export const SUMMARY = {
   equipment: null,
   options: [],
   vat: [{ rate: 20, vatCents: 1000 }],
-  htCents: 5000, tvaCents: 1000, totalCents: 6000, paidCents: 0, remainingCents: 6000, ledgerAmountCents: null,
+  htCents: 5000, tvaCents: 1000, totalCents: 6000, paidCents: 0, remainingCents: 6000,
+  buckets: [{
+    key: 'seance', label: 'Séance', group: 'Séance', lines: [{ lineId: 1, label: 'Séance', quantity: 1, totalCents: 6000, offered: false, status: 'due', settledCents: 0 }],
+    totalCents: 6000, paidCents: 0, remainingCents: 6000, adjusted: false, overrideCents: null, autoCents: 6000,
+  }],
 };
 
 export const FICHE = {
@@ -60,11 +64,12 @@ export const FICHE = {
   summary: SUMMARY,
   ledger: {
     rows: [{
-      key: 'sale', label: 'Séance et options', amount: 60, amountCents: 6000, state: 'due', tone: 'due', stateLabel: 'À payer à l’arrivée',
+      key: 'seance', label: 'Séance', amount: 60, amountCents: 6000, paidCents: 0, remainingCents: 6000, state: 'due', tone: 'due', stateLabel: 'À payer à l’arrivée',
       action: { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: 6000, methods: [{ value: 'card', label: 'CB' }] } },
       amountEdit: { editable: true, mode: 'price', min: 0, max: null, reason: null, adjusted: false, autoCents: 6000, paidCents: 0, help: 'Calcul auto (60,00 €)' },
       detail: null,
     }],
+    payments: [],
     remaining: { label: 'Reste à percevoir', amount: 60, tone: 'due', settled: false },
   },
   lines: [], totals: { totalCents: 6000, paidCents: 0, remainingCents: 6000 }, payments: [], refunds: [], terms: [],
