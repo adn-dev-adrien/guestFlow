@@ -22,7 +22,7 @@ import AddProductDialog from '../../components/AddProductDialog';
 import MidStayNoteDialog from '../../components/reservation/MidStayNoteDialog';
 import { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
 import { makeMockContext } from '../../components/reservation/__tests__/mockReservationForm';
-import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
+import { visitPayload, fakeQuote, goToStep, stepTitle } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
 import {
   sasPayload, stayDue, renderDialog as renderSas, clickBtn, stayPageReady,
@@ -196,21 +196,40 @@ const ROWS = {
     async recover() { await waitFor(() => expect(screen.getByTestId('sale-total')).toHaveTextContent('13,00')); },
   },
   ResourceArrivalDialog: {
+    // The arrival SAS is the stay's wizard (specs/resources/outside-booking-fiche-page.md rules 31, 35): the draft is typed on « Options », the amounts are read on « Récapitulatif ».
     async answer(state) {
       api.getResourceVisit.mockResolvedValue(visitPayload());
       const real = fakeQuote();
       api.quoteResourceVisit.mockImplementation(async (id, body, options) => { if (state.fail) throw offline(); return real(id, body, options); });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
-      fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
+      await goToStep('Options');
+      fireEvent.click(await screen.findByRole('switch', { name: /Bière locale/ }));
+      await goToStep('Récapitulatif');
       await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('126,50'));
       await pause(300);
     },
-    async fail(state) { state.fail = true; press(screen.getByRole('button', { name: /Bière locale/ })); await screen.findByText('Service indisponible'); await pause(300); },
+    async fail(state) {
+      state.fail = true;
+      press(screen.getByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(stepTitle()).toBe('Options'));
+      const quantity = await screen.findByRole('textbox', { name: /Quantité/ });
+      quantity.focus();
+      fireEvent.change(quantity, { target: { value: '2' } });
+      await screen.findByText('Service indisponible');
+      await pause(300);
+    },
     stale: /126,50|× 6,50 €/,
-    drafts: () => [screen.getByRole('textbox', { name: /Quantité/ }), screen.getByRole('button', { name: 'Plus 15 minutes' })],
-    check() {
+    // « Options » holds the typed quantity, « Prestations » the offered time: both inputs are the request, so both stay mounted — each read on its own step.
+    async drafts() {
+      expect(screen.getByRole('textbox', { name: /Quantité/ })).toBeInTheDocument();
+      press(screen.getByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(stepTitle()).toBe('Prestations'));
+      return [screen.getByRole('button', { name: 'Plus 15 minutes' })];
+    },
+    async check() {
+      await goToStep('Récapitulatif');
       expect(screen.getByTestId('remaining')).toHaveTextContent('—');
-      expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
     },
     async recover() { await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('133,00')); },
   },
@@ -515,9 +534,9 @@ test.each(Object.keys(ROWS))('%s — a recompute that fails after an answer: no 
   await row.fail(state);
   if (row.stale) expect(screen.queryAllByText(row.stale)).toHaveLength(0);
   expect(liveMoneyFields(row.draftInputs)).toHaveLength(0);
-  row.drafts().forEach((control) => expect(control).toBeInTheDocument());
+  (await row.drafts()).forEach((control) => expect(control).toBeInTheDocument());
   expect(focusLost()).toBe(false);
-  row.check();
+  await row.check();
   state.fail = false;
   if (row.beforeRetry) row.beforeRetry(state);
   const again = screen.getByRole('button', { name: 'Réessayer' });

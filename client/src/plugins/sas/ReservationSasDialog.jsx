@@ -1257,7 +1257,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   function stayLinkBlock() {
     const stored = data?.stayPayment;
     const shown = recap ? recap.stayPayment : stored;
-    if (!stored || !shown || stored.channel !== 'direct' || !(Number(shown.total) > 0) || Number(shown.installments?.due || 0) > 0 || sasLock) return null;
+    // A failed recompute leaves the stay's amount unknown: the link is not offered on it until the next answer (no live money control on an unknown amount).
+    if (preview.failed || !stored || !shown || stored.channel !== 'direct' || !(Number(shown.total) > 0) || Number(shown.installments?.due || 0) > 0 || sasLock) return null;
     const changed = Boolean(recap) && (Number(recap.stayPayment.total) !== Number(stored.total) || Number(recap.stayPayment.deposit?.collectible) !== Number(stored.deposit?.collectible));
     const nothingPaid = Number(stored.deposit?.due || 0) > 0 && Number(stored.balance?.due || 0) > 0;
     return <SasStayPaymentLink Block={SalePaymentLink} reservationId={r.id} type={nothingPaid ? 'full' : 'balance'} dirty={changed} hasEmail={Boolean(r.email)} onSent={() => setStayPayMode('defer')} />;
