@@ -447,6 +447,11 @@ const api = {
   patchResourceVisitLine: (id, lineId, body) => request(`/resource-bookings/${id}/visit/lines/${lineId}`, { method: 'PATCH', body }),
   markResourceVisitLineNotTaken: (id, lineId) => request(`/resource-bookings/${id}/visit/lines/${lineId}/not-taken`, { method: 'POST' }),
   getResourceBookingFiche: (id) => request(`/resource-bookings/${id}/fiche`),
+  // specs/resources/outside-booking-fiche-page.md rules 26-27 — the fiche's sale (options, adjusted price, reduction, frozen ledger amount), « Marquer payé » and « Modifier » a payment; each answers `{ fiche }`
+  // except « Marquer payé » (the existing visit payment, which answers the visit: read the fiche again).
+  writeResourceVisitSale: (id, body) => request(`/resource-bookings/${id}/visit/sale`, { method: 'PUT', body }),
+  payResourceVisit: (id, body) => request(`/resource-bookings/${id}/visit/payment`, { method: 'POST', body }),
+  amendResourceVisitPayment: (id, paymentId, body) => request(`/resource-bookings/${id}/visit/payment/${paymentId}`, { method: 'PATCH', body }),
   getResourceEquipmentPrice: (id, count) => request(`/resources/${id}/equipment-price?count=${count}`),
   setResourceBookingPeople: (id, people) => request(`/resource-bookings/${id}/people`, { method: 'PATCH', body: { people } }),
   markResourceNoShow: (id) => request(`/resource-bookings/${id}/no-show`, { method: 'POST' }),

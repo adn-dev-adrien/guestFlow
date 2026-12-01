@@ -332,6 +332,13 @@ session — reception may not create anything.
   case: the server refusal covers it).
 - Any change to the admin re-edit behaviour.
 
+## 8bis. The outside visit's mini SAS (amended 2026-12-01)
+
+`resources/outside-booking-fiche-page.md` rules 15-18, 20: the lock of this spec now also covers the mini SAS of an outside visit (a booking of an hourly resource with no stay). The same
+`sasEditWindow.sasLockReason` decides — `D 00:00 → D+1 04:00` Europe/Paris, `D` the session's day, `done` winning over the date reasons — and the reception's booking payloads carry
+`arrivalSasDone` and `arrivalSasLock` (absent from an administrator's, as for a stay). A reception commit outside the window, or on a visit already arrived, is `403 SAS_LOCKED` with the reason; the
+administrator is never locked. The planning card's icon and the Accueil row share the tooltips of `constants/receptionSasLock.js`, worded for a session.
+
 ## 9. Open questions
 
 - Q: Locked button vs read-only reopen for a done SAS?

@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,17 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.51.0",
+  "sdk": "^2.52.0",
   "changelog": {
+    "1.18.0": [
+      "La séance hors séjour a une fiche pleine page : elle présente la séance, le client, les participants, les options, la finance et les notes comme la fiche d’un séjour, avec un résumé tarifaire à droite.",
+      "Les options de la séance sont celles proposées sur le site, dans leur ordre : activées, elles deviennent des lignes de la vente de la séance, avec leur quantité et « Offrir ».",
+      "Le prix de la séance se règle comme celui d’un séjour : prix ajusté, réduction en pourcentage ou montant ajusté du paiement. Le prix brut calculé par le serveur reste affiché.",
+      "« Marquer payé » et « Modifier » enregistrent le paiement de la séance (date, moyens, paiement en plusieurs moyens, reste à percevoir). Un paiement fait sur la fiche est compté par la comptabilité et le rapprochement bancaire comme un paiement fait à l’arrivée.",
+      "L’accueil de la séance est verrouillé pour la réception comme celui d’un séjour : seulement le jour de la séance, et une séance déjà accueillie ne se rouvre pas ; l’administrateur l’ouvre tous les jours.",
+      "Les séances du jour apparaissent dans « Arrivées du jour » de l’accueil, rangées par heure parmi les arrivées des séjours.",
+      "Demande le SDK 2.52.0 de GuestFlow."
+    ],
     "1.17.0": [
       "Le mail de confirmation d’une séance réservée sur le site apparaît dans « Historique des emails » (envoyé ou en échec), avec un bouton « Renvoyer » ; la fiche du passage en garde une ligne.",
       "Son texte se modifie dans « Modèles » (Bain et bons cadeaux › Confirmation de séance), en français et en anglais.",

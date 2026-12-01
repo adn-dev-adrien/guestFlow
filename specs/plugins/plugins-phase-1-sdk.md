@@ -963,6 +963,14 @@ Optional: a plugin that declares nothing reads « Actif ».
     `Object.assign(new Error('<French sentence>'), { refused: true })`. `vars` / `flags` may be a function `(usedLang) => ({ vars, flags })`, called once the core has picked the side (so a French fallback gets French facts). The `record` is checked before sending (required `kind`, `label`, `mailKey`; no kind of the core; only the contract's keys, plus `automatic?` for a retry that must not repeat a failure; never a `templateId`), and a recording error is logged, never thrown. A plugin is the owner of a kind only while it is live. The core module `emailMoney` (`emailAmount(amount, lang)`) joins the contract.
     > Test: `server/src/tests/sdk-mail-record.unit.test.js`.
 
+62. **`ctx.dayArrivals` — what arrives on a day besides the stays** (SDK **2.52.0**, 2026-12-01, Adrien; `specs/resources/outside-booking-fiche-page.md` rules 19-21). `ctx.dayArrivals(({ date, reception }) => [item])`, one
+    per plugin, synchronous: the plugin's arrivals of `date` that are not a stay, each `{ kind, cardKey, time, … }` (`kind` names the client slot row that draws it, `cardKey` is its stable key, `time` its `HH:MM`).
+    `reception: true` asks for the finance-free projection. The core (`utils/dayArrivals.js`) reads every live plugin's list, skips a throwing one (logged), and the planning-today payload
+    (`api.getPlanningToday`) merges the items into the stays' `arrivals[]` by time — the Accueil renders the list as given and knows nothing of the plugin. With the plugin off nothing is contributed. The core
+    module `standaloneSale` also gains `setLineTotal(saleId, lineId, { totalCents, confirmRefund, version })` (a stored line's total moved, its catalogue figure kept) and `amendPayment(saleId, paymentId, { tenders,
+    shortfall, paidAt, version, actor })` (a counter payment corrected and re-filed), and `paymentsOf` rows carry `shortfallCents` / `shortfallKind`.
+    > Test: `server/src/plugins/hourly-resources/tests/outside-booking-fiche-page.day-arrivals.unit.test.js`.
+
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins
   page shows « Échec du démarrage. » and offers only Désinstaller (« Activer » did nothing, 2026-10-04).

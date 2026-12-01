@@ -1,0 +1,1 @@
+- `hourly-resources` migration `resource_bookings_fiche_pricing_v18` adds three nullable columns to `resource_bookings` (`sessionAdjustCents`, `sessionReductionPercent`, `ledgerAmountCents`): the operator's typed adjusted price, reduction and frozen ledger amount. `NULL` for every existing booking, nothing else changes for them.

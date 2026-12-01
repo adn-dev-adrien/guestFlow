@@ -112,8 +112,14 @@ once on the server by the refonte's components.
    window: 409 `ARRIVAL_NOT_TODAY` « Arrivée : le jour de la séance seulement. », unless the visit is already
    opened (rule 22).
     > **Delivered by PR C** (C37, server): `visitModel.windowOf` through `sasEditWindow.sasLockReason`; test `visit-window-and-roles`.
+    > _Amended 2026-12-01 (`resources/outside-booking-fiche-page.md` rule 15):_ the window binds the **reception** only. The administrator opens and commits on any day, and `409 ARRIVAL_NOT_TODAY` no
+    > longer exists. A reception commit outside the window — or on a visit already arrived — is `403 SAS_LOCKED` with the stay SAS's `reason` (`done`, `past`, `future`), the reception's payload carrying
+    > the same answer as `arrivalSasLock` (`arrivalSas.js`, through `sasEditWindow.sasLockReason`). Tests `outside-booking-fiche-page.sas-lock`, `visit-window-and-roles`.
 6. **Entry points, unchanged.** « Arrivée » on the booking's planning card and in the booking dialog, on its day
    only; no new menu item. The card's chip reads the server's state (rule 21).
+    > _Amended 2026-12-01 (`resources/outside-booking-fiche-page.md` rules 11, 16-20):_ the small « Arrivée » button and `/resource-planning?arrival=` are gone. The planning card carries the stay card's SAS
+    > icon (« Accueil » / « Revoir l'accueil » once `arrivalSasDone`, greyed with its reason when `arrivalSasLock` is set), the fiche's bar opens the same SAS, and the day's visits are listed in
+    > « Arrivées du jour » (`ctx.dayArrivals`).
     > **Delivered by PR C** (C38): « Arrivée » opens `ResourceArrivalDialog` from the planning card (`?arrival=<id>`, its day only) and from the booking dialog; the card chip is the server's `cardState` (« À encaisser », « Reste 13,00 € », « Payé », « Absent »); tests `PlanningResourceCard.test`, `ResourceArrivalDialog.remaining`.
 7. **Roles.** An `admin` may open, commit and reopen at any time once opened. A `reception` user may open and
    commit inside the window of rule 5 and sees door money only (the session lines, the extras, the remaining
@@ -517,12 +523,16 @@ once on the server by the refonte's components.
     > _Reading 2026-11-16 (loop t5 D5-5):_ the tip and avoir days are the `at` of the allocations the close writes; `settledAt` is the row's displayed
     > stamp, which no reader decides money by.
 51. **Every booking payload carries its actions; the invoice reason is the stored visit's** _(stabilisation loop t2, UI2-5 to UI2-8, 2026-11-16;
-    completes rules 6, 11, 27, 45, 48)_. (a) Every booking payload carries `actions: { noShow, arrive }` for its caller: the booking read, the rows of
+    completes rules 6, 11, 27, 45, 48; **amended 2026-12-01**: `arrive` is replaced by `arrivalSasDone` + the reception-only `arrivalSasLock`, see below)_. (a) Every booking payload carries `actions: { noShow, arrive }` for its caller: the booking read, the rows of
     `GET /api/resource-bookings` (the booking dialog opens on them) and of `GET /api/resource-bookings/planning-events` (the planning cards; the
     reception's projection keeps `actions`), and the answer of `POST /:id/no-show`. `arrive` (rule 6): a visit with no stay, not arrived nor absent,
     inside its day window (D 00:00 → D+1 04:00 on the server's clock, rule 5's window); `noShow` as rule 45. The planning card shows « Arrivée » iff
     `actions.arrive`; the booking dialog shows « Arrivée » iff `actions.arrive` and « Voir l'arrivée » on an arrived visit; neither compares a date with
-    the browser's clock, and the dialog reads the booking a second time for nothing (rule 48's extra read is gone). (b) `invoiceable` adds `silent: true`
+    the browser's clock, and the dialog reads the booking a second time for nothing (rule 48's extra read is gone).
+    > _Amended 2026-12-01 (`resources/outside-booking-fiche-page.md` rules 15-16):_ `actions` is now `{ noShow }` alone. Every booking payload (the read, the list rows, `planning-events`, the answer of
+    > `POST /:id/no-show`) carries `arrivalSasDone` (the visit is arrived) and, **on the reception's payload only**, `arrivalSasLock` (`null | 'done' | 'past' | 'future'`, the stay SAS's
+    > `sasEditWindow.sasLockReason`; an absent client is `done`); an administrator's payload carries none. The planning card draws the green check from `arrivalSasDone` and the lock from
+    > `arrivalSasLock`, and compares no date. (b) `invoiceable` adds `silent: true`
     on the refusals that state no step for the operator (`ISSUER_UNAVAILABLE`, `NOTHING_TO_INVOICE`, `NOT_PAID`, `BOOKING_HAS_STAY`,
     `BOOKING_NOT_FOUND`, `BOOKING_INVOICED`): the mini SAS prints the reason only when not silent, and only while nothing is typed (no draft, no payment
     being taken — the reason reads the stored visit; the commit answers its own invoice). A paid visit on an install without Qonto shows no « Facture »

@@ -1,5 +1,5 @@
 /**
- * The mini SAS of an outside visit — HTTP handlers (specs/outside-booking-sas.md §4.3, rules 1-34, 39-42).
+ * The mini SAS of an outside visit — HTTP handlers (specs/sas/outside-booking-sas.md §4.3, rules 1-34, 39-42).
  *
  *   GET    /:id/visit                              the visit payload
  *   GET    /:id/visit/articles?q=                  « Autre article »: the articles sellable with no stay, filtered by `q`

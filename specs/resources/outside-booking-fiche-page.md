@@ -190,9 +190,15 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
 | core util | `utils/sasEditWindow.js` | — | Reused: `sasLockReason` |
 | core controller | planning-today controller (`api.getPlanningToday`) | T | Asks plugin contributions for the day's arrivals, merges and orders them by time |
 | plugin server module | `plugins/hourly-resources/…` (contribution) | C | The day's outside visits as `arrivals[]` items, `kind: 'visit'`, reception projection without finance |
-| tests | `tests/outside-booking-fiche-page.unit.test.js` | C | Single-booking read = list row; lock per role and day (`done`/`past`/`future`, admin never locked); reception commit refused outside the window, admin allowed; visits in the day's arrivals, ordered, absent on another day and when the plugin is off |
+| plugin model | `plugins/hourly-resources/ficheModel.js` | T | `pageOf(row)`: the fiche's whole payload (booking, resource summary, occupied slots, options, summary figures, ledger rows, payment link, version) |
+| plugin module | `plugins/hourly-resources/visitLedger.js` | C | The visit's payments as ledger rows in the reservation ledger's row contract (`formatEuros` / `shortDate` and the tender words of the core are reused) |
+| plugin module | `plugins/hourly-resources/summaryFigures.js`, `draftSummary.js`, `sessionAdjust.js` | C | The summary figures read off a sale document (stored or quoted); the same for a preview draft; the pure rules of the adjusted price / reduction / frozen amount |
+| plugin model | `plugins/hourly-resources/visitModel.js` | T | `writeSale` (options, typed prices, session re-priced), `syncOptions`, `applyPricing`, `amendPayment`; `pay` and `amendPayment` validate the payment's date |
+| core util | `utils/standaloneSale.js`, `models/standalonePaymentsModel.js` | T | `setLineTotal` (a stored line's total moved, its catalogue figure kept) and `amendPayment` (a counter payment re-validated and re-filed); `paymentsOf` rows carry the shortfall |
+| plugin migration | `plugins/hourly-resources/migrations.js` | T | `resource_bookings_fiche_pricing_v18`: three nullable columns (§5) |
+| tests | `plugins/hourly-resources/tests/outside-booking-fiche-page.{sas-lock,day-arrivals,payload,reconciliation}.unit.test.js` | C | Lock per role and day (`done`/`past`/`future`, admin never locked), reception commit refused outside the window and admin allowed; visits in the day's arrivals, ordered, absent on another day and when the plugin is off; the payload; options as sale lines; adjusted price; mark paid / modify / adjusted amount; reconciliation (rule 28) |
 
-No new route, no schema change, no migration.
+One new route pair (§4.3) and three nullable columns (§5); no destructive migration.
 
 ### 4.2 Client side (`client/src/`)
 
@@ -239,7 +245,27 @@ reconciliation reads (rule 28).
 
 ### 4.3 API contract
 
-Unchanged, except `GET /api/resource-bookings/:id` if rule-of-shape work is needed (additive fields only).
+Everything below is additive; `actions.arrive` and `409 ARRIVAL_NOT_TODAY` are the two removals (rules 15-16). All bodies are judged before the model (`400 INVALID_PAYLOAD`); money is integer cents.
+
+- **Every booking payload** (`GET /api/resource-bookings`, `/:id`, `/planning-events`, the answer of `POST /:id/no-show`): `arrivalSasDone: boolean`; `arrivalSasLock: null | 'done' | 'past' | 'future'`
+  on the **reception's** payload only; `actions: { noShow }`.
+- **`GET /api/resource-bookings/:id/fiche`** → `{ fiche }`, the former payload (`booking`, `client`, `sessions`, `lines`, `totals`, `payments`, `refunds`, `terms`, `arrival`, `history`) plus
+  `booking` extended with the booking as every route answers it (`cardState`, `actions`, `arrivalSasDone`, `invoice`, …), `lines[]` gaining `id`, `articleRef`, `offered`, `catalogueCents`, and:
+  `resource { id, name, openTime, closeTime, slotMinutes, minimumUsageMinutes, capacity, equipment: { label, included } | null }`, `occupiedSlots[]` (the booking itself among them, by `id`),
+  `options[] { articleRef, label, priceRule: { unitCents, unitLabel }, max, selected, quantity, offered, lineId, totalCents, status, statusLabel, settledCents }` (the resource's « Options proposées », in
+  order), `summary { resourceName, date, startTime, endTime, session { lineId, label, detail, brutCents, totalCents, offered, adjusted, status, settledCents, offeredMinutes, adjustCents,
+  reductionPercent }, equipment, options[], vat[], htCents, tvaCents, totalCents, paidCents, remainingCents, ledgerAmountCents }`, `ledger { rows[], remaining }`, `paymentLink`, `version`.
+- **`POST /api/resource-bookings/preview`** also answers `summary` (same shape, for the draft) and `summaryRefusals[]`, from the body's optional `options: [{ articleRef, quantity, offered? }]`,
+  `session: { adjustedCents?, reductionPercent? }`, `ledgerAmountCents?`.
+- **`PUT /api/resource-bookings/:id/visit/sale`** (administrator; `403 ADMIN_ONLY`) `{ options?, session?: { adjustedCents?, reductionPercent? }, ledgerAmountCents?, confirmRefund? }` → `{ fiche }`.
+  `options` is the wanted state of the proposed options (`quantity` 0 removes the line); `ledgerAmountCents` is the amount of the ledger's unpaid row (the document's total is what is paid plus it; `null` clears);
+  refusals `409 LINE_PAID` (a paid option's quantity, a paid session lowered without `confirmRefund`), `409 LEDGER_AMOUNT_TOO_LOW`, `400 OPTION_UNKNOWN`.
+- **`POST /:id/visit/payment`** (existing) `{ paidAt?, tenders, shortfall? }` — « Marquer payé »; `paidAt` is judged (`400 PAID_AT_INVALID | PAID_AT_FUTURE | PAID_AT_TOO_OLD`).
+- **`PATCH /api/resource-bookings/:id/visit/payment/:paymentId`** (administrator) `{ tenders, shortfall?, paidAt?, version? }` → `{ fiche }` — « Modifier »; `404 PAYMENT_NOT_FOUND`,
+  `409 PAYMENT_NOT_EDITABLE` (a link or prepaid payment).
+- **Ledger rows** (`fiche.ledger.rows[]`) keep the reservation ledger's contract: `key`, `label`, `amount` (euros) + `amountCents`, `state`, `tone`, `stateLabel`, `action` (`{ kind: 'mark', label, dateLabel,
+  split: { dueCents, methods } }` on the unpaid row, `{ kind: 'modify', label }` on a payment row), `amountEdit` (`{ editable, mode, min, max, reason, adjusted, autoCents, paidCents, help }`), `detail`,
+  `paidDate`, `paymentId`, `split.settlements[].edit` (the prefill of « Modifier »). Rows: one `payment-<id>` per payment, then `remaining` (or `sale` while nothing is paid).
 
 **Plugin:** `hourly-resources` is touched → version bump, French plugin changelog, SDK requirement and the two plugin
 tests, before the PR.
@@ -248,7 +274,10 @@ tests, before the PR.
 
 ## 5. Data model
 
-No change.
+Three nullable columns on `resource_bookings` (migration `resource_bookings_fiche_pricing_v18`, additive, `NULL` for every existing row, so nothing changes for them): `sessionAdjustCents INTEGER` (the typed
+« Prix ajusté »), `sessionReductionPercent REAL` (the typed « Réduction (%) »), `ledgerAmountCents INTEGER` (the ledger's frozen document total, « Montant ajusté »). Precedence: frozen total (session = total
+less the other lines) > adjusted price > reduction > the engine's gross. The session line of the sale document keeps the gross as its `catalogueCents` and the adjusted figure as its `totalCents`.
+_(Amended 2026-12-01 — the first draft said « no schema change »: the typed figures must survive a reload and a slot move, and the sale line alone cannot say which of the three the operator typed.)_
 
 ## 6. UI / UX
 
@@ -314,7 +343,18 @@ Historique — with the identity line under the bar and the total bar at the bot
 
 ## 10. Implementation progress
 
-Not started.
+**Server — done (2026-12-01).** Rules 1-3, 15-16, 19-21, 26-29 on the server side; the client is not started.
+
+- Rules 15-16: `arrivalSas.js` (`lockOf`, `arrivalSasOf`); `arrivalSasDone` on every booking payload, `arrivalSasLock` reception-only; the controller takes an injectable clock; `visitController.writeRefusal`
+  is the single window judge (reception `403 SAS_LOCKED` + `reason`, admin any day). `actions.arrive` and `ARRIVAL_NOT_TODAY` removed.
+- Rules 19-21: `ctx.dayArrivals` (SDK 2.52.0), `utils/dayArrivals.js` (list + merge by time), `planningController.today` merges; plugin side `dayArrivals.js`.
+- Rules 1-3, 26-27, 29: `ficheModel.pageOf`, `visitLedger.js`, `summaryFigures.js`, `PUT /:id/visit/sale`, preview `summary`; adjusted price through `standaloneSale.setLineTotal`.
+- Rules 27-28: « Marquer payé » = the existing `POST /:id/visit/payment` (date now judged); « Modifier » = `PATCH /:id/visit/payment/:paymentId` (`standaloneSale.amendPayment`); every payment stays in
+  `standalone_sale_payments`, so `standaloneSales.list` and the card batch read them unchanged (test `outside-booking-fiche-page.reconciliation`).
+- **Deviation — the ledger row's reconciliation badge.** The reconciliation has no per-payment state for a sale outside a stay: its card payments are counted as a day's batch (`matcher.js` rule 31) and its
+  Mollie tranches are keyed by sale, never by payment, and rule 28 forbids changing a reconciliation rule. `buildVisitLedger` therefore takes an optional `reconciliationOf(payment)` and puts its answer in
+  `row.detail.reconciliation`; nothing feeds it yet, so no row carries a badge. The client must not draw « À rapprocher » / « Rapproché » until a reconciliation spec states what that means for a day's batch.
+- Tests: 4 files, `outside-booking-fiche-page.{sas-lock,day-arrivals,payload,reconciliation}.unit.test.js`.
 
 ## 11. Amends
 
