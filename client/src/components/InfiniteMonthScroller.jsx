@@ -310,14 +310,17 @@ function PhoneMonthScroller({
         }}
       >
         {!opened && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>Chargement…</Typography>}
-        {months.map(({ year, month }) => {
-          const entry = entries[`${year}-${month}`];
-          return (
-            <MonthBlock key={`${year}-${month}`} year={year} month={month} entry={entry} onRetry={() => retry(year, month)} stickyHeader={stickyHeader}>
-              {renderMonth({ year, month, data: entry && entry.status === 'ready' ? entry.data : null, status: entry ? entry.status : 'loading' })}
-            </MonthBlock>
-          );
-        })}
+        {/* Same nesting as the desktop path (scroller > list > month blocks). */}
+        <Box>
+          {months.map(({ year, month }) => {
+            const entry = entries[`${year}-${month}`];
+            return (
+              <MonthBlock key={`${year}-${month}`} year={year} month={month} entry={entry} onRetry={() => retry(year, month)} stickyHeader={stickyHeader}>
+                {renderMonth({ year, month, data: entry && entry.status === 'ready' ? entry.data : null, status: entry ? entry.status : 'loading' })}
+              </MonthBlock>
+            );
+          })}
+        </Box>
         {opened && (
           <Typography ref={tailRef} variant="caption" color="text.secondary" sx={{ display: 'block', py: 2, textAlign: 'center' }}>
             Chargement des mois suivants…
