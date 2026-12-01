@@ -626,12 +626,11 @@ summary::-webkit-details-marker{display:none}
 .smart-home .curve-area{fill:var(--lichen);opacity:.16}
 .smart-home .curve-line{fill:none;stroke:var(--lichen);stroke-width:2}
 .smart-home .sh-axis{display:flex;justify-content:space-between;font:500 11px var(--body);color:var(--ink-soft);margin-top:5px;font-variant-numeric:tabular-nums}
-.smart-home .sh-foot{text-align:center;padding:4px 0 10px}
 .app.wide .smart-home .sh-hero{min-height:320px}
 .app.wide .smart-home .sh-hero-in{padding:0 32px 28px}
 .app.wide .smart-home .sh-body{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
 .app.wide .smart-home .sh-body{padding-top:28px}
-.app.wide .smart-home .sh-body>.banner,.app.wide .smart-home .sh-body>.sh-sec:has(.sh-rooms),.app.wide .smart-home .sh-body>.sh-sec:has(.sh-lights),.app.wide .smart-home .sh-body>.sh-foot{grid-column:1 / -1}
+.app.wide .smart-home .sh-body>.banner,.app.wide .smart-home .sh-body>.sh-sec:has(.sh-rooms),.app.wide .smart-home .sh-body>.sh-sec:has(.sh-lights){grid-column:1 / -1}
 .app.wide .smart-home .sh-rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
 .app.desk .smart-home .sh-hero-in{max-width:1200px;margin:0 auto}
 .app.desk .smart-home .sh-rooms{grid-template-columns:repeat(4,minmax(0,1fr))}

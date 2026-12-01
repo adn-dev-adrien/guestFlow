@@ -176,7 +176,6 @@ export function SmartHomeBody({
           }
           return null;
         })}
-        <p className="hint sh-foot">{t('smartHome.foot')}</p>
       </div>
     </>
   );
