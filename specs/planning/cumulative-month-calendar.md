@@ -116,15 +116,69 @@ buttons), with a **sticky month label** and an « Aujourd'hui » shortcut.
     clearance under that header is measured (title + day names), never assumed, both to place today's row
     and to tell which month is « in view ».
 
+### Phone scrolling — only the finger moves the list (added 2026-12-01)
+
+Adrien, on his phone, 2026-12-01: a vertical swipe in the calendar was « not always detected », and when
+it was, the list « left very fast and far ». Two causes in the code: every month that landed rewrote the
+scroller's `scrollTop` (anchor correction, today-row pin) **while the finger or the fling was moving it**,
+and WebKit drops a touch scroll whose position is rewritten under it; and a phone month is a few agenda
+rows, so a fling crossed several of them while the edge chain (rule 6) added up to 6 months per scroll
+event at each end. Interactive mock-up validated the same day after five rounds on the phone:
+`specs/planning/calendar-phone-scroll-maquette.html` (« Amélioré »). A first proposal that removed the
+bounded scroller on phones (page scroll + a « previous month » button) was **refused**: the bounded
+scroller and the automatic loading in both directions stay. The rules below apply on `xs` (< 600 px)
+only, to every calendar built on `InfiniteMonthScroller` (Dashboard, Calendrier « Tous », Calendrier per
+logement); `sm+` keeps rules 6, 7, 11, 13 unchanged.
+
+15. **Only the finger moves what is on screen.** No data landing, no month added, ever changes what the
+    operator is looking at — finger down or not, fling running or not. The calendar never writes the
+    scroller's position while a touch is active or while scroll events are still arriving (the list is
+    « at rest » once no touch is active and no scroll event came for 120 ms). The only writes are: the
+    opening placement (rule 18), the compensation of a month inserted above (rule 17), and
+    « Aujourd'hui » (an explicit tap).
+16. **A month enters the list only once its data has landed.** On a phone a month block is rendered
+    only when its entry is `ready` (or `error`, shown with its retry): no empty block that fills under
+    the operator's eyes. Below the last month, a month that lands is **appended at once**, even
+    mid-gesture — it is added after everything drawn and moves nothing on screen.
+17. **A month above is inserted only at rest, compensated exactly.** A previous month that lands waits
+    until the list is at rest; it is then inserted (an unbroken run next to the first drawn month, in
+    order) and the scroll position is shifted by exactly the height the insertion added, measured on the
+    block that was first, so what is on screen stays at the same pixel. A tail of one box height
+    (« Chargement des mois suivants… ») sits below the last month so this compensation is never capped
+    by a list still shorter than the box. The browser's own scroll anchoring is off
+    (`overflow-anchor: none`): only this rule moves the list, identically in Safari and Chrome.
+18. **Opening.** Only the opening month is asked first; nothing but a « Chargement… » line is drawn until
+    it lands. It is then drawn and placed in the same frame — on the today row when the caller passes
+    `todaySelector` and the month is today's (Dashboard: rule 13; Calendrier per logement: today), else on
+    the month's title — so the first thing seen is already in place. Then months are asked **one at a
+    time on each side** until the box is full and **at least 4 agenda rows sit hidden above it and 4
+    below** (a row = an element carrying `data-agenda-row`), at most 12 months a side (an empty season
+    must not load a year and more). Months above still obey rule 17. The page itself opens at its top
+    (the Dashboard does not scroll to the calendar).
+19. **After the opening, only scrolling asks for months.** An operator scroll (not one of the list's own
+    writes, rule 15) asks for the next months when less than 1.5 box heights remain below, and for the
+    previous ones when less than 1.5 box heights remain above — at most 2 requests in flight per side. A
+    month landing never asks for another by itself (rule 6's chain of up to 6 does not apply on phones).
+20. **The box fills the visible screen.** On phones the scroller's height is the visible viewport under
+    the page's sticky bars (`100dvh` minus `--gf-page-bar-bottom` and a small margin), not `74vh` (which
+    on iOS is measured on the largest viewport and left part of the box under the browser's toolbar):
+    once the calendar is on screen, the finger always lands in it. `overscroll-behavior: contain` stays.
+21. **« Aujourd'hui » on a phone.** When today's month is drawn, the scroller scrolls smoothly (instantly
+    under `prefers-reduced-motion`) to the today row, or to the month's title; otherwise the list restarts
+    on today's month with the opening of rule 18. A change of `cache.scopeKey` (another logement) restarts
+    the opening on the month that was in view.
+
 ## 4. Architecture
 | Layer | File | Responsibility |
 |---|---|---|
 | components | `CumulativeMonthCalendar.js` (new) | Self-contained: reuses `useInfiniteMonthScroll`, incrementally fetches each visible month's reservations **+ closures** (merged by id), normalises them (`normalizeItems`), computes the week/lane layout grouped by logement with half-day reservation edges (`buildMonthLayout`), renders stacked month blocks + bars + legend. Render-only; reuses `getPlatformColor`. |
 | hooks | `useInfiniteMonthScroll.js` | Reused (a truthy sentinel keeps its scroll effects active outside the per-property flow). Since 2026-10-27 (rule 11) a prepend keeps the former first month's anchor still on screen instead of adding the scroller's whole growth. |
+| components | `CumulativeMonthCalendar.jsx`, `CalendarDayAgenda.jsx` | 2026-12-01: phone agenda rows carry `data-agenda-row` (counted by rule 18). |
 | pages | `CalendarPage.js` | Replace `SyncedPropertyMiniCalendars` (no-property branch) with `CumulativeMonthCalendar` (props: `onReservationClick`, `onCreateReservation`). |
 | pages | `Dashboard.js` | Replace its `SyncedPropertyMiniCalendars` overview with the **same** `CumulativeMonthCalendar` (callbacks with origin `'/'`). Since 2026-11-12 passes `openOnCurrentWeek` (rule 13). |
 | components | `CumulativeMonthCalendar.jsx` | 2026-11-12: marks the current week row (`data-current-week`; on a phone the first agenda row of today's month not yet over), `openOnCurrentWeek` prop forwards that selector as the scroller's `todaySelector`, the weekday header moves into the scroller's `stickyHeader` (rules 13-14). |
-| components | `InfiniteMonthScroller.jsx` | 2026-11-12: `stickyHeader` slot under each month title; the today-row clearance is measured on that sticky header (never below the former 48 px); the today row is anchored where it belongs (not where a not-yet-grown scroller capped it), awaited when it only appears with its month's data (until today's month has loaded), and held until a scroll moves it; optional `today` prop (the server's day) picks the current month; the « month in view » threshold uses the same measured header (rules 13-14). |
+| hooks | `useSteadyMonthFeed.js` (new, 2026-12-01) | Phone feed of `InfiniteMonthScroller` (rules 15-21): which months are drawn (only `ready`/`error` ones), touch/rest tracking, append below at once, insert above at rest with exact compensation, opening fill (4 hidden rows each side, cap 12), scroll-driven asks (1.5 box heights, ≤ 2 in flight a side), own-write scroll events ignored, « Aujourd'hui » and scope change. |
+| components | `InfiniteMonthScroller.jsx` | 2026-12-01: on `xs` renders from `useSteadyMonthFeed` (tail spacer, box height = visible viewport, `overflow-anchor: none`); `sm+` path unchanged (rules 15-21). 2026-11-12: `stickyHeader` slot under each month title; the today-row clearance is measured on that sticky header (never below the former 48 px); the today row is anchored where it belongs (not where a not-yet-grown scroller capped it), awaited when it only appears with its month's data (until today's month has loaded), and held until a scroll moves it; optional `today` prop (the server's day) picks the current month; the « month in view » threshold uses the same measured header (rules 13-14). |
 
 No server change (reuses `GET /reservations?from&to` + `GET /establishment-closures?from&to`).
 
@@ -174,6 +228,14 @@ endDate`).
   lane; a stay crossing a week boundary → two segments; two overlapping stays → two lanes.
 - [ ] Manual (dev): the overview shows all logements' reservations as platform-coloured bars on one month;
   nav + today; click a bar opens the fiche; empty-day click starts a new reservation; mobile scroll.
+
+- [ ] Rules 15-21 (2026-12-01): unit tests of the phone feed with measured rects — a month below lands
+  under a held finger and is appended with no position write; a month above waits for the finger to lift
+  and the rest delay, then is inserted with the first block at the same pixel; the opening asks the
+  current month alone, places the today row before paint, then one month a side until 4 hidden rows each
+  side (cap 12); the list's own writes ask for nothing; a landing never chains a request
+  (`hooks/__tests__/useSteadyMonthFeed.*.test.jsx`). Manual on an iPhone: Dashboard and Calendrier,
+  swipes up and down, finger held while months land, « Aujourd'hui ».
 
 ## 8. Out of scope
 - Drag-to-create across the cumulative grid (creation is a single empty-day click → prefilled date).
