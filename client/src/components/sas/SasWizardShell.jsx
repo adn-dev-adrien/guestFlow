@@ -20,7 +20,7 @@
  *   children        the step's body (see SasStepBody)
  *   extras          ReactNode rendered after the dialog (confirm dialogs…)
  */
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Box, Dialog, DialogContent, IconButton, LinearProgress, Link, Stack, Typography, useMediaQuery,
 } from '@mui/material';
@@ -34,13 +34,16 @@ export default function SasWizardShell({
   open, onClose, closing = false, color, Icon, title, stepKey, subtitle = null, onFiche = null, onBack = null, progress = null, showProgress = true,
   titleRef, bandRef, footerRef, actions, error = null, children, extras = null,
 }) {
+  // The dialog is named by its step title and described by its subtitle (client · place) — screen readers and tests find it by name.
+  const titleId = useId();
+  const subtitleId = useId();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   return (
     <>
       {/* Focus trap fully relinquished (disableAutoFocus + disableEnforceFocus + disableRestoreFocus): on mobile Safari / an installed iOS PWA, MUI's focus trap intermittently
           re-steals focus on open / re-render, leaving the « Suivant » & answer buttons unresponsive. A SAS wizard needs no auto-focus (arrival-departure-sas.md §6). */}
-      <Dialog open={open} onClose={closing ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreen} disableAutoFocus disableEnforceFocus disableRestoreFocus>
+      <Dialog open={open} onClose={closing ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreen} disableAutoFocus disableEnforceFocus disableRestoreFocus aria-labelledby={titleId} aria-describedby={subtitle ? subtitleId : undefined}>
         <Box ref={bandRef} sx={{ bgcolor: color, color: 'common.white', px: { xs: 2, sm: 3 }, pt: 1.5, pb: showProgress ? 1 : 1.5 }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             {onBack && (
@@ -48,8 +51,8 @@ export default function SasWizardShell({
             )}
             {Icon && <Icon sx={{ fontSize: 28 }} />}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography ref={titleRef} tabIndex={-1} data-testid="sas-step-title" data-step={stepKey} variant="sectionHeader" sx={{ display: 'block', lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: 0.5, color: 'inherit', outline: 'none' }}>{title}</Typography>
-              {subtitle && <Typography variant="caption" noWrap sx={{ display: 'block', opacity: 0.9 }}>{subtitle}</Typography>}
+              <Typography id={titleId} ref={titleRef} tabIndex={-1} data-testid="sas-step-title" data-step={stepKey} variant="sectionHeader" sx={{ display: 'block', lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: 0.5, color: 'inherit', outline: 'none' }}>{title}</Typography>
+              {subtitle && <Typography id={subtitleId} variant="caption" noWrap sx={{ display: 'block', opacity: 0.9 }}>{subtitle}</Typography>}
             </Box>
             {onFiche && (
               <Link component="button" type="button" variant="caption" underline="hover" sx={{ color: 'common.white', whiteSpace: 'nowrap' }} onClick={onFiche}>Fiche</Link>

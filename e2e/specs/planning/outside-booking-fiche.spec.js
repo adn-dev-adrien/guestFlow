@@ -59,7 +59,10 @@ test('the back arrow and « Annuler » return to the Planning; a dirty fiche ask
 test('the card\'s « Accueil » icon opens the mini SAS on top of the Planning, which stays where it is', async ({ page }) => {
   await page.goto('/planning');
   await card(page).getByRole('button', { name: /^(Accueil|Revoir l’accueil)$/ }).click();
-  await expect(page.getByRole('dialog', { name: new RegExp(`Arrivée · ${visit.name}`) })).toBeVisible({ timeout: 15_000 });
+  // The stay's SAS wizard (rule 31): titled by its step, the client in its subtitle.
+  const sas = page.getByRole('dialog', { name: /^Arrivée/ });
+  await expect(sas).toBeVisible({ timeout: 15_000 });
+  await expect(sas.getByText(visit.name).first()).toBeVisible();
   await expect(page).toHaveURL(/\/planning$/);
 });
 
