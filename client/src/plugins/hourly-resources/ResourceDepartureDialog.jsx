@@ -369,6 +369,7 @@ export default function ResourceDepartureDialog({
         <FocusKeeper sx={{ display: 'grid', gap: 2 }}>
           {content}
           {quote.refusal && <Alert severity="error">{quote.refusal}</Alert>}
+          {refusals.filter((r) => !extras.some((entry) => entry.articleRef === r.field)).map((r) => <Alert key={`${r.field}-${r.code}`} severity="error">{r.error}</Alert>)}
           {quote.error && <ErrorAlert message={quote.error.message} onRetry={quote.retry} />}
         </FocusKeeper>
       </SasStepBody>

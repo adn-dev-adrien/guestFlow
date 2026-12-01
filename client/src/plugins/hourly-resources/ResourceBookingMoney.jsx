@@ -323,6 +323,9 @@ export function SessionSummary({
   }
   const { session } = summary;
   const moments = (summary.buckets || []).filter((bucket) => bucket.key !== 'seance');
+  // A line sold at the door or after is read in its moment's group, not twice.
+  const inMoments = new Set(moments.flatMap((bucket) => bucket.lines.map((line) => line.lineId)));
+  const bookedOptions = summary.options.filter((option) => option.lineId == null || !inMoments.has(option.lineId));
   const showPaid = !isNew && !dirty && stored;
   return (
     <SummaryCard subtitle={subtitle}>
@@ -358,10 +361,10 @@ export function SessionSummary({
         {summary.equipment && summary.equipment.totalCents > 0 && (
           <SummaryRow label={`${summary.equipment.label} × ${summary.equipment.quantity}`} amount={euros(summary.equipment.totalCents)} />
         )}
-        {summary.options.length > 0 && (
+        {bookedOptions.length > 0 && (
           <Box sx={{ display: 'grid', gap: 0.75, pt: 0.5 }}>
             <SummaryGroupLabel>Options</SummaryGroupLabel>
-            {summary.options.map((option) => (
+            {bookedOptions.map((option) => (
               <Box key={option.articleRef} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{option.label}{option.quantity > 1 ? ` ×${option.quantity}` : ''}</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
