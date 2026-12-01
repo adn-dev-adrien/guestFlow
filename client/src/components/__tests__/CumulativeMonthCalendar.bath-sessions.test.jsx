@@ -144,7 +144,8 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
     contribute(async () => [session('a', '2026-07-18', '10:00')]);
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-session="a"]')).not.toBeNull());
-    expect(container.textContent.match(/Aucune réservation/g)).toHaveLength(2);
+    // The neighbouring months (June, August) are drawn only once they land (rule 16): wait for both.
+    await waitFor(() => expect(container.textContent.match(/Aucune réservation/g)).toHaveLength(2));
   });
 
   it('rule 4 — phone: a session that is the first row not over marks where « now » starts', async () => {
