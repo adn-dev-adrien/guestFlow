@@ -72,21 +72,23 @@ export function VisitRow({ item, receptionMode, onChanged }) {
 export function VisitCard({ item, receptionMode, onChanged }) {
   const { open, locked, dialog } = useVisitOpening({ item, receptionMode, onChanged });
   return (
-    <Box
-      title={locked || undefined}
-      onClick={(e) => { e.stopPropagation(); open(); }}
-      sx={(t) => ({ m: -1.5, p: 1.5, cursor: locked ? 'default' : 'pointer', ...arrivedSx(t, item.arrivalSasDone) })}
-    >
-      <Stack spacing={0.5}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-          <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 0 }}>{item.time} · {item.resourceName}</Typography>
-          {item.arrivalSasDone && <StatusBadge status="success" label="Arrivé" />}
+    <>
+      <Box
+        title={locked || undefined}
+        onClick={(e) => { e.stopPropagation(); open(); }}
+        sx={(t) => ({ m: -1.5, p: 1.5, cursor: locked ? 'default' : 'pointer', ...arrivedSx(t, item.arrivalSasDone) })}
+      >
+        <Stack spacing={0.5}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 0 }}>{item.time} · {item.resourceName}</Typography>
+            {item.arrivalSasDone && <StatusBadge status="success" label="Arrivé" />}
+          </Stack>
+          <Typography variant="body2">{item.displayName}</Typography>
+          <Typography variant="caption" color="text.secondary">{item.party}</Typography>
+          {!receptionMode && item.cardState && <Box><PaymentBadge cardState={item.cardState} /></Box>}
         </Stack>
-        <Typography variant="body2">{item.displayName}</Typography>
-        <Typography variant="caption" color="text.secondary">{item.party}</Typography>
-        {!receptionMode && item.cardState && <Box><PaymentBadge cardState={item.cardState} /></Box>}
-      </Stack>
+      </Box>
       {dialog}
-    </Box>
+    </>
   );
 }
