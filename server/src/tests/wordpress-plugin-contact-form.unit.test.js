@@ -65,9 +65,13 @@ test('rules 28-29, 34: a nonce-checked proxy route forwards only the form\'s fie
 
 test('rule 34: the version moves with the release, in the three places the release reads', () => {
   const main = read('guestflow-booking.php');
-  assert.match(main, /^ \* Version:\s+1\.29\.0$/m);
-  assert.match(main, /define\('GF_BOOKING_VERSION', '1\.29\.0'\);/);
-  assert.match(read('readme.txt'), /^Stable tag: 1\.29\.0$/m);
+  // The form shipped in 1.29.0; a later version carries it on, the three places still agreeing.
+  const header = /^ \* Version:\s+(\d+)\.(\d+)\.(\d+)$/m.exec(main);
+  const [major, minor] = header.slice(1).map(Number);
+  assert.ok(major > 1 || (major === 1 && minor >= 29), `1.29.0 or later: ${header[0]}`);
+  const version = header.slice(1).join('.');
+  assert.ok(main.includes(`define('GF_BOOKING_VERSION', '${version}');`));
+  assert.ok(read('readme.txt').includes(`Stable tag: ${version}\n`));
   assert.match(read('readme.txt'), /= 1\.29\.0 =\n\* Nouveau shortcode `\[guestflow_contact\]`/);
 });
 

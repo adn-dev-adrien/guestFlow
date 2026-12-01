@@ -5,7 +5,7 @@
 | **Status** | Implemented |
 | **Owner** | Adrien |
 | **Created** | 2026-11-27 |
-| **Revised** | 2026-11-27 (owner's answers Q1–Q8 and second review: one external price grid, no duplicate price fields, validity menu, 2 h + drink, 8 per sheet, price on the merchant front) |
+| **Revised** | 2026-12-01 (rule 18b: phone and email under the footer); 2026-11-27 (owner's answers Q1–Q8 and second review: one external price grid, no duplicate price fields, validity menu, 2 h + drink, 8 per sheet, price on the merchant front) |
 | **Branch** | `feature/gift-voucher-week-weekend` |
 | **Builds on** | `specs/gift-vouchers/gift-voucher-campaigns.md` (rules 2, 4, 11, 13–15, 33, 41, 49–50, 63, 66), `specs/resources/hourly-extra-hour-rates.md`, `specs/site/site-outside-resource-booking.md` |
 | **Summary for validation** | `docs/specs/2026-11-27-gift-voucher-week-weekend-and-print.html` (interactive, French) |
@@ -169,6 +169,13 @@ to eight per sheet, two-sided or folded.
     honey frame; « Scannez le QR code » and the printed short link; three numbered honey discs with
     one line each; one single rectangle for the code; small lines; the footer « <company> ·
     <town> · <department> », italic, honey; the vertical legal mention (rule 50).
+18b. **The company's contact under the footer** (owner, 2026-12-01): right under « <company> · <town> ·
+    <department> », one line « <phone> · <email> », regular, muted, 7 pt, on both backs (the voucher and
+    the merchant card), in the PDF and on the website's card alike. Both come from the company settings
+    (Réglages → Entreprise, « Téléphone » and « Email de contact »), never typed again; one missing → the
+    other alone; both missing → no line, and the foot keeps its single line. The line takes
+    `contactLineMm` (3.5 mm) from the room of the small lines above the foot, which give way by their
+    usual priority (rule 20).
 19. **Merchant card back** (owner, Q4–Q5):
     - title « Offrez un bon cadeau », subtitle « en quelques minutes, depuis votre téléphone »;
     - QR to `/<base>/offrir/<slug>`;
@@ -430,6 +437,8 @@ width; print dialog full screen with the preview under the fields.
   page count, refusals.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-card-backs.unit.test.js` — both backs and the front price drawn
   (text extraction), corner « Aucun ».
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-back-contact.unit.test.js` — rule 18b: the contact line under the identity on both backs, one part alone, none without either,
+  the site's back sends it.
 - `gift-voucher-merchant-link-whole.unit.test.js` (rule 19, a 97-character link prints whole) and `gift-voucher-period-hint-holidays.unit.test.js` (rule 11, the week hints name the holidays).
 - `server/src/tests/hourly-booking-pricing-invariants.unit.test.js` — the seeded generative harness of the booking pricing (rules 2, 29, 30; seeded, ≈ 10 s: 1 500 random sessions per pure invariant — about 7 500 in all — and, on the stored half, 120 scenarios of four bookings (outside, outside stored before the engine path, lodging; each run first with no document, then with its visit document, through create, a notes-only save, a full resend, « Offrir » at the visit and two moves whose preview is compared with the save) plus 120 sold scenarios (website session or voucher use, alternately, on slots of 30, 60 and 120 min with the evening switch on or off the slot grid, as far as the engine can sell them)), six invariants — I-a planning = engine on the grid, I-b one figure per booking across every reader and the preview of a move = what the save stores, I-c an unsold band or period refused on the preview and the save, I-d lodging, stay guests and a stay's own sessions (through the price-line contributor) = origin/master (frozen oracles `masterBookingPricing.oracle.js` and `masterHourlyPricing.oracle.js`), I-e a booking sold on a document keeps its session figure, I-f the free and the offered minutes are valued on the gross's own slices (and an on-grid week-day session = master) — each with a negative control that must fail.
 - `gift-voucher-back-contents-line.unit.test.js` (the contents line built for the lines it is allotted, resource names of 13 to 60 characters × roomy / crowded × with / without another item), `gift-voucher-slots-own-hold.unit.test.js` (the slot list excludes the voucher's own hold like the recap), `wordpress-gift-voucher-card.cross-version.test.js` (the back from `design` alone, a stay voucher's steps whatever an older GuestFlow sends, the card shown after payment).
