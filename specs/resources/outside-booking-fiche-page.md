@@ -182,6 +182,42 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     only what a confirmation records. Amends `specs/accounting/qonto-bank-reconciliation.md` rule 31 (« nothing is
     written for them » becomes « one row per covered sale payment »).
 
+**Arrival SAS of a session = the stay's arrival SAS** _(decided 2026-12-01, third review: « même gestion que pour
+les logements, jamais un fonctionnement différent »)_
+
+31. **Same wizard.** The visit's mini SAS becomes the stay arrival SAS's wizard (`ReservationSasDialog`): honey
+    header with the step's icon and upper-case title, client · resource subtitle, « Fiche » and ✕, progress bar and
+    « n sur N », the round icon above each step's content, « Précédent » / « Suivant » / « Commencer » / « Valider et
+    terminer » at the same places, full screen on xs. The steps are the stay SAS's own step components wherever one
+    fits, configured for a session; nothing is redrawn. Steps of a session, in order:
+    1. **Arrivée** — the stay intro adapted: resource name, client (fir serif), « Hors séjour » badge, date and
+       start–end chips, « N participants ».
+    2. **Séance** — the stay's « Séjour à régler » step (`SasStayPaymentPage`) for a session: « Séance à régler : »
+       with the remaining amount, « Règlement de la séance » with the stay's three buttons « CB / Chèque » ·
+       « Payé en liquide » · « Pas maintenant », same meanings and same non-blocking behaviour as for a stay (« Pas
+       maintenant » leaves a « reste à percevoir »). Shown only while something is owed (`sas-hide-settled-steps`).
+    3. **Prestations** — the stay's « Prestations réservées » list: the session line (time, participants) and the
+       options already on the visit, with the session's « Temps offert » stepper and « Offrir ».
+    4. **Options** — the stay's toggle-list step (as « Restauration »): the resource's « Options proposées » (the
+       site's list, rule 26 — towels, drinks, extra bathrobe…), each with its price rule and switch, « Total
+       options », plus the existing « Autre article » search. The per-person bathrobe stays the equipment counted from
+       the participants (`per-person-equipment.md`).
+    5. **Récapitulatif — à percevoir** — the stay recap: lines, « Séance : … » total, the same settlement buttons when
+       still owed, « Créer la facture » when paid, « Note (optionnel) », « Valider et terminer ».
+32. **Payment checked at opening, only when unpaid.** When the SAS opens on a visit that is not fully paid and has an
+    open payment link (Mollie or Qonto, including one created by the website booking), the server asks the provider
+    for that link's state before answering (the same call the link poller makes, run now for this visit only), so a
+    payment made minutes ago is recorded and the « Séance » step is skipped; the intro shows « Vérification du
+    paiement en ligne… » while it runs and « Paiement en ligne reçu : … » when found. A paid visit asks nothing. A
+    provider error never blocks the SAS: it shows what is stored, with « Paiement en ligne non vérifié ».
+33. **Same roles and windows as the stay SAS** (rules 15-17): admin any day, reception on the day only.
+34. **« Envoyer un lien de paiement » in the « Séance » step** — _Q6, pending_ (recommended: the stay's three buttons
+    only; the link stays available from the fiche's Finance).
+35. **Shared, not copied** (rule 22 applies): the wizard shell, the step header, the payment step, the settlement
+    buttons, the toggle list and the recap are the stay SAS's components, extended by props where a session needs it;
+    `ResourceArrivalDialog`'s own layout is removed. The server keeps one visit commit (`outside-booking-sas.md` rule
+    21) — the wizard collects, then commits once.
+
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.
 - `/passages/nouveau` without a valid `resource` → `ErrorAlert` with the back arrow.
@@ -351,6 +387,7 @@ Historique — with the identity line under the bar and the total bar at the bot
 - **Q3** — resolved 2026-12-01: the administrator's click on a visit row opens the visit's fiche, as a stay row.
 - **Q4** — resolved 2026-12-01: `Bain nordique · Jean Dupont`, not « Passage ». Its place in the bar is Q5.
 - **Second review 2026-12-01** — sizes of the reservation fiche, summary layout, « Participants », the site's options, the reservation fiche's Finance parts with reconciliation intact, the reservation fiche's tile strip, shared components: rules 22-29.
+- **Q6** — « Envoyer un lien de paiement » in the session SAS's « Séance » step, or the stay's three buttons only (recommended)? (rule 34)
 - **Q5** — resolved 2026-12-01: « Modifier la séance » / « Nouvelle séance » as the title, client and session centred, as the reservation fiche.
 
 ## 10. Implementation progress

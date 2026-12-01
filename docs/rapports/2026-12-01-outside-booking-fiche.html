@@ -301,6 +301,56 @@ code{font:500 .85em var(--mono);background:rgba(60,54,36,.06);padding:1px 5px;bo
 .pbar .iconbtn{border-radius:14px}
 .pbar .ttl{font:600 21.6px/1.25 var(--serif)}
 .pbadge{margin-top:2px}
+.app.mobile .toast{bottom:76px}
+.sasdlg{background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(39,37,31,.25);width:100%;max-width:600px;max-height:100%;overflow:auto;display:flex;flex-direction:column}
+.sashead{background:#8F6A1D;color:#fff;padding:16px 20px 10px;border-radius:16px 16px 0 0}
+.sasrow{display:flex;align-items:center;gap:12px}
+.sasrow .grow{flex:1}
+.sasback,.sasx{border:0;background:transparent;color:#fff;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:10px}
+.sasback svg,.sasx svg{width:22px;height:22px}
+.sasico svg{width:30px;height:30px;fill:#fff;display:block}
+.sast{font:600 21px/1.2 var(--serif);letter-spacing:.02em}
+.sassub{font:400 12px var(--sans);opacity:.9}
+.sasfiche{border:0;background:transparent;color:#fff;font:500 13px var(--sans);cursor:pointer;min-height:44px}
+.sasbar{height:6px;border-radius:3px;background:rgba(255,255,255,.35);margin-top:12px;overflow:hidden}
+.sasbar span{display:block;height:100%;background:#fff;border-radius:3px;transition:width .2s ease-out}
+.sascount{font:600 12px var(--sans);margin-top:6px}
+.sasbody{padding:24px;flex:1}
+.sasicon{width:84px;height:84px;border-radius:50%;background:#F3EDE2;display:grid;place-items:center;margin:0 auto 18px}
+.sasicon svg{width:40px;height:40px;fill:#8F6A1D}
+.sasintro{text-align:center}
+.sasres{font:600 20px var(--serif)}
+.sasname{font:600 26px/1.2 var(--serif);color:var(--primary);margin:8px 0 10px}
+.sastag{display:inline-block;border:1px solid var(--primary);color:var(--primary);border-radius:999px;padding:2px 10px;font:600 13px var(--sans)}
+.saschips{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px;font-size:17px}
+.schip{border-radius:999px;padding:2px 10px;font:700 12px var(--sans);color:#fff}
+.schip.honey{background:#8F6A1D}
+.saspeople{margin-top:12px;font-size:16px}
+.sascheck{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px;font:500 14px var(--sans);color:var(--mute)}
+.sascheck.ok{color:var(--ok-text);background:var(--ok-soft);border-radius:10px;padding:8px 12px}
+.spin{width:16px;height:16px;border:2px solid var(--line-strong);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}.sasbar span{transition:none}}
+.sasdue{text-align:center;font-size:17px}
+.sasdue b{display:block;font:700 44px/1.2 var(--sans);margin-top:4px}
+.settlebox{margin-top:18px}
+.settleh{font:600 16px var(--sans);margin-bottom:10px}
+.settles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.settle{min-height:44px;border:1px solid rgba(47,93,70,.5);color:var(--primary);background:#fff;border-radius:10px;font:500 15px var(--sans);cursor:pointer;padding:0 6px}
+.settle.on{background:#E9E5DC;color:var(--ink);border-color:var(--line-strong);box-shadow:0 2px 6px rgba(39,37,31,.15)}
+.settlenote{margin-top:12px;font-size:15px}
+.app.mobile .settles{grid-template-columns:1fr}
+.sash{font:600 18px var(--sans);margin-bottom:6px}
+.saslist{margin:0;padding-left:18px;font-size:16px;line-height:1.6}
+.sasopt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sastot{font:700 16px var(--sans);margin-top:12px}
+.sasrech{font:600 20px var(--serif);margin-bottom:8px}
+.sasfoot{display:flex;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
+.sasnext{background:var(--primary);color:#fff;border:0;border-radius:12px;min-height:52px;padding:0 18px;font:500 17px var(--sans);cursor:pointer;box-shadow:0 3px 8px rgba(39,37,31,.2)}
+.sasnext[disabled]{opacity:.45;cursor:not-allowed}
+.app.mobile .sasdlg{max-width:none;height:100%;border-radius:0}
+.app.mobile .sashead{border-radius:0}
+.app.mobile .sasfoot .sasnext{width:100%}
 .sr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app.mobile .pbar .ttl{white-space:normal;font-size:17px;line-height:1.2}
 .pcenter{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;line-height:1.25}
@@ -389,6 +439,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <li><b>Une seule fiche</b>, pleine page (<code>/passages/:id</code>), <b>présentée comme la fiche logement</b>, aux mêmes tailles : Séance (≙ Séjour, avec la même bande de tuiles en demi-heures), Client, Participants, Options (celles vendues sur le site), Finance (prix brut / ajusté, « Marquer payé », montant ajusté, rapprochement), Notes ; résumé tarifaire à droite, historique en dessous. Retiré : Plateforme, échéancier, acompte, caution, taxe de séjour.</li>
         <li><b>Mêmes composants que la fiche logement</b> (mise en page, carte, client, bande de tuiles, options, prix ajusté, lignes de paiement, résumé, historique) : un correctif ou une amélioration profite aux deux. La fiche logement ne change pas à l'écran.</li>
         <li>Le rapprochement bancaire continue de compter les séances payées sur la fiche (ventes carte du jour, liens de paiement).</li>
+        <li><b>Sas du bain = sas du logement</b> : mêmes écrans à étapes (Arrivée, Séance à régler, Prestations, Options, Récapitulatif), mêmes boutons de règlement, même « Pas maintenant ». Si la séance n'est pas réglée, GuestFlow redemande d'abord au prestataire de paiement si un lien a été payé ; l'étape « Séance à régler » n'apparaît que s'il reste vraiment quelque chose à payer. L'étape Options propose la liste du bain (celle du site : serviettes, boissons…) et « Autre article ».</li>
         <li>Elle s'ouvre <b>directement</b> depuis le Planning, le Calendrier ou Ressources, et <b>retour, Annuler, Enregistrer, Supprimer ramènent là d'où on vient</b>.</li>
         <li>Calendrier › Ressources garde ressource et semaine dans l'adresse : on y revient sur la même semaine.</li>
         <li><b>Accueil du bain = accueil d'un logement</b> : la grande icône « Accueil » sur la carte ouvre le mini sas sur place, puis la coche verte « Revoir l'accueil ». L'administrateur l'ouvre n'importe quel jour ; la réception voit l'icône grisée avec la raison. La visite du jour figure dans « Arrivées du jour ».</li>
@@ -432,6 +483,11 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       <button type="button" data-when="today" aria-pressed="true">Aujourd'hui</button>
       <button type="button" data-when="future" aria-pressed="false">Demain</button>
     </div>
+    <div class="seg" role="group" aria-label="Paiement de la séance">
+      <button type="button" data-pay="none" aria-pressed="true">Non payée</button>
+      <button type="button" data-pay="linkPaid">Lien payé à l'instant</button>
+      <button type="button" data-pay="paid">Payée à la réservation</button>
+    </div>
     <button type="button" class="ghost" id="reset">Recommencer</button>
   </div>
   <p class="trail" id="trail" aria-live="polite"></p>
@@ -463,6 +519,10 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     <div class="q"><fieldset><legend>Q5 — Barre du haut, maintenant que la fiche reprend la forme logement</legend>
       <label class="opt"><input type="radio" name="q5" value="logement" checked><span>« Modifier la séance » à gauche, client et séance au centre, comme la fiche logement<span class="rec">Recommandé</span><span class="why">Même place que « Modifier la réservation » + nom du client au centre. « Bain nordique » et l’heure restent visibles, sous le nom du client (sur téléphone : ligne sous la barre).</span></span></label>
       <label class="opt"><input type="radio" name="q5" value="resource"><span>Garder « Bain nordique · Jean Dupont » comme titre (ta réponse à Q4)<span class="why">Rien au centre ; la barre ne ressemble plus tout à fait à celle d’un logement.</span></span></label>
+    </fieldset></div>
+    <div class="q"><fieldset><legend>Q6 — Sas du bain, étape « Séance à régler » : le bouton « Envoyer un lien de paiement » (propre au bain aujourd'hui)</legend>
+      <label class="opt"><input type="radio" name="q6" value="same" checked><span>Mêmes boutons que le logement : CB / Chèque, Payé en liquide, Pas maintenant<span class="rec">Recommandé</span><span class="why">Ta règle : jamais un fonctionnement différent du logement. Le lien de paiement reste disponible sur la fiche, dans Finance.</span></span></label>
+      <label class="opt"><input type="radio" name="q6" value="keep"><span>Garder aussi « Envoyer un lien de paiement » dans le sas<span class="why">Pratique pour un client qui veut payer sur son téléphone, mais le sas bain diffère alors du sas logement.</span></span></label>
     </fieldset></div>
     <div class="q"><label for="free"><b>Autre remarque</b> (facultatif)</label><textarea id="free" placeholder="Ex. : un détail de mise en page"></textarea></div>
   </form>
@@ -497,13 +557,13 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
   let S;
   function fresh() {
     S = {
-      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today',
-      stayDone: false, view: 'home', stripAt: 2, pick: 'start', histOpen: false, ledger: { paid: false, marking: false, pick: null, tender: '', date: '2026-12-01', reconciled: false, editing: false }, week: 0, booking: { ...BASE }, exists: true,
+      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today', payScenario: S ? S.payScenario : 'none', sas: null,
+      stayDone: false, view: 'home', stripAt: 2, pick: 'start', histOpen: false, ledger: { paid: Boolean(S && S.payScenario === 'paid'), marking: false, pick: null, tender: S && S.payScenario === 'paid' ? 'Carte en ligne' : '', date: '2026-12-01', reconciled: false, editing: false }, week: 0, booking: { ...BASE }, exists: true,
       draft: null, isNew: false, from: null, overlay: null, menu: false, nav: false, toast: null, pain: null, arrived: false,
       history: ['30/11 14:02 · Réservée par téléphone', '30/11 14:03 · Mail de confirmation envoyé'],
     };
   }
-  const answers = () => Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5'].map((k) => [k, (document.querySelector(`input[name=${k}]:checked`) || {}).value]));
+  const answers = () => Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map((k) => [k, (document.querySelector(`input[name=${k}]:checked`) || {}).value]));
 
   const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
   const eur = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -839,11 +899,93 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       ${S.menu ? `<div class="menu" role="menu">${extra.concat(del).map((x) => `<button type="button" role="menuitem" data-act="${x.act}">${x.icon.replace('<svg', '<svg width="18" height="18"')} ${x.tip}</button>`).join('')}</div>` : ''}
     </div>${mobile ? `<div class="identity">${esc(identity())}</div>` : ''}`;
   }
+  // ---------- Bath arrival SAS, built from the stay SAS's screens (ReservationSasDialog, measured on master) ----------
+  const SAS_ICON = {
+    intro: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4h-2v2H5v14h14V6h-6V4zm-2 8H9v-2h2v2zm4 6H7v-2h8v2z"/></svg>',
+    payment: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z"/></svg>',
+    session: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm4.15 1.35-.7-.7C10.06 7.26 9.4 7 8.71 7H8c-1.1 0-2 .9-2 2v4h2v7h12v-7H11V9.4l.15-.15zM20 2v4h-2V4h-4V2h6z"/></svg>',
+    options: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 17h20v2H2zm11.84-9.21A2.006 2.006 0 0 0 12 5a2.006 2.006 0 0 0-1.84 2.79C6.25 8.6 3.27 11.93 3 16h18c-.27-4.07-3.25-7.4-7.16-8.21z"/></svg>',
+    recap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm4.82 6L12 12.16l1.41-1.41 1.41 1.42L17.99 9l1.42 1.42L14.82 15z"/></svg>',
+  };
+  const SAS_TITLE = { intro: 'Arrivée', payment: 'Séance', session: 'Prestations', options: 'Options', recap: 'Récapitulatif' };
+  function sasSteps() {
+    const steps = ['intro'];
+    if (!S.ledger.paid) steps.push('payment');
+    steps.push('session', 'options', 'recap');
+    return steps;
+  }
+  function sasDue() { const f = figures(S.booking); return f ? f.total : 0; }
+  const settleButtons = (where) => {
+    const c = S.sas.choice;
+    const b = (v, label) => `<button type="button" class="settle${c === v ? ' on' : ''}" data-act="sas-settle" data-v="${v}" aria-pressed="${c === v}">${label}</button>`;
+    const note = { card: `Encaissé par CB / chèque : ${money(sasDue())}.`, cash: `Encaissé en liquide : ${money(sasDue())}.`, later: 'La séance reste due (rien n’est encaissé).' }[c] || '';
+    return `<div class="settlebox"><div class="settleh">Règlement de la séance</div><div class="settles">${b('card', 'CB / Chèque')}${b('cash', 'Payé en liquide')}${b('later', 'Pas maintenant')}</div>${note ? `<div class="settlenote">${note}</div>` : ''}${where === 'payment' && (answers().q6 === 'keep') ? '<button type="button" class="tbtn" data-act="sas-link">Envoyer un lien de paiement</button>' : ''}</div>`;
+  };
+  function sasBody(step) {
+    const b = S.booking; const f = figures(b);
+    if (step === 'intro') {
+      const check = S.sas.checking
+        ? '<div class="sascheck"><span class="spin" aria-hidden="true"></span>Vérification du paiement en ligne…</div>'
+        : (S.sas.onlineFound ? `<div class="sascheck ok">Paiement en ligne reçu : ${money(sasDue())}.</div>` : '');
+      return `<div class="sasintro"><div class="sasres">Bain nordique</div><div class="sasname">${esc(b.name)}</div><span class="sastag">Hors séjour</span>
+        <div class="saschips"><span class="schip honey">ARRIVÉE</span><b>${dayLong(b.date)}</b><span class="schip honey">${b.start}–${b.end}</span></div>
+        <div class="saspeople">${b.people} participants</div>${check}</div>`;
+    }
+    if (step === 'payment') {
+      return `<div class="sasicon">${SAS_ICON.payment}</div><div class="sasdue"><div>Séance à régler :</div><b class="tab">${money(sasDue())}</b></div>${settleButtons('payment')}`;
+    }
+    if (step === 'session') {
+      return `<div class="sasicon">${SAS_ICON.session}</div><div class="sash">Prestations réservées</div>
+        <ul class="saslist"><li>Bain nordique · ${b.start}–${b.end} · ${b.people} participants${f ? ` <span class="muted">· ${money(f.session)}</span>` : ''}</li>${f ? f.opts.map((o) => `<li>${o.title} × ${o.qty}</li>`).join('') : ''}</ul>
+        <div class="srow mid" style="margin-top:14px"><span>Temps offert</span><span class="sstep"><button type="button" aria-label="Moins" data-act="sas-off-" ${b.offeredMin <= 0 ? 'disabled' : ''}>−</button><span class="tab">${b.offeredMin} min</span><button type="button" aria-label="Plus" data-act="sas-off+">+</button></span></div>`;
+    }
+    if (step === 'options') {
+      const rows = OPTIONS.map((o) => `<div class="sasopt"><div><div class="ot">${o.title}</div><div class="oh">${o.how}</div></div><label class="sw"><input type="checkbox" data-act="sas-opt" data-id="${o.id}" ${b.options[o.id] ? 'checked' : ''}><span></span><em class="sr">${o.title}</em></label></div>`).join('');
+      const tot = OPTIONS.reduce((s, o) => s + (b.options[o.id] ? o.unit * b.options[o.id] : 0), 0);
+      return `<div class="sasicon">${SAS_ICON.options}</div>${rows}<div class="sasopt"><button type="button" class="tbtn" data-act="sas-other">+ Autre article</button></div><div class="sastot">Total options : ${money(tot)}</div>`;
+    }
+    const lines = f ? [[`Séance ${f.p.hours.toLocaleString('fr-FR')} h`, f.session], ...f.opts.map((o) => [`${o.title} × ${o.qty}`, o.offered ? 0 : o.total])] : [];
+    return `<div class="sasicon">${SAS_ICON.recap}</div><div class="sasrech">Récapitulatif — à percevoir</div>
+      ${lines.map(([l, a]) => `<div class="srow"><span>${l}</span><span class="amt">${money(a)}</span></div>`).join('')}
+      <div class="srow tot" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Séance : ${S.ledger.paid ? 'réglée' : 'à percevoir'}</span><span class="amt">${money(sasDue())}</span></div>
+      ${S.ledger.paid ? `<div class="sascheck ok">Réglé · ${esc(S.ledger.tender)}</div>` : settleButtons('recap')}
+      ${S.ledger.paid || S.sas.choice === 'card' || S.sas.choice === 'cash' ? '<label class="check"><input type="checkbox" checked> Créer la facture Qonto</label>' : ''}
+      <div class="mf"><label for="f-sasnote">Note (optionnel)</label><textarea id="f-sasnote" rows="2"></textarea></div>`;
+  }
+  function sasWizard() {
+    const steps = sasSteps(); const i = Math.min(S.sas.i, steps.length - 1); const step = steps[i];
+    const last = i === steps.length - 1;
+    const needChoice = step === 'payment' && !S.sas.choice;
+    return `<div class="scrim"><div class="sasdlg" role="dialog" aria-modal="true" aria-labelledby="sas-t">
+      <div class="sashead"><div class="sasrow">${i > 0 ? `<button type="button" class="sasback" data-act="sas-prev" aria-label="Étape précédente">${ICON.back}</button>` : ''}<span class="sasico">${SAS_ICON[step]}</span>
+        <div class="sastitles"><div class="sast" id="sas-t">${SAS_TITLE[step].toUpperCase()}</div><div class="sassub">${esc(S.booking.name)} · Bain nordique</div></div>
+        <span class="grow"></span><button type="button" class="sasfiche" data-act="sas-fiche">Fiche</button><button type="button" class="sasx" data-act="sas-close" aria-label="Quitter">${ICON.close}</button></div>
+        <div class="sasbar"><span style="width:${Math.round(((i + 1) / steps.length) * 100)}%"></span></div><div class="sascount">${i + 1} sur ${steps.length}</div></div>
+      <div class="sasbody">${sasBody(step)}</div>
+      <div class="sasfoot"><button type="button" class="sasnext" data-act="${last ? 'sas-finish' : 'sas-next'}" ${needChoice || S.sas.checking ? 'disabled' : ''}>${i === 0 ? 'Commencer' : (last ? 'Valider et terminer' : 'Suivant')}</button></div>
+    </div></div>`;
+  }
+  function openBathSas() {
+    S.sas = { i: 0, choice: null, checking: false, onlineFound: false };
+    S.overlay = { kind: 'sas' };
+    // Rule 32 — the provider is asked only when the session is not paid.
+    if (!S.ledger.paid && S.payScenario !== 'none') {
+      S.sas.checking = true; render();
+      setTimeout(() => {
+        if (!S.overlay || S.overlay.kind !== 'sas') return;
+        S.sas.checking = false;
+        if (S.payScenario === 'linkPaid') { S.sas.onlineFound = true; Object.assign(S.ledger, { paid: true, tender: 'Lien de paiement', date: '2026-12-01' }); }
+        render();
+      }, 1100);
+    }
+    render();
+  }
   function overlay() {
     const o = S.overlay; if (!o) return '';
     if (o.kind === 'unsaved') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dh"><div class="dh" id="dh">Modifications non enregistrées</div><div class="db">Quitter la fiche sans enregistrer ?</div><div class="df"><button type="button" class="btn" data-act="leave">Quitter sans enregistrer</button><button type="button" class="btn primary" data-act="stay">Rester</button></div></div></div>`;
     if (o.kind === 'delete') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"><div class="dh">Supprimer la réservation ?</div><div class="db">La réservation quitte le planning.</div><div class="df"><button type="button" class="btn" data-act="stay">Annuler</button><button type="button" class="btn primary" style="background:var(--err);border-color:var(--err)" data-act="confirm-delete">Supprimer</button></div></div></div>`;
     if (o.kind === 'absent') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"><div class="dh">Client absent ?</div><div class="db">Les lignes non payées sont annulées. Les paiements déjà pris restent enregistrés.</div><div class="df"><button type="button" class="btn" data-act="stay">Annuler</button><button type="button" class="btn primary" data-act="stay">Confirmer</button></div></div></div>`;
+    if (o.kind === 'sas' && !o.stay && !o.old) return sasWizard();
     if (o.kind === 'sas') return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"><div class="dh">${o.stay ? 'Accueil · Granja · Famille Martin' : `Accueil · ${esc(S.booking.name)}`}</div><div class="db">${o.stay ? 'Sas d’arrivée du logement (inchangé, non simulé ici).' : 'Mini sas de la visite (inchangé, non simulé ici) : ventes, paiement, facture.'}
       ${!o.stay && S.when !== 'today' ? `<div class="alert info" style="margin-top:8px">Séance ${S.when === 'past' ? 'd’hier' : 'de demain'} : l’administrateur peut l’ouvrir et encaisser.</div>` : ''}
       <div class="small muted" style="margin-top:8px">Ouvert par-dessus : <b>${{ fiche: 'la fiche', planning: 'le Planning', home: 'l’Accueil', resources: 'Calendrier › Ressources' }[S.view] || ''}</b></div></div><div class="df"><button type="button" class="btn" data-act="sas-close">Fermer</button><button type="button" class="btn primary" data-act="${o.stay ? 'stay-sas-done' : 'sas-done'}">${(o.stay ? S.stayDone : S.arrived) ? 'Enregistrer' : 'Enregistrer l’arrivée'}</button></div></div></div>`;
@@ -929,7 +1071,8 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'stay-sas': case 'bath-sas':
         ev.stopPropagation();
         if (el.getAttribute('aria-disabled') === 'true') { toast(el.dataset.tip, true); render(); break; }
-        S.overlay = { kind: 'sas', stay: act === 'stay-sas' }; render(); break;
+        if (act === 'bath-sas') { openBathSas(); break; }
+        S.overlay = { kind: 'sas', stay: true }; render(); break;
       case 'stay-sas-done': S.overlay = null; S.stayDone = true; toast('Accueil enregistré.'); render(); break;
       case 'home-stay':
         if (S.role === 'admin') toast('Ouvre la fiche logement (inchangée).');
@@ -939,7 +1082,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'home-bath':
         if (S.role === 'admin' && a.q3 === 'fiche') openFiche('home');
         else if (sasLock(S.arrived)) { toast(LOCK_TIP.bath[sasLock(S.arrived)], true); render(); }
-        else { S.overlay = { kind: 'sas' }; render(); }
+        else openBathSas();
         break;
       case 'bath-card':
       case 'old-link':
@@ -952,7 +1095,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'card-arrival':
         ev.stopPropagation();
         if (S.role === 'reception') { pain('« Arrivée » mène à Calendrier › Ressources, réservé à l’administrateur : la réception tombe sur une page refusée.'); render(); break; }
-        S.cameFrom = 'le Planning'; S.view = 'resources'; S.overlay = { kind: 'sas' }; render();
+        S.cameFrom = 'le Planning'; S.view = 'resources'; S.overlay = { kind: 'sas', old: true }; render();
         break;
       case 'cal-item':
         if (S.mode === 'after') openFiche('calendar');
@@ -979,6 +1122,20 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'pay-now': S.draft.pay = 'now'; render(); break;
       case 'menu': S.menu = !S.menu; render(); break;
       case 'hist': S.histOpen = !S.histOpen; render(); break;
+      case 'sas-next': S.sas.i += 1; render(); break;
+      case 'sas-prev': S.sas.i = Math.max(0, S.sas.i - 1); render(); break;
+      case 'sas-settle': S.sas.choice = el.dataset.v; render(); break;
+      case 'sas-opt': { const id = el.dataset.id; const o = { ...S.booking.options }; if (o[id]) delete o[id]; else o[id] = OPTIONS.find((x) => x.id === id).perPerson ? S.booking.people : 1; S.booking.options = o; render(); break; }
+      case 'sas-off-': S.booking.offeredMin = Math.max(0, S.booking.offeredMin - 15); render(); break;
+      case 'sas-off+': S.booking.offeredMin = Math.min(120, S.booking.offeredMin + 15); render(); break;
+      case 'sas-other': toast('Recherche d’un autre article (comme aujourd’hui).'); render(); break;
+      case 'sas-link': toast('Lien de paiement créé et affiché (comme aujourd’hui).'); render(); break;
+      case 'sas-fiche': S.overlay = null; openFiche(S.view === 'fiche' ? S.from.view : S.view); break;
+      case 'sas-finish': {
+        if (S.sas.choice === 'card' || S.sas.choice === 'cash') Object.assign(S.ledger, { paid: true, tender: S.sas.choice === 'card' ? 'Carte' : 'Espèces', date: '2026-12-01' });
+        S.overlay = null; S.arrived = true; S.history.push(`01/12 17:02 · Arrivée enregistrée${S.ledger.paid ? ` · réglé (${S.ledger.tender})` : ' · reste à percevoir'}`);
+        toast('Arrivée enregistrée.'); render(); break;
+      }
       case 'tile': {
         const t = el.dataset.t; const d = S.draft;
         if (BUSY.includes(t) && d.date === '2026-12-01') { toast('Créneau déjà réservé.', true); render(); break; }
@@ -1009,7 +1166,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'fiche-save': saveFiche(); break;
       case 'fiche-delete': S.menu = false; S.overlay = { kind: 'delete' }; render(); break;
       case 'fiche-absent': S.menu = false; S.overlay = { kind: 'absent' }; render(); break;
-      case 'fiche-arrival': S.menu = false; S.overlay = { kind: 'sas' }; render(); break;
+      case 'fiche-arrival': S.menu = false; openBathSas(); break;
       case 'confirm-delete': S.exists = false; goBack(); toast('Réservation supprimée.'); render(); break;
       case 'leave': { const then = S.overlay.then; S.overlay = null; if (then) { S.draft = null; S.isNew = false; then(); } else { goBack(); render(); } break; }
       case 'stay': S.overlay = null; render(); break;
@@ -1064,6 +1221,11 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     if (S.role === 'reception' && !['home', 'planning'].includes(S.view)) { S.view = 'home'; S.draft = null; S.isNew = false; }
     S.overlay = null; S.menu = false; render();
   }));
+  document.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
+    S.payScenario = b.dataset.pay; document.querySelectorAll('[data-pay]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    Object.assign(S.ledger, S.payScenario === 'paid' ? { paid: true, tender: 'Carte en ligne', date: '2026-11-30' } : { paid: false, tender: '' });
+    S.overlay = null; render();
+  }));
   document.querySelectorAll('[data-when]').forEach((b) => b.addEventListener('click', () => {
     S.when = b.dataset.when; document.querySelectorAll('[data-when]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); S.overlay = null; render();
   }));
@@ -1074,13 +1236,14 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     q1: { page: 'Création depuis Ressources : fiche pleine page (/passages/nouveau)', dialog: 'Création depuis Ressources : garder un dialogue pour la création' },
     q2: { back: 'Après Enregistrer : retour à l\'origine (sauf prix différent / facture / paiement refusé)', stay: 'Après Enregistrer : rester sur la fiche' },
     q3: { fiche: 'Administrateur, ligne bain des Arrivées du jour : ouvre la fiche de la séance (comme un logement)', sas: 'Administrateur, ligne bain des Arrivées du jour : ouvre le mini sas' },
+    q6: { same: 'Sas bain, séance à régler : mêmes boutons que le logement (lien sur la fiche)', keep: 'Sas bain, séance à régler : garder « Envoyer un lien de paiement »' },
     q5: { logement: 'Barre : « Modifier la séance » + client et séance au centre (comme logement)', resource: 'Barre : titre « Bain nordique · Jean Dupont »' },
     q4: { resource: 'Titre : « Bain nordique · Jean Dupont »', passage: 'Titre : « Passage — Jean Dupont »' },
   };
   function summary() {
     const a = answers(); const free = $('#free').value.trim();
     const lines = ['Fiche séance bain nordique (specs/resources/outside-booking-fiche-page.md) — mes choix :'];
-    ['q1', 'q2', 'q3', 'q4', 'q5'].forEach((k) => lines.push(`- ${k.toUpperCase()} : ${TXT[k][a[k]]}`));
+    ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].forEach((k) => lines.push(`- ${k.toUpperCase()} : ${TXT[k][a[k]]}`));
     if (free) lines.push(`- Remarque : ${free}`);
     $('#summary').textContent = lines.join('\n');
   }
