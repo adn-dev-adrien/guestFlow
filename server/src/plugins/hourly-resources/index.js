@@ -12,6 +12,7 @@ const {
   migrationsFor, resetHourlyColumns, countHourlySettings, hasTable, hasColumn,
 } = require('./migrations');
 const bookingsModel = require('./bookingsModel');
+const { createNewBookings } = require('./newBookings');
 const schedulingModel = require('./schedulingModel');
 const planningCardsModel = require('./planningCardsModel');
 const { createController } = require('./controller');
@@ -91,6 +92,8 @@ function register(ctx) {
 
   // Rules 20-21 — the sales made outside any stay, for the journal and the card batch.
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));
+  // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
+  ctx.newBookings((window) => createNewBookings(ctx.db).list(window));
   // The outside-visit spec rule 37 — the resources sold by the hour are the contexts of the generic « Options proposées » lists (kind `resource`); the lists
   // themselves are the core's `suggested_articles` rows, never a setting of this plugin. Site-outside-resource-booking rule 35 — a list is shown on the site while the resource is offered there.
   ctx.suggestionContexts({

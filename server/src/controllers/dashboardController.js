@@ -16,8 +16,11 @@ const { DEFAULT_PAYOUT_DUE_DAYS } = require('../utils/platformPayout');
 const { getTodayIsoDate } = require('../utils/reservationHelpers');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 
+const datetimeKey = (value) => String(value || '').replace('T', ' ').slice(0, 19);
+
 function buildController({
   reservationsModel: injectedReservationsModel = reservationsModel,
+  listNewBookings = (window) => require('../utils/newBookings').list(window),
   icalDateDriftModel: injectedIcalDateDriftModel = icalDateDriftModel,
   icalCancellationModel: injectedIcalCancellationModel = icalCancellationModel,
   emitPluginEvent = defaultEmitPluginEvent,
@@ -193,7 +196,11 @@ function buildController({
      * `alerts: []` when nothing arrived.
      */
     newReservations(req, res) {
-      const alerts = injectedReservationsModel.listNewReservations();
+      const stays = injectedReservationsModel.listNewReservations();
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+      const alerts = [...stays, ...listNewBookings({ since })].sort(
+        (a, b) => datetimeKey(b.createdAt).localeCompare(datetimeKey(a.createdAt)) || String(a.key).localeCompare(String(b.key)),
+      );
       return res.json({ alerts });
     },
 

@@ -52,6 +52,7 @@ test('rule 3 — lists an iCal reservation created now, fully shaped', () => {
   const rows = model.listNewReservations();
   assert.equal(rows.length, 1);
   assert.deepEqual(rows[0], {
+    kind: 'stay', key: `reservation:${id}`, to: `/reservations/${id}`,
     reservationId: id, clientName: 'Jean Dupont', propertyName: 'Gite',
     platformLabel: 'Airbnb', startDate: '2026-07-10', endDate: '2026-07-13',
     createdAt: rows[0].createdAt,

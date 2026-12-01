@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.51.0",
+  "sdk": "^2.52.0",
   "changelog": {
+    "1.18.0": [
+      "Les séances réservées hors séjour, sur le site ou dans GuestFlow, apparaissent dans « Nouvelles réservations » de l’accueil pendant 24 h, avec le jour, le créneau, le nombre de personnes et la source ; un clic ouvre le passage.",
+      "Demande le SDK 2.52.0 de GuestFlow."
+    ],
     "1.17.0": [
       "Le mail de confirmation d’une séance réservée sur le site apparaît dans « Historique des emails » (envoyé ou en échec), avec un bouton « Renvoyer » ; la fiche du passage en garde une ligne.",
       "Son texte se modifie dans « Modèles » (Bain et bons cadeaux › Confirmation de séance), en français et en anglais.",

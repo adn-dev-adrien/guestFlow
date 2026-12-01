@@ -397,6 +397,13 @@ function createContext(id, {
       if (record.standaloneSales) throw new Error(`${prefix} standaloneSales is already declared`);
       record.standaloneSales = list;
     },
+    // SDK 2.52.0 (specs/planning/dashboard-ical-new-reservations.md rule 11) — ({ since }) → [NewBookingRow]: what the plugin booked outside any stay
+    // since `since` (UTC « YYYY-MM-DD HH:MM:SS »), already shaped for the dashboard's « Nouvelles réservations ». Synchronous, reads the plugin's own tables.
+    newBookings(list) {
+      if (typeof list !== 'function') throw new Error(`${prefix} newBookings needs a function`);
+      if (record.newBookings) throw new Error(`${prefix} newBookings is already declared`);
+      record.newBookings = list;
+    },
     // SDK 2.28.0 (specs/guest-app/guest-app-home-automation.md §4.1) — the house's data as the Sowel connector stores it, and the
     // light commands it relays. One per instance; read as `ctx.core.homeData()`.
     homeData(provider) {
