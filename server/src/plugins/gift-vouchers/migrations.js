@@ -304,6 +304,12 @@ const usesLanguage = (db) => {
 
 // Rule 13 — the day the three-day retry of a receipt ended without success, told to the operator once. Every voucher whose receipt had not left and whose window is already over is closed today,
 // so the operator is not told of old ones.
+/** Delete-and-hide-finished spec rule 4 — a deleted voucher keeps its row: two columns say when and by whom, both null for every voucher issued before. */
+const vouchersDeleted = (db) => {
+  addColumn(db, 'gift_vouchers', 'deletedAt', 'TEXT');
+  addColumn(db, 'gift_vouchers', 'deletedBy', 'TEXT');
+};
+
 const vouchersMailGaveUp = (db) => {
   if (!db.prepare('PRAGMA table_info(gift_vouchers)').all().some((c) => c.name === 'mailGaveUpAt')) {
     db.exec('ALTER TABLE gift_vouchers ADD COLUMN mailGaveUpAt TEXT');
@@ -325,6 +331,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_voucher_week_weekend_v5', up: weekendPeriods },
   { name: 'gift_voucher_uses_language_v6', up: usesLanguage },
   { name: 'gift_vouchers_mail_gave_up_v7', up: vouchersMailGaveUp },
+  { name: 'gift_vouchers_deleted_v1', up: vouchersDeleted },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };
