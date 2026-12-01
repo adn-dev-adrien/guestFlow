@@ -225,6 +225,45 @@ les logements, jamais un fonctionnement différent »)_
     `ResourceArrivalDialog`'s own layout is removed. The server keeps one visit commit (`outside-booking-sas.md` rule
     21) — the wizard collects, then commits once.
 
+**What is added during the session is billed by moment, as on a stay** _(decided 2026-12-01, fourth review: « le même
+fonctionnement que pour les logements pour les ajouts d'option ou service durant la séance … à l'arrivée ou au départ
+… réutiliser un maximum de ce qui existe »)_
+
+36. **Buckets by moment.** A visit's money is split like a stay's (`specs/sas/complement-buckets-by-moment.md`,
+    `specs/sas/arrival-departure-sas.md` §3.3): **Séance** (the booking: session + options chosen when booking, paid
+    online at booking or at the door — the stay's solde), **Complément d'arrivée** (what the arrival SAS adds — the
+    stay's arrival complement), **Complément de fin de séance** (what is added after the arrival: from the fiche once
+    the visit is arrived, or in the departure SAS — the stay's end-of-stay complement,
+    `specs/sas/mid-stay-extras-to-end-of-stay-complement.md`). The server assigns a line to its bucket by the moment it
+    is sold; the client never decides. Each bucket is a ledger row of the fiche (rule 27) and a group of the summary
+    (« À l'arrivée », « En fin de séance »), with the stay's wording and order.
+37. **« Montant ajusté » is per bucket**, exactly as `specs/sas/adjustable-complement-amounts.md`: the pencil of a
+    row freezes that row only; the gap is absorbed by that row; a line sold later never lands in a frozen bucket — it
+    goes to the bucket of its moment. Clearing the field gives the row back to the engine, paid or not. This replaces
+    the single `ledgerAmountCents` freeze of rule 27 (review finding: a later sale was silently absorbed).
+38. **Arrival SAS recap** offers the stay's fourth settlement choice « En fin de séance » (≙ « En fin de séjour »,
+    `specs/sas/defer-arrival-complement-to-checkout.md`): the arrival complement is deferred; every view then shows one
+    merged « Complément de fin de séance » (arrival + end-of-session), one detail, one total, one « payé ».
+39. **Departure SAS of a session** = the stay's departure SAS (same wizard, shared components, blue « Départ »
+    header), steps: **Départ** (intro: client, « Hors séjour », date, end time, participants) → **Pendant la séance**
+    (the resource's « Options proposées » toggle list + « Autre article », into the end-of-session complement) →
+    **Serviettes / peignoirs** (« Les serviettes et les peignoirs sont-ils tous rendus ? » Oui / Non — the stay's
+    missing-items question) → **Éléments manquants** (only on « Non »: the priced Blanchisserie bath items with
+    quantities, the stay's rule 14.ter list) → **Récapitulatif fin de séance** (recalls an unpaid arrival complement as
+    the stay's departure SAS does, the end-of-session lines « libellé × qté = total », « Complément de fin de séance »,
+    « Règlement de fin de séance » CB / Chèque · Payé en liquide · Pas maintenant · Envoyer un lien de paiement, « Valider
+    et terminer »). A session still owed is not collected here: it reads « La séance elle-même reste due : elle se
+    règle sur la fiche » (as a stay's solde is not a departure item).
+40. **Planning card.** Before the arrival the card carries « Accueil » (rule 11); once arrived it carries the stay
+    departure card's icon « Départ », which opens the departure SAS in place; once departed, the green check « Revoir
+    le départ ». Reception locks as rules 15-17 (« Départ déjà fait — modification réservée à l'administrateur », « Séance
+    passée … », « Séance à venir … »). The departure is recorded like a stay's (`departedAt` or the stay's equivalent
+    field reused for the visit; history line « Départ enregistré »).
+41. **Server reuse.** The buckets, the per-bucket override, the deferral and the departure commit reuse the stay's
+    complement machinery wherever it can be called for a sale document (`utils/complementBuckets.js`,
+    `reservationSettlement.js`, the SAS departure commit); where it is keyed by `reservationId`, it is generalised to a
+    sale context rather than copied. Reconciliation (rules 28, 30) and the books follow the money of each bucket.
+
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.
 - `/passages/nouveau` without a valid `resource` → `ErrorAlert` with the back arrow.
@@ -395,6 +434,7 @@ Historique — with the identity line under the bar and the total bar at the bot
 - **Q4** — resolved 2026-12-01: `Bain nordique · Jean Dupont`, not « Passage ». Its place in the bar is Q5.
 - **Second review 2026-12-01** — sizes of the reservation fiche, summary layout, « Participants », the site's options, the reservation fiche's Finance parts with reconciliation intact, the reservation fiche's tile strip, shared components: rules 22-29.
 - **Q6** — resolved 2026-12-01: « Envoyer un lien de paiement » kept in the session SAS and added to the stay arrival SAS (rule 34).
+- **Fourth review 2026-12-01** — additions during the session billed by moment as on a stay, per-bucket « Montant ajusté », departure SAS of a session: rules 36-41.
 - **Q5** — resolved 2026-12-01: « Modifier la séance » / « Nouvelle séance » as the title, client and session centred, as the reservation fiche.
 
 ## 10. Implementation progress

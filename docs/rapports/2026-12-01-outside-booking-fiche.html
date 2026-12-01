@@ -306,6 +306,10 @@ code{font:500 .85em var(--mono);background:rgba(60,54,36,.06);padding:1px 5px;bo
 .sashead{background:#8F6A1D;color:#fff;padding:16px 20px 10px;border-radius:16px 16px 0 0}
 .sasrow{display:flex;align-items:center;gap:12px}
 .sasrow .grow{flex:1}
+.sashead.dep{background:#31556E}
+.schip.blue{background:#31556E}
+.settles.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app.mobile .settles.four{grid-template-columns:1fr}
 .sasback,.sasx{border:0;background:transparent;color:#fff;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:10px}
 .sasback svg,.sasx svg{width:22px;height:22px}
 .sasico svg{width:30px;height:30px;fill:#fff;display:block}
@@ -440,6 +444,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <li><b>Mêmes composants que la fiche logement</b> (mise en page, carte, client, bande de tuiles, options, prix ajusté, lignes de paiement, résumé, historique) : un correctif ou une amélioration profite aux deux. La fiche logement ne change pas à l'écran.</li>
         <li>Le rapprochement bancaire continue de compter les séances payées sur la fiche (ventes carte du jour, liens de paiement).</li>
         <li><b>Sas du bain = sas du logement</b> : mêmes écrans à étapes (Arrivée, Séance à régler, Prestations, Options, Récapitulatif), mêmes boutons de règlement, même « Pas maintenant ». Si la séance n'est pas réglée, GuestFlow redemande d'abord au prestataire de paiement si un lien a été payé ; l'étape « Séance à régler » n'apparaît que s'il reste vraiment quelque chose à payer. L'étape Options propose la liste du bain (celle du site : serviettes, boissons…) et « Autre article ».</li>
+        <li><b>Ajouts pendant la séance = logement</b> : ce qui est ajouté au sas d'arrivée va dans le « Complément d'arrivée » (réglable tout de suite ou « En fin de séance »), ce qui est ajouté après l'arrivée va dans le « Complément de fin de séance », réglé au <b>sas de départ</b> (Pendant la séance, Serviettes / peignoirs, Récapitulatif). Chaque ligne a son propre « Montant ajusté » : un ajout ultérieur n'est jamais absorbé.</li>
         <li>Elle s'ouvre <b>directement</b> depuis le Planning, le Calendrier ou Ressources, et <b>retour, Annuler, Enregistrer, Supprimer ramènent là d'où on vient</b>.</li>
         <li>Calendrier › Ressources garde ressource et semaine dans l'adresse : on y revient sur la même semaine.</li>
         <li><b>Accueil du bain = accueil d'un logement</b> : la grande icône « Accueil » sur la carte ouvre le mini sas sur place, puis la coche verte « Revoir l'accueil ». L'administrateur l'ouvre n'importe quel jour ; la réception voit l'icône grisée avec la raison. La visite du jour figure dans « Arrivées du jour ».</li>
@@ -557,7 +562,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
   let S;
   function fresh() {
     S = {
-      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today', payScenario: S ? S.payScenario : 'none', sas: null,
+      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today', payScenario: S ? S.payScenario : 'none', sas: null, arrivalAdds: {}, endAdds: {}, missing: {}, paidA: false, paidE: false, deferA: false, departed: false,
       stayDone: false, view: 'home', stripAt: 2, pick: 'start', histOpen: false, ledger: { paid: Boolean(S && S.payScenario === 'paid'), marking: false, pick: null, tender: S && S.payScenario === 'paid' ? 'Carte en ligne' : '', date: '2026-12-01', reconciled: false, editing: false }, week: 0, booking: { ...BASE }, exists: true,
       draft: null, isNew: false, from: null, overlay: null, menu: false, nav: false, toast: null, pain: null, arrived: false,
       history: ['30/11 14:02 · Réservée par téléphone', '30/11 14:03 · Mail de confirmation envoyé'],
@@ -627,6 +632,20 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     stay: { done: 'Check-in déjà effectué — modification réservée à l’administrateur', past: 'Check-in passé — seuls les check-in du jour sont modifiables', future: 'Check-in à venir — modifiable le jour de l’arrivée' },
     bath: { done: 'Accueil déjà fait — modification réservée à l’administrateur', past: 'Séance passée — seules les séances du jour sont modifiables', future: 'Séance à venir — modifiable le jour de la séance' },
   };
+  const MISSING = [{ id: 'towel', title: 'Serviette', unit: 4 }, { id: 'robe', title: 'Peignoir', unit: 15 }];
+  const sumOpts = (m) => OPTIONS.reduce((t, o) => t + (m[o.id] ? o.unit * m[o.id] : 0), 0);
+  // Mock of the server's buckets by moment (outside-booking-fiche-page rules 36-41; complement-buckets-by-moment for a stay).
+  const bucketA = () => sumOpts(S.arrivalAdds);
+  const bucketE = () => sumOpts(S.endAdds) + MISSING.reduce((t, m) => t + (S.missing[m.id] || 0) * m.unit, 0);
+  const sessionTotal = () => { const f = figures(S.booking); return f ? f.total : 0; };
+  const DEP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>';
+  function bathIcon() {
+    if (!S.arrived) return sasButton('bath', false);
+    const lock = S.role === 'admin' ? null : (S.departed ? 'done' : (S.when === 'today' ? null : S.when));
+    const label = lock ? { done: 'Départ déjà fait — modification réservée à l’administrateur', past: 'Séance passée — seules les séances du jour sont modifiables', future: 'Séance à venir — modifiable le jour de la séance' }[lock] : (S.departed ? 'Revoir le départ' : 'Départ');
+    const icon = S.departed ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/></svg>' : DEP_ICON;
+    return `<button type="button" class="sasbtn tip${S.departed ? ' done' : ''}" data-act="bath-dep" data-tip="${label}" aria-label="${label}" ${lock ? 'aria-disabled="true"' : ''}>${icon}</button>`;
+  }
   function sasButton(kind, done) {
     const lock = sasLock(done);
     const label = lock ? LOCK_TIP[kind][lock] : (done ? 'Revoir l’accueil' : 'Accueil');
@@ -652,7 +671,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <div class="small muted">${S.booking.people} personnes · Hors séjour</div>
         <div style="margin-top:6px">${S.arrived ? '<span class="badge ok">Arrivé</span>' : (S.booking.pay === 'now' ? `<span class="badge ok">Payé : ${p ? eur(p.total) : '—'}</span>` : `<span class="badge err">À encaisser : ${p ? eur(p.total) : '—'}</span>`)}</div>
         ${S.mode === 'before' ? '<button type="button" class="link" data-act="old-link">Ouvrir la fiche</button>' : ''}
-        </div>${newSas ? sasButton('bath', S.arrived) : ''}</div>
+        </div>${newSas ? bathIcon() : ''}</div>
       </div>` : '<p class="small muted">Séance supprimée.</p>'}
     </div>`;
   }
@@ -814,6 +833,12 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     return `<div class="salesbox"><h3>Ventes de la séance</h3>${line(`Séance bain nordique ${f.p.hours.toLocaleString('fr-FR')} h`, f.session)}${f.opts.map((o) => line(`${o.qty > 1 ? `${o.qty} × ` : ''}${o.title}`, o.offered ? 0 : o.total)).join('')}</div>`;
   }
   // Finance ≙ « Finance »: Prix brut / Prix ajusté, then « Paiements » (ledger rows: amount with pencil, state, « Marquer payé », reconciliation), « + Nouveau remboursement », then « Facture ».
+  // One ledger row per moment, as the stay's complements (rules 36-41): its own amount (pencil = « Montant ajusté » of THAT row only), state, « Marquer payé ».
+  function bucketRow(k, label, amount, paid, due, tender) {
+    if (!(amount > 0)) return '';
+    return `<div class="lrow"><div class="lmain"><span class="llabel">${label}</span><button type="button" class="amtbtn tab" ${paid ? 'disabled' : ''} data-act="bucket-edit">${money(amount)} <span aria-hidden="true">✎</span></button>${paid ? `<span class="badge ok">Payé · ${tender || 'Carte'}</span>` : `<span class="badge warn">${due}</span><button type="button" class="obtn round" data-act="bucket-mark" data-k="${k}">Marquer payé</button>`}</div>
+      ${paid && tender === 'Carte' ? '<div class="ldetail"><span class="badge warn">À rapprocher</span></div>' : ''}</div>`;
+  }
   function cardFinance(d, f) {
     const L = S.ledger;
     const due = f ? f.due : 0;
@@ -834,8 +859,11 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
           <div class="g2 tight">${field('reduction', 'Réduction (%)', 'text', d.reduction)}<div class="mhelp" style="align-self:center">Les ventes ajoutées plus tard ne sont pas couvertes.</div></div></div>
       </div>
       <h3>Paiements</h3>
-      <div class="lrow"><div class="lmain"><span class="llabel">Séance et options</span>${amountCell}${state}${!L.paid && !L.marking ? '<button type="button" class="obtn round" data-act="mark">Marquer payé</button>' : ''}${L.paid ? '<button type="button" class="tbtn" data-act="unmark">Modifier</button>' : ''}</div>
+      <div class="lrow"><div class="lmain"><span class="llabel">Séance</span>${amountCell}${state}${!L.paid && !L.marking ? '<button type="button" class="obtn round" data-act="mark">Marquer payé</button>' : ''}${L.paid ? '<button type="button" class="tbtn" data-act="unmark">Modifier</button>' : ''}</div>
         <div class="ldetail">${rec}${L.paid && !L.reconciled ? '<button type="button" class="tbtn" data-act="reconcile">(démo : simuler le rapprochement)</button>' : ''}</div>${markForm}</div>
+      ${S.deferA && !S.paidA
+        ? bucketRow('E', 'Complément de fin de séance', bucketA() + bucketE(), S.paidE, 'À régler au départ', S.tenderE)
+        : `${bucketRow('A', 'Complément d’arrivée', bucketA(), S.paidA, 'À régler', S.tenderA)}${bucketRow('E', 'Complément de fin de séance', bucketE(), S.paidE, 'À régler au départ', S.tenderE)}`}
       <div class="lacts"><button type="button" class="tbtn" data-act="refund">+ Nouveau remboursement</button></div>
       ${L.paid ? '<h3>Facture</h3><label class="check"><input type="checkbox" checked> Créer la facture Qonto</label>' : ''}`, '<button type="button" class="pillbtn warn" data-act="refresh-price">Actualiser tarifs</button>');
   }
@@ -852,9 +880,11 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       <div class="snote">(${f.p.hours.toLocaleString('fr-FR')} h${d.people > 2 ? ` · ${d.people - 2} peignoir${d.people > 3 ? 's' : ''}` : ''})</div>
       <div class="srow mid"><span>Temps offert</span><span class="sstep"><button type="button" aria-label="Moins" data-act="off-" ${d.offeredMin <= 0 ? 'disabled' : ''}>−</button><span class="tab">${d.offeredMin} min</span><button type="button" aria-label="Plus" data-act="off+">+</button></span></div>
       ${f.opts.length ? `<div class="sgroup"><div class="plabel">Options</div>${f.opts.map((o) => `<div class="srow mid"><span>${o.title}${o.qty > 1 ? ` ×${o.qty}` : ''}</span><span class="sright"><button type="button" class="offer${o.offered ? ' on' : ''}" data-act="offer" data-id="${o.id}">${o.offered ? '✓ Offert' : 'Offrir'}</button>${o.offered ? `<s class="muted amt">${money(o.total)}</s>` : `<span class="amt">${money(o.total)}</span>`}</span></div>`).join('')}</div>` : ''}
-      <div class="sgroup small">${row('Total HT', money(f.ht))}${row('TVA 10 % sur ' + money(f.ht), money(f.tva))}</div>
-      <div class="sgroup">${row('Total de la séance', money(f.total), 'tot')}</div>
-      ${S.isNew ? '' : `<div class="sgroup">${row('Déjà payé', money(paid))}${row('Reste à payer', money(Math.max(0, f.total - paid)), 'strong')}</div>`}
+      ${bucketA() > 0 ? `<div class="sgroup"><div class="plabel">À l’arrivée</div>${OPTIONS.filter((o) => S.arrivalAdds[o.id]).map((o) => row(`${o.title} ×${S.arrivalAdds[o.id]}`, money(o.unit * S.arrivalAdds[o.id]))).join('')}${row('Complément d’arrivée', money(bucketA()), 'strong')}</div>` : ''}
+      ${bucketE() > 0 ? `<div class="sgroup"><div class="plabel">En fin de séance</div>${OPTIONS.filter((o) => S.endAdds[o.id]).map((o) => row(`${o.title} ×${S.endAdds[o.id]}`, money(o.unit * S.endAdds[o.id]))).join('')}${MISSING.filter((m) => S.missing[m.id]).map((m) => row(`${m.title} manquant ×${S.missing[m.id]}`, money(m.unit * S.missing[m.id]))).join('')}${row('Complément de fin de séance', money(bucketE()), 'strong')}</div>` : ''}
+      ${(() => { const g = f.total + bucketA() + bucketE(); const ht = g / 1.1; return `<div class="sgroup small">${row('Total HT', money(ht))}${row('TVA 10 % sur ' + money(ht), money(g - ht))}</div>`; })()}
+      <div class="sgroup">${row('Total', money(f.total + bucketA() + bucketE()), 'tot')}</div>
+      ${S.isNew ? '' : `<div class="sgroup">${row('Déjà payé', money(paid + (S.paidA ? bucketA() : 0) + (S.paidE ? bucketE() : 0)))}${row('Reste à payer', money(Math.max(0, f.total - paid) + (S.paidA ? 0 : bucketA()) + (S.paidE ? 0 : bucketE())), 'strong')}</div>`}
     </aside>`;
   }
   function viewFiche() {
@@ -900,26 +930,43 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     </div>${mobile ? `<div class="identity">${esc(identity())}</div>` : ''}`;
   }
   // ---------- Bath arrival SAS, built from the stay SAS's screens (ReservationSasDialog, measured on master) ----------
+  const DEP_ICON_S = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>';
   const SAS_ICON = {
     intro: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4h-2v2H5v14h14V6h-6V4zm-2 8H9v-2h2v2zm4 6H7v-2h8v2z"/></svg>',
     payment: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z"/></svg>',
     session: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm4.15 1.35-.7-.7C10.06 7.26 9.4 7 8.71 7H8c-1.1 0-2 .9-2 2v4h2v7h12v-7H11V9.4l.15-.15zM20 2v4h-2V4h-4V2h6z"/></svg>',
     options: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 17h20v2H2zm11.84-9.21A2.006 2.006 0 0 0 12 5a2.006 2.006 0 0 0-1.84 2.79C6.25 8.6 3.27 11.93 3 16h18c-.27-4.07-3.25-7.4-7.16-8.21z"/></svg>',
+    dintro: DEP_ICON_S, adds: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h18v-2H2v2zM20 8h-2V5h2v3zm0-5H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>', missing: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 18.2 13 11.75v-.91a3 3 0 1 0-4-2.84h2a1 1 0 1 1 1 1c-.55 0-1 .45-1 1v1.75L2.4 18.2A1 1 0 0 0 3 20h18a1 1 0 0 0 .6-1.8zM6 18l6-4.5 6 4.5H6z"/></svg>', missingList: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 18.2 13 11.75v-.91a3 3 0 1 0-4-2.84h2a1 1 0 1 1 1 1c-.55 0-1 .45-1 1v1.75L2.4 18.2A1 1 0 0 0 3 20h18a1 1 0 0 0 .6-1.8zM6 18l6-4.5 6 4.5H6z"/></svg>',
     recap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm4.82 6L12 12.16l1.41-1.41 1.41 1.42L17.99 9l1.42 1.42L14.82 15z"/></svg>',
   };
-  const SAS_TITLE = { intro: 'Arrivée', payment: 'Séance', session: 'Prestations', options: 'Options', recap: 'Récapitulatif' };
+  const SAS_TITLE = { intro: 'Arrivée', payment: 'Séance', session: 'Prestations', options: 'Options', recap: 'Récapitulatif', dintro: 'Départ', adds: 'Pendant la séance', missing: 'Serviettes / peignoirs', missingList: 'Éléments manquants', drecap: 'Récapitulatif' };
+  SAS_ICON.drecap = SAS_ICON.recap;
   function sasSteps() {
+    if (S.sas && S.sas.mode === 'departure') {
+      const st = ['dintro', 'adds', 'missing'];
+      if (S.sas.missingAns === 'no') st.push('missingList');
+      st.push('drecap');
+      return st;
+    }
     const steps = ['intro'];
     if (!S.ledger.paid) steps.push('payment');
     steps.push('session', 'options', 'recap');
     return steps;
   }
-  function sasDue() { const f = figures(S.booking); return f ? f.total : 0; }
+  // What the step's buttons settle: the session's reste on « Séance »; on the arrival recap the session (if still owed) + the arrival complement; on the departure recap the end-of-session complement + an arrival complement still owed (recalled, as a stay's departure SAS does).
+  const paysNow = (v) => v === 'card' || v === 'cash';
+  const sessionOwedAtRecap = () => !S.ledger.paid && !paysNow(S.sas.choices.payment);
+  function sasDue(step) {
+    if (step === 'drecap') return bucketE() + (!S.paidA ? bucketA() : 0);
+    if (step === 'recap') return (sessionOwedAtRecap() ? sessionTotal() : 0) + bucketA();
+    return sessionTotal();
+  }
   const settleButtons = (where) => {
-    const c = S.sas.choice;
-    const b = (v, label) => `<button type="button" class="settle${c === v ? ' on' : ''}" data-act="sas-settle" data-v="${v}" aria-pressed="${c === v}">${label}</button>`;
-    const note = { card: `Encaissé par CB / chèque : ${money(sasDue())}.`, cash: `Encaissé en liquide : ${money(sasDue())}.`, later: 'La séance reste due (rien n’est encaissé).' }[c] || '';
-    return `<div class="settlebox"><div class="settleh">Règlement de la séance</div><div class="settles">${b('card', 'CB / Chèque')}${b('cash', 'Payé en liquide')}${b('later', 'Pas maintenant')}</div>${note ? `<div class="settlenote">${note}</div>` : ''}${where === 'payment' && (answers().q6 === 'keep') ? '<button type="button" class="tbtn" data-act="sas-link">Envoyer un lien de paiement</button>' : ''}</div>`;
+    const c = S.sas.choices[where]; const due = sasDue(where);
+    const b = (v, label) => `<button type="button" class="settle${c === v ? ' on' : ''}" data-act="sas-settle" data-w="${where}" data-v="${v}" aria-pressed="${c === v}">${label}</button>`;
+    const canDefer = where === 'recap' && bucketA() > 0;
+    const note = { card: `Encaissé par CB / chèque : ${money(due)}.`, cash: `Encaissé en liquide : ${money(due)}.`, later: 'Reste dû (rien n’est encaissé).', end: `Le complément d’arrivée (${money(bucketA())}) sera réglé en fin de séance.` }[c] || '';
+    return `<div class="settlebox"><div class="settleh">${where === 'drecap' ? 'Règlement de fin de séance' : 'Règlement de la séance'}</div><div class="settles${canDefer ? ' four' : ''}">${b('card', 'CB / Chèque')}${b('cash', 'Payé en liquide')}${canDefer ? b('end', 'En fin de séance') : ''}${b('later', 'Pas maintenant')}</div>${note ? `<div class="settlenote">${note}</div>` : ''}${where === 'payment' && (answers().q6 === 'keep') ? '<button type="button" class="tbtn" data-act="sas-link">Envoyer un lien de paiement</button>' : ''}</div>`;
   };
   function sasBody(step) {
     const b = S.booking; const f = figures(b);
@@ -932,7 +979,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <div class="saspeople">${b.people} participants</div>${check}</div>`;
     }
     if (step === 'payment') {
-      return `<div class="sasicon">${SAS_ICON.payment}</div><div class="sasdue"><div>Séance à régler :</div><b class="tab">${money(sasDue())}</b></div>${settleButtons('payment')}`;
+      return `<div class="sasicon">${SAS_ICON.payment}</div><div class="sasdue"><div>Séance à régler :</div><b class="tab">${money(sasDue('payment'))}</b></div>${settleButtons('payment')}`;
     }
     if (step === 'session') {
       return `<div class="sasicon">${SAS_ICON.session}</div><div class="sash">Prestations réservées</div>
@@ -940,24 +987,52 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <div class="srow mid" style="margin-top:14px"><span>Temps offert</span><span class="sstep"><button type="button" aria-label="Moins" data-act="sas-off-" ${b.offeredMin <= 0 ? 'disabled' : ''}>−</button><span class="tab">${b.offeredMin} min</span><button type="button" aria-label="Plus" data-act="sas-off+">+</button></span></div>`;
     }
     if (step === 'options') {
-      const rows = OPTIONS.map((o) => `<div class="sasopt"><div><div class="ot">${o.title}</div><div class="oh">${o.how}</div></div><label class="sw"><input type="checkbox" data-act="sas-opt" data-id="${o.id}" ${b.options[o.id] ? 'checked' : ''}><span></span><em class="sr">${o.title}</em></label></div>`).join('');
-      const tot = OPTIONS.reduce((s, o) => s + (b.options[o.id] ? o.unit * b.options[o.id] : 0), 0);
-      return `<div class="sasicon">${SAS_ICON.options}</div>${rows}<div class="sasopt"><button type="button" class="tbtn" data-act="sas-other">+ Autre article</button></div><div class="sastot">Total options : ${money(tot)}</div>`;
+      return toggleStep('sas-opt', S.arrivalAdds, 'Ajouté au complément d’arrivée.');
     }
-    const lines = f ? [[`Séance ${f.p.hours.toLocaleString('fr-FR')} h`, f.session], ...f.opts.map((o) => [`${o.title} × ${o.qty}`, o.offered ? 0 : o.total])] : [];
+    if (step === 'dintro') {
+      return `<div class="sasintro"><div class="sasres">Fin de séance</div><div class="sasname">${esc(b.name)}</div><span class="sastag">Hors séjour</span>
+        <div class="saschips"><span class="schip blue">DÉPART</span><b>${dayLong(b.date)}</b><span class="schip blue">${b.end}</span></div><div class="saspeople">${b.people} participants</div></div>`;
+    }
+    if (step === 'adds') return toggleStep('sas-eopt', S.endAdds, 'Ajouté au complément de fin de séance.');
+    if (step === 'missing') {
+      const a = S.sas.missingAns;
+      const btn = (v, l) => `<button type="button" class="settle${a === v ? ' on' : ''}" data-act="sas-miss" data-v="${v}" aria-pressed="${a === v}">${l}</button>`;
+      return `<div class="sasicon">${SAS_ICON.options}</div><div class="sash" style="text-align:center">Les serviettes et les peignoirs sont-ils tous rendus ?</div><div class="settles" style="grid-template-columns:1fr 1fr;margin-top:16px">${btn('yes', 'Oui')}${btn('no', 'Non')}</div>`;
+    }
+    if (step === 'missingList') {
+      return `<div class="sasicon">${SAS_ICON.options}</div>${MISSING.map((m) => `<div class="sasopt"><div><div class="ot">${m.title}</div><div class="oh">${money(m.unit)} l’unité</div></div><span class="sstep"><button type="button" data-act="sas-mq-" data-id="${m.id}" aria-label="Moins" ${(S.missing[m.id] || 0) <= 0 ? 'disabled' : ''}>−</button><span class="tab">${S.missing[m.id] || 0}</span><button type="button" data-act="sas-mq+" data-id="${m.id}" aria-label="Plus">+</button></span></div>`).join('')}<div class="sastot">Total manquant : ${money(MISSING.reduce((t, m) => t + (S.missing[m.id] || 0) * m.unit, 0))}</div>`;
+    }
+    if (step === 'drecap') {
+      const rows = [];
+      if (!S.paidA && bucketA() > 0) rows.push(...OPTIONS.filter((o) => S.arrivalAdds[o.id]).map((o) => [`${o.title} × ${S.arrivalAdds[o.id]} (arrivée, non réglé)`, o.unit * S.arrivalAdds[o.id]]));
+      rows.push(...OPTIONS.filter((o) => S.endAdds[o.id]).map((o) => [`${o.title} × ${S.endAdds[o.id]}`, o.unit * S.endAdds[o.id]]));
+      rows.push(...MISSING.filter((m) => S.missing[m.id]).map((m) => [`${m.title} manquant × ${S.missing[m.id]}`, m.unit * S.missing[m.id]]));
+      const due = sasDue('drecap');
+      return `<div class="sasicon">${SAS_ICON.recap}</div><div class="sasrech">Récapitulatif fin de séance</div>
+        ${rows.length ? rows.map(([l, a]) => `<div class="srow"><span>${l}</span><span class="amt">${money(a)}</span></div>`).join('') : '<div class="muted">Rien à facturer en fin de séance.</div>'}
+        ${due > 0 ? `<div class="srow tot" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Complément de fin de séance</span><span class="amt">${money(due)}</span></div>${settleButtons('drecap')}` : ''}
+        ${!S.ledger.paid ? `<div class="sascheck" style="justify-content:flex-start">La séance elle-même reste due (${money(sessionTotal())}) : elle se règle sur la fiche.</div>` : ''}`;
+    }
+    const lines = [];
+    if (sessionOwedAtRecap() && f) lines.push([`Séance ${f.p.hours.toLocaleString('fr-FR')} h et options réservées`, f.total]);
+    lines.push(...OPTIONS.filter((o) => S.arrivalAdds[o.id]).map((o) => [`${o.title} × ${S.arrivalAdds[o.id]}`, o.unit * S.arrivalAdds[o.id]]));
+    const due = sasDue('recap');
     return `<div class="sasicon">${SAS_ICON.recap}</div><div class="sasrech">Récapitulatif — à percevoir</div>
-      ${lines.map(([l, a]) => `<div class="srow"><span>${l}</span><span class="amt">${money(a)}</span></div>`).join('')}
-      <div class="srow tot" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Séance : ${S.ledger.paid ? 'réglée' : 'à percevoir'}</span><span class="amt">${money(sasDue())}</span></div>
-      ${S.ledger.paid ? `<div class="sascheck ok">Réglé · ${esc(S.ledger.tender)}</div>` : settleButtons('recap')}
-      ${S.ledger.paid || S.sas.choice === 'card' || S.sas.choice === 'cash' ? '<label class="check"><input type="checkbox" checked> Créer la facture Qonto</label>' : ''}
+      ${lines.length ? lines.map(([l, a]) => `<div class="srow"><span>${l}</span><span class="amt">${money(a)}</span></div>`).join('') : '<div class="muted">Rien à percevoir.</div>'}
+      ${due > 0 ? `<div class="srow tot" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>À percevoir</span><span class="amt">${money(due)}</span></div>${settleButtons('recap')}` : `<div class="sascheck ok">Séance réglée · ${esc(S.ledger.tender)}</div>`}
+      ${S.ledger.paid || paysNow(S.sas.choices.recap) ? '<label class="check"><input type="checkbox" checked> Créer la facture Qonto</label>' : ''}
       <div class="mf"><label for="f-sasnote">Note (optionnel)</label><textarea id="f-sasnote" rows="2"></textarea></div>`;
+  }
+  function toggleStep(act, map, note) {
+    const rows = OPTIONS.map((o) => `<div class="sasopt"><div><div class="ot">${o.title}</div><div class="oh">${o.how}</div></div><label class="sw"><input type="checkbox" data-act="${act}" data-id="${o.id}" ${map[o.id] ? 'checked' : ''}><span></span><em class="sr">${o.title}</em></label></div>`).join('');
+    return `<div class="sasicon">${SAS_ICON.options}</div>${rows}<div class="sasopt"><button type="button" class="tbtn" data-act="sas-other">+ Autre article</button></div><div class="sastot">Total : ${money(sumOpts(map))}</div><div class="muted" style="margin-top:4px;font-size:13px">${note}</div>`;
   }
   function sasWizard() {
     const steps = sasSteps(); const i = Math.min(S.sas.i, steps.length - 1); const step = steps[i];
     const last = i === steps.length - 1;
-    const needChoice = step === 'payment' && !S.sas.choice;
+    const needChoice = (step === 'payment' && !S.sas.choices.payment) || (step === 'missing' && !S.sas.missingAns);
     return `<div class="scrim"><div class="sasdlg" role="dialog" aria-modal="true" aria-labelledby="sas-t">
-      <div class="sashead"><div class="sasrow">${i > 0 ? `<button type="button" class="sasback" data-act="sas-prev" aria-label="Étape précédente">${ICON.back}</button>` : ''}<span class="sasico">${SAS_ICON[step]}</span>
+      <div class="sashead${S.sas.mode === 'departure' ? ' dep' : ''}"><div class="sasrow">${i > 0 ? `<button type="button" class="sasback" data-act="sas-prev" aria-label="Étape précédente">${ICON.back}</button>` : ''}<span class="sasico">${SAS_ICON[step]}</span>
         <div class="sastitles"><div class="sast" id="sas-t">${SAS_TITLE[step].toUpperCase()}</div><div class="sassub">${esc(S.booking.name)} · Bain nordique</div></div>
         <span class="grow"></span><button type="button" class="sasfiche" data-act="sas-fiche">Fiche</button><button type="button" class="sasx" data-act="sas-close" aria-label="Quitter">${ICON.close}</button></div>
         <div class="sasbar"><span style="width:${Math.round(((i + 1) / steps.length) * 100)}%"></span></div><div class="sascount">${i + 1} sur ${steps.length}</div></div>
@@ -965,8 +1040,9 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       <div class="sasfoot"><button type="button" class="sasnext" data-act="${last ? 'sas-finish' : 'sas-next'}" ${needChoice || S.sas.checking ? 'disabled' : ''}>${i === 0 ? 'Commencer' : (last ? 'Valider et terminer' : 'Suivant')}</button></div>
     </div></div>`;
   }
+  function openBathDeparture() { S.sas = { i: 0, choices: {}, mode: 'departure', missingAns: null }; S.overlay = { kind: 'sas' }; render(); }
   function openBathSas() {
-    S.sas = { i: 0, choice: null, checking: false, onlineFound: false };
+    S.sas = { i: 0, choices: {}, checking: false, onlineFound: false };
     S.overlay = { kind: 'sas' };
     // Rule 32 — the provider is asked only when the session is not paid.
     if (!S.ledger.paid && S.payScenario !== 'none') {
@@ -1123,16 +1199,34 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'menu': S.menu = !S.menu; render(); break;
       case 'hist': S.histOpen = !S.histOpen; render(); break;
       case 'sas-next': S.sas.i += 1; render(); break;
+      case 'bucket-mark': if (el.dataset.k === 'A') { S.paidA = true; S.tenderA = 'Carte'; } else { S.paidE = true; S.tenderE = 'Carte'; } toast('Paiement enregistré.'); render(); break;
+      case 'bucket-edit': toast('« Montant ajusté » de cette ligne seulement (comme un complément de logement).'); render(); break;
       case 'sas-prev': S.sas.i = Math.max(0, S.sas.i - 1); render(); break;
-      case 'sas-settle': S.sas.choice = el.dataset.v; render(); break;
-      case 'sas-opt': { const id = el.dataset.id; const o = { ...S.booking.options }; if (o[id]) delete o[id]; else o[id] = OPTIONS.find((x) => x.id === id).perPerson ? S.booking.people : 1; S.booking.options = o; render(); break; }
+      case 'sas-settle': S.sas.choices = { ...S.sas.choices, [el.dataset.w]: el.dataset.v }; render(); break;
+      case 'sas-opt': case 'sas-eopt': { const key = act === 'sas-opt' ? 'arrivalAdds' : 'endAdds'; const id = el.dataset.id; const o = { ...S[key] }; if (o[id]) delete o[id]; else o[id] = OPTIONS.find((x) => x.id === id).perPerson ? S.booking.people : 1; S[key] = o; render(); break; }
+      case 'sas-miss': S.sas.missingAns = el.dataset.v; if (el.dataset.v === 'yes') S.missing = {}; render(); break;
+      case 'sas-mq-': case 'sas-mq+': { const id = el.dataset.id; S.missing = { ...S.missing, [id]: Math.max(0, (S.missing[id] || 0) + (act === 'sas-mq+' ? 1 : -1)) }; render(); break; }
+      case 'bath-dep':
+        ev.stopPropagation();
+        if (el.getAttribute('aria-disabled') === 'true') { toast(el.dataset.tip, true); render(); break; }
+        openBathDeparture(); break;
       case 'sas-off-': S.booking.offeredMin = Math.max(0, S.booking.offeredMin - 15); render(); break;
       case 'sas-off+': S.booking.offeredMin = Math.min(120, S.booking.offeredMin + 15); render(); break;
       case 'sas-other': toast('Recherche d’un autre article (comme aujourd’hui).'); render(); break;
       case 'sas-link': toast('Lien créé : « Copier le lien » ou « Envoyer par e-mail » (envoi sur clic seulement).'); render(); break;
       case 'sas-fiche': S.overlay = null; openFiche(S.view === 'fiche' ? S.from.view : S.view); break;
       case 'sas-finish': {
-        if (S.sas.choice === 'card' || S.sas.choice === 'cash') Object.assign(S.ledger, { paid: true, tender: S.sas.choice === 'card' ? 'Carte' : 'Espèces', date: '2026-12-01' });
+        const ch = S.sas.choices;
+        const tenderOf = (v) => (v === 'card' ? 'Carte' : 'Espèces');
+        if (S.sas.mode === 'departure') {
+          const pays = paysNow(ch.drecap); const tender = tenderOf(ch.drecap);
+          if (pays) { S.paidE = true; if (!S.paidA) S.paidA = true; S.tenderE = tender; }
+          S.overlay = null; S.departed = true; S.history.push(`01/12 19:05 · Départ enregistré${pays ? ` · fin de séance réglée (${tender})` : (bucketE() > 0 ? ' · complément de fin de séance dû' : '')}`);
+          toast('Départ enregistré.'); render(); break;
+        }
+        if (paysNow(ch.payment) && !S.ledger.paid) Object.assign(S.ledger, { paid: true, tender: tenderOf(ch.payment), date: '2026-12-01' });
+        if (ch.recap === 'end') S.deferA = true;
+        if (paysNow(ch.recap)) { if (!S.ledger.paid) Object.assign(S.ledger, { paid: true, tender: tenderOf(ch.recap), date: '2026-12-01' }); if (bucketA() > 0) { S.paidA = true; S.tenderA = tenderOf(ch.recap); } }
         S.overlay = null; S.arrived = true; S.history.push(`01/12 17:02 · Arrivée enregistrée${S.ledger.paid ? ` · réglé (${S.ledger.tender})` : ' · reste à percevoir'}`);
         toast('Arrivée enregistrée.'); render(); break;
       }
