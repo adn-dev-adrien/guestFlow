@@ -313,6 +313,12 @@ const vouchersMailGaveUp = (db) => {
   }
 };
 
+/** Delete-and-hide-finished spec rule 4 — a deleted voucher keeps its row: two columns say when and by whom, both null for every voucher issued before. */
+const vouchersDeleted = (db) => {
+  addColumn(db, 'gift_vouchers', 'deletedAt', 'TEXT');
+  addColumn(db, 'gift_vouchers', 'deletedBy', 'TEXT');
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'gift_vouchers_vat_v1', up: (db) => db.exec(VAT_SQL) },
@@ -325,6 +331,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_voucher_week_weekend_v5', up: weekendPeriods },
   { name: 'gift_voucher_uses_language_v6', up: usesLanguage },
   { name: 'gift_vouchers_mail_gave_up_v7', up: vouchersMailGaveUp },
+  { name: 'gift_vouchers_deleted_v1', up: vouchersDeleted },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

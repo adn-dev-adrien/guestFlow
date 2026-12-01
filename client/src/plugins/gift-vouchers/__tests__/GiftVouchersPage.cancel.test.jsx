@@ -18,6 +18,7 @@ beforeEach(() => { vi.clearAllMocks(); });
 
 const LATE = { open: false, endsOn: '2026-10-30' }; // date-literal-ok: a payload the mocked server answers; the screen only shows it
 const cancelled = (over = {}) => detail({
+  canDelete: false, deleteHint: 'Marquer d’abord le remboursement effectué.',
   state: 'cancelled', canCancel: false, canDownload: false, balanceCents: 0, cancelReason: 'Geste', cancelForced: true, refunds: [{
     id: 9, amountCents: 15000, openedOn: '2026-11-15', settledOn: null, settledBy: null, // date-literal-ok: a payload the mocked server answers; the screen only shows it
   }], ...over,
@@ -87,7 +88,8 @@ test('a cancelled voucher reads « Annulé » with its reason, « À rembourser 
   expect(screen.getByText('Geste')).toBeInTheDocument();
   expect(screen.getByText('Annulé après le délai de rétractation')).toBeInTheDocument();
   expect(screen.getByText(/À rembourser 150,00/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Annuler le bon' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Annuler le bon' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Supprimer le bon' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Marquer remboursé' }));
   await waitFor(() => expect(giftVouchersApi.settleRefund).toHaveBeenCalledWith(1, 9));
   await waitFor(() => expect(onChange).toHaveBeenCalled());

@@ -41,6 +41,7 @@ function buildAdminRouter({
   router.get('/:id/print.pdf', admin.printPdf);
   router.post('/:id/extend', admin.extend);
   router.post('/:id/cancel', admin.cancel);
+  router.delete('/:id', admin.remove);
   router.post('/:id/refunds/:rid/settle', admin.settleRefund);
   router.post('/:id/adjust', admin.adjust);
   router.post('/:id/resend', admin.resend);

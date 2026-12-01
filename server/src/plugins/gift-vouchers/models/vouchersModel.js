@@ -41,7 +41,13 @@ function createVouchersModel(db) {
     AND v.issuedAt >= ? AND v.issuedAt <= ? ORDER BY v.id`).all(since, before);
   /** Rule 44 — the vouchers issued between two ISO instants, oldest first: the sales of a period of the books. */
   const issuedBetween = ({ since, before }) => db.prepare(`${SELECT} WHERE v.issuedAt >= ? AND v.issuedAt < ? ORDER BY v.issuedAt, v.id`).all(since, before);
-  const listAll = () => db.prepare(`${SELECT} ORDER BY v.id DESC`).all();
+  /** The vouchers of the operator's list: a deleted one is not there (delete spec rule 5). The books read `issuedBetween`, which keeps it (rule 6). */
+  const listAll = () => db.prepare(`${SELECT} WHERE v.deletedAt IS NULL ORDER BY v.id DESC`).all();
+
+  /** Delete spec rule 4 — a cancelled voucher is marked deleted, nothing is removed. → whether a row changed. */
+  const setDeleted = (id, at, by) => db.prepare(
+    'UPDATE gift_vouchers SET deletedAt = ?, deletedBy = ? WHERE id = ? AND cancelledAt IS NOT NULL AND deletedAt IS NULL',
+  ).run(at, by, Number(id)).changes === 1;
 
   /** Rules 39, 54 — the voucher is cancelled at `at`; `forced` says the 14 days of withdrawal were over, `reason` is what the operator gave. */
   const setCancelled = (id, at, { reason = null, forced = false } = {}) => db.prepare(
@@ -58,7 +64,7 @@ function createVouchersModel(db) {
   const withBalance = () => db.prepare(`SELECT COUNT(*) AS n FROM (${SELECT}) WHERE balanceCents > 0`).get().n;
 
   return {
-    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setCancelled, setExpiry, setMail, setMailError, count, withBalance,
+    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setDeleted, setCancelled, setExpiry, setMail, setMailError, count, withBalance,
   };
 }
 

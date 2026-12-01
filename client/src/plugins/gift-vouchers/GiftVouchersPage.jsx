@@ -11,8 +11,8 @@ import React, {
 } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import {
-  Box, Card, CardActionArea, CardContent, Dialog, DialogContent, InputAdornment, Link, MenuItem, Paper, Stack, Table, TableBody, TableCell,
-  TableHead, TableRow, TextField, Typography, useMediaQuery,
+  Box, Card, CardActionArea, CardContent, Dialog, DialogContent, FormControlLabel, InputAdornment, Link, MenuItem, Paper, Stack, Table, TableBody, TableCell,
+  Switch, TableHead, TableRow, TextField, Typography, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import SearchIcon from '@mui/icons-material/Search';
@@ -133,17 +133,19 @@ export default function GiftVouchersPage() {
   const [detailError, setDetailError] = useState(false);
   const [campaignId, setCampaignId] = useState('');
   const [kind, setKind] = useState('');
+  // Rule 11 — not remembered: the finished vouchers are hidden each time the page opens.
+  const [showFinished, setShowFinished] = useState(false);
   const latest = useRef(0);
 
   const load = useCallback(() => {
     const ticket = ++latest.current;
     setError(false);
     return giftVouchersApi.list({
-      q: q.trim(), state, campaignId, kind,
+      q: q.trim(), state, campaignId, kind, ...(showFinished && !state ? { finished: true } : {}),
     })
       .then((result) => { if (ticket === latest.current) setData(result); })
       .catch(() => { if (ticket === latest.current) setError(true); });
-  }, [q, state, campaignId, kind]);
+  }, [q, state, campaignId, kind, showFinished]);
 
   useEffect(() => {
     const timer = setTimeout(load, data === null ? 0 : SEARCH_DELAY_MS);
@@ -154,7 +156,12 @@ export default function GiftVouchersPage() {
     if (selectedId === null) { setDetail(null); return undefined; }
     let alive = true;
     setDetailError(false);
-    giftVouchersApi.get(selectedId).then((v) => { if (alive) setDetail(v); }).catch(() => { if (alive) setDetailError(true); });
+    giftVouchersApi.get(selectedId).then((v) => { if (alive) setDetail(v); }).catch((err) => {
+      if (!alive) return;
+      // Rule 16 — a link to a deleted voucher: nothing to retry, the panel closes.
+      if (err && err.code === 'VOUCHER_NOT_FOUND') { setSelectedId(null); setParams({}, { replace: true }); }
+      else setDetailError(true);
+    });
     return () => { alive = false; };
   }, [selectedId]);
 
@@ -163,10 +170,14 @@ export default function GiftVouchersPage() {
     setSelectedId(id);
     if (params.has('bon')) setParams({}, { replace: true });
   };
+  const onDeleted = () => { select(null); load(); };
   const newVoucher = () => navigate('/bons-cadeaux/nouveau');
 
   const items = data ? data.items : [];
   const filtered = Boolean(q.trim() || state || campaignId || kind);
+  const finishedCount = data ? data.finishedCount : 0;
+  // Rule 15 — everything left is finished and hidden: « Aucun bon en cours. », the switch still there.
+  const onlyFinished = !filtered && !showFinished && finishedCount > 0;
 
   let body;
   if (error && !data) body = <ErrorAlert message={TEXTS.loadError} onRetry={load} />;
@@ -174,7 +185,7 @@ export default function GiftVouchersPage() {
   else if (!items.length) {
     body = (
       <EmptyState
-        icon={<CardGiftcardOutlinedIcon />} message={filtered ? TEXTS.emptyFiltered : TEXTS.empty}
+        icon={<CardGiftcardOutlinedIcon />} message={onlyFinished ? TEXTS.emptyActive : (filtered ? TEXTS.emptyFiltered : TEXTS.empty)}
         actionLabel={filtered ? undefined : TEXTS.newVoucher} onAction={newVoucher}
       />
     );
@@ -184,7 +195,7 @@ export default function GiftVouchersPage() {
   if (selectedId !== null) {
     if (detailError) panel = <ErrorAlert message={TEXTS.detailError} onRetry={() => setSelectedId(selectedId)} />;
     else if (!detail) panel = <LoadingState />;
-    else panel = <GiftVoucherDetail voucher={detail} onChange={onDetailChange} onClose={isDesktop ? undefined : () => select(null)} />;
+    else panel = <GiftVoucherDetail voucher={detail} onChange={onDetailChange} onDeleted={onDeleted} onClose={isDesktop ? undefined : () => select(null)} />;
   }
 
   return (
@@ -196,9 +207,9 @@ export default function GiftVouchersPage() {
       <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: selectedId !== null ? 'minmax(0, 1fr) 380px' : 'minmax(0, 1fr)' }, alignItems: 'start' }}>
           <Stack spacing={2} sx={{ minWidth: 0 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ alignItems: { sm: 'center' }, flexWrap: { sm: 'wrap' } }}>
               <TextField
-                size="small" label={TEXTS.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: 1, maxWidth: { sm: 360 } }}
+                size="small" label={TEXTS.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: { sm: '1 1 220px' }, minWidth: { sm: 220 }, maxWidth: { sm: 360 } }}
                 slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> } }}
               />
               <TextField select size="small" label={TEXTS.stateFilter} value={state} onChange={(e) => setState(e.target.value)} sx={{ minWidth: 150 }}>
@@ -211,6 +222,13 @@ export default function GiftVouchersPage() {
               <TextField select size="small" label={TEXTS.kindFilter} value={kind} onChange={(e) => setKind(e.target.value)} sx={{ minWidth: 130 }}>
                 {TEXTS.kinds.map((k) => <MenuItem key={k.value || 'all'} value={k.value}>{k.label}</MenuItem>)}
               </TextField>
+              {!state ? (
+                <FormControlLabel
+                  sx={{ minHeight: 44, mx: 0, whiteSpace: 'nowrap' }}
+                  label={TEXTS.finishedSwitch(finishedCount)}
+                  control={<Switch checked={showFinished} onChange={(e) => setShowFinished(e.target.checked)} disabled={finishedCount === 0 && !showFinished} />}
+                />
+              ) : null}
               {data ? (
                 <Typography variant="body2" color="text.secondary" sx={{ ml: { sm: 'auto' } }} data-testid="outstanding">
                   {`${TEXTS.outstanding} : ${formatCents(data.outstandingCents)}`}

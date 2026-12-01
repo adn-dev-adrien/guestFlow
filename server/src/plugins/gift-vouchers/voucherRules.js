@@ -140,6 +140,16 @@ function stateOf({ voucher, balanceCents, today }) {
   return balanceCents < voucher.amountCents ? 'started' : 'active';
 }
 
+/** Delete-and-hide-finished spec rule 9 — a voucher that can no longer be used: the list hides these unless asked. */
+const FINISHED_STATES = Object.freeze(['exhausted', 'expired', 'cancelled']);
+const isFinished = (state) => FINISHED_STATES.includes(state);
+
+/** Rules 1-2 — whether a voucher can be deleted: only a cancelled one, and not while a refund line is still owed. → null, or the refusal code. */
+function deleteRefusal({ state, refunds }) {
+  if (state !== 'cancelled') return 'VOUCHER_NOT_CANCELLED';
+  return refunds.some((r) => !r.settledAt) ? 'REFUND_STILL_OWED' : null;
+}
+
 /** Whether a voucher in `state` can still pay for something now (rule 8). */
 const isUsable = (state) => state === 'active' || state === 'started';
 
@@ -216,6 +226,9 @@ module.exports = {
   balanceOf,
   stateOf,
   isUsable,
+  FINISHED_STATES,
+  isFinished,
+  deleteRefusal,
   movementRefusal,
   extensionRefusal,
   withdrawalOf,

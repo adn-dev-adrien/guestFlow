@@ -40,6 +40,8 @@ const REFUSALS = Object.freeze({
   VOUCHER_NOT_USABLE: [409, 'Ce bon n’est plus utilisable (utilisé, expiré ou annulé) : il ne peut plus être téléchargé ni renvoyé.'],
   VOUCHER_EXPIRED: [409, 'Ce bon est expiré : il ne peut plus être annulé.'],
   CANCEL_FORCE_REQUIRED: [409, 'Le délai de rétractation de 14 jours est écoulé : annuler ce bon est un geste commercial, à confirmer avec un motif.'],
+  VOUCHER_NOT_CANCELLED: [409, 'Seul un bon annulé peut être supprimé.'],
+  REFUND_STILL_OWED: [409, 'Marquer d’abord le remboursement effectué.'],
   REFUND_NOT_FOUND: [404, 'Remboursement introuvable.'],
   REFUND_ALREADY_SETTLED: [409, 'Ce remboursement est déjà marqué comme effectué.'],
   NO_EMAIL: [409, 'Aucune adresse e-mail sur ce bon.'],
@@ -143,7 +145,7 @@ function buildAdminController({
   const find = (req) => {
     const id = idOf(req);
     const v = id ? vouchers.find(id) : null;
-    if (!v) throw new Refusal('VOUCHER_NOT_FOUND');
+    if (!v || v.deletedAt) throw new Refusal('VOUCHER_NOT_FOUND');
     return v;
   };
 
@@ -169,6 +171,9 @@ function buildAdminController({
     };
   };
 
+  /** Delete spec rules 1-2, judged here so the client only renders. */
+  const deleteRefusalOf = (v) => rules.deleteRefusal({ state: stateOf(v), refunds: refunds.listByVoucher(v.id) });
+
   const detail = (v) => {
     const plain = readCode(v);
     return {
@@ -181,6 +186,8 @@ function buildAdminController({
       vatLines: summary(v).offered ? [] : rules.vatLinesOf(v),
       vat: summary(v).offered || rules.vatLinesOf(v).length !== 1 ? null : rules.vatLinesOf(v)[0],
       codeMasked: plain ? code.mask(plain) : null,
+      canDelete: deleteRefusalOf(v) === null,
+      deleteHint: v.cancelledAt && deleteRefusalOf(v) === 'REFUND_STILL_OWED' ? REFUSALS.REFUND_STILL_OWED[1] : null,
       canCancel: !v.cancelledAt && !movements.hasKind(v.id, 'redeem') && stateOf(v) !== 'expired',
       withdrawal: summary(v).offered ? null : rules.withdrawalOf({ paidOn: rules.parisDate(new Date(v.issuedAt)), today: today() }),
       cancelReason: v.cancelReason,
@@ -218,16 +225,19 @@ function buildAdminController({
     if (kind && !['lodging', 'resource'].includes(kind)) throw new Refusal('FIELD_INVALID');
     const campaignId = typeof req.query.campaignId === 'string' && req.query.campaignId ? Number(req.query.campaignId) : null;
     if (campaignId !== null && !Number.isInteger(campaignId)) throw new Refusal('FIELD_INVALID');
+    // Delete spec rules 10, 12 — « Tous » hides the finished vouchers unless `finished=1`; a chosen state is shown whatever the flag.
+    const showFinished = req.query.finished === '1';
     const all = vouchers.listAll().map((v) => ({ v, row: summary(v) }));
     const outstandingCents = all.filter(({ row }) => row.state !== 'cancelled').reduce((sum, { row }) => sum + row.balanceCents, 0);
-    const items = all
-      .filter(({ row, v }) => (!state || row.state === state)
-        && (!kind || row.kind === kind)
-        && (campaignId === null || row.campaignId === campaignId)
-        && (!q || [v.number, v.email, v.senderName, v.recipientFirstName, v.recipientLastName, row.recipientLabel].some((field) => String(field || '').toLowerCase().includes(q))))
+    const matching = all.filter(({ row, v }) => (!kind || row.kind === kind)
+      && (campaignId === null || row.campaignId === campaignId)
+      && (!q || [v.number, v.email, v.senderName, v.recipientFirstName, v.recipientLastName, row.recipientLabel].some((field) => String(field || '').toLowerCase().includes(q))));
+    const finishedCount = matching.filter(({ row }) => rules.isFinished(row.state)).length;
+    const items = matching
+      .filter(({ row }) => (state ? row.state === state : showFinished || !rules.isFinished(row.state)))
       .map(({ row }) => row);
     return res.json({
-      items, outstandingCents, paymentMethods: paymentMethods(), campaigns: campaigns.list().map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+      items, outstandingCents, finishedCount, paymentMethods: paymentMethods(), campaigns: campaigns.list().map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
     });
   });
 
@@ -358,6 +368,15 @@ function buildAdminController({
       if (!offered && owed > 0) refunds.open({ voucherId: v.id, amountCents: owed });
     });
     return res.json(detail(vouchers.find(v.id)));
+  });
+
+  /** Delete spec rules 1-5 — « Supprimer le bon »: a cancelled voucher whose refund is made leaves every screen; its sale, avoir and ledger stay in the books. */
+  const remove = guarded((req, res) => {
+    const v = find(req);
+    const refusal = deleteRefusalOf(v);
+    if (refusal) throw new Refusal(refusal);
+    if (!vouchers.setDeleted(v.id, now().toISOString(), actorOf(req))) throw new Refusal('VOUCHER_NOT_FOUND');
+    return res.json({ ok: true });
   });
 
   /** Rule 54 — the operator made the transfer: the refund line is marked settled, with their name. */
@@ -493,7 +512,7 @@ function buildAdminController({
   }
 
   return {
-    list, read, create, extend, cancel, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
+    list, read, create, extend, cancel, remove, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
   };
 }
 
