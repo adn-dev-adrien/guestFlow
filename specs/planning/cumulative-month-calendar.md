@@ -229,12 +229,13 @@ endDate`).
 - [ ] Manual (dev): the overview shows all logements' reservations as platform-coloured bars on one month;
   nav + today; click a bar opens the fiche; empty-day click starts a new reservation; mobile scroll.
 
-- [ ] Rules 15-21 (2026-12-01): unit tests of the phone feed with measured rects — a month below lands
+- [x] Rules 15-21 (2026-12-01): unit tests of the phone feed with measured rects — a month below lands
   under a held finger and is appended with no position write; a month above waits for the finger to lift
   and the rest delay, then is inserted with the first block at the same pixel; the opening asks the
   current month alone, places the today row before paint, then one month a side until 4 hidden rows each
   side (cap 12); the list's own writes ask for nothing; a landing never chains a request
-  (`hooks/__tests__/useSteadyMonthFeed.*.test.jsx`). Manual on an iPhone: Dashboard and Calendrier,
+  (`hooks/__tests__/useSteadyMonthFeed.{finger,opening,drawn-months,today-and-scope}.test.jsx` — 9 tests, shared
+  fixtures in `useSteadyMonthFeedFixtures.jsx`). Manual on an iPhone (still to do): Dashboard and Calendrier,
   swipes up and down, finger held while months land, « Aujourd'hui ».
 
 ## 8. Out of scope
