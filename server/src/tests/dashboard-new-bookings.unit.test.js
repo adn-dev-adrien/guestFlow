@@ -11,6 +11,9 @@ const { SDK_VERSION } = require('../plugins/sdk/version');
 // specs/planning/dashboard-ical-new-reservations.md (amendment 2026-12-01) — rules 12, 14, 15: the contributors of the live plugins
 // (`ctx.newBookings`, SDK 2.52.0), merged with the stays into one list, newest first, every row carrying its own path.
 
+// A stored UTC timestamp `minutes` ago, so no calendar date is written in the file.
+const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().slice(0, 19).replace('T', ' ');
+
 const session = (key, createdAt, over = {}) => ({
   kind: 'session', key, to: `/passages/${key.split(':')[1]}`, clientName: 'Claire Martin', propertyName: 'Bain nordique',
   date: 'd', startTime: '18:00', endTime: '20:00', people: 2, platformLabel: 'Site', createdAt, ...over,
@@ -35,15 +38,15 @@ test('SDK 2.52.0 — ctx.newBookings declares one function per plugin', () => {
 });
 
 test('rule 15 — only live plugins contribute', () => {
-  declare('plug-a', () => [session('plug-a:1', '2026-01-01 10:00:00')]);
-  declare('off-plug', () => [session('off-plug:1', '2026-01-01 11:00:00')]);
+  declare('plug-a', () => [session('plug-a:1', ago(120))]);
+  declare('off-plug', () => [session('off-plug:1', ago(60))]);
   assert.deepEqual(newBookings.list({ since: 'x' }).map((r) => r.key), ['plug-a:1']);
 });
 
 test('rule 15 — a throwing contributor is skipped and logged, the others still answer', () => {
   const logged = [];
   declare('plug-bad', () => { throw new Error('boom'); });
-  declare('plug-a', () => [session('plug-a:1', '2026-01-01 10:00:00')]);
+  declare('plug-a', () => [session('plug-a:1', ago(120))]);
   const rows = newBookings.list({ since: 'x' }, { error: (...args) => logged.push(args.join(' ')) });
   assert.deepEqual(rows.map((r) => r.key), ['plug-a:1']);
   assert.match(logged[0], /plug-bad.*boom/);
@@ -52,14 +55,16 @@ test('rule 15 — a throwing contributor is skipped and logged, the others still
 test('the contributor receives the window start', () => {
   let got;
   declare('plug-a', (window) => { got = window; return []; });
-  newBookings.list({ since: '2026-01-01 00:00:00' });
-  assert.deepEqual(got, { since: '2026-01-01 00:00:00' });
+  const since = ago(720);
+  newBookings.list({ since });
+  assert.deepEqual(got, { since });
 });
 
 test('rule 12 — the controller mixes stays and sessions, newest first, ties by key', () => {
-  const listNewBookings = () => [session('hourly-resources:4', '2026-01-01 12:00:00'), session('hourly-resources:3', '2026-01-01 09:00:00')];
+  const tie = ago(0);
+  const listNewBookings = () => [session('hourly-resources:4', tie), session('hourly-resources:3', ago(180))];
   const controller = buildController({
-    reservationsModel: { listNewReservations: () => [stay(10, '2026-01-01 12:00:00'), stay(9, '2026-01-01 10:30:00')] },
+    reservationsModel: { listNewReservations: () => [stay(10, tie), stay(9, ago(90))] },
     listNewBookings,
   });
   let body;
@@ -91,7 +96,7 @@ test('rule 14 — a stay row carries kind, key and the path of its fiche', () =>
 });
 
 test('rule 15 — with no plugin the card is exactly the stays', () => {
-  const stays = [stay(1, '2026-01-01 10:00:00')];
+  const stays = [stay(1, ago(120))];
   const controller = buildController({ reservationsModel: { listNewReservations: () => stays } });
   let body;
   controller.newReservations({}, { json: (b) => { body = b; } });
