@@ -375,7 +375,7 @@ function buildAdminController({
     const v = find(req);
     const refusal = deleteRefusalOf(v);
     if (refusal) throw new Refusal(refusal);
-    vouchers.setDeleted(v.id, now().toISOString(), actorOf(req));
+    if (!vouchers.setDeleted(v.id, now().toISOString(), actorOf(req))) throw new Refusal('VOUCHER_NOT_FOUND');
     return res.json({ ok: true });
   });
 

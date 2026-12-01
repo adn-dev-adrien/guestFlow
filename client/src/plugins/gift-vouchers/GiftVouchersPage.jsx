@@ -156,7 +156,12 @@ export default function GiftVouchersPage() {
     if (selectedId === null) { setDetail(null); return undefined; }
     let alive = true;
     setDetailError(false);
-    giftVouchersApi.get(selectedId).then((v) => { if (alive) setDetail(v); }).catch(() => { if (alive) setDetailError(true); });
+    giftVouchersApi.get(selectedId).then((v) => { if (alive) setDetail(v); }).catch((err) => {
+      if (!alive) return;
+      // Rule 16 — a link to a deleted voucher: nothing to retry, the panel closes.
+      if (err && err.code === 'VOUCHER_NOT_FOUND') { setSelectedId(null); setParams({}, { replace: true }); }
+      else setDetailError(true);
+    });
     return () => { alive = false; };
   }, [selectedId]);
 
@@ -172,7 +177,7 @@ export default function GiftVouchersPage() {
   const filtered = Boolean(q.trim() || state || campaignId || kind);
   const finishedCount = data ? data.finishedCount : 0;
   // Rule 15 — everything left is finished and hidden: « Aucun bon en cours. », the switch still there.
-  const onlyFinished = !state && !showFinished && finishedCount > 0;
+  const onlyFinished = !filtered && !showFinished && finishedCount > 0;
 
   let body;
   if (error && !data) body = <ErrorAlert message={TEXTS.loadError} onRetry={load} />;

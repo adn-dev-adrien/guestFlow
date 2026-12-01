@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Owner** | Adrien |
 | **Created** | 2026-12-01 |
 | **Branch** | `feature/gift-voucher-delete-and-hide-finished` |
@@ -53,7 +53,7 @@ Those may already be in an export sent to the accountant.
    period, past or present.
 7. Its number is never given again (numbers are drawn from a sequence that already skips nothing) and its
    code stays unknown on the site and the booking engine, as for any cancelled voucher.
-8. After the deletion the detail closes, the list reloads and « Bon supprimé » is shown.
+8. After the deletion the detail closes, the list reloads and « Bon supprimé. » is shown.
 
 ### 3.B Hiding the finished vouchers
 
@@ -68,8 +68,12 @@ Those may already be in an export sent to the accountant.
 13. A link to a voucher (`/bons-cadeaux?bon=<id>`) opens its detail even when it is finished and hidden.
 14. « Solde en cours » is unchanged by the switch: it is still the outstanding balance of every
     non-cancelled, non-deleted voucher.
-15. When every voucher is finished and the switch is off, the empty state reads « Aucun bon en cours. »
-    with the switch still there; « Aucun bon cadeau » stays for a page with no voucher at all.
+15. When every voucher is finished and the switch is off, with no search nor filter, the empty state reads
+    « Aucun bon en cours. » with the switch still there; with a search or a filter it keeps « Aucun bon ne
+    correspond à la recherche. » (the switch's count tells that finished ones match); « Aucun bon cadeau »
+    stays for a page with no voucher at all.
+16. A link to a deleted voucher (`/bons-cadeaux?bon=<id>`) answers `VOUCHER_NOT_FOUND`: the detail does not
+    open and no « Réessayer » is offered (review, 2026-12-01).
 
 **Edge cases:**
 - Cancelled voucher paid by link, refund not yet made → « Supprimer » disabled with its sentence; « Marquer
@@ -136,7 +140,7 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
   cours ». On `xs` the row stacks (as today) and the switch takes its own line, 44 px tall.
 - **Detail of a cancelled voucher:** the actions grid keeps its six places; « Annuler le bon » becomes
   « Supprimer le bon » (outlined, error colour), with its hint under it when disabled.
-- **After deletion:** the panel (desktop) or the dialog (phone/tablet) closes; snackbar « Bon supprimé ».
+- **After deletion:** the panel (desktop) or the dialog (phone/tablet) closes; snackbar « Bon supprimé. ».
 - **Texts:** short and impersonal, no word on the internal mechanics beyond « restent en comptabilité »,
   which is what the operator needs to know before clicking.
 
@@ -156,10 +160,10 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
     ignores `finished`; `finishedCount` follows the search / campaign / kind; `outstandingCents` unchanged;
   - migration idempotent, existing rows not deleted.
 
-### Client tests (5 + 6)
+### Client tests (7 + 6)
 
 - `client/src/plugins/gift-vouchers/__tests__/GiftVouchersPage.finished-switch.test.jsx` — the switch, its
-  count, hidden when a state is chosen, the empty state of rule 15.
+  count, hidden when a state is chosen, the empty state of rule 15 (with and without a search), the link to a deleted voucher (rule 16).
 - `client/src/plugins/gift-vouchers/__tests__/GiftVoucherDetail.delete.test.jsx` — the button replaces
   « Annuler », disabled with the hint while a refund is owed, the confirmation, the panel closing.
 

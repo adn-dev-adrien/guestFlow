@@ -51,7 +51,7 @@ export const TEXTS = Object.freeze({
     forcedCancel: 'Annulé après le délai de rétractation',
     noEmail: 'Aucune adresse e-mail sur ce bon.',
     mailError: 'Dernier envoi en échec.',
-    resent: 'Mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', deleted: 'Bon supprimé', adjusted: 'Solde corrigé.',
+    resent: 'Mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', deleted: 'Bon supprimé.', adjusted: 'Solde corrigé.',
   },
   cancelDialog: {
     title: 'Annuler ce bon ?',

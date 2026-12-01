@@ -1,4 +1,4 @@
-// specs/gift-vouchers/gift-voucher-delete-and-hide-finished.md rules 10-13, 15 — the finished vouchers are hidden by default; « Afficher les terminés (n) » shows them, n comes from the
+// specs/gift-vouchers/gift-voucher-delete-and-hide-finished.md rules 10-13, 15, 16 — the finished vouchers are hidden by default; « Afficher les terminés (n) » shows them, n comes from the
 // server, the switch is off at each opening, hidden when a state is chosen, and the empty state says « Aucun bon en cours. » when everything left is finished.
 import React from 'react';
 import { screen, waitFor } from '@testing-library/react';
@@ -81,4 +81,23 @@ test('rule 13: a link to a finished voucher opens its detail although the list h
   expect(await screen.findByTestId('voucher-detail')).toHaveTextContent('BC-2026-0007');
   expect(giftVouchersApi.get).toHaveBeenCalledWith(7);
   expect(screen.queryByRole('cell', { name: 'BC-2026-0007' })).not.toBeInTheDocument();
+});
+
+test('rule 15: a search matching only hidden finished vouchers says nothing matches, not « Aucun bon en cours. »', async () => {
+  giftVouchersApi.list.mockResolvedValueOnce(answer()).mockResolvedValue(answer({ items: [], finishedCount: 1 }));
+  renderWithShell(<GiftVouchersPage />);
+  await screen.findByText('BC-2026-0001');
+  await userEvent.type(screen.getByLabelText('Numéro, e-mail ou nom'), 'BC-2026-0009');
+  expect(await screen.findByText('Aucun bon ne correspond à la recherche.')).toBeInTheDocument();
+  expect(screen.queryByText('Aucun bon en cours.')).not.toBeInTheDocument();
+});
+
+test('rule 16: a link to a deleted voucher closes the panel instead of offering a retry that cannot succeed', async () => {
+  giftVouchersApi.list.mockResolvedValue(answer());
+  giftVouchersApi.get.mockRejectedValue(Object.assign(new Error('Bon introuvable.'), { code: 'VOUCHER_NOT_FOUND' }));
+  renderWithShell(<GiftVouchersPage />, { route: '/?bon=9' });
+  await screen.findByText('BC-2026-0001');
+  await waitFor(() => expect(giftVouchersApi.get).toHaveBeenCalledWith(9));
+  await waitFor(() => expect(screen.queryByTestId('voucher-detail')).not.toBeInTheDocument());
+  expect(screen.queryByText('Le bon n’a pas pu être chargé.')).not.toBeInTheDocument();
 });

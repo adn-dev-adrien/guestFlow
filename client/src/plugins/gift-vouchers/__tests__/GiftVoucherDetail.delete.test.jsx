@@ -53,7 +53,7 @@ test('confirming deletes on the server, announces it and closes the panel', asyn
   await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
   await waitFor(() => expect(giftVouchersApi.remove).toHaveBeenCalledWith(1));
   await waitFor(() => expect(onDeleted).toHaveBeenCalled());
-  expect(await screen.findByText('Bon supprimé')).toBeInTheDocument();
+  expect(await screen.findByText('Bon supprimé.')).toBeInTheDocument();
 });
 
 test('a voucher already deleted elsewhere (404) closes the panel too', async () => {
