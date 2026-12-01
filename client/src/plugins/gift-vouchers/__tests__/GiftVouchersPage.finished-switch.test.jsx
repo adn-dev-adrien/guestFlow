@@ -1,11 +1,11 @@
-// specs/gift-vouchers/gift-voucher-delete-and-hide-finished.md rules 10-12, 15 — the finished vouchers are hidden by default; « Afficher les terminés (n) » shows them, n comes from the
+// specs/gift-vouchers/gift-voucher-delete-and-hide-finished.md rules 10-13, 15 — the finished vouchers are hidden by default; « Afficher les terminés (n) » shows them, n comes from the
 // server, the switch is off at each opening, hidden when a state is chosen, and the empty state says « Aucun bon en cours. » when everything left is finished.
 import React from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import giftVouchersApi from '../giftVouchersApi';
 import GiftVouchersPage from '../GiftVouchersPage';
-import { renderWithShell, summary } from './giftVoucherFixtures';
+import { detail, renderWithShell, summary } from './giftVoucherFixtures';
 
 vi.mock('../giftVouchersApi', () => ({
   default: { list: vi.fn(), get: vi.fn() },
@@ -70,4 +70,15 @@ test('every voucher finished and the switch off: « Aucun bon en cours. » with 
   giftVouchersApi.list.mockResolvedValue(answer({ items: [], outstandingCents: 0, finishedCount: 0 }));
   renderWithShell(<GiftVouchersPage />);
   expect(await screen.findByText('Aucun bon cadeau pour le moment.')).toBeInTheDocument();
+});
+
+test('rule 13: a link to a finished voucher opens its detail although the list hides it', async () => {
+  giftVouchersApi.list.mockResolvedValue(answer());
+  giftVouchersApi.get.mockResolvedValue(detail({
+    id: 7, number: 'BC-2026-0007', state: 'cancelled', canCancel: false, canDelete: false, deleteHint: null,
+  }));
+  renderWithShell(<GiftVouchersPage />, { route: '/?bon=7' });
+  expect(await screen.findByTestId('voucher-detail')).toHaveTextContent('BC-2026-0007');
+  expect(giftVouchersApi.get).toHaveBeenCalledWith(7);
+  expect(screen.queryByRole('cell', { name: 'BC-2026-0007' })).not.toBeInTheDocument();
 });

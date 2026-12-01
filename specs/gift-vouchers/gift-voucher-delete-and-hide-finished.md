@@ -156,7 +156,7 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
     ignores `finished`; `finishedCount` follows the search / campaign / kind; `outstandingCents` unchanged;
   - migration idempotent, existing rows not deleted.
 
-### Client tests (4 + 6)
+### Client tests (5 + 6)
 
 - `client/src/plugins/gift-vouchers/__tests__/GiftVouchersPage.finished-switch.test.jsx` — the switch, its
   count, hidden when a state is chosen, the empty state of rule 15.

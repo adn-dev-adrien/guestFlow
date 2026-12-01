@@ -81,7 +81,7 @@ test('rules 4, 7: a deletion marks the row with its author and removes nothing â
   const movementsBefore = db.prepare('SELECT * FROM gift_voucher_movements ORDER BY id').all();
   await remove(server, v.id);
   assert.deepEqual(counts(), before);
-  assert.deepEqual(db.prepare('SELECT * FROM gift_voucher_movements ORDER BY id').all(), movementsBefore, 'rule 31: no movement touched');
+  assert.deepEqual(db.prepare('SELECT * FROM gift_voucher_movements ORDER BY id').all(), movementsBefore, 'no movement touched (the ledger is append-only)');
   const row = db.prepare('SELECT deletedAt, deletedBy FROM gift_vouchers WHERE id = ?').get(v.id);
   assert.deepEqual([typeof row.deletedAt, row.deletedBy], ['string', 'user:7']);
   assert.equal(api.vouchers.findByNumber(v.number).id, v.id, 'the number stays taken');
