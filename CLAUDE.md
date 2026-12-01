@@ -9,8 +9,8 @@ This file is loaded into Claude's context for every session in this repo.
 
 **GuestFlow** is a web app to manage tourist accommodations: bookings, clients, properties, finances, devis (PDF quotes), Google Calendar sync, iCal sync/export.
 
-- **Frontend:** React 18, Material UI 5, Recharts, React Router 6
-- **Backend:** Node.js, Express 4
+- **Frontend:** React 19, Material UI 9, Recharts 3, React Router 8, Vite
+- **Backend:** Node.js, Express 5
 - **Database:** SQLite (better-sqlite3), auto-migrated on startup
 - **Deploy:** versioned releases published by GitHub Actions on a tag; the running app installs them itself on the operator's click (`specs/hosting/self-update-and-releases.md`)
 
@@ -64,9 +64,7 @@ After spec validation, drive the implementation end-to-end without checking in f
 
 ### 3.4 Asking the user
 
-**Systematic rule — every decision put to the user goes through the `AskUserQuestion` interactive questionnaire.** Whenever you offer the user a choice between options — which approach, "ship now vs keep building", which provider/library, a scope or naming decision, "option A or B", "1/2/3", etc. — you MUST present it as an `AskUserQuestion` (one or more questions, 2–4 options each; put the recommended option first and label it "(Recommended)" when you have one). **Never** write the options out in prose for the user to pick from (no "Dis-moi A ou B", no numbered lists of choices in the chat body).
-
-Plain French prose is only for free-form clarifications that genuinely have no discrete option set (e.g. "what's the exact wording you want here?").
+**Every choice put to the user goes through `AskUserQuestion`** (2–4 options, recommended one first, labelled "(Recommended)") — approach, scope, naming, "A or B", "ship now or keep building". Never list options in prose for the user to pick from. Plain French prose only for free-form questions with no discrete option set.
 
 ---
 
@@ -82,29 +80,15 @@ Plain French prose is only for free-form clarifications that genuinely have no d
 
 ### 4.1 Specs must stay in sync with the code — always
 
-**Every user feedback / correction / scope change during or after implementation MUST update the matching spec at the same time as the code.** Specs that lag behind reality are worse than no specs — they mislead future readers (including future-you and future-Claude).
+**Every user-requested change, whatever its size (a tooltip, an icon, a copy edit), updates the matching spec in the same commit or the same PR** — bug fixes that change observable behaviour, UX tweaks, scope changes, validation rules, API contract changes. A spec that lags behind the code misleads; a spec proved *wrong* matters even more to fix than the code.
 
-Applies to *all* of these situations:
-- Bug fixes that change observable behavior (even cosmetic ones like "row click opens edit", "default value changed").
-- UX tweaks (icon placement, label wording, sidebar location).
-- Scope changes (a feature is widened, narrowed, deferred).
-- Validation rule adjustments.
-- API contract changes (even backward-compatible additions).
+Pre-commit checklist:
+1. Find the spec in `specs/INDEX.md`; none → write one, even retroactively.
+2. Route, endpoint, page, field, button or behaviour added/moved/removed → Functional rules, Architecture, API or UI / UX section.
+3. Open Question resolved → move it to "Resolved" with the date and the choice.
+4. Test count changed → update the Test plan counts.
 
-**Concrete rule:** when the user gives feedback on an already-implemented spec, the same commit (or a same-PR follow-up commit) must update the spec markdown. Push the spec change alongside the code change — never skip it because "the spec is already merged."
-
-If a feedback proves the spec was *wrong* (vs. *incomplete*), the spec fix is even more important than the code fix — write down what the right behavior is so it doesn't drift back later.
-
-**Pre-commit checklist — must run for EVERY user-requested change, no matter how small:**
-
-1. Is there a `/specs/<domain>/<name>.md` that covers this feature (look it up in `specs/INDEX.md`)? → If yes, the spec MUST be updated in the same commit (or a follow-up commit on the same PR before push). If no, write one even retroactively.
-2. Did this change add / move / remove a route, an endpoint, a page, a sidebar item, a column, a field, a button, a behavior? → Add it to the Functional rules, Architecture, API contract, or UI / UX section as appropriate.
-3. Did this change resolve an Open Question? → Move it from §9 to a "Resolved" answer with the date + the actual choice.
-4. Did the test count change? → Update the Test plan counts (and the Implementation progress §10).
-
-**This rule has no size threshold.** A 3-line URL-params tweak, a one-icon change, a copy edit, a tooltip — all count. The spec is the single durable record of *why* the UI looks like it does; every "small" tweak ungrounds it a little more if it doesn't land in the spec.
-
-**If you catch yourself committing code without touching the spec for a user-requested change, stop, amend the commit (or push a follow-up) before moving on.** Apologising about it later doesn't recover the spec — only an immediate fix does.
+Caught committing code without its spec? Fix it before moving on (follow-up commit on the same PR).
 
 ---
 
@@ -176,31 +160,10 @@ Full detail: [docs/agent/releases.md](docs/agent/releases.md).
 
 ### 6.0 Core principle — **Fat backend, thin frontend**
 
-The backend is the single source of truth and owns **all complexity**.
-The frontend is responsible for **rendering and user interaction only**.
+The backend is the single source of truth and owns **all complexity**: business rules and calculations (finance, pricing, deposits, balances, occupancy, dates), data shaped for display (aggregates, derived fields, statuses, sorting, pagination), persistence, encryption, authoritative validation, domain formatting (invoice numbers, French date labels).
+The frontend **renders and handles interaction only**: components, local UI state, input, UX-only validation hints, presentational formatting.
 
-**Belongs on the backend:**
-- All business logic, rules, and calculations (finance, pricing, deposits, balances, occupancy, dates, durations).
-- Data shaping for display: aggregations, derived fields, computed statuses, sorted/grouped/paginated payloads.
-- All persistence, schema, migrations, encryption.
-- Authoritative validation (the only validation that can reject a write).
-- Domain formatting that requires business rules (e.g. invoice numbering, reservation totals, French-locale date labels).
-
-**Belongs on the frontend:**
-- Rendering React components.
-- Local UI state (modals open/closed, current tab, form field focus, dirty-form guard).
-- User interaction (form input, drag/drop, navigation).
-- Lightweight UX validation (e.g. "field required" hint before submit) — strictly as a UX improvement, never as a security/correctness guard.
-- Pure presentational formatting (CSS, MUI props, color of a badge).
-
-**Anti-patterns to refuse:**
-- Computing a total/price/balance in React.
-- Re-implementing a server-side rule on the client "for performance".
-- Sending half-shaped data and letting the client finish the work.
-- Building a derived list/aggregate in the React component instead of asking the server for it.
-
-When in doubt: **if the rule could ever matter for correctness, audit, or money, it lives on the server.**
-The client receives ready-to-render payloads — ideally a new endpoint or query parameter rather than client-side post-processing.
+Refuse: totals/prices/balances computed in React, server rules re-implemented on the client "for performance", half-shaped payloads finished by the client. **If a rule could ever matter for correctness, audit or money, it lives on the server** — add an endpoint or a query parameter instead of client post-processing.
 
 ### 6.1 Backend (`server/src/`)
 
@@ -218,17 +181,9 @@ index.js        Express entry (port 4000)
 
 Routes stay thin. Business logic lives in controllers/models with unit tests.
 
-**Current state vs. target state:**
-The existing codebase puts most logic directly in route files (some are 1100–1200 LOC monoliths) and the `controllers/` / `models/` / `middleware/` directories are mostly empty. This is recognized technical debt.
+**Legacy debt:** some routes still hold their logic (1000+ LOC files). A spec that touches such a feature extracts it into `controllers/<feature>Controller.js` + `models/<feature>Model.js` (helpers in `utils/`), with unit tests; the route keeps parse → call → return.
 
-**Refactoring policy when touching a feature:**
-- Every feature touched in a retro-spec or new spec must extract logic from the route into a `controllers/<feature>Controller.js` (orchestration) and `models/<feature>Model.js` (DB access).
-- Routes become thin: parse request → call controller → return result.
-- Reusable business helpers go in `utils/`.
-- Add unit tests for the extracted controller/model logic.
-
-**No-breaking-change rule:**
-When a server refactor changes an endpoint's signature or payload, the client MUST be updated in the same implementation session. Never leave the app in a broken or backward-compat-shim state between sessions.
+**No breaking change:** an endpoint whose signature or payload changes has its client updated in the same session — no broken state, no compat shim.
 
 ### 6.2 Frontend (`client/src/`)
 
@@ -265,7 +220,7 @@ in the same PR.
 
 ### React
 
-- **Render, don't compute.** No business logic, no calculations, no derived data shaping. If you find yourself writing a `reduce`, `groupBy`, price math, date math, or status derivation in a component — stop and add a backend endpoint instead.
+- **Render, don't compute** (§6.0): a `reduce`, `groupBy`, price/date math or status derivation in a component means a missing endpoint.
 - Match existing patterns (MUI components, hooks, function components).
 - Keep new components small and focused; lift state up when shared.
 - French UI strings stay in `client/src/constants/` or co-located near the page that uses them — never hardcode in the middle of JSX if reused.
@@ -370,28 +325,7 @@ If visual testing is impossible (no browser available, blocked port, etc.), **sa
 
 ### Changelog (required for every merged change) — use fragments, NOT direct edits
 
-`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/) (`Added` / `Changed` /
-`Fixed` / `Removed` / `Migration`). To avoid merge conflicts between parallel branches, **do NOT
-edit the `## [Unreleased]` section of `CHANGELOG.md` directly.** Instead, every change adds its own
-**fragment file** under `changelog.d/` — one file per change, so two branches never touch the same
-lines:
-
-```
-changelog.d/<category>--<branch-unique-slug>.md   # content = the markdown bullet(s), no heading
-# e.g. changelog.d/added--j7-email-baby-beds.md
-```
-
-`<category>` ∈ `added | changed | fixed | removed | migration`. See `changelog.d/README.md` for the
-full convention. Preview with `node scripts/build-changelog.mjs`; at release,
-`node scripts/build-changelog.mjs --release X.Y.Z` folds all fragments **and** any leftover
-`## [Unreleased]` bullets into a dated section and deletes the fragments.
-
-There is no `summary` fragment category: the operator digest (§5.6) is written once at release time,
-looking at the whole set of changes, which is the only moment anyone can say what a release *means*
-rather than what each commit did. `--release` scaffolds it as a TODO that `--check-digest` refuses.
-
-> The pre-2026-06-08 entries still sitting under `## [Unreleased]` are folded in automatically at the
-> next release — no manual migration. New entries: fragments only.
+**Never edit `## [Unreleased]` in `CHANGELOG.md`.** Each change adds one fragment `changelog.d/<category>--<branch-unique-slug>.md` (bullets only, no heading; `<category>` ∈ `added | changed | fixed | removed | migration`), so parallel branches never conflict. Convention: `changelog.d/README.md`; preview: `node scripts/build-changelog.mjs`. No `summary` fragment: the operator digest (§5.6) is written at release time.
 
 ### README.md (major changes only)
 
@@ -405,22 +339,7 @@ The spec in `/specs/` is the canonical "why" — it does not need to be mirrored
 
 ## 11. Communication style
 
-### Default verbosity: concise
-
-- 2–3 sentences after a task: what changed, what's next.
-- Brief one-line updates during work at key moments (found something, changing direction, blocker).
-- No internal narration ("Now I'll read the file…", "Let me think about…").
-
-### Detailed when warranted
-
-- Complex tradeoffs
-- Surprising discoveries (existing bug, conflicting code, missing data)
-- Architectural decisions worth recording
-
-### File references
-
-Use markdown links so they're clickable in VSCode:
-`[database.js:42](server/src/database.js#L42)`
+Concise by default: 2–3 sentences after a task (what changed, what's next), one-line updates at key moments, no narration. Detailed only for trade-offs, surprising discoveries and architectural decisions. File references as clickable markdown links: `[database.js:42](server/src/database.js#L42)`.
 
 ---
 
