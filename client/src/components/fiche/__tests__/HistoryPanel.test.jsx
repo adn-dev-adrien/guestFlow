@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ReservationHistoryPanel from '../ReservationHistoryPanel';
+import HistoryPanel from '../HistoryPanel';
 
 // specs/reservations/reservation-history-granular-diff.md §6 — le panneau n'est qu'un afficheur : le serveur
 // envoie des lignes prêtes à imprimer, on vérifie le regroupement et les états vides / chargement.
@@ -21,7 +21,7 @@ const ENTRY = {
 };
 
 test('affiche une ligne par changement, avec le groupe « Options » une seule fois', () => {
-  render(<ReservationHistoryPanel entries={[ENTRY]} open />);
+  render(<HistoryPanel entries={[ENTRY]} open />);
 
   expect(screen.getByText('Modification')).toBeInTheDocument();
   expect(screen.getByText('Date arrivée')).toBeInTheDocument();
@@ -33,14 +33,14 @@ test('affiche une ligne par changement, avec le groupe « Options » une seule f
 });
 
 test('les recalculs sont dans un bloc à part', () => {
-  render(<ReservationHistoryPanel entries={[ENTRY]} open />);
+  render(<HistoryPanel entries={[ENTRY]} open />);
 
   expect(screen.getByText('Recalculs')).toBeInTheDocument();
   expect(screen.getByText('Prix final')).toBeInTheDocument();
 });
 
 test('une entrée sans changement affiche le libellé par défaut de son type', () => {
-  render(<ReservationHistoryPanel open entries={[
+  render(<HistoryPanel open entries={[
     { id: 1, eventType: 'create', createdAt: '2026-08-07 07:00:00', changes: [], derived: [] },
     { id: 2, eventType: 'update', createdAt: '2026-08-07 07:10:00', changes: [], derived: [] },
   ]} />);
@@ -52,16 +52,16 @@ test('une entrée sans changement affiche le libellé par défaut de son type', 
 
 test('états fermé / chargement / vide', async () => {
   const onToggle = vi.fn();
-  const { rerender } = render(<ReservationHistoryPanel entries={[ENTRY]} onToggle={onToggle} />);
+  const { rerender } = render(<HistoryPanel entries={[ENTRY]} onToggle={onToggle} />);
   expect(screen.queryByText('Date arrivée')).not.toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'Voir historique' }));
   expect(onToggle).toHaveBeenCalled();
 
-  rerender(<ReservationHistoryPanel entries={[]} loading open onToggle={onToggle} />);
+  rerender(<HistoryPanel entries={[]} loading open onToggle={onToggle} />);
   expect(screen.getByRole('button', { name: 'Masquer historique' })).toBeInTheDocument();
   expect(screen.queryByText('Aucun historique disponible.')).not.toBeInTheDocument();
 
-  rerender(<ReservationHistoryPanel entries={[]} open onToggle={onToggle} />);
+  rerender(<HistoryPanel entries={[]} open onToggle={onToggle} />);
   expect(screen.getByText('Aucun historique disponible.')).toBeInTheDocument();
 });

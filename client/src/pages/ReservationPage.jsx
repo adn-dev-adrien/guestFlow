@@ -4,7 +4,7 @@ import { versionAfterOwnWrite } from '../utils/ficheVersion';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router';
 import {
   Box, TextField, Autocomplete, Button, FormControl, InputLabel, Select,
-  MenuItem, Typography, Chip, Stack, Card, CardContent,
+  MenuItem, Typography, Chip, Stack,
   useMediaQuery,
   ToggleButton, ToggleButtonGroup, Tooltip, Alert, Link
 } from '@mui/material';
@@ -32,7 +32,9 @@ import DatesTakenBadge from '../components/DatesTakenBadge';
 import ConflictList from '../components/ConflictList';
 import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import PricingSummary from '../components/PricingSummary';
-import StickyTotalBar from '../components/StickyTotalBar';
+import FicheLayout from '../components/fiche/FicheLayout';
+import FicheSectionCard, { ficheSectionCardSx, ficheSectionContentSx } from '../components/fiche/FicheSectionCard';
+import ClientSectionCard from '../components/fiche/ClientSectionCard';
 import PlatformPriceAlert from '../components/reservation/PlatformPriceAlert';
 import PricingNotices from '../components/reservation/PricingNotices';
 import DevisValidityChip from '../components/reservation/DevisValidityChip';
@@ -52,15 +54,14 @@ import Slot from '../plugins/sdk/Slot';
 import { useSlot } from '../plugins/sdk/useSlot';
 import useDepartureFromMinNights from '../hooks/useDepartureFromMinNights';
 import useComposedOptionDefaults from '../hooks/useComposedOptionDefaults';
-import ReservationHistoryPanel from '../components/reservation/ReservationHistoryPanel';
+import HistoryPanel from '../components/fiche/HistoryPanel';
 import TermsAcceptanceLine, { ActivityTermsAcceptanceLines } from '../components/reservation/TermsAcceptanceLine';
 import usePlatforms from '../hooks/usePlatforms';
 import { formatPlatformLabel } from '../constants/platforms';
 import { useAppDialogs, useToast } from '../components/DialogProvider';
 import PluginGate from '../components/PluginGate';
 import { WEBSITE_BOOKING } from '../constants/plugins';
-import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
-import { holdGuardSlot } from '../utils/backGuard';
+import useUnsavedGuard from '../hooks/useUnsavedGuard';
 import { computeTimeConflict } from '../utils/reservationTimeConflict';
 import ReservationCancelDialog from '../components/ReservationCancelDialog';
 import api from '../api';
@@ -518,7 +519,6 @@ export default function ReservationPage() {
   const [refundedLoweredKeys, setRefundedLoweredKeys] = useState(() => new Set());
   const [isIcalImportedBlankPrice, setIsIcalImportedBlankPrice] = useState(false);
   const [isIcalSource, setIsIcalSource] = useState(false);
-  const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyEntries, setHistoryEntries] = useState([]);
@@ -545,7 +545,6 @@ export default function ReservationPage() {
   // is sent `newLine` until then; once stored it is not new any more, even though the form, kept open, never learnt its row id.
   const savedCustomKeysRef = useRef(new Set());
   const frozenResourceUnitByQuantityRef = useRef({});
-  const pendingLeaveActionRef = useRef(null);
   const pricingQuoteRequestRef = useRef(0);
   // The catalogue lines the live quote was asked with: what `applyQuoteToBaseline` reads to pair that quote's answer with the form. No
   // quote body is ever kept to be sent again (rule 94 reading, loop t17 UI17-1): every request builds its own at call time.
@@ -965,53 +964,6 @@ export default function ReservationPage() {
     clearDepartureNote();
     if (changes.startDate) proposeDeparture(changes.startDate);
   };
-
-  // Browser back/forward (specs/design-system/ui-review-2026-10-19-operations.md rules 26, 40): the interceptor of
-  // utils/backGuard.js asks this handler before the router moves, and puts back the entry it answers, the
-  // one the fiche stands on (read here: on a pop the browser's URL has already moved).
-  const leavingByBackRef = useRef(false);
-  useEffect(() => {
-    if (!isDirty) return undefined;
-    leavingByBackRef.current = false;
-    const keep = { state: window.history.state, url: window.location.href };
-    return holdGuardSlot('__guestflowBeforeBack', () => {
-      if (!isDirtyRef.current || leavingByBackRef.current) return null;
-      pendingLeaveActionRef.current = () => {
-        leavingByBackRef.current = true;
-        navigate(-1);
-      };
-      setUnsavedDialogOpen(true);
-      return keep;
-    });
-  }, [isDirty, navigate, location]);
-
-  // Reload, closed tab, pull-to-refresh (rule 41).
-  useEffect(() => {
-    if (!isDirty) return undefined;
-    const warn = (e) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
-
-  useEffect(() => {
-    const guardHandler = (targetPath) => {
-      if (!isDirty) return false;
-      if (!targetPath || targetPath === window.location.pathname) return false;
-      pendingLeaveActionRef.current = () => navigate(targetPath);
-      setUnsavedDialogOpen(true);
-      return true;
-    };
-
-    window.__guestflowBeforeNavigate = guardHandler;
-    return () => {
-      if (window.__guestflowBeforeNavigate === guardHandler) {
-        delete window.__guestflowBeforeNavigate;
-      }
-    };
-  }, [isDirty, navigate]);
 
   useEffect(() => {
     miniCenteredOnceRef.current = false;
@@ -3301,22 +3253,6 @@ export default function ReservationPage() {
     }
   };
 
-  const requestLeave = (action) => {
-    if (!isDirty) {
-      action();
-      return;
-    }
-    pendingLeaveActionRef.current = action;
-    setUnsavedDialogOpen(true);
-  };
-
-  const handleDiscardChanges = () => {
-    setUnsavedDialogOpen(false);
-    const action = pendingLeaveActionRef.current;
-    pendingLeaveActionRef.current = null;
-    if (action) action();
-  };
-
   // Every save-first caller (PDF, payment or balance request, status « Accepté », the unsaved-changes dialog, a note, a ledger mark)
   // passes here: mid-switch the logement is the new one while the options are still the old one's (per-property-default-options
   // rule 11); during a panel sale's re-read the form is older than the server's and would delete the sold line (pricing-components
@@ -3334,12 +3270,11 @@ export default function ReservationPage() {
     }
   };
 
-  const handleSaveAndLeave = async () => {
-    setUnsavedDialogOpen(false);
-    const action = pendingLeaveActionRef.current;
-    pendingLeaveActionRef.current = null;
-    await handleSaveReservation(action);
-  };
+  const { requestLeave, dialog: unsavedDialog } = useUnsavedGuard({
+    isDirty,
+    save: handleSaveReservation,
+    saveDisabledReason: saveBlocked ? SAVE_BLOCKED_REASON : null,
+  });
 
   // Bar-button entry point: handleSaveReservation toggles the `saving` flag around the (recursive) save so the bar Save shows a
   // spinner and can't be double-submitted. specs/design-system/ds-sweep-reservations.md rule 1.
@@ -3940,16 +3875,9 @@ export default function ReservationPage() {
     return !(name.includes('lit') && (name.includes('bébé') || name.includes('bebe')));
   });
   const hasExtrasSection = true;
-  const formSectionCardSx = {
-    bgcolor: 'background.paper',
-    borderRadius: 2,
-    overflow: 'hidden',
-  };
+  const formSectionCardSx = ficheSectionCardSx;
   const sectionGridSx = { width: '100%', m: 0 };
-  const formSectionContentSx = {
-    p: { xs: 1.5, sm: 2 },
-    '&:last-child': { pb: { xs: 1.5, sm: 2 } },
-  };
+  const formSectionContentSx = ficheSectionContentSx;
 
   const computedTitle = isDevisMode
     ? (editingDevisId ? 'Modifier le devis' : 'Nouveau devis')
@@ -4399,28 +4327,17 @@ export default function ReservationPage() {
         />
       </Box>
 
-      <Box
-        sx={{
-          maxWidth: 1300,
-          mx: 'auto',
-          px: 2,
-          py: 3,
-          display: 'grid',
-          // Two columns from lg only: at 900 px the form and the summary side by side overflowed the
-          // page (specs/design-system/review-2026-10-18-reservations.md rule 6). minmax(0, …) lets a long value
-          // ellipsise instead of widening the track.
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 320px' },
-          gap: 3,
-          '& .MuiOutlinedInput-root': {
-            bgcolor: 'background.paper',
-          },
-          '& .MuiFilledInput-root': {
-            bgcolor: 'background.paper',
-          },
-          '& .MuiInputBase-root.Mui-disabled': {
-            bgcolor: 'background.paper',
-          },
-        }}
+      <FicheLayout
+        summary={pricingSummary}
+        headline={headline}
+        history={editingReservationId ? (
+          <HistoryPanel
+            entries={historyEntries}
+            loading={historyLoading}
+            open={historyOpen}
+            onToggle={toggleHistory}
+          />
+        ) : null}
       >
         {/* Colonne gauche : Formulaire */}
         <Box>
@@ -4535,116 +4452,63 @@ export default function ReservationPage() {
             placementAnchorId={STAY_PLACEMENT_ANCHOR_ID}
           />
 
-          <Card variant="outlined" sx={formSectionCardSx}>
-            <CardContent sx={formSectionContentSx}>
-              <Typography variant="sectionHeader" sx={{ mb: 2 }}>Client</Typography>
-              <Stack spacing={1.25}>
-                {selectedClient && !clientSearchOpen ? (
-                  <>
-                    {/* Attached client — bold name, click to edit the fiche (mirrors the inline
-                        edit affordance). "Changer le client" reveals the search to attach another. */}
-                    {/* Highlighted client card (specs/emails/email-client-language-and-fiche-polish.md §3 rule 7):
-                        soft primary tint + thin border so the guest's name stands out, harmonious with the theme. */}
-                    <Box
-                      role="button"
-                      tabIndex={0}
-                      onClick={openEditClient}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditClient(); } }}
-                      sx={{
-                        display: 'inline-flex', alignItems: 'center', gap: 0.75, width: 'fit-content', maxWidth: '100%',
-                        cursor: 'pointer', px: 1.25, py: 0.75, borderRadius: 2, mt: -0.25,
-                        // 35 px tall: a finger needs 44 (specs/design-system/ds-components.md rule 21, 2026-10-27 audit).
-                        [COARSE_POINTER]: { minHeight: TOUCH_TARGET },
-                        bgcolor: (t) => alpha(t.palette.primary.main, 0.08),
-                        border: '1px solid',
-                        borderColor: (t) => alpha(t.palette.primary.main, 0.22),
-                        transition: 'background-color .15s ease, border-color .15s ease',
-                        '&:hover': {
-                          bgcolor: (t) => alpha(t.palette.primary.main, 0.14),
-                          borderColor: (t) => alpha(t.palette.primary.main, 0.35),
-                        },
-                      }}
-                    >
-                      <PersonOutlineIcon sx={{ fontSize: 18, color: 'primary.main' }} />
-                      <Typography sx={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.3, color: 'primary.dark' }}>
-                        {`${selectedClient.firstName || ''} ${selectedClient.lastName || ''}`.trim() || 'Client'}
-                      </Typography>
-                      <EditOutlinedIcon sx={{ fontSize: 16, color: (t) => alpha(t.palette.primary.main, 0.6) }} />
-                    </Box>
-                    {/* What this guest is written to in, and where the booking came from
-                        (specs/site/site-english-version.md §6). Both answer the same question at the
-                        moment it is asked: before writing to them. */}
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
-                      <LanguageBadge
-                        lang={selectedClient.emailLanguage}
-                        origin="fiche client — tous les e-mails partent dans cette langue"
-                      />
-                      {form.requestOrigin === 'public' && (
-                        <Tooltip title="Demande de réservation reçue depuis le site internet">
-                          <span>
-                            <StatusBadge status="info" label="Site internet" icon={<LanguageIcon sx={{ fontSize: 14 }} />} />
-                          </span>
-                        </Tooltip>
-                      )}
-                      {/* specs/site/public-request-abuse-and-grouping.md rules 14, 21 — the guest wrote again after it was sent. */}
-                      {form.publicUpdatedAfterSendAt && (
-                        <Tooltip title="Le client a écrit depuis le site après l’envoi du devis : son message est dans les notes">
-                          <span><StatusBadge status="warning" label="Message du client après envoi" /></span>
-                        </Tooltip>
-                      )}
-                      <OriginBadge label={form.originLabel} detail={form.originDetail} />
-                    </Box>
-                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'flex-end', gap: 1 }}>
-                      <Button size="small" variant="outlined" startIcon={<SwapHorizIcon />} onClick={() => setClientSearchOpen(true)} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-                        Changer le client
-                      </Button>
-                      <Button size="small" variant="outlined" startIcon={<PersonAddAltIcon />} onClick={openCreateClient} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-                        Nouveau client
-                      </Button>
-                    </Box>
-                    <PluginGate id={WEBSITE_BOOKING}><TermsAcceptanceLine block={cgvBlock} /></PluginGate>
-                    <ActivityTermsAcceptanceLines block={cgvBlock} />
-                  </>
-                ) : (
-                  <>
-                    <Autocomplete
-                      options={clients}
-                      getOptionLabel={(c) => c.id ? `${c.lastName} ${c.firstName} — ${c.email}` : ''}
-                      value={clients.find(c => c.id === form.clientId) || null}
-                      onInputChange={(_, val, reason) => { if (reason === 'input') setClientSearch(val); }}
-                      onChange={(_, val) => { if (val) { setPendingClient(null); updateForm({ clientId: val.id }); setSelectedClient(val); setClientSearchOpen(false); } }}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
-                      renderInput={(params) => <TextField {...params} label="Rechercher un client" autoFocus={clientSearchOpen} />}
-                      noOptionsText={
-                        <Button onClick={openCreateClient} size="small">Créer un nouveau client</Button>
-                      }
-                    />
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                      <Button size="small" variant="outlined" startIcon={<PersonAddAltIcon />} onClick={openCreateClient}>
-                        Nouveau client
-                      </Button>
-                    </Box>
-                  </>
+          <ClientSectionCard
+            client={selectedClient}
+            clients={clients}
+            clientId={form.clientId}
+            searchOpen={clientSearchOpen}
+            onSearchOpenChange={setClientSearchOpen}
+            onSearchInput={setClientSearch}
+            onPick={(val) => { setPendingClient(null); updateForm({ clientId: val.id }); setSelectedClient(val); }}
+            onEdit={openEditClient}
+            onCreate={openCreateClient}
+            badges={(
+              <>
+                {/* What this guest is written to in, and where the booking came from
+                    (specs/site/site-english-version.md §6). Both answer the same question at the
+                    moment it is asked: before writing to them. */}
+                <LanguageBadge
+                  lang={selectedClient?.emailLanguage}
+                  origin="fiche client — tous les e-mails partent dans cette langue"
+                />
+                {form.requestOrigin === 'public' && (
+                  <Tooltip title="Demande de réservation reçue depuis le site internet">
+                    <span>
+                      <StatusBadge status="info" label="Site internet" icon={<LanguageIcon sx={{ fontSize: 14 }} />} />
+                    </span>
+                  </Tooltip>
                 )}
-              </Stack>
-            </CardContent>
-          </Card>
+                {/* specs/site/public-request-abuse-and-grouping.md rules 14, 21 — the guest wrote again after it was sent. */}
+                {form.publicUpdatedAfterSendAt && (
+                  <Tooltip title="Le client a écrit depuis le site après l’envoi du devis : son message est dans les notes">
+                    <span><StatusBadge status="warning" label="Message du client après envoi" /></span>
+                  </Tooltip>
+                )}
+                <OriginBadge label={form.originLabel} detail={form.originDetail} />
+              </>
+            )}
+            footer={(
+              <>
+                <PluginGate id={WEBSITE_BOOKING}><TermsAcceptanceLine block={cgvBlock} /></PluginGate>
+                <ActivityTermsAcceptanceLines block={cgvBlock} />
+              </>
+            )}
+            cardSx={formSectionCardSx}
+            contentSx={formSectionContentSx}
+          />
 
           {!stayComposed && <GuestsBedsSection />}
 
           {/* multi-property-stays rule 4 — a composed fiche is a direct stay: no channel to choose. */}
           {!stayComposed && (
-          <Card variant="outlined" sx={formSectionCardSx}>
-            <CardContent sx={formSectionContentSx}>
-              <Typography variant="sectionHeader" sx={{ mb: 2 }}>Plateforme</Typography>
+          <FicheSectionCard title="Plateforme">
               <FormControl fullWidth disabled={formReadOnly}>
                 <InputLabel id="reservation-platform-label">Plateforme</InputLabel>
                 <Select labelId="reservation-platform-label" value={form.platform} label="Plateforme" onChange={(e) => updateForm({ platform: e.target.value })}>
                   {platformOptions.map(p => <MenuItem key={p} value={p}>{formatPlatformLabel(p)}</MenuItem>)}
                 </Select>
               </FormControl>
-            </CardContent>
-          </Card>
+          </FicheSectionCard>
           )}
 
           {hasExtrasSection && <ExtrasSection />}
@@ -4693,9 +4557,7 @@ export default function ReservationPage() {
             properties={properties}
           />
 
-          <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>
-            <CardContent sx={formSectionContentSx}>
-              <Typography variant="sectionHeader" sx={{ mb: 2 }}>Notes</Typography>
+          <FicheSectionCard title="Notes" cardSx={lockedSectionSx}>
               <TextField
                 label="Notes"
                 multiline
@@ -4704,8 +4566,7 @@ export default function ReservationPage() {
                 onChange={(e) => updateForm({ notes: e.target.value })}
                 fullWidth
               />
-            </CardContent>
-          </Card>
+          </FicheSectionCard>
         </Box>
         </ReservationFormProvider>
         </Box>
@@ -4713,37 +4574,7 @@ export default function ReservationPage() {
         {isClosedFiche && <Box ref={setRefundHost} sx={{ mt: 1 }} />}
         </Box>
 
-        {/* Panneau latéral droit : Résumé des prix */}
-        {pricingSummary}
-
-        {editingReservationId && (
-          <Box sx={{ gridColumn: { xs: '1 / -1', md: '1 / 2' } }}>
-            <ReservationHistoryPanel
-              entries={historyEntries}
-              loading={historyLoading}
-              open={historyOpen}
-              onToggle={toggleHistory}
-            />
-          </Box>
-        )}
-      </Box>
-
-      {/* specs/design-system/ui-review-2026-10-19-operations.md rules 10-11 — below lg the server's headline figure
-          stays on screen and opens the full summary in a sheet (decision 6: « Vous percevez » for a
-          platform stay). */}
-      {headline && (
-        <StickyTotalBar
-          label={headline.label}
-          amount={headline.amount}
-          secondary={headline.secondary}
-          sheetTitle="Résumé tarifaire"
-          showBelow="lg"
-          // The page padding of the app's main area (App.jsx): flush with the screen's edges and bottom.
-          bleed={{ x: { xs: 1.5, sm: 2, md: 3 }, bottom: { xs: 2, md: 3 } }}
-        >
-          {pricingSummary}
-        </StickyTotalBar>
-      )}
+      </FicheLayout>
 
       {/* Client create / edit dialog (shared fields, mode-driven) */}
       <FormDialog
@@ -4777,13 +4608,7 @@ export default function ReservationPage() {
         onCancel={handleManualPriceReviewCancel}
       />
 
-      <UnsavedChangesDialog
-        open={unsavedDialogOpen}
-        onStay={() => setUnsavedDialogOpen(false)}
-        onDiscard={handleDiscardChanges}
-        onSaveAndQuit={handleSaveAndLeave}
-        saveDisabledReason={saveBlocked ? SAVE_BLOCKED_REASON : null}
-      />
+      {unsavedDialog}
 
       <EmailManualSendDialog
         open={emailSendOpen}

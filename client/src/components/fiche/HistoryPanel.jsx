@@ -5,7 +5,7 @@ import EmptyState from '../EmptyState';
 import { displayDateTime } from '../../utils/formatters';
 
 /**
- * « Historique des modifications » card of a reservation fiche.
+ * « Historique des modifications » card of a booking fiche (reservation fiche, session fiche).
  *
  * Pure renderer: the server ships ready-to-print rows
  * (`{ field, group, label, kind: 'added'|'removed'|'changed', fromText, toText }`) split into
@@ -131,7 +131,7 @@ function HistoryEntry({ entry }) {
   );
 }
 
-export default function ReservationHistoryPanel({ entries = [], loading = false, open = false, onToggle }) {
+export default function HistoryPanel({ entries = [], loading = false, open = false, onToggle }) {
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper' }}>
       <CardContent sx={{ py: 1.25, px: { xs: 1, sm: 2 } }}>
