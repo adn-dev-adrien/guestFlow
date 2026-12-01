@@ -7,6 +7,7 @@
  *
  * Everything is read, nothing is computed here but the order of the journal: money comes from the sale document (SETTLEMENT), the journal from `standalone_sale_history`.
  *
+ *   proposedOptionsOf(resourceId) → the resource's « Options proposées » with their price rule, none on (the fiche of a booking to create)
  *   pageOf(row, { booking }) → ficheOf(row) plus everything the fiche page renders (specs/resources/outside-booking-fiche-page.md rules 1-3, 24-29): the booking as every route answers it
  *       (`cardState`, `actions`, `arrivalSasDone`), `resource` (opening hours, step, minimum duration, capacity), `occupiedSlots` of its day, the resource's `options` (« Options proposées »,
  *       in order, with their price rule and what is on the visit), `summary` (the figures of the Résumé tarifaire), `ledger` (the payments as the reservation ledger's rows) and
@@ -108,29 +109,44 @@ function createFicheModel({
     };
   }
 
-  // Rule 26 — the resource's « Options proposées », in the list's order, each with its price rule and what the visit holds of it.
+  // Rule 26 — the resource's « Options proposées », in the list's order, each with its price rule and what the visit holds of it; then, `proposed: false`, the options the visit holds that the
+  // list no longer carries (bought on the site before the list changed): the fiche shows what the booking carries, whatever the list says today.
   function optionsOf(row, lines) {
     const suggested = sdk.coreModule('suggestedArticles');
     const proposed = suggested.resolve({ context: { kind: 'resource', id: String(row.resourceId) }, customerContext: 'external' });
-    if (!proposed.length) return [];
     const unitLabels = new Map(suggested.catalogue({ customerContext: 'external' }).map((entry) => [entry.articleRef, entry.unitLabel || null]));
-    return proposed.map((option) => {
-      const line = lines.find((l) => l.articleKey === option.articleRef && !l.fulfilmentRef && l.id != null && l.status !== 'cancelled' && !l.legacy) || null;
-      return {
-        articleRef: option.articleRef,
-        label: option.label,
-        priceRule: { unitCents: option.unitCents, unitLabel: unitLabels.get(option.articleRef) || null },
-        max: option.max,
-        selected: Boolean(line),
-        quantity: line ? Number(line.quantity) : 0,
-        offered: line ? Boolean(line.offered) : false,
-        lineId: line ? line.id : null,
-        totalCents: line ? line.totalCents : 0,
-        status: line ? line.status : null,
-        statusLabel: line ? line.statusLabel : null,
-        settledCents: line ? line.settledCents : 0,
-      };
+    const heldLine = (articleRef) => lines.find((l) => l.articleKey === articleRef && !l.fulfilmentRef && l.id != null && l.status !== 'cancelled' && !l.legacy) || null;
+    const figures = (line) => ({
+      selected: Boolean(line),
+      quantity: line ? Number(line.quantity) : 0,
+      offered: line ? Boolean(line.offered) : false,
+      lineId: line ? line.id : null,
+      totalCents: line ? line.totalCents : 0,
+      status: line ? line.status : null,
+      statusLabel: line ? line.statusLabel : null,
+      settledCents: line ? line.settledCents : 0,
     });
+    const listed = proposed.map((option) => ({
+      articleRef: option.articleRef,
+      label: option.label,
+      priceRule: { unitCents: option.unitCents, unitLabel: unitLabels.get(option.articleRef) || null },
+      max: option.max,
+      proposed: true,
+      ...figures(heldLine(option.articleRef)),
+    }));
+    const listedRefs = new Set(proposed.map((option) => option.articleRef));
+    const seen = new Set();
+    const carried = lines
+      .filter((l) => l.articleKey && !listedRefs.has(l.articleKey) && !l.fulfilmentRef && l.id != null && l.status !== 'cancelled' && !l.legacy && !seen.has(l.articleKey) && seen.add(l.articleKey))
+      .map((line) => ({
+        articleRef: line.articleKey,
+        label: line.label,
+        priceRule: { unitCents: line.unitCents, unitLabel: null },
+        max: null,
+        proposed: false,
+        ...figures(line),
+      }));
+    return [...listed, ...carried];
   }
 
   // Rule 29 — the figures of the Résumé tarifaire, read off the sale document the visit shows (the stored one, or the quote of the session still to sell).
@@ -185,7 +201,10 @@ function createFicheModel({
     };
   }
 
-  return { ficheOf, pageOf };
+  /** Rule 26 — the « Options proposées » of a resource for a booking still to create: the same rows, none switched on. */
+  const proposedOptionsOf = (resourceId) => optionsOf({ resourceId }, []);
+
+  return { ficheOf, pageOf, proposedOptionsOf };
 }
 
 module.exports = { createFicheModel };

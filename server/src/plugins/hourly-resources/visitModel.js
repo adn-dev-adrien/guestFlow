@@ -705,7 +705,8 @@ function createVisitModel({
     let saleId = saleIdOf(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(row.id));
     const known = new Set(suggestionsOf(row).map((suggestion) => suggestion.articleRef));
     for (const option of wanted) {
-      if (!known.has(option.articleRef)) return refuse(400, 'OPTION_UNKNOWN', 'Option inconnue pour cette ressource.', { field: option.articleRef });
+      // An option bought on the site stays a line of the sale the operator can change, even when « Options proposées » no longer lists it.
+      if (!known.has(option.articleRef) && !optionLinesOf(saleId ? documentOf(row) : null, option.articleRef).length) return refuse(400, 'OPTION_UNKNOWN', 'Option inconnue pour cette ressource.', { field: option.articleRef });
       const document = saleId ? documentOf(row) : null;
       const [line] = optionLinesOf(document, option.articleRef);
       if (!line && option.quantity === 0) continue;

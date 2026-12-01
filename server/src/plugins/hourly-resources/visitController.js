@@ -232,6 +232,13 @@ function createVisitController({
     return res.json({ fiche: fiche().pageOf(row, { booking: bookingPayload(bookings().findById(row.id), req) }) });
   }
 
+  // Rule 26 — GET /proposed-options?resourceId=N: the « Options proposées » of a resource, for the fiche of a booking not yet created.
+  function proposedOptions(req, res) {
+    const resourceId = Number(req.query.resourceId);
+    if (!Number.isInteger(resourceId) || resourceId <= 0) return fail(res, { status: 400, code: 'RESOURCE_REQUIRED', error: 'Ressource requise.' });
+    return res.json({ options: fiche().proposedOptionsOf(resourceId) });
+  }
+
   const sendFiche = (res, row, req) => {
     const current = bookings().rawById(row.id);
     return res.json({ fiche: fiche().pageOf(current, { booking: bookingPayload(bookings().findById(row.id), req) }) });
@@ -349,7 +356,7 @@ function createVisitController({
   }
 
   return {
-    getVisit, articles, quote, commit, pay, patchLine, notTaken, getFiche, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
+    getVisit, articles, quote, commit, pay, patchLine, notTaken, getFiche, proposedOptions, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
   };
 }
 
