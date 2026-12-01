@@ -1,1 +1,0 @@
-- **Guest app — Domotique:** the footer line « Mesures transmises par la maison dès qu’elles changent » is removed; it described internal mechanics, not something the guest can act on (guest-app 1.9.3).
