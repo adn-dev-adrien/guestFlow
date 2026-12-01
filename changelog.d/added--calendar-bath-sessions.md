@@ -1,1 +1,0 @@
-- The all-logements calendar (Dashboard and Calendrier) now shows every nordic-bath session of the month as a pill under the stays, and on the phone mixes them with the stays in one chronological list; the `hourly-resources` plugin serves them at `GET /api/resource-bookings/calendar-items` (1.16.0).

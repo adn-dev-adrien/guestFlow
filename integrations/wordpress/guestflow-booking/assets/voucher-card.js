@@ -10,7 +10,7 @@
  *   GFBooking.voucherCard({
  *     title,                 string   alternative text of the front
  *     front,                 () → img node | null   called once per drawing of the front (the card, the zoom, the print sheet)
- *     back,                  the offer's `back` ({ design: { layout, voucherLayout, texts }, logoUrl, companyName, identity, website, link, previewQrSvg }) | null
+ *     back,                  the offer's `back` ({ design: { layout, voucherLayout, texts }, logoUrl, companyName, identity, contact, website, link, previewQrSvg }) | null
  *     preview,               true before payment: the « Aperçu » pill and the grey code
  *     print,                 true to allow print(): both faces side by side at 105 × 148 mm, laid on <body> only while the page is printed
  *     startOnBack,           true to open on the back (the page after payment)
@@ -183,6 +183,9 @@
 
     var foot = div('gf-v-foot');
     foot.appendChild(div('gf-v-t gf-v-identity', back.identity || back.companyName || ''));
+    // Rule 18b — the company's phone and email under its identity; without them the foot keeps its one line (and without a layout the stylesheet's own 0 holds).
+    if (back.contact) foot.appendChild(div('gf-v-t gf-v-contact', back.contact));
+    else if (layout) root.style.setProperty('--m-contact-line', '0');
     var legal = div('gf-v-legal');
     legal.appendChild(span('gf-v-t', texts.legal));
 

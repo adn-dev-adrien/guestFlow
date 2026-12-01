@@ -1,0 +1,1 @@
+- The dashboard card « Nouvelles réservations » also lists the bath sessions booked outside any stay (website or entered in GuestFlow) during the last 24 hours, with day, slot, people and source; a click opens the passage. New plugin SDK entry point `ctx.newBookings` (SDK 2.52.0); `hourly-resources` 1.18.0.

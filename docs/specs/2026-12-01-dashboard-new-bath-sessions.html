@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil — les séances de bain dans « Nouvelles réservations »</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038; --paper: #F8F5EF; --white: #FFF;
+    --ink: #27251F; --muted: #6E6A5E; --divider: rgba(60,54,36,.1);
+    --info: #31556E; --info-soft: #E6EDF2; --warn-text: #8F6A1D; --warn-soft: #F6EEDC;
+    --radius: 14px; --shadow: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, "Inter", "Segoe UI", Roboto, sans-serif; }
+  h1, h2 { font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif; font-weight: 600; letter-spacing: 0; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; line-height: 1.25; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 16px 0 6px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px; }
+  .lede { color: var(--muted); margin: 0 0 24px; max-width: 75ch; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .panel + .panel { margin-top: 24px; }
+  .summary dt { font-weight: 600; margin-top: 12px; }
+  .summary dd { margin: 2px 0 0; color: var(--ink); }
+  .summary ul { margin: 4px 0 0; padding-left: 20px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  code { font: 0.85em ui-monospace, Menlo, monospace; background: var(--paper); padding: 1px 4px; border-radius: 4px; }
+
+  /* Stage */
+  .stagebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; min-height: 40px; font: inherit; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir-dark); font-weight: 600; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 14px; min-height: 40px; font: inherit; cursor: pointer; color: var(--ink); }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; font-weight: 500; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, input:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .clock { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; color: var(--muted); font-size: .875rem; }
+  .clock input { flex: 1; accent-color: var(--fir); }
+
+  .device { background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; padding: 16px; transition: max-width .25s cubic-bezier(.2,.8,.2,1); margin: 0 auto; }
+  .device.phone { max-width: 390px; padding: 12px; }
+  @media (prefers-reduced-motion: reduce) { .device { transition: none; } }
+  .home-title { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.2rem; margin: 0 0 10px; }
+
+  /* Attention card */
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 12px; }
+  .card-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .glyph { width: 30px; height: 30px; border-radius: 10px; background: var(--info-soft); color: var(--info); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .card-title { font-weight: 600; }
+  .card-detail { color: var(--muted); font-size: .8rem; }
+  .count { margin-left: auto; background: var(--info-soft); color: var(--info); border-radius: 999px; padding: 1px 9px; font-size: .8rem; font-weight: 600; }
+  .row { display: block; padding: 8px 6px; border-radius: 10px; cursor: pointer; border-top: 1px solid var(--divider); }
+  .row:first-of-type { border-top: 0; }
+  .row:hover { background: rgba(47,93,70,.05); }
+  .row .l1 { font-weight: 700; font-size: .9rem; }
+  .row .l2 { color: var(--muted); font-size: .875rem; }
+  .row .l2 strong { color: var(--ink); font-weight: 600; }
+  .row .l3 { color: var(--muted); font-size: .75rem; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: 1px; background: var(--warn-soft); color: var(--warn-text); }
+  .row.fresh { animation: arrive .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes arrive { from { background: rgba(201,144,56,.25); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .row.fresh { animation: none; } }
+  .empty { color: var(--muted); font-size: .875rem; padding: 12px; text-align: center; border: 1px dashed var(--divider); border-radius: var(--radius); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .875rem; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 9; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Questions */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-weight: 600; margin-bottom: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+  .opt:has(input:checked) { border-color: var(--fir); background: rgba(47,93,70,.05); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); }
+  .opt small { display: block; color: var(--muted); }
+  .rec { color: var(--fir); font-weight: 600; font-size: .8rem; }
+  textarea { width: 100%; min-height: 150px; font: .85rem ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 12px; padding: 10px; background: var(--paper); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Accueil : les séances de bain dans « Nouvelles réservations »</h1>
+  <p class="lede">La carte de l'accueil liste les séjours créés ces dernières 24 h. Une séance de bain réservée hors séjour (sur le site ou dans GuestFlow) n'y figure pas. La maquette ci-dessous est manipulable : cliquez une ligne, avancez l'heure, ajoutez une séance, passez en largeur téléphone. Les questions à droite changent ce qu'elle affiche.</p>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <div class="stagebar">
+          <div class="seg" role="group" aria-label="Largeur">
+            <button type="button" data-width="desk" aria-pressed="true">Ordinateur</button>
+            <button type="button" data-width="phone" aria-pressed="false">Téléphone</button>
+          </div>
+          <div class="seg" role="group" aria-label="Avant ou après">
+            <button type="button" data-mode="before" aria-pressed="false">Aujourd'hui</button>
+            <button type="button" data-mode="after" aria-pressed="true">Proposé</button>
+          </div>
+          <button type="button" class="btn" id="addSession">+ Une séance réservée sur le site</button>
+          <button type="button" class="btn" id="addStaySession">+ Une séance ajoutée à un séjour</button>
+        </div>
+        <div class="clock">
+          <label for="clock">Heure</label>
+          <input id="clock" type="range" min="0" max="30" value="0" step="1">
+          <span id="clockLabel" class="tabular">mar. 1 déc. 09:00</span>
+        </div>
+        <div class="device" id="device">
+          <div class="home-title">À traiter</div>
+          <div id="cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Arbitrages</h2>
+        <form id="questions">
+          <fieldset>
+            <legend>1. Où apparaissent les séances ?</legend>
+            <label class="opt"><input type="radio" name="layout" value="same" checked><span>Dans la même carte que les séjours <span class="rec">(recommandé)</span><small>Une seule liste, la plus récente en premier. La ligne indique la ressource à la place du logement, puis la date et l'horaire.</small></span></label>
+            <label class="opt"><input type="radio" name="layout" value="own"><span>Dans une carte à part, « Nouvelles séances »<small>Les séjours et les séances sont séparés. Cela fait deux cartes quand les deux arrivent le même jour.</small></span></label>
+          </fieldset>
+          <fieldset>
+            <legend>2. Quelles séances ?</legend>
+            <label class="opt"><input type="radio" name="scope" value="outside" checked><span>Seulement les séances hors séjour <span class="rec">(recommandé)</span><small>Le site, un client de passage, un bon cadeau. Une séance ajoutée à un séjour existant n'est pas une nouvelle réservation : elle se voit dans la fiche et sur le planning.</small></span></label>
+            <label class="opt"><input type="radio" name="scope" value="all"><span>Aussi les séances ajoutées à un séjour<small>La ligne renvoie alors vers la fiche du séjour.</small></span></label>
+          </fieldset>
+          <fieldset>
+            <legend>3. Ce que dit la ligne d'une séance</legend>
+            <label class="opt"><input type="radio" name="detail" value="full" checked><span>Date, horaire, nombre de personnes et source <span class="rec">(recommandé)</span><small>« Mer. 2 déc. · 18:00 → 20:00 · 2 pers. · Source : Site »</small></span></label>
+            <label class="opt"><input type="radio" name="detail" value="short"><span>Date et horaire seulement<small>« Mer. 2 déc. · 18:00 → 20:00 »</small></span></label>
+          </fieldset>
+          <h3>Résumé des choix</h3>
+          <textarea id="choices" readonly></textarea>
+          <p><button type="button" class="btn primary" id="copy">Copier</button></p>
+        </form>
+      </div>
+
+      <div class="panel summary">
+        <h2>Résumé</h2>
+        <dl>
+          <dt>Constat</dt>
+          <dd>La carte lit la table des séjours. Le plugin « Ressources à l'heure » enregistre une séance hors séjour comme un <em>passage</em>, dans sa propre table, et le cœur ne la connaît pas. La réservation d'hier à l'Estiva apparaît, mais pas la séance de bain.</dd>
+          <dt>Ce qu'on propose</dt>
+          <dd><ul>
+            <li>Le plugin fournit au cœur ses séances créées dans les 24 dernières heures. Le cœur les mêle aux séjours et les trie, la plus récente en premier.</li>
+            <li>Le serveur écrit chaque ligne en entier : titre, dates ou horaire, source (« Site » pour une commande en ligne, sinon « Direct ») et lien. Un clic sur une séance ouvre son passage (<code>/passages/:id</code>), un clic sur un séjour ouvre sa fiche, comme aujourd'hui.</li>
+            <li>Même fenêtre de 24 h glissantes et même rafraîchissement toutes les 5 minutes que pour les séjours. Le compteur de la carte compte les deux.</li>
+            <li>Si le plugin est désactivé, la carte redevient exactement celle d'aujourd'hui.</li>
+          </ul></dd>
+          <dt>Ce qu'on ne fait pas</dt>
+          <dd><ul>
+            <li>Une commande du site en attente de paiement n'apparaît pas. La séance apparaît quand la banque a confirmé le paiement et que la séance existe.</li>
+            <li>Pas de bouton « Vu » : la carte reste une notification qui se vide seule au bout de 24 h.</li>
+            <li>Les autres listes de l'accueil (arrivées du jour, prochaine arrivée) ne changent pas.</li>
+          </ul></dd>
+          <dt>Risque</dt>
+          <dd>Il faut ajouter un point d'entrée au SDK des plugins (montée de version mineure) et faire évoluer la forme de la réponse de <code>/api/dashboard/new-reservations</code>. Le client et le serveur partent dans la même archive : rien ne casse entre deux versions.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const BASE = new Date(2026, 11, 1, 9, 0);
+  const H = 3600e3;
+  const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const fmtDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const fmtShort = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  const items = [
+    { kind: 'stay', id: 2291, client: 'Claire Morel', place: 'Estiva', start: new Date(2026, 11, 18), end: new Date(2026, 11, 21), source: 'Booking', createdAt: new Date(BASE - 17 * H) },
+    { kind: 'session', id: 412, client: 'Julien Arnaud', place: 'Bain nordique', day: new Date(2026, 11, 2, 18, 0), endTime: '20:00', people: 2, source: 'Site', createdAt: new Date(BASE - 15 * H), stay: false },
+    { kind: 'session', id: 409, client: 'Sophie Lambert', place: 'Bain nordique', day: new Date(2026, 11, 1, 10, 0), endTime: '11:00', people: 4, source: 'Direct', createdAt: new Date(BASE - 30 * H), stay: false },
+  ];
+  let offset = 0;
+  let mode = 'after';
+  let lastAdded = null;
+  const extraNames = [['Léa Fontaine', 'Site', 3], ['Marc Dubreuil', 'Site', 2], ['Inès Garnier', 'Site', 5]];
+  let nextExtra = 0;
+
+  const now = () => new Date(BASE.getTime() + offset * H);
+  const ago = (d) => {
+    const m = Math.round((now() - d) / 60000);
+    if (m < 1) return 'à l’instant';
+    if (m < 60) return `il y a ${m} min`;
+    const h = Math.floor(m / 60);
+    return `il y a ${h} h`;
+  };
+  const choice = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+  const within = (it) => now() - it.createdAt < 24 * H && it.createdAt <= now();
+
+  function rowHtml(it) {
+    if (it.kind === 'stay') {
+      return `<div class="row${it === lastAdded ? ' fresh' : ''}" tabindex="0" role="link" data-href="/reservations/${it.id}">
+        <div class="l1">${it.client} · ${it.place}</div>
+        <div class="l2 tabular">Du <strong>${fmtShort(it.start)}</strong> au <strong>${fmtShort(it.end)}</strong> · Source : <strong>${it.source}</strong></div>
+        <div class="l3">Arrivée ${ago(it.createdAt)}</div></div>`;
+    }
+    const full = choice('detail') === 'full';
+    const href = it.stay ? `/reservations/${it.stayId}` : `/passages/${it.id}`;
+    const tail = full ? ` · ${it.people} pers. · Source : <strong>${it.source}</strong>` : '';
+    const stayTag = it.stay ? '<span class="tag">Séjour</span>' : '';
+    return `<div class="row${it === lastAdded ? ' fresh' : ''}" tabindex="0" role="link" data-href="${href}">
+      <div class="l1">${it.client} · ${it.place}${stayTag}</div>
+      <div class="l2 tabular"><strong>${cap(fmtDay(it.day))}</strong> · <strong>${hhmm(it.day)} → ${it.endTime}</strong>${tail}</div>
+      <div class="l3">Arrivée ${ago(it.createdAt)}</div></div>`;
+  }
+
+  function cardHtml(title, rows) {
+    if (!rows.length) return '';
+    return `<section class="card" aria-label="${title}">
+      <div class="card-head"><div class="glyph" aria-hidden="true">i</div>
+        <div><div class="card-title">${title}</div><div class="card-detail">Sur les dernières 24 h</div></div>
+        <span class="count tabular">${rows.length}</span></div>
+      ${rows.map(rowHtml).join('')}</section>`;
+  }
+
+  function render() {
+    const visible = items.filter(within).sort((a, b) => b.createdAt - a.createdAt);
+    const stays = visible.filter((it) => it.kind === 'stay');
+    let sessions = visible.filter((it) => it.kind === 'session');
+    if (choice('scope') === 'outside') sessions = sessions.filter((s) => !s.stay);
+    let html;
+    if (mode === 'before') html = cardHtml('Nouvelles réservations', stays);
+    else if (choice('layout') === 'same') html = cardHtml('Nouvelles réservations', visible.filter((it) => it.kind === 'stay' || sessions.includes(it)));
+    else html = cardHtml('Nouvelles réservations', stays) + cardHtml('Nouvelles séances', sessions);
+    document.getElementById('cards').innerHTML = html || '<div class="empty">Rien de nouveau sur les dernières 24 h : la carte ne s’affiche pas.</div>';
+    document.getElementById('clockLabel').textContent = `${fmtDay(now())} ${hhmm(now())}`;
+    lastAdded = null;
+    writeChoices();
+  }
+
+  function writeChoices() {
+    const label = (name) => document.querySelector(`input[name="${name}"]:checked`).closest('.opt').querySelector('span').childNodes[0].textContent.trim();
+    document.getElementById('choices').value = [
+      'Accueil — séances de bain dans « Nouvelles réservations » : mes choix',
+      `1. Où : ${label('layout')}`,
+      `2. Quelles séances : ${label('scope')}`,
+      `3. Ligne d'une séance : ${label('detail')}`,
+    ].join('\n');
+  }
+
+  let toastTimer;
+  function toast(text) {
+    const t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  document.getElementById('cards').addEventListener('click', (e) => {
+    const row = e.target.closest('.row');
+    if (row) toast(`Ouvre ${row.dataset.href}`);
+  });
+  document.getElementById('cards').addEventListener('keydown', (e) => {
+    const row = e.target.closest('.row');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toast(`Ouvre ${row.dataset.href}`); }
+  });
+  document.getElementById('clock').addEventListener('input', (e) => { offset = Number(e.target.value); render(); });
+  document.querySelectorAll('[data-width]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-width]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('device').classList.toggle('phone', b.dataset.width === 'phone');
+  }));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    mode = b.dataset.mode;
+    render();
+  }));
+  document.getElementById('addSession').addEventListener('click', () => {
+    const [client, source, people] = extraNames[nextExtra++ % extraNames.length];
+    const day = new Date(now().getTime() + (2 + nextExtra) * 24 * H);
+    day.setHours(17, 0, 0, 0);
+    lastAdded = { kind: 'session', id: 412 + nextExtra, client, place: 'Bain nordique', day, endTime: '19:00', people, source, createdAt: now(), stay: false };
+    items.push(lastAdded);
+    render();
+    if (mode === 'before') toast('Aujourd’hui, la carte ne la montre pas');
+  });
+  document.getElementById('addStaySession').addEventListener('click', () => {
+    const day = new Date(now().getTime() + 24 * H);
+    day.setHours(19, 0, 0, 0);
+    lastAdded = { kind: 'session', id: 500 + nextExtra++, client: 'Claire Morel', place: 'Bain nordique', day, endTime: '21:00', people: 2, source: 'Direct', createdAt: now(), stay: true, stayId: 2291 };
+    items.push(lastAdded);
+    render();
+    if (mode === 'after' && choice('scope') === 'outside') toast('Séance ajoutée à un séjour : hors de la carte (choix 2)');
+  });
+  document.getElementById('questions').addEventListener('change', render);
+  document.getElementById('copy').addEventListener('click', async () => {
+    const text = document.getElementById('choices').value;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const ta = document.getElementById('choices'); ta.select(); document.execCommand('copy'); }
+    toast('Résumé copié : collez-le dans la conversation');
+  });
+  render();
+})();
+</script>
+</body>
+</html>

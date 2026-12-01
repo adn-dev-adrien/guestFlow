@@ -397,7 +397,14 @@ function createContext(id, {
       if (record.standaloneSales) throw new Error(`${prefix} standaloneSales is already declared`);
       record.standaloneSales = list;
     },
-    // ({ date, reception }) → [{ kind, cardKey, time, ... }] — the arrivals of a day that are not a stay, for the home's « Arrivées du jour »
+    // SDK 2.52.0 (specs/planning/dashboard-ical-new-reservations.md rule 11) — ({ since }) → [NewBookingRow]: what the plugin booked outside any stay
+    // since `since` (UTC « YYYY-MM-DD HH:MM:SS »), already shaped for the dashboard's « Nouvelles réservations ». Synchronous, reads the plugin's own tables.
+    newBookings(list) {
+      if (typeof list !== 'function') throw new Error(`${prefix} newBookings needs a function`);
+      if (record.newBookings) throw new Error(`${prefix} newBookings is already declared`);
+      record.newBookings = list;
+    },
+    // SDK 2.53.0 — ({ date, reception }) → [{ kind, cardKey, time, ... }] — the arrivals of a day that are not a stay, for the home's « Arrivées du jour »
     // (specs/resources/outside-booking-fiche-page.md rules 19-21). Synchronous; `reception` asks for the finance-free projection; `kind` names the client slot row that draws it.
     dayArrivals(list) {
       if (typeof list !== 'function') throw new Error(`${prefix} dayArrivals needs a function`);

@@ -255,6 +255,8 @@ function register(ctx) {
       name: String(stored.companyName || '').trim() || 'GuestFlow',
       town: townOf(stored.companyAddress),
       department: departmentOf(stored.companyAddress),
+      phone: String(stored.companyPhone || '').trim(),
+      email: String(stored.companyEmail || '').trim(),
       website: siteOrigin(),
       logo: await logoOf(stored.companyLogoPath, sdk.coreModule('instancePaths').uploadsDir()),
     };

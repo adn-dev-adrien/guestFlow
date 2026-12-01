@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.52.0",
+  "sdk": "^2.53.0",
   "changelog": {
     "1.19.0": [
       "La séance hors séjour a une fiche pleine page : elle présente la séance, le client, les participants, les options, la finance et les notes comme la fiche d’un séjour, avec un résumé tarifaire à droite.",
@@ -39,7 +39,7 @@
       "Un paiement de la séance déjà rapproché avec la banque ne peut plus être modifié : « Modifier » n’apparaît plus sur sa ligne, et le serveur le refuse.",
       "Depuis l’accueil du jour sur téléphone, le sas d’une séance se ferme normalement ; après « Enregistrer », la fiche se quitte sans demander d’enregistrer les modifications.",
       "Changer la quantité d’une option déjà réglée depuis la fiche dit qu’elle se règle depuis le sas (remboursement), au lieu de redemander une confirmation de remboursement sans fin.",
-      "Demande le SDK 2.52.0 de GuestFlow."
+      "Demande le SDK 2.53.0 de GuestFlow."
     ],
     "1.18.0": [
       "Les séances réservées hors séjour, sur le site ou dans GuestFlow, apparaissent dans « Nouvelles réservations » de l’accueil pendant 24 h, avec le jour, le créneau, le nombre de personnes et la source ; un clic ouvre le passage.",

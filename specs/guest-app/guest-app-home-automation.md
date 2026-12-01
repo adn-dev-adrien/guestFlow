@@ -408,6 +408,8 @@ the reference: the guest page in its states and the Studio page driving it live.
   house's confirmation. `prefers-reduced-motion` → colour change only.
 - **Mobile (< 900 px):** one column, tab bar. **From 900 px:** rail; rooms on 3 columns, rain and electricity side
   by side. **From 1200 px:** content capped at 1200 px.
+- No footer line under the blocks: the page never explains how the readings reach it (internal mechanics,
+  removed 2026-12-01 — Adrien).
 
 **Amendment of 2026-11-17** (interactive summary
 `guest-home-shared-sensors-maquette.html`, deleted 2026-11-26):
@@ -492,6 +494,8 @@ Vitest 43 (`HomeAutomationPage` 6); recipe `sowel-recipe-guest-home` 26.
 None open.
 
 ### Resolved
+- 2026-12-01 — the footer « Mesures transmises par la maison dès qu’elles changent » is removed: internal mechanics
+  have no place on a guest screen (Adrien).
 - 2026-11-15 — the house pushes; GuestFlow holds no Sowel key (Adrien, questionnaire).
 - 2026-11-15 — configuration in Studio only (amended by rule 9bis: one whitelist of lights in the Sowel recipe); the safety limits are code in the Sowel
   recipe, not settings (Adrien, questionnaire).

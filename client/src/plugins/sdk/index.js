@@ -104,7 +104,7 @@ export { default as FocusKeeper } from '../../components/FocusKeeper';
 // sas, hourly-resources, online-payment — the money-dialog contract in one module: commit gating, typed lines kept, failure with its way
 // out, the actions row as a focus region (specs/plugins/plugins-phase-1-sdk.md rule 58, loop t26) — SDK 2.32.0.
 export { default as useMoneyCommit, PreviewFailure, MoneyActions, useTenderDraft, isRetryable } from '../../hooks/useMoneyCommit';
-// hourly-resources — the session fiche is built from the parts it shares with the reservation fiche (specs/resources/outside-booking-fiche-page.md rules 22-23, §4.2) — SDK 2.52.0.
+// hourly-resources — the session fiche is built from the parts it shares with the reservation fiche (specs/resources/outside-booking-fiche-page.md rules 22-23, §4.2) — SDK 2.53.0.
 export { default as FicheLayout } from '../../components/fiche/FicheLayout';
 export { default as FicheSectionCard } from '../../components/fiche/FicheSectionCard';
 export { default as ClientSectionCard } from '../../components/fiche/ClientSectionCard';
@@ -119,7 +119,7 @@ export { ReservationFormProvider } from '../../components/reservation/Reservatio
 export { default as PaymentMarkForm } from '../../components/reservation/PaymentMarkForm';
 export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
-// sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.52.0.
+// sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.53.0.
 export { default as SasWizardShell } from '../../components/sas/SasWizardShell';
 export { default as SasStepBody } from '../../components/sas/SasStepBody';
 export { default as SasSettlementButtons } from '../../components/sas/SasSettlementButtons';

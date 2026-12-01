@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.51.0",
   "changelog": {
+    "1.14.0": [
+      "Le verso du bon cadeau et celui de la carte commerçant portent, sous « Domaine · ville · département », le téléphone et l’email de contact saisis dans Réglages → Entreprise (PDF et carte du site). Sans l’un des deux, l’autre seul ; sans les deux, pas de ligne.",
+      "Demande le SDK 2.51.0 de GuestFlow."
+    ],
     "1.13.0": [
       "Les mails du bon cadeau (reçu d’achat avec le PDF, lien de paiement envoyé par l’exploitant) et la confirmation « Mon bain » apparaissent dans « Historique des emails », envoyés ou en échec, avec un bouton « Renvoyer ».",
       "Leurs textes se modifient dans « Modèles » (Bain et bons cadeaux : Bon cadeau, Lien de paiement du bon, Confirmation Mon bain), en français et en anglais ; un modèle désactivé n’est pas envoyé.",

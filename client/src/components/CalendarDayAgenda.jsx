@@ -204,6 +204,7 @@ export default function CalendarDayAgenda({
           <Box
             key={dateStr}
             data-day={dateStr}
+            data-agenda-row="true"
             data-today={isToday ? 'true' : undefined}
             aria-current={isToday ? 'date' : undefined}
             sx={{

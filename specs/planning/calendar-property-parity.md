@@ -172,7 +172,8 @@ name is always readable or truncated cleanly with the full name on hover.
 
 13. **Same scroller, same months.** Both calendars are stacked month blocks in one bounded scroll
     container, each with its sticky month title, extended infinitely in both directions
-    (`cumulative-month-calendar.md` rules 6, 7, 11 apply to both). Both open on the current month, or
+    (`cumulative-month-calendar.md` rules 6, 7, 11 apply to both; on phones, rules 15-21 of the same
+    spec replace 6, 7 and 11 — 2026-12-01). Both open on the current month, or
     on the month a link asks for.
 14. **« Aujourd'hui » is the only navigation.** The logement calendar loses ‹ Mois précédent / Mois
     suivant ›. Both calendars have the same « Aujourd'hui » button, which scrolls the current month to

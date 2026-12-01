@@ -27,6 +27,7 @@ const BACK_LAYOUT = Object.freeze({
   qrFramePadMm: 2.5,
   logoMm: 12,
   footerLineMm: 4,
+  contactLineMm: 3.5,
   discMm: 4.6,
   stepGapMm: 2,
   codeBoxMm: 16,
@@ -37,7 +38,7 @@ const BACK_LAYOUT = Object.freeze({
   lineHeight: Object.freeze({ sans: 1.326, serif: 1.371 }),
   pt: Object.freeze({
     logoGap: 6, logoName: 12, kicker: 8, kickerSpacing: 2.4, kickerGap: 3, title: 17, titleGap: 2, subtitle: 9, subtitleGap: 7, frameStroke: 1.1, scan: 8.5, scanGap: 1, link: 7.5, linkGap: 6,
-    step: 8.5, discNumber: 8, codeLabel: 6.5, code: 15, codeSpacing: 0.8, small: 7.5, smallGap: 2, footer: 8, legal: 7
+    step: 8.5, discNumber: 8, codeLabel: 6.5, code: 15, codeSpacing: 0.8, small: 7.5, smallGap: 2, footer: 8, contact: 7, legal: 7
   }),
   lines: Object.freeze({
     logoName: 2, title: 2, subtitle: 2, step: 1, link: 2, includes: 3, message: 2,
@@ -383,15 +384,30 @@ function drawLegalMention(sheet, F) {
   doc.restore();
 }
 
-/** Rule 18 — « <company> · <town> · <department> », italic and honey, centred at the foot of the back. */
+/** Rule 18 — « <company> · <town> · <department> »: the identity line of the foot. */
+const identityOf = (company) => [company.name, company.town, company.department].filter(Boolean).join(' · ');
+
+/** Rule 18b — « <phone> · <email> », the company's contact under its identity; empty when the settings hold neither. */
+const contactOf = (company) => [company.phone, company.email].map((part) => String(part || '').trim()).filter(Boolean).join(' · ');
+
+/** The height of the foot: the identity line, and the contact line under it when there is one. */
+const footRoomMm = (L, company) => L.footerLineMm + (contactOf(company) ? L.contactLineMm : 0);
+
+/** Rule 18 — the identity, italic and honey, centred at the foot of the back; rule 18b — the contact under it, in the muted ink. */
 function drawFooter(pen, { company, F }) {
   const bottom = pen.safe.bottom;
-  const identity = [company.name, company.town, company.department].filter(Boolean).join(' · ');
+  const contact = contactOf(company);
   const wasY = pen.state.y;
-  pen.state.y = bottom - mm(pen.L.footerLineMm);
-  pen.write(identity, {
+  pen.state.y = bottom - mm(footRoomMm(pen.L, company));
+  pen.write(identityOf(company), {
     font: F.italic, size: pen.L.pt.footer, align: 'center', color: HONEY, maxLines: 1, stay: true,
   });
+  if (contact) {
+    pen.state.y = bottom - mm(pen.L.contactLineMm);
+    pen.write(contact, {
+      font: F.regular, size: pen.L.pt.contact, align: 'center', color: MUTED, maxLines: 1, stay: true,
+    });
+  }
   pen.state.y = wasY;
 }
 
@@ -471,7 +487,7 @@ function drawBack(sheet, {
   // The small lines under the code stop where the foot of the page begins. The room is shared out by priority (the spec's `priority`, lowest first; the order of the list by default),
   // in two rounds: every line first gets its first line — the validity before the rest — then what is left goes to the lines that want more. A line that does not fit its room ends with an
   // ellipsis; only when even the first lines do not fit does the last in priority give way, never the validity (rule 20, Q5).
-  const floor = pen.safe.bottom - mm(L.footerLineMm) - mm(1.5);
+  const floor = pen.safe.bottom - mm(footRoomMm(L, company)) - mm(1.5);
   let room = floor - state.y;
   const wanted = spec.small
     .map((line, index) => ({ line, index, priority: line.priority === undefined ? index : line.priority }))
@@ -591,7 +607,7 @@ const addPageOf = (sheet) => sheet.doc.addPage({ size: [sheet.width, sheet.heigh
 
 /**
  * Rules 21, 22, 49, 50 — the voucher: its front, then its back. `voucher` carries the normalised `code`, its contents, parties, message and expiry; `front` is the bytes of the
- * frozen visual version (null → a plain front); `company` is `{ name, town, department, website, logo }`. `qr(url)` answers the QR modules and is injectable so a suite reads what
+ * frozen visual version (null → a plain front); `company` is `{ name, town, department, phone, email, website, logo }`. `qr(url)` answers the QR modules and is injectable so a suite reads what
  * the code points at. → a Buffer holding the PDF.
  */
 async function renderVoucherPdf({
@@ -713,6 +729,8 @@ function merchantDrawing({
 }
 
 module.exports = {
+  identityOf,
+  contactOf,
   renderVoucherPdf,
   renderMerchantCardPdf,
   renderPrintSheets,
