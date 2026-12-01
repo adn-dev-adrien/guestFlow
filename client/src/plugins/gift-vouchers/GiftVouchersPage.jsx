@@ -207,9 +207,9 @@ export default function GiftVouchersPage() {
       <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: selectedId !== null ? 'minmax(0, 1fr) 380px' : 'minmax(0, 1fr)' }, alignItems: 'start' }}>
           <Stack spacing={2} sx={{ minWidth: 0 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ alignItems: { sm: 'center' }, flexWrap: { sm: 'wrap' } }}>
               <TextField
-                size="small" label={TEXTS.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: 1, maxWidth: { sm: 360 } }}
+                size="small" label={TEXTS.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: { sm: '1 1 220px' }, minWidth: { sm: 220 }, maxWidth: { sm: 360 } }}
                 slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> } }}
               />
               <TextField select size="small" label={TEXTS.stateFilter} value={state} onChange={(e) => setState(e.target.value)} sx={{ minWidth: 150 }}>
@@ -224,7 +224,7 @@ export default function GiftVouchersPage() {
               </TextField>
               {!state ? (
                 <FormControlLabel
-                  sx={{ minHeight: 44, mx: 0 }}
+                  sx={{ minHeight: 44, mx: 0, whiteSpace: 'nowrap' }}
                   label={TEXTS.finishedSwitch(finishedCount)}
                   control={<Switch checked={showFinished} onChange={(e) => setShowFinished(e.target.checked)} disabled={finishedCount === 0 && !showFinished} />}
                 />

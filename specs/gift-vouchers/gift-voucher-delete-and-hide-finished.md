@@ -85,7 +85,8 @@ Those may already be in an export sent to the accountant.
 - Search by the number of a deleted voucher → nothing found.
 - A voucher becomes exhausted while the page is open → it leaves the list at the next reload (the server
   judges the state), and the count of the switch grows by one.
-- 0 finished voucher → the switch reads « Afficher les terminés (0) » and is disabled.
+- 0 finished voucher → the switch reads « Afficher les terminés (0) » and is disabled — unless it is on (the last
+  finished voucher was just deleted): it then stays enabled so that it can be turned off.
 
 ## 4. Architecture
 
@@ -137,7 +138,8 @@ deletion is reversible by hand in the database if one day needed, and the books 
 Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
 
 - **Filter row:** search · État · Campagne · Type · switch « Afficher les terminés (n) » · « Solde en
-  cours ». On `xs` the row stacks (as today) and the switch takes its own line, 44 px tall.
+  cours ». From `sm` the row wraps when it runs out of width (the search keeps at least 220 px); on `xs` it stacks (as today)
+  and the switch takes its own line, 44 px tall.
 - **Detail of a cancelled voucher:** the actions grid keeps its six places; « Annuler le bon » becomes
   « Supprimer le bon » (outlined, error colour), with its hint under it when disabled.
 - **After deletion:** the panel (desktop) or the dialog (phone/tablet) closes; snackbar « Bon supprimé. ».
@@ -167,10 +169,17 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
 - `client/src/plugins/gift-vouchers/__tests__/GiftVoucherDetail.delete.test.jsx` — the button replaces
   « Annuler », disabled with the hint while a refund is owed, the confirmation, the panel closing.
 
+### E2E
+
+- `e2e/specs/plugins/gift-voucher-delete-and-hide.spec.js` (3 tests, `plugin-toggles` project: it switches the plugin on) — at 1280,
+  900 and 390 px: a cancelled voucher hidden behind « Afficher les terminés (1) », « Supprimer le bon » refused until « Marquer
+  remboursé », the confirmation, « Bon supprimé. », the voucher gone (404).
+
 ### Manual UI verification
 
-- Browser at 390, 900 and 1280 px: switch on/off, a state chosen, a cancelled voucher with an owed refund
-  (« Marquer effectué » then « Supprimer »), the deletion closing the panel / dialog.
+- [x] Browser run (2026-12-01, Playwright screenshots at 390, 900 and 1280 px through the E2E above). Found and fixed: with the
+  switch added, the filter row squeezed the search field to nothing when the side panel was open — the row now wraps
+  (`flexWrap`, search at least 220 px, switch label on one line).
 
 ## 8. Out of scope
 
