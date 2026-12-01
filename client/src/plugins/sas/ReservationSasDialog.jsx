@@ -44,7 +44,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import { useNavigate } from 'react-router';
 import {
   api, getPlatformColor, formatPlatformLabel, ConfirmDialog, OccurrenceGrid, LoadingState, ErrorAlert,
-  useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, displayDateLong, PRICE_TYPE_LABELS,
+  useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, PRICE_TYPE_LABELS,
   sasLockTitle, sasLockMessage, Slot, Contribution, useSlot, WheatIcon, BaguetteIcon, StatusBadge,
   TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady,
   TimeField, SasAnswerButtons, SasIntroDateRow, SasQtyRow, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,

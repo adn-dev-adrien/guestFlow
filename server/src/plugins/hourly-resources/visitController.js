@@ -252,6 +252,7 @@ function createVisitController({
   };
 
   const MAX_OPTION_QUANTITY = 99;
+  const MAX_MISSING_QUANTITY = 99;
   // Rule 26-27 — the body of the fiche's sale write, judged before the model: options `{ articleRef, quantity, offered }` once each, the typed prices, the confirmation of a refund.
   function saleBodyRefusal(body) {
     if (body.options !== undefined) {
@@ -305,7 +306,7 @@ function createVisitController({
     if (body.missing !== undefined) {
       if (!Array.isArray(body.missing) || body.missing.some((item) => !isPlainObject(item) || !Number.isInteger(item.itemId))) return 'Éléments manquants invalides.';
       if (new Set(body.missing.map((item) => item.itemId)).size !== body.missing.length) return 'Éléments manquants invalides.';
-      if (body.missing.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_OPTION_QUANTITY)) return `Quantité : 1 à ${MAX_OPTION_QUANTITY}.`;
+      if (body.missing.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_MISSING_QUANTITY)) return `Quantité : 1 à ${MAX_MISSING_QUANTITY}.`;
     }
     if (body.payment !== undefined && body.payment !== null && !isPlainObject(body.payment)) return 'Paiement invalide.';
     if (body.stamp !== undefined && typeof body.stamp !== 'boolean') return 'Départ invalide.';

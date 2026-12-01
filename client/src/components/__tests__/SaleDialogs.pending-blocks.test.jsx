@@ -250,7 +250,7 @@ beforeEach(() => {
 
 // Dialogs that draw sale blocks but read no second request: nothing is drawn pending, so no late block is to be held.
 const NO_SECOND_REQUEST = {
-  'plugins/hourly-resources/ResourceDepartureDialog.jsx': 'the departure SAS asks one quote (its draft) and has no invoice question: its answer is drawn as « — » while pending (useLatestPreview.failed-recompute)',
+  'plugins/hourly-resources/ResourceDepartureDialog.jsx': 'the departure SAS asks one quote (its draft) and has no invoice question: while pending the stored figures are drawn dimmed and `gate.ready` blocks the commit; « — » is drawn only when the quote failed (useLatestPreview.failed-recompute)',
 };
 test('the dialogs enumerated from the code are exactly the table', () => {
   expect(dialogs).toEqual([...Object.keys(DIALOGS), ...Object.keys(NO_SECOND_REQUEST)].sort());

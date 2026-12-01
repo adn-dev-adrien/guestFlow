@@ -44,6 +44,10 @@
       "Une séance a un sas de départ comme un séjour : options de fin de séance, serviettes et peignoirs manquants chiffrés par la Blanchisserie, règlement de tout ce qui reste dû à la fois, la séance non réglée et le complément d’arrivée compris. Les cartes du planning portent « Séance terminée — départ à faire » une fois l’heure de fin passée et « Parti » une fois le départ enregistré ; la réception n’y accède que le jour de la séance.",
       "Une séance arrivée affiche sur sa carte du planning et dans la barre de sa fiche l’icône « Départ » (« Revoir le départ » une fois fait), qui ouvre le sas de départ : le même cadre bleu que celui d’un séjour, avec « Pendant la séance », « Serviettes / peignoirs » et « Éléments manquants » si tout n’est pas rendu.",
       "Sur la fiche, la finance a une ligne par moment (séance, arrivée, fin de séance), chacune avec son « Montant ajusté » ; les paiements sont listés ensuite, et le résumé tarifaire groupe les lignes par moment.",
+      "Un montant ajusté de la fiche reste figé quand on ajoute une ligne au même moment : le complément d’arrivée gelé à 4 € reste à 4 € après une serviette de plus, et une ligne vendue à un autre moment n’est jamais absorbée par le gel d’un autre complément.",
+      "Une séance facturée peut être terminée : le départ s’enregistre seul, sans nouvelle ligne ni paiement ; les lignes ajoutées au départ peuvent maintenant être enregistrées avant l’envoi du lien de paiement, sans terminer le départ.",
+      "« En fin de séance » se reprend depuis le sas d’arrivée : une séance rouverte avec son complément reporté démarre sur ce choix, et un autre choix le ramène à l’arrivée.",
+      "Dans la fiche, « Marquer payé » de chaque ligne propose ce qui est dû jusqu’à ce complément compris, l’argent se rangeant dans l’ordre séance, arrivée, fin de séance, même après un changement de participants ou de créneau ; l’aperçu d’une séance déjà arrivée range chaque option dans son complément.",
       "Demande le SDK 2.53.0 de GuestFlow."
     ],
     "1.18.0": [

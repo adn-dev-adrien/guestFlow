@@ -567,7 +567,6 @@ function createVisitModel({
 
   // ── the departure SAS (specs/resources/outside-booking-fiche-page.md rules 39-40) ───────────────────────────────────────────────────────────────
 
-  const MAX_MISSING_QUANTITY = 99;
   const linenItems = () => sdk.coreModule('linenItemsModel');
 
   /** Rule 39 — the stay's missing-items list (rule 14.ter of the arrival-departure SAS): the Blanchisserie's priced towels and bathrobes, `{ id, label, unitCents }`. */
