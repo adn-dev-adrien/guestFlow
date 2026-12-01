@@ -16,7 +16,8 @@ Release version: $ARGUMENTS
 **A release runs end to end from one request.** The user asks, and next hears from you when the
 release is published. Version number, suites, changelog, digest, PR, **merge**, tag, workflow: all
 yours. Do not stop to ask for confirmation between steps; §11 lists the only situations that justify
-stopping.
+stopping. Once it is published, step 9b asks the user to install it and runs the post-install checks
+the release queue lists.
 
 **The merge authorisation is narrow, and step 6 is where it is spent.** It covers the release PR of
 the run you are in, and nothing else in this repository — read §6 before using it.
@@ -27,6 +28,28 @@ push the version bump straight to master (CLAUDE.md §5.2).
 **Publishing a release does NOT deploy it.** The archive sits on the GitHub release until the
 operator installs it from Réglages → Système et mises à jour. Never SSH into the production host to
 "finish" a release.
+
+---
+
+## Step 0 — Take the release queue
+
+Every development session that merges a change appends to an **ephemeral queue** in this project's
+Claude auto-memory directory (the folder `MEMORY.md` lives in): `release-a-venir.md`, three lists —
+*plugins and packages to publish*, *after install — Claude*, *after install — the user* — one block per
+PR. Read it first:
+
+1. **Read** `release-a-venir.md`. Missing or empty lists → say so in one line and carry on.
+2. **Move** its whole content into `release-en-cours.md` in the same directory, headed with the version
+   once step 1 has settled it, and **reset** `release-a-venir.md` to its header and three empty lists,
+   so that a development finishing during the release queues for the *next* one. If a
+   `release-en-cours.md` from an earlier release is still there, its post-install items were never run:
+   keep them in the new file under « Reliquat vX.Y.Z », do not drop them.
+3. **Use the plugin list** at step 3: every plugin it names must show up bumped in
+   `check-plugin-versions` and in the changelog; a listed plugin that did not change, or a changed
+   plugin the queue misses, is reported (not a stop). A WordPress connector version named there is the
+   user's choice already made for step 4.
+
+Update the `MEMORY.md` lines of both files to match.
 
 ---
 
@@ -199,7 +222,8 @@ git diff v<previous>..HEAD --stat -- integrations/wordpress/guestflow-booking
 ```
 
 If it did, bump `Version:` in the header AND `GF_BOOKING_VERSION` AND `Stable tag` in `readme.txt`
-(all three must match), and say which version you chose in the report.
+(all three must match), and say which version you chose in the report. When the release queue (step 0)
+names the connector's version, that is the user's choice: use it.
 
 > **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z, and `node -p "require('./package-lock.json').version"` (root, `server/`, `client/`) prints it too.
 
@@ -360,6 +384,22 @@ Add any migration that changes behaviour on an existing installation, and the un
 at step 2.
 
 > **CHECK**: the user has the release URL, the digest, and knows the install is theirs to trigger.
+
+---
+
+## Step 9b — Install, then the post-install list
+
+1. **Ask the user to install** vX.Y.Z (Réglages → Système et mises à jour), with `AskUserQuestion`:
+   « Installée » (Recommended) / « Plus tard ». Never trigger the install yourself.
+2. **Installed** → confirm the running version through the production API (Claude's production
+   account), then run every item of *Après installation — Claude* in `release-en-cours.md`, and report
+   each one: done / not as expected (with what was seen).
+3. **Show the user** their items (*Après installation — Adrien*), verbatim, grouped by PR, in the chat.
+4. **Delete** `release-en-cours.md` and its `MEMORY.md` line — the list has been read and acted on.
+   A Claude item that failed is not lost with it: it becomes a project memory of its own, or the fix
+   it calls for.
+5. **Plus tard** → leave `release-en-cours.md` in place and say so; the next session that hears the
+   release is installed (or the next release, step 0) picks it up.
 
 ---
 
