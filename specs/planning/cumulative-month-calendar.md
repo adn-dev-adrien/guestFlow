@@ -124,7 +124,7 @@ scroller's `scrollTop` (anchor correction, today-row pin) **while the finger or 
 and WebKit drops a touch scroll whose position is rewritten under it; and a phone month is a few agenda
 rows, so a fling crossed several of them while the edge chain (rule 6) added up to 6 months per scroll
 event at each end. Interactive mock-up validated the same day after five rounds on the phone:
-`specs/planning/calendar-phone-scroll-maquette.html` (« Amélioré »). A first proposal that removed the
+`docs/specs/2026-12-01-calendar-phone-scroll.html` (« Amélioré »). A first proposal that removed the
 bounded scroller on phones (page scroll + a « previous month » button) was **refused**: the bounded
 scroller and the automatic loading in both directions stay. The rules below apply on `xs` (< 600 px)
 only, to every calendar built on `InfiniteMonthScroller` (Dashboard, Calendrier « Tous », Calendrier per
