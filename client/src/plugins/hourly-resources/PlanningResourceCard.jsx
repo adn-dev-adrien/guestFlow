@@ -3,15 +3,20 @@
 import React, { useState } from 'react';
 import { prepareText } from './equipmentWords';
 import {
-  Box, Card, CardContent, Chip, Link, Typography, Button,
+  Box, Card, CardContent, Chip, IconButton, Tooltip, Typography,
 } from '@mui/material';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import ChecklistIcon from '@mui/icons-material/Checklist';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import Inventory2Icon from '@mui/icons-material/Inventory2';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import PersonIcon from '@mui/icons-material/Person';
 import EuroIcon from '@mui/icons-material/Euro';
-import { api, OptionDayCard, useToast, formatCurrency, StatusBadge } from '../sdk';
+import {
+  api, OptionDayCard, useToast, formatCurrency, StatusBadge, withFrom, sasLockTooltip,
+} from '../sdk';
+import ResourceArrivalDialog from './ResourceArrivalDialog';
 
 // « pour demain 09:00 » / « 22:00 → pour demain 06:00 » — the « démarrer » card says what it prepares
 // (specs/resources/resource-ignition-task.md §3 rule 5). A night-time ignition carries no hour of its own: the
@@ -41,20 +46,28 @@ const softChip = (status) => (t) => ({
 const CARD_TONES = { paid: 'success', toCollect: 'error', remaining: 'warning', absent: 'info' };
 const showsTotal = (state) => state === 'paid' || state === 'toCollect';
 
-// Calendrier › Ressources, on this booking's week, with its editor open (amendment 2026-11-13).
-const resourceBookingPath = (booking) => `/resource-planning?${new URLSearchParams({
-  booking: String(booking.id), resource: String(booking.resourceId), date: booking.date,
-}).toString()}`;
+// specs/resources/outside-booking-fiche-page.md rule 11 — the stay card's SAS launcher (components/ReservationCard.jsx), for a session: a large
+// icon on every outside booking, « Revoir l'accueil » once arrived, greyed with the reason when the server locks it for the reception (rules 15-17).
+function sasLabelOf(booking) {
+  if (booking.arrivalSasLock) return sasLockTooltip('session', booking.arrivalSasLock);
+  return booking.arrivalSasDone ? 'Revoir l’accueil' : 'Accueil';
+}
 
-function BookingCard({ booking, openable }) {
+function BookingCard({ booking, openable, reload }) {
   const navigate = useNavigate();
-  const open = () => navigate(resourceBookingPath(booking));
+  const location = useLocation();
+  const { showSuccess } = useToast();
+  const [arrivalOpen, setArrivalOpen] = useState(false);
+  // Rules 4, 5 — the whole card opens the fiche, which closes back here.
+  const open = () => navigate(withFrom(`/passages/${booking.id}`, `${location.pathname}${location.search}`));
   const turnover = Number(booking.turnoverMinutes || 0);
-  // specs/resources/resource-booking-pricing-and-invoicing.md rule 28 — a guest with no stay arrives from his card, on his day: the server's `actions.arrive` (loop t2 UI2-7).
-  const canArrive = Boolean(booking.actions && booking.actions.arrive);
   const { cardState } = booking;
   const tone = cardState && cardState.state === 'paid' ? 'success' : 'info';
+  const sasLock = booking.arrivalSasLock || null;
+  const sasLabel = sasLabelOf(booking);
+  const stop = (e) => e.stopPropagation();
   return (
+    <>
     <Card
       variant="outlined"
       {...(openable ? {
@@ -86,10 +99,21 @@ function BookingCard({ booking, openable }) {
             sx={[softChip(tone), { height: 22, fontSize: 13, fontWeight: 800, borderRadius: 1.5, '& .MuiChip-icon': { ml: 0.5, mr: -0.25 } }]}
           />
           <Box sx={{ flexGrow: 1 }} />
-          {canArrive && (
-            <Button size="small" variant="outlined" onClick={(e) => { e.stopPropagation(); navigate(`/resource-planning?arrival=${booking.id}`); }} sx={{ minHeight: 44 }}>
-              Arrivée
-            </Button>
+          {booking.external && (
+            <Tooltip title={sasLabel}>
+              <span>
+                <IconButton
+                  color={booking.arrivalSasDone ? 'success' : 'primary'}
+                  aria-label={sasLabel}
+                  aria-disabled={sasLock ? 'true' : undefined}
+                  onClick={(e) => { stop(e); if (!sasLock) setArrivalOpen(true); }}
+                  onKeyDown={stop}
+                  sx={{ p: 1, ...(sasLock ? { color: 'action.disabled' } : {}) }}
+                >
+                  {booking.arrivalSasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ChecklistIcon sx={{ fontSize: 40 }} />}
+                </IconButton>
+              </span>
+            </Tooltip>
           )}
         </Box>
         {/* The detail block is indented like the check-in card's, which leaves the checkbox's width at the left. */}
@@ -124,17 +148,6 @@ function BookingCard({ booking, openable }) {
               ))}
             </Box>
           )}
-          {openable && booking.external && (
-            <Link
-              component="button"
-              type="button"
-              variant="body2"
-              onClick={(e) => { e.stopPropagation(); navigate(`/passages/${booking.id}`); }}
-              sx={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
-            >
-              Ouvrir la fiche
-            </Link>
-          )}
           {cardState && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, flexWrap: 'wrap' }}>
               <EuroIcon sx={{ fontSize: 16, color: `${CARD_TONES[cardState.state]}.main`, flexShrink: 0 }} />
@@ -153,6 +166,16 @@ function BookingCard({ booking, openable }) {
         </Box>
       </CardContent>
     </Card>
+    {arrivalOpen && (
+      <ResourceArrivalDialog
+        open
+        bookingId={booking.id}
+        onClose={() => setArrivalOpen(false)}
+        onOpenFiche={openable ? (id) => navigate(withFrom(`/passages/${id}`, `${location.pathname}${location.search}`)) : undefined}
+        onDone={() => { setArrivalOpen(false); reload(); showSuccess('Arrivée enregistrée.'); }}
+      />
+    )}
+    </>
   );
 }
 
@@ -160,14 +183,15 @@ export default function PlanningResourceCard({ entry, reload, onOpenReservation 
   const { showError } = useToast();
   const [done, setDone] = useState(Boolean(entry.item.done));
   const navigate = useNavigate();
+  const location = useLocation();
   // The reception role has no Calendrier › Ressources: its card stays inert, like its reservation cards.
-  if (entry.kind === 'booking') return <BookingCard booking={entry.item} openable={Boolean(onOpenReservation)} />;
+  if (entry.kind === 'booking') return <BookingCard booking={entry.item} openable={Boolean(onOpenReservation)} reload={reload} />;
 
   const item = entry.item;
   const isIgnition = entry.kind === 'ignition';
   // An outside booking's card carries no reservation: it opens the booking itself (nothing to open → not presented as clickable).
   const openItem = item.bookingId != null
-    ? (onOpenReservation ? () => navigate(resourceBookingPath({ id: item.bookingId, resourceId: item.resourceId, date: item.sessionDate })) : undefined)
+    ? (onOpenReservation ? () => navigate(withFrom(`/passages/${item.bookingId}`, `${location.pathname}${location.search}`)) : undefined)
     : onOpenReservation;
   // Ticking « préparé » (or « démarré ») — optimistic, reverted on failure; the day's counter follows
   // once the cards are reloaded.

@@ -104,3 +104,18 @@ export { default as FocusKeeper } from '../../components/FocusKeeper';
 // sas, hourly-resources, online-payment — the money-dialog contract in one module: commit gating, typed lines kept, failure with its way
 // out, the actions row as a focus region (specs/plugins/plugins-phase-1-sdk.md rule 58, loop t26) — SDK 2.32.0.
 export { default as useMoneyCommit, PreviewFailure, MoneyActions, useTenderDraft, isRetryable } from '../../hooks/useMoneyCommit';
+// hourly-resources — the session fiche is built from the parts it shares with the reservation fiche (specs/resources/outside-booking-fiche-page.md rules 22-23, §4.2) — SDK 2.52.0.
+export { default as FicheLayout } from '../../components/fiche/FicheLayout';
+export { default as FicheSectionCard } from '../../components/fiche/FicheSectionCard';
+export { default as ClientSectionCard } from '../../components/fiche/ClientSectionCard';
+export { default as AdjustedPriceBlock } from '../../components/fiche/AdjustedPriceBlock';
+export { default as PaymentLedger, usePaymentLedgerPanels } from '../../components/fiche/PaymentLedger';
+export { SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount } from '../../components/fiche/SummaryRows';
+export { default as HistoryPanel } from '../../components/fiche/HistoryPanel';
+export { default as MiniPlanningStrip } from '../../components/MiniPlanningStrip';
+export { default as OptionRow } from '../../components/reservation/OptionRow';
+export { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
+export { default as PaymentMarkForm } from '../../components/reservation/PaymentMarkForm';
+export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
+export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
+export { sasLockTooltip } from '../../constants/receptionSasLock';

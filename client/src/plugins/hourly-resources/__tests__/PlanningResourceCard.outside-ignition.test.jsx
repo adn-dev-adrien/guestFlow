@@ -29,7 +29,7 @@ const renderCard = (kind, item, onOpenReservation) => render(
   <MemoryRouter initialEntries={['/planning']}>
     <Routes>
       <Route path="/planning" element={<PlanningResourceCard entry={{ key: 'k', time: null, kind, item }} reload={vi.fn()} onOpenReservation={onOpenReservation} />} />
-      <Route path="/resource-planning" element={<Where />} />
+      <Route path="/passages/:id" element={<Where />} />
     </Routes>
   </MemoryRouter>,
 );
@@ -42,12 +42,12 @@ test('ticking an outside ignition sends { bookingId, done, kind } only', async (
   await waitFor(() => expect(api.setPlanningResourceCardDone).toHaveBeenCalledWith({ bookingId: 12, done: true, kind: 'ignition' }));
 });
 
-test('clicking an outside ignition card opens the booking on its day, not a null reservation', () => {
+test('clicking an outside ignition card opens the fiche of the booking (rule 4), not a null reservation', () => {
   const open = vi.fn();
   renderCard('ignition', IGNITION, open);
   fireEvent.click(screen.getByRole('button'));
   expect(open).not.toHaveBeenCalled();
-  expect(screen.getByTestId('where').textContent).toBe('/resource-planning?booking=12&resource=3&date=2026-11-20');
+  expect(screen.getByTestId('where').textContent).toBe('/passages/12?from=%2Fplanning');
 });
 
 test('with no way to open a booking (reception) the card is not presented as clickable', () => {
