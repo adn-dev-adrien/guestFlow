@@ -521,8 +521,8 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       <label class="opt"><input type="radio" name="q5" value="resource"><span>Garder « Bain nordique · Jean Dupont » comme titre (ta réponse à Q4)<span class="why">Rien au centre ; la barre ne ressemble plus tout à fait à celle d’un logement.</span></span></label>
     </fieldset></div>
     <div class="q"><fieldset><legend>Q6 — Sas du bain, étape « Séance à régler » : le bouton « Envoyer un lien de paiement » (propre au bain aujourd'hui)</legend>
-      <label class="opt"><input type="radio" name="q6" value="same" checked><span>Mêmes boutons que le logement : CB / Chèque, Payé en liquide, Pas maintenant<span class="rec">Recommandé</span><span class="why">Ta règle : jamais un fonctionnement différent du logement. Le lien de paiement reste disponible sur la fiche, dans Finance.</span></span></label>
-      <label class="opt"><input type="radio" name="q6" value="keep"><span>Garder aussi « Envoyer un lien de paiement » dans le sas<span class="why">Pratique pour un client qui veut payer sur son téléphone, mais le sas bain diffère alors du sas logement.</span></span></label>
+      <label class="opt"><input type="radio" name="q6" value="same"><span>Mêmes boutons que le logement : CB / Chèque, Payé en liquide, Pas maintenant<span class="rec">Recommandé</span><span class="why">Ta règle : jamais un fonctionnement différent du logement. Le lien de paiement reste disponible sur la fiche, dans Finance.</span></span></label>
+      <label class="opt"><input type="radio" name="q6" value="keep" checked><span>Garder « Envoyer un lien de paiement » (par e-mail sur clic) et l’ajouter aussi au sas logement<span class="rec">Choisi le 01/12</span><span class="why">Pratique pour un client qui veut payer sur son téléphone, mais le sas bain diffère alors du sas logement.</span></span></label>
     </fieldset></div>
     <div class="q"><label for="free"><b>Autre remarque</b> (facultatif)</label><textarea id="free" placeholder="Ex. : un détail de mise en page"></textarea></div>
   </form>
@@ -1129,7 +1129,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'sas-off-': S.booking.offeredMin = Math.max(0, S.booking.offeredMin - 15); render(); break;
       case 'sas-off+': S.booking.offeredMin = Math.min(120, S.booking.offeredMin + 15); render(); break;
       case 'sas-other': toast('Recherche d’un autre article (comme aujourd’hui).'); render(); break;
-      case 'sas-link': toast('Lien de paiement créé et affiché (comme aujourd’hui).'); render(); break;
+      case 'sas-link': toast('Lien créé : « Copier le lien » ou « Envoyer par e-mail » (envoi sur clic seulement).'); render(); break;
       case 'sas-fiche': S.overlay = null; openFiche(S.view === 'fiche' ? S.from.view : S.view); break;
       case 'sas-finish': {
         if (S.sas.choice === 'card' || S.sas.choice === 'cash') Object.assign(S.ledger, { paid: true, tender: S.sas.choice === 'card' ? 'Carte' : 'Espèces', date: '2026-12-01' });
