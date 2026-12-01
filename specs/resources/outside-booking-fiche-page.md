@@ -254,11 +254,16 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
     « Règlement de fin de séance » CB / Chèque · Payé en liquide · Pas maintenant · Envoyer un lien de paiement, « Valider
     et terminer »). A session still owed is not collected here: it reads « La séance elle-même reste due : elle se
     règle sur la fiche » (as a stay's solde is not a departure item).
-40. **Planning card.** Before the arrival the card carries « Accueil » (rule 11); once arrived it carries the stay
-    departure card's icon « Départ », which opens the departure SAS in place; once departed, the green check « Revoir
-    le départ ». Reception locks as rules 15-17 (« Départ déjà fait — modification réservée à l'administrateur », « Séance
-    passée … », « Séance à venir … »). The departure is recorded like a stay's (`departedAt` or the stay's equivalent
-    field reused for the visit; history line « Départ enregistré »).
+40. **Opening the departure SAS** _(decided 2026-12-01: there was no departure SAS for a session; three entry
+    points chosen)_. (a) **Planning card**: before the arrival the card carries « Accueil » (rule 11); once arrived it
+    carries the stay departure card's icon « Départ », which opens the departure SAS in place; once departed, the green
+    check « Revoir le départ ». (b) **Reminder**: once the session's end time is passed (server clock, served as a
+    flag on the booking payload, e.g. `departureDue`), an arrived visit not yet departed shows the warning chip
+    « Séance terminée — départ à faire » on its card. (c) **Fiche**: the page bar carries « Départ » / « Revoir le
+    départ » (info) beside « Accueil » once the visit is arrived. Not in « Départs du jour » (not chosen). Reception
+    locks as rules 15-17 (« Départ déjà fait — modification réservée à l'administrateur », « Séance passée … »,
+    « Séance à venir … »). The departure is recorded like a stay's (a `departedAt`-style mark on the visit; history
+    line « Départ enregistré »); the card then reads « Parti ».
 41. **Server reuse.** The buckets, the per-bucket override, the deferral and the departure commit reuse the stay's
     complement machinery wherever it can be called for a sale document (`utils/complementBuckets.js`,
     `reservationSettlement.js`, the SAS departure commit); where it is keyed by `reservationId`, it is generalised to a

@@ -493,6 +493,10 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       <button type="button" data-pay="linkPaid">Lien payé à l'instant</button>
       <button type="button" data-pay="paid">Payée à la réservation</button>
     </div>
+    <div class="seg" role="group" aria-label="Heure">
+      <button type="button" data-end="before" aria-pressed="true">Pendant la séance</button>
+      <button type="button" data-end="after" aria-pressed="false">Après l'heure de fin</button>
+    </div>
     <button type="button" class="ghost" id="reset">Recommencer</button>
   </div>
   <p class="trail" id="trail" aria-live="polite"></p>
@@ -562,7 +566,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
   let S;
   function fresh() {
     S = {
-      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today', payScenario: S ? S.payScenario : 'none', sas: null, arrivalAdds: {}, endAdds: {}, missing: {}, paidA: false, paidE: false, deferA: false, departed: false,
+      mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today', payScenario: S ? S.payScenario : 'none', sas: null, arrivalAdds: {}, endAdds: {}, missing: {}, paidA: false, paidE: false, deferA: false, departed: false, afterEnd: S ? S.afterEnd : false,
       stayDone: false, view: 'home', stripAt: 2, pick: 'start', histOpen: false, ledger: { paid: Boolean(S && S.payScenario === 'paid'), marking: false, pick: null, tender: S && S.payScenario === 'paid' ? 'Carte en ligne' : '', date: '2026-12-01', reconciled: false, editing: false }, week: 0, booking: { ...BASE }, exists: true,
       draft: null, isNew: false, from: null, overlay: null, menu: false, nav: false, toast: null, pain: null, arrived: false,
       history: ['30/11 14:02 · Réservée par téléphone', '30/11 14:03 · Mail de confirmation envoyé'],
@@ -669,7 +673,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
           ${!newSas && !S.arrived && S.when === 'today' ? '<button type="button" class="btn" data-act="card-arrival">Arrivée</button>' : ''}</div>
         <div class="who">${esc(S.booking.name)} <span class="small muted">· ${esc(S.booking.phone)}</span></div>
         <div class="small muted">${S.booking.people} personnes · Hors séjour</div>
-        <div style="margin-top:6px">${S.arrived ? '<span class="badge ok">Arrivé</span>' : (S.booking.pay === 'now' ? `<span class="badge ok">Payé : ${p ? eur(p.total) : '—'}</span>` : `<span class="badge err">À encaisser : ${p ? eur(p.total) : '—'}</span>`)}</div>
+        <div style="margin-top:6px">${S.arrived && !S.departed && S.afterEnd ? '<span class="badge warn">Séance terminée — départ à faire</span> ' : ''}${S.departed ? '<span class="badge ok">Parti</span>' : S.arrived ? '<span class="badge ok">Arrivé</span>' : (S.booking.pay === 'now' ? `<span class="badge ok">Payé : ${p ? eur(p.total) : '—'}</span>` : `<span class="badge err">À encaisser : ${p ? eur(p.total) : '—'}</span>`)}</div>
         ${S.mode === 'before' ? '<button type="button" class="link" data-act="old-link">Ouvrir la fiche</button>' : ''}
         </div>${newSas ? bathIcon() : ''}</div>
       </div>` : '<p class="small muted">Séance supprimée.</p>'}
@@ -908,6 +912,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     const mobile = S.device === 'phone';
     const extra = S.isNew ? [] : [
       { act: 'fiche-arrival', icon: ICON.arrive, tip: S.arrived ? 'Revoir l’accueil' : 'Accueil', cls: 'info' },
+      ...(S.arrived ? [{ act: 'fiche-departure', icon: DEP_ICON, tip: S.departed ? 'Revoir le départ' : 'Départ', cls: 'info' }] : []),
       { act: 'fiche-absent', icon: ICON.absent, tip: 'Client absent', cls: 'warn' },
     ];
     const del = S.isNew ? [] : [{ act: 'fiche-delete', icon: ICON.del, tip: 'Supprimer', cls: 'danger' }];
@@ -1261,6 +1266,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'fiche-delete': S.menu = false; S.overlay = { kind: 'delete' }; render(); break;
       case 'fiche-absent': S.menu = false; S.overlay = { kind: 'absent' }; render(); break;
       case 'fiche-arrival': S.menu = false; openBathSas(); break;
+      case 'fiche-departure': S.menu = false; openBathDeparture(); break;
       case 'confirm-delete': S.exists = false; goBack(); toast('Réservation supprimée.'); render(); break;
       case 'leave': { const then = S.overlay.then; S.overlay = null; if (then) { S.draft = null; S.isNew = false; then(); } else { goBack(); render(); } break; }
       case 'stay': S.overlay = null; render(); break;
@@ -1314,6 +1320,9 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     S.role = b.dataset.role; document.querySelectorAll('[data-role]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     if (S.role === 'reception' && !['home', 'planning'].includes(S.view)) { S.view = 'home'; S.draft = null; S.isNew = false; }
     S.overlay = null; S.menu = false; render();
+  }));
+  document.querySelectorAll('[data-end]').forEach((b) => b.addEventListener('click', () => {
+    S.afterEnd = b.dataset.end === 'after'; document.querySelectorAll('[data-end]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
   }));
   document.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
     S.payScenario = b.dataset.pay; document.querySelectorAll('[data-pay]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
