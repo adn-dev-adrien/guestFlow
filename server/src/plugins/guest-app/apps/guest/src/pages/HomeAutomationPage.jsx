@@ -1,5 +1,5 @@
 /**
- * « Domotique » (specs/guest-app-home-automation.md §3.D, §3.E, §6): the lodging live — outdoors on the photo, the
+ * « Domotique » (specs/guest-app/guest-app-home-automation.md §3.D, §3.E, §6): the lodging live — outdoors on the photo, the
  * rooms, the lights the owner entrusted to guests, the rain, the electricity and the exchange with the grid. Everything
  * is rendered from `/home` as the server wrote it: no figure is rounded, dated or scaled here. One moment of motion:
  * the light switch.
@@ -133,7 +133,7 @@ function Grid({ block, t }) {
 
 /**
  * The page under its app bar: the hero, the banners, the blocks. Exported for the studio's phone preview, which draws
- * the same thing from the server's preview payload (specs/guest-app-home-automation.md rule 16).
+ * the same thing from the server's preview payload (specs/guest-app/guest-app-home-automation.md rule 16).
  *
  * Props: `data` (the `/home` payload), `lodging` (`{ name, heroUrl }`), `online`, `taps` and `onPress` (the lights),
  * `refreshFailed` (the last read again failed while online: the values shown are the previous ones).
