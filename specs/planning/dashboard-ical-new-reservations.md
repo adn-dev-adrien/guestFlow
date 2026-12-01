@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved — amendment of 2026-12-01 (outside-stay sessions of the plugins) validated; implementation in progress |
+| **Status** | Implemented — amendment of 2026-12-01 (outside-stay sessions of the plugins) |
 | **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06), `feature/dashboard-new-bath-sessions` (2026-12-01) |
 | **Created** | 2026-06-08 |
 | **Author** | Adrien |
@@ -253,6 +253,7 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
 
 ### Server unit tests
 - [x] *(2026-06-08)* `tests/dashboard-ical-new-reservations.unit.test.js` — **7 tests** on the UTC-day, iCal-only version.
+- [x] *(2026-12-01)* the stay row of the existing server and client tests gains `kind` / `key` / `to`.
 - [x] *(2026-10-06)* the file is renamed `tests/dashboard-new-reservations.unit.test.js` and rewritten for the amended rules (**10 tests**):
   - returns a reservation created 23 h 59 ago, excludes one created 24 h 01 ago (rule 2);
   - returns iCal, website and manual reservations; excludes devis (rule 1);
@@ -261,17 +262,17 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
   - ordering is `createdAt DESC`;
   - controller wraps the list as `{ alerts }`.
 
-- [ ] *(2026-12-01)* `server/src/tests/dashboard-new-bookings.unit.test.js` — the contributor
+- [x] *(2026-12-01)* `server/src/tests/dashboard-new-bookings.unit.test.js` (**8 tests**) — the contributor
   utility (live plugins only, a throwing contributor skipped, rule 15) and the merged, sorted list with
   its `kind` / `key` / `to` (rules 12, 14); `server/src/plugins/hourly-resources/tests/new-bookings.unit.test.js`
-  — the plugin query: outside-stay session in the window listed, one attached to a stay excluded, one
+  (**6 tests**) — the plugin query: outside-stay session in the window listed, one attached to a stay excluded, one
   older than 24 h excluded, `Site` for a booked website order else `Direct` (rules 11, 13).
 
 ### Client unit tests
 - [x] *(2026-06-08)* `IcalNewReservationsAlert.test.jsx` — **5 tests**.
 - [x] *(2026-10-06)* renamed `NewReservationsAlert.test.jsx` (**6 tests**): the 5 existing cases on the new title / caption, plus one that advances fake timers by 5 minutes and checks the refetch (rule 10). `Dashboard.test.jsx` follows the rename in its `vi.mock`.
 
-- [ ] *(2026-12-01)* `NewReservationsAlert.sessions.test.jsx` — a session row draws its day, slot,
+- [x] *(2026-12-01)* `NewReservationsAlert.sessions.test.jsx` (**4 tests**) — a session row draws its day, slot,
   people and source, and links to `/passages/:id`; mixed list keeps the server's order.
 
 ### Manual UI verification
