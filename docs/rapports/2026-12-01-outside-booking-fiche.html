@@ -162,49 +162,160 @@ code{font:500 .85em var(--mono);background:rgba(60,54,36,.06);padding:1px 5px;bo
 .toggle button{border:0;background:#fff;padding:0 16px;min-height:44px;cursor:pointer;font:500 .88rem var(--sans)}
 .toggle button[aria-pressed="true"]{background:rgba(47,93,70,.1);color:var(--primary);font-weight:600}
 .hist{display:grid;gap:8px}
-.fpage{padding:16px 16px 24px}
-.fgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.fpage{padding:24px 16px}
+.app.mobile .fpage{padding:12px 12px 0}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
 .fgrid > .col{display:grid;gap:20px;min-width:0}
-.fgrid > .col + .sum-card + .col{grid-column:1}
+.fgrid > .col + .sumcard + .col{grid-column:1}
 .fgrid.one{grid-template-columns:minmax(0,1fr)}
-.fgrid .sum-card{position:sticky;top:76px}
-.fgrid.one .sum-card{position:static}
-.fcard{background:#fff;border:1px solid var(--line);border-radius:28px;padding:16px}
-.app.mobile .toast{bottom:76px}
-.fcard h2{font:600 1.2rem/1.25 var(--serif);margin:0 0 14px}
-.fcard h3{font:600 1rem/1.35 var(--sans);margin:12px 0 6px}
-.fcard .fld select{appearance:auto}
-.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
-.app.mobile .g2{grid-template-columns:1fr}
-.strip{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:14px 0 6px}
-.striphead{display:flex;justify-content:space-between;gap:8px;font:600 .82rem var(--sans);margin-bottom:6px;flex-wrap:wrap}
-.slots{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
-.slot{height:22px;border-radius:4px;background:rgba(60,54,36,.05)}
-.slot.busy{background:rgba(60,54,36,.22)}
-.slot.mine{background:var(--primary)}
-.errline{color:var(--err);font-size:.86rem;margin-top:8px}
-.cchip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(47,93,70,.22);background:rgba(47,93,70,.08);color:var(--primary-dark);border-radius:28px;padding:6px 12px;min-height:44px;cursor:pointer;font:inherit;max-width:100%}
-.cchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:16px;min-width:0}
+.app.mobile .fcard{padding:12px}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.fhead h2{font:600 20.8px/26px var(--serif);margin:0}
+.app.mobile .fhead h2{font-size:19.2px}
+.fhead .cap{font:400 16px/1.4 var(--sans);color:var(--mute);margin-right:auto}
+.fcard h3,.salesbox h3{font:600 16px/21.6px var(--sans);margin:16px 0 8px}
+.mf{position:relative;margin-top:12px;min-width:0}
+.mf label{position:absolute;left:10px;top:-9px;background:#fff;padding:0 4px;font:400 12px/18px var(--sans);color:var(--mute);z-index:1;white-space:nowrap}
+.mf input,.mf select,.mf textarea{width:100%;height:56px;border:1px solid rgba(60,54,36,.23);border-radius:14px;padding:0 14px;font:400 16px/23px var(--sans);color:var(--ink);background:#fff;font-variant-numeric:tabular-nums;appearance:none}
+.mf select{background-image:linear-gradient(45deg,transparent 50%,#6E6A5E 50%),linear-gradient(135deg,#6E6A5E 50%,transparent 50%);background-position:calc(100% - 22px) 26px,calc(100% - 17px) 26px;background-size:5px 5px;background-repeat:no-repeat}
+.mf textarea{height:auto;min-height:100px;padding:16px 14px;resize:vertical}
+.mf input:hover,.mf select:hover,.mf textarea:hover{border-color:var(--ink)}
+.mf input:focus,.mf select:focus,.mf textarea:focus{outline:0;border:2px solid var(--primary);padding:0 13px}
+.mf textarea:focus{padding:15px 13px}
+.mf:focus-within label{color:var(--primary)}
+.mf.bad input,.mf.bad select{border:2px solid var(--err)}
+.mf.bad label{color:var(--err)}
+.mf.sm input{height:40px}
+.mhelp{font:400 12px/1.66 var(--sans);color:var(--mute);margin:3px 14px 0}
+.mf.bad .mhelp{color:var(--err)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g2.tight{gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.app.mobile .g2,.app.mobile .g4{grid-template-columns:1fr}
+.qf .qrow{display:flex;align-items:center;justify-content:space-between;height:56px;border:1px solid rgba(60,54,36,.23);border-radius:14px;padding:0 4px}
+.qf .qrow button{width:44px;height:44px;border:0;background:transparent;border-radius:50%;font-size:20px;color:var(--mute);cursor:pointer}
+.qf .qrow button:hover:not([disabled]){background:rgba(60,54,36,.05)}
+.qf .qrow button[disabled]{opacity:.35;cursor:not-allowed}
+.qf .qrow span{font:400 16px var(--sans)}
+.strip{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:16px}
+.striphead{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 14px/1.4 var(--sans);color:var(--ink);margin-bottom:10px;text-transform:none}
+.striphead span::first-letter{text-transform:uppercase}
+.tilerow{display:grid;grid-template-columns:26px repeat(8,minmax(0,1fr)) 26px;gap:8px;align-items:center}
+.arrow{height:52px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--mute);cursor:pointer;font-size:18px;padding:0}
+.arrow[disabled]{opacity:.35;cursor:not-allowed}
+.tile{height:52px;border-radius:12px;border:2px solid transparent;background:rgba(60,54,36,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:600 13px/1.1 var(--sans);color:var(--mute);padding:0;min-width:0}
+.tile .tm{font-weight:500;font-size:12px}
+.tile:hover{background:rgba(60,54,36,.1)}
+.tile.in{background:#F2D782;color:var(--ink)}
+.tile.start{border-color:#6F8F7C;background:linear-gradient(135deg,rgba(60,54,36,.06) 50%,#F2D782 50%)}
+.tile.end{border-color:#6F8F7C;background:linear-gradient(135deg,#F2D782 50%,rgba(60,54,36,.06) 50%)}
+.tile.start.end{background:#F2D782}
+.tile.busy{background:repeating-linear-gradient(135deg,rgba(60,54,36,.13) 0 6px,rgba(60,54,36,.05) 6px 12px);color:#9a9486;cursor:not-allowed}
+.app.mobile .tilerow{grid-template-columns:22px repeat(8,minmax(0,1fr)) 22px;gap:4px}
+.app.mobile .tile{height:46px;font-size:12px;border-radius:10px}
+.app.mobile .tile .tm{font-size:10px}
+.stripcap{font:400 13px/1.4 var(--sans);color:var(--mute);margin-top:10px}
+.pillbtn{font:500 13px var(--sans);border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:4px 10px;color:var(--mute);cursor:pointer;min-height:32px}
+.pillbtn.warn{border-color:rgba(143,106,29,.5);color:var(--warn)}
+.errline{color:var(--err);font:400 14px/1.43 var(--sans);margin-top:12px}
+.cchip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(47,93,70,.22);background:rgba(47,93,70,.08);color:var(--primary-dark);border-radius:28px;padding:6px 10px;min-height:36px;cursor:pointer;font:inherit;max-width:100%}
+.cchip b{font:700 16px/1.3 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.lang{font:600 12px var(--sans);background:rgba(60,54,36,.06);border-radius:999px;padding:3px 9px}
 .cacts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:10px}
-.app.mobile .cacts{flex-direction:column}.app.mobile .cacts .btn{width:100%}
-.subcard{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.subcard h3{margin-top:0}
-.fcard:has(.subcard){border:0;padding:0;background:transparent}
-.vline{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
-.vline:first-of-type{border-top:0}
-.sline.strong{font-weight:700}
-.stepper.sm{margin:0}.stepper.sm button{width:36px;height:36px}
-.histhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.histhead h2{margin:0}
-.pcenter{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
-.pcenter b{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.obtn{font:500 14px var(--sans);border:1px solid rgba(47,93,70,.5);color:var(--primary);background:#fff;border-radius:999px;padding:4px 12px;min-height:32px;cursor:pointer}
+.obtn.round{min-height:44px;padding:0 16px}
+.app.mobile .cacts{flex-direction:column}.app.mobile .cacts .obtn{width:100%;min-height:44px}
+.cgv{font:400 13px/1.5 var(--sans);color:var(--mute);margin-top:10px}
+.olist{display:grid;gap:10px}
+.orow{border:1px solid var(--line);border-radius:14px;padding:12px}
+.orow.on{border-color:var(--primary)}
+.otop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ot{font:600 16px/1.4 var(--sans)}
+.oh{font:400 14px/1.43 var(--sans);color:var(--ink)}
+.obot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:4px}
+.obot .qf{width:180px;margin-top:12px}
+.obot .qf .qrow{height:40px}
+.ochip{border:1px solid var(--primary);color:var(--primary);border-radius:999px;padding:2px 8px;font:500 13px var(--sans);white-space:nowrap}
+.sw{position:relative;display:inline-block;width:40px;height:24px;flex:none;cursor:pointer}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:5px 0;border-radius:999px;background:#bdb7aa;transition:background .15s ease-out}
+.sw span::after{content:"";position:absolute;top:-3px;left:-2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s cubic-bezier(.2,0,0,1)}
+.sw input:checked + span{background:rgba(47,93,70,.45)}
+.sw input:checked + span::after{transform:translateX(22px);background:var(--primary)}
+.sw input:focus-visible + span{outline:2px solid var(--primary);outline-offset:3px}
+.salesbox{border:1px solid var(--line);border-radius:14px;padding:4px 16px 8px;margin-top:16px}
+.vline{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font:400 14px/1.43 var(--sans)}
+.salesbox h3 + .vline{border-top:0}
+.vb{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.pricegrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.app.mobile .pricegrid{grid-template-columns:1fr}
+.pricebox{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.pricebox:first-child{background:rgba(60,54,36,.03)}
+.plabel{font:600 12px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.sumcard .plabel{color:var(--mute);margin:4px 0 6px}
+.pbig{font:700 20px/1.4 var(--sans);margin-top:6px}
+.pricebox .small{font-size:12px;color:var(--ink)}
+.pricebox .mf{margin-top:14px}
+.lrow{border-top:1px solid var(--line);padding:10px 0}
+.lmain{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.llabel{font:400 16px var(--sans);color:var(--ink);min-width:120px}
+.amtbtn{font:600 16px var(--sans);border:1px solid var(--line-strong);background:#fff;border-radius:14px;padding:0 14px;height:44px;cursor:pointer;color:var(--ink)}
+.amtbtn[disabled]{border-color:transparent;cursor:default}
+.lmain .obtn.round{margin-left:auto}
+.ldetail{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.ldetail:empty{display:none}
+.tbtn{border:0;background:none;color:var(--primary);font:500 14px var(--sans);cursor:pointer;min-height:44px;padding:0 8px}
+.lacts{border-top:1px solid var(--line);padding-top:4px}
+.markform{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:10px;display:grid;gap:10px}
+.tenders{display:flex;gap:6px;flex-wrap:wrap}
+.tenders button{font:500 14px var(--sans);border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+.tenders button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.mfacts{display:flex;justify-content:flex-end;gap:8px}
+.cbtn{font:500 14px var(--sans);background:var(--primary);color:#fff;border:0;border-radius:999px;padding:0 16px;min-height:40px;cursor:pointer}
+.cbtn[disabled]{opacity:.45;cursor:not-allowed}
+.sumcard{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;position:sticky;top:84px;font:400 15px/1.45 var(--sans)}
+.fgrid.one .sumcard{position:static}
+.sumcard h2{font:600 20.8px/26px var(--serif);margin:0 0 16px}
+.ssub{font-size:14px;color:var(--ink);margin-bottom:14px}
+.srow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:3px 0}
+.srow.mid{align-items:center}
+.srow .amt{font-weight:600}
+.srow.tot{font-weight:700}.srow.tot .amt{color:var(--primary);font-weight:700}
+.srow.strong{font-weight:700}
+.snote{font-size:13px;color:var(--mute);text-align:right;margin-top:-2px}
+.sgroup{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.sgroup.small{font-size:13px}
+.sstep{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line-strong);border-radius:999px;height:36px;padding:0 2px}
+.sstep button{width:32px;height:32px;border:0;background:transparent;border-radius:50%;font-size:16px;color:var(--mute);cursor:pointer}
+.sstep button[disabled]{opacity:.35;cursor:not-allowed}
+.sstep span{min-width:48px;text-align:center;font:600 14px var(--sans)}
+.sright{display:inline-flex;align-items:center;gap:8px}
+.offer{font:600 12px var(--sans);border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:3px 9px;cursor:pointer;color:var(--mute)}
+.offer.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.histcard{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+.histcard .fhead{margin:0}
+.histcard .hist{margin-top:12px}
+.pbar{min-height:64px;padding:10px 16px;gap:12px}
+.pbar .iconbtn{border-radius:14px}
+.pbar .ttl{font:600 21.6px/1.25 var(--serif)}
+.pbadge{margin-top:2px}
+.sr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app.mobile .pbar .ttl{white-space:normal;font-size:17px;line-height:1.2}
+.pcenter{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;line-height:1.25}
+.pcenter b{font:600 14px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pcenter span{font:400 12px var(--sans);color:var(--mute)}
 .pleft{min-width:0;flex:0 1 auto}
-.identity{position:sticky;top:60px;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:6px 14px;font:500 .8rem var(--sans);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.totalbar{position:sticky;bottom:0;margin:16px -12px -24px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:.9rem}
-.totalbar b{font-size:1.15rem}
-.check{display:flex;gap:8px;align-items:center;font-size:.88rem;min-height:44px}
+.identity{position:sticky;top:64px;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:6px 14px;font:500 13px var(--sans);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.totalbar{position:sticky;bottom:0;margin:16px -12px 0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:15px}
+.totalbar b{font-size:18px}
+.check{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
 .check input{width:18px;height:18px;accent-color:var(--primary)}
+#frame.desk{position:relative;left:50%;transform:translateX(-50%);width:min(1440px,calc(100vw - 24px))}
+.desk .app{height:900px}
+.desk .side{width:256px}
+.desk .nav{font-size:16px;padding:12px 16px}
 .hist div{font-size:.84rem;border-left:2px solid var(--line-strong);padding-left:10px}
 .alert{border-radius:10px;padding:10px 12px;font-size:.86rem;margin:0 0 12px}
 .alert.warn{background:var(--warn-soft);color:#6d5216}
@@ -275,7 +386,9 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     <div class="panelx">
       <h3>Ce qu'on propose</h3>
       <ul>
-        <li><b>Une seule fiche</b>, pleine page (<code>/passages/:id</code>), <b>présentée comme la fiche logement</b> : mêmes cartes aux mêmes places (Séance ≙ Séjour, Client, Voyageurs, Ventes, Finance, Notes), résumé tarifaire à droite, historique en dessous. Ce qui n'a pas de sens pour une séance est retiré (Plateforme, Options).</li>
+        <li><b>Une seule fiche</b>, pleine page (<code>/passages/:id</code>), <b>présentée comme la fiche logement</b>, aux mêmes tailles : Séance (≙ Séjour, avec la même bande de tuiles en demi-heures), Client, Participants, Options (celles vendues sur le site), Finance (prix brut / ajusté, « Marquer payé », montant ajusté, rapprochement), Notes ; résumé tarifaire à droite, historique en dessous. Retiré : Plateforme, échéancier, acompte, caution, taxe de séjour.</li>
+        <li><b>Mêmes composants que la fiche logement</b> (mise en page, carte, client, bande de tuiles, options, prix ajusté, lignes de paiement, résumé, historique) : un correctif ou une amélioration profite aux deux. La fiche logement ne change pas à l'écran.</li>
+        <li>Le rapprochement bancaire continue de compter les séances payées sur la fiche (ventes carte du jour, liens de paiement).</li>
         <li>Elle s'ouvre <b>directement</b> depuis le Planning, le Calendrier ou Ressources, et <b>retour, Annuler, Enregistrer, Supprimer ramènent là d'où on vient</b>.</li>
         <li>Calendrier › Ressources garde ressource et semaine dans l'adresse : on y revient sur la même semaine.</li>
         <li><b>Accueil du bain = accueil d'un logement</b> : la grande icône « Accueil » sur la carte ouvre le mini sas sur place, puis la coche verte « Revoir l'accueil ». L'administrateur l'ouvre n'importe quel jour ; la réception voit l'icône grisée avec la raison. La visite du jour figure dans « Arrivées du jour ».</li>
@@ -292,6 +405,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     <div class="panelx">
       <h3>Risque</h3>
       <ul>
+        <li>Mutualiser oblige à découper la fiche logement (≈ 4 800 lignes) en composants partagés : ses tests existants, unitaires et E2E, doivent passer sans changement — c'est la preuve qu'elle n'a pas bougé.</li>
         <li>Le dialogue (≈ 800 lignes, argent et facture) est déplacé : les tests existants le suivent tels quels, et un E2E « Planning → fiche → Enregistrer → retour au Planning » est ajouté.</li>
         <li>Pas de changement de base. Côté serveur : un verrou de sas pour la réception (« fait », « passé », « à venir ») comme celui des logements, la fenêtre du jour qui ne bloque plus l'administrateur, et les visites du jour ajoutées aux « Arrivées du jour ».</li>
       </ul>
@@ -378,12 +492,13 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
   const MONDAYS = ['2026-11-30', '2026-12-07', '2026-12-14'];
   const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
-  const BASE = { date: '2026-12-01', start: '10:00', end: '12:00', people: 2, name: 'Jean Dupont', phone: '06 12 34 56 78', notes: '', pay: 'arrival' };
+  const BUSY = ['15:00', '15:30', '16:00'];
+  const BASE = { date: '2026-12-01', start: '10:00', end: '12:00', people: 2, name: 'Jean Dupont', phone: '06 12 34 56 78', notes: '', pay: 'arrival', options: { towel: 2 }, offered: {}, adjusted: '', reduction: '0', ledgerAmount: '', offeredMin: 0 };
   let S;
   function fresh() {
     S = {
       mode: S ? S.mode : 'after', device: S ? S.device : 'desk', role: S ? S.role : 'admin', when: S ? S.when : 'today',
-      stayDone: false, view: 'home', week: 0, booking: { ...BASE }, exists: true,
+      stayDone: false, view: 'home', stripAt: 2, pick: 'start', histOpen: false, ledger: { paid: false, marking: false, pick: null, tender: '', date: '2026-12-01', reconciled: false, editing: false }, week: 0, booking: { ...BASE }, exists: true,
       draft: null, isNew: false, from: null, overlay: null, menu: false, nav: false, toast: null, pain: null, arrived: false,
       history: ['30/11 14:02 · Réservée par téléphone', '30/11 14:03 · Mail de confirmation envoyé'],
     };
@@ -405,6 +520,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     const e = {};
     if (toMin(b.end) <= toMin(b.start)) e.end = 'La fin doit suivre le début.';
     else if (toMin(b.end) - toMin(b.start) < 60) e.end = 'Durée minimale 60 min.';
+    if (!e.end && b.date === '2026-12-01' && BUSY.some((t) => toMin(t) >= toMin(b.start) && toMin(t) < toMin(b.end))) e.end = 'Chevauche une réservation ou une remise en état.';
     if (!b.name.trim()) e.name = 'Nom du client requis.';
     if (toMin(b.start) < toMin('09:00') || toMin(b.end) > toMin('21:00')) e.start = 'Ouvert de 09:00 à 21:00.';
     return e;
@@ -553,97 +669,145 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <div class="small muted" style="margin-top:8px">${d.pay === 'arrival' ? "Le paiement et la facture se feront dans le sas d'arrivée, le jour de la séance." : 'Moyens de paiement et facture, comme aujourd\'hui dans le dialogue.'}</div>
       </section>`;
   }
-  const TIMES = []; for (let m = 9 * 60; m <= 21 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
-  const dayLabel = (iso) => { const d = new Date(`${iso}T12:00:00`); return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  // ---------- Fiche, built from the reservation fiche's own parts (measured on master, 1440 px) ----------
+  const TIMES = []; for (let m = 9 * 60; m < 21 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  const plus30 = (t) => { const m = toMin(t) + 30; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+    const OPTIONS = [
+    { id: 'towel', title: 'Location de serviette', unit: 4, how: '4,00 € par pers.', perPerson: true },
+    { id: 'robe', title: 'Peignoir supplémentaire', unit: 8, how: '8,00 € par pers.', perPerson: true },
+    { id: 'apero', title: 'Planche apéritive', unit: 18, how: '18,00 € prix fixe' },
+    { id: 'tea', title: 'Thé ou infusion', unit: 3, how: '3,00 € par pers.', perPerson: true },
+  ];
+  const dayLong = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const short = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
-  function sel(k, label, val, bad) {
-    return `<div class="fld ${bad ? 'bad' : ''}"><label for="f-${k}">${label}</label><select id="f-${k}" data-f="${k}">${TIMES.map((t) => `<option ${t === val ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+  const money = (n) => eur(Math.round(n * 100) / 100);
+  // Mock of the server's figures (the page computes none of this).
+  function figures(d) {
+    const p = price(d);
+    if (!p) return null;
+    const opts = OPTIONS.filter((o) => d.options[o.id]).map((o) => ({ ...o, qty: d.options[o.id], total: o.unit * d.options[o.id], offered: Boolean(d.offered[o.id]) }));
+    const sessionBrut = p.session + p.robes;
+    const adj = d.adjusted !== '' && !Number.isNaN(Number(d.adjusted)) ? Number(d.adjusted) : (Number(d.reduction) > 0 ? sessionBrut * (1 - Number(d.reduction) / 100) : null);
+    const session = adj == null ? sessionBrut : adj;
+    const optTotal = opts.reduce((s, o) => s + (o.offered ? 0 : o.total), 0);
+    const total = session + optTotal;
+    const due = d.ledgerAmount !== '' && d.ledgerAmount != null ? Number(d.ledgerAmount) : total;
+    return { p, sessionBrut, session, adj, opts, total, ht: total / 1.1, tva: total - total / 1.1, due };
   }
-  // Séance ≙ the stay fiche's « Séjour » card: resource (≙ Logement), mini day strip (≙ MiniPlanningStrip), date, start/end (≙ arrival/departure times), the refusals in red under the fields.
+  const card = (id, title, body, extra = '') => `<section class="fcard" aria-labelledby="${id}"><div class="fhead"><h2 id="${id}">${title}</h2>${extra}</div>${body}</section>`;
+  const field = (k, label, type, val, opts = {}) => `<div class="mf${opts.bad ? ' bad' : ''}${opts.disabled ? ' off' : ''}"><label for="f-${k}">${label}</label>${type === 'select'
+    ? `<select id="f-${k}" data-f="${k}" ${opts.disabled ? 'disabled' : ''}>${opts.choices.map((c) => `<option ${c === val ? 'selected' : ''}>${c}</option>`).join('')}</select>`
+    : `<input id="f-${k}" type="${type}" value="${esc(val)}" data-f="${k}" ${opts.placeholder ? `placeholder="${opts.placeholder}"` : ''} ${opts.disabled ? 'disabled' : ''}>`}${opts.help ? `<div class="mhelp">${opts.help}</div>` : ''}</div>`;
+  const qty = (act, label, val, min, max) => `<div class="mf qf"><label>${label}</label><div class="qrow"><button type="button" data-act="${act}-" aria-label="Moins" ${val <= min ? 'disabled' : ''}>−</button><span class="tab">${val}</span><button type="button" data-act="${act}+" aria-label="Plus" ${val >= max ? 'disabled' : ''}>+</button></div></div>`;
+
+  // Séance ≙ « Séjour »: Ressource (≙ Logement, full width: no number), the tile strip (≙ MiniPlanningStrip, half-hours), Date + Logement, Début / Fin, refusals in red.
   function cardSeance(d, e) {
-    const strip = TIMES.slice(0, -1).map((t) => {
-      const m = toMin(t); const mine = m >= toMin(d.start) && m < toMin(d.end);
-      const other = !S.isNew && d.date === '2026-12-01' && m >= toMin('15:00') && m < toMin('16:30');
-      return `<span class="slot${mine ? ' mine' : ''}${other ? ' busy' : ''}" title="${t}"></span>`;
+    const from = Math.max(0, Math.min(S.stripAt, TIMES.length - 8));
+    const tiles = TIMES.slice(from, from + 8).map((t) => {
+      const m = toMin(t); const inRange = m >= toMin(d.start) && m < toMin(d.end);
+      const isStart = t === d.start; const isEnd = plus30(t) === d.end;
+      const busy = BUSY.includes(t) && !inRange && d.date === '2026-12-01';
+      const cls = ['tile', inRange ? 'in' : '', isStart ? 'start' : '', isEnd ? 'end' : '', busy ? 'busy' : ''].join(' ');
+      const [h, mm] = t.split(':');
+      return `<button type="button" class="${cls}" data-act="tile" data-t="${t}" aria-pressed="${inRange}" aria-label="${t}${busy ? ' (déjà réservé)' : ''}"><span class="th">${h}h</span><span class="tm">${mm}</span></button>`;
     }).join('');
     const errs = Object.entries(e).filter(([k]) => k !== 'name').map(([, v]) => `<div class="errline">${v}</div>`).join('');
-    return `<section class="fcard" aria-labelledby="h-seance"><h2 id="h-seance">Séance</h2>
-      <div class="fld"><label for="f-res">Ressource</label><select id="f-res"><option>Bain nordique</option></select></div>
-      <div class="strip" aria-label="Journée du bain"><div class="striphead"><span>${dayLabel(d.date)}</span><span class="small muted">09:00 → 21:00 · gris : déjà réservé</span></div><div class="slots">${strip}</div></div>
-      <div class="g2"><div class="fld"><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(d.date)}" data-f="date"></div>
-        <div class="fld"><label for="f-home">Logement (optionnel)</label><select id="f-home"><option>—</option><option>Granja</option><option>Estiva</option></select></div></div>
-      <div class="g2">${sel('start', 'Heure de début', d.start, e.start)}${sel('end', 'Heure de fin', d.end, e.end)}</div>
-      ${errs}
-    </section>`;
+    return card('h-seance', 'Séance', `
+      ${field('res', 'Ressource', 'select', 'Bain nordique', { choices: ['Bain nordique'] })}
+      <div class="strip"><div class="striphead"><span>${dayLong(d.date)}</span><button type="button" class="pillbtn" data-act="recenter">Recentrer</button></div>
+        <div class="tilerow"><button type="button" class="arrow" data-act="strip-prev" aria-label="Plus tôt" ${from === 0 ? 'disabled' : ''}>‹</button>${tiles}<button type="button" class="arrow" data-act="strip-next" aria-label="Plus tard" ${from >= TIMES.length - 8 ? 'disabled' : ''}>›</button></div>
+        <div class="stripcap">${S.pick === 'end' ? 'Cliquez l’heure de fin.' : 'Heure de début puis heure de fin à cliquer.'}</div></div>
+      <div class="g2">${field('date', 'Date', 'date', d.date)}${field('home', 'Logement (optionnel)', 'select', '—', { choices: ['—', 'Granja', 'Estiva'] })}</div>
+      <div class="g2">${field('start', 'Heure de début', 'select', d.start, { choices: TIMES, bad: e.start })}${field('end', 'Heure de fin', 'select', d.end, { choices: TIMES.slice(1).concat('21:00'), bad: e.end })}</div>
+      ${errs}`);
   }
-  // Client ≙ the stay fiche's « Client » card: the name chip that edits, badges, « Changer le client » / « Nouveau client », the terms accepted line.
+  // Client ≙ « Client », same parts.
   function cardClient(d, e) {
     const named = d.name.trim();
-    return `<section class="fcard" aria-labelledby="h-client"><h2 id="h-client">Client</h2>
-      ${named ? `<button type="button" class="cchip" data-act="edit-client"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><b>${esc(d.name)}</b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
-        <div class="badges"><span class="badge info">FR</span><span class="badge info">Hors séjour</span>${d.phone ? `<span class="small muted tab">${esc(d.phone)}</span>` : ''}</div>`
-        : `<div class="fld ${e.name ? 'bad' : ''}"><label for="f-name">Rechercher un client *</label><input id="f-name" type="text" value="" data-f="name" placeholder="Nom, téléphone, e-mail">${e.name ? `<div class="help" role="alert">${e.name}</div>` : ''}</div>`}
-      <div class="cacts"><button type="button" class="btn" data-act="change-client">Changer le client</button><button type="button" class="btn" data-act="new-client">Nouveau client</button></div>
-      ${S.isNew ? '' : '<div class="small muted" style="margin-top:8px">CGV bain nordique acceptées · version 3 · 30/11 14:02 · téléphone</div>'}
-    </section>`;
+    return card('h-client', 'Client', `
+      ${named ? `<button type="button" class="cchip" data-act="edit-client"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><b>${esc(d.name)}</b><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        <div class="badges"><span class="lang">FR</span><span class="badge info">Hors séjour</span></div>`
+        : field('name', 'Rechercher un client', 'text', '', { placeholder: 'Nom, téléphone, e-mail', bad: e.name, help: e.name })}
+      <div class="cacts"><button type="button" class="obtn" data-act="change-client">⇄ Changer le client</button><button type="button" class="obtn" data-act="new-client">+ Nouveau client</button></div>
+      ${S.isNew ? '' : '<div class="cgv">CGV bain nordique acceptées · version 3 · 30/11/2026 14:02 · téléphone</div>'}`, '');
   }
-  // Voyageurs ≙ the stay fiche's « Voyageurs » card.
-  function cardVoyageurs(d) {
-    return `<section class="fcard" aria-labelledby="h-voy"><h2 id="h-voy">Voyageurs</h2>
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div><div class="small muted">Personnes</div><div class="stepper"><button type="button" data-act="ppl-" aria-label="Moins" ${d.people <= 1 ? 'disabled' : ''}>−</button><span>${d.people}</span><button type="button" data-act="ppl+" aria-label="Plus" ${d.people >= 6 ? 'disabled' : ''}>+</button></div></div>
-      <div class="small muted" style="flex:1;min-width:160px">2 peignoirs inclus, 8 € par personne au-delà · 6 au plus</div></div>
-    </section>`;
+  // Participants ≙ « Voyageurs »: the capacity beside the title, one quantity field per counted kind (here one).
+  function cardParticipants(d) {
+    return card('h-part', 'Participants', `<div class="g4">${qty('ppl', 'Personnes', d.people, 1, 6)}</div>
+      <div class="mhelp" style="margin-top:8px">2 peignoirs compris ; au-delà, 8,00 € par personne (dans le prix de la séance).</div>`, '<span class="cap">Capacité : 6 personnes</span>');
   }
-  // Ventes ≙ the stay fiche's sales panel: the visit's lines with what paid each.
-  function cardVentes() {
-    if (S.isNew) return '';
-    const p = price(S.booking);
-    const paid = S.booking.pay === 'now';
-    const line = (label, amt) => `<div class="vline"><div><div>${label}</div><div style="margin-top:3px">${paid ? '<span class="badge ok">Payé</span> <span class="badge info">Réglé par carte</span>' : '<span class="badge warn">À payer</span>'}</div></div><span class="amt">${eur(amt)}</span></div>`;
-    return `<section class="fcard" aria-labelledby="h-ventes"><div class="subcard"><h3 id="h-ventes">Ventes</h3>
-      ${p ? line(`Séance bain nordique ${p.hours.toLocaleString('fr-FR')} h`, p.session) : ''}${p && p.robes ? line(`Peignoirs × ${S.booking.people - 2}`, p.robes) : ''}</div></section>`;
+  // Options ≙ « Options et ressources » › Options: the bath's « Options proposées » (the site's list), same option rows.
+  function cardOptions(d) {
+    const rows = OPTIONS.map((o) => {
+      const on = Boolean(d.options[o.id]);
+      return `<div class="orow${on ? ' on' : ''}"><div class="otop"><div><div class="ot">${o.title}</div><div class="oh">${o.how}</div></div>
+          <label class="sw"><input type="checkbox" data-act="opt" data-id="${o.id}" ${on ? 'checked' : ''}><span></span><em class="sr">${o.title}</em></label></div>
+        ${on ? `<div class="obot">${qty(`oq-${o.id}`, 'Qté', d.options[o.id], 1, 12)}<span class="ochip tab">Total : ${money(o.unit * d.options[o.id])}</span></div>` : ''}</div>`;
+    }).join('');
+    return card('h-opt', 'Options', `<div class="olist">${rows}</div><div class="mhelp" style="margin-top:8px">La liste « Options proposées » du bain, celle du site (exemples ici).</div>`);
   }
-  // Finance ≙ the stay fiche's « Finance » card: « Paiements » (when, tender lines, what was taken), then « Facture ».
-  function cardFinance(d) {
-    const p = price(d);
-    const taken = !S.isNew && S.booking.pay === 'now';
-    return `<section class="fcard" aria-labelledby="h-fin"><h2 id="h-fin">Finance</h2>
+  // Ventes ≙ « Ventes du séjour » (existing booking only).
+  function cardVentes(f) {
+    if (S.isNew || !f) return '';
+    const paid = S.ledger.paid;
+    const line = (l, a) => `<div class="vline"><div><div>${l}</div><div class="vb">${paid ? '<span class="badge ok">Payé</span><span class="badge info">Réglé par carte</span>' : '<span class="badge warn">À payer</span>'}</div></div><span class="amt">${money(a)}</span></div>`;
+    return `<div class="salesbox"><h3>Ventes de la séance</h3>${line(`Séance bain nordique ${f.p.hours.toLocaleString('fr-FR')} h`, f.session)}${f.opts.map((o) => line(`${o.qty > 1 ? `${o.qty} × ` : ''}${o.title}`, o.offered ? 0 : o.total)).join('')}</div>`;
+  }
+  // Finance ≙ « Finance »: Prix brut / Prix ajusté, then « Paiements » (ledger rows: amount with pencil, state, « Marquer payé », reconciliation), « + Nouveau remboursement », then « Facture ».
+  function cardFinance(d, f) {
+    const L = S.ledger;
+    const due = f ? f.due : 0;
+    const state = L.paid ? `<span class="badge ok">Payé · ${L.tender} · ${short(L.date)}</span>` : '<span class="badge warn">À payer à l’arrivée</span>';
+    const rec = L.paid ? (L.reconciled ? '<span class="badge ok">Rapproché</span>' : '<span class="badge warn">À rapprocher</span>') : '';
+    const markForm = L.marking ? `<div class="markform">
+        ${field('paidOn', 'Perçu le', 'date', '2026-12-01')}
+        <div class="tenders" role="group" aria-label="Moyen de paiement">${['Carte', 'Espèces', 'Chèque', 'Virement', 'Bon cadeau'].map((t) => `<button type="button" data-act="tender" data-t="${t}" aria-pressed="${L.pick === t}">${t}</button>`).join('')}</div>
+        <div class="tab small muted">Montant : ${money(due)}</div>
+        <div class="mfacts"><button type="button" class="tbtn" data-act="mark-cancel">Annuler</button><button type="button" class="cbtn" data-act="mark-ok" ${L.pick ? '' : 'disabled'}>Enregistrer le paiement</button></div></div>` : '';
+    const amountCell = L.editing
+      ? `<div class="mf sm"><label for="f-ledgerAmount">Montant ajusté (€)</label><input id="f-ledgerAmount" type="text" inputmode="decimal" value="${esc(d.ledgerAmount)}" data-f="ledgerAmount"><div class="mhelp">${d.ledgerAmount !== '' ? 'Montant figé — l’écart est absorbé par le total de la séance.' : `Calcul auto (${f ? money(f.total) : '—'})`}</div></div>`
+      : `<button type="button" class="amtbtn tab" data-act="ledger-edit" ${L.paid ? 'disabled' : ''}>${money(due)} <span aria-hidden="true">✎</span></button>`;
+    return card('h-fin', 'Finance', `
+      <div class="pricegrid">
+        <div class="pricebox"><div class="plabel">Prix séance brut</div><div class="pbig tab">${f ? money(f.sessionBrut) : '—'}</div><div class="small">Tarif calculé par le serveur</div></div>
+        <div class="pricebox"><div class="plabel">Prix séance ajusté</div>${field('adjusted', 'Prix ajusté', 'text', d.adjusted, { placeholder: 'Prix ajusté' })}
+          <div class="g2 tight">${field('reduction', 'Réduction (%)', 'text', d.reduction)}<div class="mhelp" style="align-self:center">Les ventes ajoutées plus tard ne sont pas couvertes.</div></div></div>
+      </div>
       <h3>Paiements</h3>
-      ${taken ? `<div class="vline"><div><div class="tab">01/12 09:14 · Carte</div><div class="small muted">Séance et peignoirs</div></div><span class="amt">${p ? eur(p.total) : '—'}</span></div>` : ''}
-      <div class="toggle" role="group" aria-label="Moment du paiement" style="margin-top:6px"><button type="button" data-act="pay-arrival" aria-pressed="${d.pay === 'arrival'}">À l'arrivée</button><button type="button" data-act="pay-now" aria-pressed="${d.pay === 'now'}">Maintenant</button></div>
-      <div class="small muted" style="margin-top:8px">${d.pay === 'arrival' ? "Le paiement et la facture se feront dans le sas d'arrivée, le jour de la séance." : 'Moyens de paiement (carte, espèces, bon cadeau…), comme dans le dialogue actuel.'}</div>
-      ${d.pay === 'now' ? '<h3>Facture</h3><label class="check"><input type="checkbox" checked> Créer la facture à l’enregistrement</label>' : ''}
-    </section>`;
+      <div class="lrow"><div class="lmain"><span class="llabel">Séance et options</span>${amountCell}${state}${!L.paid && !L.marking ? '<button type="button" class="obtn round" data-act="mark">Marquer payé</button>' : ''}${L.paid ? '<button type="button" class="tbtn" data-act="unmark">Modifier</button>' : ''}</div>
+        <div class="ldetail">${rec}${L.paid && !L.reconciled ? '<button type="button" class="tbtn" data-act="reconcile">(démo : simuler le rapprochement)</button>' : ''}</div>${markForm}</div>
+      <div class="lacts"><button type="button" class="tbtn" data-act="refund">+ Nouveau remboursement</button></div>
+      ${L.paid ? '<h3>Facture</h3><label class="check"><input type="checkbox" checked> Créer la facture Qonto</label>' : ''}`, '<button type="button" class="pillbtn warn" data-act="refresh-price">Actualiser tarifs</button>');
   }
   function cardNotes(d) {
-    return `<section class="fcard" aria-labelledby="h-notes"><h2 id="h-notes">Notes</h2><div class="fld"><label for="f-notes">Notes</label><textarea id="f-notes" data-f="notes" rows="3">${esc(d.notes)}</textarea></div></section>`;
+    return card('h-notes', 'Notes', `<div class="mf"><label for="f-notes">Notes</label><textarea id="f-notes" data-f="notes" rows="3">${esc(d.notes)}</textarea></div>`);
   }
-  // Résumé tarifaire ≙ the stay fiche's right panel (sticky from lg; below lg in the flow + the sticky total bar).
-  function summaryCard(d) {
-    const p = price(d);
-    const paid = !S.isNew && S.booking.pay === 'now' ? (price(S.booking) || { total: 0 }).total : 0;
-    const row = (l, v, cls = '') => `<div class="sline ${cls}"><span>${l}</span><span class="amt">${v}</span></div>`;
-    return `<aside class="fcard sum-card" aria-labelledby="h-sum"><h2 id="h-sum">Résumé tarifaire</h2><div class="small muted" style="margin:-4px 0 10px">Bain nordique · ${short(d.date)} · ${d.start}–${d.end}</div>
-      ${p ? `${row(`Séance ${p.hours.toLocaleString('fr-FR')} h`, eur(p.session))}
-      <div class="sline"><span>Temps offert</span><span class="stepper sm"><button type="button" aria-label="Moins" disabled>−</button><span class="tab">0 min</span><button type="button" aria-label="Plus">+</button></span></div>
-      ${p.robes ? row(`Peignoirs (${d.people - 2})`, eur(p.robes)) : ''}
-      ${row('Total de la séance', eur(p.total), 'tot')}
-      ${S.isNew ? '' : `${row('Déjà payé', eur(paid))}${row('Reste à payer', eur(Math.max(0, p.total - paid)), 'strong')}`}
-      ${!S.isNew && S.booking.pay === 'now' ? '<div style="margin-top:6px"><span class="badge ok">Payé</span></div>' : ''}`
-      : '<div class="small" style="color:var(--err)">Prix indisponible</div>'}
-      <div class="small muted" style="margin-top:8px">Calculé par le serveur (montants fictifs ici).</div></aside>`;
+  // Résumé tarifaire ≙ PricingSummary: subtitle, price line + detail, OPTIONS group with « Offrir », Total HT / TVA, total in fir, then what is paid / left.
+  function summaryCard(d, f) {
+    const row = (l, v, cls = '') => `<div class="srow ${cls}"><span>${l}</span><span class="amt">${v}</span></div>`;
+    if (!f) return `<aside class="sumcard"><h2>Résumé tarifaire</h2><div class="ssub">Bain nordique</div><div class="srow"><span style="color:var(--err)">Prix indisponible</span></div></aside>`;
+    const paid = S.ledger.paid ? f.due : 0;
+    return `<aside class="sumcard" aria-labelledby="h-sum"><h2 id="h-sum">Résumé tarifaire</h2><div class="ssub">Bain nordique · ${short(d.date)} · ${d.start}–${d.end}</div>
+      ${row('Prix séance', f.adj != null ? `<s class="muted">${money(f.sessionBrut)}</s> ${money(f.session)}` : money(f.session))}
+      <div class="snote">(${f.p.hours.toLocaleString('fr-FR')} h${d.people > 2 ? ` · ${d.people - 2} peignoir${d.people > 3 ? 's' : ''}` : ''})</div>
+      <div class="srow mid"><span>Temps offert</span><span class="sstep"><button type="button" aria-label="Moins" data-act="off-" ${d.offeredMin <= 0 ? 'disabled' : ''}>−</button><span class="tab">${d.offeredMin} min</span><button type="button" aria-label="Plus" data-act="off+">+</button></span></div>
+      ${f.opts.length ? `<div class="sgroup"><div class="plabel">Options</div>${f.opts.map((o) => `<div class="srow mid"><span>${o.title}${o.qty > 1 ? ` ×${o.qty}` : ''}</span><span class="sright"><button type="button" class="offer${o.offered ? ' on' : ''}" data-act="offer" data-id="${o.id}">${o.offered ? '✓ Offert' : 'Offrir'}</button>${o.offered ? `<s class="muted amt">${money(o.total)}</s>` : `<span class="amt">${money(o.total)}</span>`}</span></div>`).join('')}</div>` : ''}
+      <div class="sgroup small">${row('Total HT', money(f.ht))}${row('TVA 10 % sur ' + money(f.ht), money(f.tva))}</div>
+      <div class="sgroup">${row('Total de la séance', money(f.total), 'tot')}</div>
+      ${S.isNew ? '' : `<div class="sgroup">${row('Déjà payé', money(paid))}${row('Reste à payer', money(Math.max(0, f.total - paid)), 'strong')}</div>`}
+    </aside>`;
   }
   function viewFiche() {
-    const d = S.draft; const e = errors(d);
+    const d = S.draft; const e = errors(d); const f = figures(d);
     const mobile = S.device === 'phone';
-    const hist = S.isNew ? '' : `<section class="fcard" aria-labelledby="h-hist"><div class="histhead"><h2 id="h-hist">Historique des modifications</h2><button type="button" class="link" data-act="hist">${S.histOpen ? 'Masquer historique' : 'Voir historique'}</button></div>
-      ${S.histOpen ? `<div class="hist" style="margin-top:8px">${S.history.slice().reverse().map((h) => `<div>${esc(h)}</div>`).join('')}</div>` : ''}</section>`;
-    const left = `${cardSeance(d, e)}${cardClient(d, e)}${cardVoyageurs(d)}${cardVentes()}${cardFinance(d)}${cardNotes(d)}`;
-    const p = price(d);
-    return `<div class="page fpage">
+    const hist = S.isNew ? '' : `<section class="histcard" aria-labelledby="h-hist"><div class="fhead"><h2 id="h-hist">Historique des modifications</h2><button type="button" class="pillbtn" data-act="hist">${S.histOpen ? 'Masquer historique' : 'Voir historique'}</button></div>
+      ${S.histOpen ? `<div class="hist">${S.history.slice().reverse().map((h) => `<div>${esc(h)}</div>`).join('')}</div>` : ''}</section>`;
+    const optionsCard = cardOptions(d).replace('</section>', `${cardVentes(f)}</section>`);
+    const left = `${cardSeance(d, e)}${cardClient(d, e)}${cardParticipants(d)}${optionsCard}${cardFinance(d, f)}${cardNotes(d)}`;
+    return `<div class="fpage">
       ${S.savedWarning ? '<div class="alert warn" role="status">Enregistré à 75,00 € — l\'aperçu affichait 70,00 €.</div>' : ''}
-      <div class="fgrid${mobile ? ' one' : ''}"><div class="col">${left}</div>${summaryCard(d)}<div class="col">${hist}</div></div>
-      ${mobile ? `<div class="totalbar"><span>Total de la séance</span><b class="amt">${p ? eur(p.total) : '—'}</b></div>` : ''}</div>`;
+      <div class="fgrid${mobile ? ' one' : ''}"><div class="col">${left}</div>${summaryCard(d, f)}${hist ? `<div class="col">${hist}</div>` : ''}</div>
+      ${mobile ? `<div class="totalbar"><span>Total de la séance</span><b class="amt">${f ? money(f.total) : '—'}</b></div>` : ''}</div>`;
   }
   function identity() {
     const d = S.draft;
@@ -652,7 +816,6 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
   function pageBar() {
     const can = dirty() && !Object.keys(errors(S.draft)).length;
     const mobile = S.device === 'phone';
-    const a = answers();
     const extra = S.isNew ? [] : [
       { act: 'fiche-arrival', icon: ICON.arrive, tip: S.arrived ? 'Revoir l’accueil' : 'Accueil', cls: 'info' },
       { act: 'fiche-absent', icon: ICON.absent, tip: 'Client absent', cls: 'warn' },
@@ -660,13 +823,12 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     const del = S.isNew ? [] : [{ act: 'fiche-delete', icon: ICON.del, tip: 'Supprimer', cls: 'danger' }];
     const btn = (x) => `<button type="button" class="iconbtn ${x.cls}" data-act="${x.act}" title="${x.tip}" aria-label="${x.tip}">${x.icon}</button>`;
     const err = Object.values(errors(S.draft))[0];
-    const logementForm = a.q5 !== 'resource';
-    const title = logementForm ? (S.isNew ? 'Nouvelle séance' : 'Modifier la séance') : titleOf();
-    const center = logementForm && !mobile && S.draft.name.trim()
-      ? `<div class="pcenter"><b>${esc(S.draft.name)}</b><span class="small muted">Bain nordique · ${short(S.draft.date)} · ${S.draft.start}–${S.draft.end}</span></div>` : '<span class="grow"></span>';
+    const title = S.isNew ? 'Nouvelle séance' : 'Modifier la séance';
+    const center = !mobile && S.draft.name.trim()
+      ? `<div class="pcenter"><b>${esc(S.draft.name)}</b><span>Bain nordique · ${short(S.draft.date)} · ${S.draft.start}–${S.draft.end}</span></div>` : '<span class="grow"></span>';
     return `<div class="pbar">
-      <button type="button" class="iconbtn plain" data-act="fiche-back" title="Retour" aria-label="Retour">${ICON.back}</button>
-      <div class="pleft"><div class="ttl">${esc(title)}</div>${S.isNew ? '' : `<div style="margin-top:2px">${badge()}</div>`}</div>
+      <button type="button" class="iconbtn" data-act="fiche-back" title="Retour" aria-label="Retour">${ICON.back}</button>
+      <div class="pleft"><div class="ttl">${esc(title)}</div>${S.isNew ? '' : `<div class="pbadge">${badge()}</div>`}</div>
       ${center}
       <div class="acts">
         ${mobile ? '' : extra.map(btn).join('')}
@@ -675,7 +837,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         ${mobile ? ((extra.length + del.length) ? `<button type="button" class="iconbtn" data-act="menu" aria-label="Plus d'actions" aria-expanded="${S.menu}">${ICON.more}</button>` : '') : del.map(btn).join('')}
       </div>
       ${S.menu ? `<div class="menu" role="menu">${extra.concat(del).map((x) => `<button type="button" role="menuitem" data-act="${x.act}">${x.icon.replace('<svg', '<svg width="18" height="18"')} ${x.tip}</button>`).join('')}</div>` : ''}
-    </div>${logementForm && (mobile) ? `<div class="identity">${esc(identity())}</div>` : ''}`;
+    </div>${mobile ? `<div class="identity">${esc(identity())}</div>` : ''}`;
   }
   function overlay() {
     const o = S.overlay; if (!o) return '';
@@ -729,7 +891,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     if (isNew) {
       const start = `${String(slot.hour).padStart(2, '0')}:00`;
       const day = new Date(`${MONDAYS[S.week]}T12:00:00`); day.setDate(day.getDate() + slot.day);
-      S.newBase = { date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`, start, end: `${String(Math.min(slot.hour + 2, 21)).padStart(2, '0')}:00`, people: 2, name: '', phone: '', notes: '', pay: 'arrival' };
+      S.newBase = { date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`, start, end: `${String(Math.min(slot.hour + 2, 21)).padStart(2, '0')}:00`, people: 2, name: '', phone: '', notes: '', pay: 'arrival', options: {}, offered: {}, adjusted: '', reduction: '0', ledgerAmount: '', offeredMin: 0 };
       S.draft = { ...S.newBase };
     } else S.draft = { ...S.booking };
     S.view = 'fiche'; S.menu = false; S.nav = false; S.savedWarning = false;
@@ -758,7 +920,8 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       if (S.view === 'fiche') { S.draft = null; S.isNew = false; }
       go(); return;
     }
-    const el = ev.target.closest('[data-act]'); if (!el) { if (S.menu) { S.menu = false; render(); } return; }
+    const el = ev.target.closest('[data-act]'); if (el && el.matches('input[type=checkbox][data-act]')) ev.preventDefault();
+    if (!el) { if (S.menu) { S.menu = false; render(); } return; }
     const act = el.dataset.act; const a = answers();
     switch (act) {
       case 'burger': S.nav = !S.nav; render(); break;
@@ -803,7 +966,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         const slot = act === 'res-new' ? { day: 1, hour: 14 } : { day: Number(el.dataset.day), hour: Number(el.dataset.hour) };
         if (S.mode === 'after' && a.q1 === 'page') openFiche('resources', true, slot);
         else {
-          S.newBase = { date: '2026-12-01', start: `${String(slot.hour).padStart(2, '0')}:00`, end: `${String(Math.min(slot.hour + 2, 21)).padStart(2, '0')}:00`, people: 2, name: '', phone: '', notes: '', pay: 'arrival' };
+          S.newBase = { date: '2026-12-01', start: `${String(slot.hour).padStart(2, '0')}:00`, end: `${String(Math.min(slot.hour + 2, 21)).padStart(2, '0')}:00`, people: 2, name: '', phone: '', notes: '', pay: 'arrival', options: {}, offered: {}, adjusted: '', reduction: '0', ledgerAmount: '', offeredMin: 0 };
           S.draft = { ...S.newBase }; S.isNew = true; S.overlay = { kind: 'olddialog' }; render();
         }
         break;
@@ -816,6 +979,29 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       case 'pay-now': S.draft.pay = 'now'; render(); break;
       case 'menu': S.menu = !S.menu; render(); break;
       case 'hist': S.histOpen = !S.histOpen; render(); break;
+      case 'tile': {
+        const t = el.dataset.t; const d = S.draft;
+        if (BUSY.includes(t) && d.date === '2026-12-01') { toast('Créneau déjà réservé.', true); render(); break; }
+        if (S.pick === 'start' || toMin(t) < toMin(d.start)) { d.start = t; d.end = plus30(t); S.pick = 'end'; }
+        else { d.end = plus30(t); S.pick = 'start'; }
+        render(); break;
+      }
+      case 'strip-prev': S.stripAt = Math.max(0, S.stripAt - 4); render(); break;
+      case 'strip-next': S.stripAt = Math.min(TIMES.length - 8, S.stripAt + 4); render(); break;
+      case 'recenter': S.stripAt = Math.max(0, TIMES.indexOf(S.draft.start) - 2); render(); break;
+      case 'opt': { const id = el.dataset.id; if (S.draft.options[id]) { const o = { ...S.draft.options }; delete o[id]; S.draft.options = o; } else S.draft.options = { ...S.draft.options, [id]: OPTIONS.find((x) => x.id === id).perPerson ? S.draft.people : 1 }; render(); break; }
+      case 'offer': { const id = el.dataset.id; S.draft.offered = { ...S.draft.offered, [id]: !S.draft.offered[id] }; render(); break; }
+      case 'off-': S.draft.offeredMin = Math.max(0, S.draft.offeredMin - 30); render(); break;
+      case 'off+': S.draft.offeredMin = Math.min(120, S.draft.offeredMin + 30); render(); break;
+      case 'mark': S.ledger.marking = true; S.ledger.pick = null; render(); break;
+      case 'mark-cancel': S.ledger.marking = false; render(); break;
+      case 'tender': S.ledger.pick = el.dataset.t; render(); break;
+      case 'mark-ok': Object.assign(S.ledger, { paid: true, marking: false, tender: S.ledger.pick, reconciled: false }); S.history.push(`01/12 09:20 · Paiement enregistré (${S.ledger.pick})`); toast('Paiement enregistré.'); render(); break;
+      case 'unmark': Object.assign(S.ledger, { paid: false, reconciled: false }); render(); break;
+      case 'reconcile': S.ledger.reconciled = true; toast('Crédit bancaire rattaché (démo).'); render(); break;
+      case 'ledger-edit': S.ledger.editing = true; S.focus = 'f-ledgerAmount'; render(); break;
+      case 'refund': toast('Ouvre « Nouveau remboursement » (formulaire de la fiche logement).'); render(); break;
+      case 'refresh-price': toast('Recalcule au tarif actuel (comme la fiche logement).'); render(); break;
       case 'edit-client': toast('Ouvre la fiche client (dialogue partagé avec la fiche logement).'); render(); break;
       case 'change-client': S.draft.name = ''; S.draft.phone = ''; S.focus = 'f-name'; render(); break;
       case 'new-client': toast('Ouvre « Créer un nouveau client » (dialogue partagé).'); render(); break;
@@ -836,7 +1022,11 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         if (S.cameFrom) { pain(`Enregistré : vous restez sur Calendrier › Ressources, pas sur ${S.cameFrom}.`); render(); }
         break;
       case 'old-delete': S.exists = false; S.overlay = null; S.draft = null; toast('Réservation supprimée.'); render(); break;
-      default: break;
+      default: {
+        const m = /^oq-(\w+)([+-])$/.exec(act);
+        if (m) { const cur = S.draft.options[m[1]] || 1; S.draft.options = { ...S.draft.options, [m[1]]: Math.max(1, Math.min(12, cur + (m[2] === '+' ? 1 : -1))) }; render(); }
+        break;
+      }
     }
   });
   app.addEventListener('keydown', (ev) => {
@@ -844,7 +1034,9 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
     if (ev.key === 'Escape' && S.overlay) { S.overlay = null; render(); }
   });
   app.addEventListener('change', (ev) => {
-    if (ev.target.tagName !== 'SELECT' || !ev.target.dataset.f || !S.draft) return;
+    if (!ev.target.dataset.f || !S.draft) return;
+    if (ev.target.tagName !== 'SELECT' && !['adjusted', 'reduction', 'ledgerAmount'].includes(ev.target.dataset.f)) return;
+    if (ev.target.dataset.f === 'ledgerAmount') S.ledger.editing = false;
     S.draft[ev.target.dataset.f] = ev.target.value; render();
   });
   app.addEventListener('input', (ev) => {

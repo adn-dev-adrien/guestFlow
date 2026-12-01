@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Approved (amended 2026-12-01, rules 22-29) |
 | **Branch** | `feature/outside-booking-fiche-page` |
 | **Created** | 2026-12-01 |
 | **Author** | Adrien |
@@ -125,6 +125,51 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
 13. A session of a stay (`kind: 'session'`) still opens its reservation fiche, with `from`.
 14. Reception keeps no access to `/passages` (calendar items without `path`, planning card not openable).
 
+**Same parts as the reservation fiche** _(decided 2026-12-01, second review)_
+
+22. **Shared, not copied.** Every block the two fiches have in common is ONE component used by both (§4.2 « Shared
+    with the reservation fiche »), so a fix or an improvement reaches both at once. The session fiche renders no
+    hand-made copy of a reservation-fiche block; where a block needs a session variant, the variant is a prop of the
+    shared component.
+23. **Sizes.** The session fiche uses the reservation fiche's frame and sizes unchanged (measured on master at 1440 px:
+    left column 745 px + summary 320 px, gap 24, page padding 24/16; section cards radius 28, border, card shadow,
+    content padding 16 (12 on xs), `sectionHeader` 20.8 px; fields 56 px; summary card radius 14, padding 16; history
+    card radius 14). They come from the shared components, not from page-level `sx`.
+24. **Séance strip.** The « Séance » card carries the reservation fiche's tile strip (`MiniPlanningStrip`, shared):
+    the day's half-hours as tiles from the resource's opening to its closing, ‹ › and « Recentrer », the booked ones
+    hatched and refused, the session's start and end tiles drawn as a stay's arrival and departure (half fill), the
+    hours between filled; « Heure de début puis heure de fin à cliquer. » The slots, their state and the refusals come
+    from the server (`occupied-slots`, preview).
+25. **Participants.** The card is « Participants » (not « Voyageurs »), with the capacity beside its title as the
+    reservation fiche does (« Capacité : 6 personnes ») and one `QuantityField` « Personnes »; the equipment-per-person
+    note under it.
+26. **Options.** An « Options » card lists the resource's « Options proposées » — the list sold with the session on
+    the website (`suggested_articles` of the resource, `site-outside-resource-booking.md` rules 34-37), in its order —
+    as the reservation fiche's option rows (`OptionRow`: title, price rule, switch, « Qté » and « Total »). An option
+    switched on becomes a line of the visit's sale on save; one bought on the site shows switched on. The summary lists
+    them under « OPTIONS » with the reservation fiche's « Offrir » toggle. The sale lines (« Ventes de la séance »,
+    each with its status and payer) sit in this card, where the reservation fiche shows « Ventes du séjour ».
+27. **Finance = the reservation fiche's Finance.** Same card and parts: « Actualiser tarifs »; « Prix séance brut »
+    (the server's) and « Prix séance ajusté » (« Prix ajusté », « Réduction (%) », « Les ventes ajoutées plus tard ne
+    sont pas couvertes. ») ; « Paiements » as ledger rows served by the server in the reservation ledger's row
+    contract (`specs/payments/reservation-payment-ledger.md`): label, amount with the pencil (« Montant ajusté (€) »,
+    « Calcul auto (…) » / « Montant figé — l'écart est absorbé par le total de la séance. »), state badge, « Marquer
+    payé » opening `PaymentMarkForm` (« Perçu le », the tenders, split payments, shortfall), « Modifier » on a paid
+    row, the reconciliation badge (« À rapprocher » / « Rapproché »), payment-link actions; « + Nouveau remboursement »;
+    then « Facture » (`BookingInvoiceBlock`). Removed as meaningless for a session: Échéancier, Acompte, Caution,
+    « Sans acompte », « Taxe de séjour en complément », « Déclarer une pénalité », « + Nouvelle note ». The former
+    « À l'arrivée / Maintenant » toggle is gone: unpaid reads « À payer à l'arrivée », « Marquer payé » pays now.
+28. **Reconciliation keeps working.** A visit paid on the fiche (any tender, adjusted amount included) stays in the
+    core `standaloneSales` module exactly as a mini-SAS payment does, so the day's card batch (`reconciliation/matcher.js`
+    rule 31) and « Autres fiches » keep counting it with the amount actually received; a payment-link payment keeps its
+    Mollie source; the ledger row shows the reconciliation state the online-payment plugin answers for that payment.
+    No reconciliation rule changes.
+29. **Summary.** The « Résumé tarifaire » follows `PricingSummary`'s rows: subtitle (`<resource> · date · times`),
+    « Prix séance » (struck brut + adjusted when adjusted) and its duration note, « Temps offert » with its stepper
+    **vertically centred on its label**, « OPTIONS » group with « Offrir », « Total HT » / « TVA », « Total de la
+    séance » in fir, then « Déjà payé » / « Reste à payer ». Built from the shared summary row components, not
+    re-styled.
+
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.
 - `/passages/nouveau` without a valid `resource` → `ErrorAlert` with the back arrow.
@@ -166,6 +211,28 @@ No new route, no schema change, no migration.
 | pages | `pages/CalendarPage.jsx` | — | Already passes `from` on item click |
 | utils | `utils/navigation.js`, `utils/backGuard.js` | — | Reused as is |
 
+**Shared with the reservation fiche (rule 22) — extracted once, used by both pages:**
+
+| Shared component | Extracted from | Session-fiche use |
+|---|---|---|
+| `components/fiche/FicheLayout.jsx` (C) | `ReservationPage` frame: width, grid `1fr / 320`, padding, summary column sticky + `StickyTotalBar` below lg, history slot | Whole page frame |
+| `components/fiche/FicheSectionCard.jsx` (C) | `formSectionCardSx` / `formSectionContentSx` + `sectionHeader` + optional aside (capacity, « Actualiser tarifs ») | Every card |
+| `components/fiche/ClientSectionCard.jsx` (C) | The client card of `ReservationPage` (chip, badges, « Changer / Nouveau client », search, client dialog, CGV line) | Client card |
+| `components/MiniPlanningStrip` (T, generalised) | The day strip of `StaySection` | Half-hour tiles: unit, labels and busy state as props |
+| `components/reservation/OptionRow.jsx` (T if needed) | Option rows of `ExtrasSection` | The bath's options |
+| `components/fiche/AdjustedPriceBlock.jsx` (C) | « Prix hébergement brut / ajusté » of `FinanceSection` | « Prix séance brut / ajusté » |
+| `components/fiche/PaymentLedger.jsx` (C) | The ledger rows of `FinanceSection` (amount pencil, state, « Marquer payé » + `PaymentMarkForm`, « Modifier », reconciliation badge, link actions, refunds) | Paiements |
+| `components/fiche/SummaryRows.jsx` (C) | Row / group / « Offrir » / total primitives of `PricingSummary` | Résumé tarifaire |
+| `components/reservation/ReservationHistoryPanel.jsx` → `components/fiche/HistoryPanel.jsx` (T, renamed) | — | Historique des modifications |
+| `hooks/useUnsavedGuard.js` (C) | `backGuard` + `UnsavedChangesDialog` wiring of `ReservationPage` | Dirty guard |
+
+The reservation fiche is refactored onto these components with **no visible change** (its existing Vitest and E2E
+suites must pass untouched — they are the proof). Server side, the visit's ledger rows are built in the reservation
+ledger's row contract by `server/src/plugins/hourly-resources/visitLedger.js` (C), reusing the core ledger row helpers
+rather than a second format; « Marquer payé », « Modifier », the adjusted amount and the adjusted price write through
+the visit's existing payment/sale endpoints (extended additively), so `standaloneSales` stays the single source the
+reconciliation reads (rule 28).
+
 **Component reuse:** `PageActionBar`, `StatusBadge`, `UnsavedChangesDialog`, `ConfirmDialog`, `ErrorAlert`,
 `LoadingState`, `MiniDayPlanner`, `ClientPickerField`, `DateField`, `QuantityField`, `BookingPaymentFields`,
 `BookingInvoiceBlock`, `ResourceBookingSummary`, `PeopleField`, `ResourceArrivalDialog`. No new generic component.
@@ -193,20 +260,20 @@ The maquette is the reference. The fiche reuses the reservation fiche's frame: p
 |---|---|---|
 | Page bar: back · « Modifier la réservation » + status chips · client + N° centred (lg) / identity line (below lg) · actions · Save · Cancel · Supprimer | back · « Modifier la séance » + card-state badge · client + `Bain nordique · 01/12 · 10:00–12:00` centred / identity line · Accueil (info), Client absent (warning) · Save · Cancel · Supprimer (error) | Q5. Below sm the extra actions go to the overflow menu |
 | Banners above the cards (duplicate, locked fiche, unlocked…) | Saved-price warning, invoice outcome, absent visit (« Client absent : la visite est close. ») | Same place, same `Alert`s |
-| **Séjour**: Logement + N° · mini planning strip · arrival / departure dates · arrival / departure times · red refusals below | **Séance**: Ressource (full width, no number — a session has none, as a devis) · the resource's day strip (`MiniDayPlanner`, horizontal) · Date + Logement (optionnel) · Heure de début / Heure de fin (`Select`, the resource's step) · refusals below (overlap, minimum duration, opening hours) | |
+| **Séjour**: Logement + N° · `MiniPlanningStrip` (day tiles) · arrival / departure dates · arrival / departure times · red refusals below | **Séance**: Ressource (full width, no number — as a devis) · the same strip in half-hour tiles (rule 24) · Date + Logement (optionnel) · Heure de début / Heure de fin · refusals below (overlap, minimum duration, opening hours) | |
 | **Client**: name chip (opens the client dialog) · language and origin badges · « Changer le client » / « Nouveau client » · CGV line | Same; « Hors séjour » badge; phone beside the badges; the CGV line replaces the former « Conditions générales acceptées » block. A visitor without client record shows its typed name in the chip; « Changer le client » opens the same search | `ClientPickerField` / `FormDialog` of the client shared |
-| **Voyageurs** | **Voyageurs**: the party (`PeopleField` / `QuantityField`) and the equipment-per-person note | |
+| **Voyageurs** (capacity beside the title) | **Participants** « Capacité : 6 personnes »: one `QuantityField` « Personnes », the equipment note | Rule 25 |
 | Plateforme | — removed | No platform |
-| Options (ExtrasSection) | — removed | A visit's extras are sold in the mini SAS |
-| Ventes (`ExtraSalesPanel`) | **Ventes**: the visit's lines, each with its status and « Réglé par … » (the former Passage « Ventes ») | Existing booking only |
-| **Finance** › Paiements | **Finance** › Paiements: payments taken (date, tenders, amount), « À l'arrivée » / « Maintenant » with `BookingPaymentFields`, « À rembourser »; › Facture: `BookingInvoiceBlock` | |
+| Options et ressources › Options (`OptionRow`) | **Options**: the bath's « Options proposées » (the site's list), same rows | Rule 26 |
+| « Ventes du séjour » box inside the options card | « Ventes de la séance » box, same place; each line's status and « Réglé par … » | Existing booking only |
+| **Finance**: Actualiser tarifs · Prix brut / Prix ajusté · Paiements (ledger rows) · remboursements | **Finance**, same parts, session wording; Facture after Paiements | Rules 27, 28 |
 | Plugin cards | — none | |
 | **Notes** | **Notes** | |
-| Right: **Résumé tarifaire** (sticky from lg; below lg in the flow after the cards + `StickyTotalBar` at the bottom) | **Résumé tarifaire**: `<resource> · date · times`; session line, « Temps offert » stepper (`OfferedTimeField`), equipment line, « Total de la séance », « Déjà payé », « Reste à payer », « Payé » badge — the server's preview / stored figures (`ResourceBookingSummary`) | Same `StickyTotalBar` below lg |
+| Right: **Résumé tarifaire** (sticky from lg; below lg in the flow after the cards + `StickyTotalBar`) | Same card and rows (rule 29) | Same `StickyTotalBar` below lg |
 | Below the left column: **Historique des modifications** (folded, « Voir historique ») | Same component and fold; the visit's journal | |
 | — | « Arrivée et absence » block removed: the state is the bar's badge | |
 
-Mobile (`xs`): one column in this order — Séance, Client, Voyageurs, Ventes, Finance, Notes, Résumé tarifaire,
+Mobile (`xs`): one column in this order — Séance, Client, Participants, Options (with Ventes), Finance, Notes, Résumé tarifaire,
 Historique — with the identity line under the bar and the total bar at the bottom, as on the reservation fiche.
 
 ## 7. Test plan
@@ -221,7 +288,8 @@ Historique — with the identity line under the bar and the total bar at the bot
   - `ResourcePlanningPage.url-state.test.jsx` — resource/week read from and written to the URL; block and empty slot
     navigate to the fiche.
   - Former `ResourceBookingDialog.*` suites move to `ResourceBookingForm.*` unchanged in substance.
-- **Server:** only if `getOne` changes (rule-of-shape test).
+- **Server:** `outside-booking-fiche-page.unit.test.js` — visit ledger rows in the reservation-ledger contract; mark paid / modify / adjusted amount / adjusted price; options written as sale lines; **reconciliation**: a visit paid by card on the fiche (adjusted amount) is in `standaloneSales` with the received amount and counted by the day's card batch, a payment-link payment keeps its Mollie source (rule 28).
+- **Reservation fiche non-regression:** its full Vitest and E2E suites pass unchanged after the extraction (rule 22).
 - **E2E:** the existing outside-booking scenarios open the fiche instead of the dialog; one new scenario: Planning →
   card → edit → Enregistrer → back on the Planning, same day.
 - **Manual:** reception account: icon locked on another day and after the arrival, mini SAS from the planning and the
@@ -241,6 +309,7 @@ Historique — with the identity line under the bar and the total bar at the bot
 - ~~Former Q3 (the card's « Arrivée »)~~ — resolved 2026-12-01: the stay card's SAS icon, SAS on top of the planning (rule 11).
 - **Q3** — resolved 2026-12-01: the administrator's click on a visit row opens the visit's fiche, as a stay row.
 - **Q4** — resolved 2026-12-01: `Bain nordique · Jean Dupont`, not « Passage ». Its place in the bar is Q5.
+- **Second review 2026-12-01** — sizes of the reservation fiche, summary layout, « Participants », the site's options, the reservation fiche's Finance parts with reconciliation intact, the reservation fiche's tile strip, shared components: rules 22-29.
 - **Q5** — resolved 2026-12-01: « Modifier la séance » / « Nouvelle séance » as the title, client and session centred, as the reservation fiche.
 
 ## 10. Implementation progress
