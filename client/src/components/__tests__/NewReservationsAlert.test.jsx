@@ -28,6 +28,7 @@ beforeEach(() => {
 });
 
 const row = (over = {}) => ({
+  kind: 'stay', key: `reservation:${over.reservationId || 12087}`, to: `/reservations/${over.reservationId || 12087}`,
   reservationId: 12087, clientName: 'Jean Dupont', propertyName: 'Gite',
   platformLabel: 'Airbnb', startDate: '2026-07-10', endDate: '2026-07-13',
   createdAt: '2026-06-08 09:14:22', ...over,

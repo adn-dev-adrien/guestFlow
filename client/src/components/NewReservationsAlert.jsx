@@ -4,7 +4,7 @@
  *
  * Self-contained: fetches its own list on mount and every 5 minutes, so a reservation leaves the
  * card at the end of its 24 hours without a reload. Renders one `AttentionCard` with one
- * CLICKABLE row per reservation that navigates to its reservation page. Read-only — no
+ * CLICKABLE row per reservation — or per session booked outside any stay (rules 11-14) — that navigates to the path the server wrote. Read-only — no
  * approve/reject/dismiss. Renders nothing when the list is empty, or on fetch error (a dashboard
  * card must never break the page). Mirrors the IcalCancellationAlert / IcalDateDriftAlert pattern.
  */
@@ -15,7 +15,7 @@ import {
 import api from '../api';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
-import { displayDateShort, relativeFromNow } from '../utils/formatters';
+import { displayDateShort, displayWeekdayShort, relativeFromNow } from '../utils/formatters';
 
 const REFRESH_MS = 5 * 60 * 1000;
 
@@ -43,13 +43,20 @@ export default function NewReservationsAlert({ attention }) {
     <AttentionCard attention={attention}>
       <Stack divider={<Divider flexItem />} spacing={0.5}>
         {alerts.map((alert) => (
-          <ReservationLinkLine key={alert.reservationId} reservationId={alert.reservationId} clientName={alert.clientName}>
+          <ReservationLinkLine key={alert.key} to={alert.to} clientName={alert.clientName}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
               {alert.clientName}
               {alert.propertyName ? ` · ${alert.propertyName}` : ''}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Du <strong>{displayDateShort(alert.startDate)}</strong> au <strong>{displayDateShort(alert.endDate)}</strong>
+              {alert.kind === 'session' ? (
+                <>
+                  <strong>{displayWeekdayShort(alert.date)}</strong> · <strong>{alert.startTime} → {alert.endTime}</strong>
+                  {alert.people != null ? ` · ${alert.people} pers.` : ''}
+                </>
+              ) : (
+                <>Du <strong>{displayDateShort(alert.startDate)}</strong> au <strong>{displayDateShort(alert.endDate)}</strong></>
+              )}
               {alert.platformLabel ? <> · Source : <strong>{alert.platformLabel}</strong></> : null}
             </Typography>
             <Typography variant="caption" color="text.secondary">

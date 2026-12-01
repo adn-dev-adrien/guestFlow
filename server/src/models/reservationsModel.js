@@ -2034,6 +2034,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       return rows.map((row) => {
         const clientName = `${String(row.firstName || '').trim()} ${String(row.lastName || '').trim()}`.trim();
         return {
+          kind: 'stay',
+          key: `reservation:${row.reservationId}`,
+          to: `/reservations/${row.reservationId}`,
           reservationId: row.reservationId,
           clientName: clientName || `#${row.reservationId}`,
           propertyName: row.propertyName || '',
