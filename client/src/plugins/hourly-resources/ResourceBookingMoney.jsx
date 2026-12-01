@@ -288,8 +288,16 @@ export function SessionSummary({
   return (
     <SummaryCard subtitle={subtitle}>
       <Box aria-busy={pricePending || undefined} sx={{ display: 'grid', gap: 1, opacity: pricePending ? 0.55 : 1, transition: 'opacity 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
-        {session && <AdjustedSessionRow session={session} />}
-        {session && session.detail && <Typography variant="caption" color="text.secondary" sx={{ mt: -0.5 }}>({session.detail})</Typography>}
+        {session && (
+          <Box>
+            <AdjustedSessionRow session={session} />
+            {session.detail && (
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Typography variant="caption" color="text.secondary">({session.detail})</Typography>
+              </Box>
+            )}
+          </Box>
+        )}
         {priceError && (
           <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
             <Typography variant="body2" sx={{ color: 'error.main' }}>Prix indisponible</Typography>
