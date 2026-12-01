@@ -10,10 +10,8 @@ import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import AddIcon from '@mui/icons-material/Add';
 import {
-  api, PageActionBar, EmptyState, ErrorAlert, useToast, withFrom,
+  api, PageActionBar, EmptyState, ErrorAlert, withFrom,
 } from '../sdk';
-import ResourceBookingDialog from './ResourceBookingDialog';
-import ResourceArrivalDialog from './ResourceArrivalDialog';
 import { localIsoDate as todayStr } from './localDate';
 
 const PIXELS_PER_MINUTE = 1.5; // 60 min = 90px
@@ -52,12 +50,22 @@ function getWeekDates(mondayStr) {
 }
 
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 export default function ResourcePlanningPage() {
   const navigate = useNavigate();
-  const { showSuccess, showError } = useToast();
   const [resources, setResources] = useState([]);
-  const [selectedResourceId, setSelectedResourceId] = useState(null);
-  const [monday, setMonday] = useState(() => getMondayOf(todayStr()));
+  // specs/resources/outside-booking-fiche-page.md rule 6 — the resource and the week on screen live in the URL (replaced, never pushed), so a fiche opened from here
+  // comes back to the same resource and week.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedResourceId, setSelectedResourceId] = useState(() => {
+    const fromUrl = Number(searchParams.get('resource'));
+    return fromUrl > 0 ? fromUrl : null;
+  });
+  const [monday, setMonday] = useState(() => {
+    const week = searchParams.get('week');
+    return getMondayOf(ISO_DAY.test(week || '') ? week : todayStr());
+  });
   const theme = useTheme();
   const wideBar = useMediaQuery(theme.breakpoints.up('lg'));
   // Standalone bookings AND the sessions placed on reservations, already merged and tagged `kind` by
@@ -67,10 +75,6 @@ export default function ResourcePlanningPage() {
   // The answer and the resource|week it belongs to: never drawn under another key.
   const [loaded, setLoaded] = useState(null);
   const [loadError, setLoadError] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingBooking, setEditingBooking] = useState(null);
-  const [clickedDate, setClickedDate] = useState(null);
-  const [clickedTime, setClickedTime] = useState(null);
 
   // Load complex resources once
   const loadResources = useCallback(() => {
@@ -78,7 +82,7 @@ export default function ResourcePlanningPage() {
       .then((items) => {
         const complex = (items || []).filter((r) => r.isComplex);
         setResources(complex);
-        if (complex.length > 0) setSelectedResourceId((prev) => prev || complex[0].id);
+        if (complex.length > 0) setSelectedResourceId((prev) => (prev && complex.some((r) => r.id === prev) ? prev : complex[0].id));
       })
       .catch(() => setLoadError(true));
   }, []);
@@ -109,6 +113,14 @@ export default function ResourcePlanningPage() {
   }, [selectedResourceId, monday]);
 
   useEffect(() => { loadBookings(); }, [loadBookings]);
+
+  useEffect(() => {
+    if (!selectedResourceId) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('resource', String(selectedResourceId));
+    next.set('week', monday);
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  }, [selectedResourceId, monday]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const weekDates = useMemo(() => getWeekDates(monday), [monday]);
 
@@ -166,6 +178,13 @@ export default function ResourcePlanningPage() {
     return { top, height, turnoverTop: top + height, turnoverHeight };
   }
 
+  // The page the fiche closes back to: this resource and this week (rule 4).
+  const originPath = `/resource-planning?${new URLSearchParams({ resource: String(selectedResourceId), week: monday }).toString()}`;
+  const openNewBookingFiche = (date, time) => navigate(withFrom(
+    `/passages/nouveau?${new URLSearchParams({ resource: String(selectedResourceId), date, time }).toString()}`,
+    originPath,
+  ));
+
   function handleGridClick(date, clientY, rect) {
     if (gridLocked) return;
     const clickY = clientY - rect.top;
@@ -173,107 +192,17 @@ export default function ResourcePlanningPage() {
     const snapped = Math.floor(rawMinutes / BOOKING_STEP_MINUTES) * BOOKING_STEP_MINUTES;
     const minDuration = Math.max(slotDuration, BOOKING_STEP_MINUTES);
     const clamped = Math.max(openMin, Math.min(closeMin - minDuration, snapped));
-    setClickedDate(date);
-    setClickedTime(minutesToTime(clamped));
-    setEditingBooking(null);
-    setDialogOpen(true);
+    openNewBookingFiche(date, minutesToTime(clamped));
   }
 
   function openNewBooking() {
-    setEditingBooking(null);
-    setClickedDate(todayStr());
-    setClickedTime(selectedResource?.openTime || '08:00');
-    setDialogOpen(true);
+    openNewBookingFiche(todayStr(), selectedResource?.openTime || '08:00');
   }
-
-  // specs/resources/resource-booking-pricing-and-invoicing.md rule 28 — the arrival of a guest with no stay, from his booking or
-  // from the planning card (`?arrival=<id>`).
-  const [searchParams, setSearchParams] = useSearchParams();
-  const arrivalParam = searchParams.get('arrival');
-  const [arrivalId, setArrivalId] = useState(null);
-  useEffect(() => {
-    if (arrivalParam && /^\d+$/.test(arrivalParam)) setArrivalId(Number(arrivalParam));
-  }, [arrivalParam]);
-  const closeArrival = () => {
-    setArrivalId(null);
-    if (arrivalParam) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('arrival');
-      setSearchParams(next, { replace: true });
-    }
-  };
-
-  // specs/plugins/plugins-phase-3c-hourly-resources.md amendment 2026-11-13 — a booking's planning card opens it here
-  // (`?booking=<id>&resource=<id>&date=<YYYY-MM-DD>`): the page moves to its resource and week, then opens
-  // its editor once that week's bookings are on screen.
-  const bookingParam = searchParams.get('booking');
-  const [pendingBookingId, setPendingBookingId] = useState(null);
-  useEffect(() => {
-    if (!bookingParam) return;
-    const resourceParam = Number(searchParams.get('resource'));
-    const dateParam = searchParams.get('date');
-    if (/^\d+$/.test(bookingParam)) {
-      if (resourceParam > 0) setSelectedResourceId(resourceParam);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateParam || '')) setMonday(getMondayOf(dateParam));
-      setPendingBookingId(Number(bookingParam));
-    }
-    const next = new URLSearchParams(searchParams);
-    ['booking', 'resource', 'date'].forEach((k) => next.delete(k));
-    setSearchParams(next, { replace: true });
-  }, [bookingParam, searchParams, setSearchParams]);
-  useEffect(() => {
-    if (!pendingBookingId || !loaded || loaded.key !== bookingsKey) return;
-    setPendingBookingId(null);
-    if (loaded.failed) return;
-    const booking = loaded.rows.find((b) => b.kind !== 'session' && Number(b.id) === pendingBookingId);
-    if (!booking) {
-      showError('Réservation introuvable.');
-      return;
-    }
-    setEditingBooking(booking);
-    setClickedDate(null);
-    setClickedTime(null);
-    setDialogOpen(true);
-  }, [pendingBookingId, loaded, bookingsKey, showError]);
 
   function handleBookingClick(e, booking) {
     e.stopPropagation();
-    // A reservation session is read-only here → open the reservation fiche instead of the booking editor.
-    if (booking.kind === 'session') {
-      navigate(withFrom(`/reservations/${booking.reservationId}`, '/resource-planning'));
-      return;
-    }
-    setEditingBooking(booking);
-    setClickedDate(null);
-    setClickedTime(null);
-    setDialogOpen(true);
-  }
-
-  // `id`: the booking being edited, or the one this dialog already created (its payment step was refused).
-  async function handleSave(data, id = editingBooking?.id) {
-    try {
-      const saved = id
-        ? await api.updateResourceBooking(id, data)
-        : await api.createResourceBooking({ resourceId: selectedResourceId, ...data });
-      loadBookings();
-      showSuccess('Réservation enregistrée.');
-      // The dialog closes itself, unless the stored price differs from the one it showed.
-      return saved || {};
-    } catch (e) {
-      showError(e.message || "Impossible d'enregistrer la réservation.");
-      return null;
-    }
-  }
-
-  async function handleDelete(id) {
-    try {
-      await api.deleteResourceBooking(id);
-      loadBookings();
-      setDialogOpen(false);
-      showSuccess('Réservation supprimée.');
-    } catch (e) {
-      showError(e.message || 'Impossible de supprimer la réservation.');
-    }
+    // A reservation session opens its reservation fiche; an outside booking opens its own (rules 4, 13).
+    navigate(withFrom(booking.kind === 'session' ? `/reservations/${booking.reservationId}` : `/passages/${booking.id}`, originPath));
   }
 
   const weekLabel = (() => {
@@ -616,29 +545,6 @@ export default function ResourcePlanningPage() {
         </>
       )}
 
-      {dialogOpen && selectedResource && (
-        <ResourceBookingDialog
-          open={dialogOpen}
-          resource={selectedResource}
-          initialDate={clickedDate}
-          initialTime={clickedTime}
-          booking={editingBooking}
-          onClose={() => setDialogOpen(false)}
-          onSave={handleSave}
-          onDelete={handleDelete}
-          onCommitted={loadBookings}
-          onArrival={(b) => { setDialogOpen(false); setArrivalId(b.id); }}
-        />
-      )}
-      {arrivalId && (
-        <ResourceArrivalDialog
-          open={Boolean(arrivalId)}
-          bookingId={arrivalId}
-          onClose={closeArrival}
-          onOpenFiche={(id) => navigate(`/passages/${id}`)}
-          onDone={() => { closeArrival(); loadBookings(); showSuccess('Arrivée enregistrée.'); }}
-        />
-      )}
     </Box>
   );
 }
