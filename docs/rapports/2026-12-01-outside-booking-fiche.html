@@ -443,7 +443,7 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
         <li><b>Une seule fiche</b>, pleine page (<code>/passages/:id</code>), <b>présentée comme la fiche logement</b>, aux mêmes tailles : Séance (≙ Séjour, avec la même bande de tuiles en demi-heures), Client, Participants, Options (celles vendues sur le site), Finance (prix brut / ajusté, « Marquer payé », montant ajusté, rapprochement), Notes ; résumé tarifaire à droite, historique en dessous. Retiré : Plateforme, échéancier, acompte, caution, taxe de séjour.</li>
         <li><b>Mêmes composants que la fiche logement</b> (mise en page, carte, client, bande de tuiles, options, prix ajusté, lignes de paiement, résumé, historique) : un correctif ou une amélioration profite aux deux. La fiche logement ne change pas à l'écran.</li>
         <li>Le rapprochement bancaire continue de compter les séances payées sur la fiche (ventes carte du jour, liens de paiement).</li>
-        <li><b>Sas du bain = sas du logement</b> : mêmes écrans à étapes (Arrivée, Séance à régler, Prestations, Options, Récapitulatif), mêmes boutons de règlement, même « Pas maintenant ». Si la séance n'est pas réglée, GuestFlow redemande d'abord au prestataire de paiement si un lien a été payé ; l'étape « Séance à régler » n'apparaît que s'il reste vraiment quelque chose à payer. L'étape Options propose la liste du bain (celle du site : serviettes, boissons…) et « Autre article ».</li>
+        <li><b>Sas du bain = sas du logement</b> : mêmes écrans à étapes (Arrivée, Prestations, Options, Récapitulatif), un seul résumé de règlement, à la fin, pour le bain comme pour le logement. Si la séance n'est pas réglée, GuestFlow redemande d'abord au prestataire de paiement si un lien a été payé et l'affiche sur la page Arrivée ; le récapitulatif ne réclame que ce qui reste vraiment dû. L'étape Options propose la liste du bain (celle du site : serviettes, boissons…) et « Autre article ».</li>
         <li><b>Ajouts pendant la séance = logement</b> : ce qui est ajouté au sas d'arrivée va dans le « Complément d'arrivée » (réglable tout de suite ou « En fin de séance »), ce qui est ajouté après l'arrivée va dans le « Complément de fin de séance », réglé au <b>sas de départ</b> (Pendant la séance, Serviettes / peignoirs, Récapitulatif). Chaque ligne a son propre « Montant ajusté » : un ajout ultérieur n'est jamais absorbé.</li>
         <li>Elle s'ouvre <b>directement</b> depuis le Planning, le Calendrier ou Ressources, et <b>retour, Annuler, Enregistrer, Supprimer ramènent là d'où on vient</b>.</li>
         <li>Calendrier › Ressources garde ressource et semaine dans l'adresse : on y revient sur la même semaine.</li>
@@ -953,14 +953,13 @@ table.arr tr.row:hover td{background:rgba(60,54,36,.03)}
       st.push('drecap');
       return st;
     }
-    const steps = ['intro'];
-    if (!S.ledger.paid) steps.push('payment');
-    steps.push('session', 'options', 'recap');
+    // One settlement summary only, at the end (owner, 2026-12-01) — the stay arrival SAS likewise.
+    const steps = ['intro', 'session', 'options', 'recap'];
     return steps;
   }
   // What the step's buttons settle: the session's reste on « Séance »; on the arrival recap the session (if still owed) + the arrival complement; on the departure recap the end-of-session complement + an arrival complement still owed (recalled, as a stay's departure SAS does).
   const paysNow = (v) => v === 'card' || v === 'cash';
-  const sessionOwedAtRecap = () => !S.ledger.paid && !paysNow(S.sas.choices.payment);
+  const sessionOwedAtRecap = () => !S.ledger.paid;
   function sasDue(step) {
     if (step === 'drecap') return bucketE() + (!S.paidA ? bucketA() : 0);
     if (step === 'recap') return (sessionOwedAtRecap() ? sessionTotal() : 0) + bucketA();

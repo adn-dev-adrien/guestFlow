@@ -192,10 +192,10 @@ les logements, jamais un fonctionnement différent »)_
     fits, configured for a session; nothing is redrawn. Steps of a session, in order:
     1. **Arrivée** — the stay intro adapted: resource name, client (fir serif), « Hors séjour » badge, date and
        start–end chips, « N participants ».
-    2. **Séance** — the stay's « Séjour à régler » step (`SasStayPaymentPage`) for a session: « Séance à régler : »
-       with the remaining amount, « Règlement de la séance » with the stay's three buttons « CB / Chèque » ·
-       « Payé en liquide » · « Pas maintenant », same meanings and same non-blocking behaviour as for a stay (« Pas
-       maintenant » leaves a « reste à percevoir »). Shown only while something is owed (`sas-hide-settled-steps`).
+    2. ~~**Séance** — a « Séance à régler » page~~ _(removed 2026-12-01, owner: « on voit un premier résumé au début
+       du sas puis un autre à la fin, il ne faut en conserver qu'un » — the recap is the one kept, for the session
+       and for the stay alike: `specs/sas/collect-stay-payment-at-check-in.md` §3.2 amended)_. What is owed on the
+       session is settled on the recap (step 5); the online check of rule 32 shows its outcome on the Arrivée page.
     3. **Prestations** — the stay's « Prestations réservées » list: the session line (time, participants) and the
        options already on the visit, with the session's « Temps offert » stepper and « Offrir ».
     4. **Options** — the stay's toggle-list step (as « Restauration »): the resource's « Options proposées » (the
@@ -207,7 +207,7 @@ les logements, jamais un fonctionnement différent »)_
 32. **Payment checked at opening, only when unpaid.** When the SAS opens on a visit that is not fully paid and has an
     open payment link (Mollie or Qonto, including one created by the website booking), the server asks the provider
     for that link's state before answering (the same call the link poller makes, run now for this visit only), so a
-    payment made minutes ago is recorded and the « Séance » step is skipped; the intro shows « Vérification du
+    payment made minutes ago is recorded and the recap asks only what is still owed; the intro shows « Vérification du
     paiement en ligne… » while it runs and « Paiement en ligne reçu : … » when found. A paid visit asks nothing. A
     provider error never blocks the SAS: it shows what is stored, with « Paiement en ligne non vérifié ».
 33. **Same roles and windows as the stay SAS** (rules 15-17): admin any day, reception on the day only.

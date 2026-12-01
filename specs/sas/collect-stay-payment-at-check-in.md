@@ -62,6 +62,13 @@ wizard.
 
 ### 3.2 The « Séjour à régler » step
 
+> **Amended 2026-12-01 (owner: « il ne faut en conserver qu'un »; `specs/resources/outside-booking-fiche-page.md`
+> rule 31).** The arrival SAS keeps **one** settlement summary, the recap (§3.5): the separate « Séjour à régler »
+> page of rules 5-13 is no longer drawn. What it showed and did — `stayDue`, its lines, the settlement buttons, the
+> payment link (rule 34 of the session spec), the caisse interne, the commit at « Valider et terminer » — lives in
+> the recap's « Règlement du séjour » block unchanged (it was already « one piece of state rendered on two pages »,
+> rule 13). The rules below still define the amount and the settlement; only the page is gone.
+
 5. **New arrival-SAS page**, placed **after** the caution page(s) and **before** « Prestations
    réservées » — the door-money pages are grouped, caution first. Departure SAS: never shown.
 6. **Shown only when** `stayPayment.applicable` is true, i.e. **the booking is DIRECT channel**
