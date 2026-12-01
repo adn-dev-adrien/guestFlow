@@ -1064,6 +1064,9 @@
     "buildSaleDetail",
     "departureSection"
   ],
+  "salePaymentReconciliation": [
+    "badgesOf"
+  ],
   "standaloneSale": [
     "amendPayment",
     "cancel",

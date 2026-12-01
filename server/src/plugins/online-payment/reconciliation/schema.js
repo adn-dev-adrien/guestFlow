@@ -5,7 +5,8 @@
 
 const TABLES = ['bank_transactions', 'bank_reconciliation_lines', 'bank_reconciliation_fiche_writes',
   'bank_reconciliation_discards', 'bank_transactions_outside', 'mollie_payment_splits', 'mollie_settlements',
-  'mollie_settlement_payments', 'mollie_balance_transactions', 'mollie_settlement_failures', 'mollie_settlement_statements'];
+  'mollie_settlement_payments', 'mollie_balance_transactions', 'mollie_settlement_failures', 'mollie_settlement_statements',
+  'bank_reconciliation_sale_payments'];
 
 function up(db) {
   db.exec(`
@@ -194,4 +195,18 @@ function upV4(db) {
     );`);
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4 };
+/**
+ * `reconciliation_v5` (specs/resources/outside-booking-fiche-page.md rule 30) — which payments of a sale outside a stay a confirmed card
+ * batch covered, one row per `standalone_sale_payments` row. Additive: no existing row is touched.
+ */
+function upV5(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS bank_reconciliation_sale_payments (
+      transactionId TEXT NOT NULL, salePaymentId INTEGER NOT NULL, amountCents INTEGER NOT NULL,
+      groupId TEXT, createdAt TEXT NOT NULL, createdBy INTEGER,
+      PRIMARY KEY (transactionId, salePaymentId)
+    );
+    CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_sale_payments_pay ON bank_reconciliation_sale_payments (salePaymentId);`);
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5 };

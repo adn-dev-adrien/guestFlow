@@ -28,6 +28,16 @@ function createReconciliationModel(db) {
       return removed;
     },
 
+    /** Rule 30 (outside-booking-fiche-page) — the payments of sales outside a stay that the credit's confirmed card batch covered. */
+    addSalePayments({ transactionId, payments, groupId = null, createdBy = null }) {
+      const insert = db.prepare(`INSERT OR IGNORE INTO bank_reconciliation_sale_payments (transactionId, salePaymentId, amountCents, groupId, createdAt, createdBy)
+        VALUES (?, ?, ?, ?, ?, ?)`);
+      payments.forEach((p) => insert.run(String(transactionId), Number(p.id), Math.round(p.cents), groupId, nowIso(), createdBy));
+    },
+    removeSalePayments(transactionId) {
+      db.prepare('DELETE FROM bank_reconciliation_sale_payments WHERE transactionId = ?').run(String(transactionId));
+    },
+
     discardedKeys() {
       return new Set(db.prepare('SELECT transactionId, reservationId, ledgerKey FROM bank_reconciliation_discards').all()
         .map((d) => `${d.transactionId}|${d.reservationId}|${d.ledgerKey}`));

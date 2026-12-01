@@ -667,7 +667,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   }
 
   /** The one write path of every confirmation: validate everything, then store every pair and mark the fiches, all or nothing. */
-  function linkPairs({ pairs, user, legacy = false, enforceCap = false, auto = false, proposalId = null, otherRows = false }) {
+  function linkPairs({ pairs, user, legacy = false, enforceCap = false, auto = false, proposalId = null, otherRows = false, batchOf = null }) {
     const data = compute();
     const asked = pairs.map((p) => ({ ...p, transactionId: String(p.transactionId) }));
     if (new Set(asked.map((p) => p.transactionId)).size > MAX_BATCH_CREDITS) {
@@ -687,7 +687,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
     }
     const shares = proposalId ? sharesRefusal(data, proposalId, list) : null;
     if (shares) return { status: 422, body: { error: shares, code: 'SHARES_DO_NOT_SUM' } };
-    return writePairs({ data: { ...data, receiptsByKey: resolved.receiptsByKey }, list, user, auto, plans: resolved.plans });
+    const batch = batchOf || (proposalId ? proposalsOf(data).get(String(proposalId)) : null);
+    return writePairs({ data: { ...data, receiptsByKey: resolved.receiptsByKey }, list, user, auto, plans: resolved.plans, batch });
   }
 
   /** Rule 18 — a grouped payout confirmed with typed shares: they must make the credit to the cent, and cover its receipts only. */
@@ -739,7 +740,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     });
   }
 
-  function writePairs({ data, list, user, auto = false, plans = [] }) {
+  function writePairs({ data, list, user, auto = false, plans = [], batch = null }) {
     journalCache = null;
     const marked = [];
     const notWritten = [];
@@ -755,6 +756,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
           transactionId: a.transactionId, reservationId: Number(a.reservationId), ledgerKey: String(a.ledgerKey),
           amountCents: a.amountCents, createdBy: auto ? null : (user && user.id ? user.id : null), auto, groupId,
         }));
+        // Rule 30 (outside-booking-fiche-page) — a confirmed card batch records the outside-stay payments its credit counted.
+        const counted = batch && batch.source === 'card-batch' && batch.standalone && batch.standalone.payments;
+        if (counted && list.some((a) => String(a.transactionId) === String(batch.transactionId))) {
+          model.addSalePayments({ transactionId: batch.transactionId, payments: counted, groupId, createdBy: auto ? null : (user && user.id ? user.id : null) });
+        }
         // Rule 8 — Mollie owes the reserve, so the row the payment is attached to is complete with its immediate share: a row still
         // due is marked perçue by the credit, like any link. « Défaire » takes it back with the credit's other writes.
         plans.forEach((plan) => {
@@ -1050,7 +1056,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
           skipped.push({ proposalId: id, reason: 'changed', message: 'Cette proposition a changé : elle reste dans la liste.' });
           return;
         }
-        const answer = linkPairs({ pairs: pairsOfProposal(found), user });
+        const answer = linkPairs({ pairs: pairsOfProposal(found), user, batchOf: found });
         if (answer.status >= 400) {
           skipped.push({ proposalId: id, reason: 'refused', message: (answer.body && answer.body.error) || 'Refusé.' });
           return;
@@ -1081,6 +1087,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
         recorded.forEach((m) => splits.removeManual(m.sourceKey));
         result = writer.restoreForTransaction({ transactionId: String(transactionId), user });
         // Rule 21 — what the server confirmed alone and the operator took back is never confirmed again.
+        model.removeSalePayments(transactionId);
         model.removeLinesOfTransaction(transactionId).filter((l) => Number(l.auto) === 1)
           .forEach((l) => model.discard({ transactionId: l.transactionId, reservationId: l.reservationId, ledgerKey: l.ledgerKey }));
       })();

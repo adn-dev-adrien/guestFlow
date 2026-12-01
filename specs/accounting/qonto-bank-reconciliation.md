@@ -238,7 +238,14 @@ a short list of the gaps to fix on the fiches.
 31. **Daily card batch on site** (`Paiements-En-Personne-<date>`) — proposed against the direct
     échéances recorded paid by card on that date, by combination of up to 6 → **probable**. The
     batch may include sales outside any reservation; the remainder stays unallocated and the credit
-    is not a gap.
+    is not a gap. _(Amended 2026-12-01, `resources/outside-booking-fiche-page.md` rule 30.)_ The
+    outside-stay card payments the credit counted are no longer « nothing is written for them »:
+    confirming the proposal (« Confirmer », « Tout confirmer », a batch link with its proposal id)
+    writes one row per covered `standalone_sale_payments` row in `bank_reconciliation_sale_payments`
+    (`transactionId`, `salePaymentId`, `amountCents`, `groupId`, `createdAt`, `createdBy`), and
+    « Défaire » on the credit removes them. A Mollie link payment of such a sale is covered when
+    the credit of its `#immediat` tranche is confirmed. These rows only feed the « Rapproché » badge
+    of the visit's ledger; which proposals exist, their amounts and their order do not change.
 32. **Platform row without a recorded payout** — the expected bank amount is unknown (the ledger
     only has the gross). Such a row is proposed against a credit of its platform equal to the
     **gross**, or to the gross net of the platform's commission rate (`platforms`), ±1 % → always
@@ -497,6 +504,10 @@ CREATE TABLE IF NOT EXISTS bank_reconciliation_fiche_writes (
 CREATE TABLE IF NOT EXISTS bank_reconciliation_discards (
   transactionId TEXT NOT NULL, reservationId INTEGER NOT NULL, ledgerKey TEXT NOT NULL,
   createdAt TEXT NOT NULL, PRIMARY KEY (transactionId, reservationId, ledgerKey)
+);
+CREATE TABLE IF NOT EXISTS bank_reconciliation_sale_payments ( -- migration reconciliation_v5, rule 31
+  transactionId TEXT NOT NULL, salePaymentId INTEGER NOT NULL, amountCents INTEGER NOT NULL,
+  groupId TEXT, createdAt TEXT NOT NULL, createdBy INTEGER, PRIMARY KEY (transactionId, salePaymentId)
 );
 CREATE TABLE IF NOT EXISTS bank_transactions_outside (
   transactionId TEXT PRIMARY KEY, createdAt TEXT NOT NULL, createdBy INTEGER

@@ -385,7 +385,7 @@ function amountProposals(tx, open) {
 /**
  * Rule 31 — the day's on-site card payments, one batch. specs/resources/resource-booking-pricing-and-invoicing.md rule 20: the
  * card sales made outside any stay that day sit in the same credit; they are counted first, so the fiches are matched
- * against what they leave, and the reason says so. They carry no fiche: nothing is written for them.
+ * against what they leave, and the reason says so. They carry no fiche: confirming the batch records which payments it covered (`bank_reconciliation_sale_payments`, rule 30 of outside-booking-fiche-page), nothing else.
  */
 function cardBatchProposals(tx, date, receipts, standalone = []) {
   const outside = standalone.filter((s) => s.date === date && s.cardCents > 0);
@@ -394,7 +394,9 @@ function cardBatchProposals(tx, date, receipts, standalone = []) {
   const reason = outside.length === 0
     ? 'Paiements par carte sur place du jour'
     : `Paiements par carte sur place du jour, dont ${outside.length} vente${outside.length > 1 ? 's' : ''} hors séjour (${euros(outsideCents)})`;
-  const extra = outside.length === 0 ? {} : { standalone: { count: outside.length, cents: outsideCents } };
+  // Rule 30 (outside-booking-fiche-page) — the payments the credit counts, so that confirming it can record them.
+  const payments = outside.flatMap((s) => s.cardPayments || []);
+  const extra = outside.length === 0 ? {} : { standalone: { count: outside.length, cents: outsideCents, ...(payments.length ? { payments } : {}) } };
   const paidThatDay = receipts.filter((r) => r.channel === 'direct' && r.paid && r.paidDate === date && r.openCents > 0);
   const total = paidThatDay.reduce((s, r) => s + r.openCents, 0);
   if (paidThatDay.length === 0 || available <= 0) return [];

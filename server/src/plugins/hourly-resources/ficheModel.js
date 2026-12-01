@@ -24,7 +24,7 @@ const CHANNEL_LABELS = Object.freeze({
 });
 
 function createFicheModel({
-  db, visits, marks, bookings = null, reconciliationOf = null,
+  db, visits, marks, bookings = null,
 }) {
   const core = () => sdk.coreModule('standaloneSale');
   const { lineLabel } = sdk.coreModule('paymentTenders');
@@ -167,6 +167,8 @@ function createFicheModel({
     const view = viewed.status === 200 ? viewed.body : null;
     const saleId = visits().saleIdOf(row);
     const payments = saleId ? core().paymentsOf(saleId) : [];
+    const badges = sdk.coreModule('salePaymentReconciliation').badgesOf(payments);
+    const reconciliationOf = (payment) => badges.get(payment.id) || null;
     const current = bookings ? bookings().findById(row.id) : null;
     return {
       ...base,

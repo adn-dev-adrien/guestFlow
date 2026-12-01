@@ -24,6 +24,10 @@
  */
 const { groupVatCents: vatCentsOf } = require('../pricing/vat');
 
+const cardPaymentsOf = (payments, day) => payments.filter((p) => p.paidAt === day)
+  .map((p) => ({ id: p.id, cents: p.tenders.filter((t) => t.method === 'card').reduce((sum, t) => sum + Number(t.amountCents || 0), 0) }))
+  .filter((p) => p.cents > 0);
+
 function salesOfDocument({
   sale, lines, payments, refunds = [], transfers = [], kept = [], client,
 }) {
@@ -105,6 +109,8 @@ function salesOfDocument({
         totalCents: data.receivedCents,
         booksCents: groups.reduce((sum, group) => sum + group.ttcCents, 0),
         cardCents: data.cardCents,
+        // The card payments of the day (rule 30 of the fiche spec): what a confirmed card batch records as covered.
+        cardPayments: cardPaymentsOf(payments, day),
         label: 'Vente hors séjour',
         client,
         vatRate: null,

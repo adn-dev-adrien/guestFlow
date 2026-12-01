@@ -482,7 +482,9 @@
     },
     {
       "version": "2.52.0",
-      "modules": [],
+      "modules": [
+        "salePaymentReconciliation"
+      ],
       "names": {
         "standaloneSale": [
           "setLineTotal",
