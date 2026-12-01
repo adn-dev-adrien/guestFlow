@@ -11,6 +11,7 @@ import useMonthDataCache from '../useMonthDataCache';
 export const VIEWPORT = 500;
 export const TITLE = 50;
 export const ROW = 60;
+// date-literal-ok: every suite pins the clock to this day (vi.setSystemTime) before rendering.
 export const TODAY = '2026-07-16';
 // The row of today's month that carries data-today (0-based).
 export const TODAY_ROW = 2;
