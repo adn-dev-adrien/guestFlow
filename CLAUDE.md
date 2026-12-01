@@ -166,6 +166,7 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 - The release PR is squash-merged like any other (§5.1 step 7), **only** once every check is `pass`; but cutting a release stays the user's decision unless explicitly asked.
 - Release notes are mandatory; the French `### Summary` digest (≤ 6 lines × 160 chars) is the one exception to §2.
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
+- **A release queue feeds the skill**: each session that merges a change appends its plugins to publish and its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b).
 - **Never add `runs-on: self-hosted`** (security regression). The only allowed force-push is re-pointing a release **tag**.
 - **The repository is public, the code is not free**: public for now because it keeps the CI simple, under a proprietary licence (`LICENSE`: reading only, no use, copy or distribution without written permission); going private is still planned. Never add an open-source licence header to a file, except the GPL WordPress plugins under `integrations/wordpress/`.
 
