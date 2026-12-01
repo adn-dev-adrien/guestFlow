@@ -55,7 +55,6 @@ const TEXTS = Object.freeze({
   },
   linkAction: 'Envoyer un lien de paiement',
   linkWaiting: 'Lien envoyé — en attente du paiement',
-  linkAfterSave: 'Enregistrer d’abord les articles ajoutés.',
   vatRate: (rate) => `TVA ${rate} %`,
   saveFailed: 'Impossible d’enregistrer le départ.',
   notFound: 'Réservation introuvable.',
@@ -110,6 +109,9 @@ export default function ResourceDepartureDialog({
   const booking = data ? data.booking : null;
   const lock = data && data.departure ? data.departure.lock : null;
   const readOnly = Boolean(lock);
+  // Rule 39 — an invoiced visit takes no new line and no payment, but its departure is still recorded: the steps are shown without the adds and the recap offers « Valider et terminer ».
+  const access = data ? data.access : null;
+  const markOnly = !readOnly && Boolean(access) && !access.writable && access.departureMark === true;
 
   const missing = useMemo(() => Object.entries(missingQty).filter(([, quantity]) => quantity > 0).map(([itemId, quantity]) => ({ itemId: Number(itemId), quantity })), [missingQty]);
   const dirty = Boolean(data) && !readOnly && (extras.length > 0 || missing.length > 0);
@@ -123,7 +125,7 @@ export default function ResourceDepartureDialog({
   const refusals = dirty ? quote.refusals : NO_REFUSALS;
 
   const dueCents = view && !amountsUnknown ? view.collect.totalCents : 0;
-  const payNow = !readOnly && (settle === 'card' || settle === 'cash') && dueCents > 0;
+  const payNow = !readOnly && !markOnly && (settle === 'card' || settle === 'cash') && dueCents > 0;
   const payment = useMemo(() => (payNow ? reportOf(settle, dueCents) : null), [payNow, settle, dueCents]);
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const gate = useMoneyCommit({
@@ -152,9 +154,18 @@ export default function ResourceDepartureDialog({
     return prev.map((entry, i) => (i === at ? { ...entry, quantity: entry.quantity + 1 } : entry));
   });
 
-  async function linkAction(work) {
+  // Rule 39 — a link needs the added lines on the document: they are written first, without stamping the departure, then the link is minted on them.
+  async function writeAddedLines() {
+    if (!dirty) return;
+    await api.commitResourceDeparture(booking.id, { ...draft, stamp: false, ...(data.document.id ? { version: data.document.version } : {}) });
+    setExtras([]);
+    setMissingQty({});
+  }
+
+  async function linkAction(work, { write = false } = {}) {
     setLink((state) => ({ ...state, busy: true, error: null }));
     try {
+      if (write) await writeAddedLines();
       const res = await work();
       await load();
       setLink((state) => ({ ...state, busy: false, sentTo: res && res.recipientEmail ? res.recipientEmail : null }));
@@ -164,7 +175,7 @@ export default function ResourceDepartureDialog({
     }
   }
 
-  const activeKeys = useMemo(() => ['intro', ...(readOnly ? [] : ['adds', 'missingAsk', ...(missingAns === 'no' ? ['missingList'] : [])]), 'recap'], [readOnly, missingAns]);
+  const activeKeys = useMemo(() => ['intro', ...(readOnly || markOnly ? [] : ['adds', 'missingAsk', ...(missingAns === 'no' ? ['missingList'] : [])]), 'recap'], [readOnly, markOnly, missingAns]);
   const current = activeKeys.includes(stepKey) ? stepKey : activeKeys[activeKeys.length - 1];
   const at = activeKeys.indexOf(current);
   const goNext = () => setStepKey(activeKeys[Math.min(at + 1, activeKeys.length - 1)]);
@@ -197,11 +208,10 @@ export default function ResourceDepartureDialog({
       busy={link.busy}
       error={link.error}
       sentTo={link.sentTo}
-      disabled={dirty}
+      disabled={markOnly || (dirty && (quote.pending || amountsUnknown || !quoteReady))}
       actionLabel={TEXTS.linkAction}
       waitingNote={TEXTS.linkWaiting}
-      hint={dirty && view.paymentLink && view.paymentLink.available ? TEXTS.linkAfterSave : null}
-      onMint={(email) => linkAction(() => api.mintVisitPaymentLink(booking.id, email ? { email } : {}))}
+      onMint={(email) => linkAction(() => api.mintVisitPaymentLink(booking.id, email ? { email } : {}), { write: true })}
       onSendEmail={(openLink) => linkAction(() => api.emailVisitPaymentLink(booking.id, openLink.id))}
       onWithdraw={(openLink) => linkAction(() => api.withdrawVisitPaymentLink(booking.id, openLink.id))}
     />
@@ -299,6 +309,7 @@ export default function ResourceDepartureDialog({
     return (
       <SasRecapFrame title={TEXTS.recapTitle}>
         {readOnly && <Alert severity="info">{sasLockTooltip('sessionDeparture', lock)}</Alert>}
+        {markOnly && <Alert severity="info">{access.reason}</Alert>}
         <Box sx={{ display: 'grid', gap: 0.75, ...dim(dirty && quote.pending) }}>
           {nothingToShow && <Typography variant="body2" color="text.secondary">{TEXTS.nothingToBill}</Typography>}
           {collect.sessionCents > 0 && (
@@ -338,7 +349,7 @@ export default function ResourceDepartureDialog({
             </Typography>
           </Box>
         </Box>
-        {!readOnly && (
+        {!readOnly && !markOnly && (
           <Box sx={{ display: 'grid', gap: 1 }}>
             {amountsUnknown ? (
               <Typography variant="caption" color="text.secondary">—</Typography>

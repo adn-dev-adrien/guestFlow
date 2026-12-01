@@ -685,8 +685,11 @@ function createVisitModel({
         if (sold.status !== 200) stop(fromCore(sold));
         if (!saleId) { saleId = sold.document.document.id; setSaleRef(row, saleId); }
       }
-      db.prepare("UPDATE resource_bookings SET departedAt = COALESCE(departedAt, ?), updatedAt = datetime('now') WHERE id = ?").run(now().toISOString(), row.id);
-      if (!row.departedAt) history(row, 'Départ enregistré', actor);
+      // `stamp: false` (rule 39): the lines and the pricing are written, the departure is not — the payment link of the departure SAS needs the lines on the document first.
+      if (body.stamp !== false) {
+        db.prepare("UPDATE resource_bookings SET departedAt = COALESCE(departedAt, ?), updatedAt = datetime('now') WHERE id = ?").run(now().toISOString(), row.id);
+        if (!row.departedAt) history(row, 'Départ enregistré', actor);
+      }
       const priced = applyPricing(row, { actor });
       if (priced.error) stop(priced);
       settleAfterPricing(row, body, saleId, { actor, stop });

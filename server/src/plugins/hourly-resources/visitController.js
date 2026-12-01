@@ -59,9 +59,10 @@ function createVisitController({
   // Rules 5, 7, 24, 27 — may this user write on the visit now? The administrator writes on any day (specs/resources/outside-booking-fiche-page.md rule 15); the
   // reception is bound to the stay SAS's window and cannot reopen a done visit: `403 SAS_LOCKED` with the reason, as the stay's SAS answers.
   // `adminAnyDay`: a gesture that only reduces what the visit exposes (withdrawing its link) is the administrator's on any day, a no-show or an invoiced visit aside (end-review V-8).
-  function writeRefusal(row, req, side = 'arrival') {
+  // `markOnly` (rule 39, review 2026-12-01): the departure mark alone — nothing sold, nothing paid — is allowed on an invoiced visit, so `departureDue` can be cleared.
+  function writeRefusal(row, req, side = 'arrival', { markOnly = false } = {}) {
     if (row.noShowAt) return { status: 409, code: 'BOOKING_NO_SHOW', error: 'Client absent : la visite est close.' };
-    if (row.qontoInvoiceId && !row.invoiceCancelledAt) return { status: 409, code: 'BOOKING_INVOICED', error: 'Facturée : nouvelle vente séparée.' };
+    if (row.qontoInvoiceId && !row.invoiceCancelledAt && !(markOnly && side === 'departure')) return { status: 409, code: 'BOOKING_INVOICED', error: 'Facturée : nouvelle vente séparée.' };
     if (!isReceptionOnly(req.user)) return null;
     const reason = side === 'departure' ? visits().departureLockOf(row) : visits().lockOf(row);
     if (reason) return { status: 403, code: 'SAS_LOCKED', error: side === 'departure' ? departureSas.departureLockMessage(reason) : sasLockMessage(reason), reason };
@@ -74,6 +75,7 @@ function createVisitController({
     const refused = writeRefusal(row, req, side);
     return {
       writable: !refused, reason: refused ? refused.error : null, reception: isReceptionOnly(req.user), withdrawLink: !refused,
+      ...(side === 'departure' ? { departureMark: !writeRefusal(row, req, side, { markOnly: true }) } : {}),
     };
   };
 
@@ -306,6 +308,7 @@ function createVisitController({
       if (body.missing.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_OPTION_QUANTITY)) return `Quantité : 1 à ${MAX_OPTION_QUANTITY}.`;
     }
     if (body.payment !== undefined && body.payment !== null && !isPlainObject(body.payment)) return 'Paiement invalide.';
+    if (body.stamp !== undefined && typeof body.stamp !== 'boolean') return 'Départ invalide.';
     return null;
   }
 
@@ -339,7 +342,8 @@ function createVisitController({
     const body = isPlainObject(req.body) ? req.body : {};
     const shape = departureBodyRefusal(body);
     if (shape) return res.status(400).json({ error: shape, code: 'INVALID_PAYLOAD' });
-    const closed = writeRefusal(row, req, 'departure');
+    const writes = (Array.isArray(body.options) && body.options.length > 0) || (Array.isArray(body.missing) && body.missing.length > 0) || Boolean(body.payment) || body.stamp === false;
+    const closed = writeRefusal(row, req, 'departure', { markOnly: !writes });
     if (closed) return fail(res, closed);
     const result = visits().commitDeparture(row, body, { actor: actorOf(req) });
     if (result.error) return fail(res, result);
