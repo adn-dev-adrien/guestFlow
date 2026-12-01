@@ -130,8 +130,12 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
     expect(row.textContent).toMatch(/Bain nordique/);
     expect(row.textContent).toMatch(/sam\. 18 juil\. · 10:00–17:00/);
     expect(row.textContent).toMatch(/Hors séjour/);
-    // Only June and August (no stay, no session) say it — July has its rows.
-    expect(text.match(/Aucune réservation/g)).toHaveLength(2);
+    // The months without a stay or session (June, August) say it once they land — July has its rows.
+    const month = (key) => container.querySelector(`[data-month-anchor="${key}"]`);
+    await waitFor(() => { expect(month('2026-5')).not.toBeNull(); expect(month('2026-7')).not.toBeNull(); });
+    expect(month('2026-5').textContent).toMatch(/Aucune réservation/);
+    expect(month('2026-7').textContent).toMatch(/Aucune réservation/);
+    expect(month('2026-6').textContent).not.toMatch(/Aucune réservation/);
   });
 
   it('rule 4 — phone: a month with sessions and no stay shows the sessions', async () => {
