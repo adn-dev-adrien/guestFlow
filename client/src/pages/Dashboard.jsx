@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Box, Typography, Checkbox,
@@ -19,6 +19,7 @@ import { withFrom } from '../utils/navigation';
 import { useAuth } from '../hooks/useAuth';
 import { ADMIN, isReceptionOnly, userHasRole } from '../constants/roles';
 import { usePlugin } from '../hooks/usePlugins';
+import { useSlot } from '../plugins/sdk/useSlot';
 import { SAS } from '../constants/plugins';
 import { statusLockTooltip } from '../constants/receptionSasLock';
 import api from '../api';
@@ -79,6 +80,8 @@ export default function Dashboard() {
   // The server's date (specs/design-system/ds-sweep-planning.md rule 28); nothing loads before it is known, and the
   // lists load again when it moves on (specs/planning/dashboard-planning-scroll.md rule 7).
   const todayStr = useServerToday();
+  // specs/resources/outside-booking-fiche-page.md rule 21 — the plugins' own kinds of arrival (an outside session) draw their rows themselves.
+  const arrivalKinds = useSlot('dashboard.arrivals');
   const [arrivalsToday, setArrivalsToday] = useState([]);
   const [departuresToday, setDeparturesToday] = useState([]);
   const [nextArrival, setNextArrival] = useState(null);
@@ -139,6 +142,7 @@ export default function Dashboard() {
   const openReservation = (r) => navigate(withFrom(`/reservations/${r.id}`, '/'));
   // Reception has no reservation sheet — a row tap jumps to the Planning with the matching SAS open.
   const openArrival = (r) => {
+    if (r.kind) return; // a plugin's item opens itself (its row or card owns the click)
     if (!receptionMode) openReservation(r);
     else if (sasOn) navigate(`/planning?sas=arrival&reservationId=${r.id}`);
   };
@@ -177,7 +181,19 @@ export default function Dashboard() {
     </TableRow>
   );
 
+  const pluginArrival = (r, part) => {
+    const kind = arrivalKinds.find((c) => c.kind === r.kind);
+    if (!kind) return null;
+    const Part = kind[part];
+    return (
+      <Suspense fallback={null} key={r.cardKey || r.id}>
+        <Part item={r} receptionMode={receptionMode} onChanged={() => setReloadNonce((n) => n + 1)} />
+      </Suspense>
+    );
+  };
+
   const renderArrivalRow = (r) => {
+    if (r.kind) return pluginArrival(r, 'Row');
     const cautionOk = Number(r.cautionAmount || 0) <= 0 || !!r.cautionReceived;
     return (
       <TableRow
@@ -216,6 +232,7 @@ export default function Dashboard() {
 
   // The -m/+p box paints the status tint edge-to-edge inside ResponsiveTable's padded card.
   const renderArrivalCard = (r) => {
+    if (r.kind) return pluginArrival(r, 'Card');
     const cautionOk = Number(r.cautionAmount || 0) <= 0 || !!r.cautionReceived;
     return (
       <Box sx={(t) => ({ m: -1.5, p: 1.5, ...statusBgSx(t, r.checkInDone, r.checkInReady) })}>
