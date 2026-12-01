@@ -91,8 +91,8 @@ Those may already be in an export sent to the accountant.
 |---|---|---|---|
 | migrations | `migrations.js` | T | `gift_vouchers_deleted_v1`: `ALTER TABLE gift_vouchers ADD COLUMN deletedAt TEXT` and `deletedBy TEXT`, both null for every existing row |
 | rules | `voucherRules.js` | T | `FINISHED_STATES` and `isFinished(state)` (rule 9); `deleteRefusal({ state, refunds })` → null or the refusal code (rules 1–2) |
-| models | `models/vouchersModel.js` | T | `setDeleted(id, at, by)` (only a cancelled, not yet deleted row); `listAll` and `find` skip deleted rows. The books' readers (`issuedBetween` and the refunds' `openedBetween`) keep reading them |
-| controllers | `controllers/adminController.js` | T | `remove` (rules 1–5, 8); `list` reads `finished` (rules 10, 12) and returns `finishedCount`; `detail` returns `canDelete` and `deleteHint` |
+| models | `models/vouchersModel.js` | T | `setDeleted(id, at, by)` (only a cancelled, not yet deleted row); `listAll` skips deleted rows. `find` still returns them — the books, the documents, the redemption and the public check all read through it — and the operator's own `find` (admin controller) answers `VOUCHER_NOT_FOUND` for a deleted row. `issuedBetween` and the refunds' `openedBetween` keep reading them |
+| controllers | `controllers/adminController.js` | T | `remove` (rules 1–5, 8); its `find` refuses a deleted voucher (rule 5); `list` reads `finished` (rules 10, 12) and returns `finishedCount`; `detail` returns `canDelete` and `deleteHint` |
 | routes | `routes/admin.js` | T | `DELETE /api/gift-vouchers/:id` |
 
 **Notes:** the deleted rows are filtered in the operator's reads only. `books.js`, `documents.js` and the
@@ -142,7 +142,7 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
 
 ## 7. Test plan
 
-### Server unit tests
+### Server unit tests (9)
 
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-delete-and-hide-finished.unit.test.js`:
   - rules 1–2: deleting an active / started / exhausted / expired voucher → `VOUCHER_NOT_CANCELLED`; a
@@ -156,7 +156,7 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
     ignores `finished`; `finishedCount` follows the search / campaign / kind; `outstandingCents` unchanged;
   - migration idempotent, existing rows not deleted.
 
-### Client tests
+### Client tests (4 + 6)
 
 - `client/src/plugins/gift-vouchers/__tests__/GiftVouchersPage.finished-switch.test.jsx` — the switch, its
   count, hidden when a state is chosen, the empty state of rule 15.
