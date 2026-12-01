@@ -680,6 +680,9 @@ const api = {
   // specs/payments/deposit-blocks-the-dates.md rule 10 — no type: the server asks for the acompte when there
   // is one, for the whole stay otherwise, and says which in its response.
   sendPaymentRequestEmail: (id) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: {} }),
+  // specs/resources/outside-booking-fiche-page.md rule 34 — mints (or reuses) the stay's link of `type` ('balance' | 'full' | 'deposit') WITHOUT any e-mail: answers
+  // `{ id, type, amountCents, url, status, expiresAt, reused }`; the e-mail leaves only on the explicit `sendPaymentRequestOfType(id, type)` that follows, which reuses that same link.
+  createStayPaymentLink: (id, type) => request(`/payments/reservations/${id}/payment-links`, { method: 'POST', body: { type } }),
   sendBalanceRequestEmail: (id) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: { type: 'balance' } }),
   // specs/payments/reservation-payment-ledger.md rule 28 — « Renvoyer la demande » of a ledger row.
   sendPaymentRequestOfType: (id, type) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: { type } }),

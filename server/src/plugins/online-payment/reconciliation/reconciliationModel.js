@@ -1,5 +1,5 @@
 /**
- * Decisions of the operator (specs/qonto-bank-reconciliation.md rules 11, 12, 17, 38): reconciliation
+ * Decisions of the operator (specs/accounting/qonto-bank-reconciliation.md rules 11, 12, 17, 38): reconciliation
  * lines, discarded pairs, credits marked « Hors réservation », and what a confirmation wrote on a fiche.
  */
 

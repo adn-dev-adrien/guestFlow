@@ -26,6 +26,8 @@
       "« Marquer payé » et « Modifier » enregistrent le paiement de la séance (date, moyens, paiement en plusieurs moyens, reste à percevoir). Un paiement fait sur la fiche est compté par la comptabilité et le rapprochement bancaire comme un paiement fait à l’arrivée.",
       "L’accueil de la séance est verrouillé pour la réception comme celui d’un séjour : seulement le jour de la séance, et une séance déjà accueillie ne se rouvre pas ; l’administrateur l’ouvre tous les jours.",
       "Les séances du jour apparaissent dans « Arrivées du jour » de l’accueil, rangées par heure parmi les arrivées des séjours.",
+      "Chaque paiement de la fiche par carte, virement ou lien affiche « À rapprocher », puis « Rapproché » une fois le versement correspondant confirmé dans le rapprochement bancaire.",
+      "À l’ouverture de l’accueil d’une séance non payée dont le lien de paiement est ouvert, le serveur demande l’état du lien au prestataire : un paiement fait entre-temps est enregistré, et un prestataire injoignable ne bloque rien.",
       "Demande le SDK 2.52.0 de GuestFlow."
     ],
     "1.17.0": [

@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -229,6 +229,10 @@
       "Rapprochement bancaire : un versement du terminal de paiement Qonto (« Paiements en personne ») n’est plus pris pour un versement Mollie ; non rattaché, il reste à traiter.",
       "Rapprochement bancaire : sans rien taper, les fiches qui ont une ligne exactement au montant du virement sont proposées sous « Fiches au montant exact », même terminées.",
       "Un rappel sous la liste indique de taper le nom du client pour chercher parmi toutes les fiches.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.12.0": [
+      "Rapprochement bancaire : confirmer le versement des paiements par carte du jour retient quels paiements de séances hors séjour il a couverts ; « Défaire » les libère. Les propositions ne changent pas.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }

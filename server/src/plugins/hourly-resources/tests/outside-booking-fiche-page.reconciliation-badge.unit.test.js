@@ -8,7 +8,6 @@ const f = require('./ficheFixture');
 const standaloneSale = require('../../../utils/standaloneSale');
 
 const reco = optionalPlugin(() => require('../../online-payment/tests/reconciliationFixture'));
-const { upV5 } = optionalPlugin(() => require('../../online-payment/reconciliation/schema'));
 const skip = { skip: skipWithout(['online-payment']) };
 
 const itemsOf = (controller) => ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items);
@@ -18,7 +17,6 @@ const DONE = { reconciliation: { tone: 'done', label: 'Rapproché' } };
 
 /** A visit paid by card `daysAgo` days ago, a stay paid 100 € by card that day, and the day's card batch credit of both. */
 async function batchOfTheDay({ visitCents = 4000, credited = 14000 } = {}) {
-  upV5(reco.db);
   reco.reset();
   reco.db.prepare('DELETE FROM bank_reconciliation_sale_payments').run();
   reco.db.prepare("DELETE FROM payment_allocations WHERE documentRef LIKE 'standalone:%'").run();
@@ -69,7 +67,6 @@ test('rule 30 — a cash payment shows no badge, whatever the reconciliation doe
 });
 
 test('rule 30 — a Mollie link payment is « Rapproché » once the credit of its immediate tranche is confirmed', skip, async () => {
-  upV5(reco.db);
   reco.reset();
   f.setNow(`${f.DAY}T10:00:00Z`);
   const id = f.book();

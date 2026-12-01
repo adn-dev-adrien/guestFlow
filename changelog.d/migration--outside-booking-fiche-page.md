@@ -1,1 +1,2 @@
 - `hourly-resources` migration `resource_bookings_fiche_pricing_v18` adds three nullable columns to `resource_bookings` (`sessionAdjustCents`, `sessionReductionPercent`, `ledgerAmountCents`): the operator's typed adjusted price, reduction and frozen ledger amount. `NULL` for every existing booking, nothing else changes for them.
+- online-payment migration `reconciliation_v5` creates `bank_reconciliation_sale_payments` (additive; no existing row touched, no backfill: a card batch confirmed before this version shows its payments « À rapprocher »).

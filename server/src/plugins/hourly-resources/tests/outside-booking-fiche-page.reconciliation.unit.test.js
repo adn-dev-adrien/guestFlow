@@ -70,7 +70,8 @@ test('rule 28 — the day\'s card batch counts the fiche\'s card payment with th
   const standalone = saleOfBooking(id);
   const out = buildProposals({ transactions: [batch(10000 + 4000)], receipts: [stay], standalone }).byTransaction.t1;
   assert.equal(out.proposal.allocations[0].amountCents, 10000);
-  assert.deepEqual(out.proposal.standalone, { count: 1, cents: 4000 });
+  assert.deepEqual([out.proposal.standalone.count, out.proposal.standalone.cents], [1, 4000]);
+  assert.deepEqual(out.proposal.standalone.payments.map((p) => p.cents), [4000], 'the payments it counts travel with the proposal (rule 30)');
   assert.match(out.proposal.reason, /dont 1 vente hors séjour/);
   const short = buildProposals({ transactions: [batch(10000 + 3000)], receipts: [stay], standalone }).byTransaction.t1;
   assert.equal(short.proposal, null, 'the 40 € received are counted first: 130 € leaves the stay 90 €, it no longer fits');
