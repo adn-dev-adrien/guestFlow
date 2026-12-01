@@ -399,7 +399,7 @@ Historique — with the identity line under the bar and the total bar at the bot
 
 ## 10. Implementation progress
 
-**Server — done (2026-12-01).** Rules 1-3, 15-16, 19-21, 26-29 on the server side; the client is not started.
+**Server — done (2026-12-01).** Rules 1-3, 15-16, 19-21, 26-30, 32 on the server side.
 
 - Rules 15-16: `arrivalSas.js` (`lockOf`, `arrivalSasOf`); `arrivalSasDone` on every booking payload, `arrivalSasLock` reception-only; the controller takes an injectable clock; `visitController.writeRefusal`
   is the single window judge (reception `403 SAS_LOCKED` + `reason`, admin any day). `actions.arrive` and `ARRIVAL_NOT_TODAY` removed.
@@ -415,6 +415,24 @@ Historique — with the identity line under the bar and the total bar at the bot
 **Client shared components — done (2026-12-01).** Rules 22-23: the ten components of §4.2 extracted and the reservation fiche moved onto them
 with no visible change (its Vitest suites untouched; one test file per shared component under `client/src/components/fiche/__tests__/`). The session
 fiche itself is not started.
+
+**Client session fiche — done (2026-12-01), rules 1-30 except the arrival SAS (31-35, a later pass).**
+
+- Files: `OutsideBookingPage.jsx` (load, `PageActionBar`, save, guard, confirms), `useResourceBookingForm.js` (draft state, server preview, money gate, dirty), `ResourceBookingForm.jsx` (« Séance » with the tile strip, « Client », « Participants », « Notes »),
+  `ResourceBookingMoney.jsx` (« Options » + « Ventes de la séance », « Finance », « Résumé tarifaire »), `sessionSlots.js` (time grid), `DashboardVisitRow.jsx` (rule 21, `dashboard.arrivals`); `ResourceBookingDialog`, `ResourceBookingSummary`, `MiniDayPlanner` removed. SDK 2.52.0 exports the shared parts (`CLIENT_EXPORTS`).
+- Save order (rule 8): `PUT /:id` (slot, offered time, client, notes), then `PATCH /:id/people` when the party moved, then `PUT /:id/visit/sale` (options, adjusted price / reduction, frozen amount) when one of those moved; a refusal stops there, the fiche is read again and the reason is said. A `LINE_PAID` refusal asks the operator before re-sending with `confirmRefund`.
+- Summary: the stored `fiche.summary` while the fiche is as stored, the preview's `summary` for a dirty draft or a creation. « Déjà payé / Reste à payer » read the stored summary and are drawn only while the fiche is clean (a draft preview carries no payments).
+  While the fiche is dirty the ledger's marks and « Modifier » are withheld (« Enregistrez la séance pour mettre à jour les paiements. »); the amount pencil stays and types the frozen amount.
+- Deviations, with the reason:
+  - **Creation** (`/passages/nouveau`) shows « Séance », « Client », « Participants », « Notes » and the summary only: the options, the sale lines, the ledger and the history need a stored booking (no endpoint lists a resource's options before it exists). They appear once it is saved.
+  - **Client**: « Nouveau client » opens a small « Client sans fiche » dialog (name, phone) — the session's visitor, as the former dialog did — not the clients' full form; the chip of a registered client opens its Clients page (through the unsaved guard).
+  - **« + Nouveau remboursement »** is not drawn: the server offers no refund route for a visit; `fiche.refunds` (« À rembourser ») show as warnings under the ledger and are settled in the mini SAS.
+  - **Frozen amount in the preview**: the preview reads the document's total, the sale write the unpaid row's amount, so the draft sends `ledgerCents + stored paidCents` (one sum of two server figures).
+  - The ledger row's `modify` action is not drawn (the settlement's own « Modifier » of the shared ledger does it, once).
+  - `OptionRow` gained two optional context/option flags for the session: `hideComplement` (no « Compl. » switch) and `opt.priceLabel` (the server's unit words); `ClientSectionCard` gained `renderSearch` (the session's picker ordered by stay).
+  - « À l'arrivée / Maintenant », the payment typed at booking and the invoice question of the draft are gone with the dialog (rule 27); the invoice block shows for an existing invoice, a legacy booking payment to invoice, or an outcome.
+  - The booking-level « Retirer le paiement » of a legacy payment (`payment.onTheBooks`) stays as a banner.
+- Tests: Vitest `OutsideBookingPage.{navigation,unsaved,actions}`, `PlanningResourceCard.{open-fiche,arrival-sas}`, `ResourcePlanningPage.url-state`, `Dashboard.visit-arrivals`; the former `ResourceBookingDialog.*` suites are folded into `OutsideBookingPage.actions` (preview, stale slots, party, no-show, paid actions), the pay-now and invoice-question suites went with the removed flow.
 
 ## 11. Amends
 

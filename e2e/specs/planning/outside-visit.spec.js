@@ -1,5 +1,5 @@
 // @ts-check
-// specs/sas/outside-booking-sas.md §7 — the mini SAS of an outside client, at 1280 and 390 px: a walk-in session booked for today, « Arrivée » from the resource planning, two
+// specs/sas/outside-booking-sas.md §7 — the mini SAS of an outside client, at 1280 and 390 px: a walk-in session booked for today, « Accueil » from the planning card, two
 // drinks added from « Proposés à l'arrivée » (one offered), a partial card payment with « Reste à percevoir », the card reading « Reste », the reopened visit paying the reste, and no invoice
 // block while Qonto is not connected (rule 51 b: a silent refusal). The Qonto link cannot be exercised here (the E2E database never connects a provider): the block must be absent, and nothing is e-mailed.
 import { test, expect } from '../../fixtures/test.js';
@@ -22,6 +22,14 @@ test.beforeAll(async () => {
   };
 });
 
+// specs/resources/outside-booking-fiche-page.md rule 11 — the mini SAS opens from the planning card's « Accueil » icon, on top of the planning.
+async function openSas(page, bathName) {
+  await page.goto('/planning');
+  const card = page.getByRole('button', { name: new RegExp(`Ouvrir la réservation ${bathName}`) });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', { name: /^(Accueil|Revoir l’accueil)$/ }).click();
+}
+
 // One visit per viewport: a bath of its own (one slot per resource), the suggested list set through the settings route, a walk-in booked on today.
 async function seedVisit(request, label) {
   const bath = await createHourlyResource({ name: `Bain visite ${label} ${TAG}`, soldOutside: true });
@@ -32,7 +40,7 @@ async function seedVisit(request, label) {
   });
   expect(booked.ok()).toBeTruthy();
   const { id } = await booked.json();
-  return { bath, id, name: `Visiteur ${label} ${TAG}` };
+  return { bath, id, name: `Visiteur ${label} ${TAG}`, bathName: bath.name };
 }
 
 for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
@@ -40,8 +48,8 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     test.use({ viewport });
 
     test('the visit: two drinks (one offered), a partial card payment with a reste, the card says « Reste », the reopened visit pays it', async ({ page, request }) => {
-      const { id, name } = await seedVisit(request, label);
-      await page.goto(`/resource-planning?arrival=${id}`);
+      const { id, name, bathName } = await seedVisit(request, label);
+      await openSas(page, bathName);
       const dialog = page.getByRole('dialog', { name: new RegExp(`Arrivée · ${name}`) });
       await expect(dialog).toBeVisible({ timeout: 15_000 });
       await expect(dialog.getByText('Sa séance')).toBeVisible();
@@ -93,7 +101,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await expect(page.getByText(booking.cardState.label, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
       // Reopened: it starts on « Pas maintenant », « Déjà payé » is the 10 €, and the reste is collected.
-      await page.goto(`/resource-planning?arrival=${id}`);
+      await openSas(page, bathName);
       const again = page.getByRole('dialog', { name: new RegExp(`Arrivée · ${name}`) });
       await expect(again.getByText('Déjà payé')).toBeVisible({ timeout: 15_000 });
       await expect(again.getByRole('button', { name: 'Pas maintenant' })).toHaveAttribute('aria-pressed', 'true');
@@ -108,13 +116,12 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     });
 
     test('« Client absent » closes a visit with no arrival: the card reads « Absent » and the mini SAS is read-only', async ({ page, request }) => {
-      const { id, name } = await seedVisit(request, `${label}-absent`);
-      await page.goto('/resource-planning');
+      const { id, name, bathName } = await seedVisit(request, `${label}-absent`);
       const res = await request.post(`/api/resource-bookings/${id}/no-show`);
       expect(res.status()).toBe(200);
       const booking = await (await request.get(`/api/resource-bookings/${id}`)).json();
       expect(booking.cardState).toMatchObject({ state: 'absent', label: 'Absent' });
-      await page.goto(`/resource-planning?arrival=${id}`);
+      await openSas(page, bathName);
       const dialog = page.getByRole('dialog', { name: new RegExp(`Arrivée · ${name}`) });
       await expect(dialog.getByText('Client absent : la visite est close.')).toBeVisible({ timeout: 15_000 });
       await expect(dialog.getByRole('button', { name: 'Valider l’arrivée' })).toHaveCount(0);

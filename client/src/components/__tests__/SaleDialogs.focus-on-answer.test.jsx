@@ -11,7 +11,6 @@ import { vi } from 'vitest';
 
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
 import BookingInvoiceBlock from '../../plugins/hourly-resources/BookingInvoiceBlock';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import SuggestedArticlesStep from '../SuggestedArticlesStep';
@@ -139,44 +138,6 @@ const ROWS = [
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     },
   })),
-  {
-    file: 'plugins/hourly-resources/ResourceBookingDialog.jsx',
-    name: 'the address holds the focus when a refusal answers the next draft',
-    run: async () => {
-      let paymentAnswers = 0;
-      api.getOccupiedSlots.mockResolvedValue({ occupiedSlots: [] });
-      api.getClientPicker.mockResolvedValue({ options: [] });
-      api.getProperties.mockResolvedValue([]);
-      api.previewResourceBooking.mockImplementation(async (draft) => {
-        if (!draft.payment) return PRICE;
-        paymentAnswers += 1;
-        if (paymentAnswers > 1) await held;
-        return { ...PRICE, invoiceable: paymentAnswers > 1 ? OUTCOMES[1].invoiceable : OUTCOMES[0].invoiceable };
-      });
-      render(<ResourceBookingDialog open resource={RESOURCE} initialDate={localIsoDate()} booking={null} onClose={() => {}} onSave={vi.fn()} onDelete={() => {}} />);
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
-      fireEvent.click(await screen.findByRole('option', { name: '17:00' }));
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
-      fireEvent.click(await screen.findByRole('option', { name: '18:00' }));
-      fireEvent.change(screen.getByRole('textbox', { name: /Nom du client/ }), { target: { value: 'Alex Exemple' } });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Maintenant' })).toBeEnabled());
-      fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }));
-      await waitFor(() => expect(invoiceBox()).toBeEnabled());
-      // Loop t25 — while the next draft's answer is on its way the block is pending (address and checkbox disabled, kept as left).
-      streetField().focus();
-      fireEvent.change(streetField(), { target: { value: '12 rue' } });
-      const more = screen.getByRole('button', { name: 'Plus 15 minutes' });
-      more.focus();
-      fireEvent.click(more);
-      await waitFor(() => expect(paymentAnswers).toBe(2));
-      expect(streetField()).toBeDisabled();
-      expect(streetField()).toHaveValue('12 rue');
-      await act(async () => { release(); });
-      await screen.findByText(OUTCOMES[1].invoiceable.reason);
-      await offBody();
-      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
-    },
-  },
   ...OUTCOMES.slice(1).map((outcome) => ({
     file: 'plugins/hourly-resources/BookingInvoiceBlock.jsx',
     name: `the block alone: the address holds the focus and the answer is ${outcome.name}`,

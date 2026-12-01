@@ -44,3 +44,10 @@ test('the switch calls setOptionEnabled for the option', async () => {
   expect(setOptionEnabled).toHaveBeenCalled();
   expect(setOptionEnabled.mock.calls[0][0]).toBe(7);
 });
+
+test('a session\'s option: the server\'s unit words stand for the price type, and `hideComplement` removes the « Compl. » switch', async () => {
+  const { setOptionEnabled } = setup({ hideComplement: true, form: { selectedOptions: [{ optionId: 7, quantity: 1, totalPrice: 5 }], selectedResources: [], autoOptionsInComplement: [] } }, { ...OPTION, priceType: 'session', priceLabel: 'l’unité' });
+  expect(screen.getByText(/5,00 € l’unité/)).toBeInTheDocument();
+  expect(screen.queryByRole('switch', { name: 'Forcer en complément' })).toBeNull();
+  expect(setOptionEnabled).not.toHaveBeenCalled();
+});

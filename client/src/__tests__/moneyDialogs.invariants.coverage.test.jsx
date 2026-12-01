@@ -9,6 +9,7 @@ const SRC = path.resolve(__dirname, '..');
 // money unless it is listed below as previewing something else.
 const ASKS = /\bapi\.(quote|preview)[A-Za-z]*\(/;
 const NOT_MONEY = {
+  'plugins/hourly-resources/useResourceBookingPreview.js': 'the session fiche is a page, not a dialog: its price contract is held by OutsideBookingPage.* (see PRICE_ONLY)',
   'components/EmailManualSendDialog.jsx': 'previews an e-mail text',
   'components/OnboardingEmailsStep.jsx': 'previews an e-mail text',
   'pages/settings/EmailTextsSettingsPage.jsx': 'previews an e-mail text',
@@ -21,6 +22,12 @@ const NOT_MONEY = {
 };
 // Files that preview a price through the shared hook but neither sell nor collect: their commit stores a configuration, never money.
 const PRICE_ONLY = {
+  // specs/resources/outside-booking-fiche-page.md rule 12: the session's editor is a page, not a dialog — the harness drives `[role="dialog"]` regions. Its contract (a save only on the
+  // fresh answer for the draft on screen, « Prix indisponible » + « Réessayer », a refusal said) is held by OutsideBookingPage.actions / .navigation; the payments it takes go through the shared
+  // PaymentMarkForm, which the « fiche » family drives.
+  'plugins/hourly-resources/useResourceBookingPreview.js': 'the session fiche is a page: covered by OutsideBookingPage.* (see above)',
+  'plugins/hourly-resources/useResourceBookingForm.js': 'the session fiche is a page: covered by OutsideBookingPage.* (see above)',
+  'plugins/hourly-resources/ResourceBookingMoney.jsx': 'the session fiche is a page: covered by OutsideBookingPage.* (see above)',
   'plugins/gift-vouchers/CampaignEditor.jsx': 'previews the price of a campaign being configured; « Enregistrer » stores the campaign, nothing is sold or collected',
 };
 const MEMBER = /\b(useLatestPreview|useVisitQuote|useResourceBookingPreview|useSasRecapPreview|useMoneyCommit)\(|<(TenderLines|BookingPaymentFields|BookingInvoiceBlock|StandaloneSaleDialog|StaySalesSection|SuggestedArticlesStep|SalePaymentLink)\b|\b(tendersForDue|paymentForDue)\(/;
@@ -34,8 +41,8 @@ function filesOf(dir) {
 }
 
 // Each member and the families whose generated runs drive it (a shared piece: every family that draws it).
-const TENDERS = ['counter', 'visit', 'booking', 'sas', 'note', 'fiche'];
-const PREVIEWS = ['counter', 'visit', 'booking', 'sas', 'note', 'penalty', 'reconciliation'];
+const TENDERS = ['counter', 'visit', 'sas', 'note', 'fiche'];
+const PREVIEWS = ['counter', 'visit', 'sas', 'note', 'penalty', 'reconciliation'];
 const MEMBERS = {
   'components/StandaloneSaleDialog.jsx': ['counter'],
   'components/AddProductDialog.jsx': ['product'],
@@ -47,11 +54,9 @@ const MEMBERS = {
   'components/reservation/PlatformPenaltyDialog.jsx': ['penalty'],
   'hooks/useLatestPreview.js': PREVIEWS,
   'hooks/useMoneyCommit.jsx': [...new Set([...PREVIEWS, ...TENDERS])],
-  'plugins/hourly-resources/BookingPaymentFields.jsx': ['visit', 'booking'],
+  'plugins/hourly-resources/BookingPaymentFields.jsx': ['visit'],
   'plugins/hourly-resources/ResourceArrivalDialog.jsx': ['visit'],
   'plugins/hourly-resources/useVisitQuote.js': ['visit'],
-  'plugins/hourly-resources/ResourceBookingDialog.jsx': ['booking'],
-  'plugins/hourly-resources/useResourceBookingPreview.js': ['booking'],
   'plugins/online-payment/LinkTransactionDialog.jsx': ['reconciliation'],
   'plugins/online-payment/SplitSharesDialog.jsx': ['reconciliation'],
   'plugins/sas/ReservationSasDialog.jsx': ['sas'],
@@ -62,7 +67,6 @@ const MEMBERS = {
 const RENDERS = {
   counter: ['StandaloneSaleDialog'],
   visit: ['ResourceArrivalDialog'],
-  booking: ['ResourceBookingDialog'],
   sas: ['renderDialog'],
   note: ['MidStayNoteDialog'],
   penalty: ['PlatformPenaltyDialog'],

@@ -13,7 +13,6 @@ import { vi } from 'vitest';
 
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 
@@ -55,6 +54,7 @@ const CONSUMERS = filesOf(SRC)
 
 // Screens whose commit label is not a decision read from an answer.
 const STATIC_LABELS = {
+  useResourceBookingForm: 'the session fiche saves from the page bar: its « Enregistrer » tooltip alone reads « Calcul du prix… » (OutsideBookingPage.actions)',
   PlatformPenaltyDialog: 'fixed « Enregistrer »',
   CampaignEditor: 'its commit is the page bar’s « Enregistrer », whose label never changes; the price decides nothing it saves',
   NewVoucherPage: 'fixed « Créer le bon » / « Envoyer le lien »: the label follows the outcome chosen, never the answer',
@@ -105,28 +105,6 @@ const counterQuote = (lines) => {
 // Each row: `open()` reaches a settled answer with a payment typed, `edit()` changes the draft, `settled()` waits for the new answer,
 // `labels` the only labels allowed on the way.
 const ROWS = {
-  ResourceBookingDialog: {
-    button: () => screen.queryByRole('button', { name: /^(Enregistrer|Calcul du prix)/ }),
-    async open() {
-      api.previewResourceBooking.mockImplementation(async (draft) => {
-        await pause(draft.payment ? 20 : 40);
-        const total = 70 - ((draft.offeredMinutes || 0) / 15) * 5;
-        if (!draft.payment) return bookingPrice(total);
-        const sum = sumOf(draft.payment);
-        return { ...bookingPrice(total), invoiceable: sum === total * 100 ? { ok: true, code: null, reason: null } : refusalFor(sum, total * 100) };
-      });
-      render(<ResourceBookingDialog open resource={RESOURCE} booking={BOOKING} onClose={() => {}} onSave={() => {}} onDelete={() => {}} />);
-      await screen.findAllByText(/70,00 €/);
-      fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer et facturer' })).toBeEnabled());
-    },
-    edit() { fireEvent.click(screen.getByRole('button', { name: 'Plus 15 minutes' })); },
-    async settled() {
-      await waitFor(() => expect(api.previewResourceBooking.mock.calls.some(([d]) => d.payment && sumOf(d.payment) === 6500)).toBe(true));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer et facturer' })).toBeEnabled());
-    },
-    labels: ['Calcul du prix…', 'Enregistrer et facturer'],
-  },
   ResourceArrivalDialog: {
     button: () => screen.queryByRole('button', { name: /^(Valider l’arrivée|Enregistrer|Fermer)/ }),
     async open() {

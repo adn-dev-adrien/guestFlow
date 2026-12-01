@@ -15,7 +15,6 @@ import { vi } from 'vitest';
 
 import api from '../../api';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import MidStayNoteDialog from '../reservation/MidStayNoteDialog';
 import { ReservationFormProvider } from '../reservation/ReservationFormContext';
@@ -178,32 +177,6 @@ const DIALOGS = {
       expect(screen.getByTestId('invoice-block')).toHaveStyle({ minHeight: `${PENDING_HEIGHT}px` });
     },
   })),
-  'plugins/hourly-resources/ResourceBookingDialog.jsx': [{
-    block: '« Facture » of « Maintenant »',
-    open: async () => {
-      api.getOccupiedSlots.mockResolvedValue({ occupiedSlots: [] });
-      api.getClientPicker.mockResolvedValue({ options: [] });
-      api.getProperties.mockResolvedValue([]);
-      api.previewResourceBooking.mockImplementation(async (draft) => (draft.payment ? afterHold(() => ({ ...PRICE, invoiceable: { ok: true, code: null, reason: null } }))() : PRICE));
-      render(<ResourceBookingDialog open resource={RESOURCE} initialDate={localIsoDate()} booking={null} onClose={() => {}} onSave={vi.fn()} onDelete={() => {}} />);
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
-      fireEvent.click(await screen.findByRole('option', { name: '17:00' }));
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
-      fireEvent.click(await screen.findByRole('option', { name: '18:00' }));
-      fireEvent.change(screen.getByRole('textbox', { name: /Nom du client/ }), { target: { value: 'Alex Exemple' } });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Maintenant' })).toBeEnabled());
-      fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }));
-      await screen.findByText('Facture');
-    },
-    pending: () => {
-      expect(screen.queryByText('La facture se propose une fois le paiement saisi.')).toBeNull();
-      expect(invoiceBox()).toBeDisabled();
-      expect(invoiceBox()).toBeChecked();
-    },
-    filled: async () => {
-      await waitFor(() => expect(invoiceBox()).toBeEnabled());
-    },
-  }],
   'plugins/sas/ReservationSasDialog.jsx': [{
     block: '« Séjour à régler » (the stay page reads the preview)',
     open: async () => {

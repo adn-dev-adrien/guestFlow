@@ -1,0 +1,342 @@
+/**
+ * ResourceBookingMoney — the cards of a session fiche that carry money: « Options » (with « Ventes de la séance »), « Finance » and the « Résumé tarifaire »
+ * (specs/resources/outside-booking-fiche-page.md rules 26-29; map in §6). They are the reservation fiche's own parts — `OptionRow`, `AdjustedPriceBlock`,
+ * `PaymentLedger`, the summary rows — fed with what the server answered for the session: the stored fiche, or the preview of the draft on screen.
+ *
+ * Nothing here adds, subtracts or rounds a price: amounts come as integer cents from the server and are only divided by 100 to be printed.
+ */
+import React, { useMemo } from 'react';
+import {
+  Alert, Box, Button, Divider, Stack, TextField, Typography,
+} from '@mui/material';
+import {
+  AdjustedPriceBlock, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard, SummaryGroupLabel,
+  SummaryRow, formatCurrency, usePaymentLedgerPanels,
+} from '../sdk';
+import BookingInvoiceBlock from './BookingInvoiceBlock';
+import OfferedTimeField from './OfferedTimeField';
+import { localIsoDate } from './localDate';
+
+const euros = (cents) => (Number(cents) || 0) / 100;
+const FROZEN_HELP = 'Montant figé — l’écart est absorbé par le total de la séance.';
+const HELD_REASON = 'Enregistrez la séance pour mettre à jour les paiements.';
+const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
+
+// ---------------------------------------------------------------- Options
+
+const paidByWords = (label) => `Réglé par ${label}`;
+
+function SalesBox({ fiche }) {
+  const { lines } = fiche;
+  return (
+    <Box component="section" aria-label="Ventes de la séance" sx={{ mt: 2, p: 1.5, borderRadius: 1.5, bgcolor: 'background.default', display: 'grid', gap: 1 }}>
+      <Typography variant="subsectionHeader">Ventes de la séance</Typography>
+      {lines.length === 0 && <Typography variant="body2" color="text.secondary">Aucune vente enregistrée.</Typography>}
+      {lines.map((line) => (
+        <Box key={line.ref} sx={{ display: 'grid', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>
+              {line.quantity > 1 ? `${line.quantity} × ` : ''}{line.label}
+            </Typography>
+            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatCurrency(euros(line.totalCents))}</Typography>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+            <StatusBadge status={line.status === 'paid' ? 'success' : 'warning'} label={line.statusLabel} />
+            {line.paidBy.map((paid) => <StatusBadge key={`${paid.kind}-${paid.label}`} status="info" label={paidByWords(paid.label)} />)}
+            {line.notTaken && <StatusBadge status="neutral" label="Non pris" />}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+export function OptionsCard({ form, fiche, summary, editable }) {
+  const { values, setOption } = form;
+  const totals = useMemo(() => new Map(((summary && summary.options) || []).map((o) => [o.articleRef, o.totalCents])), [summary]);
+  const context = useMemo(() => ({
+    form: {
+      selectedOptions: Object.entries(values.options)
+        .filter(([, o]) => o.quantity > 0)
+        .map(([ref, o]) => ({
+          optionId: ref, quantity: o.quantity, totalPrice: euros(totals.has(ref) ? totals.get(ref) : (fiche.options.find((x) => x.articleRef === ref) || {}).totalCents), inComplement: false,
+        })),
+      selectedResources: [],
+      autoOptionsInComplement: [],
+    },
+    updateForm: () => {},
+    quantityPersons: values.people,
+    quantityNights: 1,
+    setOptionEnabled: (ref, on) => setOption(ref, { quantity: on ? 1 : 0, offered: false }),
+    setOptionQuantity: (ref, quantity) => setOption(ref, { quantity }),
+    hideComplement: true,
+  }), [values.options, values.people, totals, setOption, fiche.options]);
+  return (
+    <FicheSectionCard title="Options" data-testid="card-options">
+      {fiche.options.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">Aucune option proposée pour cette ressource.</Typography>
+      ) : (
+        <ReservationFormProvider value={context}>
+          <Stack spacing={1.5}>
+            {fiche.options.map((option) => (
+              <OptionRow
+                key={option.articleRef}
+                opt={{
+                  id: option.articleRef,
+                  title: option.label,
+                  price: euros(option.priceRule.unitCents),
+                  priceType: 'session',
+                  priceLabel: option.priceRule.unitLabel || '',
+                  readOnly: !editable,
+                  readOnlyReason: 'Séance facturée : lecture seule.',
+                }}
+              />
+            ))}
+          </Stack>
+        </ReservationFormProvider>
+      )}
+      <SalesBox fiche={fiche} />
+    </FicheSectionCard>
+  );
+}
+
+// ---------------------------------------------------------------- Finance
+
+const parseTyped = (raw) => {
+  const text = String(raw == null ? '' : raw).trim().replace(/\s/g, '').replace(',', '.');
+  if (text === '') return null;
+  const value = Number(text);
+  return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : NaN;
+};
+
+export function FinanceCard({
+  form, fiche, summary, editable, onRefresh, onSubmitMark, onModifySettlement, invoice,
+}) {
+  const { values, patch, dirty } = form;
+  const panels = usePaymentLedgerPanels();
+  const { booking, ledger } = fiche;
+  const rows = useMemo(() => ledger.rows.map((row) => {
+    let next = row.action && row.action.kind === 'modify' ? { ...row, action: null } : row;
+    if (dirty) {
+      next = {
+        ...next,
+        action: null,
+        split: next.split ? { ...next.split, settlements: next.split.settlements.map((s) => ({ ...s, edit: null })) } : next.split,
+      };
+    }
+    if (values.ledgerCents != null && next.amountEdit && next.amountEdit.mode === 'price') {
+      next = { ...next, amount: euros(values.ledgerCents), amountCents: values.ledgerCents, amountEdit: { ...next.amountEdit, adjusted: true, help: FROZEN_HELP } };
+    }
+    return next;
+  }), [ledger.rows, dirty, values.ledgerCents]);
+  const closing = { label: ledger.remaining.label, amount: ledger.remaining.settled ? null : ledger.remaining.amount, tone: ledger.remaining.tone };
+  const session = summary && summary.session;
+  const sessionCents = session ? session.brutCents : null;
+
+  const checkAmount = async (rowKey, raw) => {
+    const cents = parseTyped(raw);
+    if (Number.isNaN(cents)) return { ok: false, reason: 'Montant invalide.' };
+    return { ok: true, effects: cents === null ? ['Calcul automatique du montant.'] : [], formPatch: { ledgerAmountCents: cents } };
+  };
+
+  const showInvoice = Boolean(invoice.booking.invoice) || invoice.later || Boolean(invoice.outcome);
+  return (
+    <FicheSectionCard
+      title="Finance"
+      asidePlacement="end"
+      aside={(
+        <Button variant="outlined" color="warning" size="small" onClick={onRefresh} disabled={!editable || dirty}>
+          Actualiser tarifs
+        </Button>
+      )}
+      data-testid="card-finance"
+    >
+      <Stack spacing={2}>
+        <AdjustedPriceBlock
+          grossLabel="Prix séance brut"
+          grossValue={sessionCents == null ? null : euros(sessionCents)}
+          adjustedLabel="Prix séance ajusté"
+          adjustedValue={values.adjusted}
+          onCommitAdjusted={(value) => patch({ adjusted: value, ...(value !== '' ? { reduction: '' } : {}) })}
+          disabled={!editable}
+          formatAmount={formatCurrency}
+        >
+          <TextField
+            label="Réduction (%)"
+            type="number"
+            value={values.reduction}
+            onChange={(e) => patch({ reduction: e.target.value === '' ? '' : Number(e.target.value), adjusted: '' })}
+            disabled={!editable}
+            fullWidth
+            size="small"
+            sx={{ mt: 1.5 }}
+            slotProps={{ htmlInput: { min: 0, max: 100 } }}
+            helperText="Les ventes ajoutées plus tard ne sont pas couvertes."
+          />
+        </AdjustedPriceBlock>
+
+        <Divider />
+
+        <Box>
+          <Typography variant="subsectionHeader" sx={{ mb: 1 }}>Paiements</Typography>
+          {dirty && ledger.rows.some((row) => row.action) && (
+            <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mb: 1 }}>{HELD_REASON}</Typography>
+          )}
+          <PaymentLedger
+            rows={rows}
+            closing={closing}
+            formatAmount={formatCurrency}
+            panels={panels}
+            today={localIsoDate()}
+            locked={!editable}
+            lockedReason="Séance facturée : les montants ne se modifient plus."
+            onAction={() => {}}
+            onSubmitMark={async (row, vals) => {
+              const res = await onSubmitMark(row, vals);
+              if (res && res.ok) panels.close();
+              return res;
+            }}
+            onCheckAmount={checkAmount}
+            onApplyAmount={(formPatch) => patch({ ledgerCents: formPatch.ledgerAmountCents })}
+            amountLabelFor={() => 'Montant ajusté (€)'}
+            onModifySettlement={editable ? async (settlementId, vals, closeSplit) => {
+              const res = await onModifySettlement(settlementId, vals);
+              if (res && res.ok) closeSplit();
+              return res;
+            } : undefined}
+            footer={fiche.refunds.length > 0 ? (
+              <Stack spacing={0.5} sx={{ mt: 1 }}>
+                {fiche.refunds.map((refund) => <Alert key={refund.id} severity="warning">{[refund.label, refund.detail].filter(Boolean).join(' · ')}</Alert>)}
+              </Stack>
+            ) : null}
+          />
+        </Box>
+
+        {showInvoice && (
+          <>
+            <Divider />
+            <Box sx={{ display: 'grid', gap: 1.25 }}>
+              <Typography variant="subsectionHeader">Facture</Typography>
+              {invoice.outcome && invoice.outcome.code !== 'QONTO_NEEDS_ADDRESS' && <Alert severity="error">{invoice.outcome.message}</Alert>}
+              <BookingInvoiceBlock
+                booking={booking}
+                qontoReady={invoice.qontoReady}
+                offered={invoice.later || Boolean(invoice.outcome)}
+                checked={false}
+                onCheck={() => {}}
+                billing={values.billing}
+                onBilling={(next) => patch({ billing: next })}
+                addressAsked={Boolean(invoice.outcome && invoice.outcome.code === 'QONTO_NEEDS_ADDRESS')}
+                cardDay={dayMonth(booking.payment && booking.payment.paidAt)}
+                onIssue={invoice.issue}
+                onAttach={invoice.attach}
+                onPickTransaction={invoice.pickTransaction}
+                showAddress={!values.client}
+                busy={invoice.busy}
+              />
+            </Box>
+          </>
+        )}
+      </Stack>
+    </FicheSectionCard>
+  );
+}
+
+// ---------------------------------------------------------------- Résumé tarifaire
+
+function AdjustedSessionRow({ session }) {
+  if (session.offered) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+        <Typography variant="body2" color="text.secondary">Prix séance</Typography>
+        <OfferedAmount amount={euros(session.brutCents)} offered />
+      </Box>
+    );
+  }
+  if (!session.adjusted) return <SummaryRow label="Prix séance" amount={euros(session.totalCents)} />;
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+      <Typography variant="body2" color="text.secondary">Prix séance</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+        <Box component="s" sx={{ color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{formatCurrency(euros(session.brutCents))}</Box>
+        {formatCurrency(euros(session.totalCents))}
+      </Typography>
+    </Box>
+  );
+}
+
+export function SessionSummary({
+  form, summary, subtitle, isNew, stored, pricePending, priceError, onRetry, offeredMax, editable,
+}) {
+  const { values, patch, setOption, dirty, preview } = form;
+  if (!summary) {
+    return (
+      <SummaryCard subtitle={subtitle}>
+        {priceError ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+            <Typography variant="body2" sx={{ color: 'error.main' }}>Prix indisponible</Typography>
+            <Button size="small" onClick={onRetry} sx={{ minHeight: 44, minWidth: 44 }}>Réessayer</Button>
+          </Box>
+        ) : (
+          <Typography variant="body2" color="text.secondary">{pricePending ? 'Calcul du prix…' : 'Créneau à sélectionner dans la fiche.'}</Typography>
+        )}
+      </SummaryCard>
+    );
+  }
+  const { session } = summary;
+  const showPaid = !isNew && !dirty && stored;
+  return (
+    <SummaryCard subtitle={subtitle}>
+      <Box aria-busy={pricePending || undefined} sx={{ display: 'grid', gap: 1, opacity: pricePending ? 0.55 : 1, transition: 'opacity 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
+        {session && <AdjustedSessionRow session={session} />}
+        {session && session.detail && <Typography variant="caption" color="text.secondary" sx={{ mt: -0.5 }}>({session.detail})</Typography>}
+        {priceError && (
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+            <Typography variant="body2" sx={{ color: 'error.main' }}>Prix indisponible</Typography>
+            <Button size="small" onClick={onRetry} sx={{ minHeight: 44, minWidth: 44 }}>Réessayer</Button>
+          </Box>
+        )}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">Temps offert</Typography>
+          <OfferedTimeField
+            value={values.offeredMinutes}
+            max={offeredMax}
+            onChange={(minutes) => patch({ offeredMinutes: minutes })}
+            refusal={preview.refusal && /offert/i.test(preview.refusal) ? preview.refusal : null}
+            disabled={!editable}
+          />
+        </Box>
+        {summary.equipment && summary.equipment.totalCents > 0 && (
+          <SummaryRow label={`${summary.equipment.label} × ${summary.equipment.quantity}`} amount={euros(summary.equipment.totalCents)} />
+        )}
+        {summary.options.length > 0 && (
+          <Box sx={{ display: 'grid', gap: 0.75, pt: 0.5 }}>
+            <SummaryGroupLabel>Options</SummaryGroupLabel>
+            {summary.options.map((option) => (
+              <Box key={option.articleRef} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{option.label}{option.quantity > 1 ? ` ×${option.quantity}` : ''}</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <OfferButton offered={option.offered} onClick={() => setOption(option.articleRef, { offered: !option.offered })} disabled={!editable} />
+                  <OfferedAmount amount={euros(option.offered ? option.catalogueCents : option.totalCents)} offered={option.offered} />
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        )}
+        <Box sx={{ display: 'grid', gap: 0.5, pt: 0.5 }}>
+          <SummaryRow label="Total HT" amount={euros(summary.htCents)} />
+          {summary.vat.map((rate) => <SummaryRow key={rate.rate} label={`TVA ${String(rate.rate).replace('.', ',')} %`} amount={euros(rate.vatCents)} />)}
+        </Box>
+        <Box sx={{ pt: 0.5 }}>
+          <SummaryRow label="Total de la séance" amount={euros(summary.totalCents)} strong color="primary.main" />
+        </Box>
+        {showPaid && (
+          <Box sx={{ display: 'grid', gap: 0.5, pt: 0.5 }}>
+            <SummaryRow label="Déjà payé" amount={euros(stored.paidCents)} />
+            <SummaryRow label="Reste à payer" amount={euros(stored.remainingCents)} strong />
+          </Box>
+        )}
+      </Box>
+    </SummaryCard>
+  );
+}

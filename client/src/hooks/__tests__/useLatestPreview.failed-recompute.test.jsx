@@ -16,7 +16,6 @@ import StandaloneSaleDialog from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
-import ResourceBookingDialog from '../../plugins/hourly-resources/ResourceBookingDialog';
 import SplitSharesDialog from '../../plugins/online-payment/SplitSharesDialog';
 import LinkTransactionDialog from '../../plugins/online-payment/LinkTransactionDialog';
 import AddProductDialog from '../../components/AddProductDialog';
@@ -108,6 +107,8 @@ const CONSUMERS = filesOf(SRC)
   .filter((f) => !HOOKS.includes(path.basename(f).replace(/\.jsx?$/, '')))
   .filter((f) => HOOKS.some((hook) => new RegExp(`\\b${hook}\\(`).test(fs.readFileSync(f, 'utf8'))))
   .map((f) => path.basename(f).replace(/\.jsx?$/, ''))
+    // The session fiche is a page, not a dialog: its failure contract (« Prix indisponible », « Réessayer », the save held) is OutsideBookingPage.actions rule 14.
+  .filter((name) => name !== 'useResourceBookingForm')
   .sort();
 
 const BEER = [{ articleRef: 'option:7', label: 'Bière locale', unitCents: 650, max: 12, category: 'Boissons' }];
@@ -212,23 +213,6 @@ const ROWS = {
       expect(screen.getByRole('button', { name: 'Valider l’arrivée' })).toBeDisabled();
     },
     async recover() { await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('133,00')); },
-  },
-  ResourceBookingDialog: {
-    async answer(state) {
-      api.previewResourceBooking.mockImplementation(async () => { if (state.fail) throw offline(); return bookingPrice(state.total || 70); });
-      render(<ResourceBookingDialog open resource={RESOURCE} booking={BOOKING} onClose={() => {}} onSave={() => {}} onDelete={() => {}} />);
-      await screen.findAllByText(/70,00 €/);
-    },
-    async fail(state) {
-      state.fail = true;
-      press(screen.getByRole('button', { name: 'Plus 15 minutes' }));
-      await screen.findByText(/Prix indisponible/);
-    },
-    stale: /70,00 €/,
-    drafts: () => [screen.getByRole('button', { name: 'Plus 15 minutes' }), screen.getByText('min offertes')],
-    check() { expect(screen.getByRole('button', { name: /^Enregistrer/ })).toBeDisabled(); },
-    async recover(state) { state.total = 35; await screen.findAllByText(/35,00 €/); },
-    beforeRetry(state) { state.total = 35; },
   },
   ReservationSasDialog: {
     async answer(state) {

@@ -9,7 +9,6 @@ import { vi } from 'vitest';
 
 import api from '../../../api';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import ResourceBookingDialog from '../ResourceBookingDialog';
 import { localIsoDate } from '../localDate';
 import { visitPayload, fakeQuote } from './arrivalVisitFixtures';
 
@@ -57,32 +56,6 @@ const DIALOGS = {
       return { asked: () => answers };
     },
     edit: () => screen.getByRole('button', { name: /Limonade/ }),
-  },
-  ResourceBookingDialog: {
-    async open(second) {
-      let answers = 0;
-      api.getOccupiedSlots.mockResolvedValue({ occupiedSlots: [] });
-      api.getClientPicker.mockResolvedValue({ options: [] });
-      api.getProperties.mockResolvedValue([]);
-      api.previewResourceBooking.mockImplementation(async (draft) => {
-        if (!draft.payment) return PRICE;
-        answers += 1;
-        const wait = answers > 1 ? hold() : null;
-        if (wait) await wait;
-        return { ...PRICE, invoiceable: answers > 1 ? second : ACCEPTED };
-      });
-      render(<ResourceBookingDialog open resource={RESOURCE} initialDate={localIsoDate()} booking={null} onClose={() => {}} onSave={vi.fn()} onDelete={() => {}} />);
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
-      fireEvent.click(await screen.findByRole('option', { name: '17:00' }));
-      fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
-      fireEvent.click(await screen.findByRole('option', { name: '18:00' }));
-      fireEvent.change(screen.getByRole('textbox', { name: /Nom du client/ }), { target: { value: 'Alex Exemple' } });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Maintenant' })).toBeEnabled());
-      fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }));
-      await waitFor(() => expect(invoiceBox()).toBeEnabled());
-      return { asked: () => answers };
-    },
-    edit: () => screen.getByRole('button', { name: 'Plus 15 minutes' }),
   },
 };
 const CASES = Object.keys(DIALOGS).flatMap((name) => [[name, 'accepted', ACCEPTED], [name, 'refused', REFUSED]]);

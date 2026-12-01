@@ -19,6 +19,7 @@
  *   onCreate             () => void               « Nouveau client »
  *   badges?              ReactNode  row of badges under the chip (language, origin…)
  *   footer?              ReactNode  below the buttons (terms acceptance lines)
+ *   renderSearch?        ({ autoFocus }) => ReactNode   replaces the search Autocomplete (the session fiche's picker, ordered by stay)
  *   title?               string     card title (default « Client »)
  *   cardSx?, contentSx?  forwarded to `FicheSectionCard`
  */
@@ -44,6 +45,7 @@ export default function ClientSectionCard({
   onCreate,
   badges = null,
   footer = null,
+  renderSearch = null,
   title = 'Client',
   cardSx,
   contentSx,
@@ -100,6 +102,7 @@ export default function ClientSectionCard({
           </>
         ) : (
           <>
+            {renderSearch ? renderSearch({ autoFocus: searchOpen }) : (
             <Autocomplete
               options={clients}
               getOptionLabel={(c) => c.id ? `${c.lastName} ${c.firstName} — ${c.email}` : ''}
@@ -112,6 +115,7 @@ export default function ClientSectionCard({
                 <Button onClick={onCreate} size="small">Créer un nouveau client</Button>
               }
             />
+            )}
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button size="small" variant="outlined" startIcon={<PersonAddAltIcon />} onClick={onCreate}>
                 Nouveau client

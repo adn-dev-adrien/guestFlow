@@ -169,7 +169,7 @@ const NO_SUCH_FIELD = {
   NewVoucherPage: 'its price draft is the offer and what changes its price (composition, extra time, add-ons, amount): names, message, e-mail, validity and visual are never in it',
   MidStayNoteDialog: 'its draft is the ticked keys, the opening and the live remainder: every input of the dialog changes the amount',
   ResourceArrivalDialog: 'the draft is the offered time and the extras (the invoice address, the notes are never in it — rule 9)',
-  ResourceBookingDialog: 'resourceBookingDraft keeps the price-relevant fields only (checked below)',
+  useResourceBookingForm: 'resourceBookingDraft keeps the price-relevant fields only (checked below)',
   ReservationSasDialog: 'buildArrivalDraft / buildDepartureDraft hold the check-in / check-out decisions only; no free-text field on the money pages',
   SplitSharesDialog: 'its only inputs are the shares (amounts)',
   LinkTransactionDialog: 'the search box feeds the list preview, not the split; the split draft is the ticked transfers or the shares',

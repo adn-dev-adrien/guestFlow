@@ -28,6 +28,8 @@
       "Les séances du jour apparaissent dans « Arrivées du jour » de l’accueil, rangées par heure parmi les arrivées des séjours.",
       "Chaque paiement de la fiche par carte, virement ou lien affiche « À rapprocher », puis « Rapproché » une fois le versement correspondant confirmé dans le rapprochement bancaire.",
       "À l’ouverture de l’accueil d’une séance non payée dont le lien de paiement est ouvert, le serveur demande l’état du lien au prestataire : un paiement fait entre-temps est enregistré, et un prestataire injoignable ne bloque rien.",
+      "La carte d’une séance sur le planning s’ouvre d’un clic sur sa fiche, qui revient au planning à la fermeture ; elle porte l’icône « Accueil » des séjours, qui ouvre l’accueil de la séance sans quitter le planning. Le bouton « Arrivée » et le lien « Ouvrir la fiche » disparaissent.",
+      "Calendrier › Ressources garde la ressource et la semaine dans son adresse : un clic sur une séance ou un créneau libre ouvre la fiche, et la fermeture ramène à la même semaine. L’ancienne fenêtre de réservation est remplacée par la fiche.",
       "Demande le SDK 2.52.0 de GuestFlow."
     ],
     "1.17.0": [

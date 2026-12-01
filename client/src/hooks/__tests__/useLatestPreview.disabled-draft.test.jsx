@@ -197,7 +197,7 @@ const NOT_MEMBERS = {
   AddProductDialog: 'a draft that cannot be asked (no product, a quantity not above 0) draws no price (`quote = valid ? data : null`); « Ajouter » needs the answer for the draft on screen (loop t26 verifier)',
   MidStayNoteDialog: 'its draft is asked as soon as the opening is taken and until the dialog closes: nothing on screen disables it',
   ResourceArrivalDialog: 'an undirtied draft is null and the stored visit is drawn; the invoice question reads only a fresh answer (pending block otherwise)',
-  ResourceBookingDialog: 'the price is drawn only for a draft (`shownPrice = draft ? … : null`); the invoice question as in the arrival',
+  useResourceBookingForm: 'the session fiche draws the summary of the preview only for a draft (`isNew || dirty ? answered : stored`); a failed or refused draft keeps the stored one and says so',
   ReservationSasDialog: 'a page without money disables the recap; the money pages draw `last` with « — » while failed',
   CampaignEditor: 'a composition that cannot be asked (no resource) draws the idle sentence, never `data` (`!previewable` comes first)',
   NewVoucherPage: 'an offer that cannot be priced draws « Compléter l’offre pour voir le prix. », never `data` (`!priceable` comes first)',

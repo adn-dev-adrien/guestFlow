@@ -41,3 +41,9 @@ test('with no client the search is shown; choosing a client reports it and close
   expect(onPick).toHaveBeenCalledWith(CLIENTS[1]);
   expect(onSearchOpenChange).toHaveBeenCalledWith(false);
 });
+
+test('`renderSearch` replaces the search Autocomplete (the session fiche\'s picker ordered by stay)', () => {
+  setup({ client: null, clientId: '', searchOpen: true, renderSearch: () => <div>picker maison</div> });
+  expect(screen.getByText('picker maison')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Rechercher un client')).toBeNull();
+});

@@ -242,6 +242,8 @@ export default function OptionRow({ opt }) {
     // specs/plugins/plugins-phase-3b-neat.md rule 16 — what live plugins draw under a line, fed by the
     // payload's `pluginBlocks`.
     pluginBlocks, setPluginBlock, pluginLineContext,
+    // the session fiche (specs/resources/outside-booking-fiche-page.md rule 26): a session has no complement to route a line into
+    hideComplement,
   } = useReservationForm();
   const lineContributions = useSlot('reservation.optionLine').filter((c) => c.appliesTo(opt));
   // specs/plugins/plugins-phase-3b-neat.md rule 22 — an option the catalogue hides, shown because the stay
@@ -369,7 +371,7 @@ export default function OptionRow({ opt }) {
                 ? `${formatCurrency(opt.price)} par lit bébé, pour le séjour`
                 : isAutoTimedOption
                   ? `${opt.autoPricingMode === 'proportional' ? 'Prix proportionnel à la nuit' : `${formatCurrency(opt.price)} fixe`} • seuil nuit complète: ${opt.autoFullNightThreshold || (opt.autoOptionType === 'early_check_in' ? '10:00' : '17:00')}`
-                  : `${isPercentOfStay ? `${Number(opt.price) || 0} %` : formatCurrency(opt.price)} ${PRICE_TYPE_LABELS[opt.priceType] || ''}${factorHint ? ` • ${factorHint}` : ''}`}
+                  : `${isPercentOfStay ? `${Number(opt.price) || 0} %` : formatCurrency(opt.price)} ${opt.priceLabel ?? (PRICE_TYPE_LABELS[opt.priceType] || '')}${factorHint ? ` • ${factorHint}` : ''}`}
             </Typography>
           </Box>
           {/* The switch and the word saying why it is set sit on ONE row — on a phone the switch
@@ -457,6 +459,7 @@ export default function OptionRow({ opt }) {
                   glance. Tooltip carries the affordance label. On platform reservations
                   it defaults ON but stays editable (specs/sas/force-extras-complement-on-platform.md
                   §3 rule 1bis). */}
+              {!hideComplement && (
               <Tooltip title={COMPLEMENT_TOOLTIP} arrow>
                 <FormControlLabel
                   sx={{ m: 0 }}
@@ -472,6 +475,7 @@ export default function OptionRow({ opt }) {
                   label={<Typography variant="caption" sx={{ color: 'text.secondary' }}>Compl.</Typography>}
                 />
               </Tooltip>
+              )}
               <Chip
                 size="small"
                 color="primary"

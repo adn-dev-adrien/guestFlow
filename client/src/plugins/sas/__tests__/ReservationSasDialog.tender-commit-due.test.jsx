@@ -67,7 +67,6 @@ test('the consumers read from the code are the known ones', () => {
     'components/reservation/PaymentMarkForm.jsx',
     'plugins/hourly-resources/BookingPaymentFields.jsx',
     'plugins/hourly-resources/ResourceArrivalDialog.jsx',
-    'plugins/hourly-resources/ResourceBookingDialog.jsx',
     'plugins/sas/ReservationSasDialog.jsx',
   ]);
 });
