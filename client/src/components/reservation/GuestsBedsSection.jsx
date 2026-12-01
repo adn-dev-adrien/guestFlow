@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert, Box, Card, CardContent, Typography, Stack, TextField } from '@mui/material';
+import { Alert, Box, Typography, Stack, TextField } from '@mui/material';
 import QuantityField from '../QuantityField';
+import FicheSectionCard from '../fiche/FicheSectionCard';
 import { formatCurrency } from '../../utils/formatters';
 import { useReservationForm } from './ReservationFormContext';
 
@@ -28,7 +29,7 @@ const partyHint = (value) => (Number.isSafeInteger(Number(value)) && Number(valu
  */
 export default function GuestsBedsSection() {
   const {
-    formSectionCardSx, lockedSectionSx, formSectionContentSx,
+    lockedSectionSx,
     form, updateForm, pricingQuote,
     maxGuestsAllowed, maxBabiesAllowed,
     exceedsGuestsCapacity, exceedsBabiesCapacity,
@@ -55,14 +56,11 @@ export default function GuestsBedsSection() {
   const typedAlertTitles = [...new Set((pricingQuote?.typedCountAlerts || []).map((alert) => alert.title))];
 
   return (
-    <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>
-      <CardContent sx={formSectionContentSx}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1, mb: 2 }}>
-          <Typography variant="sectionHeader">Voyageurs</Typography>
-          {capacityHint && (
-            <Typography variant="body2" color="text.secondary">{capacityHint}</Typography>
-          )}
-        </Box>
+    <FicheSectionCard
+      title="Voyageurs"
+      aside={capacityHint ? <Typography variant="body2" color="text.secondary">{capacityHint}</Typography> : null}
+      cardSx={lockedSectionSx}
+    >
         <Stack spacing={2}>
           {/* The age range is helper text, not part of the label: « Enfants (2 à 12 ans) » was cut to
               « Enfants (2 à 12 a… » in a quarter-width column (2026-10-27 audit). */}
@@ -155,7 +153,6 @@ export default function GuestsBedsSection() {
             Valeur saisie à vérifier : {typedAlertTitles.join(', ')}
           </Alert>
         )}
-      </CardContent>
-    </Card>
+    </FicheSectionCard>
   );
 }

@@ -8,7 +8,9 @@
  *
  * Props:
  *   title?      ReactNode   section title (`sectionHeader` variant); omitted → no header row
- *   aside?      ReactNode   shown right of the title (« Capacité : 6 personnes », « Actualiser tarifs »)
+ *   aside?      ReactNode   shown on the title's row (« Capacité : 6 personnes », « Actualiser tarifs »)
+ *   asidePlacement?  'beside' | 'end'   beside the title, baseline-aligned (default, the capacity) or pushed to the
+ *                    row's end, centred (an action button)
  *   children    ReactNode   card body
  *   cardSx?     object      extra sx merged onto the card (e.g. a locked section's look)
  *   contentSx?  object      extra sx merged onto the card content
@@ -29,13 +31,15 @@ export const ficheSectionContentSx = {
   '&:last-child': { pb: { xs: 1.5, sm: 2 } },
 };
 
-export default function FicheSectionCard({ title, aside, children, cardSx, contentSx, headerMb = 2, ...rest }) {
+export default function FicheSectionCard({ title, aside, asidePlacement = 'beside', children, cardSx, contentSx, headerMb = 2, ...rest }) {
   return (
     <Card variant="outlined" sx={{ ...ficheSectionCardSx, ...cardSx }} {...rest}>
       <CardContent sx={{ ...ficheSectionContentSx, ...contentSx }}>
         {title && aside ? (
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: headerMb }}>
-            <Typography variant="sectionHeader">{title}</Typography>
+          <Box sx={asidePlacement === 'end'
+            ? { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: headerMb }
+            : { display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1, mb: headerMb }}>
+            <Typography variant="sectionHeader" sx={asidePlacement === 'end' ? { mb: 0 } : undefined}>{title}</Typography>
             {aside}
           </Box>
         ) : title ? (
