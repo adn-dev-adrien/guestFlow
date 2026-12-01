@@ -24,6 +24,7 @@
  *            handleScroll (the box's onScroll), goToday }.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 const STICKY_TITLE_CLEARANCE = 48;
 const REST_MS = 120;
@@ -140,6 +141,8 @@ export default function useSteadyMonthFeed({ cache, initialMonth, today, todaySe
   }, []);
 
   const restTimerFire = useRef(null);
+  // « Aujourd'hui »'s smooth scroll is the list's own move: its scroll events ask for nothing until it rests.
+  const smoothRef = useRef(false);
   const scheduleRest = useCallback(() => {
     clearTimeout(restTimerRef.current);
     restTimerRef.current = setTimeout(() => restTimerFire.current && restTimerFire.current(), REST_MS + 10);
@@ -188,7 +191,12 @@ export default function useSteadyMonthFeed({ cache, initialMonth, today, todaySe
     }
     fillOpening(first, last);
   }, [commit, fillOpening, scheduleRest]);
-  restTimerFire.current = process;
+  // From the rest timer the rest check, the insertion and its compensation must happen in the SAME task:
+  // a default-lane render would land later, possibly under a finger put down meanwhile (rule 15).
+  restTimerFire.current = () => {
+    if (atRest()) smoothRef.current = false;
+    flushSync(() => process());
+  };
 
   // (Re)start the opening on a month: nothing drawn but a loading line until it lands.
   const begin = useCallback((index) => {
@@ -251,7 +259,7 @@ export default function useSteadyMonthFeed({ cache, initialMonth, today, todaySe
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
-    const down = () => { touchingRef.current = true; };
+    const down = () => { touchingRef.current = true; smoothRef.current = false; };
     const up = () => { touchingRef.current = false; scheduleRest(); };
     el.addEventListener('touchstart', down, { passive: true });
     el.addEventListener('touchend', up, { passive: true });
@@ -276,6 +284,7 @@ export default function useSteadyMonthFeed({ cache, initialMonth, today, todaySe
     if (!current) return;
     lastScrollRef.current = Date.now();
     scheduleRest();
+    if (smoothRef.current) return;
     const reach = el.clientHeight * ASK_AHEAD_BOXES;
     while (downAskedRef.current - current.last < MAX_IN_FLIGHT && el.scrollHeight - el.scrollTop - el.clientHeight < reach) {
       downAskedRef.current += 1;
@@ -304,8 +313,16 @@ export default function useSteadyMonthFeed({ cache, initialMonth, today, todaySe
     const top = row
       ? row.getBoundingClientRect().top + base - titleClearance(row.closest('[data-month-anchor]'))
       : block.getBoundingClientRect().top + base;
-    el.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [begin, currentMonthIndex, todaySelector]);
+    const target = Math.max(0, top);
+    if (prefersReducedMotion()) {
+      write(target);
+      return;
+    }
+    smoothRef.current = true;
+    lastScrollRef.current = Date.now();
+    scheduleRest();
+    el.scrollTo({ top: target, behavior: 'smooth' });
+  }, [begin, currentMonthIndex, todaySelector, write, scheduleRest]);
 
   const months = useMemo(() => {
     if (!range) return [];

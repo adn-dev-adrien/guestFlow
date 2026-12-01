@@ -304,6 +304,8 @@ function PhoneMonthScroller({
         sx={{
           overflowY: 'auto', pr: 0.5, overscrollBehavior: 'contain', overflowAnchor: 'none',
           height: PHONE_BOX_HEIGHT,
+          // Before iOS 15.4 there is no dvh: the whole calc() would be dropped and the box would never scroll.
+          '@supports not (height: 100dvh)': { height: '74vh' },
           ...sx,
         }}
       >

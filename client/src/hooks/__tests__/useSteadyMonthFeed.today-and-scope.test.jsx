@@ -38,6 +38,30 @@ describe('useSteadyMonthFeed — Aujourd\'hui and scope change (rule 21)', () =>
     expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ top: TODAY_ROW * ROW - 4, behavior: 'smooth' });
   });
 
+  it('the smooth scroll of « Aujourd\'hui » is the list\'s own move: its scroll events ask for no month until it rests', async () => {
+    setup();
+    Element.prototype.scrollTo = vi.fn();
+    const loader = controlledLoader();
+    view = render(<Harness loadMonth={loader.loadMonth} />);
+    installLayout(view.getByTestId('host'));
+    await flush();
+    await loader.land('2026-6');
+    await act(async () => { vi.advanceTimersByTime(300); });
+    const box = boxOf(view.getByTestId('host'));
+    operatorScroll(box, 300, () => {});
+    act(() => { screen.getByRole('button', { name: "Aujourd'hui" }).click(); });
+    const before = loader.asked.length;
+    // The animation passes near the top: these events would ask for months above if they were the operator's.
+    operatorScroll(box, 10, (el) => el.dispatchEvent(new Event('scroll')));
+    await flush();
+    expect(loader.asked).toHaveLength(before);
+    // Once it has rested, an operator scroll near the top asks again.
+    await act(async () => { vi.advanceTimersByTime(300); });
+    operatorScroll(box, 5, (el) => el.dispatchEvent(new Event('scroll')));
+    await flush();
+    expect(loader.asked.length).toBeGreaterThan(before);
+  });
+
   it('a change of scope reopens: loading line, the month in view asked first', async () => {
     setup();
     const loader = controlledLoader();

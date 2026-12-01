@@ -135,7 +135,10 @@ logement); `sm+` keeps rules 6, 7, 11, 13 unchanged.
     scroller's position while a touch is active or while scroll events are still arriving (the list is
     « at rest » once no touch is active and no scroll event came for 120 ms). The only writes are: the
     opening placement (rule 18), the compensation of a month inserted above (rule 17), and
-    « Aujourd'hui » (an explicit tap).
+    « Aujourd'hui » (an explicit tap). Each of them is the list's own move: the scroll events it fires
+    ask for no month (rule 19) — for « Aujourd'hui »'s smooth scroll, until it has come to rest or a
+    finger takes over. When the rest delay ends, the rest check, the insertion of rule 17 and its
+    compensation run in one synchronous task, so a finger put down meanwhile cannot receive the write.
 16. **A month enters the list only once its data has landed.** On a phone a month block is rendered
     only when its entry is `ready` (or `error`, shown with its retry): no empty block that fills under
     the operator's eyes. Below the last month, a month that lands is **appended at once**, even
@@ -163,6 +166,7 @@ logement); `sm+` keeps rules 6, 7, 11, 13 unchanged.
     the page's sticky bars (`100dvh` minus `--gf-page-bar-bottom` and a small margin), not `74vh` (which
     on iOS is measured on the largest viewport and left part of the box under the browser's toolbar):
     once the calendar is on screen, the finger always lands in it. `overscroll-behavior: contain` stays.
+    A browser without `dvh` (iOS before 15.4) keeps `74vh`, so the box still scrolls.
 21. **« Aujourd'hui » on a phone.** When today's month is drawn, the scroller scrolls smoothly (instantly
     under `prefers-reduced-motion`) to the today row, or to the month's title; otherwise the list restarts
     on today's month with the opening of rule 18. A change of `cache.scopeKey` (another logement) restarts
@@ -234,7 +238,7 @@ endDate`).
   and the rest delay, then is inserted with the first block at the same pixel; the opening asks the
   current month alone, places the today row before paint, then one month a side until 4 hidden rows each
   side (cap 12); the list's own writes ask for nothing; a landing never chains a request
-  (`hooks/__tests__/useSteadyMonthFeed.{finger,opening,drawn-months,today-and-scope}.test.jsx` — 9 tests, shared
+  (`hooks/__tests__/useSteadyMonthFeed.{finger,opening,drawn-months,today-and-scope}.test.jsx` — 11 tests, shared
   fixtures in `useSteadyMonthFeedFixtures.jsx`). Manual on an iPhone (still to do): Dashboard and Calendrier,
   swipes up and down, finger held while months land, « Aujourd'hui ».
 

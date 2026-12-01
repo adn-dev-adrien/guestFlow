@@ -65,6 +65,34 @@ describe('useSteadyMonthFeed — opening and asking (rules 18-19)', () => {
     expect(new Set(keys).size).toBe(25);
   });
 
+  it('rule 19 — the scroll event of the list\'s own write is ignored even within reach of an edge', async () => {
+    setup();
+    const loader = controlledLoader();
+    view = render(<Harness loadMonth={loader.loadMonth} />);
+    installLayout(view.getByTestId('host'));
+    await flush();
+    // Land everything the opening asks for, until it asks no more.
+    const landed = new Set();
+    for (let round = 0; round < 30; round += 1) {
+      const next = loader.asked.find((k) => !landed.has(k));
+      if (!next) break;
+      landed.add(next);
+      // eslint-disable-next-line no-await-in-loop
+      await loader.land(next);
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => { vi.advanceTimersByTime(300); });
+    }
+    const box = boxOf(view.getByTestId('host'));
+    // Precondition: the position the list wrote is within 1.5 box heights of the top, so an operator scroll
+    // here WOULD ask for months above.
+    expect(writes.length).toBeGreaterThan(0);
+    expect(box.scrollTop).toBeLessThan(750);
+    const before = loader.asked.length;
+    fireEvent.scroll(box);
+    await flush();
+    expect(loader.asked).toHaveLength(before);
+  });
+
   it('rule 19 — the list\'s own writes ask for nothing, a landing never asks again, only an operator scroll does', async () => {
     setup();
     const loader = controlledLoader();
