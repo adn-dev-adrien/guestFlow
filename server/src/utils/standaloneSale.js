@@ -202,13 +202,18 @@ function paidElsewhereOf(list) {
   return { lines, allocations: lines.map((line) => ({ lineRef: line.ref, amountCents: line.totalCents, kind: 'payment', books: 1 })) };
 }
 
+// Rule 36 of the outside-visit spec — money files in the order of the visit's buckets (Séance, arrival, end), whatever the order the lines were written in: a session re-sold after the
+// arrival still comes first. The sort is stable, and every other sale (no bucket source) keeps its sale order.
+const BUCKET_RANK = Object.freeze({ 'visit-arrival': 1, 'visit-end': 2 });
+const bucketRankOf = (line) => BUCKET_RANK[line.source] || 0;
+
 function storedOf(saleId, { paidElsewhere = [] } = {}) {
   const before = paidElsewhereOf(paidElsewhere);
   if (!saleId) return { sale: null, stored: before.lines, allocations: before.allocations };
   const sale = sales.findSale(saleId);
   return {
     sale,
-    stored: [...before.lines, ...(sale ? sales.linesOf(saleId).map(storedLine) : [])],
+    stored: [...before.lines, ...(sale ? sales.linesOf(saleId).map(storedLine).sort((a, b) => bucketRankOf(a) - bucketRankOf(b)) : [])],
     allocations: [...before.allocations, ...(sale ? payments.allocationsOf(saleId) : [])],
   };
 }
