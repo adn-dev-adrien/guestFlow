@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (2026-10-08; rules 41–45 on 2026-10-19) — rules 53–57 **Approved** (2026-12-02) |
+| **Status** | Implemented (2026-10-08; rules 41–45 on 2026-10-19; rules 53–57 on 2026-12-02) |
 | **Branch** | `feature/email-texts-made-simple` (from `inte/plugins`) |
 | **Created** | 2026-10-08 |
 | **Author** | Adrien |
@@ -1025,3 +1025,16 @@ guest send goes through `guestEmailMessage` (text unchanged, HTML derived); the 
 and shows « Texte | HTML »; the dev mail catcher keeps `html` and `mime`. Server `guest-email-html` (10),
 client `EmailPreviewPane.html-part` (2), E2E `email-texts` extended. Checked in a browser: the preview at
 390 and 1280 px, the HTML part alone at 390 and 1280 px in light and dark, no horizontal scroll.
+
+**2026-12-02 (rules 53–57, `feature/every-email-one-page`):** server `email-texts-every-email` (8 tests:
+`dates-taken` section and order, `sectionOf`, `textsSection` on every row and `GET /:id`, the operator's own
+sections flagged `custom`, `subject:#<id>` written / refused / never reaching a shipped template,
+CSV export and import with a duplicate and an unknown id, « N à traduire »); `email-texts-page` follows the
+new section. Client `EmailTemplateDialog` (7), `EmailTemplatesPage.every-email` (4),
+`EmailTextsSettingsPage.return-to` (5), `EmailTextsSettingsPage.own-templates` (3), `withReturnTo` (2),
+`ReadinessList` (+1: the origin rides along on the page itself); `EmailTemplatesPage.*` suites follow the
+row click (the former `body-on-open` suite, 3 tests, moved to the dialog: the editor now reads the whole
+template from `GET /:id`). Totals: server 16,823 → 16,831 tests, client 5,445 → 5,464, E2E 241 green
+(`email-texts.spec.js` +1: Emails → « Dates plus disponibles » → Retour lands on `/emails`).
+Deviation: the dialog on the texts page is mounted only while open (its `useAppDialogs` needs the
+provider), and its draft reaches the preview through `onDraftChange`.
