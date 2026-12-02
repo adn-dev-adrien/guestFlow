@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (2026-10-08; rules 41–45 on 2026-10-19) |
+| **Status** | Implemented (2026-10-08; rules 41–45 on 2026-10-19) — rules 53–57 **Draft** (2026-12-02) |
 | **Branch** | `feature/email-texts-made-simple` (from `inte/plugins`) |
 | **Created** | 2026-10-08 |
 | **Author** | Adrien |
 | **Related PR** | — (target `inte/plugins`) |
 | **Parent** | [`specs/plugins/plugins-phase-p-productisation.md`](../plugins/plugins-phase-p-productisation.md) — texts as data (stay texts, mentions) |
-| **Summary for review** | [`docs/specs/2026-10-08-guest-email-texts-made-simple.html`](../../docs/specs/2026-10-08-guest-email-texts-made-simple.html) |
+| **Summary for review** | [`docs/specs/2026-10-08-guest-email-texts-made-simple.html`](../../docs/specs/2026-10-08-guest-email-texts-made-simple.html); rules 53–57: [`docs/specs/2026-12-02-every-email-one-page.html`](../../docs/specs/2026-12-02-every-email-one-page.html) |
 
 ---
 
@@ -601,6 +601,43 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
     reads that section's choice (or its first email), never the open section's template id — which put
     a value out of its options and logged 6 warnings per render.
 
+### 3.L Every email on this page (owner's request, 2026-12-02)
+
+Two emails of Emails › Modèles opened somewhere else: « Dates plus disponibles » was missing from
+`SECTIONS`, and a template of the operator's own opened the old dialog (subject and body as raw text, no
+preview). The page's « Retour » always led to Paramètres › Emails & notifications (SMTP), wherever the
+operator came from. Interactive summary:
+[`docs/specs/2026-12-02-every-email-one-page.html`](../../docs/specs/2026-12-02-every-email-one-page.html).
+
+53. **Every email opens this page.** A click on any row of Emails › Modèles, shipped or the operator's
+    own, opens « Textes des emails » on that email's section. `textsSection` is set on every template
+    of the list. This amends rule 44 (« one of the operator's own opens its editor ») and rule 12. The
+    email editor is still used for « Nouveau modèle » and for « ⋯ › Modifier le modèle ».
+54. **« Dates plus disponibles » has its section.** It is `dates-taken`, titled « Dates plus disponibles »,
+    « Envoyé quand les dates sont prises », holding `dates_unavailable_notice`. It comes right after
+    « Demandes de paiement », in stay order (`utils/emailTimeline.js`). Like the payment emails, it holds
+    the subject on the page and the body behind « Modifier le modèle complet ». The preview offers the
+    upcoming stays (the default of rule 13).
+55. **A template of the operator's own has its section.** Its id is `template-<id>`, titled by the
+    template's name, with its « Quand » (rule 43) under the title. Placement: *see open question 1*.
+    It holds its subject (key `subject:#<id>`, written through `PUT /api/email-texts` like a shipped
+    subject) and, behind « Modifier le modèle complet », its body. The preview, the test send, FR | EN
+    and « N à traduire » work as for a shipped email. A template created or deleted appears or disappears
+    at the next load. The CSV file of rule 16: *see open question 2*.
+56. **One email editor.** « Modèle complet » (this page) and « Nouveau modèle » / « Modifier le modèle »
+    (Emails › Modèles) are the same component, `EmailTemplateDialog`, built from the Emails page's
+    current editor: name (the operator's own only, rule 44), « Quand », send mode (with rule 44 bis's
+    confirmation), FR | EN, subject, body, « Modèle activé ». The page's second, reduced dialog
+    (language, subject, body) is removed.
+57. **« Retour » goes back where the operator came from.** Every in-app link into the page carries its
+    origin (`location.state.from`: path, query and hash of the page left): Emails › Modèles and its
+    « ⋯ › Modifier les textes », Paramètres › Emails & notifications and the settings menu, the
+    property's Séjour and Arrivée links, the readiness card. « Retour » leads there through the
+    unsaved-changes guard (rule 34). With no origin (address typed, link opened in a new tab), it
+    leads to Emails › Modèles (`/emails`). The origin rides along the page's own navigation (property
+    select, tabs, `#section`), so changing the property does not lose it. Generic: `hooks/useReturnTo`
+    + `utils/withReturnTo`, reusable by any page with several entry points.
+
 ---
 
 ## 4. Architecture
@@ -658,6 +695,10 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
 | `models/` | `emailTemplatesModel.js` | T | `nextStay` — the stay of the « Quand ? » example (rule 43) |
 | `controllers/` | `emailTemplatesController.js` | T | `displayName`, `when`, `shipped`, `?view=timeline`, `POST /when`, `409 SHIPPED_TEMPLATE` (rules 43–44) |
 | `controllers/` | `emailTextsController.js` | T | `toTranslate`, section `when`, template names; the 422 carries `unknown` and `suggestion` (rules 41, 42, 44) |
+| `utils/` | `templateTokens.js` | T | `dates-taken` section; `sectionOf(template)` — a shipped key's section, or `template-<id>` for the operator's own (rules 54–55) |
+| `models/` | `emailTextsModel.js` | T | Sections and subject items for the operator's own templates, `subject:#<id>` read and written (rule 55) |
+| `utils/` | `emailDraftPreview.js` | T | Section through `sectionOf(template)`; an operator's template previews on the upcoming stays (rules 54–55) |
+| `controllers/` | `emailTemplatesController.js` | T | `textsSection` on every template (rule 53) |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -698,6 +739,12 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
 | `pages/` | `EmailTemplatesPage.jsx` | T | The timeline with « ⋯ »; the « Quand ? » sentence; FR | EN (rules 42–44) |
 | `components/` | `EmailManualSendDialog.jsx`, `EmailComposeDialog.jsx`, `pages/EmailHistoryPage.jsx`, `OnboardingEmailsStep.jsx` | T | The email's one name (rule 44) |
 | `utils/` | `tokenDisplay.js` | T | `replaceVariable` — the suggested fix (rule 41); `chipLabel` gone with the chips |
+| `components/` | `EmailTemplateDialog.jsx` | C | **Generic, new** — the one email editor (name, « Quand », mode, FR/EN, subject, body, enabled), extracted from Emails › Modèles; used there and by « Modèle complet » (rule 56) |
+| `hooks/` | `useReturnTo.js` | C | **Generic, new** — the origin a page was opened from (`location.state.from`), or a fallback (rule 57) |
+| `utils/` | `withReturnTo.js` | C | **Generic, new** — the `state` a link passes to say where it comes from (rule 57) |
+| `pages/` | `EmailTemplatesPage.jsx` | T | Every row opens its section with its origin; editor through `EmailTemplateDialog` (rules 53, 56–57) |
+| `pages/settings/` | `EmailTextsSettingsPage.jsx` | T | « Retour » through `useReturnTo('/emails')`; « Mes modèles » sections; « Modèle complet » through `EmailTemplateDialog` (rules 55–57) |
+| `components/` | `EmailReadinessAlert.jsx`, `SettingsEmailContentSection.jsx`, `property/PropertyStayTab.jsx`, `property/PropertyArrivalFacts.jsx`; `constants/settingsMenu.js` consumer | T | Links into the page carry their origin (rule 57) |
 
 **Component reuse:**
 - Reused: `MaskedTextField`, `HelpedTextField`, `PageActionBar`, `StatusBadge`, `EmptyState`,
@@ -894,6 +941,15 @@ once for a burst; a folded section's fields are absent and appear on opening; th
 selector holds one of its own emails while another section is open). The `click-preview` suite keeps
 rule 45 green with folded sections unmounted.
 
+**2026-12-02 (rules 53–57):** server `email-texts-every-email.unit.test.js` — the `dates-taken`
+section and its preview; an operator's template gets its section, its subject read, written and refused
+like a shipped one, its preview on an upcoming stay; `textsSection` on every row (rules 53–55). Client
+`EmailTemplatesPage.every-email.test.jsx` (every row navigates with its origin; « Nouveau modèle » opens
+the dialog), `EmailTextsSettingsPage.return-to.test.jsx` (« Retour » to the origin, to `/emails` without
+one, through the guard when dirty; the origin survives a property change), `EmailTemplateDialog.test.jsx`
+(name only for the operator's own; auto mode asks first). E2E `email-texts.spec.js` + one path: Emails →
+« Dates plus disponibles » → Retour lands on Emails. Manual: 390, 900, 1280 px.
+
 ## 8. Out of scope
 
 - A rich-text (WYSIWYG) editor. The HTML part (rule 37) is derived, never edited.
@@ -907,6 +963,13 @@ rule 45 green with folded sections unmounted.
 
 None. The choices are those recommended by the research of 2026-10-08, taken under the owner's
 instruction to run the plan through.
+
+**2026-12-02 (rules 53–57), answered in the interactive summary:**
+
+1. Where the operator's own templates sit on the page: after the shipped emails under « Mes modèles »
+   (recommended), or among them at their moment.
+2. Whether the CSV file (rule 16) carries the operator's own templates' subjects (recommended: not yet;
+   their names are not unique, and the file keys an email by its name).
 
 ## 10. Implementation progress
 
