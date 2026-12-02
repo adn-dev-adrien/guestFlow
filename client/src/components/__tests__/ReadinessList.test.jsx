@@ -25,9 +25,15 @@ test('rule 6: each item links to where it is fixed', () => {
   render(<MemoryRouter><ReadinessList items={ITEMS} /></MemoryRouter>);
   expect(screen.getByText('À compléter (3)')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Adresse — Le Gîte' }));
-  expect(navigate).toHaveBeenCalledWith('/properties/1?tab=sejour');
+  expect(navigate).toHaveBeenCalledWith('/properties/1?tab=sejour', { state: { from: '/' } });
   fireEvent.click(screen.getByRole('button', { name: 'Anglais manquant — Dans le logement' }));
-  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#j2');
+  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#j2', { state: { from: '/' } });
+});
+
+test('rule 57: an item on the page it sits on keeps the origin of that page', () => {
+  render(<MemoryRouter initialEntries={[{ pathname: '/settings/emails/textes', state: { from: '/emails' } }]}><ReadinessList items={ITEMS} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Anglais manquant — Dans le logement' }));
+  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#j2', { state: { from: '/emails' } });
 });
 
 test('rule 6: nothing when complete, or the done label when asked', () => {
@@ -45,7 +51,7 @@ test('rule 7: « Emails incomplets » on the dashboard only while a stay within 
   expect(screen.getByText('Emails incomplets')).toBeInTheDocument();
   expect(screen.getByText('2 points à compléter avant les prochaines arrivées')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Compléter' }));
-  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes');
+  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes', { state: { from: '/' } });
   unmount();
   const { container } = render(<MemoryRouter><EmailReadinessAlert attention={null} /></MemoryRouter>);
   expect(container).toBeEmptyDOMElement();

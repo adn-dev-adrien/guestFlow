@@ -24,7 +24,7 @@ import api from '../../api';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const OWN = {
-  id: 2, stableKey: null, textsSection: null, shipped: false, name: 'Promo', displayName: 'Promo', subject: 'S', body: 'B',
+  id: 2, stableKey: null, textsSection: 'template-2', shipped: false, name: 'Promo', displayName: 'Promo', subject: 'S', body: 'B',
   dayOffset: -2, sendMode: 'manual', enabled: 1,
   when: { editable: true, label: '2 jours avant l’arrivée', sentence: 'Envoyé 2 jours avant l’arrivée', days: 2, direction: 'before', anchorLabel: 'l’arrivée' },
 };
@@ -48,7 +48,8 @@ const renderPage = () => render(<MemoryRouter><EmailTemplatesPage /></MemoryRout
 test('the number is refused live, in words, and the save waits', async () => {
   api.describeTemplateWhen.mockRejectedValue(Object.assign(new Error('90 jours au plus.'), { field: 'days', message: '90 jours au plus.' }));
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Promo' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Promo' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   const days = await screen.findByLabelText('Nombre de jours');
   expect(days).toHaveValue('2');
   fireEvent.change(days, { target: { value: '120' } });
@@ -60,7 +61,8 @@ test('the number is refused live, in words, and the save waits', async () => {
 test('a valid sentence shows the day it would leave and saves the server’s offset', async () => {
   api.describeTemplateWhen.mockResolvedValue({ offsetDays: 3, sentence: 'Envoyé 3 jours après l’arrivée', example: 'Prochain séjour (Gite, vendredi 23 octobre au lundi 26 octobre) : envoyé le lundi 26 octobre.' });
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Promo' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Promo' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   fireEvent.change(await screen.findByLabelText('Nombre de jours'), { target: { value: '3' } });
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Avant ou après' }));
   fireEvent.click(await screen.findByRole('option', { name: 'après' }));
@@ -80,7 +82,8 @@ test('« Enregistrer » waits while a reading is on its way; a late answer to an
     .mockImplementationOnce(() => new Promise((r) => { resolveFirst = r; }))
     .mockResolvedValueOnce({ offsetDays: -12, sentence: 'Envoyé 12 jours avant l’arrivée', example: 'Douze.' });
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Promo' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Promo' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   const days = await screen.findByLabelText('Nombre de jours');
   fireEvent.change(days, { target: { value: '3' } });
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();

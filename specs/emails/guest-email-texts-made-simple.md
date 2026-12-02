@@ -792,6 +792,15 @@ operator came from. Interactive summary:
 | POST / PUT | `/api/email-templates[/:id]` | accept `when: { days, direction }`, read by the server into `dayOffset`; 422 `{ field: 'days' \| 'direction' \| 'when', message }` (2026-10-19 bis) |
 | DELETE | `/api/email-templates/:id` | 409 `SHIPPED_TEMPLATE` for a shipped email |
 
+*2026-12-02 (rules 53–57):*
+
+| Method | Path | Body / answer |
+|---|---|---|
+| GET | `/api/email-texts` | adds the section `dates-taken` and, after the shipped ones, one section per template of the operator's own: `{ id: 'template-<id>', title: <name>, when, custom: true, templates: [{ id, stableKey: null, name }], items }`; its subject item is keyed `subject:#<id>` |
+| PUT | `/api/email-texts` | accepts `subject:#<id>` (same validation as a shipped subject; an unknown id is a 422 unknown key) |
+| GET | `/api/email-texts/export` · POST `/import` | carry `subject:#<id>` (`email` = the template's name) |
+| GET | `/api/email-templates`, `/:id` | `textsSection` on every row (`template-<id>` for the operator's own); `GET /:id` answers the same shape as a list row plus the bodies, so the one editor reads it whole |
+
 *2026-10-18 bis:* `PUT /api/onboarding/emails` and `PUT /api/properties/:id` also take
 `bedLinenProvided`; `PUT /api/properties/:id` keeps the stored `nameArticle` and `defaultCautionAmount`
 when they are absent or empty (rules 28, 30).

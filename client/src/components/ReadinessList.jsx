@@ -12,16 +12,21 @@
  */
 import React from 'react';
 import { Alert, AlertTitle, Box, Link } from '@mui/material';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import withReturnTo from '../utils/withReturnTo';
 
 export const targetUrl = (target) => `${target.path}${target.search ? `?${target.search}` : ''}${target.hash ? `#${target.hash}` : ''}`;
 
 export default function ReadinessList({ items = [], title = 'À compléter', doneLabel, onOpen, sx }) {
   const navigate = useNavigate();
+  const location = useLocation();
   if (!items.length) {
     return doneLabel ? <Alert severity="success" sx={sx}>{doneLabel}</Alert> : null;
   }
-  const open = onOpen || ((target) => navigate(targetUrl(target)));
+  // A target on this very page keeps the origin this page was opened from; any other says where it comes from.
+  const open = onOpen || ((target) => navigate(targetUrl(target), {
+    state: target.path === location.pathname ? location.state : withReturnTo(location),
+  }));
   return (
     <Alert severity="warning" sx={sx} aria-label={title}>
       <AlertTitle>{`${title} (${items.length})`}</AlertTitle>

@@ -16,11 +16,13 @@
  */
 import React from 'react';
 import { Box, Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
+import withReturnTo from '../../utils/withReturnTo';
 import MaskedTextField from '../MaskedTextField';
 import HelpedTextField from '../HelpedTextField';
 
 export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChange, propertyId, hasWifi = true }) {
+  const location = useLocation();
   const set = (key) => (e) => onChange(key, typeof e === 'string' ? e : e.target.value);
 
   return (
@@ -52,7 +54,7 @@ export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChan
               onChange={(v) => onChange('wifiPassword', v)}
             />
           </Box>}
-          <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j2`}>Textes des emails</Link>
+          <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j2`} state={withReturnTo(location)}>Textes des emails</Link>
         </Stack>
       </CardContent>
     </Card>

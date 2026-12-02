@@ -1,6 +1,6 @@
 // specs/emails/guest-email-texts-made-simple.md rule 12 — the former entry points stay as links: a shipped
 // template (the J-7 and its per-property hook included) points to its section of « Textes des
-// emails »; a template of the operator's own has no section.
+// emails »; a template of the operator's own has its own section (rule 53).
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -24,7 +24,7 @@ import api from '../../api';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const J7 = { id: 1, stableKey: 'arrival_reminder_7d', textsSection: 'j7', shipped: true, displayName: 'Préparation du séjour', when: { editable: false, label: '7 jours avant l’arrivée', sentence: 'Envoyé 7 jours avant l’arrivée' }, name: 'Séquence — J-7', subject: 'S', body: 'B', dayOffset: -7, sendMode: 'manual', enabled: 1 };
-const OWN = { id: 2, stableKey: null, textsSection: null, shipped: false, displayName: 'Bienvenue', when: { editable: true, label: 'Le jour de l’arrivée', days: 0, direction: 'same', anchorLabel: 'l’arrivée' }, name: 'Bienvenue', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 };
+const OWN = { id: 2, stableKey: null, textsSection: 'template-2', shipped: false, displayName: 'Bienvenue', when: { editable: true, label: 'Le jour de l’arrivée', days: 0, direction: 'same', anchorLabel: 'l’arrivée' }, name: 'Bienvenue', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,9 +43,10 @@ test('rule 12: the J-7 dialog links its hooks and sentences to the J-7 section',
   expect(screen.queryByText('Accroche par logement')).toBeNull();
 });
 
-test('rule 12: a template of the operator\'s own has no section', async () => {
+test('rules 12, 53: a template of the operator\'s own links to its own section', async () => {
   render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Bienvenue' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Bienvenue' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   await screen.findByRole('heading', { name: 'Bienvenue' });
-  expect(screen.queryByRole('link', { name: /Textes des emails/ })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Phrases de cet email : Textes des emails' })).toHaveAttribute('href', '/settings/emails/textes#template-2');
 });
