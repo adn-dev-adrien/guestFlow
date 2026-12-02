@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -20,6 +20,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.44.0",
   "changelog": {
+    "1.9.4": [
+      "Aucun changement visible : l’application clients et le Studio prennent les mises à jour de leurs dépendances (MUI, lucide-react, react-router, Vite, Vitest).",
+      "Demande le SDK 2.44.0 de GuestFlow."
+    ],
     "1.9.2": [
       "Aucun changement visible : les titres repliables suivent la nouvelle échelle de titres de GuestFlow.",
       "Demande le SDK 2.44.0 de GuestFlow."

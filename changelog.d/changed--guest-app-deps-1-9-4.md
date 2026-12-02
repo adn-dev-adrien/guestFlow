@@ -1,0 +1,1 @@
+- **Plugin `guest-app` 1.9.4** — the guest app and the Studio take the pending dependency updates (`@mui/material`, `@mui/icons-material`, `lucide-react`, `react-router`, `vite`, `vitest`); nothing changes on screen.
