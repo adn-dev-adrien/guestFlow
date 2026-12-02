@@ -115,7 +115,7 @@ test.describe('Textes des emails', () => {
     await page.goto('/emails');
     await page.getByRole('button', { name: 'Modifier les textes : Dates plus disponibles' }).click();
     await expect(page).toHaveURL(/\/settings\/emails\/textes#dates-taken$/);
-    await expect(page.getByRole('button', { name: /Dates plus disponibles/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#dates-taken').getByRole('button', { name: /Dates plus disponibles/ })).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('button', { name: 'Retour' }).click();
     await expect(page).toHaveURL(/\/emails$/);
   });
