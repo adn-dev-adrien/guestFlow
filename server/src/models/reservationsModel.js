@@ -2091,9 +2091,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     },
 
     // Dashboard alert (specs/site/site-booking-notifications.md §3 rule 5): site-origin devis still
-    // pending handling — requestOrigin='public', kind='devis', still draft, not yet converted.
-    // Disappears from the alert once the operator changes its status / converts / deletes it.
-    listPendingPublicDevis() {
+    // pending handling — requestOrigin='public', kind='devis', still draft, not yet converted, and
+    // still valid (specs/site/site-booking-notifications.md rule 5a): `validUntil` is inclusive and a
+    // missing one counts as expired, as in `isDevisExpired`. Disappears from the alert once the
+    // operator changes its status / converts / deletes it, or once it has run out.
+    listPendingPublicDevis(today = localTodayIso()) {
       const rows = database.prepare(`
         SELECT r.id, r.devisNumber, r.startDate, r.endDate, r.finalPrice, r.createdAt,
                c.firstName, c.lastName, p.name AS propertyName
@@ -2104,8 +2106,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
            AND r.requestOrigin = 'public'
            AND COALESCE(r.devisStatus, 'draft') = 'draft'
            AND r.convertedReservationId IS NULL
+           AND substr(r.validUntil, 1, 10) >= ?
          ORDER BY datetime(r.createdAt) DESC, r.id DESC
-      `).all();
+      `).all(String(today).slice(0, 10));
       return rows.map((row) => {
         const clientName = `${String(row.firstName || '').trim()} ${String(row.lastName || '').trim()}`.trim();
         return {
