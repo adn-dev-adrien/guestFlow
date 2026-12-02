@@ -11,7 +11,7 @@ const reservationsModel = require('../models/reservationsModel');
  * `validUntil` inclusive, a missing one counts as expired).
  */
 
-const TODAY = '2026-06-20';
+const TODAY = '2026-06-20'; // date-literal-ok: compared with the injected TODAY, never the clock
 
 function seedDb() {
   const db = new Database(':memory:');
@@ -26,23 +26,23 @@ function seedDb() {
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Gîte')").run();
   const ins = db.prepare(`INSERT INTO reservations
     (id, kind, devisNumber, devisStatus, convertedReservationId, requestOrigin, clientId, propertyId, startDate, endDate, finalPrice, createdAt, validUntil)
-    VALUES (?, ?, ?, ?, ?, ?, 1, 1, '2026-09-11', '2026-09-14', 300, ?, ?)`);
+    VALUES (?, ?, ?, ?, ?, ?, 1, 1, '2026-09-11', '2026-09-14', 300, ?, ?)`); // date-literal-ok: compared with the injected TODAY, never the clock
   // A — should appear: public draft devis, not converted.
-  ins.run(10, 'devis', 'D-10', 'draft', null, 'public', '2026-06-11 09:00:00', '2026-07-11');
+  ins.run(10, 'devis', 'D-10', 'draft', null, 'public', '2026-06-11 09:00:00', '2026-07-11'); // date-literal-ok: compared with the injected TODAY, never the clock
   // B — excluded: public devis but already 'sent'.
-  ins.run(11, 'devis', 'D-11', 'sent', null, 'public', '2026-06-11 08:00:00', '2026-07-11');
+  ins.run(11, 'devis', 'D-11', 'sent', null, 'public', '2026-06-11 08:00:00', '2026-07-11'); // date-literal-ok: compared with the injected TODAY, never the clock
   // C — excluded: public draft devis but converted.
-  ins.run(12, 'devis', 'D-12', 'draft', 999, 'public', '2026-06-11 07:00:00', '2026-07-11');
+  ins.run(12, 'devis', 'D-12', 'draft', 999, 'public', '2026-06-11 07:00:00', '2026-07-11'); // date-literal-ok: compared with the injected TODAY, never the clock
   // D — excluded: draft devis but NOT public origin.
-  ins.run(13, 'devis', 'D-13', 'draft', null, '', '2026-06-11 06:00:00', '2026-07-11');
+  ins.run(13, 'devis', 'D-13', 'draft', null, '', '2026-06-11 06:00:00', '2026-07-11'); // date-literal-ok: compared with the injected TODAY, never the clock
   // E — excluded: a confirmed reservation, even if marked public.
-  ins.run(14, 'reservation', null, null, null, 'public', '2026-06-11 10:00:00', '2026-07-11');
+  ins.run(14, 'reservation', null, null, null, 'public', '2026-06-11 10:00:00', '2026-07-11'); // date-literal-ok: compared with the injected TODAY, never the clock
   // F — should appear: valid until today (inclusive).
-  ins.run(15, 'devis', 'D-15', 'draft', null, 'public', '2026-05-21 09:00:00', TODAY);
+  ins.run(15, 'devis', 'D-15', 'draft', null, 'public', '2026-05-21 09:00:00', TODAY); // date-literal-ok: compared with the injected TODAY, never the clock
   // G — excluded: expired yesterday.
-  ins.run(16, 'devis', 'D-16', 'draft', null, 'public', '2026-05-20 09:00:00', '2026-06-19');
+  ins.run(16, 'devis', 'D-16', 'draft', null, 'public', '2026-05-20 09:00:00', '2026-06-19'); // date-literal-ok: compared with the injected TODAY, never the clock
   // H — excluded: no validity date, counts as expired.
-  ins.run(17, 'devis', 'D-17', 'draft', null, 'public', '2026-05-19 09:00:00', null);
+  ins.run(17, 'devis', 'D-17', 'draft', null, 'public', '2026-05-19 09:00:00', null); // date-literal-ok: compared with the injected TODAY, never the clock
   return db;
 }
 
