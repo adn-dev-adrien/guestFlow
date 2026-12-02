@@ -167,6 +167,11 @@ land on states plainly what is offered, when, for how many and at what price.
 > **Sans test** — le code vit dans le dépôt privé `adn-dev-adrien/solio-site` ; la règle y est tenue par `tests/seo-nordic-bath-gift-vouchers.test.js`, et mesurée en ligne, §10.
 18. JSON-LD: one `Product` per campaign on sale with an `Offer` (price, EUR, `availability` InStock);
     the stay voucher with an `AggregateOffer` (`lowPrice`/`highPrice`); `FAQPage` from `bons-cadeaux`.
+    Every `Product` also carries what Google's merchant listings require (Search Console, 2026-12-02):
+    the page image, a one-line description per voucher (FR and EN, no price, no duration), and on its
+    offer `hasMerchantReturnPolicy` = `MerchantReturnNotPermitted` (a voucher is never taken back nor
+    refunded, CGV art. 16, owner's decision) and `shippingDetails` = email delivery, 0 EUR, 0 day, FR.
+    No `review` / `aggregateRating`: the domain's reviews are not reviews of the voucher.
 > **Sans test** — le code vit dans le dépôt privé `adn-dev-adrien/solio-site` ; la règle y est tenue par `tests/seo-nordic-bath-gift-vouchers.test.js`, et mesurée en ligne, §10.
 
 ### 3.E Titles and descriptions
@@ -322,7 +327,8 @@ Decision page with interactive mock-ups: `solio-site/rapports/2026-11-26-seo-bai
   `display:none` / `hidden` / `visibility` / off-screen class wraps any SEO block; `Service`, `Product`,
   `FAQPage` builders read the offer reader; seasonal title switch dates; `llms.txt` stale slugs gone;
   no price in « L'essentiel » nor in the home band, no voucher list, no « heure » / add-on in the
-  evocative labels, no drinks / add-ons FAQ (rules 8a, 17, 17a). 73 tests in the site suite.
+  evocative labels, no drinks / add-ons FAQ (rules 8a, 17, 17a); merchant listing fields (rule 18).
+  85 tests in the site suite.
 - `php -l` on every touched mu-plugin (in `wp_app`, before deployment).
 - Online, after deployment (rule 4): words readable without JS on the 2 + 2 + 1 pages; `<title>` and
   description; JSON-LD parses and holds the expected types; Rich Results Test on `/bain-nordique/` and
@@ -355,4 +361,5 @@ Decision page with interactive mock-ups: `solio-site/rapports/2026-11-26-seo-bai
 - [x] online measurement (rule 4): readable words without JS — bath 25 → 528, bath EN 22 → 512, vouchers EN 48 → 287, Valentine 229; titles, descriptions and JSON-LD as specified; no raw shortcode; other pages unchanged (staged render diff before deployment); mobile 390 px without horizontal scroll; sitemap resubmitted to Search Console
 - [ ] Google Business Profile (rule 26) — posts and texts ready in `solio-site/rapports/2026-11-26-seo-bain-bons/fiche-google.md`, to publish with Adrien logged in
 - [x] copy without a duration nor add-ons, voucher list removed (solio-site #8, deployed 2026-11-26 by `rapports/2026-11-26-bain-sans-heure-deploy/deploy.sh`; backups `/tmp/bak-mu-plugins-20261126-182725.tgz` and `/tmp/bak-page-{682,688,722}-20261126-182725.txt` in `wp_app`; pages 682, 688, 722 and home meta 51 updated; measured online: all pages 200, no « une heure de bain », no bottle, no voucher list, prices only in the FAQ)
+- [x] merchant listing fields (rule 18): solio-site #12, deployed 2026-12-02 by targeted replacement (backup `/tmp/bak-mu-estiva-20261202-222403` in `wp_app`); measured online on both voucher pages
 - [ ] towel option 35 added to the two bath voucher campaigns (Adrien, campaign editor) and its English label « Towel hire » in the translation CSV
