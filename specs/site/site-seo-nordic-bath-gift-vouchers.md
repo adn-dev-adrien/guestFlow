@@ -188,10 +188,12 @@ land on states plainly what is offered, when, for how many and at what price.
     bain nordique face à la vallée : 13 hectares rien que pour vous à Satillieu. » Its bath section gains
     one link to `/bain-nordique/`; nothing else on the page changes.
 > **Sans test** — le code vit dans le dépôt privé `adn-dev-adrien/solio-site` ; la règle y est tenue par `tests/seo-nordic-bath-gift-vouchers.test.js`, et mesurée en ligne, §10.
-21. Home description: « 13 ha rien que pour vous à Satillieu : gîte 3 étoiles pour 10, tente safari,
+21. Home description: « 13 ha rien que pour vous à Satillieu : gîte 3 étoiles pour 10, glamping pour 5,
     bain nordique privatif face à la vallée, ânes et chèvres. Bons cadeaux. » (« à l'heure » dropped
-    2026-11-26, rule 8a) Title: « Domaine Solio,
-    Satillieu : gîte pour 10 et tente safari, Ardèche ».
+    2026-11-26, rule 8a) Title: « Domaine Solio : gîte pour 10 et glamping en Ardèche verte ».
+    Changed 2026-12-02 (Adrien): the site never calls L'Estiva a « tente safari ». Where the copy means
+    the place it says « L'Estiva »; beside the name it says « glamping ». « 3 étoiles » stays: La Granja
+    is classée meublé de tourisme 3 étoiles.
 > **Sans test** — le code vit dans le dépôt privé `adn-dev-adrien/solio-site` ; la règle y est tenue par `tests/seo-nordic-bath-gift-vouchers.test.js`, et mesurée en ligne, §10.
 22. The voucher page title follows the calendar, computed from the date in PHP (Europe/Paris) — no
     manual edit:
