@@ -116,6 +116,17 @@ export default function EmailTextsSettingsPage() {
     if (location.hash) setOpen(location.hash.slice(1));
   }, [location.hash]);
 
+  // Rule 53 — the email asked for by `#<section>` is brought into view once the sections are drawn.
+  const scrolledTo = useRef('');
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (loading || !id || scrolledTo.current === id) return;
+    const target = document.getElementById(id);
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    scrolledTo.current = id;
+    target.scrollIntoView({ block: 'start' });
+  }, [loading, location.hash]);
+
   const section = data.sections.find((s) => s.id === open) || null;
   const templateId = section ? (templateBySection[section.id] || (section.templates[0] || {}).id) : null;
   const dirty = Object.keys(drafts).length > 0;
@@ -480,6 +491,7 @@ export default function EmailTextsSettingsPage() {
                   disableGutters
                   variant="outlined"
                   slotProps={{ transition: { unmountOnExit: true } }}
+                  sx={{ scrollMarginTop: 'calc(var(--gf-page-bar-bottom, 64px) + 8px)' }}
                 >
                   <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 48 }}>
                     {/* Rule 44 — one name per email, in stay order, with its « Quand ». */}

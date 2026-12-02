@@ -30,10 +30,11 @@ test('rule 54: « Dates plus disponibles » is a section, right after the paymen
   assert.equal(sectionOfStableKey('dates_unavailable_notice'), 'dates-taken');
 });
 
-test('rule 53: sectionOf names the shipped section, or `template-<id>` for the operator’s own, null for an email of no stay', () => {
+test('rule 53: sectionOf names the fixed section, else `template-<id>` — an email of no fixed section included', () => {
   assert.equal(sectionOf({ id: 4, stableKey: 'arrival_reminder_1d' }), 'j2');
   assert.equal(sectionOf({ id: 9, stableKey: null }), 'template-9');
-  assert.equal(sectionOf({ id: 3, stableKey: 'voucher_receipt' }), null);
+  assert.equal(sectionOf({ id: 3, stableKey: 'voucher_receipt' }), 'template-3');
+  assert.equal(sectionOf({ id: 21, stableKey: 'balance_received' }), 'template-21');
 });
 
 test('rules 53, 54: every template of the list says where its texts are, « Dates plus disponibles » and the operator’s own included', async () => {
@@ -44,7 +45,7 @@ test('rules 53, 54: every template of the list says where its texts are, « Date
   const byKey = Object.fromEntries(body.map((t) => [t.stableKey || `#${t.id}`, t.textsSection]));
   assert.equal(byKey.dates_unavailable_notice, 'dates-taken');
   assert.equal(byKey[`#${id}`], `template-${id}`);
-  assert.deepEqual(body.filter((t) => t.stableKey && !t.textsSection).map((t) => t.stableKey).filter((k) => !/^(session_|voucher_|visit_)/.test(k) && k !== 'balance_received'), []);
+  assert.deepEqual(body.filter((t) => !t.textsSection).map((t) => t.stableKey || t.id), []);
   const one = await call(controller.getOne, { params: { id } });
   assert.equal(one.body.textsSection, `template-${id}`);
   assert.equal(one.body.when.sentence, 'Envoyé 3 jours avant l’arrivée');
@@ -66,6 +67,28 @@ test('rules 54, 55: the page lists « Dates plus disponibles » in its place and
   assert.deepEqual(section.items.map((i) => i.key), [`subject:#${early}`]);
   assert.equal(body.sections.find((s) => s.id === 'j2').custom, undefined);
   assert.deepEqual(body.sections.find((s) => s.id === 'dates-taken').items.map((i) => i.key), ['subject:dates_unavailable_notice']);
+});
+
+test('rule 55: a shipped email of no fixed section has its own section too, before « Mes modèles », its subject written by id', async () => {
+  const { db } = setup();
+  const mine = own(db, { name: 'Bienvenue' });
+  const shipped = db.prepare("SELECT id FROM email_templates WHERE stableKey = 'balance_received'").get();
+  assert.ok(shipped, 'the fixture seeds « Solde reçu »');
+  const controller = buildController({ database: db, translator });
+  const { body } = await call(controller.list, {});
+  const ids = body.sections.map((s) => s.id);
+  const section = body.sections.find((s) => s.id === `template-${shipped.id}`);
+  assert.equal(section.custom, false);
+  assert.equal(section.title, 'Solde reçu');
+  assert.deepEqual(section.templates, [{ id: shipped.id, stableKey: 'balance_received', name: 'Solde reçu' }]);
+  assert.ok(ids.indexOf(`template-${shipped.id}`) < ids.indexOf(`template-${mine}`));
+  assert.ok(ids.indexOf('cancellation') < ids.indexOf(`template-${shipped.id}`));
+  const ok = await call(controller.save, { body: { changes: { [`subject:#${shipped.id}`]: { fr: 'Solde reçu, merci' } } } });
+  assert.equal(ok.status, 200);
+  assert.equal(db.prepare('SELECT subject FROM email_templates WHERE id = ?').get(shipped.id).subject, 'Solde reçu, merci');
+  const fixed = db.prepare("SELECT id FROM email_templates WHERE stableKey = 'arrival_reminder_1d'").get();
+  const refused = await call(controller.save, { body: { changes: { [`subject:#${fixed.id}`]: { fr: 'Détourné' } } } });
+  assert.notEqual(refused.status, 200);
 });
 
 test('rule 55: the subject of an own email is written through PUT /api/email-texts, validated like a shipped one', async () => {

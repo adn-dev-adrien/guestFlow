@@ -629,6 +629,16 @@ operator came from. Interactive summary:
     by `clé`, never by name, so two templates with the same name stay distinct; an id that no longer
     exists is an unknown key and its row is refused (rule 17), and a key listed twice is refused on its
     second row (rule 18 note).
+
+    *Review of 2026-12-02 (owner's decision the same day):* a **shipped** email with no fixed section gets
+    one too, the same way — « Solde reçu », and the emails of no stay (« Confirmation de séance », « Lien de
+    paiement d'un passage », the gift-voucher emails while their plugin is live). They come after the
+    fixed sections, in the timeline's order, and before « Mes modèles » (`custom: false`); their subject
+    is `subject:#<id>` with the default subject and the variables of their own email
+    (`templateAllowed(stableKey)`); an email of no stay is previewed on the sample facts of
+    `specs/emails/outside-stay-email-log.md` rule 21. So every row of Emails › Modèles has a section:
+    no email falls back to the editor, and a shipped email added later without a fixed section is
+    covered without a code change.
 56. **One email editor.** « Modèle complet » (this page) and « Nouveau modèle » / « Modifier le modèle »
     (Emails › Modèles) are the same component, `EmailTemplateDialog`, built from the Emails page's
     current editor: name (the operator's own only, rule 44), « Quand », send mode (with rule 44 bis's
@@ -1026,7 +1036,8 @@ and shows « Texte | HTML »; the dev mail catcher keeps `html` and `mime`. Serv
 client `EmailPreviewPane.html-part` (2), E2E `email-texts` extended. Checked in a browser: the preview at
 390 and 1280 px, the HTML part alone at 390 and 1280 px in light and dark, no horizontal scroll.
 
-**2026-12-02 (rules 53–57, `feature/every-email-one-page`):** server `email-texts-every-email` (8 tests:
+**2026-12-02 (rules 53–57, `feature/every-email-one-page`):** server `email-texts-every-email` (9 tests:
+a shipped email of no fixed section gets its section before « Mes modèles », its subject written by id and an id of a fixed-section email refused;
 `dates-taken` section and order, `sectionOf`, `textsSection` on every row and `GET /:id`, the operator's own
 sections flagged `custom`, `subject:#<id>` written / refused / never reaching a shipped template,
 CSV export and import with a duplicate and an unknown id, « N à traduire »); `email-texts-page` follows the

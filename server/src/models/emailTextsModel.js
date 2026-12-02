@@ -65,8 +65,15 @@ function buildModel(database) {
   const templates = () => database.prepare('SELECT * FROM email_templates WHERE stableKey IS NOT NULL').all()
     .filter((t) => sectionOfStableKey(t.stableKey))
     .filter((t) => !PLUGIN_OF_TEMPLATE[t.stableKey] || isLive(PLUGIN_OF_TEMPLATE[t.stableKey]));
-  // Rule 55 — the operator's own templates, in the timeline's order: one section each.
-  const customTemplates = () => database.prepare('SELECT * FROM email_templates WHERE stableKey IS NULL').all().sort(stayOrder);
+  // Rule 55 — every email with no fixed section, in the timeline's order, one section each: the shipped
+  // ones first (a plugin's only while it is live), then the operator's own.
+  const customTemplates = () => {
+    const rows = database.prepare('SELECT * FROM email_templates').all()
+      .filter((t) => !t.stableKey || (!sectionOfStableKey(t.stableKey)
+        && (!PLUGIN_OF_TEMPLATE[t.stableKey] || isLive(PLUGIN_OF_TEMPLATE[t.stableKey]))))
+      .sort(stayOrder);
+    return [...rows.filter((t) => t.stableKey), ...rows.filter((t) => !t.stableKey)];
+  };
   const flagRows = () => {
     try { return database.prepare('SELECT key, language FROM stay_text_flags WHERE autoTranslated = 1').all(); } catch { return []; }
   };
@@ -91,22 +98,22 @@ function buildModel(database) {
       templateId: t.id,
       fr: str(t.subject),
       en: str(t.subjectEn),
-      defaultFr: '',
-      defaultEn: '',
+      defaultFr: defaultSubject(t.stableKey).fr,
+      defaultEn: defaultSubject(t.stableKey).en,
       chips: chipsForSubject(t),
-      allowed: templateAllowed(),
+      allowed: templateAllowed(t.stableKey),
       required: true,
     }));
   }
 
-  /** Rule 55 — the section of each template of the operator's own, after the shipped ones. */
+  /** Rule 55 — the section of each email of no fixed section: the shipped ones, then the operator's own. */
   function customSections() {
     return customTemplates().map((t) => ({
       id: sectionOf(t),
       title: displayNameOf(t),
       when: templateWhen(t).sentence,
-      custom: true,
-      templates: [{ id: t.id, stableKey: null, name: displayNameOf(t) }],
+      custom: !t.stableKey,
+      templates: [{ id: t.id, stableKey: t.stableKey || null, name: displayNameOf(t) }],
     }));
   }
 
@@ -348,7 +355,8 @@ function buildModel(database) {
       const params = own ? { id: Number(rest.slice(1)) } : { stableKey: rest };
       if (fr !== undefined) { sets.push('subject = @fr'); params.fr = fr; }
       if (en !== undefined && hasEnglishColumns()) { sets.push('subjectEn = @en'); params.en = en; }
-      const where = own ? 'id = @id AND stableKey IS NULL' : 'stableKey = @stableKey';
+      // `#<id>` names only an email of no fixed section: `find` resolves no other (rule 55).
+      const where = own ? 'id = @id' : 'stableKey = @stableKey';
       if (sets.length) database.prepare(`UPDATE email_templates SET ${sets.join(', ')}, updatedAt = datetime('now') WHERE ${where}`).run(params);
       return;
     }

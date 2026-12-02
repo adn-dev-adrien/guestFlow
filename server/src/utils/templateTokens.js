@@ -38,22 +38,22 @@ function sectionOfStableKey(stableKey) {
   return found ? found.id : null;
 }
 
-/** The id of the section of an operator's own template (rule 55). */
+/** The id of the section of an email with no fixed section: the operator's own, or a shipped one (rule 55). */
 const CUSTOM_SECTION_PREFIX = 'template-';
 
 /**
- * The section of « Textes des emails » that writes a template's sentences (rule 53): the shipped
- * section of its stable key, `template-<id>` for a template of the operator's own, null for an email
- * of no stay (they have no section, rule 44).
+ * The section of « Textes des emails » that writes a template's sentences (rule 53): the fixed
+ * section of its stable key, else `template-<id>` — every email has one, shipped or the operator's own.
  */
 function sectionOf(template) {
   if (!template) return null;
-  if (template.stableKey) return sectionOfStableKey(template.stableKey);
+  const fixed = template.stableKey ? sectionOfStableKey(template.stableKey) : null;
+  if (fixed) return fixed;
   return template.id != null ? `${CUSTOM_SECTION_PREFIX}${template.id}` : null;
 }
 
-// specs/emails/outside-stay-email-log.md rules 18, 21 — the e-mails of no stay have no « Textes des emails » section (their words are the template itself): they
-// only scope their chips together, under this id, and the page « Modèles » groups them as the moment of the same name (utils/emailTimeline.js).
+// specs/emails/outside-stay-email-log.md rules 18, 21 — the e-mails of no stay scope their chips together, under this id (their « Textes des emails »
+// section is their own `template-<id>`, rule 55 of guest-email-texts-made-simple), and the page « Modèles » groups them as the moment of the same name (utils/emailTimeline.js).
 const OUTSIDE_SECTION = 'outside';
 const OUTSIDE_TEMPLATES = OUTSIDE_STAY_TEMPLATE_KEYS;
 const chipSectionOf = (stableKey) => (OUTSIDE_TEMPLATES.includes(stableKey) ? OUTSIDE_SECTION : sectionOfStableKey(stableKey));

@@ -42,7 +42,6 @@ const EMPTY_CLIENT = {
 // rule 17b): « Automatique » leaves by itself at 08:00, « Manuel » waits in « Emails à envoyer ».
 // An event-triggered template (« quand le solde est payé en ligne ») is worded by the server's own sentence, never by « à 08:00, à sa date ».
 const fixedMoment = (when) => (when && when.event && when.sentence ? when.sentence : null);
-const lowerFirst = (text) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
 export default function EmailTemplatesPage() {
   const { confirm, alert } = useAppDialogs();
