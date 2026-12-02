@@ -22,6 +22,7 @@ const SECTIONS = Object.freeze([
   { id: 'quote', title: 'Devis du site', when: 'Envoyé 15 minutes après une demande faite sur le site', stableKeys: ['site_quote'] },
   { id: 'confirmation', title: 'Confirmation', when: 'Envoyé à la réservation', stableKeys: ['reservation_confirmation'] },
   { id: 'payment', title: 'Demandes de paiement', when: 'Envoyées à la demande et aux échéances', stableKeys: ['deposit_request', 'deposit_reminder', 'full_request', 'balance_request', 'balance_reminder', 'installment_request'] },
+  { id: 'dates-taken', title: 'Dates plus disponibles', when: 'Envoyé quand les dates sont prises', stableKeys: ['dates_unavailable_notice'] },
   { id: 'j7', title: 'Préparation du séjour', when: 'Envoyé 7 jours avant l’arrivée', stableKeys: ['arrival_reminder_7d'] },
   { id: 'j2', title: 'Accès et arrivée', when: 'Envoyé 2 jours avant l’arrivée', stableKeys: ['arrival_reminder_1d'] },
   { id: 'j1', title: 'Merci et avis', when: 'Envoyé le lendemain du départ', stableKeys: ['guest_thanks_j1'] },
@@ -37,13 +38,27 @@ function sectionOfStableKey(stableKey) {
   return found ? found.id : null;
 }
 
+/** The id of the section of an operator's own template (rule 55). */
+const CUSTOM_SECTION_PREFIX = 'template-';
+
+/**
+ * The section of « Textes des emails » that writes a template's sentences (rule 53): the shipped
+ * section of its stable key, `template-<id>` for a template of the operator's own, null for an email
+ * of no stay (they have no section, rule 44).
+ */
+function sectionOf(template) {
+  if (!template) return null;
+  if (template.stableKey) return sectionOfStableKey(template.stableKey);
+  return template.id != null ? `${CUSTOM_SECTION_PREFIX}${template.id}` : null;
+}
+
 // specs/emails/outside-stay-email-log.md rules 18, 21 — the e-mails of no stay have no « Textes des emails » section (their words are the template itself): they
 // only scope their chips together, under this id, and the page « Modèles » groups them as the moment of the same name (utils/emailTimeline.js).
 const OUTSIDE_SECTION = 'outside';
 const OUTSIDE_TEMPLATES = OUTSIDE_STAY_TEMPLATE_KEYS;
 const chipSectionOf = (stableKey) => (OUTSIDE_TEMPLATES.includes(stableKey) ? OUTSIDE_SECTION : sectionOfStableKey(stableKey));
 
-const STAY = ['quote', 'confirmation', 'payment', 'j7', 'j2', 'j1', 'cancellation'];
+const STAY = ['quote', 'confirmation', 'payment', 'dates-taken', 'j7', 'j2', 'j1', 'cancellation'];
 
 /* eslint-disable max-len */
 const VARIABLES = Object.freeze([
@@ -467,6 +482,8 @@ module.exports = {
   FLAGS,
   STAY_TOKEN_LABELS,
   sectionOfStableKey,
+  sectionOf,
+  CUSTOM_SECTION_PREFIX,
   OUTSIDE_TEMPLATES,
   templateAllowed,
   chipsForTemplate,

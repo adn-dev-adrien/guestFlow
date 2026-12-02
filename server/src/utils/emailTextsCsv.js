@@ -29,7 +29,7 @@ function serialise(items) {
   const sep = ';';
   const lines = [HEADER.map((h) => cell(h, sep)).join(sep)];
   for (const item of items.filter(inFile)) {
-    lines.push([titleOf(item.section), item.key, item.description, item.fr, item.en, item.defaultFr]
+    lines.push([item.emailName || titleOf(item.section), item.key, item.description, item.fr, item.en, item.defaultFr]
       .map((c) => cell(c, sep)).join(sep));
   }
   return `﻿${lines.join('\r\n')}\r\n`;

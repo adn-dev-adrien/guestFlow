@@ -19,7 +19,7 @@
 const emailTextsModel = require('../models/emailTextsModel');
 const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
 const { answeredFlag, withoutPending, FLAG_FACTS } = require('./propertyFacts');
-const { sectionOfStableKey, templateAllowed, tokenError } = require('./templateTokens');
+const { sectionOf, templateAllowed, tokenError } = require('./templateTokens');
 const { localIsoDate } = require('./localDate');
 const stayTextsModel = require('../models/stayTextsModel');
 const { tagText, split } = require('./previewTags');
@@ -58,7 +58,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
    * the cancellation notice; the season emails go to past guests.
    */
   function candidates(template, propertyId) {
-    const section = sectionOfStableKey(template.stableKey);
+    const section = sectionOf(template);
     const today = isoDay(0);
     let where;
     let order;
@@ -203,7 +203,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
    */
   function englishNotice(template, propertyId) {
     const fresh = database.prepare('SELECT * FROM email_templates WHERE id = ?').get(template.id) || template;
-    const section = sectionOfStableKey(template.stableKey);
+    const section = sectionOf(template);
     const gaps = emailTextsModel.buildModel(database).list({ propertyId })
       .filter((item) => item.section === section && String(item.fr).trim() && !String(item.en).trim());
     if (!String(fresh.bodyEn || '').trim() || !String(fresh.subjectEn || '').trim() || gaps.some((i) => i.kind === 'access')) {
@@ -302,7 +302,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
             subject: preview.subject,
             body: preview.body,
             segments,
-            subjectKey: template.stableKey ? `subject:${template.stableKey}` : null,
+            subjectKey: template.stableKey ? `subject:${template.stableKey}` : `subject:#${template.id}`,
             // The HTML of the email rendered before any tag (`preview`, above): built from the plain
             // text, never from the tagged rendering, which only gives the segments.
             html: preview.html,
