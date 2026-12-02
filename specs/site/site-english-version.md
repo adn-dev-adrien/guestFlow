@@ -420,8 +420,10 @@ that only appeared once real English pages existed._
     structured data than its French twin. Nothing wrong, less complete.
     > **Sans test** — mu-plugin PHP du site Solio ; vérifié en ligne (titre du tiroir et « from €179
     > a night » sur la page anglaise, français inchangé)
-47. A lodging's name keeps its proper noun and translates its descriptor: "L'Estiva — la tente
-    safari" becomes "L'Estiva — the safari tent". Rule 9 protects the name, not the words around it.
+47. A lodging's name keeps its proper noun and translates its descriptor: "L'Estiva — le glamping
+    du domaine" becomes "L'Estiva — glamping on the estate". Rule 9 protects the name, not the words
+    around it. (Descriptor changed 2026-12-02: L'Estiva is glamping, never a "tente safari"; see
+    `site-seo-nordic-bath-gift-vouchers.md` rule 21.)
     > **Sans test** — guarded in the deployment's own repository: the site's mu-plugins left this
     > public repository on 2026-10-19 (phase P, §3.G), and their guards moved with them.
 
