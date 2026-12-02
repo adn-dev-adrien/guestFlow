@@ -23,12 +23,12 @@ import api from '../../api';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const NOTICE = {
-  id: 5, stableKey: 'dates_unavailable_notice', textsSection: null, shipped: true, displayName: 'Dates plus disponibles',
+  id: 5, stableKey: 'dates_unavailable_notice', textsSection: 'dates-taken', shipped: true, displayName: 'Dates plus disponibles',
   when: { editable: false, label: 'Quand les dates sont prises', sentence: 'Envoyé quand les dates sont prises' },
   name: 'Dates plus disponibles', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1,
   sendModeLocked: true, sendModeLabel: 'Automatique (exception)',
 };
-const OWN = { id: 2, stableKey: null, textsSection: null, shipped: false, displayName: 'Bienvenue', when: { editable: true, label: 'Le jour de l’arrivée', days: 0, direction: 'same', anchorLabel: 'l’arrivée' }, name: 'Bienvenue', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 };
+const OWN = { id: 2, stableKey: null, textsSection: 'template-2', shipped: false, displayName: 'Bienvenue', when: { editable: true, label: 'Le jour de l’arrivée', days: 0, direction: 'same', anchorLabel: 'l’arrivée' }, name: 'Bienvenue', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 };
 
 beforeEach(() => {
   vi.clearAllMocks();

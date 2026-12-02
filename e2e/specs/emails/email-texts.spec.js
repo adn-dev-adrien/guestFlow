@@ -2,7 +2,8 @@
 // specs/emails/guest-email-texts-made-simple.md §7 E2E — fill a property's arrival facts and see them in the
 // « Accès et arrivée » preview, export the texts then re-import them (one changed row, one refused
 // row), run a test send that lands in the dev mail catcher with its HTML part (rule 37), and open a
-// text from a sentence of the preview (rule 45).
+// text from a sentence of the preview (rule 45), and reach the page from Emails › Modèles then go
+// back there (rules 53, 54, 57).
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -107,5 +108,15 @@ test.describe('Textes des emails', () => {
     await expect(page.locator('#access\\:' + property.id + '-fr')).toBeFocused();
     await expect(sentence).toHaveAttribute('data-active', 'true');
     expect(await preview.innerText()).not.toMatch(/[\uE000-\uE002]/);
+  });
+
+  test('rules 53, 54, 57: a row of Emails › Modèles opens its section, « Retour » leads back to Emails', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/emails');
+    await page.getByRole('button', { name: 'Modifier les textes : Dates plus disponibles' }).click();
+    await expect(page).toHaveURL(/\/settings\/emails\/textes#dates-taken$/);
+    await expect(page.locator('#dates-taken').getByRole('button', { name: /Dates plus disponibles/ })).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('button', { name: 'Retour' }).click();
+    await expect(page).toHaveURL(/\/emails$/);
   });
 });

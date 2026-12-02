@@ -158,6 +158,9 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 21. **« Modèles » page.** A new group « Bain et bons cadeaux » (« Envoyés à la réservation ou à l'achat,
     hors séjour ») — a *moment* of the page's timeline; « Textes des emails » is untouched — lists the five templates (A, B, C, E, F). The preview uses **sample facts** (« Exemple »:
     a bath on the next Saturday 18:00–20:00 for 2, a 120 € voucher) since there is no stay to read.
+    *2026-12-02 ([guest-email-texts-made-simple.md](guest-email-texts-made-simple.md) rule 55):* « Textes des
+    emails » is no longer untouched — each of these emails has its own section there (`template-<id>`),
+    previewed on the same sample facts; a click on its row in « Modèles » opens it.
 22. **Named exceptions.** A, B, C join the named exceptions of
     `no-automatic-email-without-approval.md` rule 11: they answer the customer's own action and ask for nothing.
 23. **No text change at the switch.** Rendering each seeded default with the facts of a fixture gives,

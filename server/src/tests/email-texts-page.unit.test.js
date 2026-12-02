@@ -15,9 +15,11 @@ test('rule 9: the sections follow the send order and hold only their own sentenc
   db.prepare("INSERT INTO email_mentions (section, offerFr, bookedFr) VALUES ('extras', 'du pain', 'Le pain sera là.')").run();
   const res = await call(buildController({ database: db, translator }).list, {});
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.sections.map((s) => s.id), ['confirmation', 'payment', 'j7', 'j2', 'j1', 'season', 'cancellation']);
-  assert.deepEqual(res.body.sections.map((s) => s.title), [
-    'Confirmation', 'Demandes de paiement', 'Préparation du séjour', 'Accès et arrivée', 'Merci et avis', 'Bons cadeaux, vœux et dates', 'Avis d’annulation',
+  // Rule 55 — after the fixed sections, a shipped email of no fixed section (« Solde reçu ») has its own.
+  const balance = db.prepare("SELECT id FROM email_templates WHERE stableKey = 'balance_received'").get();
+  assert.deepEqual(res.body.sections.map((s) => s.id), ['confirmation', 'payment', 'dates-taken', 'j7', 'j2', 'j1', 'season', 'cancellation', `template-${balance.id}`]);
+  assert.deepEqual(res.body.sections.filter((s) => !s.id.startsWith('template-')).map((s) => s.title), [
+    'Confirmation', 'Demandes de paiement', 'Dates plus disponibles', 'Préparation du séjour', 'Accès et arrivée', 'Merci et avis', 'Bons cadeaux, vœux et dates', 'Avis d’annulation',
   ]);
   const keysOf = (id) => res.body.sections.find((s) => s.id === id).items.map((i) => i.key);
   assert.equal(keysOf('j7')[0], 'subject:arrival_reminder_7d');
@@ -32,7 +34,7 @@ test('rule 9: the sections follow the send order and hold only their own sentenc
   assert.deepEqual(keysOf('cancellation'), ['subject:cancellation_notice']);
   // The online-payment requests belong to a plugin that is not live here.
   assert.ok(!keysOf('payment').includes('subject:deposit_request'));
-  const item = res.body.sections[2].items.find((i) => i.key === 'text:beds.made');
+  const item = res.body.sections.find((s) => s.id === 'j7').items.find((i) => i.key === 'text:beds.made');
   assert.equal(item.allowed, undefined);
   assert.equal(item.chips.variables[0].label, 'Lits');
   assert.equal(res.body.canTranslate, false);

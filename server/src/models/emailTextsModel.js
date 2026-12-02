@@ -5,6 +5,7 @@
  * The page, the preview draft, the CSV file and the translator all speak of a text by its key:
  *
  *   subject:<stableKey>          the subject of a stored template          email_templates
+ *   subject:#<id>                the subject of an operator's own template  email_templates (rule 55)
  *   text:<key>                   a stay text, global                      stay_texts (propertyId 0)
  *   text:<key>@<propertyId>      a stay text, one property's own          stay_texts
  *   mention:<id>:offer|booked    a mention's proposal or confirmation     email_mentions
@@ -24,10 +25,11 @@
 const { CATALOGUE, entryOf, MENTION_OFFER, MENTION_BOOKED, RESOURCE_BOOKED } = require('../utils/stayTextCatalogue');
 const { DEFAULT_TEMPLATES, PLUGIN_OF_TEMPLATE } = require('../utils/defaultEmailTemplatesRegistry');
 const {
-  SECTIONS, SECTION_OF_MAIL, sectionOfStableKey, templateAllowed, chipsForSubject, chipsForText, tokenError,
+  SECTIONS, SECTION_OF_MAIL, CUSTOM_SECTION_PREFIX, sectionOfStableKey, sectionOf, templateAllowed, chipsForSubject, chipsForText, tokenError,
   namesUsedBy, variableOfStayText,
 } = require('../utils/templateTokens');
-const { displayNameOf } = require('../utils/emailTimeline');
+const { displayNameOf, compare: stayOrder } = require('../utils/emailTimeline');
+const { templateWhen } = require('../utils/templateWhen');
 const stayTextsModel = require('./stayTextsModel');
 const emailMentionsModel = require('./emailMentionsModel');
 const arrivalFactsModel = require('./propertyArrivalFactsModel');
@@ -63,6 +65,15 @@ function buildModel(database) {
   const templates = () => database.prepare('SELECT * FROM email_templates WHERE stableKey IS NOT NULL').all()
     .filter((t) => sectionOfStableKey(t.stableKey))
     .filter((t) => !PLUGIN_OF_TEMPLATE[t.stableKey] || isLive(PLUGIN_OF_TEMPLATE[t.stableKey]));
+  // Rule 55 — every email with no fixed section, in the timeline's order, one section each: the shipped
+  // ones first (a plugin's only while it is live), then the operator's own.
+  const customTemplates = () => {
+    const rows = database.prepare('SELECT * FROM email_templates').all()
+      .filter((t) => !t.stableKey || (!sectionOfStableKey(t.stableKey)
+        && (!PLUGIN_OF_TEMPLATE[t.stableKey] || isLive(PLUGIN_OF_TEMPLATE[t.stableKey]))))
+      .sort(stayOrder);
+    return [...rows.filter((t) => t.stableKey), ...rows.filter((t) => !t.stableKey)];
+  };
   const flagRows = () => {
     try { return database.prepare('SELECT key, language FROM stay_text_flags WHERE autoTranslated = 1').all(); } catch { return []; }
   };
@@ -76,7 +87,41 @@ function buildModel(database) {
 
   // ------------------------------------------------------------------ building the items
 
+  function customSubjectItems() {
+    return customTemplates().map((t) => ({
+      key: `subject:#${t.id}`,
+      kind: 'subject',
+      section: sectionOf(t),
+      label: 'Objet',
+      description: `Objet — ${displayNameOf(t)}`,
+      emailName: displayNameOf(t),
+      templateId: t.id,
+      fr: str(t.subject),
+      en: str(t.subjectEn),
+      defaultFr: defaultSubject(t.stableKey).fr,
+      defaultEn: defaultSubject(t.stableKey).en,
+      chips: chipsForSubject(t),
+      allowed: templateAllowed(t.stableKey),
+      required: true,
+    }));
+  }
+
+  /** Rule 55 — the section of each email of no fixed section: the shipped ones, then the operator's own. */
+  function customSections() {
+    return customTemplates().map((t) => ({
+      id: sectionOf(t),
+      title: displayNameOf(t),
+      when: templateWhen(t).sentence,
+      custom: !t.stableKey,
+      templates: [{ id: t.id, stableKey: t.stableKey || null, name: displayNameOf(t) }],
+    }));
+  }
+
   function subjectItems() {
+    return [...shippedSubjectItems(), ...customSubjectItems()];
+  }
+
+  function shippedSubjectItems() {
     return templates().map((t) => ({
       key: `subject:${t.stableKey}`,
       kind: 'subject',
@@ -255,9 +300,11 @@ function buildModel(database) {
   // Send order (rule 9), and within an email: the subject, the hook, then the sentences.
   const KIND_ORDER = ['subject', 'hook', 'text', 'override', 'mention', 'access', 'resource'];
   function sorted(items) {
+    // The operator's own sections follow the shipped ones, in the timeline's order (rule 55).
+    const order = [...SECTION_ORDER, ...customTemplates().map(sectionOf)];
     return items
       .map((item, index) => ({ item, index }))
-      .sort((a, b) => SECTION_ORDER.indexOf(a.item.section) - SECTION_ORDER.indexOf(b.item.section)
+      .sort((a, b) => order.indexOf(a.item.section) - order.indexOf(b.item.section)
         || KIND_ORDER.indexOf(a.item.kind) - KIND_ORDER.indexOf(b.item.kind)
         || a.index - b.index)
       .map(({ item }) => item);
@@ -304,10 +351,13 @@ function buildModel(database) {
     const [kind, rest] = [item.kind, item.key.slice(item.key.indexOf(':') + 1)];
     if (kind === 'subject') {
       const sets = [];
-      const params = { stableKey: rest.replace(/^subject:/, '') };
+      const own = rest.startsWith('#');
+      const params = own ? { id: Number(rest.slice(1)) } : { stableKey: rest };
       if (fr !== undefined) { sets.push('subject = @fr'); params.fr = fr; }
       if (en !== undefined && hasEnglishColumns()) { sets.push('subjectEn = @en'); params.en = en; }
-      if (sets.length) database.prepare(`UPDATE email_templates SET ${sets.join(', ')}, updatedAt = datetime('now') WHERE stableKey = @stableKey`).run(params);
+      // `#<id>` names only an email of no fixed section: `find` resolves no other (rule 55).
+      const where = own ? 'id = @id' : 'stableKey = @stableKey';
+      if (sets.length) database.prepare(`UPDATE email_templates SET ${sets.join(', ')}, updatedAt = datetime('now') WHERE ${where}`).run(params);
       return;
     }
     if (kind === 'text' || kind === 'override') {
@@ -383,7 +433,7 @@ function buildModel(database) {
     setFlag(key, false);
   }
 
-  return { list, all, find, validate, apply, confirm };
+  return { list, all, find, validate, apply, confirm, customSections };
 }
 
 module.exports = { buildModel, HOOK_MAX_LENGTH, needsEnglish, countToTranslate };

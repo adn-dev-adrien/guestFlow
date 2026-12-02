@@ -14,9 +14,10 @@
  *   errors:   { [column]: string } — server validation messages
  */
 import React from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
 import { Card, CardContent, Stack, Typography, Box, Button } from '@mui/material';
 import HelpedTextField from './HelpedTextField';
+import withReturnTo from '../utils/withReturnTo';
 import SocialLinksField from './SocialLinksField';
 
 export default function SettingsEmailContentSection({
@@ -25,6 +26,7 @@ export default function SettingsEmailContentSection({
   disabled = false,
   errors = {},
 }) {
+  const location = useLocation();
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
@@ -53,7 +55,7 @@ export default function SettingsEmailContentSection({
           />
           {/* specs/plugins/plugins-phase-p-productisation.md §6 — the sentences of the emails. */}
           <Box>
-            <Button component={RouterLink} to="/settings/emails/textes" variant="outlined" sx={{ width: { xs: '100%', sm: 'auto' } }}>
+            <Button component={RouterLink} to="/settings/emails/textes" state={withReturnTo(location)} variant="outlined" sx={{ width: { xs: '100%', sm: 'auto' } }}>
               Textes des emails
             </Button>
           </Box>

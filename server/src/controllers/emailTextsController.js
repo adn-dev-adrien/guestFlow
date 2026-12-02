@@ -41,6 +41,9 @@ function buildController({ database, translator = textTranslator }) {
         .map((t) => ({ ...t, name: displayNameOf(t) })),
       items: items.filter((i) => i.section === s.id).map(publicItem),
     })).filter((s) => s.items.length);
+    // Rule 55 — the operator's own emails follow, one section each, under « Mes modèles » on the page.
+    const own = model().customSections().map((s) => ({ ...s, items: items.filter((i) => i.section === s.id).map(publicItem) }));
+    sections.push(...own);
     // Rule 42 — the FR | EN switch's « N à traduire », counted on the texts of the page.
     return res.json({
       sections, properties, propertyId, canTranslate: translator.isAvailable(), toTranslate: emailTextsModel.countToTranslate(items),

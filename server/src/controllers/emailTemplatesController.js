@@ -29,7 +29,7 @@ const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailT
 const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
 const { weekdayLabel } = require('../utils/dateFr');
 const { asText, isOptionalText, numeric } = require('../utils/bodyText');
-const { templateAllowed, chipsForTemplate, tokenError, sectionOfStableKey } = require('../utils/templateTokens');
+const { templateAllowed, chipsForTemplate, tokenError, sectionOf } = require('../utils/templateTokens');
 
 // specs/emails/guest-email-texts-made-simple.md rule 11 — a template refuses an unknown variable with the
 // same 422 as a stay text or a mention, instead of dropping it silently at render time.
@@ -157,13 +157,13 @@ function buildController(model, settingsModel, deps = {}) {
   }
 
   // `textsSection`: the section of « Textes des emails » that writes this template's sentences
-  // (specs/emails/guest-email-texts-made-simple.md rule 12), null for a template of the operator's own.
+  // (specs/emails/guest-email-texts-made-simple.md rules 12, 53): the shipped section, `template-<id>` for the operator's own.
   // `whenLabel` / `when`: the « Quand » (specs/emails/email-automation.md rule 16; specs/emails/guest-email-texts-made-simple.md
   // rule 43). `displayName`: the one name of the email on every page (rule 44). `hasEnglish`: whether it
   // can be sent to an English-speaking guest (specs/emails/email-language-fr-en.md rule 9).
   const withSection = (row) => ({
     ...row,
-    textsSection: sectionOfStableKey(row.stableKey),
+    textsSection: sectionOf(row),
     whenLabel: templateWhenLabel(row),
     when: templateWhen(row),
     displayName: displayNameOf(row),
@@ -254,7 +254,8 @@ function buildController(model, settingsModel, deps = {}) {
   function getOne(req, res) {
     const row = model.findById(req.params.id);
     if (!row) return res.status(404).json({ error: 'TEMPLATE_NOT_FOUND' });
-    return res.json(row);
+    // Same shape as a row of the list (its « Quand », its fixed mode…): the one editor reads it (rule 56).
+    return res.json(withSection(row));
   }
 
   function create(req, res) {

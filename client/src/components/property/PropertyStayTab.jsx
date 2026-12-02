@@ -17,7 +17,8 @@
  * season (rule 34) is the property's: off, no pool sentence at all.
  */
 import React from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
+import withReturnTo from '../../utils/withReturnTo';
 import PropertyArrivalFacts from './PropertyArrivalFacts';
 import MonthDayField from '../MonthDayField';
 import SegmentedSelect from '../SegmentedSelect';
@@ -34,6 +35,7 @@ export default function PropertyStayTab({
   form, errors = {}, updateField, onZeroFocus, timedOptions, updateTimedOptionField, timeOptions, propertyId = null,
   arrival = null, savedSeason = { start: '', end: '' },
 }) {
+  const location = useLocation();
   const choice = (field, label, options) => (
     <FormControl size="small" fullWidth error={Boolean(errors[field])}>
       <InputLabel id={`${field}-label`} shrink>{label}</InputLabel>
@@ -148,7 +150,7 @@ export default function PropertyStayTab({
         <Card sx={{ mb: 3 }}>
           <CardContent>
             <Typography variant="sectionHeader" sx={{ display: 'block' }}>Textes</Typography>
-            <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j7`}>
+            <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j7`} state={withReturnTo(location)}>
               Accroche et textes propres à ce logement
             </Link>
           </CardContent>

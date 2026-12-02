@@ -13,6 +13,9 @@
  *   - a click on a sentence of the preview opens its field — beside it on a computer, in a sheet over
  *     the email on a phone (rule 45).
  *
+ * « Retour » leads where the operator came from (`location.state.from`, rule 57), « Emails » by default;
+ * the operator's own emails follow the shipped ones under « Mes modèles » (rule 55).
+ *
  * The page holds drafts only; the server renders, validates and saves. `?propertyId=` picks the
  * property whose own texts are shown, `#<section>` opens one email.
  */
@@ -35,11 +38,13 @@ import EmailPreviewPane, { SAMPLE } from '../../components/EmailPreviewPane';
 import ReadinessList from '../../components/ReadinessList';
 import EmailMentionsPanel from '../../components/EmailMentionsPanel';
 import FormDialog from '../../components/FormDialog';
+import EmailTemplateDialog from '../../components/EmailTemplateDialog';
 import StatusBadge from '../../components/StatusBadge';
 import LoadingState from '../../components/LoadingState';
 import ErrorAlert from '../../components/ErrorAlert';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import useDirtyFormGuard from '../../hooks/useDirtyFormGuard';
+import useReturnTo from '../../hooks/useReturnTo';
 import { useToast } from '../../components/DialogProvider';
 import readTextFile from '../../utils/readTextFile';
 import { buildDictionary, toDisplay } from '../../utils/tokenDisplay';
@@ -58,6 +63,7 @@ export default function EmailTextsSettingsPage() {
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
   const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = useReturnTo('/emails');
   const { showSuccess, showError } = useToast();
   const fileInput = useRef(null);
 
@@ -76,6 +82,7 @@ export default function EmailTextsSettingsPage() {
   const [reservationId, setReservationId] = useState(null);
   const [preview, setPreview] = useState({ subject: '', body: '', html: '', segments: null, reservations: [], loading: false, error: '', stale: '', notice: null, toTranslate: null });
   const [testMessage, setTestMessage] = useState('');
+  // The template open in the full editor (rule 56) and the texts typed in it, previewed live.
   const [fullTemplate, setFullTemplate] = useState(null);
   const [importPlan, setImportPlan] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -108,6 +115,17 @@ export default function EmailTextsSettingsPage() {
   useEffect(() => {
     if (location.hash) setOpen(location.hash.slice(1));
   }, [location.hash]);
+
+  // Rule 53 — the email asked for by `#<section>` is brought into view once the sections are drawn.
+  const scrolledTo = useRef('');
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (loading || !id || scrolledTo.current === id) return;
+    const target = document.getElementById(id);
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    scrolledTo.current = id;
+    target.scrollIntoView({ block: 'start' });
+  }, [loading, location.hash]);
 
   const section = data.sections.find((s) => s.id === open) || null;
   const templateId = section ? (templateBySection[section.id] || (section.templates[0] || {}).id) : null;
@@ -262,22 +280,12 @@ export default function EmailTextsSettingsPage() {
   }
 
   // ---- the full template (rule 9: behind « Modifier le modèle complet »)
-  async function openFullTemplate() {
-    const [template, chips] = await Promise.all([api.getEmailTemplate(templateId), api.getEmailTemplateVariables(templateId)]);
-    setFullTemplate({ id: template.id, template, chips, draft: {}, error: null });
-  }
-  const fullValue = (field) => (fullTemplate.draft[field] !== undefined ? fullTemplate.draft[field] : fullTemplate.template[field] || '');
-  const editFull = (field, value) => setFullTemplate((f) => ({ ...f, draft: { ...f.draft, [field]: value }, error: null }));
-  async function saveFullTemplate() {
-    try {
-      await api.updateEmailTemplate(fullTemplate.id, fullTemplate.draft);
-      setFullTemplate(null);
-      showSuccess('Modèle enregistré.');
-      await load();
-    } catch (err) {
-      setFullTemplate((f) => ({ ...f, error: { field: err.field, ...refusalOf(err) } }));
-    }
-  }
+  const openFullTemplate = () => setFullTemplate({ id: templateId, draft: {} });
+  const closeFullTemplate = () => setFullTemplate(null);
+  const savedFullTemplate = async () => {
+    showSuccess('Modèle enregistré.');
+    await load();
+  };
 
   // ---- rule 45: a sentence of the preview opens its field
   const allItems = data.sections.flatMap((s) => s.items);
@@ -412,7 +420,7 @@ export default function EmailTextsSettingsPage() {
     <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: 'auto' }} onClickCapture={guardLinks}>
       <PageActionBar
         title={desktop ? 'Textes des emails' : 'Textes'}
-        onBack={() => leave('/settings/emails')}
+        onBack={() => leave(returnTo)}
         tabs={<PageTabs value={tab} onChange={setTab} items={TABS} ariaLabel="Textes des emails" />}
         onSave={tab === 'texts' ? save : undefined}
         saveDisabled={!dirty || saving}
@@ -443,7 +451,7 @@ export default function EmailTextsSettingsPage() {
                   label="Logement"
                   value={data.propertyId || ''}
                   disabled={dirty}
-                  onChange={(e) => navigate({ search: `?propertyId=${e.target.value}`, hash: location.hash }, { replace: true })}
+                  onChange={(e) => navigate({ search: `?propertyId=${e.target.value}`, hash: location.hash }, { replace: true, state: location.state })}
                 >
                   {data.properties.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
                 </Select>
@@ -470,69 +478,75 @@ export default function EmailTextsSettingsPage() {
                 </Button>
               )}
             </Stack>
-            {data.sections.map((s) => (
-              <Accordion
-                key={s.id}
-                id={s.id}
-                expanded={open === s.id}
-                onChange={(e, expanded) => { setOpen(expanded ? s.id : ''); setReservationId(null); setMobilePreview(false); setTestMessage(''); }}
-                disableGutters
-                variant="outlined"
-                slotProps={{ transition: { unmountOnExit: true } }}
-              >
-                <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 48 }}>
-                  {/* Rule 44 — one name per email, in stay order, with its « Quand ». */}
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 600 }}>{s.title}</Typography>
-                    {s.when && <Typography variant="body2" color="text.secondary">{s.when}</Typography>}
-                  </Box>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <Stack spacing={2}>
-                    {s.templates.length > 1 && (
-                      <FormControl size="small">
-                        <InputLabel id={`tpl-${s.id}`}>Email</InputLabel>
-                        <Select
-                          labelId={`tpl-${s.id}`}
-                          label="Email"
-                          value={templateBySection[s.id] || s.templates[0].id}
-                          onChange={(e) => { setTemplateBySection((m) => ({ ...m, [s.id]: e.target.value })); setReservationId(null); }}
-                        >
-                          {s.templates.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
-                        </Select>
-                      </FormControl>
-                    )}
-                    {s.items.filter((i) => i.used !== false).map(fieldOf)}
-                    {/* Rule 25 — sentences the stored template never places, out of the way. */}
-                    {s.items.some((i) => i.used === false) && (
-                      <Accordion
-                        disableGutters
-                        variant="outlined"
-                        expanded={unusedOpen === s.id}
-                        onChange={(e, expanded) => setUnusedOpen(expanded ? s.id : '')}
-                        slotProps={{ transition: { unmountOnExit: true } }}
-                        sx={{ bgcolor: 'background.default' }}
-                      >
-                        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                          <Typography variant="body2" color="text.secondary">
-                            {`Phrases non utilisées par le modèle (${s.items.filter((i) => i.used === false).length})`}
-                          </Typography>
-                        </AccordionSummary>
-                        <AccordionDetails><Stack spacing={2}>{s.items.filter((i) => i.used === false).map(fieldOf)}</Stack></AccordionDetails>
-                      </Accordion>
-                    )}
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                      <Button variant="outlined" onClick={openFullTemplate} disabled={!templateId} sx={{ minHeight: 44 }}>Modifier le modèle complet</Button>
-                      {!desktop && (
-                        <Button variant="contained" onClick={() => setMobilePreview((v) => !v)} sx={{ minHeight: 44 }}>
-                          {mobilePreview ? 'Masquer l’email' : 'Voir l’email'}
-                        </Button>
+            {data.sections.map((s, index) => (
+              <React.Fragment key={s.id}>
+                {/* Rule 55 — the operator's own emails, after the shipped ones. */}
+                {s.custom && !data.sections[index - 1]?.custom && (
+                  <Typography component="h2" variant="overline" color="text.secondary" sx={{ pt: 1 }}>Mes modèles</Typography>
+                )}
+                <Accordion
+                  id={s.id}
+                  expanded={open === s.id}
+                  onChange={(e, expanded) => { setOpen(expanded ? s.id : ''); setReservationId(null); setMobilePreview(false); setTestMessage(''); }}
+                  disableGutters
+                  variant="outlined"
+                  slotProps={{ transition: { unmountOnExit: true } }}
+                  sx={{ scrollMarginTop: 'calc(var(--gf-page-bar-bottom, 64px) + 8px)' }}
+                >
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 48 }}>
+                    {/* Rule 44 — one name per email, in stay order, with its « Quand ». */}
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>{s.title}</Typography>
+                      {s.when && <Typography variant="body2" color="text.secondary">{s.when}</Typography>}
+                    </Box>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <Stack spacing={2}>
+                      {s.templates.length > 1 && (
+                        <FormControl size="small">
+                          <InputLabel id={`tpl-${s.id}`}>Email</InputLabel>
+                          <Select
+                            labelId={`tpl-${s.id}`}
+                            label="Email"
+                            value={templateBySection[s.id] || s.templates[0].id}
+                            onChange={(e) => { setTemplateBySection((m) => ({ ...m, [s.id]: e.target.value })); setReservationId(null); }}
+                          >
+                            {s.templates.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+                          </Select>
+                        </FormControl>
                       )}
+                      {s.items.filter((i) => i.used !== false).map(fieldOf)}
+                      {/* Rule 25 — sentences the stored template never places, out of the way. */}
+                      {s.items.some((i) => i.used === false) && (
+                        <Accordion
+                          disableGutters
+                          variant="outlined"
+                          expanded={unusedOpen === s.id}
+                          onChange={(e, expanded) => setUnusedOpen(expanded ? s.id : '')}
+                          slotProps={{ transition: { unmountOnExit: true } }}
+                          sx={{ bgcolor: 'background.default' }}
+                        >
+                          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                            <Typography variant="body2" color="text.secondary">
+                              {`Phrases non utilisées par le modèle (${s.items.filter((i) => i.used === false).length})`}
+                            </Typography>
+                          </AccordionSummary>
+                          <AccordionDetails><Stack spacing={2}>{s.items.filter((i) => i.used === false).map(fieldOf)}</Stack></AccordionDetails>
+                        </Accordion>
+                      )}
+                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                        <Button variant="outlined" onClick={openFullTemplate} disabled={!templateId} sx={{ minHeight: 44 }}>Modifier le modèle complet</Button>
+                        {!desktop && (
+                          <Button variant="contained" onClick={() => setMobilePreview((v) => !v)} sx={{ minHeight: 44 }}>
+                            {mobilePreview ? 'Masquer l’email' : 'Voir l’email'}
+                          </Button>
+                        )}
+                      </Stack>
+                      {!desktop && mobilePreview && open === s.id && pane}
                     </Stack>
-                    {!desktop && mobilePreview && open === s.id && pane}
-                  </Stack>
-                </AccordionDetails>
-              </Accordion>
+                  </AccordionDetails>
+                </Accordion>
+              </React.Fragment>
             ))}
           </Stack>
           {desktop && section && <Box sx={{ position: 'sticky', top: 128 }}>{pane}</Box>}
@@ -565,44 +579,16 @@ export default function EmailTextsSettingsPage() {
         )}
       </Drawer>
 
-      <FormDialog
-        open={Boolean(fullTemplate)}
-        onClose={() => setFullTemplate(null)}
-        title="Modèle complet"
-        onSubmit={saveFullTemplate}
-        submitDisabled={!fullTemplate || !Object.keys(fullTemplate.draft).length}
-        maxWidth="md"
-      >
-        {fullTemplate && (
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <ToggleButtonGroup size="small" exclusive value={language} onChange={(e, v) => v && setLanguage(v)} aria-label="Langue du modèle" sx={{ alignSelf: 'flex-start' }}>
-              <ToggleButton value="fr" sx={{ minWidth: 56, minHeight: 40, '@media (pointer: coarse)': { minHeight: 44 } }}>FR</ToggleButton>
-              <ToggleButton value="en" sx={{ minWidth: 56, minHeight: 40, '@media (pointer: coarse)': { minHeight: 44 } }}>EN</ToggleButton>
-            </ToggleButtonGroup>
-            {[['subject', 'subjectEn', 'Objet'], ['body', 'bodyEn', 'Corps']].map(([frField, enField, label]) => {
-              // Rule 41 — one notation everywhere: the subject shows its variables by their label too.
-              const subjectChips = (allItems.find((i) => i.key === `subject:${fullTemplate.template.stableKey}`) || {}).chips;
-              const chips = frField === 'body' ? fullTemplate.chips : (subjectChips || { variables: fullTemplate.chips.variables, conditions: [] });
-              return (
-                <TokenTextField
-                  key={frField}
-                  id={`full-${frField}`}
-                  label={label}
-                  language={language}
-                  fr={fullValue(frField)}
-                  en={fullValue(enField)}
-                  onChange={(lang, value) => editFull(lang === 'fr' ? frField : enField, value)}
-                  tokens={chips.variables}
-                  flags={chips.conditions}
-                  minRows={frField === 'body' ? 8 : 1}
-                  errorFr={fullTemplate.error && fullTemplate.error.field === frField ? fullTemplate.error : undefined}
-                  errorEn={fullTemplate.error && fullTemplate.error.field === enField ? fullTemplate.error : undefined}
-                />
-              );
-            })}
-          </Stack>
-        )}
-      </FormDialog>
+      {fullTemplate && (
+        <EmailTemplateDialog
+          open
+          templateId={fullTemplate.id}
+          onClose={closeFullTemplate}
+          onSaved={savedFullTemplate}
+          onDraftChange={(draft) => setFullTemplate((f) => (f && JSON.stringify(f.draft) !== JSON.stringify(draft) ? { ...f, draft } : f))}
+          textsLink={false}
+        />
+      )}
 
       <FormDialog
         open={Boolean(importPlan)}

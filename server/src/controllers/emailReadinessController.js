@@ -10,7 +10,7 @@
  */
 
 const emailTextsModel = require('../models/emailTextsModel');
-const { templateAllowed, sectionOfStableKey, namesUsedBy, namesUsedOutside } = require('../utils/templateTokens');
+const { templateAllowed, sectionOfStableKey, sectionOf, namesUsedBy, namesUsedOutside } = require('../utils/templateTokens');
 const { unknownToken, structureError } = require('../utils/emailTemplateRenderer');
 const { pendingFactsOf } = require('../utils/propertyFacts');
 const { buildCgvUrl } = require('../utils/emailContextBuilder');
@@ -152,7 +152,7 @@ function buildController({ database, settingsModel }) {
       const broken = fields.some((f) => structureError(t[f]));
       const bad = broken ? null : fields.map((f) => unknownToken(t[f], allowed)).find((n) => n != null);
       if (!broken && bad == null) continue;
-      const section = sectionOfStableKey(t.stableKey);
+      const section = sectionOf(t);
       push({
         id: `template.token:${t.id}`, check: 'token', label: broken ? `Modèle à corriger — ${t.name}` : `Variable inconnue {{${bad}}} — ${t.name}`, section,
         target: section ? { path: TEXTS_PAGE, hash: section } : { path: '/emails' }, soon: anySoon,

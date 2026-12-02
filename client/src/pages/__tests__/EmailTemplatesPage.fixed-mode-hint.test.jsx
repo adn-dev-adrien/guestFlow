@@ -23,7 +23,7 @@ import api from '../../api';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const PAY = {
-  id: 7, stableKey: 'balance_request', textsSection: null, shipped: true, displayName: 'Demande de solde',
+  id: 7, stableKey: 'balance_request', textsSection: 'payment', shipped: true, displayName: 'Demande de solde',
   when: { editable: false, label: 'x', sentence: 'Envoyé sur validation' },
   name: 'Demande de solde', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1,
   sendModeLocked: true, sendModeLabel: 'Manuel (demande d’argent)', sendModeHint: 'Part sur ma validation, jamais seul.',

@@ -47,7 +47,7 @@ test('rule 35: the menu asks before leaving with unsaved texts', async () => {
 test('rule 35: « Retour » and a link inside the page ask too; nothing typed, nothing asked', async () => {
   renderAt(EmailTextsSettingsPage);
   fireEvent.click(await screen.findByRole('button', { name: 'Retour' }));
-  expect(navigate).toHaveBeenCalledWith('/settings/emails');
+  expect(navigate).toHaveBeenCalledWith('/emails');
   navigate.mockClear();
 
   await typeInHouse();

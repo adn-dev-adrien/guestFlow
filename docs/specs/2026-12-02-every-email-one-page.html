@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tous les emails sur une seule page — résumé</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E3EFE6; --warn: #8F6A1D; --warn-soft: #F5ECD7;
+    --err: #A8433A; --err-soft: #F6E2DF; --info: #31556E; --info-soft: #E1EAF0;
+    --r: 14px; --card: 0 3px 16px rgba(60,54,36,.09);
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 var(--sans); color: var(--ink); background: var(--paper); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0 0 8px; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.3rem; margin-top: 8px; }
+  h3 { font-size: 1rem; margin: 0 0 6px; }
+  p { margin: 0 0 8px; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--card); padding: 16px 20px; margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  ul.tight { margin: 0; padding-left: 20px; } ul.tight li { margin-bottom: 4px; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok); } .b-warn { background: var(--warn-soft); color: var(--warn); }
+  .b-err { background: var(--err-soft); color: var(--err); } .b-info { background: var(--info-soft); color: var(--info); }
+  .b-out { border: 1px solid var(--divider); color: var(--muted); font-weight: 500; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); color: var(--ink); border-radius: 10px; padding: 8px 14px; min-height: 44px; font-weight: 500; }
+  .btn:hover { background: #F3F0E9; }
+  .btn:focus-visible, .row:focus-visible, .icon:focus-visible, .seg button:focus-visible, .acc-h:focus-visible, a:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .btn.primary { background: var(--fir); color: #fff; border-color: var(--fir); }
+  .btn.primary:hover { background: var(--fir-dark); }
+  .btn.outlined { border-color: var(--fir); color: var(--fir); }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 10px; overflow: hidden; background: var(--white); }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; min-height: 40px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir); font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .controls .lbl { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+
+  /* ---- the simulated app ---- */
+  .stage { display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 1240px; background: var(--paper); border: 1px solid var(--divider); border-radius: var(--r); overflow: hidden; position: relative; transition: max-width .2s cubic-bezier(.2,0,0,1); }
+  .app.phone { max-width: 390px; }
+  .topbar { height: 56px; background: var(--white); border-bottom: 1px solid var(--divider); display: flex; align-items: center; padding: 0 16px; gap: 16px; }
+  .topbar .name { font-family: var(--serif); font-weight: 700; color: var(--fir); }
+  .topbar nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  .topbar nav button { border: 0; background: transparent; padding: 6px 10px; border-radius: 999px; min-height: 36px; color: var(--muted); }
+  .topbar nav button[aria-current="page"] { background: rgba(47,93,70,.08); color: var(--fir); font-weight: 600; }
+  .app.phone .topbar nav { display: none; }
+  .main { padding: 16px; min-height: 560px; }
+  .app.phone .main { padding: 12px; }
+  .pagebar { background: var(--white); border: 1px solid var(--divider); border-radius: 10px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pagebar .title { font-family: var(--serif); font-weight: 600; font-size: 1.25rem; }
+  .pagebar .spacer { flex: 1; }
+  .icon { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--divider); background: var(--white); display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+  .icon svg { width: 20px; height: 20px; }
+  .icon.save { background: var(--fir); color: #fff; border-color: var(--fir); }
+  .icon[disabled] { opacity: .45; cursor: default; }
+  .tabs { display: flex; gap: 2px; }
+  .tabs span { padding: 6px 12px; border-bottom: 2px solid transparent; color: var(--muted); font-size: .9rem; }
+  .tabs span.on { border-color: var(--fir); color: var(--fir); font-weight: 600; }
+  .group { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); padding: 14px 16px 6px; }
+  .list { background: var(--white); border-radius: var(--r); box-shadow: var(--card); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--divider); background: var(--white); padding: 10px 16px; min-height: 56px; }
+  .row:hover { background: #FBFAF6; }
+  .row .t { font-weight: 600; } .row .w { font-size: .875rem; color: var(--muted); }
+  .row .grow { flex: 1; min-width: 0; }
+  .switch { width: 34px; height: 20px; border-radius: 999px; background: var(--fir); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+
+  .texts { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.85fr); gap: 16px; align-items: start; }
+  .app.phone .texts { grid-template-columns: 1fr; }
+  .acc { background: var(--white); border: 1px solid var(--divider); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+  .acc-h { width: 100%; border: 0; background: transparent; text-align: left; padding: 10px 14px; min-height: 48px; display: flex; align-items: center; gap: 8px; }
+  .acc-h .grow { flex: 1; min-width: 0; }
+  .acc-h .chev { transition: transform .2s cubic-bezier(.2,0,0,1); color: var(--muted); }
+  .acc.open .acc-h .chev { transform: rotate(180deg); }
+  .acc-b { padding: 4px 14px 14px; display: none; }
+  .acc.open .acc-b { display: block; }
+  .acc.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px rgba(47,93,70,.35); } 100% { box-shadow: 0 0 0 0 rgba(47,93,70,0); } }
+  .subhead { font-weight: 600; margin: 18px 0 8px 2px; }
+  .field { position: relative; margin-top: 12px; }
+  .field label { position: absolute; top: -9px; left: 10px; background: var(--white); padding: 0 4px; font-size: .75rem; color: var(--muted); }
+  .field input, .field textarea { width: 100%; font: inherit; border: 1px solid rgba(60,54,36,.28); border-radius: 10px; padding: 12px; background: var(--white); color: var(--ink); }
+  .field textarea { min-height: 150px; resize: vertical; }
+  .field input:focus, .field textarea:focus { outline: none; border: 2px solid var(--fir); padding: 11px; }
+  .field.err input, .field.err textarea { border-color: var(--err); }
+  .field.err label { color: var(--err); }
+  .helper { font-size: .78rem; color: var(--muted); margin: 4px 12px 0; }
+  .field.err .helper { color: var(--err); }
+  .fix { border: 0; background: none; color: var(--fir); font-weight: 600; padding: 0; text-decoration: underline; }
+  .preview { background: var(--white); border-radius: var(--r); box-shadow: var(--card); padding: 14px 16px; position: sticky; top: 8px; }
+  .preview .lab { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .mail { border: 1px solid var(--divider); border-radius: 10px; padding: 12px 14px; margin-top: 8px; white-space: pre-wrap; font-size: .9rem; }
+  .mail .subj { font-weight: 600; margin-bottom: 8px; white-space: normal; }
+
+  .settings .card { box-shadow: none; border: 1px solid var(--divider); }
+  .dialog-scrim { position: absolute; inset: 0; background: rgba(39,37,31,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .dialog { background: var(--white); border-radius: var(--r); width: 100%; max-width: 620px; max-height: 92%; overflow: auto; padding: 18px 20px; box-shadow: 0 10px 40px rgba(39,37,31,.25); }
+  .app.phone .dialog-scrim { padding: 0; }
+  .app.phone .dialog { max-width: none; height: 100%; max-height: none; border-radius: 0; }
+  .dialog h2 { font-size: 1.2rem; }
+  .dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .app.phone .dialog .acts { flex-direction: column; }
+  .app.phone .dialog .acts .btn { width: 100%; }
+  .old-note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: .85rem; margin-bottom: 12px; }
+  .toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--info-soft); color: var(--info); border-radius: 10px; padding: 10px 14px; font-size: .9rem; font-weight: 600; box-shadow: var(--card); max-width: 92%; }
+
+  .q { border-top: 1px solid var(--divider); padding-top: 12px; margin-top: 12px; }
+  .q:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+  .opt:hover { background: #FBFAF6; }
+  .opt input { margin-top: 5px; accent-color: var(--fir); width: 18px; height: 18px; }
+  textarea.out { width: 100%; min-height: 120px; font: .85rem/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; background: #FBFAF6; }
+  @media (prefers-reduced-motion: reduce) { .acc-h .chev, .app { transition: none; } .acc.flash { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tous les emails s'ouvrent sur la même page</h1>
+  <p class="muted">Résumé de la spec <code>specs/emails/guest-email-texts-made-simple.md</code>, règles 53 à 57 (brouillon du 02/12/2026).</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Constat</h2>
+      <ul class="tight">
+        <li>Dans Emails › Modèles, 13 mails ouvrent la page « Textes des emails » (objet, phrases, aperçu). Deux cas ouvrent encore l'ancienne fenêtre, avec objet et corps en texte brut et sans aperçu : <strong>« Dates plus disponibles »</strong>, qui n'a jamais été ajouté aux sections de la page, et <strong>les modèles personnalisés</strong>.</li>
+        <li>Sur cette page, la flèche « Retour » mène toujours à Réglages › Emails &amp; notifications (le SMTP), quelle que soit la page d'origine. La page a pourtant 5 points d'entrée.</li>
+        <li>Deux éditeurs de modèle coexistent : la fenêtre de la page Emails (nom, Quand, mode, objet, corps, activé) et le « Modèle complet » réduit de la page Textes (objet et corps).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Ce qu'on propose</h2>
+      <ul class="tight">
+        <li><strong>Un clic sur n'importe quel mail</strong> ouvre la page Textes des emails, sur la section de ce mail.</li>
+        <li>« Dates plus disponibles » obtient sa section, juste après « Demandes de paiement ».</li>
+        <li><strong>Chaque modèle personnalisé</strong> obtient sa section : objet, aperçu, test, FR | EN, et corps sous « Modifier le modèle complet ».</li>
+        <li><strong>Un seul éditeur de modèle</strong>, celui de la page Emails, réutilisé tel quel pour « Modèle complet ».</li>
+        <li><strong>« Retour » ramène à la page d'origine</strong>, ou à Emails si la page a été ouverte directement.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Ce qu'on ne fait pas</h2>
+      <ul class="tight">
+        <li>Aucun nouvel écran : on réutilise la page Textes des emails, l'aperçu, la vérification des variables et l'éditeur existants.</li>
+        <li>Pas de phrases réutilisables pour les modèles personnalisés : ils n'ont qu'un objet et un corps.</li>
+        <li>Aucun changement à l'envoi des mails, à leur contenu ni à leur date.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Risque</h2>
+      <ul class="tight">
+        <li><strong>Faible.</strong> Aucune migration de base et aucun mail envoyé différemment.</li>
+        <li>L'enregistrement de l'objet d'un modèle personnalisé passe par la même route et la même validation que celui d'un mail livré, avec une clé par identifiant (<code>subject:#&lt;id&gt;</code>), puisque ce modèle n'a pas de clé fixe.</li>
+        <li>Les deux éditeurs fusionnés touchent la confirmation du mode automatique : elle est couverte par un test dédié.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>À essayer</h2>
+    <p class="small muted">Passe d'« Aujourd'hui » à « Proposé », puis ouvre la page Textes depuis différents points d'entrée et appuie sur « Retour ». Dans l'objet, tape <code>{{inconnu}}</code> pour voir le refus.</p>
+    <div class="controls">
+      <span class="lbl">Version</span>
+      <div class="seg" role="group" aria-label="Version">
+        <button id="v-today" aria-pressed="false">Aujourd'hui</button>
+        <button id="v-new" aria-pressed="true">Proposé</button>
+      </div>
+      <span class="lbl">Écran</span>
+      <div class="seg" role="group" aria-label="Écran">
+        <button id="d-desk" aria-pressed="true">Ordinateur</button>
+        <button id="d-phone" aria-pressed="false">Téléphone 390</button>
+      </div>
+    </div>
+    <div class="stage"><div class="app" id="app"></div></div>
+  </div>
+
+  <div class="card" id="questions">
+    <h2>Arbitrages</h2>
+    <div class="q">
+      <h3>1. Où placer les modèles personnalisés dans la page Textes des emails ?</h3>
+      <label class="opt"><input type="radio" name="q1" value="end" checked><span><strong>À la fin, sous « Mes modèles » (recommandé)</strong><br><span class="small muted">Les mails livrés gardent l'ordre du séjour ; tes modèles sont regroupés et faciles à trouver.</span></span></label>
+      <label class="opt"><input type="radio" name="q1" value="timeline"><span><strong>Parmi les mails livrés, à leur moment</strong><br><span class="small muted">Chaque modèle est placé selon son « Quand ». Plus fidèle à la chronologie, plus difficile à retrouver.</span></span></label>
+    </div>
+    <div class="q">
+      <h3>2. Le fichier « Exporter / Importer les textes » inclut-il l'objet des modèles personnalisés ?</h3>
+      <label class="opt"><input type="radio" name="q2" value="no" checked><span><strong>Non, pas pour l'instant (recommandé)</strong><br><span class="small muted">Le fichier identifie un mail par son nom, et deux modèles personnalisés peuvent porter le même nom. Les mails livrés restent dans le fichier.</span></span></label>
+      <label class="opt"><input type="radio" name="q2" value="yes"><span><strong>Oui</strong><br><span class="small muted">Il faut alors ajouter au fichier une colonne d'identifiant, et refuser l'import d'un nom en double.</span></span></label>
+    </div>
+    <div class="q">
+      <h3>3. La spec convient-elle ?</h3>
+      <label class="opt"><input type="radio" name="q3" value="ok" checked><span><strong>Oui, on peut coder (recommandé)</strong></span></label>
+      <label class="opt"><input type="radio" name="q3" value="change"><span><strong>Non, j'ai des remarques</strong> <span class="small muted">(précise-les en collant le résumé)</span></span></label>
+    </div>
+    <div class="q">
+      <h3>Résumé des choix</h3>
+      <textarea class="out" id="out" readonly aria-label="Résumé des choix"></textarea>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <button class="btn primary" id="copy">Copier</button>
+        <span class="small muted" id="copied" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ICON = {
+    back: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+    hist: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>',
+  };
+  const SAMPLE = { clientFirstName: 'Camille', propertyName: 'la Bergerie', startDate: '14 décembre 2026', endDate: '18 décembre 2026', reservationNumber: '2026-0142', paymentLink: 'https://pay.example/…', amount: '312,00 €' };
+  const LABEL = { clientFirstName: 'Prénom du voyageur', propertyName: 'Logement', startDate: 'Date d’arrivée', endDate: 'Date de départ', reservationNumber: 'N° de réservation', paymentLink: 'Lien de paiement', amount: 'Montant' };
+
+  // Emails, in stay order. `section` = the section of the texts page; `custom` = the operator's own.
+  const EMAILS = [
+    { id: 3, name: 'Confirmation', when: 'À la réservation', group: 'À la réservation', section: 'confirmation' },
+    { id: 4, name: 'Demande d’acompte', when: 'À la demande', group: 'À la réservation', section: 'payment', auto: false },
+    { id: 9, name: 'Demande de paiement', when: 'À la demande', group: 'À la réservation', section: 'payment' },
+    { id: 5, name: 'Rappel d’acompte', when: 'À l’échéance de l’acompte', group: 'À la réservation', section: 'payment' },
+    { id: 14, name: 'Dates plus disponibles', when: 'Quand les dates sont prises', group: 'À la réservation', section: 'dates-taken', newSection: true, lock: 'Envoi automatique' },
+    { id: 6, name: 'Demande de solde', when: 'À la demande', group: 'Avant l’arrivée', section: 'payment' },
+    { id: 1, name: 'Préparation du séjour', when: '7 jours avant l’arrivée', group: 'Avant l’arrivée', section: 'j7', auto: true },
+    { id: 2, name: 'Accès et arrivée', when: '2 jours avant l’arrivée', group: 'Avant l’arrivée', section: 'j2', auto: true },
+    { id: 21, name: 'Consignes bois de chauffage', when: '3 jours avant l’arrivée', group: 'Avant l’arrivée', section: 'template-21', custom: true },
+    { id: 10, name: 'Merci et avis', when: 'Le lendemain du départ', group: 'Après le départ', section: 'j1', auto: true },
+    { id: 22, name: 'Un an après : revenez-nous voir', when: '365 jours après le départ', group: 'Après le départ', section: 'template-22', custom: true },
+    { id: 8, name: 'Avis d’annulation', when: 'À l’annulation', group: 'Annulation', section: 'cancellation' },
+  ];
+  const SECTIONS = [
+    { id: 'confirmation', title: 'Confirmation', when: 'Envoyé à la réservation', order: 1 },
+    { id: 'payment', title: 'Demandes de paiement', when: 'Envoyées à la demande et aux échéances', order: 2 },
+    { id: 'dates-taken', title: 'Dates plus disponibles', when: 'Envoyé quand les dates sont prises', order: 2.5, isNew: true },
+    { id: 'j7', title: 'Préparation du séjour', when: 'Envoyé 7 jours avant l’arrivée', order: 3 },
+    { id: 'template-21', title: 'Consignes bois de chauffage', when: 'Envoyé 3 jours avant l’arrivée', order: 3.5, custom: true },
+    { id: 'j2', title: 'Accès et arrivée', when: 'Envoyé 2 jours avant l’arrivée', order: 4 },
+    { id: 'j1', title: 'Merci et avis', when: 'Envoyé le lendemain du départ', order: 5 },
+    { id: 'template-22', title: 'Un an après : revenez-nous voir', when: 'Envoyé 365 jours après le départ', order: 5.5, custom: true },
+    { id: 'cancellation', title: 'Avis d’annulation', when: 'Envoyé à l’annulation', order: 7 },
+  ];
+  const TEMPLATES = {
+    confirmation: { subject: 'Votre séjour à {{propertyName}} est confirmé', body: 'Bonjour {{clientFirstName}},\n\nVotre réservation n° {{reservationNumber}} du {{startDate}} au {{endDate}} est confirmée.\n\nÀ bientôt,\nAdrien' },
+    payment: { subject: 'Votre acompte pour {{propertyName}}', body: 'Bonjour {{clientFirstName}},\n\nPour confirmer votre séjour du {{startDate}}, voici le lien pour régler l’acompte de {{amount}} :\n{{paymentLink}}\n\nAdrien' },
+    'dates-taken': { subject: 'Vos dates ne sont plus disponibles', body: 'Bonjour {{clientFirstName}},\n\nLe lien de paiement a expiré et les dates du {{startDate}} au {{endDate}} ont été réservées entre-temps. Je reste à votre disposition pour d’autres dates.\n\nAdrien' },
+    j7: { subject: 'Votre séjour à {{propertyName}} approche', body: 'Bonjour {{clientFirstName}},\n\nPlus qu’une semaine avant votre arrivée le {{startDate}}.\n\nAdrien' },
+    'template-21': { subject: 'Le bois de chauffage à {{propertyName}}', body: 'Bonjour {{clientFirstName}},\n\nLe bois est rangé sous l’abri, à gauche de l’entrée. Merci de laisser le panier plein en partant.\n\nAdrien' },
+    j2: { subject: 'Votre arrivée le {{startDate}}', body: 'Bonjour {{clientFirstName}},\n\nVoici comment accéder à {{propertyName}}.\n\nAdrien' },
+    j1: { subject: 'Merci pour votre séjour', body: 'Bonjour {{clientFirstName}},\n\nMerci d’avoir séjourné à {{propertyName}}.\n\nAdrien' },
+    'template-22': { subject: 'Un an déjà !', body: 'Bonjour {{clientFirstName}},\n\nIl y a un an, vous étiez à {{propertyName}}. Nous serions heureux de vous accueillir à nouveau.\n\nAdrien' },
+    cancellation: { subject: 'Annulation de votre réservation', body: 'Bonjour {{clientFirstName}},\n\nVotre réservation n° {{reservationNumber}} est annulée.\n\nAdrien' },
+  };
+
+  const S = {
+    version: 'new', phone: false,
+    screen: 'emails',           // emails | settings | property | texts
+    from: null,                 // origin of the texts page: { screen, label } or null
+    open: null,                 // open section of the texts page
+    dialog: null,               // { kind: 'old'|'full'|'new', email|section }
+    drafts: {}, toast: '', q1: 'end',
+  };
+  const app = document.getElementById('app');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const unknownIn = (t) => { const m = String(t).match(/\{\{\s*([^}]*?)\s*\}\}/g) || []; return m.map((x) => x.slice(2, -2).trim()).find((n) => !(n in SAMPLE)); };
+  const render1 = (t) => String(t).replace(/\{\{\s*([^}]*?)\s*\}\}/g, (m, n) => (n in SAMPLE ? SAMPLE[n] : m));
+  const show = (t) => String(t).replace(/\{\{\s*([^}]*?)\s*\}\}/g, (m, n) => (n in LABEL ? '{' + LABEL[n] + '}' : m));
+  const val = (sec, f) => (S.drafts[sec + ':' + f] !== undefined ? S.drafts[sec + ':' + f] : TEMPLATES[sec][f]);
+
+  function sections() {
+    const list = SECTIONS.filter((s) => S.version === 'new' || (!s.isNew && !s.custom));
+    if (S.version === 'new' && S.q1 === 'end') {
+      return { shipped: list.filter((s) => !s.custom).sort((a, b) => a.order - b.order), mine: list.filter((s) => s.custom) };
+    }
+    return { shipped: list.sort((a, b) => a.order - b.order), mine: [] };
+  }
+
+  function go(screen, extra) { Object.assign(S, { screen, dialog: null, toast: '' }, extra || {}); draw(); }
+  function openTexts(section, from) {
+    go('texts', { open: section, from });
+    requestAnimationFrame(() => { const el = document.getElementById('acc-' + section); if (el) { el.scrollIntoView({ block: 'nearest' }); el.classList.add('flash'); } });
+  }
+  function back() {
+    if (Object.keys(S.drafts).length && !confirm('Des modifications ne sont pas enregistrées. Quitter quand même ?')) return;
+    S.drafts = {};
+    if (S.version === 'today') return go('settings', { toast: 'Arrivé sur Réglages › Emails & notifications : la page SMTP, pas la page d’origine.' });
+    if (S.from) return go(S.from.screen, { toast: 'Retour à ' + S.from.label + '.' });
+    go('emails', { toast: 'Pas d’origine connue : retour à Emails › Modèles.' });
+  }
+
+  const nav = () => `
+    <div class="topbar"><span class="name">GuestFlow</span>
+      <nav aria-label="Navigation de la maquette">
+        <button data-go="emails" ${S.screen === 'emails' ? 'aria-current="page"' : ''}>Emails</button>
+        <button data-go="property" ${S.screen === 'property' ? 'aria-current="page"' : ''}>Logements</button>
+        <button data-go="settings" ${S.screen === 'settings' ? 'aria-current="page"' : ''}>Réglages</button>
+        <button data-direct="1" ${S.screen === 'texts' ? 'aria-current="page"' : ''} title="Comme une adresse tapée ou un nouvel onglet">Textes (adresse directe)</button>
+      </nav></div>`;
+
+  function emailsScreen() {
+    const groups = [...new Set(EMAILS.map((e) => e.group))];
+    return `
+      <div class="pagebar"><span class="title">Emails</span><span class="spacer"></span>
+        <button class="btn primary" data-new="1">+ Nouvel email</button>
+        <button class="icon" aria-label="Voir l'historique" title="Voir l'historique">${ICON.hist}</button></div>
+      <div class="list">${groups.map((g) => `<div class="group">${esc(g)}</div>` + EMAILS.filter((e) => e.group === g).map((e) => `
+        <button class="row" data-email="${e.id}" aria-label="Ouvrir : ${esc(e.name)}">
+          <span class="grow"><span class="t">${esc(e.name)}</span>
+            ${e.custom ? ' <span class="badge b-out">personnalisé</span>' : ''}
+            ${e.auto ? ' <span class="badge b-ok">Auto</span>' : ''}
+            ${e.lock ? ` <span class="badge b-info">${e.lock}</span>` : ''}
+            <br><span class="w">${esc(e.when)}</span></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>`).join('')).join('')}</div>`;
+  }
+
+  function settingsScreen() {
+    return `<div class="settings">
+      <div class="pagebar"><span class="title">Emails &amp; notifications</span></div>
+      <div class="card"><h3>Serveur d’envoi (SMTP)</h3>
+        <div class="field"><label>Serveur</label><input value="smtp.example.fr" readonly></div>
+        <div class="field"><label>Port</label><input value="587" readonly></div></div>
+      <div class="card"><h3>Contenu des emails</h3><p class="small muted">Objets, phrases et traductions des emails aux voyageurs.</p>
+        <button class="btn outlined" data-texts="" data-from="settings">Textes des emails</button></div></div>`;
+  }
+
+  function propertyScreen() {
+    return `<div class="pagebar"><span class="title">La Bergerie</span><span class="spacer"></span>
+        <div class="tabs"><span>Logement</span><span class="on">Séjour</span><span>Tarifs</span></div></div>
+      <div class="card"><h3>Arrivée</h3><p class="small muted">Code du portail, heure d’arrivée, accès.</p>
+        <a href="#" data-texts="j2" data-from="property">Textes des emails</a></div>
+      <div class="card"><h3>Textes</h3><p class="small muted">L’accroche de ce logement dans l’email « Préparation du séjour ».</p>
+        <a href="#" data-texts="j7" data-from="property">Modifier dans Textes des emails</a></div>`;
+  }
+
+  function sectionHtml(s) {
+    const open = S.open === s.id;
+    const subj = val(s.id, 'subject');
+    const bad = unknownIn(subj);
+    return `<div class="acc ${open ? 'open' : ''}" id="acc-${s.id}">
+      <button class="acc-h" data-acc="${s.id}" aria-expanded="${open}">
+        <span class="grow"><strong>${esc(s.title)}</strong>
+          ${s.isNew ? ' <span class="badge b-info">nouvelle section</span>' : ''}
+          <br><span class="small muted">${esc(s.when)}</span></span>
+        <span class="chev">${ICON.chev}</span></button>
+      <div class="acc-b">${open ? `
+        <div class="field ${bad ? 'err' : ''}"><label for="subj-${s.id}">Objet</label>
+          <input id="subj-${s.id}" data-subj="${s.id}" value="${esc(subj)}" aria-invalid="${Boolean(bad)}">
+          <div class="helper">${bad ? `Variable inconnue : {{${esc(bad)}}}. <button class="fix" data-fix="${s.id}">Retirer</button>` : 'Variables : ' + esc(show(subj)).replace(/^.*$/, (x) => (x.includes('{') ? x : 'aucune'))}</div></div>
+        ${s.id === 'j7' ? '<div class="field"><label>Accroche — La Bergerie</label><input value="La cheminée vous attend." readonly></div>' : ''}
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px">
+          <button class="btn outlined" data-full="${s.id}">Modifier le modèle complet</button>
+          ${S.phone ? '<button class="btn primary" data-peek="1">Voir l’email</button>' : ''}</div>` : ''}</div></div>`;
+  }
+
+  function previewHtml() {
+    if (!S.open) return '<div class="preview"><span class="lab">Aperçu</span><p class="small muted" style="margin-top:8px">Ouvre un email pour voir son aperçu.</p></div>';
+    const sec = S.open;
+    const subj = val(sec, 'subject'); const bad = unknownIn(subj);
+    return `<div class="preview" id="pv"><span class="lab">Aperçu · Camille Martin · La Bergerie · 14 déc.</span>
+      ${bad ? '<p class="small" style="color:var(--warn); margin:8px 0 0">Texte à corriger : l’aperçu montre le dernier texte valide.</p>' : ''}
+      <div class="mail"><div class="subj">${esc(render1(bad ? TEMPLATES[sec].subject : subj))}</div>${esc(render1(val(sec, 'body')))}</div>
+      <div style="margin-top:10px"><button class="btn">M’envoyer un test</button></div></div>`;
+  }
+
+  function textsScreen() {
+    const { shipped, mine } = sections();
+    const dirty = Object.keys(S.drafts).length > 0;
+    const left = shipped.map(sectionHtml).join('') + (mine.length ? `<div class="subhead">Mes modèles</div>` + mine.map(sectionHtml).join('') : '');
+    return `<div class="pagebar">
+        <button class="icon" data-back="1" aria-label="Retour" title="Retour">${ICON.back}</button>
+        <span class="title">${S.phone ? 'Textes' : 'Textes des emails'}</span>
+        <div class="tabs"><span class="on">Par email</span><span>Options citées</span></div><span class="spacer"></span>
+        <button class="icon save" aria-label="Enregistrer" title="Enregistrer" ${dirty ? '' : 'disabled'} data-save="1">${ICON.save}</button>
+        <button class="icon" aria-label="Annuler" title="Annuler" ${dirty ? '' : 'disabled'} data-cancel="1">${ICON.close}</button></div>
+      ${S.from && S.version === 'new' ? `<p class="small muted" style="margin:0 0 10px 4px">Ouvert depuis ${esc(S.from.label)}</p>` : ''}
+      <div class="texts"><div>${left}</div>${S.phone ? (S.peek ? previewHtml() : '') : previewHtml()}</div>`;
+  }
+
+  function dialogHtml() {
+    const d = S.dialog; if (!d) return '';
+    if (d.kind === 'old') {
+      const t = TEMPLATES[d.email.section];
+      return `<div class="dialog-scrim"><div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(d.email.name)}">
+        <div class="old-note">Aujourd’hui : cet email s’ouvre dans l’ancienne fenêtre, sans aperçu ni aide sur les phrases.</div>
+        <h2>${esc(d.email.name)}</h2>
+        ${d.email.custom ? `<div class="field"><label>Nom du modèle</label><input value="${esc(d.email.name)}"></div>` : ''}
+        <div class="field"><label>Sujet</label><input value="${esc(t.subject)}"></div>
+        <div class="field"><label>Corps du message</label><textarea>${esc(t.body)}</textarea></div>
+        <div class="acts"><button class="btn" data-close="1">Annuler</button><button class="btn primary" data-close="1">Enregistrer</button></div></div></div>`;
+    }
+    const sec = d.section; const custom = d.kind === 'new' || (sec && sec.startsWith('template-'));
+    const t = d.kind === 'new' ? { subject: '', body: '' } : { subject: val(sec, 'subject'), body: val(sec, 'body') };
+    const name = d.kind === 'new' ? '' : (SECTIONS.find((s) => s.id === sec) || {}).title;
+    return `<div class="dialog-scrim"><div class="dialog" role="dialog" aria-modal="true" aria-label="Éditeur d’email">
+      <h2>${d.kind === 'new' ? 'Nouveau modèle' : esc(name)}</h2>
+      <p class="small muted">Même éditeur partout : Nouveau modèle, Modifier le modèle, Modèle complet.</p>
+      ${custom ? `<div class="field"><label>Nom du modèle</label><input value="${esc(name)}"></div>` : ''}
+      <div class="field"><label>Quand</label><input value="${d.kind === 'new' ? '' : esc((SECTIONS.find((s) => s.id === sec) || {}).when.replace(/^Envoyée?s? /, ''))}" ${custom ? '' : 'readonly'}></div>
+      <div class="field"><label>Mode d’envoi</label><input value="Manuel — validé avant chaque envoi" readonly></div>
+      <div class="seg" role="group" aria-label="Langue" style="margin-top:12px"><button aria-pressed="true">FR</button><button aria-pressed="false">EN</button></div>
+      <div class="field"><label>Objet</label><input value="${esc(t.subject)}"></div>
+      <div class="field"><label>Corps du message</label><textarea>${esc(t.body)}</textarea></div>
+      <div class="acts"><button class="btn" data-close="1">Annuler</button><button class="btn primary" data-close="1">Enregistrer</button></div></div></div>`;
+  }
+
+  function draw() {
+    app.className = 'app' + (S.phone ? ' phone' : '');
+    const body = { emails: emailsScreen, settings: settingsScreen, property: propertyScreen, texts: textsScreen }[S.screen]();
+    app.innerHTML = nav() + `<div class="main">${body}</div>` + dialogHtml() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
+  }
+
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('button, a'); if (!t) return;
+    if (t.tagName === 'A') e.preventDefault();
+    const ds = t.dataset;
+    if (ds.go) return go(ds.go);
+    if (ds.direct) { S.drafts = {}; return openTexts(null, null); }
+    if (ds.new) { S.dialog = { kind: S.version === 'new' ? 'new' : 'old', email: { name: 'Nouveau modèle', section: 'template-21', custom: true } }; if (S.version === 'today') S.dialog.email = { name: 'Nouveau modèle', section: 'template-21', custom: true }; return draw(); }
+    if (ds.email) {
+      const em = EMAILS.find((x) => String(x.id) === ds.email);
+      if (S.version === 'today' && (em.custom || em.newSection)) { S.dialog = { kind: 'old', email: em }; return draw(); }
+      return openTexts(em.section, { screen: 'emails', label: 'Emails › Modèles' });
+    }
+    if (ds.texts !== undefined) {
+      const from = ds.from === 'settings' ? { screen: 'settings', label: 'Réglages › Emails & notifications' } : { screen: 'property', label: 'La Bergerie › Séjour' };
+      return openTexts(ds.texts || null, from);
+    }
+    if (ds.acc) { S.open = S.open === ds.acc ? null : ds.acc; S.peek = false; return draw(); }
+    if (ds.back) return back();
+    if (ds.full) { S.dialog = S.version === 'new' ? { kind: 'full', section: ds.full } : { kind: 'old', email: { name: 'Modèle complet', section: ds.full } }; return draw(); }
+    if (ds.close) { S.dialog = null; return draw(); }
+    if (ds.peek) { S.peek = !S.peek; return draw(); }
+    if (ds.fix) { S.drafts[ds.fix + ':subject'] = val(ds.fix, 'subject').replace(/\{\{\s*[^}]*?\s*\}\}/g, (m) => (unknownIn(m) ? '' : m)).replace(/\s{2,}/g, ' ').trim(); return draw(); }
+    if (ds.save) { const bad = Object.keys(S.drafts).some((k) => unknownIn(S.drafts[k])); if (bad) { S.toast = 'Enregistrement refusé : un objet contient une variable inconnue.'; return draw(); } Object.keys(S.drafts).forEach((k) => { const [sec, f] = k.split(':'); TEMPLATES[sec][f] = S.drafts[k]; }); S.drafts = {}; S.toast = 'Textes enregistrés.'; return draw(); }
+    if (ds.cancel) { S.drafts = {}; return draw(); }
+  });
+  app.addEventListener('input', (e) => {
+    const sec = e.target.dataset.subj; if (!sec) return;
+    S.drafts[sec + ':subject'] = e.target.value;
+    const pos = e.target.selectionStart; draw();
+    const el = document.getElementById('subj-' + sec); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+  });
+
+  function seg(a, b, on) { a.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-pressed', String(!on)); }
+  const vT = document.getElementById('v-today'), vN = document.getElementById('v-new');
+  vT.onclick = () => { S.version = 'today'; seg(vT, vN, true); S.drafts = {}; go('emails'); };
+  vN.onclick = () => { S.version = 'new'; seg(vT, vN, false); S.drafts = {}; go('emails'); };
+  const dD = document.getElementById('d-desk'), dP = document.getElementById('d-phone');
+  dD.onclick = () => { S.phone = false; seg(dD, dP, true); draw(); };
+  dP.onclick = () => { S.phone = true; seg(dD, dP, false); draw(); };
+
+  // ---- arbitrages
+  const out = document.getElementById('out');
+  const TXT = {
+    q1: { end: 'À la fin, sous « Mes modèles »', timeline: 'Parmi les mails livrés, à leur moment' },
+    q2: { no: 'Non, pas pour l’instant', yes: 'Oui (colonne identifiant, doublon refusé)' },
+    q3: { ok: 'Oui, on peut coder', change: 'Non, j’ai des remarques : …' },
+  };
+  function summary() {
+    const v = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
+    S.q1 = v('q1'); if (S.screen === 'texts') draw();
+    out.value = 'Spec « Tous les emails sur une seule page » (règles 53–57)\n'
+      + '1. Modèles personnalisés : ' + TXT.q1[v('q1')] + '\n'
+      + '2. Fichier export/import : ' + TXT.q2[v('q2')] + '\n'
+      + '3. Spec : ' + TXT.q3[v('q3')];
+  }
+  document.getElementById('questions').addEventListener('change', summary);
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(out.value); } catch { out.select(); document.execCommand('copy'); }
+    document.getElementById('copied').textContent = 'Copié.';
+  };
+  summary(); draw();
+})();
+</script>
+</body>
+</html>

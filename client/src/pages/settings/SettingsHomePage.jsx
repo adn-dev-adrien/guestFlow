@@ -10,6 +10,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import withReturnTo from '../../utils/withReturnTo';
 import {
   Box, Card, InputAdornment, List, ListItemButton, ListItemIcon, ListItemText, TextField, Typography,
 } from '@mui/material';
@@ -30,7 +31,8 @@ const SEARCH_HINT = 'Essayer : wifi, iban, smtp, 2fa, caution.';
 
 export default function SettingsHomePage() {
   const { user } = useAuth();
-  const { hash } = useLocation();
+  const location = useLocation();
+  const { hash } = location;
   const [lines, setLines] = useState({});
   const [query, setQuery] = useState('');
   const focusGroup = String(hash || '').replace(/^#/, '');
@@ -111,6 +113,7 @@ export default function SettingsHomePage() {
                         key={entry.path}
                         component={Link}
                         to={to}
+                        state={withReturnTo(location)}
                         divider={i < group.rows.length - 1}
                         sx={{ minHeight: 56, py: 1, gap: 0.5 }}
                       >

@@ -66,7 +66,7 @@ const REGISTRY_ROW = {
 };
 
 const CUSTOM_ROW = {
-  id: 2, stableKey: null, textsSection: null, shipped: false,
+  id: 2, stableKey: null, textsSection: 'template-2', shipped: false,
   name: 'Bienvenue', displayName: 'Bienvenue', subject: 'S2', body: 'B2',
   dayOffset: 0, sendMode: 'auto', enabled: 1,
   when: { editable: true, label: 'Le jour de l’arrivée', sentence: 'Envoyé le jour de l’arrivée', days: 0, direction: 'same', anchorLabel: 'l’arrivée' },
@@ -160,12 +160,15 @@ test('the "Emails à envoyer" card shows the queue when non-empty', async () => 
   expect(screen.getByText('Villa A')).toBeInTheDocument();
 });
 
-test('specs/emails/guest-email-texts-made-simple.md rule 44: the operator’s own row opens its editor; a shipped row opens its texts', async () => {
+test('specs/emails/guest-email-texts-made-simple.md rules 44, 53: every row opens its texts — the operator’s own too — and « ⋯ › Modifier le modèle » opens the editor', async () => {
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Modifier les textes : Préparation du séjour' }));
-  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#j7');
-  await user.click(screen.getByRole('button', { name: 'Modifier : Bienvenue' }));
+  expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#j7', { state: { from: '/' } });
+  await user.click(screen.getByRole('button', { name: 'Modifier les textes : Bienvenue' }));
+  expect(navigate).toHaveBeenLastCalledWith('/settings/emails/textes#template-2', { state: { from: '/' } });
+  await user.click(screen.getByRole('button', { name: 'Plus d’actions : Bienvenue' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
 });
 
@@ -259,6 +262,7 @@ test('no global « automatic sending is off » banner exists any more', async ()
 test('the edit dialog says an « Automatique » template leaves without validation', async () => {
   const user = userEvent.setup();
   renderPage();
-  await user.click(await screen.findByRole('button', { name: 'Modifier : Bienvenue' }));
+  await user.click(await screen.findByRole('button', { name: 'Plus d’actions : Bienvenue' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   expect(await screen.findByText(/Part sans validation/)).toBeInTheDocument();
 });
