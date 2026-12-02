@@ -66,10 +66,10 @@ to the address configured in the SMTP settings.
    Since 2026-11-28 ([devis-created-date-and-home-rows.md](../devis/devis-created-date-and-home-rows.md)
    rules 5–9): one row per request (client · lodging, stay dates, « Reçue il y a … »), a click opens
    that devis; « Voir les devis » opens the list filtered on website requests.
-   - **5a.** Since 2026-12-02: an **expired** devis leaves the alert — only rows with
-     `validUntil >= today` (inclusive, server's local day) are listed; a devis without `validUntil`
-     counts as expired, as everywhere else (`isDevisExpired`). The devis itself is untouched and
-     stays in the devis list (« Prolonger » re-issues it, and it comes back if still a draft).
+5a. Since 2026-12-02: an **expired** devis leaves the alert — only rows with `validUntil >= today`
+   (inclusive, server's local day) are listed; a devis without `validUntil` counts as expired, as
+   everywhere else (`isDevisExpired`). The devis itself is untouched and stays in the devis list
+   (« Prolonger » re-issues it, and it comes back if still a draft).
 6. When a **new site devis** is created, send an **email** summarising the request (client, property,
    dates, guests, options, resources, total, reference) **plus a clickable link to the devis**.
    Since 2026-10-27 ([public-request-abuse-and-grouping.md](public-request-abuse-and-grouping.md)
