@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (2026-10-08; rules 41–45 on 2026-10-19) — rules 53–57 **Draft** (2026-12-02) |
+| **Status** | Implemented (2026-10-08; rules 41–45 on 2026-10-19) — rules 53–57 **Approved** (2026-12-02) |
 | **Branch** | `feature/email-texts-made-simple` (from `inte/plugins`) |
 | **Created** | 2026-10-08 |
 | **Author** | Adrien |
@@ -619,11 +619,16 @@ operator came from. Interactive summary:
     the subject on the page and the body behind « Modifier le modèle complet ». The preview offers the
     upcoming stays (the default of rule 13).
 55. **A template of the operator's own has its section.** Its id is `template-<id>`, titled by the
-    template's name, with its « Quand » (rule 43) under the title. Placement: *see open question 1*.
+    template's name, with its « Quand » (rule 43) under the title. These sections come after the shipped emails, under a
+    « Mes modèles » heading, in the timeline's order (resolved 2026-12-02, open question 1).
     It holds its subject (key `subject:#<id>`, written through `PUT /api/email-texts` like a shipped
     subject) and, behind « Modifier le modèle complet », its body. The preview, the test send, FR | EN
     and « N à traduire » work as for a shipped email. A template created or deleted appears or disappears
-    at the next load. The CSV file of rule 16: *see open question 2*.
+    at the next load. The CSV file of rule 16 carries its subject too (resolved 2026-12-02, open
+    question 2): `email` = the template's name, `clé` = `subject:#<id>`. The file already keys every row
+    by `clé`, never by name, so two templates with the same name stay distinct; an id that no longer
+    exists is an unknown key and its row is refused (rule 17), and a key listed twice is refused on its
+    second row (rule 18 note).
 56. **One email editor.** « Modèle complet » (this page) and « Nouveau modèle » / « Modifier le modèle »
     (Emails › Modèles) are the same component, `EmailTemplateDialog`, built from the Emails page's
     current editor: name (the operator's own only, rule 44), « Quand », send mode (with rule 44 bis's
@@ -696,7 +701,7 @@ operator came from. Interactive summary:
 | `controllers/` | `emailTemplatesController.js` | T | `displayName`, `when`, `shipped`, `?view=timeline`, `POST /when`, `409 SHIPPED_TEMPLATE` (rules 43–44) |
 | `controllers/` | `emailTextsController.js` | T | `toTranslate`, section `when`, template names; the 422 carries `unknown` and `suggestion` (rules 41, 42, 44) |
 | `utils/` | `templateTokens.js` | T | `dates-taken` section; `sectionOf(template)` — a shipped key's section, or `template-<id>` for the operator's own (rules 54–55) |
-| `models/` | `emailTextsModel.js` | T | Sections and subject items for the operator's own templates, `subject:#<id>` read and written (rule 55) |
+| `models/` | `emailTextsModel.js` | T | Sections and subject items for the operator's own templates, `subject:#<id>` read, written, exported and imported (rule 55) |
 | `utils/` | `emailDraftPreview.js` | T | Section through `sectionOf(template)`; an operator's template previews on the upcoming stays (rules 54–55) |
 | `controllers/` | `emailTemplatesController.js` | T | `textsSection` on every template (rule 53) |
 
@@ -943,7 +948,8 @@ rule 45 green with folded sections unmounted.
 
 **2026-12-02 (rules 53–57):** server `email-texts-every-email.unit.test.js` — the `dates-taken`
 section and its preview; an operator's template gets its section, its subject read, written and refused
-like a shipped one, its preview on an upcoming stay; `textsSection` on every row (rules 53–55). Client
+like a shipped one, its preview on an upcoming stay; its subject in the exported file and re-imported, a
+deleted template's row refused; `textsSection` on every row (rules 53–55). Client
 `EmailTemplatesPage.every-email.test.jsx` (every row navigates with its origin; « Nouveau modèle » opens
 the dialog), `EmailTextsSettingsPage.return-to.test.jsx` (« Retour » to the origin, to `/emails` without
 one, through the guard when dirty; the origin survives a property change), `EmailTemplateDialog.test.jsx`
@@ -964,12 +970,12 @@ one, through the guard when dirty; the origin survives a property change), `Emai
 None. The choices are those recommended by the research of 2026-10-08, taken under the owner's
 instruction to run the plan through.
 
-**2026-12-02 (rules 53–57), answered in the interactive summary:**
+**2026-12-02 (rules 53–57), resolved by the owner the same day in the interactive summary:**
 
-1. Where the operator's own templates sit on the page: after the shipped emails under « Mes modèles »
-   (recommended), or among them at their moment.
-2. Whether the CSV file (rule 16) carries the operator's own templates' subjects (recommended: not yet;
-   their names are not unique, and the file keys an email by its name).
+1. ~~Where the operator's own templates sit on the page.~~ **After the shipped emails, under « Mes
+   modèles ».**
+2. ~~Whether the CSV file carries the operator's own templates' subjects.~~ **Yes.** The summary feared
+   a name clash; the file keys rows by `clé`, so `subject:#<id>` needs no new column (rule 55).
 
 ## 10. Implementation progress
 
