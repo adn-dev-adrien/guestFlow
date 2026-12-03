@@ -132,8 +132,17 @@ function timesAt(reservationId, now) {
       state: candidate.state,
       surchargeCents,
       owedCents: offered ? 0 : Math.max(0, surchargeCents - billedCents),
+      current: candidate.time === row.checkInTime,
     };
   });
+  // The fiche's own hour is always confirmable (an operator's hour off the half-hour grid, or one already past): listed as the current one, it changes nothing to the bill.
+  if (row.checkInTime && !listed.some((entry) => entry.time === row.checkInTime)) {
+    const early = facts.earlyOption && row.checkInTime < facts.defaultCheckIn;
+    listed.push({
+      time: row.checkInTime, state: early ? 'early' : 'included', surchargeCents: early ? earlySurchargeCents(row, row.checkInTime) : 0, owedCents: 0, current: true,
+    });
+    listed.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+  }
   return { ...base, times: listed, availableFrom: free.length && free.length < ahead.length ? free[0].time : null };
 }
 
@@ -156,7 +165,9 @@ function dueTimeAfter(facts, time, { paid, today }) {
   const { row } = facts;
   const stored = row.earlyArrivalDueTime || null;
   const billed = earlierTime(row.checkInTime, stored);
-  if (paid && facts.earlyOption && time < facts.defaultCheckIn) return earlierTime(time, stored);
+  // The card paid a surcharge only when the hour adds early-arrival money to what is billed (an evening difference alone settles nothing of it).
+  const addsEarlyMoney = () => earlySurchargeCents(row, time) > (billed < facts.defaultCheckIn ? earlySurchargeCents(row, billed) : 0);
+  if (paid && facts.earlyOption && time < facts.defaultCheckIn && addsEarlyMoney()) return earlierTime(time, stored);
   if (!(time > billed)) return stored;
   const line = storedEarlyLine(row.id);
   if (!line || Number(line.offered || 0) === 1) return stored;

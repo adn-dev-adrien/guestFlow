@@ -22,8 +22,9 @@ test('a late guest chooses a later hour: accepted, free, the stored baseline and
   const linesBefore = JSON.stringify(db.prepare('SELECT * FROM reservation_options WHERE reservationId = ? ORDER BY lineId').all(id));
   const listing = atc.times(id, now);
   assert.equal(listing.closed, null);
-  assert.ok(listing.times.length && listing.times.every((entry) => entry.time > '14:30'), 'only hours still to come are offered');
+  assert.ok(listing.times.length && listing.times.every((entry) => entry.time > '14:30' || entry.current), 'only hours still to come are offered, and the fiche\'s own hour as the current one');
   assert.ok(listing.times.every((entry) => entry.surchargeCents === 0 && entry.owedCents === 0), 'a late guest never owes a surcharge');
+  assert.deepEqual(listing.times.filter((entry) => entry.current).map((entry) => entry.time), ['12:00']);
   const quote = atc.quote(id, { time: '18:00', now });
   assert.deepEqual([quote.status, quote.totalCents], [200, 0]);
   const done = atc.apply(id, { time: '18:00', payment: 'none', now });

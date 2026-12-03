@@ -78,7 +78,9 @@ test('rule 8 — a guest who is late (their hour has passed, arrival not validat
   const id = stay({ startDate: todayIso(), propertyId: 9704 });
   const evening = wallClockToDate(todayIso(), '17:10');
   const listing = atc.times(id, evening);
-  assert.ok(hours(listing).length > 0 && hours(listing).every((time) => time > '17:10'));
+  const offered = listing.times.filter((entry) => !entry.current).map((entry) => entry.time);
+  assert.ok(offered.length > 0 && offered.every((time) => time > '17:10'));
+  assert.deepEqual(listing.times.filter((entry) => entry.current).map((entry) => entry.time), ['16:00'], 'the fiche\'s own hour stays confirmable, as the current one');
   assert.ok(listing.times.every((entry) => entry.state === 'included' && entry.surchargeCents === 0));
   const quoted = atc.quote(id, { time: '19:00', now: evening });
   assert.deepEqual([quoted.status, quoted.totalCents], [200, 0], JSON.stringify(quoted));
