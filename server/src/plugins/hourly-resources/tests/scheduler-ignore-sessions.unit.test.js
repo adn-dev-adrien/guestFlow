@@ -19,7 +19,7 @@ const stateOf = (found, start) => found.days.find((d) => d.date === D12).slots.f
 
 test('ignoreSessions — the moved session holds its own slot no longer', () => {
   const { ctx, scheduler, stay } = setup();
-  const args = { resourceId: ctx.resourceId, propertyId: ctx.reservation.propertyId, stay, now: NOW, heatFrom: new Date('2026-09-01T08:00:00+02:00') };
+  const args = { resourceId: ctx.resourceId, propertyId: ctx.reservation.propertyId, stay, now: NOW, heatFrom: new Date('2026-09-01T08:00:00+02:00') }; // date-literal-ok: pinned instants of a pure judgement
   const held = scheduler.slotsForStay(args);
   assert.equal(stateOf(held, '17:00'), 'taken');
   const freed = scheduler.slotsForStay({ ...args, ignoreSessions: [{ date: D12, start: '17:00' }] });

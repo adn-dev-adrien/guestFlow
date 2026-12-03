@@ -50,7 +50,7 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
     (`current: true`), with no surcharge change, and confirming it writes nothing.
 6. **Latest arrival**: GuestFlow has no such setting today (checked 2026-12-03: `defaultCheckIn`, `defaultCheckOut`, `cleaningHours` and the
    timed options only). A field « Arrivée au plus tard » is added to each lodging, beside its default times (`properties.latestCheckIn`,
-   20:00 for existing and new lodgings). Later, the sheet says to call, with the contacts.
+   17:00 by default — the lodging's default arrival when that is later, _amended 2026-12-03, `guest-bath-session-move.md` rule 15_). Later, the sheet says to call, with the contacts.
 7. Inside these bounds an hour the previous departure + `cleaningHours` forbids, or that takes a previous night already sold, is not
    listed. The judge is `reservationsModel.validateAvailability`, never a second copy. When it removes hours, the sheet says « Logement
    disponible à partir de 14 h ce jour-là » and names no one.
@@ -139,18 +139,16 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 
 32. When the hour chosen falls after the start of a bath session of the arrival day, the sheet says so before anything is saved:
     « Votre bain nordique est prévu à 17 h, avant votre arrivée. », and offers to move it in the same gesture.
-33. **The shift rule**: a session moves **later only, by at most one hour in total**, the same day and duration. Never earlier, never by more
-    than one hour. The hour is counted from the session's first stored start (`guest_bath_shifts`), so two moves cannot add up. The
-    server judges; the app only lists what it answers.
-34. A target is listed when it also starts at or after the new arrival and passes the rules of any session move: `sessionMoveLock`
-    (heating or « Démarrer » ticked: « Le bain est déjà en chauffe : l'heure ne peut plus être changée. »), the other bookings with
-    turnover and heat-up (`validateSessions`), the opening and service hours, the stay's bounds.
-35. The component is the app's existing bath one, `SlotGrid`, in the sheet. **Checked 2026-12-03:** the app has no hour-change screen yet:
-    « Changer une séance » only asks `move-check` then opens the contacts; the only editor is the staff's `ResourceSessionsPicker`.
-    So the move itself is new (`bathShift.js`), the grid and the lock are reused; « Changer une séance » opens it too, which
-    amends rules 21 and 23 of `guest-app-bath-home-scheduling.md`.
-36. A shift into the evening band owes the evening difference, quoted and paid with the surcharge, as scheduling does. A shift back to
-    a cheaper band does not exist (later only).
+33. **The shift rule** _(amended 2026-12-03 by `guest-bath-session-move.md` rules 1-5)_: a session moves by its regime — **free** before heating (any bookable slot of the stay, earlier,
+    later or another day, same duration), **heating** later only, the same day, **at most one hour in total** counted from the first start of its heating shift (`guest_bath_shifts`,
+    which records heating shifts only), **started** not at all. The server judges; the app only lists what it answers.
+34. A target is listed when it also starts at or after the new arrival and passes the planning's judgement (the other bookings with turnover, the opening and service hours, the stay's
+    bounds, and — for a free target — the heat-up counted from now; a heating session is not asked its heat-up again). The session itself is never in its own way. The guest's right
+    to move is `bathShift.regimeOf`; the staff's lock stays `sessionMoveLock` and warns instead of refusing (`guest-bath-session-move.md` rule 8).
+35. The component is the app's existing bath one, `SlotGrid`, in the sheet (day chips and slots). « Changer une séance » only asks `move-check` (refused for a started session only)
+    then opens the same sheet; the move itself is `bathShift.js` and the controller's `shiftsOf`.
+36. A move into a dearer band owes the evening difference, quoted and paid with the surcharge. A move into a cheaper band keeps what is collected (never refunded, never credited)
+    and lowers what is not (`guest-bath-session-move.md` rules 10-12); a band already paid is not owed twice.
 37. Arrival and bath move are one transaction: both or neither. By card, both wait for the payment and are judged again.
 38. No target possible (arrival more than one hour after the bath, next booking, bath heating): the sheet says why and the guest may
     still give the hour, the bath unchanged; the push adds « Bain à 17 h non déplacé ». The fiche keeps such a session as stored.
@@ -233,23 +231,23 @@ All under `/public/v1/guest`, cookie session of a stay (`stay` or `preArrival`),
 GET  /me                       → { …, arrivalTime?: { state: 'say'|'said'|'pending', eyebrow, title, detail, time, pending?: { orderId, paymentUrl }, action: { key, label } } }
 GET  /arrival-time             → { current, currentLabel, answered, times: [{ time, label, state: 'early'|'included', surcharge, surchargeLabel, fullSurcharge }], notes: [] }
                                  `surcharge`/`surchargeLabel`: what the hour adds NOW to what the stay already bills (the difference), null label when nothing; `notes`: « Logement disponible à partir de 14 h ce jour-là »
-POST /arrival-time/quote       { time, bathShifts?: [{ resourceId, date, start, to }] }
-                               → { time, timeLabel, changed, total, totalLabel, canCard, canNote, noteLabel, termsRequired?: [...], nonRefundableNotice: string|null,
-                                   bath: null | { sessions: [{ resourceId, date, start, end, label, message, movable, reason?, reasonMessage?, targets: [{ start, end, label, priceLabel, supplement }] }] } }
+POST /arrival-time/quote       { time, bathShifts?: [{ resourceId, date, start, to, toDate? }] }
+                               → { time, timeLabel, changed, total, totalLabel, canCard, canNote, noteLabel, termsRequired?: [...], nonRefundableNotice: string|null, bathNotice?: string,
+                                   bath: null | { sessions: [{ resourceId, date, start, end, label, message, movable, regime, notice?, reason?, reasonMessage?, days: [{ date, label, available, reasonLabel?, slots: [{ start, end, label, state, band, priceLabel, supplement, supplementLabel?, noteChangeLabel? }] }] }] } }
 POST /arrival-time             { time, bathShifts?, payment: 'none'|'note'|'card', acceptedTotal (euros), acceptedTerms?, expectedCurrent?, returnPath? } (Idempotency-Key)
                                → { time, notes?: [string] } | { orderId, paymentUrl } (card) | { …, demo: true } (demo session)
-GET  /shop/resources/:id/shifts?date&start&notBefore? → { movable, message, targets: [{ start, end, label, priceLabel }] }
-POST /shop/resources/:id/shifts { date, start, to, payment?, acceptedTotal?, acceptedTerms? } (Idempotency-Key) → as the save; the hour stays the fiche's
+GET  /shop/resources/:id/shifts?date&start&notBefore? → { movable, regime: 'free'|'heating'|'started', message, notice, days: [{ date, label, available, reasonLabel?, slots }] }
+POST /shop/resources/:id/shifts { date, start, to, toDate?, payment?, acceptedTotal?, acceptedTerms? } (Idempotency-Key) → as the save; the hour stays the fiche's
 errors (409 unless said): ARRIVAL_CLOSED (outside J-2 → the day of the arrival), ARRIVAL_DONE, CURRENT_CHANGED (details: the fresh list), TIME_UNAVAILABLE (details.times, details.availableFromLabel), PRICE_CHANGED (details.total),
   PAYMENT_REQUIRED, COMPLEMENT_OVERRIDDEN, SESSION_MOVE_LOCKED, SESSION_NOT_FOUND, SLOT_TAKEN, SLOT_UNAVAILABLE (a target the planning does not list), CARD_UNAVAILABLE, 422 TERMS_NOT_ACCEPTED
 ```
 
-`reason` of a session that cannot move: `locked` (heating or « Démarrer » ticked), `far` (the arrival is more than one hour after the first stored start), `none` (no target free).
+`reason` of a session that cannot move: `started` (its start has passed), `far` (a heating session: no start left within the hour) (the arrival is more than one hour after the first stored start), `none` (no target free).
 A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/abandon`): its line is `{ kind: 'arrivalTime', time, previousTime, bathShifts, requests, total, bathOnly? }`, labelled « Arrivée à 14 h » (« Bain 17 h → 18 h » when `bathOnly`).
 
 **Implementation notes (2026-12-03).**
 - The shift routes live in `controllers/arrivalTimeController.js` (not in `shopController`): the hour and « Changer une séance » share one judge and one save.
-- `hourly-resources` 1.19.1: `scheduler.validateSessions({ ignoreSessions })` — a moved session is not its own neighbour.
+- `hourly-resources` 1.19.1, then 1.20.0: `scheduler.slotsForStay` / `validateSessions({ ignoreSessions })` — a moved session is not its own neighbour; `validateSessions({ alreadyHeating })` (`guest-bath-session-move.md`).
 - The core module also exposes `stayName(reservationId, lang)` (the lodging or the composer's name, rule 9) and `times()` carries `owedCents` per hour.
 - A bath moved alone is allowed to a stay that has started (the hour kept); `ARRIVAL_DONE` only refuses a different hour.
 - The card is limited to the window J-2 → the arrival day for the hour; the shift routes have no window (the shop's own).
@@ -262,7 +260,7 @@ A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/aba
 
 `guest_arrival_times (reservationId PK, startDate, time, answeredAt)` in the plugin. `guest_orders` gets no column: the hour lives in
 `linesJson` (`kind: 'arrivalTime'`). `guest_bath_shifts (reservationId, resourceId, date, originalStart, currentStart)` and `guest_arrival_saves (sessionId, clientKey, answerJson, createdAt)` (rule 41) in the plugin; `properties.latestCheckIn TEXT` (core,
-idempotent, default 20:00) and `reservations.earlyArrivalDueTime TEXT` (core, NULL): the hour an early surcharge was paid or became due for. The engine bills
+idempotent, default 17:00) and `reservations.earlyArrivalDueTime TEXT` (core, NULL): the hour an early surcharge was paid or became due for. The engine bills
 the early option on the earlier of it and `checkInTime` (which stays the real hour), on every quote of the stored stay; it is set by a card payment that paid an early surcharge, by a later
 hour over a surcharge that is collected (complement, acompte or solde), and by a later hour from the arrival day 00:00 over a surcharge still on the note (rule 16). The core service is
 `utils/arrivalTimeChange.js` (`times` / `quote` / `apply`, SDK 2.55.0, `plugins-phase-1-sdk.md` rule 64); the sale pipeline names it (`arrivalTimeChange`) to keep the
@@ -297,7 +295,7 @@ None.
 - The gate and the shop open as today (3 h before the normal hour) whatever late hour is announced.
 - A first answer equal to the planned hour pushes « Arrivée confirmée à 16 h ».
 - Multiple stays and privatizations are in scope; the fiche is changed; a bath before the arrival is flagged and can be moved one hour later.
-- « Arrivée au plus tard » starts at 20:00, changed per lodging.
+- « Arrivée au plus tard » starts at 17:00 (`guest-bath-session-move.md` rule 15), changed per lodging.
 - A bath that cannot be moved enough: the hour is accepted after the warning, the bath unchanged.
 - A surcharge on the note, then later: removed until the day before, due from the arrival day.
 - « Changer une séance » opens the same one-hour shift; a shift into the evening band owes the evening difference.

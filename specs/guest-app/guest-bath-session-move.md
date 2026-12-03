@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved 2026-12-03 |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-bath-session-move` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |

@@ -985,6 +985,9 @@ Optional: a plugin that declares nothing reads « Actif ».
     paid or due surcharge billed under a later hour. Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED`, `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`, `ARRIVAL_CLOSED`.
     > Tests: `server/src/tests/guest-arrival-time-{price,card,times,session-moves,window}.unit.test.js`, `server/src/plugins/domain-privatization/tests/guest-arrival-time-composed.unit.test.js`.
 
+65. **`sessionMoveLock` and `arrivalTimeChange` — the bath session move** (SDK **2.56.0**, 2026-12-03, Adrien; `specs/guest-app/guest-bath-session-move.md` rules 1-12). `sessionMoveLock` gains `hasStarted({ date, start, now })`, `confirmedMove(body)` (`confirmHeatingMove === true`), `movedPairs` and `settleTicks` (the « Démarrer » tick follows the day of a moved session); the lock now warns — 409 first, the confirmed save passes. `arrivalTimeChange`'s `sessionMoves` take `toDate`, `heating` (set by the plugin that judged the guest's right, never from a request), `eveningDeltaCents` and `eveningNeedCents`; `quote` / `apply` answer `eveningLoweredCents` / `eveningKeptCents`; `eveningState(reservationId, resourceId)` and `eveningStep({ billed, collected, need, delta, offered })` give the sheet the same arithmetic. The scheduler a plugin declares (`resourceScheduler`) takes `ignoreSessions` in `slotsForStay` and `alreadyHeating` in `validateSessions`. `guest-app` 1.11.0 and `hourly-resources` 1.20.0 ask `^2.56.0`.
+    > Tests: `server/src/tests/guest-bath-move-money.unit.test.js`, `session-move-lock-confirmed.unit.test.js`, `server/src/plugins/hourly-resources/tests/scheduler-ignore-sessions.unit.test.js`.
+
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins
   page shows « Échec du démarrage. » and offers only Désinstaller (« Activer » did nothing, 2026-10-04).

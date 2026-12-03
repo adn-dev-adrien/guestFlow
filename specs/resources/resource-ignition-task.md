@@ -73,7 +73,7 @@ séance qui ne peut pas être chauffée le jour même.
    tâche. Tests : `resource-ignition-outside-booking.unit.test.js`, `planningDays.outside-ignition.test.js`.
 
 9. **Une séance qui chauffe ou qui est allumée ne se déplace plus** _(2026-11-29, décision d'Adrien, bath-slots-8 renversé ; ajoute la règle, ne remplace pas
-   les règles 6 et 8)_. Le changement de **jour** ou d'**heure de début** d'une séance de bain est **refusé** dès que (a) son heure d'allumage — le début de la
+   les règles 6 et 8)_. Le changement de **jour** ou d'**heure de début** d'une séance de bain est **signalé** _(2026-12-03, `specs/guest-app/guest-bath-session-move.md` règle 8 : prévenu, jamais refusé — la première réponse est le 409, l'enregistrement confirmé avec `confirmHeatingMove: true` passe, la coche « Démarrer » reste le même jour et s'efface un autre jour)_ dès que (a) son heure d'allumage — le début de la
    séance moins la montée en chauffe de la ressource (`resources.heatUpMinutes`), à l'heure de Paris — est passée, **ou** (b) sa tâche « Démarrer » est cochée,
    même bien avant cette heure. Une montée en chauffe de 0 donne l'heure de début. Vaut pour les séances de séjour (`reservation_resources.sessions`) **et**
    pour les réservations hors séjour (`resource_bookings`), sur **tous** les chemins qui déplacent : la sauvegarde de la fiche, le sas d'arrivée

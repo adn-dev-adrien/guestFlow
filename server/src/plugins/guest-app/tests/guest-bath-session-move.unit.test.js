@@ -152,3 +152,15 @@ test('rule 13 — the channel is « Arrivées et séances », the key unchanged'
   const source = require('node:fs').readFileSync(require.resolve('../index'), 'utf8');
   assert.match(source, /key: PUSH_CHANNEL, label: 'Arrivées et séances'/);
 });
+
+test('rule 7 — a move before the arrival hour is not offered: the arrival sheet lists the targets at or after the new hour, on any day of the stay', async () => {
+  await withBath('17:00', async (ctx) => {
+    const quote = await ctx.call('POST', `${URL}/arrival-time/quote`, { time: '18:00' });
+    assert.equal(quote.status, 200, JSON.stringify(quote.body));
+    const [session] = quote.body.data.bath.sessions;
+    assert.equal(session.regime, 'free');
+    const arrivalDay = slotsOf(session, ctx.startDate).map((s) => s.start);
+    assert.ok(arrivalDay.length > 0 && arrivalDay.every((start) => start >= '18:00'), `nothing before 18:00 on the arrival day: ${arrivalDay}`);
+    assert.ok(slotsOf(session, nextDay(ctx.startDate)).length > 0, 'the other days stay open');
+  });
+});
