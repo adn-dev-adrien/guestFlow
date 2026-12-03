@@ -48,6 +48,7 @@ export function emptyOptionForm({ propertyIds = [], category = '' } = {}) {
     towelMediumPerPerson: 0,
     towelSmallPerPerson: 1,
     countsAsBathMat: false,
+    countsAsBathrobe: false,
     propertyBathMats: {},
     displayToClient: true,
     breakfastTime: '09:00',
@@ -90,6 +91,7 @@ export function formFromOption(item) {
     towelMediumPerPerson: item.towelMediumPerPerson == null ? 0 : Number(item.towelMediumPerPerson),
     towelSmallPerPerson: item.towelSmallPerPerson == null ? 1 : Number(item.towelSmallPerPerson),
     countsAsBathMat: Boolean(item.countsAsBathMat),
+    countsAsBathrobe: Boolean(item.countsAsBathrobe),
     propertyBathMats: (item.propertyBathMats && typeof item.propertyBathMats === 'object') ? item.propertyBathMats : {},
     displayToClient: item.displayToClient == null ? true : Boolean(item.displayToClient),
     isCancellationInsurance: Boolean(item.isCancellationInsurance),
@@ -139,6 +141,7 @@ export function optionPayload(form) {
     towelMediumPerPerson: Math.max(0, Math.floor(Number(form.towelMediumPerPerson) || 0)),
     towelSmallPerPerson: Math.max(0, Math.floor(Number(form.towelSmallPerPerson) || 0)),
     countsAsBathMat: Boolean(form.countsAsBathMat),
+    countsAsBathrobe: Boolean(form.countsAsBathrobe),
     propertyBathMats: bathMats,
     displayToClient: Boolean(form.displayToClient),
     breakfastTime: form.breakfastTime || '09:00',
@@ -177,6 +180,7 @@ export function validateOptionForm(form) {
 /** The section a field belongs to, for the chips of the panel. */
 export function sectionOfField(field) {
   if (field === 'title') return 'general';
+  if (field === 'countsAsBathrobe') return 'general';
   if (EXTERNAL_FIELDS.includes(field)) return 'external';
   return 'prices';
 }

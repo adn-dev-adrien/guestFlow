@@ -191,6 +191,15 @@ export default function OptionEditorPanel({
               minRows={2}
             />
             <CategoryField form={form} setForm={setForm} suggestions={categories} stayWideCategories={stayWideCategories} isNew={optionId == null} />
+            <Box>
+              <FormControlLabel
+                control={<Switch checked={Boolean(form.countsAsBathrobe)} onChange={(e) => setForm({ ...form, countsAsBathrobe: e.target.checked })} />}
+                label="Peignoir"
+              />
+              {errors.countsAsBathrobe
+                ? <FormHelperText error sx={{ mt: 0 }}>{errors.countsAsBathrobe}</FormHelperText>
+                : <FormHelperText sx={{ mt: 0 }}>Un seul article : proposé comme le linge de toilette, suivi en blanchisserie et en stock.</FormHelperText>}
+            </Box>
           </Box>
         </SidePanelSection>
 
