@@ -50,6 +50,7 @@ function createModel(database) {
   };
   const HAS_SESSIONS = hasColumn('reservation_resources', 'sessions');
   const HAS_RANK = hasColumn('reservation_resources', 'rankAfterMinutes');
+  const HAS_LINE_ID = hasColumn('reservation_resources', 'lineId');
   const HAS_COMPONENTS = hasColumn('reservation_resources', 'components');
   // specs/pricing/pricing-components.md rule 90.3 — the evening a session line already carries as its component, in euros.
   const eveningComponentOf = (raw) => {
@@ -88,20 +89,20 @@ function createModel(database) {
     return found ? { label: found.label, max: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : 20 } : null;
   }
 
-  function soldSchedulableResources(reservation) {
+  function soldLines(reservation, { scheduledOnly = true } = {}) {
     let rows;
     try {
       rows = database.prepare(`
-        SELECT rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
+        SELECT ${HAS_LINE_ID ? 'rr.lineId' : 'NULL AS lineId'}, rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
           ${HAS_RANK ? 'rr.rankAfterMinutes' : 'NULL AS rankAfterMinutes'}, ${HAS_SESSIONS ? 'rr.sessions' : 'NULL AS sessions'}, ${HAS_COMPONENTS ? 'rr.components' : 'NULL AS components'}
         FROM reservation_resources rr
         JOIN resources r ON r.id = rr.resourceId
-        WHERE rr.reservationId = ? AND r.showsPlanningCard = 1 AND r.priceType = 'per_hour'
+        WHERE rr.reservationId = ? ${scheduledOnly ? 'AND r.showsPlanningCard = 1' : ''} AND r.priceType = 'per_hour'
       `).all(Number(reservation.id));
     } catch { return []; }
 
     const freeTaken = new Set();
-    const perLine = rows.map((row) => {
+    return rows.map((row) => {
       const resource = resources.list(Number(reservation.propertyId))
         .find((r) => Number(r.id) === Number(row.resourceId));
       if (!resource) return null;
@@ -130,6 +131,8 @@ function createModel(database) {
         amount: lineAmount, sessions, hours: hoursSold, rankAfterMinutes,
       }, gridOf(resource), free);
       return {
+        lineId: row.lineId,
+        componentAmount: eveningComponentOf(row.components),
         orderCharged: orderChargedFor(reservation.id, resource),
         resource,
         sessions,
@@ -139,6 +142,10 @@ function createModel(database) {
         eveningCredit,
       };
     }).filter(Boolean);
+  }
+
+  function soldSchedulableResources(reservation) {
+    const perLine = soldLines(reservation);
     // Rule 85: a stay may hold several lines of one resource. The step speaks per resource: the hours sold and placed and the evening
     // credit of every line add up, and the sessions of every line are the resource's sessions.
     const byResource = new Map();
@@ -162,6 +169,7 @@ function createModel(database) {
    */
   function orderChargedFor(reservationId, resource) {
     if (!hasColumn('reservation_custom_options', 'orderRef')) return 0;
+    // A bath the guest moves on the note sells the same keyed line with no order (specs/guest-app/guest-bath-session-move.md rule 11): the key alone is enough.
     // Loop t2 N-6 — by the stable key the order gave the line (`evening:resource:<id>`), never by its label: a second supplement of the stay
     // is numbered « … (2) » (pricing-components rule 94). A line written before the key existed is still read by its words.
     const keyed = hasColumn('reservation_custom_options', 'fulfilmentRef');
@@ -169,8 +177,7 @@ function createModel(database) {
     try {
       const rows = keyed
         ? database.prepare(`SELECT amount FROM reservation_custom_options
-                             WHERE reservationId = ? AND orderRef LIKE 'order:%'
-                               AND (fulfilmentRef = ? OR (fulfilmentRef IS NULL AND description = ?))`)
+                             WHERE reservationId = ? AND (fulfilmentRef = ? OR (orderRef LIKE 'order:%' AND fulfilmentRef IS NULL AND description = ?))`)
           .all(Number(reservationId), `evening:resource:${Number(resource.id)}`, label)
         : database.prepare(`SELECT amount FROM reservation_custom_options
                              WHERE reservationId = ? AND orderRef LIKE 'order:%' AND description = ?`)
@@ -383,8 +390,20 @@ function createModel(database) {
     );
   }
 
+  /** What a stay's sessions of a resource owe in the evening beyond the day, in euros (the arrival's own formula, ranks and free minutes included). */
+  function eveningNeed({ resourceId, propertyId, sessions = [] }) {
+    const resource = resources.list(Number(propertyId)).find((r) => Number(r.id) === Number(resourceId));
+    return resource ? Math.max(0, round2(eveningOf({ resource }, sessions, Number(resource.freeMinutes || 0)))) : 0;
+  }
+
+  /** The evening each of the stay's lines of a resource already bills, in euros: `[{ lineId, amount }]` (sold in the evening, or the component the SAS wrote). */
+  function eveningLines({ reservation, resourceId }) {
+    return soldLines(reservation, { scheduledOnly: false }).filter((entry) => Number(entry.resource.id) === Number(resourceId))
+      .map((entry) => ({ lineId: entry.lineId, amount: round2(entry.eveningCredit + entry.componentAmount) }));
+  }
+
   return {
-    getSchedulingPayload, getFreeSlots, validateBlocks, lockedMove, soldSchedulableResources, stayBounds,
+    eveningNeed, eveningLines, getSchedulingPayload, getFreeSlots, validateBlocks, lockedMove, soldSchedulableResources, stayBounds,
     storedSupplements,
   };
 }

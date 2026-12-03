@@ -242,7 +242,7 @@ function promiseOf(order, { lodging, now, lang = 'fr' }) {
 function arrivalLineLabel(line, lang = 'fr') {
   const head = `${lang === 'en' ? 'Arrival at' : 'Arrivée à'} ${timeLabel(line.time, lang)}`;
   // A bath moved alone is no arrival hour: « Bain 17 h → 18 h ».
-  const moved = (line.bathShifts || []).map((s) => `${line.bathOnly ? (lang === 'en' ? 'Bath' : 'Bain') : (lang === 'en' ? 'bath' : 'bain')} ${timeLabel(s.start, lang)} → ${timeLabel(s.to, lang)}`);
+  const moved = (line.bathShifts || []).map((s) => `${line.bathOnly ? (lang === 'en' ? 'Bath' : 'Bain') : (lang === 'en' ? 'bath' : 'bain')} ${timeLabel(s.start, lang)} → ${s.toDate && s.toDate !== s.date ? `${dayLabel(s.toDate, lang)} ` : ''}${timeLabel(s.to, lang)}`);
   return (line.bathOnly && moved.length ? moved : [head, ...moved]).join(' · ');
 }
 

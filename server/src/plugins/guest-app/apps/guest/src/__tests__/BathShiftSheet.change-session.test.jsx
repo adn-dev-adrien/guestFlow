@@ -16,15 +16,23 @@ const OTHER = { date: '2099-07-08', start: '11:00', end: '12:00', label: 'mer. 8
 const scheduled = (upcoming = [SESSION]) => card({
   state: 'scheduled', title: 'Vos séances', detail: null, upcoming, actions: [{ key: 'add', label: 'Ajouter une heure' }, { key: 'change', label: 'Changer une séance' }],
 });
+const dayOf = (slots, date = '2099-07-07') => ({
+  date, label: 'mar. 7 juil.', available: slots.length > 0, ...(slots.length ? {} : { reasonLabel: 'Complet' }), slots,
+});
 const TARGETS = {
-  movable: true, message: null, targets: [{ start: '19:00', end: '20:00', label: '19 h – 20 h', priceLabel: 'Sans supplément' }],
+  movable: true,
+  regime: 'free',
+  message: null,
+  notice: null,
+  days: [dayOf([{
+    start: '19:00', end: '20:00', label: '19 h – 20 h', state: 'free', band: 'day', priceLabel: 'Sans supplément', supplement: 0,
+  }])],
 };
 const EVENING = {
-  movable: true,
-  message: null,
-  targets: [{
-    start: '19:00', end: '20:00', label: '19 h – 20 h', priceLabel: '+ 20 € soirée', supplement: 20, supplementLabel: '20 €',
-  }],
+  ...TARGETS,
+  days: [dayOf([{
+    start: '19:00', end: '20:00', label: '19 h – 20 h', state: 'evening', band: 'evening', priceLabel: '+ 20 € soirée', supplement: 20, supplementLabel: '20 €',
+  }])],
 };
 const routes = (over = {}, upcoming) => baseRoutes({
   'GET /me': meWith([scheduled(upcoming)]),
@@ -47,7 +55,7 @@ describe('« Changer une séance » — the later-only shift', () => {
     const { calls } = stubApi(routes());
     await open();
     expect(await screen.findByRole('button', { name: /^19 h – 20 h/ })).toBeInTheDocument();
-    expect(screen.getByText('Une séance peut être décalée plus tard, d’une heure au plus.')).toBeInTheDocument();
+    expect(screen.getByText('Choisissez le nouvel horaire de la séance.')).toBeInTheDocument();
     const read = calls.find((c) => c.path === '/shop/resources/5/shifts');
     expect(read.url).toContain('date=2099-07-07');
     expect(read.url).toContain('start=18%3A00');
@@ -59,7 +67,7 @@ describe('« Changer une séance » — the later-only shift', () => {
     await open();
     fireEvent.click(await screen.findByRole('button', { name: /^19 h – 20 h/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
-    expect((await screen.findAllByText('Séance décalée')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Séance déplacée')).length).toBeGreaterThan(0);
     expect(calls.find((c) => c.method === 'POST' && c.path === '/shop/resources/5/shifts').body).toEqual({
       date: '2099-07-07', start: '18:00', to: '19:00', acceptedTotal: 0,
     });
@@ -70,17 +78,17 @@ describe('« Changer une séance » — the later-only shift', () => {
   it('several sessions to come: the guest picks the one to move first', async () => {
     const { calls } = stubApi(routes({}, [SESSION, OTHER]));
     await open();
-    expect(screen.getByText('Quelle séance souhaitez-vous décaler ?')).toBeInTheDocument();
+    expect(screen.getByText('Quelle séance souhaitez-vous déplacer ?')).toBeInTheDocument();
     expect(calls.some((c) => c.path === '/shop/resources/5/shifts')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'mer. 8 juil., 11 h – 12 h' }));
     expect(await screen.findByRole('button', { name: /^19 h – 20 h/ })).toBeInTheDocument();
     expect(calls.find((c) => c.path === '/shop/resources/5/shifts').url).toContain('date=2099-07-08');
     fireEvent.click(screen.getByRole('button', { name: 'Revenir' }));
-    expect(screen.getByText('Quelle séance souhaitez-vous décaler ?')).toBeInTheDocument();
+    expect(screen.getByText('Quelle séance souhaitez-vous déplacer ?')).toBeInTheDocument();
   });
 
   it('a session that cannot move says why, and the contacts stay reachable', async () => {
-    stubApi(routes({ 'GET /shop/resources/5/shifts': { movable: false, message: 'Votre bain ne peut être décalé que d’une heure au plus.', targets: [] } }));
+    stubApi(routes({ 'GET /shop/resources/5/shifts': { movable: false, message: 'Votre bain ne peut être décalé que d’une heure au plus.', days: [] } }));
     await open();
     expect(await screen.findByText('Votre bain ne peut être décalé que d’une heure au plus.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Nous contacter' }));
@@ -134,7 +142,7 @@ describe('« Changer une séance » — the later-only shift', () => {
   it('a start taken meanwhile: the starts are read again and the choice dropped', async () => {
     let reads = 0;
     stubApi(routes({
-      'GET /shop/resources/5/shifts': () => { reads += 1; return reads === 1 ? TARGETS : { ...TARGETS, targets: [], movable: false, message: 'Aucun autre créneau n’est libre à cette heure.' }; },
+      'GET /shop/resources/5/shifts': () => { reads += 1; return reads === 1 ? TARGETS : { ...TARGETS, days: [], movable: false, message: 'Aucun autre créneau n’est libre à cette heure.' }; },
       'POST /shop/resources/5/shifts': { status: 409, error: { code: 'SLOT_TAKEN', message: 'Ce créneau vient d’être pris.' } },
     }));
     await open();

@@ -137,9 +137,9 @@ exact amount due (evening supplement, extra hours), computed by the server.
     refuses is said the same way, and the button stays closed.
 20. The placement is recorded like every order (« Commande client #N » in the stay history), and the planning card
     shows the sessions like any other.
-21. Moving or cancelling a placed session from the app is **out of scope** (Q1) — **except** the later-only shift of one hour at most _(amended 2026-12-03, `specs/guest-app/guest-app-arrival-time.md` rules 33-36)_:
-    the « Scheduled » card's « Changer une séance » button opens that shift (`GET/POST /shop/resources/:id/shifts`, `bathShift.js`: later only, at most one hour in total from the
-    session's first stored start, same day and duration, judged by the planning and the move lock, the evening difference quoted and paid). When the shift is not possible the sheet says
+21. Moving or cancelling a placed session from the app is **out of scope** (Q1) — **except** the move of a session _(amended 2026-12-03, `specs/guest-app/guest-bath-session-move.md` rules 1-5, after `guest-app-arrival-time.md` rules 33-36)_:
+    the « Scheduled » card's « Changer une séance » button opens that shift (`GET/POST /shop/resources/:id/shifts`, `bathShift.js`: before heating to any free slot of the stay, while heating later by one hour at most the same day, a
+    started session not at all; judged by the planning, the evening difference quoted and paid, a cheaper band keeping what is collected). When the shift is not possible the sheet says
     why and offers the contacts, which is rule 21's former behaviour. Cancelling a session stays out of scope.
 22. **A refused order leaves nothing stale** _(added 2026-11-28, loop R4)_. Whatever the refusal of `POST /orders` (`SLOT_TAKEN`,
     `SLOT_UNAVAILABLE`, `TERMS_OUTDATED`, `TERMS_NOT_ACCEPTED`, a 0 € quote whose total moved — 400 « Choisissez un mode de
@@ -156,8 +156,8 @@ exact amount due (evening supplement, extra hours), computed by the server.
     `SLOT_TAKEN` / `SLOT_UNAVAILABLE` the picks are already empty, so nothing is pre-set: the stepper stays at its floor (2 h → 1 h reads
     « 0 sur 1 », 2 h → 0 h reads « 0 sur 1 », never « 0 sur 2 ») and a slot refusal keeps its message across the owned-hours change (the
     next pick clears it). Test: `BathPlanPage.slot-refusal.test.jsx` (2).
-23. **« Changer une séance » asks before it opens** _(added 2026-11-29, Adrien — no mock-up, decided in the dialogue; amended 2026-12-03: the button opens the later-only shift of rule 21 when it can, the contacts otherwise)_. Rule 21 stands (the app moves a session only later and by an hour at most; otherwise
-    the button leads to the contacts), but a session being lit, or lit, can no longer be moved by anyone (`specs/resources/resource-ignition-task.md` rule 9: the
+23. **« Changer une séance » asks before it opens** _(added 2026-11-29, Adrien — no mock-up, decided in the dialogue; amended 2026-12-03: the button opens the move of rule 21 when it can, the contacts otherwise; only a session that has started refuses, `guest-bath-session-move.md` rule 4)_. Rule 21 stands (otherwise
+    the button leads to the contacts), but a session that has started can no longer be moved by the guest (a session being lit, or lit, moves one hour later at most, and the staff is warned; it was refused by anyone before 2026-12-03 (`specs/resources/resource-ignition-task.md` rule 9: the
     ignition time — start minus the resource's heat-up — has passed, or its « Démarrer » is ticked). So the button first asks GuestFlow
     (`GET /shop/resources/:id/move-check` → `{ movable, message }`, the server's answer, fat backend): when no session to come can be moved, the home shows the
     server's sentence « Le bain est déjà en chauffe : l'heure ne peut plus être changée. » (« The bath is already heating: the time can no longer be changed. »

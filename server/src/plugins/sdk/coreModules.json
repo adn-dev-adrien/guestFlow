@@ -210,10 +210,14 @@
   "sessionMoveLock": [
     "CODE",
     "MESSAGE",
+    "confirmedMove",
     "firstLockedMove",
     "firstLockedMoveOfLines",
+    "hasStarted",
     "isLocked",
-    "refusalBody"
+    "movedPairs",
+    "refusalBody",
+    "settleTicks"
   ],
   "sasEditWindow": [
     "SAS_WINDOW_END_HOUR",
@@ -1207,6 +1211,8 @@
   "arrivalTimeChange": [
     "apply",
     "defaultCheckInOf",
+    "eveningState",
+    "eveningStep",
     "quote",
     "stayName",
     "times"

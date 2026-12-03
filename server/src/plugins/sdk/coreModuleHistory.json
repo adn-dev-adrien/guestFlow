@@ -511,6 +511,22 @@
           "getBathrobeOfferForReservation"
         ]
       }
+    },
+    {
+      "version": "2.57.0",
+      "modules": [],
+      "names": {
+        "sessionMoveLock": [
+          "hasStarted",
+          "confirmedMove",
+          "movedPairs",
+          "settleTicks"
+        ],
+        "arrivalTimeChange": [
+          "eveningState",
+          "eveningStep"
+        ]
+      }
     }
   ]
 }

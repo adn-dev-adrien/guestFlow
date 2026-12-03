@@ -54,7 +54,13 @@ export const BATH_SESSION = {
   label: 'Bain nordique · sam. 6 juil., 17 h – 18 h',
   message: 'Votre bain nordique est prévu à 17 h, avant votre arrivée.',
   movable: true,
-  targets: [{ start: '18:00', end: '19:00', label: '18 h – 19 h', priceLabel: 'Sans supplément', supplement: 0 }],
+  regime: 'heating',
+  notice: 'Le bain est en chauffe : une heure plus tard au maximum.',
+  days: [{
+    date: '2099-07-06', label: 'sam. 6 juil.', available: true, slots: [{
+      start: '18:00', end: '19:00', label: '18 h – 19 h', state: 'free', band: 'day', priceLabel: 'Sans supplément', supplement: 0,
+    }],
+  }],
 };
 export const BATH_QUOTE = { ...FREE_QUOTE, time: '18:30', timeLabel: '18 h 30', bath: { sessions: [BATH_SESSION] } };
 

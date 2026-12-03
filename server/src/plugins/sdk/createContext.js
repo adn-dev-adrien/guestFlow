@@ -231,7 +231,9 @@ function createContext(id, {
     // SDK 2.26.0 (specs/guest-app/guest-app.md rules 28-31) — the slots of an hourly resource for a stay, read from the
     // resource planning by the plugin that owns it: `slotsForStay(args)` → `{ days }` | null and
     // `validateSessions(args)` → `{ results }` | null, and optionally `orderSupplement(args)` → the evening supplement of sessions an order
-    // places on hours the stay already holds (guest-app rule 82). One per instance; the core hands it out as
+    // places on hours the stay already holds (guest-app rule 82). `slotsForStay` and `validateSessions` also take `ignoreSessions: [{ date, start }]` (stored sessions of the stay that
+    // the request moves) and `validateSessions` `alreadyHeating` (guest-bath-session-move rules 1-2: no heat-up asked of a session already heating). Also optional: `eveningNeed` / `eveningLines` (what sessions owe in the evening, what
+    // a stay's lines bill of it: guest-bath-session-move rules 10-11). One per instance; the core hands it out as
     // `ctx.core.resourceScheduler()`, so a plugin never requires another.
     resourceScheduler(provider) {
       SCHEDULER_MEMBERS.forEach((m) => {

@@ -286,7 +286,7 @@ function register(ctx) {
   ctx.settings.declare(settings.DECLARED);
   ctx.pushChannel({ key: 'guest-orders', label: 'Commandes clients' });
   // specs/guest-app/guest-app-arrival-time.md rule 26 — the hour a guest gives or changes, on its own switch.
-  ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée' });
+  ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Arrivées et séances' });
 
   // Rule 58 — a stored guest host equal to GuestFlow's own address is ignored: no link, no QR, no app on it.
   const guestHost = () => settings.effectiveGuestHost(ctx.settings.get('guestHost'), corePublicUrl());

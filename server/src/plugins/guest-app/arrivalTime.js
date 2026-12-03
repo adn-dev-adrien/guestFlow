@@ -89,22 +89,19 @@ function timeView(entry, lang = 'fr') {
   };
 }
 
-/** Rules 23-25, 38-39 — the staff's push, in French: « Claire Morel · sam. 5 déc. · 16 h → 18 h · Supplément 48,33 € · payé · Bain 17 h → 18 h ». */
+/** Rules 23-25, 38-39 — the staff's push, in French: « Claire Morel · sam. 5 déc. · 16 h → 18 h · Supplément 48,33 € · payé · Bain 17 h → 18 h ». A bath moved alone (guest-bath-session-move rule 13): « Séance déplacée — L'Estiva », « Claire Morel · sam. 5 déc. 18 h → dim. 6 déc. 10 h · Bain en chauffe ». */
 function pushOf({
   lodging, name, startDate, from, to, first = false, surchargeCents = 0, settled = null, shifts = [], unmoved = [], bathOnly = false,
 }) {
+  const clock = (s) => `${dayLabel(s.date)} ${timeLabel(s.start)} → ${s.toDate && s.toDate !== s.date ? `${dayLabel(s.toDate)} ` : ''}${timeLabel(s.to)}`;
+  const heating = shifts.some((s) => s.heating) ? 'Bain en chauffe' : null;
+  const money = surchargeCents > 0 ? [`Supplément ${priceLabel(surchargeCents / 100)}`, settled === 'card' ? 'payé' : 'sur la note'] : [];
   if (bathOnly) {
-    const parts = [name, dayLabel(startDate)];
-    if (surchargeCents > 0) parts.push(`Supplément ${priceLabel(surchargeCents / 100)}`, settled === 'card' ? 'payé' : 'sur la note');
-    shifts.forEach((s) => parts.push(`Bain ${timeLabel(s.start)} → ${timeLabel(s.to)}`));
-    return { title: `Séance déplacée — ${lodging}`, body: parts.filter(Boolean).join(' · ') };
+    return { title: `Séance déplacée — ${lodging}`, body: [name, ...shifts.map(clock), heating, ...money].filter(Boolean).join(' · ') };
   }
-  if (first && from === to) {
-    return { title: `Heure d’arrivée — ${lodging}`, body: [name, dayLabel(startDate), `Arrivée confirmée à ${timeLabel(to)}`].filter(Boolean).join(' · ') };
-  }
-  const parts = [name, dayLabel(startDate), from === to ? null : `${timeLabel(from)} → ${timeLabel(to)}`];
-  if (surchargeCents > 0) parts.push(`Supplément ${priceLabel(surchargeCents / 100)}`, settled === 'card' ? 'payé' : 'sur la note');
-  shifts.forEach((s) => parts.push(`Bain ${timeLabel(s.start)} → ${timeLabel(s.to)}`));
+  const parts = [name, dayLabel(startDate), from === to ? (first ? `Arrivée confirmée à ${timeLabel(to)}` : null) : `${timeLabel(from)} → ${timeLabel(to)}`, ...money];
+  shifts.forEach((s) => parts.push(`Bain ${timeLabel(s.start)} → ${s.toDate && s.toDate !== s.date ? `${dayLabel(s.toDate)} ` : ''}${timeLabel(s.to)}`));
+  if (heating) parts.push(heating);
   unmoved.forEach((s) => parts.push(`Bain à ${timeLabel(s.start)} non déplacé`));
   return { title: `Heure d’arrivée — ${lodging}`, body: parts.filter(Boolean).join(' · ') };
 }

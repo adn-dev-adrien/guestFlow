@@ -1,6 +1,6 @@
 /**
  * `guest_arrival_times`, `guest_bath_shifts` and `guest_arrival_saves` (specs/guest-app/guest-app-arrival-time.md §5): the guest's answer, kept with the `startDate` it was given for (a
- * stay whose dates moved asks again, edge case), and the first stored start of every bath session the guest moved (rule 33).
+ * stay whose dates moved asks again, edge case), and the first stored start of every bath session the guest moved while it was heating (specs/guest-app/guest-bath-session-move.md rule 3).
  */
 
 function createArrivalTimesModel(db) {
@@ -42,6 +42,32 @@ function createArrivalTimesModel(db) {
       const row = db.prepare('SELECT originalStart FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ? AND date = ? AND currentStart = ?')
         .get(Number(reservationId), Number(resourceId), date, currentStart);
       return row ? row.originalStart : currentStart;
+    },
+
+    /** Rule 3 — is a heating shift recorded on this session (its current start)? Free moves record nothing. */
+    hasShift(reservationId, resourceId, date, currentStart) {
+      return Boolean(db.prepare('SELECT 1 FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ? AND date = ? AND currentStart = ?')
+        .get(Number(reservationId), Number(resourceId), date, currentStart));
+    },
+
+    /** The records whose session is no longer there (the staff moved or removed it) are dropped: another session placed at that hour is a free one. */
+    pruneShifts(reservationId, resourceId, sessions) {
+      const kept = new Set(sessions.map((s) => `${s.date}|${s.start}`));
+      db.prepare('SELECT date, currentStart FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ?').all(Number(reservationId), Number(resourceId))
+        .filter((row) => !kept.has(`${row.date}|${row.currentStart}`))
+        .forEach((row) => this.forgetShift(reservationId, { resourceId, date: row.date, start: row.currentStart }));
+    },
+
+    forgetShift(reservationId, { resourceId, date, start }) {
+      db.prepare('DELETE FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ? AND date = ? AND currentStart = ?')
+        .run(Number(reservationId), Number(resourceId), date, start);
+    },
+
+    /** Rules 1-3 — what a written move leaves behind: a heating one its record, a free one none, on either side. */
+    recordMove(reservationId, move) {
+      if (move.heating) { this.recordShift(reservationId, { resourceId: move.resourceId, date: move.date, from: move.start, to: move.to }); return; }
+      this.forgetShift(reservationId, { resourceId: move.resourceId, date: move.date, start: move.start });
+      this.forgetShift(reservationId, { resourceId: move.resourceId, date: move.toDate || move.date, start: move.to });
     },
 
     recordShift(reservationId, { resourceId, date, from, to }) {

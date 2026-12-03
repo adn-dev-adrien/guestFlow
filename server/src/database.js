@@ -76,10 +76,10 @@ if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 
   db.exec('ALTER TABLE reservations ADD COLUMN cautionWaived INTEGER NOT NULL DEFAULT 0');
 }
 
-// specs/guest-app/guest-app-arrival-time.md rules 6 and 16 — « Arrivée au plus tard » of each lodging (20:00 for existing ones) and the
+// specs/guest-app/guest-app-arrival-time.md rules 6 and 16 — « Arrivée au plus tard » of each lodging (17:00 by default, the default arrival when that is later) and the
 // hour an early-arrival surcharge was paid or became due for: the engine bills the early option on the earlier of it and `checkInTime`.
 if (!db.prepare('PRAGMA table_info(properties)').all().some((c) => c.name === 'latestCheckIn')) {
-  db.exec("ALTER TABLE properties ADD COLUMN latestCheckIn TEXT DEFAULT '20:00'");
+  db.exec("ALTER TABLE properties ADD COLUMN latestCheckIn TEXT DEFAULT '17:00'");
 }
 if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'earlyArrivalDueTime')) {
   db.exec('ALTER TABLE reservations ADD COLUMN earlyArrivalDueTime TEXT');

@@ -105,7 +105,7 @@ export default function PropertyGeneralTab({
             </FormControl>
             <FormControl fullWidth size="small">
               <InputLabel>Arrivée au plus tard</InputLabel>
-              <Select value={form.latestCheckIn || '20:00'} label="Arrivée au plus tard" onChange={(e) => updateField('latestCheckIn', e.target.value)}>
+              <Select value={form.latestCheckIn || ((form.defaultCheckIn || '15:00') > '17:00' ? form.defaultCheckIn : '17:00')} label="Arrivée au plus tard" onChange={(e) => updateField('latestCheckIn', e.target.value)}>
                 {timeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
               </Select>
               {errors.latestCheckIn && <FormHelperText error>{errors.latestCheckIn}</FormHelperText>}

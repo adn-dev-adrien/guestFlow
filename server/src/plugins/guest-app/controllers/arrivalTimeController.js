@@ -18,7 +18,7 @@ const { fail: failGuest, refusal } = require('../refusals');
 const labels = require('../orderLabels');
 const arrivalTime = require('../arrivalTime');
 const bathShift = require('../bathShift');
-const { LABELS: SHOP_LABELS } = require('./shopController');
+const { LABELS: SHOP_LABELS, morningLabel } = require('./shopController');
 const { ignitionInHours } = require('../serviceHours');
 const { isArrivalOrder } = require('../models/ordersModel');
 
@@ -40,6 +40,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const PAYMENTS = Object.freeze(['card', 'note', 'none']);
 const HOURLY_ACTIVITY = 'resource';
 const MAX_SHIFTS = 5;
+const BOOKABLE = new Set(['free', 'evening']);
 const LINE_TITLE = 'Heure d’arrivée';
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -58,6 +59,7 @@ const CORE_REFUSALS = Object.freeze({
   PAYMENT_REQUIRED: [409, 'PAYMENT_REQUIRED', 'arrivalPaymentRequired'],
   COMPLEMENT_OVERRIDDEN: [409, 'COMPLEMENT_OVERRIDDEN', 'arrivalOverridden'],
   SESSION_MOVE_LOCKED: [409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked'],
+  SLOT_UNAVAILABLE: [409, 'SLOT_UNAVAILABLE', 'arrivalNoShift'],
   SESSION_NOT_FOUND: [409, 'SESSION_NOT_FOUND', 'arrivalSessionGone'],
   SLOT_TAKEN: [409, 'SLOT_TAKEN', 'slotJustTaken'],
   RESOURCE_SLOT_TAKEN: [409, 'SLOT_TAKEN', 'slotJustTaken'],
@@ -120,71 +122,114 @@ function buildArrivalTimeController({
     return (tr && typeof tr.resourceName === 'function' && tr.resourceName(Number(row.id), row.name)) || row.name;
   };
 
-  /**
-   * Rule 36 — the evening difference of a session moved later: what its new hours owe in the evening band beyond what the old ones did, by the scheduler's own
-   * `orderSupplement` (the one the shop's order prices with), so a session already in the evening owes nothing twice. In euros.
-   */
-  function eveningDifference({ resourceId, propertyId, from, to }) {
+  const minutes = bathShift.minutesOf;
+  const sessionsOfResource = (stay, resourceId) => resourceLinesOf(stay).filter((line) => Number(line.resourceId) === Number(resourceId)).flatMap((line) => line.sessions || []);
+
+  /** The evening port of the core's service: what sessions owe in the evening, what the stay's lines bill of it (guest-bath-session-move rules 10-11), in cents. */
+  function eveningPort(stay) {
     const provider = scheduler();
-    if (!provider || typeof provider.orderSupplement !== 'function') return 0;
-    const owed = (session) => provider.orderSupplement({
-      resourceId, propertyId, sessions: [session], split: { placed: [session], rest: [], rankAfterMinutes: 0, freeLeftMinutes: 0, freeUsedMinutes: 0 },
-    });
-    return roundMoney(Math.max(0, owed(to) - owed(from)));
+    const ready = provider && typeof provider.eveningNeed === 'function' && typeof provider.eveningLines === 'function';
+    return {
+      need: (resourceId, sessions) => (ready ? Math.round(provider.eveningNeed({ resourceId, propertyId: stay.propertyId, sessions }) * 100) : 0),
+      lines: (reservationId, resourceId) => (ready && !stay.demo
+        ? provider.eveningLines({ reservation: { id: reservationId, propertyId: stay.propertyId }, resourceId }).map((line) => ({ lineId: line.lineId, cents: Math.round(line.amount * 100) })) : []),
+    };
   }
 
   /**
-   * Rules 33-34, 36, 38 — what a stored session may be moved to: `{ movable, reason, message, session, targets: [{ start, end, label, priceLabel, supplement }] }`
-   * or `{ missing: true }`. `notBefore`: the new arrival. The planning judges each candidate (neighbours with turnover and heat-up, opening and service hours,
-   * the stay's bounds), the lock judges the session itself.
+   * Guest-bath-session-move rules 1-4, 10-11 — what a stored session may be moved to, by its regime:
+   * `{ movable, regime, reason, message, notice, session, days: [{ date, label, available, reasonLabel, slots }], targets }` or `{ missing: true }`.
+   * `free`: any bookable slot of the stay (the scheduler's own, for the session's duration, the moved session ignored, the heat-up counted from now);
+   * `heating`: later starts only, the same day, one hour at most from the first start of the heating shift, the heat-up not asked again; `started`: none.
+   * `notBefore`: the new arrival. `targets` is the flat list of the days' slots, each with its `date`.
    */
   function shiftsOf({ stay, lodging }, {
     resourceId, date, start, notBefore = null,
   }, at, lang) {
     const W = bathShift.wordsOf(lang);
-    const session = resourceLinesOf(stay)
-      .filter((line) => Number(line.resourceId) === Number(resourceId))
-      .flatMap((line) => line.sessions || [])
-      .find((s) => s.date === date && s.start === start);
+    const session = sessionsOfResource(stay, resourceId).find((s) => s.date === date && s.start === start);
     if (!session) return { missing: true };
     const row = resourceRow(resourceId);
-    const base = { session: { resourceId: Number(resourceId), date, start, end: session.end } };
-    if (moveLock.isLocked({
-      date, start, ignited: Boolean(session.ignitionDone), heatUpMinutes: row ? row.heatUpMinutes : 0, now: at,
-    })) return { ...base, movable: false, reason: 'locked', message: W.locked, targets: [] };
-    const original = arrivals().originalStart(stay.id, resourceId, date, start);
-    const candidates = bathShift.candidateStarts({
-      originalStart: original, currentStart: start, end: session.end, notBefore,
+    const base = { session: { resourceId: Number(resourceId), date, start, end: session.end }, days: [], targets: [] };
+    if (!stay.demo) arrivals().pruneShifts(stay.id, resourceId, sessionsOfResource(stay, resourceId));
+    const recorded = !stay.demo && arrivals().hasShift(stay.id, resourceId, date, start);
+    const regime = bathShift.regimeOf({
+      session, heatUpMinutes: row ? row.heatUpMinutes : 0, recorded, now: at,
     });
+    if (regime === 'started') return { ...base, regime, movable: false, reason: 'started', message: W.started, notice: null };
     const scheduleOf = shop.scheduleOf(lodging, at);
-    const targets = [];
-    candidates.forEach((candidate) => {
-      const verdict = scheduler() && scheduler().validateSessions({
-        resourceId: Number(resourceId),
-        propertyId: stay.propertyId,
-        stay: notBefore ? { ...stay, checkInTime: notBefore } : stay,
-        sessions: [{ date, start: candidate.start, end: candidate.end }],
-        now: at,
-        heatFrom: at,
-        canIgnite: ignitionInHours(scheduleOf),
-        ignoreSessions: [{ date, start }],
+    const canIgnite = ignitionInHours(scheduleOf);
+    const bounded = notBefore ? { ...stay, checkInTime: notBefore } : stay;
+    const ignoreSessions = [{ date, start }];
+    const duration = minutes(session.end) - minutes(start);
+    const L = SHOP_LABELS[lang];
+    const port = eveningPort(stay);
+    const placed = sessionsOfResource(stay, resourceId);
+    const need = port.need(Number(resourceId), placed);
+    const held = stay.demo ? { billedCents: 0, collectedCents: 0 } : change().eveningState(stay.id, resourceId, port);
+
+    const view = (target) => {
+      const placedAt = { date: target.date, start: target.start, end: target.end };
+      const next = port.need(Number(resourceId), placed.map((s) => (s.date === date && s.start === start ? { ...s, ...placedAt } : s)));
+      const evening = port.need(Number(resourceId), [placedAt]) > 0;
+      const step = change().eveningStep({ billed: held.billedCents, collected: held.collectedCents, need, next });
+      const owed = step.oweCents / 100;
+      const noteChangeLabel = step.lowerCents > 0 ? W.lowered(labels.priceLabel(step.lowerCents / 100, lang)) : (step.keptCents > 0 ? W.kept : null);
+      return {
+        date: target.date,
+        start: target.start,
+        end: target.end,
+        label: `${labels.timeLabel(target.start, lang)} – ${labels.timeLabel(target.end, lang)}`,
+        state: evening ? 'evening' : 'free',
+        band: evening ? 'evening' : 'day',
+        priceLabel: owed > 0 ? W.evening(labels.priceLabel(owed, lang)) : (noteChangeLabel || W.free),
+        supplement: owed,
+        ...(noteChangeLabel ? { noteChangeLabel } : {}),
+      };
+    };
+
+    let days;
+    let notice = null;
+    if (regime === 'heating') {
+      notice = W.heating;
+      const candidates = bathShift.candidateStarts({
+        originalStart: arrivals().originalStart(stay.id, resourceId, date, start), currentStart: start, end: session.end, notBefore: null,
       });
-      if (!verdict || !verdict.ok) return;
-      const supplement = eveningDifference({
-        resourceId: Number(resourceId), propertyId: stay.propertyId, from: { date, start, end: session.end }, to: { date, start: candidate.start, end: candidate.end },
+      const slots = candidates.filter((candidate) => {
+        const verdict = scheduler() && scheduler().validateSessions({
+          resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, sessions: [{ date, start: candidate.start, end: candidate.end }],
+          now: at, heatFrom: at, canIgnite, ignoreSessions, alreadyHeating: true,
+        });
+        return verdict && verdict.ok;
+      }).map((candidate) => view({ date, ...candidate }));
+      days = [{ date, label: morningLabel(date, lang), available: slots.length > 0, ...(slots.length ? {} : { reasonLabel: L.bathFull }), slots }];
+    } else {
+      const found = scheduler() && scheduler().slotsForStay({
+        resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, now: at, heatFrom: at, canIgnite, ignoreSessions,
       });
-      targets.push({
-        start: candidate.start,
-        end: candidate.end,
-        label: `${labels.timeLabel(candidate.start, lang)} – ${labels.timeLabel(candidate.end, lang)}`,
-        priceLabel: supplement > 0 ? W.evening(labels.priceLabel(supplement, lang)) : W.free,
-        supplement,
+      const open = (found ? found.days : []).map((day) => ({ date: day.date, closed: day.closed, all: day.slots, slots: day.slots.filter((slot) => BOOKABLE.has(slot.state)) }));
+      // Every open slot is a start; the planning judges the session's whole duration, whatever the grid.
+      const startsOf = (day) => day.slots.map((slot) => ({ start: slot.start, end: bathShift.clockOf(minutes(slot.start) + duration) })).filter((c) => minutes(c.start) + duration <= 24 * 60);
+      days = open.map((day) => {
+        const slots = startsOf(day)
+          .filter((candidate) => !(day.date === date && candidate.start === start))
+          .filter((candidate) => {
+            const verdict = scheduler().validateSessions({
+              resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, sessions: [{ date: day.date, start: candidate.start, end: candidate.end }],
+              now: at, heatFrom: at, canIgnite, ignoreSessions,
+            });
+            return Boolean(verdict && verdict.ok);
+          })
+          .map((candidate) => view({ date: day.date, ...candidate }));
+        const reasonLabel = day.closed || day.all.every((slot) => ['closed', 'past'].includes(slot.state)) ? L.bathClosed : L.bathFull;
+        return { date: day.date, label: morningLabel(day.date, lang), available: slots.length > 0, ...(slots.length ? {} : { reasonLabel }), slots };
       });
-    });
-    if (targets.length) return { ...base, movable: true, reason: null, message: null, targets };
-    const reason = candidates.length ? 'none' : 'far';
+    }
+    const targets = days.flatMap((day) => day.slots);
+    if (targets.length) return { ...base, regime, movable: true, reason: null, message: null, notice, days, targets };
+    const reason = regime === 'heating' ? 'far' : 'none';
     return {
-      ...base, movable: false, reason, message: reason === 'far' ? W.tooFar : W.noneFree, targets: [],
+      ...base, regime, movable: false, reason, message: reason === 'far' ? W.tooFar : W.noneFree, notice, days, targets: [],
     };
   }
 
@@ -212,48 +257,47 @@ function buildArrivalTimeController({
           label: sessionLine(s.resourceId, s, lang),
           message: W.before(labels.timeLabel(s.start, lang)),
           movable: Boolean(found.movable),
+          regime: found.regime,
+          ...(found.notice ? { notice: found.notice } : {}),
           ...(found.movable ? {} : { reason: found.reason, reasonMessage: found.message }),
-          targets: found.targets || [],
+          days: (found.days || []).map((day) => ({ ...day, slots: day.slots.map((slot) => publicSlot(slot, lang)) })),
         };
       }),
     };
   }
 
   /**
-   * The moves a request asks for, judged against the session's own shifts: `{ moves: [{ resourceId, date, start, to }], requests, unmovable }` or a refusal.
-   * `requests` are the evening differences in `extraSale`'s request format (the shop's own evening line, `evening:resource:<id>`).
+   * The moves a request asks for, judged against the session's own regime and targets: `{ moves: [{ resourceId, date, start, to, toDate?, heating? }] }`
+   * or a refusal. The evening money is the core's to apply (`arrivalTimeChange.eveningStep`), through `eveningPort`; `heating` is set here, from the judged
+   * regime, and never from the request (guest-bath-session-move rule 8).
    */
   function movesOf(guest, asked, time, at, lang) {
     const moves = [];
-    const requests = [];
     for (const want of asked) {
       const found = shiftsOf(guest, { ...want, notBefore: time }, at, lang);
       if (found.missing) return { refusal: refusal(409, 'SESSION_NOT_FOUND', 'arrivalSessionGone') };
-      if (found.reason === 'locked') return { refusal: refusal(409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked') };
-      const target = (found.targets || []).find((t) => t.start === want.to);
+      if (found.regime === 'started') return { refusal: refusal(409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked') };
+      const toDate = want.toDate || want.date;
+      const target = (found.targets || []).find((t) => t.date === toDate && t.start === want.to);
       if (!target) return { refusal: refusal(409, 'SLOT_UNAVAILABLE', 'arrivalNoShift') };
       moves.push({
-        resourceId: Number(want.resourceId), date: want.date, start: want.start, to: want.to,
+        resourceId: Number(want.resourceId),
+        date: want.date,
+        start: want.start,
+        to: want.to,
+        ...(toDate !== want.date ? { toDate } : {}),
+        ...(found.regime === 'heating' ? { heating: true } : {}),
       });
-      if (target.supplement > 0) {
-        const row = resourceRow(want.resourceId);
-        requests.push({
-          articleRef: 'custom',
-          label: `${row ? row.name : 'Bain'} — supplément soirée`,
-          amount: target.supplement,
-          quantity: 1,
-          fulfilmentRef: `evening:resource:${Number(want.resourceId)}`,
-        });
-      }
     }
-    return { moves, requests };
+    return { moves, requests: [] };
   }
 
   function shiftsInputError(list) {
     if (list === undefined) return null;
     if (!Array.isArray(list) || list.length > MAX_SHIFTS) return invalid('invalidRequest');
-    const bad = list.some((s) => !isObject(s) || Object.keys(s).some((k) => !['resourceId', 'date', 'start', 'to'].includes(k))
-      || !positiveInt(s.resourceId) || !DAY.test(String(s.date)) || !HHMM.test(String(s.start)) || !HHMM.test(String(s.to)));
+    const bad = list.some((s) => !isObject(s) || Object.keys(s).some((k) => !['resourceId', 'date', 'start', 'to', 'toDate'].includes(k))
+      || !positiveInt(s.resourceId) || !DAY.test(String(s.date)) || !HHMM.test(String(s.start)) || !HHMM.test(String(s.to))
+      || (s.toDate !== undefined && !DAY.test(String(s.toDate))));
     return bad ? invalid('invalidRequest') : null;
   }
 
@@ -385,12 +429,21 @@ function buildArrivalTimeController({
     const asked = movesOf(guest, body.bathShifts || [], body.time, at, lang);
     if (asked.refusal) return asked;
     const quoted = withCore(guest, at, (id) => change().quote(id, {
-      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at,
+      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at, evening: eveningPort(stay),
     }));
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
       ...asked, ...askedOf(quoted), dueTime: quoted.dueTime, changed: quoted.changed, bath, terms: termsOf(stay, asked.moves.length > 0),
+      eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
     };
+  }
+
+  /** Guest-bath-session-move rule 11 — what a move to a cheaper band does to the money, said before the confirmation. */
+  function bathNoticeOf(out, lang) {
+    const W = bathShift.wordsOf(lang);
+    if (out.eveningLoweredCents > 0) return { bathNotice: W.lowered(labels.priceLabel(out.eveningLoweredCents / 100, lang)) };
+    if (out.eveningKeptCents > 0) return { bathNotice: W.kept };
+    return {};
   }
 
   const quote = guarded((req, res) => {
@@ -415,6 +468,7 @@ function buildArrivalTimeController({
       ...(out.terms.required.length ? { termsRequired: out.terms.required } : {}),
       bath: out.bath,
       nonRefundableNotice: early ? W.nonRefundable : null,
+      ...bathNoticeOf(out, lang),
     });
   });
 
@@ -423,7 +477,7 @@ function buildArrivalTimeController({
   function saveBody(body, { withTime = true } = {}) {
     const allowed = withTime
       ? ['time', 'bathShifts', 'payment', 'acceptedTotal', 'acceptedTerms', 'returnPath', 'expectedCurrent']
-      : ['date', 'start', 'to', 'payment', 'acceptedTotal', 'acceptedTerms', 'returnPath'];
+      : ['date', 'start', 'to', 'toDate', 'payment', 'acceptedTotal', 'acceptedTerms', 'returnPath'];
     if (!isObject(body) || Object.keys(body).some((k) => !allowed.includes(k))) return invalid('invalidRequest');
     if (withTime && !HHMM.test(String(body.time))) return invalid('invalidTime');
     if (withTime) {
@@ -431,6 +485,7 @@ function buildArrivalTimeController({
       if (bad) return bad;
       if (body.expectedCurrent !== undefined && !HHMM.test(String(body.expectedCurrent))) return invalid('invalidTime');
     }
+    if (body.toDate !== undefined && !DAY.test(String(body.toDate))) return invalid('invalidRequest');
     if (body.payment !== undefined && !PAYMENTS.includes(body.payment)) return invalid('invalidPayment');
     if (body.acceptedTotal !== undefined && !(typeof body.acceptedTotal === 'number' && Number.isFinite(body.acceptedTotal) && body.acceptedTotal >= 0)) return invalid('invalidRequest');
     if (body.acceptedTerms !== undefined && !(Array.isArray(body.acceptedTerms) && body.acceptedTerms.length <= 5
@@ -561,11 +616,12 @@ function buildArrivalTimeController({
     const asked = movesOf(guest, body.bathShifts || [], null, at, lang);
     if (asked.refusal) return asked;
     const quoted = withCore(guest, at, (id) => change().quote(id, {
-      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at,
+      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at, evening: eveningPort(stay),
     }));
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
       ...asked, ...askedOf(quoted), dueTime: quoted.dueTime, changed: false, bath: null, terms: termsOf(stay, asked.moves.length > 0),
+      eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
     };
   }
 
@@ -624,9 +680,10 @@ function buildArrivalTimeController({
       payment: out.total > 0 ? 'note' : 'none',
       acceptedTotalCents: out.rawCents,
       now: at,
+      evening: eveningPort(stay),
       within: () => {
         if (windowed) arrivals().record(stay.id, { startDate: marks.startDate, time: body.time, now: at });
-        out.moves.forEach((m) => arrivals().recordShift(stay.id, { resourceId: m.resourceId, date: m.date, from: m.start, to: m.to }));
+        out.moves.forEach((m) => arrivals().recordMove(stay.id, m));
         if (windowed && body.time !== previous) notes = deliveries(stays().byId(stay.id), { time: body.time, at, lang });
       },
     });
@@ -657,6 +714,19 @@ function buildArrivalTimeController({
 
   // ---------------------------------------------------------------------- bath shifts (« Changer une séance »)
 
+  /** A target as the app reads it: no internal figure, the supplement worded. */
+  const publicSlot = (slot, lang) => ({
+    start: slot.start,
+    end: slot.end,
+    label: slot.label,
+    state: slot.state,
+    band: slot.band,
+    priceLabel: slot.priceLabel,
+    supplement: slot.supplement,
+    ...(slot.supplement > 0 ? { supplementLabel: labels.priceLabel(slot.supplement, lang) } : {}),
+    ...(slot.noteChangeLabel ? { noteChangeLabel: slot.noteChangeLabel } : {}),
+  });
+
   const shifts = guarded((req, res) => {
     const { stay } = req.guest;
     const resourceId = /^\d+$/.test(String(req.params.id)) ? Number(req.params.id) : NaN;
@@ -670,8 +740,10 @@ function buildArrivalTimeController({
     if (found.missing) return fail(res, refusal(404, 'ITEM_NOT_FOUND', 'arrivalSessionGone'));
     return publicHttp.ok(res, {
       movable: found.movable,
+      regime: found.regime,
       message: found.message,
-      targets: found.targets.map((target) => ({ ...target, ...(target.supplement > 0 ? { supplementLabel: labels.priceLabel(target.supplement, lang) } : {}) })),
+      notice: found.notice,
+      days: found.days.map((day) => ({ ...day, slots: day.slots.map((slot) => publicSlot(slot, lang)) })),
     });
   });
 
@@ -679,14 +751,16 @@ function buildArrivalTimeController({
     const error = saveBody(req.body, { withTime: false });
     if (error) return fail(res, error);
     const resourceId = /^\d+$/.test(String(req.params.id)) ? Number(req.params.id) : NaN;
-    const { date, start, to } = req.body;
+    const {
+      date, start, to, toDate,
+    } = req.body;
     if (!Number.isInteger(resourceId) || resourceId <= 0 || !DAY.test(String(date)) || !HHMM.test(String(start)) || !HHMM.test(String(to))) return fail(res, invalid('invalidRequest'));
     const { stay } = req.guest;
     const time = stay.demo ? (stay.checkInTime || stay.defaultCheckIn || '15:00') : arrivals().marks(stay.id).checkInTime;
     return saveChange(req, res, {
       time,
       bathShifts: [{
-        resourceId, date, start, to,
+        resourceId, date, start, to, ...(toDate && toDate !== date ? { toDate } : {}),
       }],
       ...(req.body.acceptedTotal !== undefined ? { acceptedTotal: req.body.acceptedTotal } : {}),
       ...(req.body.payment !== undefined ? { payment: req.body.payment } : {}),
@@ -708,6 +782,17 @@ function buildArrivalTimeController({
     const marks = arrivals().marks(order.reservationId);
     if (!stay || !marks) return { conflict: 'séjour introuvable, heure non enregistrée' };
     const bathShifts = Array.isArray(line.bathShifts) ? line.bathShifts : [];
+    // Guest-bath-session-move rule 9 — the right to move is judged again at the payment: a session that has started since, or a target no longer offered, is a conflict.
+    const guest = { stay, lodging: { propertyId: stay.propertyId, ...(lodgings().findEnabled(stay.propertyId) || {}) } };
+    const regimeNow = bathShifts.map((m) => shiftsOf(guest, {
+      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: line.bathOnly ? null : line.time,
+    }, at, 'fr'));
+    const stillOffered = bathShifts.every((m, i) => {
+      const found = regimeNow[i];
+      return !found.missing && found.regime !== 'started' && Boolean(m.heating) === (found.regime === 'heating')
+        && (found.targets || []).some((t) => t.date === (m.toDate || m.date) && t.start === m.to);
+    });
+    if (!stillOffered) return { conflict: 'heure ou séance plus disponible, heure non enregistrée' };
     // A bath moved alone is no answer to « À quelle heure arrivez-vous ? » and keeps the fiche's hour as it is at payment, whatever it was at the quote.
     const bathOnly = Boolean(line.bathOnly);
     const windowed = !bathOnly;
@@ -724,9 +809,10 @@ function buildArrivalTimeController({
       },
       orderRef: `order:${order.id}`,
       now: at,
+      evening: eveningPort(stay),
       within: () => {
         if (windowed) arrivals().record(order.reservationId, { startDate: marks.startDate, time, now: at });
-        bathShifts.forEach((m) => arrivals().recordShift(order.reservationId, { resourceId: m.resourceId, date: m.date, from: m.start, to: m.to }));
+        bathShifts.forEach((m) => arrivals().recordMove(order.reservationId, m));
         if (windowed && time !== before) deliveries(stay, { time, at });
         orders().setCollectAt(order.id, 'arrival');
         orders().markPaid(order.id, {

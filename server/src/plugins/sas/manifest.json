@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -13,6 +13,10 @@
   "guestflow": ">=3.9.0",
   "sdk": "^2.56.0",
   "changelog": {
+    "1.15.0": [
+      "Déplacer dans « Planifier » un bain déjà en chauffe ou allumé demande d’abord confirmation (« Déplacer quand même ») au lieu d’être refusé ; la coche « Démarrer » reste sur le même jour.",
+      "Demande le SDK 2.56.0 de GuestFlow."
+    ],
     "1.14.0": [
       "Le sas d’arrivée propose les peignoirs comme le linge de toilette : un interrupteur, un nombre ajustable (adultes et adolescents par défaut), « Offrir » et le récapitulatif habituels.",
       "Le nombre de personnes du linge de toilette se règle aussi au sas ; sans nombre, le résultat est celui d’aujourd’hui.",

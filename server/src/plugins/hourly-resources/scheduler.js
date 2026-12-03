@@ -14,7 +14,9 @@
 
 const sdk = require('../sdk');
 const occupancyModel = require('./occupancyModel');
-const { eachDate } = require('./schedulingModel');
+const schedulingModel = require('./schedulingModel');
+
+const { eachDate } = schedulingModel;
 const {
   buildDays, validateBlock, toAbsMinutes, minutesToTime, MINUTES_PER_DAY,
 } = require('./availability');
@@ -74,17 +76,22 @@ function createScheduler(database) {
       .find((r) => Number(r.id) === Number(resourceId) && r.priceType === HOURLY) || null;
   }
 
-  const occupancyOf = (resource, stay) => occupancy.listForStay({
-    resourceId: resource.id, startDate: stay.startDate, endDate: stay.endDate, forReservationId: stay.id ?? null,
-  });
+  // `ignoreSessions` = `[{ date, start }]`: stored sessions of the stay itself that the request moves — they hold the bath no longer (a session is not its own neighbour).
+  const occupancyOf = (resource, stay, ignoreSessions = []) => {
+    const ignored = new Set((Array.isArray(ignoreSessions) ? ignoreSessions : []).map((s) => `${s.date}|${String(s.start || '').slice(0, 5)}`));
+    return occupancy.listForStay({
+      resourceId: resource.id, startDate: stay.startDate, endDate: stay.endDate, forReservationId: stay.id ?? null,
+    }).filter((o) => !(ignored.size && o.kind === 'session' && stay.id != null && Number(o.reservationId) === Number(stay.id) && ignored.has(`${o.date}|${String(o.start || '').slice(0, 5)}`)));
+  };
 
   /**
+   * `ignoreSessions`: see `occupancyOf` — the session a guest moves is not in the way of its own new place.
    * → `{ resourceId, days: [{ date, closed, slots: [{ start, end, state, price }] }] }`, or null when the
    * resource is not an hourly resource of the lodging. `state ∈ free | evening | taken | closed | heating |
    * staff | past`; `evening` is a free slot that reaches the evening rate; `price` is the slot's gross price.
    */
   function slotsForStay({
-    resourceId, propertyId, stay, now = new Date(), canIgnite = null, heatFrom = null,
+    resourceId, propertyId, stay, now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [],
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
@@ -94,7 +101,7 @@ function createScheduler(database) {
       resource,
       dayRate: resource.price,
       stayDates: eachDate(stay.startDate, stay.endDate),
-      occupancy: occupancyOf(resource, stay),
+      occupancy: occupancyOf(resource, stay, ignoreSessions),
       ...boundsOf(stay, now, heatFrom, resource),
       canIgnite: igniterOf(canIgnite),
     });
@@ -127,18 +134,18 @@ function createScheduler(database) {
    * that was refused is judged cold — its ignition is checked again.
    * `reason ∈ duration | closed | past | taken | heating | staff`.
    * `ignoreSessions` = `[{ date, start }]`: stored sessions of the stay itself that the request moves — they hold the bath no longer
-   * (guest-app-arrival-time rule 33: a session moved later is not its own neighbour).
+   * (guest-app-arrival-time rule 33: a session moved later is not its own neighbour). `alreadyHeating` (guest-bath-session-move rule 2): the
+   * resource is heating for the session being moved — the heat-up is not asked again and nobody has to light it; every other judgement stands.
    */
   function validateSessions({
-    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [],
+    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], alreadyHeating = false,
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
     const bounds = boundsOf(stay, now, heatFrom, resource);
-    const ignored = new Set((Array.isArray(ignoreSessions) ? ignoreSessions : []).map((s) => `${s.date}|${String(s.start || '').slice(0, 5)}`));
-    const stored = occupancyOf(resource, stay)
-      .filter((o) => !(o.kind === 'session' && stay.id != null && Number(o.reservationId) === Number(stay.id) && ignored.has(`${o.date}|${String(o.start || '').slice(0, 5)}`)));
-    const ignite = igniterOf(canIgnite);
+    if (alreadyHeating) bounds.heatFrom = -Infinity;
+    const stored = occupancyOf(resource, stay, ignoreSessions);
+    const ignite = alreadyHeating ? null : igniterOf(canIgnite);
     const asked = (Array.isArray(sessions) ? sessions : []).map(asSession);
     const startOf = (s) => toAbsMinutes(s.date, s.start) || 0;
     const order = asked.map((session, index) => ({ session, index })).sort((a, b) => startOf(a.session) - startOf(b.session));
@@ -183,7 +190,12 @@ function createScheduler(database) {
     return Math.max(0, roundMoney(eveningSupplement(asked, grid) - credit));
   }
 
-  return { slotsForStay, validateSessions, orderSupplement };
+  // The evening of a moved session (specs/guest-app/guest-bath-session-move.md rules 10-11), read as the arrival SAS reads it.
+  const scheduling = schedulingModel.create(database);
+
+  return {
+    slotsForStay, validateSessions, orderSupplement, eveningNeed: scheduling.eveningNeed, eveningLines: scheduling.eveningLines,
+  };
 }
 
 module.exports = { createScheduler };

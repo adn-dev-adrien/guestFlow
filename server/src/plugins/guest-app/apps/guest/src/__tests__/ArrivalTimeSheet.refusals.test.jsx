@@ -89,7 +89,7 @@ describe('arrival sheet — the refusals', () => {
     let quotes = 0;
     const { calls } = stubApi(arrivalRoutes({
       'GET /arrival-time': { ...LISTING, times: [...LISTING.times, { time: '18:30', label: '18 h 30', state: 'included', surcharge: 0, surchargeLabel: null, fullSurcharge: 0 }] },
-      'POST /arrival-time/quote': () => { quotes += 1; return quotes === 3 ? { ...BATH_QUOTE, bath: { sessions: [{ ...BATH_SESSION, targets: [{ ...BATH_SESSION.targets[0], start: '18:30', label: '18 h 30 – 19 h 30' }] }] } } : BATH_QUOTE; },
+      'POST /arrival-time/quote': () => { quotes += 1; return quotes === 3 ? { ...BATH_QUOTE, bath: { sessions: [{ ...BATH_SESSION, days: [{ ...BATH_SESSION.days[0], slots: [{ ...BATH_SESSION.days[0].slots[0], start: '18:30', end: '19:30', label: '18 h 30 – 19 h 30' }] }] }] } } : BATH_QUOTE; },
       'POST /arrival-time': refusal(409, 'SLOT_TAKEN', 'Ce créneau vient d’être pris.'),
     }));
     await openSheet();

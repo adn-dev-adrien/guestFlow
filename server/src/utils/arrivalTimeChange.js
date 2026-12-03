@@ -12,7 +12,10 @@
  *        → { status: 200, changed, time, totalCents, collectAt, settledCents, overpaidCents, dueTime } | { status, body }
  *        `payment`: `none` (nothing to pay: a surcharge is then refused, 409 `PAYMENT_REQUIRED`), `note` (the surcharge joins the arrival complement), `card`
  *        (needs `paid` = { amountCents, paidDate?, reference?, ref?, source? }, the money received: settled through `extraSale`'s own card settlement).
- *        `sessionMoves`: [{ resourceId, date, start, to }] — the stay's stored session moves to `to`, same duration and attributes, in the same save.
+ *        `sessionMoves`: [{ resourceId, date, start, to, toDate?, heating? }] — the stay's stored session moves to `to` (on `toDate`, the same day when absent), same duration and
+ *        attributes, in the same save (specs/guest-app/guest-bath-session-move.md). `heating: true` — set by the caller that judged rule 2 of that spec, never read from a request —
+ *        lifts the move lock for it alone. `evening` = `{ need, lines }`, the port on the hourly plugin the evening money is read through (`eveningAdjust`), always on the stay of the
+ *        moment. Quote and apply answer `eveningLoweredCents` / `eveningKeptCents` when a move lowers it.
  *        `requests`: extra lines in `extraSale`'s request format (the evening difference of a moved bath), priced and written in the same transaction.
  *        Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED` (`totalCents` of today), `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`,
  *        `ARRIVAL_CLOSED`, and the save's own (`SESSION_MOVE_LOCKED`, a taken slot).
@@ -35,20 +38,27 @@ const { localNow } = require('./localDate');
 const { getNightBlocksFromTimes } = require('./occupancy');
 const { nextLineId } = require('./lineRowTarget');
 const extraSale = require('./extraSale');
+const { notDepartureCharge } = require('./departureChargeLines');
 
 const database = () => require('../database');
 const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
 const extraSalesModel = () => require('../models/extraSalesModel');
+const eveningLabelOf = (resourceId) => {
+  const row = database().prepare('SELECT name FROM resources WHERE id = ?').get(Number(resourceId));
+  return `${row && row.name ? row.name : 'Bain'} — supplément soirée`;
+};
 const staySeams = () => require('./staySeams');
 const { composes } = require('./stayComposers');
 
 const ROLLBACK = Symbol('arrival-time-rollback');
 const STEP_MINUTES = 30;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const frDate = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EARLY = 'early_check_in';
-const DEFAULT_LATEST = '20:00';
+const DEFAULT_LATEST = '17:00';
 const DEFAULT_THRESHOLD = '10:00';
 const AUTHOR = 'Client — Mon séjour';
 
@@ -177,28 +187,148 @@ function dueTimeAfter(facts, time, { paid, today }) {
   return cardPaid || earlyLineCollected(row, line) || dayReached(row.startDate, today) ? billed : stored;
 }
 
-// Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included).
+// Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included). Another day clears its « Démarrer » tick (guest-bath-session-move rule 8).
 function withSessionMoves(body, moves) {
   let resources = body.resources;
   for (const move of moves) {
     const start = String(move && move.start);
     const to = String(move && move.to);
-    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(to)) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de séance invalide.') };
+    const toDate = move && move.toDate ? String(move.toDate) : String(move && move.date);
+    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(to) || !DAY_PATTERN.test(toDate)) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de séance invalide.') };
     let found = false;
     resources = resources.map((line) => {
       if (Number(line.resourceId) !== Number(move.resourceId) || !Array.isArray(line.sessions)) return line;
-      return {
-        ...line,
-        sessions: line.sessions.map((session) => {
-          if (found || session.date !== move.date || session.start !== start) return session;
-          found = true;
-          return { ...session, start: to, end: timeOf(minutesOf(to) + minutesOf(session.end) - minutesOf(session.start)) };
-        }),
-      };
+      const sessions = line.sessions.map((session) => {
+        if (found || session.date !== move.date || session.start !== start) return session;
+        found = true;
+        const { ignitionDone, ...kept } = session;
+        return {
+          ...kept,
+          ...(ignitionDone && toDate === move.date ? { ignitionDone } : {}),
+          date: toDate,
+          start: to,
+          end: timeOf(minutesOf(to) + minutesOf(session.end) - minutesOf(session.start)),
+        };
+      });
+      return { ...line, sessions: sessions.sort((a, b) => `${a.date}T${a.start}`.localeCompare(`${b.date}T${b.start}`)) };
     });
     if (!found) return { error: refuse(409, 'SESSION_NOT_FOUND', 'Séance introuvable sur ce séjour.') };
   }
   return { body: { ...body, resources } };
+}
+
+/**
+ * The evening money of the moves (guest-bath-session-move rules 10-11), resource by resource. What the stay already bills of it sits in two places: the custom lines
+ * named by their stable key (`evening:resource:<id>`, or the arrival SAS's own `evening:<id>`), and the resource lines themselves (a session sold in the evening, the
+ * evening component the SAS wrote). `evening` is the caller's port on the hourly plugin: `need(resourceId, sessions)` → what those sessions owe in the evening beyond
+ * the day, in cents; `lines(reservationId, resourceId)` → `[{ lineId, cents }]`, the evening each resource line bills.
+ *   - dearer: owes what the new need exceeds both what is billed and the old need (a supplement collected earlier and no longer needed is not asked twice);
+ *   - cheaper: what is not collected goes down to the new need, what is collected is kept, never refunded nor credited;
+ *   - an offered line covers its own amount, and no more: it counts as collected.
+ * `eveningStep` is the arithmetic (pure), shared with the guest app's sheet, which words it before anything is written.
+ */
+function eveningStep({
+  billed, collected, need, next,
+}) {
+  const delta = next - need;
+  const none = { oweCents: 0, lowerCents: 0, keptCents: 0 };
+  if (!delta) return none;
+  if (delta > 0) return { ...none, oweCents: Math.max(0, next - Math.max(billed, need)) };
+  const lowerCents = Math.max(0, Math.min(-delta, billed - Math.max(collected, Math.min(billed, next))));
+  return { ...none, lowerCents, keptCents: Math.max(0, Math.min(-delta - lowerCents, collected)) };
+}
+
+// The stay's evening entries of a resource: `[{ line, kind, amount, collected }]` (custom lines first, then the evening inside resource lines).
+function eveningEntries(id, resourceId, evening) {
+  const db = database();
+  const stay = reservations().getRow(Number(id));
+  if (!stay) return [];
+  const columns = new Set(db.prepare('PRAGMA table_info(reservation_custom_options)').all().map((c) => c.name));
+  const keys = [['fulfilmentRef', `evening:resource:${Number(resourceId)}`], ['sasLineKey', `evening:${Number(resourceId)}`]].filter(([column]) => columns.has(column));
+  const rows = keys.length ? db.prepare(`SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND (${keys.map(([column]) => `${column} = ?`).join(' OR ')})${notDepartureCharge(db)} ORDER BY lineId`)
+    .all(Number(id), ...keys.map(([, key]) => key)) : [];
+  const collectedOf = (line) => line.offered || line.settledCents > 0 || line.paidCents > 0 || earlyLineCollected(stay, line.row);
+  const custom = rows.map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean)
+    .map((line) => ({ kind: 'custom', line, amount: line.totalCents, collected: collectedOf(line) }));
+  const inside = evening.lines(Number(id), Number(resourceId)).filter((entry) => entry.cents > 0)
+    .map((entry) => ({ line: extraSalesModel().findLine(id, `resource:${entry.lineId}`), cents: entry.cents })).filter((entry) => entry.line)
+    .map(({ line, cents }) => ({ kind: 'resource', line, amount: cents, collected: collectedOf(line) }));
+  return [...custom, ...inside];
+}
+
+const sumOf = (entries) => entries.reduce((sum, entry) => sum + entry.amount, 0);
+
+/** What the stay bills of a resource's evening: `{ billedCents, collectedCents }`. */
+function eveningState(id, resourceId, evening) {
+  const entries = eveningEntries(id, resourceId, evening);
+  return { billedCents: sumOf(entries), collectedCents: sumOf(entries.filter((entry) => entry.collected)) };
+}
+
+// The evening inside an uncollected resource line goes down on the stored line, as the arrival SAS writes it: its component first, then the rate it was sold at.
+function lowerResourceLine(id, entry, cutCents) {
+  const db = database();
+  const { row } = entry.line;
+  const hasComponents = row.components !== undefined;
+  let components = [];
+  try { components = JSON.parse(row.components || '[]') || []; } catch { components = []; }
+  let left = cutCents;
+  components = components.map((component) => {
+    if (!component || component.kind !== 'evening') return component;
+    const take = Math.min(left, Number(component.cents) || 0);
+    left -= take;
+    return { ...component, cents: (Number(component.cents) || 0) - take };
+  });
+  const hours = Number(row.billedUnits) || 0;
+  const unitPrice = left > 0 && hours > 0 ? Math.round(Number(row.unitPrice) * 100 - left / hours) / 100 : Number(row.unitPrice);
+  const total = (toCents(row.totalPrice) - cutCents) / 100;
+  if (left > 0) components = components.map((component) => (component && component.kind === 'base' ? { ...component, unitPrice, ...(component.cents != null ? { cents: Number(component.cents) - left } : {}) } : component));
+  db.prepare(`UPDATE reservation_resources SET totalPrice = ?, unitPrice = ?${hasComponents ? ', components = ?' : ''} WHERE reservationId = ? AND lineId = ?`)
+    .run(total, unitPrice, ...(hasComponents ? [row.components == null ? null : JSON.stringify(components)] : []), Number(id), entry.line.lineId);
+  return { lineId: entry.line.lineId, unitPrice };
+}
+
+/** The evening money of the moves, applied to the PUT body and the stored resource lines (inside the caller's transaction): see `eveningStep`. */
+function eveningAdjust(id, stored, moved, moves, evening) {
+  const plan = { body: moved, requests: [], loweredCents: 0, keptCents: 0 };
+  if (!evening || !moves.length) return plan;
+  const sessionsOf = (body, resourceId) => (body.resources || []).filter((line) => Number(line.resourceId) === resourceId).flatMap((line) => line.sessions || []);
+  const newAmounts = new Map();
+  const newUnits = new Map();
+  for (const resourceId of new Set(moves.map((move) => Number(move.resourceId)))) {
+    const entries = eveningEntries(id, resourceId, evening);
+    const step = eveningStep({
+      billed: sumOf(entries), collected: sumOf(entries.filter((entry) => entry.collected)), need: evening.need(resourceId, sessionsOf(stored, resourceId)), next: evening.need(resourceId, sessionsOf(moved, resourceId)),
+    });
+    if (step.oweCents > 0) {
+      plan.requests.push({
+        articleRef: 'custom', label: eveningLabelOf(resourceId), amount: step.oweCents / 100, quantity: 1, fulfilmentRef: `evening:resource:${resourceId}`,
+      });
+    }
+    let cut = step.lowerCents;
+    for (const entry of entries) {
+      if (cut <= 0) break;
+      if (entry.collected) continue;
+      const take = Math.min(entry.amount, cut);
+      cut -= take;
+      if (entry.kind === 'custom') newAmounts.set(Number(entry.line.row.id), entry.amount - take);
+      else {
+        const lowered = lowerResourceLine(id, entry, take);
+        newUnits.set(lowered.lineId, lowered.unitPrice);
+      }
+    }
+    plan.loweredCents += step.lowerCents;
+    plan.keptCents += step.keptCents;
+  }
+  if (newAmounts.size) {
+    plan.body = {
+      ...plan.body,
+      customOptions: (plan.body.customOptions || [])
+        .filter((c) => newAmounts.get(Number(c.customOptionId)) !== 0)
+        .map((c) => (newAmounts.has(Number(c.customOptionId)) ? { ...c, amount: newAmounts.get(Number(c.customOptionId)) / 100 } : c)),
+    };
+  }
+  if (newUnits.size) plan.body = { ...plan.body, resources: plan.body.resources.map((line) => (newUnits.has(Number(line.lineId)) ? { ...line, unitPrice: newUnits.get(Number(line.lineId)) } : line)) };
+  return plan;
 }
 
 // The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement, or the departure's once the stay's extras are carved out).
@@ -221,7 +351,7 @@ function withRequests(body, requests, where = 'arrival') {
  * With `write`, the save is real; otherwise a dry run. → `{ error }` | `{ facts, base, written, totalCents, dueTime, body, lines }`.
  */
 function priced(id, {
-  time, sessionMoves, requests, now, write, paid,
+  time, sessionMoves, requests, now, write, paid, evening: port,
 }) {
   const facts = factsOf(id);
   if (!facts) return { error: refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable') };
@@ -244,7 +374,8 @@ function priced(id, {
   const moved = withSessionMoves(stored, sessionMoves);
   if (moved.error) return { error: moved.error };
   const where = extraSale.collectionOf(id, now);
-  const asked = withRequests(moved.body, requests, where);
+  const evening = eveningAdjust(id, stored, moved.body, sessionMoves, port);
+  const asked = withRequests(evening.body, [...requests, ...evening.requests], where);
   if (asked.error) return { error: asked.error };
 
   const { today } = localNow(now);
@@ -256,30 +387,31 @@ function priced(id, {
   const autoInComplement = unstoredEarly ? [...new Set([...(stored.autoOptionsInComplement || []), Number(facts.earlyOption.id)])] : stored.autoOptionsInComplement;
   const body = { ...asked.body, checkInTime: time, ...(autoInComplement ? { autoOptionsInComplement: autoInComplement } : {}) };
   const options = {
-    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: { keepEarly: time !== row.checkInTime },
+    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: { keepEarly: time !== row.checkInTime, heatingMove: sessionMoves.some((move) => move.heating === true) },
   };
   const written = controller().performUpdate(id, structuredClone(body), write ? options : { ...options, dryRun: true });
   if (written.status !== 200) return { error: { status: written.status, body: written.body } };
   const finalOf = (stay) => toCents(stay && stay.finalPrice);
   const totalCents = write ? null : finalOf(written.row) - finalOf(row);
   return {
-    facts, base, written, totalCents, dueTime, body, lines: asked.lines, where,
+    facts, base, written, totalCents, dueTime, body, lines: asked.lines, where, evening,
   };
 }
 
 function quoteAt(reservationId, {
-  time, sessionMoves = [], requests = [], now,
+  time, sessionMoves = [], requests = [], now, evening = null,
 } = {}) {
   const id = Number(reservationId);
   let outcome = null;
   try {
     database().transaction(() => {
-      const result = priced(id, { time, sessionMoves, requests, now });
+      const result = priced(id, { time, sessionMoves, requests, now, evening });
       if (result.error) outcome = result.error;
       else {
         const complement = collectionRefusal(id, result.totalCents, { time, checkInTime: result.facts.row.checkInTime, now });
         outcome = complement || {
           status: 200, totalCents: result.totalCents, collectAt: result.where, dueTime: result.dueTime, changed: time !== result.facts.row.checkInTime,
+          eveningLoweredCents: result.evening.loweredCents, eveningKeptCents: result.evening.keptCents,
         };
       }
       throw ROLLBACK;
@@ -301,7 +433,7 @@ function collectionRefusal(id, totalCents, { time, checkInTime, now }) {
 }
 
 function applyAt(reservationId, {
-  time, sessionMoves = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null,
+  time, sessionMoves = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null, evening = null,
 } = {}) {
   const id = Number(reservationId);
   if (!['none', 'note', 'card'].includes(payment)) return refuse(400, 'PAYMENT_MODE_UNSUPPORTED', 'Mode de paiement inconnu.');
@@ -327,7 +459,7 @@ function applyAt(reservationId, {
       let dry = null;
       try {
         db.transaction(() => {
-          dry = priced(id, { time, sessionMoves, requests, now, paid: cardPaid });
+          dry = priced(id, { time, sessionMoves, requests, now, paid: cardPaid, evening });
           throw ROLLBACK;
         })();
       } catch (err) {
@@ -344,7 +476,7 @@ function applyAt(reservationId, {
       const lineIdsBefore = extraSalesModel().lineIds(id);
       const factsBefore = cardPaid ? sale.lineFactsOf(id) : null;
       const result = priced(id, {
-        time, sessionMoves, requests, now, write: true, paid: cardPaid,
+        time, sessionMoves, requests, now, write: true, paid: cardPaid, evening,
       });
       if (result.error) fail(result.error);
       const ref = typeof orderRef === 'function' ? orderRef() : orderRef;
@@ -352,9 +484,16 @@ function applyAt(reservationId, {
         source: 'shop', collectAt: result.where, soldAt: now.toISOString(), orderRef: ref,
       });
       extraSalesModel().stampCustomQuantities(id, added, result.lines.filter((line) => line.kind === 'custom'));
-      reservations().addHistoryEntry(id, 'update', [(typeof history === 'function' ? history() : history) || {
-        field: 'arrivalTimeBy', label: 'Heure arrivée', from: before.checkInTime, to: `${time} — ${AUTHOR}`,
-      }]);
+      // Guest-bath-session-move rule 14 — each session moved is named; the hour only when it changed.
+      const given = typeof history === 'function' ? history() : history;
+      reservations().addHistoryEntry(id, 'update', given ? [given] : [
+        ...(time !== before.checkInTime || !sessionMoves.length ? [{
+          field: 'arrivalTimeBy', label: 'Heure arrivée', from: before.checkInTime, to: `${time} — ${AUTHOR}`,
+        }] : []),
+        ...sessionMoves.map((move) => ({
+          field: 'sessionMovedBy', label: 'Séance', from: `${frDate(move.date)} ${move.start}`, to: `${frDate(move.toDate || move.date)} ${move.to} — ${AUTHOR}`,
+        })),
+      ]);
       let money = { settledCents: 0, overpaidCents: 0 };
       if (cardPaid) {
         const started = result.where === 'departure';
@@ -378,6 +517,8 @@ function applyAt(reservationId, {
         collectAt: result.where,
         dueTime: after.earlyArrivalDueTime || null,
         ...(ref ? { orderRef: ref } : {}),
+        eveningLoweredCents: result.evening.loweredCents,
+        eveningKeptCents: result.evening.keptCents,
         ...money,
       };
       if (typeof within === 'function') within(outcome);
@@ -406,5 +547,5 @@ const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName, defaultCheckInOf,
+  times, quote, apply, stayName, defaultCheckInOf, eveningState, eveningStep,
 };

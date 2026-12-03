@@ -44,6 +44,6 @@ test('a recap refused with SESSION_MOVE_LOCKED says why the bath cannot move', a
   await screen.findByText(/Total : 20,00 €/);
   api.previewArrivalSas.mockRejectedValueOnce(Object.assign(new Error('SESSION_MOVE_LOCKED'), { status: 409, error: 'SESSION_MOVE_LOCKED' }));
   clickBtn('Offrir');
-  expect(await screen.findByText('Le bain est déjà en chauffe : l’heure ne peut plus être changée.')).toBeInTheDocument();
+  expect(await screen.findByText('Le bain est déjà en chauffe : confirmer pour le déplacer.')).toBeInTheDocument();
   expect(screen.queryByText('Le récapitulatif est refusé.')).toBeNull();
 });

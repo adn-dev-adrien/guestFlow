@@ -1,0 +1,1 @@
+- Moving a bath session that heats or is lit (stay fiche, arrival SAS, outside booking) is warned, never refused for good: the first save answers 409 `SESSION_MOVE_LOCKED`, the screen asks « Déplacer quand même », and the save repeated with `confirmHeatingMove: true` passes. The « Démarrer » tick stays on the same day and is cleared on another.

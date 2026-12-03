@@ -79,10 +79,11 @@ test('rule 9 — the controller answers the refusal 409 with the sentence and th
   assert.deepEqual(res.body, { error: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.', code: 'SESSION_MOVE_LOCKED' });
 });
 
-test('rule 9 — the preview of a move says what the save will say', () => {
+test('rule 9, rule 8 of guest-bath-session-move — the preview prices a locked move (the warning is the save\'s), the stored slot is priced as before', () => {
   const { model, id, resourceId } = fixture('12:00');
   const draft = { resourceId, bookingId: id, date: NEXT_DAY, startTime: '18:00', endTime: '20:00' };
   const preview = model.priceBooking(draft);
-  assert.deepEqual([preview.status, preview.code], [409, 'SESSION_MOVE_LOCKED']);
+  assert.equal(preview.code, undefined);
+  assert.equal(preview.error, undefined);
   assert.equal(model.priceBooking({ ...draft, date: DAY }).error, undefined, 'the stored slot is priced as before');
 });
