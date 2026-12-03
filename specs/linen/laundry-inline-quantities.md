@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/planning-laundry-inline-quantities` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -55,10 +55,10 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 | `dropOffController.js` | C | Validates the targets, derives the differences, writes the manual line. |
 | `manualAdditionsModel.js` | T | Merges a partial set of types in one transaction. |
 | `laundryTripLedger.js` | T | Raw (unfloored) window sum, shared by the card and the derivation. |
-| `planningController.js` | T | `dropOffComputed` on each card; a non-zero manual line keeps the card (rule 9). |
-| `routes.js`, `index.js`, role allowlist | T | Wire the endpoint; same roles as the former PUT. |
+| `planningController.js` | T | `dropOffComputed` and `editableTypes` on each card; a non-zero manual line keeps the card (rule 9). |
+| `routes.js`, `index.js`, role allowlist | T | Wire the endpoint; same roles as the former PUT (admin and reception). |
 | `manualAdditionsController.js` | T | PUT removed, replaced by the endpoint below. |
-| `manifest.json` | T | 1.3.0 + French changelog. |
+| `manifest.json`, `sdk/version.js` | T | Plugin 1.3.0 (`sdk ^2.54.0`) + French changelog; SDK 2.54.0 (plugins-phase-1-sdk rule 63). |
 
 ### 4.2 Client side (`client/src/plugins/linen/`)
 
@@ -68,14 +68,21 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 | `LaundryDayCard.jsx` | T | Uses it; pencil / check button. |
 | `PlanningLaundryCard.jsx` | T | Grouped save, rollback, reload. |
 | `LaundryManualAdditionsDialog.jsx` | Removed | With its tests. |
-| `client/src/api.js` | T | `setLaundryDropOff` replaces `setLaundryManualAddition`. |
+| `client/src/api.js` | T | `setLaundryDropOff` added. `setLaundryManualAddition` stays only because the published linen 1.2.6 bundle on this core still imports it (its PUT is gone). |
 
 ### 4.3 API contract
 
 - `PUT /api/laundry/drop-off/:date` — `{ counts: { doubleBeds: 5, largeTowels: null } }`: the totals to
   bring; `null` = back to the computed quantity; absent = untouched. 400 on an invalid date, type or count;
   409 when the date is not a trip or is skipped. Returns `{ dropOff, dropOffComputed, manualAddition }`.
-- `GET /api/planning/laundry/days` — each card gains `dropOffComputed` (the drop-off without its own line).
+  Counts are plain integers 0..999 or `null`, types are the seven block keys, `counts` is a non-empty plain object
+  (400 `INVALID_COUNTS`); the date window is the manual-additions one (400 `INVALID_DATE` / `DATE_OUTSIDE_WINDOW`; a date
+  with a stored line is edited whatever its day); 409 `NOT_A_LAUNDRY_TRIP` / `LAUNDRY_TRIP_SKIPPED`. Per type the stored
+  line is `target − raw`, `raw` being the UNFLOORED window sum of the reservations and of the manual lines of the OTHER
+  dates in `(prevTrip, date]`; target 0 stores `−max(0, raw)`, `null` stores 0, a target equal to the figure shown leaves
+  the type untouched. The touched types are merged in one transaction; an all-zero line deletes the row.
+- `GET /api/planning/laundry/days` — each card gains `dropOffComputed` (`max(0, raw)`, `null` on a skipped trip) and
+  `editableTypes` (the seven types, `bathMats` only when tracked: stock above 0), ready to render.
 
 ## 5. Data model
 
@@ -89,14 +96,14 @@ columns. Phone: one column, 44 px buttons, no horizontal scroll. The pencil is a
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] Derivation: more, less, 0, `null`, partial, earlier skipped line, later booking; refusals; merge.
-- [ ] Planning: `dropOffComputed`; the card stays drawn with a manual line and both sides at 0.
+- [x] Derivation: more, less, 0, `null`, partial, earlier skipped line, later booking; refusals; merge. `laundry-drop-off.unit.test.js` (11).
+- [x] Planning: `dropOffComputed`, `editableTypes`; the card stays drawn with a manual line and both sides at 0. `planning-laundry-drop-off-computed.unit.test.js` (5).
 
 ### Client tests
-- [ ] Lines in both modes, grouped save, rollback, revert, skipped trip.
+- [x] Lines in both modes, grouped save, rollback, revert, skipped trip. `DropOffLines.test.jsx` (7), `PlanningLaundryCard.inline-quantities.test.jsx` (9); `LaundryDayCard.*` follow the lines.
 
 ### E2E and manual UI verification
-- [ ] Change a quantity on the Planning, reload, figure kept; next trip's « À récupérer » follows. 390 / 900 / 1280 px.
+- [x] Change a quantity on the Planning, reload, figure kept; next trip's « À récupérer » follows. `e2e/specs/linen/laundry-inline-quantities.spec.js` (desktop + 390 px); two-column editing measured at 900 and 1280 px, one column at 390.
 
 ## 8. Out of scope
 
@@ -109,3 +116,14 @@ Resolved 2026-12-03, from the mock-up:
 - **Types at 0** → shown while editing only (rejected: always).
 - **Stay booked after a change** → adds to the figure (rejected: the typed figure stays).
 - **Lowered quantity** → washed outside the laundry, clean the same day (rejected: deferred to the next trip).
+
+## 10. Implementation notes
+
+- **Editing state** lives in `PlanningLaundryCard`: figures typed show at once (`shown`), pending types merge, one request at
+  a time, ~500 ms pause, flush on « Terminer » and on unmount, failure restores the server's figures and calls `showError`.
+- **« Terminer » and the extra-trip pencil**: the quantities pencil is `Edit` / `Check`; the extra trip's « Modifier le voyage
+  exceptionnel » takes the `EditCalendar` icon so both stay unambiguous.
+- **Field bounds** come from `QuantityField` (clamps to 0..999, an unreadable entry returns to the last figure); the server
+  refuses anything else.
+- **Wording**: « Modifier les quantités », « Terminer », « prévu : N », « Revenir au calcul », « Enregistrement… » / « Enregistré ».
+- **Test hook**: the card carries `data-testid="laundry-card-<date>"`.

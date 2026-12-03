@@ -229,6 +229,7 @@ export default function LaundryDayCard({
   return (
     <Card
       variant="outlined"
+      data-testid={date ? `laundry-card-${date}` : undefined}
       sx={{
         mb: 1.25,
         bgcolor: LAUNDRY_BG,
