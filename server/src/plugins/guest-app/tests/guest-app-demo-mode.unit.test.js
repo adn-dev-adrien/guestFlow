@@ -616,7 +616,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
     const writes = ctx.api.publicRouter.stack.filter((layer) => layer.route && (layer.route.methods.post || layer.route.methods.put || layer.route.methods.delete))
       .map((layer) => `${Object.keys(layer.route.methods).join(',').toUpperCase()} ${layer.route.path}`).sort();
     assert.deepEqual(writes, [
-      'POST /arrival-time', // simulated (arrival-time rule 31: guest-arrival-time-demo.unit.test.js)
+      'POST /arrival-time', // simulated (specs/guest-app/guest-app-arrival-time.md rule 31: guest-arrival-time-demo.unit.test.js)
       'POST /arrival-time/quote', // read-only: priced inside a rolled-back transaction
       'POST /home/lights/:lightId', // simulated for a demo session (rule 13)
       'POST /orders', // simulated (rule 10)
@@ -627,7 +627,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /sessions/demo/switch', // demo only (rule 7)
       'POST /sessions/lookup', // opens a session
       'POST /shop/delivery-slots', // read-only
-      'POST /shop/resources/:id/shifts', // simulated (arrival-time rule 31)
+      'POST /shop/resources/:id/shifts', // simulated (specs/guest-app/guest-app-arrival-time.md rule 31)
     ].sort());
   } finally {
     await ctx.close();

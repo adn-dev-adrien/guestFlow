@@ -978,7 +978,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     the client `api`.
     > Test: `server/src/plugins/linen/tests/laundry-drop-off.unit.test.js`, `client/src/plugins/linen/__tests__/PlanningLaundryCard.inline-quantities.test.jsx`.
 
-63. **`coreModule('arrivalTimeChange')` — the guest's change of arrival hour** (SDK **2.54.0**, 2026-12-03, Adrien; `specs/guest-app/guest-app-arrival-time.md` rules 5-18). `times(reservationId, now)` lists the hours the lodging allows
+64. **`coreModule('arrivalTimeChange')` — the guest's change of arrival hour** (SDK **2.55.0**, 2026-12-03, Adrien; `specs/guest-app/guest-app-arrival-time.md` rules 5-18). `times(reservationId, now)` lists the hours the lodging allows
     (`{ time, state: 'included' | 'early', surchargeCents }`, judged by `reservationsModel.validateAvailability` and, for a composed stay, the composition's own judge); `quote(reservationId, { time, sessionMoves?, requests?, now })`
     prices the change on the stored stay and writes nothing; `apply(reservationId, { time, sessionMoves?, requests?, payment: 'none' | 'note' | 'card', paid?, acceptedTotalCents?, now, history?, within? })` writes the hour, the early-arrival
     line (arrival complement) and the moved sessions in one transaction through the fiche's own save, a card payment settled by `extraSale`'s own settlement. The hour is `reservations.checkInTime`; `reservations.earlyArrivalDueTime` keeps a

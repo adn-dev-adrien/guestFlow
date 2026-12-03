@@ -13,11 +13,11 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.55.0",
   "changelog": {
     "1.2.1": [
       "Le portail et l’application clients d’un séjour sur plusieurs logements ou d’une privatisation s’ouvrent selon la première heure d’arrivée par défaut des logements du séjour.",
-      "Demande le SDK 2.54.0 de GuestFlow."
+      "Demande le SDK 2.55.0 de GuestFlow."
     ],
     "1.2.0": [
       "Sur une fiche à plusieurs logements, les options communes à tout le séjour (boissons, animations, restauration, arrivée anticipée, départ tardif, assurance) sont lues une seule fois, au prix le plus haut des logements qui les proposent.",

@@ -265,7 +265,7 @@ A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/aba
 idempotent, default 20:00) and `reservations.earlyArrivalDueTime TEXT` (core, NULL): the hour an early surcharge was paid or became due for. The engine bills
 the early option on the earlier of it and `checkInTime` (which stays the real hour), on every quote of the stored stay; it is set by a card payment that paid an early surcharge, by a later
 hour over a surcharge that is collected (complement, acompte or solde), and by a later hour from the arrival day 00:00 over a surcharge still on the note (rule 16). The core service is
-`utils/arrivalTimeChange.js` (`times` / `quote` / `apply`, SDK 2.54.0, `plugins-phase-1-sdk.md` rule 63); the sale pipeline names it (`arrivalTimeChange`) to keep the
+`utils/arrivalTimeChange.js` (`times` / `quote` / `apply`, SDK 2.55.0, `plugins-phase-1-sdk.md` rule 64); the sale pipeline names it (`arrivalTimeChange`) to keep the
 early line and, for a guest who is late, to move `checkInTime` later on a locked fiche. No existing data changes but the J-2 template line (rule 29).
 
 ## 6. UI / UX

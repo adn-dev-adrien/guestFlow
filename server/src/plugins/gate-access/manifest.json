@@ -14,7 +14,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.55.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -67,7 +67,7 @@
     ],
     "1.5.0": [
       "Le portail s’ouvre toujours 3 h avant l’heure d’arrivée du logement : une heure plus tardive annoncée par le voyageur ne retarde plus l’ouverture, une heure plus tôt l’avance comme avant.",
-      "Demande le SDK 2.54.0 de GuestFlow."
+      "Demande le SDK 2.55.0 de GuestFlow."
     ]
   }
 }
