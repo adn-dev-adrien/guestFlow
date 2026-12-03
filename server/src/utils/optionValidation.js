@@ -26,6 +26,7 @@ const MESSAGES = Object.freeze({
   bathrobeTaken: (title) => `« ${title} » est déjà le peignoir : un seul article peut l’être.`,
   bathrobeSystem: 'Cet article a déjà un rôle système : il ne peut pas être le peignoir.',
   bathrobePerUnit: 'Le peignoir se vend à l’unité : prix par séjour.',
+  bathrobePlanning: 'Le peignoir ne s’affiche pas sur le planning.',
 });
 
 // A negative base price used to be refused with its own 400; the code now rides on the `price` detail.
@@ -71,13 +72,20 @@ function priceProblem(raw, { percent = false, stored } = {}) {
  * does not read the stay), with no other system role. Returns the detail on `countsAsBathrobe`, or null.
  */
 function bathrobeSwitchProblem(body, stored, bathrobeHolder) {
-  if (!body.countsAsBathrobe) return null;
   const detail = (message) => ({ field: 'countsAsBathrobe', message });
-  if (bathrobeHolder) return detail(MESSAGES.bathrobeTaken(bathrobeHolder.title));
-  const type = body.autoOptionType === undefined ? stored?.autoOptionType : body.autoOptionType;
-  if (type && type !== 'bathrobe') return detail(MESSAGES.bathrobeSystem);
+  const asked = body.countsAsBathrobe !== undefined && body.countsAsBathrobe !== null;
+  // A save that does not send the switch keeps it as stored: what it changes of the article is judged all the same.
+  const on = asked ? Boolean(body.countsAsBathrobe) : Boolean(stored?.countsAsBathrobe);
+  if (!on) return null;
+  if (asked) {
+    if (bathrobeHolder) return detail(MESSAGES.bathrobeTaken(bathrobeHolder.title));
+    const type = body.autoOptionType === undefined ? stored?.autoOptionType : body.autoOptionType;
+    if (type && type !== 'bathrobe') return detail(MESSAGES.bathrobeSystem);
+  }
   const priceType = body.priceType === undefined ? stored?.priceType : body.priceType;
-  if (priceType && priceType !== 'per_stay') return detail(MESSAGES.bathrobePerUnit);
+  if ((asked || body.priceType !== undefined) && priceType && priceType !== 'per_stay') return detail(MESSAGES.bathrobePerUnit);
+  const planning = body.showsPlanningCard === undefined ? stored?.showsPlanningCard : body.showsPlanningCard;
+  if ((asked || body.showsPlanningCard !== undefined) && planning) return detail(MESSAGES.bathrobePlanning);
   return null;
 }
 
