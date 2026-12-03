@@ -731,6 +731,9 @@ function migrateOptionsColumns() {
     ['isCancellationInsurance', 'INTEGER NOT NULL DEFAULT 0'],
     // « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rule 1): on a composed fiche the article is one line for the whole stay.
     ['stayWide',                'INTEGER NOT NULL DEFAULT 0'],
+    // THE bathrobe (specs/linen/bathrobe-stay-option.md rule 1). Exclusive: one option at most carries it;
+    // `autoOptionType = 'bathrobe'` follows it. Typed by the operator's switch, never by the title.
+    ['countsAsBathrobe',        'INTEGER NOT NULL DEFAULT 0'],
   ];
   const existing = new Set(db.prepare('PRAGMA table_info(options)').all().map((c) => c.name));
   const added = [];
@@ -1350,6 +1353,11 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   // line written before this column means.
   if (!roCols.includes('stayWide')) {
     db.exec('ALTER TABLE reservation_options ADD COLUMN stayWide INTEGER NOT NULL DEFAULT 0');
+  }
+  // 1 = the count of this line follows the party (specs/linen/bathrobe-stay-option.md rule 5); 0 = typed, which is what
+  // every line written before this column means.
+  if (!roCols.includes('countFollowsParty')) {
+    db.exec('ALTER TABLE reservation_options ADD COLUMN countFollowsParty INTEGER NOT NULL DEFAULT 0');
   }
 }
 // One-shot data migration: a non-card line's base quantity becomes a stored typed count, at the SAME
