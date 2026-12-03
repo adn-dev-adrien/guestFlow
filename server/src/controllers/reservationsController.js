@@ -378,9 +378,10 @@ function hasUnstoredAutoOption(storedOptionIds, quote) {
 
 // Rule 30 (owner 2026-11-15) — a sale writes the lines it sells and the stay's stored ones, never an engine-derived line the stay does not hold (its money
 // is not in the pinned figures either: the base carries it too).
-function withoutUnstoredAutoLines(quote, storedOptionIds) {
+// `kept`: the auto types a named gesture sells itself — the guest app's arrival-time change keeps `early_check_in` (specs/guest-app/guest-app-arrival-time.md rule 14).
+function withoutUnstoredAutoLines(quote, storedOptionIds, kept = []) {
   const stored = new Set(storedOptionIds);
-  const keep = (line) => !(line.autoOptionType && !line.isCustom && !line.newLine && !stored.has(Number(line.optionId)));
+  const keep = (line) => !(line.autoOptionType && !line.isCustom && !line.newLine && !stored.has(Number(line.optionId)) && !kept.includes(line.autoOptionType));
   return { ...quote, optionLines: (quote.optionLines || []).filter(keep) };
 }
 
@@ -2270,21 +2271,23 @@ const DRY_RUN = Symbol('dry-run');
 // and leaves the nights, the stay lines, the tax and extra-guest records as they are: a sale never carries the engine's drift into the stay.
 // `now` (rule 102): the gesture's moment — every clock reading of the save (lock, window, baseline) is that one, never the wall clock.
 // `atArrival` (guest-app rule 110 a): a gesture on the arrival complement of an arrival not validated yet — see `enterMidStayExtrasWindow`.
+// `arrivalTimeChange` (specs/guest-app/guest-app-arrival-time.md rules 8, 14): the guest's change of arrival hour (`utils/arrivalTimeChange.js`) — the one gesture
+// that keeps the `early_check_in` line it sells and, on a stay whose hour has passed unvalidated, may still move `checkInTime` (later only: the module judges it).
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null,
+  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false,
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore,
+    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange,
   }));
 }
 
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore,
+  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore,
+      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
@@ -2299,7 +2302,7 @@ function performUpdateNow(reservationId, body, {
   try {
     db.transaction(() => {
       applyUpdate({ body: structuredClone(body), params: { id: reservationId } }, res, Boolean(unlockPast), {
-        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore,
+        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange,
       });
       preview = {
         ...res.result(),
@@ -2516,7 +2519,7 @@ function withPostedLineIds(pricedLines, postedLines, articleField) {
 }
 
 function applyUpdate(req, res, pastUnlocked, {
-  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null,
+  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false,
 } = {}) {
   const storedBefore = model.getRow(Number(req.params.id));
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
@@ -2829,7 +2832,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (keepPricing) quote = pinStoredPricing(quote, storedPaymentForQuote);
   else if (saleBase) {
     const owedCents = require('../models/extraSalesModel').openLoweredCents(id);
-    quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id));
+    quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), arrivalTimeChange ? ['early_check_in'] : []);
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
   // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
@@ -2954,6 +2957,8 @@ function applyUpdate(req, res, pastUnlocked, {
       ['totalPrice', 'optionsSignature', 'resourcesSignature', 'singleBeds', 'doubleBeds']
         .forEach((field) => allowedLockedFields.add(field));
     }
+    // Rule 8 — the guest who is late says a later hour: the hour is the only field this gesture adds, the module has judged it.
+    if (arrivalTimeChange) allowedLockedFields.add('checkInTime');
     const forbiddenChanges = computeAuditChanges(beforeAuditSnapshot, afterAuditSnapshot)
       .filter((change) => !allowedLockedFields.has(change.field));
     if (!midStayWindow) customTextChanges.forEach(() => forbiddenChanges.push({ field: 'optionsSignature' }));

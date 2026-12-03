@@ -273,8 +273,21 @@ function load(input) {
   // Rule 3 — « Arrivée anticipée » / « Départ tardif » are the stay's: the common option, at the highest price, is what the engine derives the line from.
   if (composedOptions) composedOptions.stayWide.timedOptions.forEach((option, optionId) => optionsById.set(Number(optionId), option));
 
+  // specs/guest-app/guest-app-arrival-time.md rule 16 — every quote of a stored stay (save, preview, replay, readers) reads the hour an early surcharge
+  // was paid or became due for; a caller that names none (or `null`: nothing due) is believed.
+  let earlyArrivalDueTime = input.earlyArrivalDueTime;
+  if (earlyArrivalDueTime === undefined) {
+    earlyArrivalDueTime = null;
+    if (Number(bookingId) > 0) {
+      try {
+        earlyArrivalDueTime = (db.prepare('SELECT earlyArrivalDueTime FROM reservations WHERE id = ?').get(Number(bookingId)) || {}).earlyArrivalDueTime || null;
+      } catch { earlyArrivalDueTime = null; }
+    }
+  }
+
   return {
     ...input,
+    earlyArrivalDueTime,
     ...(composedOptions ? {
       selectedOptions: composedOptions.selectedOptions,
       optionsByProperty: composedOptions.optionsByProperty,

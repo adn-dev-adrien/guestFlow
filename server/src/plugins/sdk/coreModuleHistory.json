@@ -492,6 +492,13 @@
           "amendPayment"
         ]
       }
+    },
+    {
+      "version": "2.54.0",
+      "modules": [
+        "arrivalTimeChange"
+      ],
+      "names": {}
     }
   ]
 }

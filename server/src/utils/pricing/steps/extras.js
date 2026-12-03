@@ -7,7 +7,7 @@
  */
 
 const { roundMoney } = require('../money');
-const { computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice } = require('../timedOptions');
+const { computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice, earlierTime } = require('../timedOptions');
 const articles = require('../articles');
 const { createFreeUnitsLedger } = require('../allowances');
 const { portionCap, clampPortions } = require('../../mealPortions');
@@ -67,7 +67,7 @@ const step = {
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
     'selectedResources', 'settings', 'startDate', 'typedDiscountPercent', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'totalPrice', 'platform',
-    'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
+    'optionsByProperty', 'defaultOfferedByProperty', 'stayWide', 'earlyArrivalDueTime',
   ],
   provides: [
     'accommodationDiscountShareCents', 'consumedMap', 'extrasDiscountCents', 'finalOptionLines', 'grantedFreeUnitsFor', 'optionsTotal',
@@ -81,7 +81,7 @@ const step = {
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
       selectedResources, settings, startDate, typedDiscountPercent, discountTarget, discountFixedAmount, lineFacts, totalPrice, platform,
-      optionsByProperty, defaultOfferedByProperty, stayWide,
+      optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime,
     } = ctx;
 
     // A unit override names an article (`<optionId>`) or one stored line (`line:<table>:<lineId>`); any other key — the « undefined » a
@@ -421,7 +421,8 @@ const step = {
             option: String(option.autoPricingMode || 'fixed') === 'fixed' && lockedAutoOf(Number(option.id))
               ? { ...option, price: lockedUnitPriceOr(lockedAutoOf(Number(option.id)), Number(option.price || 0)) }
               : option,
-            checkInTime,
+            // Rule 16 — a surcharge paid for an earlier hour keeps being billed whatever later hour the stay now says.
+            checkInTime: earlierTime(checkInTime, earlyArrivalDueTime),
             checkOutTime,
             defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
             defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',

@@ -1202,5 +1202,10 @@
   ],
   "complementBuckets": [
     "splitComplementBuckets"
+  ],
+  "arrivalTimeChange": [
+    "apply",
+    "quote",
+    "times"
   ]
 }

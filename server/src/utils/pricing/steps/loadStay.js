@@ -32,6 +32,7 @@ const step = {
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
     'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
+    'earlyArrivalDueTime',
   ],
   apply(ctx) {
     const {
@@ -106,6 +107,9 @@ const step = {
       // signal. The client builds it from a dedicated form field; on load, it's hydrated by
       // reading the auto-options that already have `inComplement = 1` in `reservation_options`.
       autoOptionsInComplement,
+      // specs/guest-app/guest-app-arrival-time.md rule 16 — the hour an early-arrival surcharge was paid or became due for: the early option is billed on the
+      // earlier of it and `checkInTime`, which stays the real hour (the loader reads the stored one when the caller names none).
+      earlyArrivalDueTime = null,
       // specs/tourist-tax/tourist-tax-freeze-past-with-refresh.md — when truthy, the tourist tax AMOUNT is frozen to
       // the provided `frozenTouristTaxTotal` / `frozenTouristTaxRate` (the reservation's stored values)
       // instead of being recomputed from current property settings. Used for PAST reservations so a later
@@ -240,7 +244,7 @@ const step = {
 
     return {
       ...ctx,
-      acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip,
+      acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip, earlyArrivalDueTime,
       autoOptionsInComplement, babies, babyBeds, balanceAmount, balancePaid, billableBabyBeds, bookingId,
       cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, children, complementAmount,
       complementAmountOverride, complementCollected, complementDeferredToCheckout, complementPaid,

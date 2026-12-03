@@ -1,0 +1,346 @@
+/**
+ * arrivalTimeChange — the guest's change of arrival hour on a stay that exists (specs/guest-app/guest-app-arrival-time.md rules 5-9, 11-18, 19, 21).
+ *
+ *   times(reservationId, now)  → { status: 200, current, defaultCheckIn, latestCheckIn, earlyThreshold, times: [{ time, state, surchargeCents }], availableFrom, closed } | { status, body }
+ *        `state`: `included` (from the lodging's default arrival to its latest) or `early` (from the early option's « Seuil nuit complète », with its surcharge);
+ *        `surchargeCents`: what that hour costs in full (0 when included or offered); `availableFrom`: the first hour the lodging is free when availability removed some,
+ *        else null; `closed`: `ARRIVAL_DONE` (the arrival is validated) or `ARRIVAL_PASSED` (the arrival day is over), with an empty list.
+ *   quote(reservationId, { time, sessionMoves?, requests?, now })  → { status: 200, totalCents, collectAt, dueTime } | { status, body }     writes nothing
+ *   apply(reservationId, { time, sessionMoves?, requests?, payment, paid?, acceptedTotalCents?, orderRef?, now, history?, within? })
+ *        → { status: 200, changed, time, totalCents, collectAt, settledCents, overpaidCents, dueTime } | { status, body }
+ *        `payment`: `none` (nothing to pay: a surcharge is then refused, 409 `PAYMENT_REQUIRED`), `note` (the surcharge joins the arrival complement), `card`
+ *        (needs `paid` = { amountCents, paidDate?, reference?, ref?, source? }, the money received: settled through `extraSale`'s own card settlement).
+ *        `sessionMoves`: [{ resourceId, date, start, to }] — the stay's stored session moves to `to`, same duration and attributes, in the same save.
+ *        `requests`: extra lines in `extraSale`'s request format (the evening difference of a moved bath), priced and written in the same transaction.
+ *        Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED` (`totalCents` of today), `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`,
+ *        `ARRIVAL_CLOSED`, and the save's own (`SESSION_MOVE_LOCKED`, a taken slot).
+ *
+ * The hour is `reservations.checkInTime` itself, written by the fiche's own save (`performUpdate`, sale pipeline `shop`, `saleBase`) in one transaction with the
+ * early-arrival line this hour calls for — a named exemption of the sale pipeline keeps that line (`arrivalTimeChange`). The line sits in the arrival complement
+ * whatever the channel. `reservations.earlyArrivalDueTime` is the hour a surcharge was paid or became due for: the engine bills the early option on the earlier of
+ * it and `checkInTime`, so a later hour never removes a surcharge that is collected (rule 16).
+ * Money is integer cents; nothing here names a platform.
+ */
+const { storedBody, mergeOrderLines, optionRows } = require('./stayOrderLines');
+const { toCents } = require('./pricing/money');
+const { settledByKey } = require('./pricing/storedLines');
+const { parseNotes } = require('./midStayExtras');
+const { earlierTime } = require('./pricing/timedOptions');
+const { isArrivalValidated } = require('./pricing/stayClock');
+const { localNow } = require('./localDate');
+const { getNightBlocksFromTimes } = require('./occupancy');
+const { nextLineId } = require('./lineRowTarget');
+const extraSale = require('./extraSale');
+
+const database = () => require('../database');
+const reservations = () => require('../models/reservationsModel');
+const controller = () => require('../controllers/reservationsController');
+const stayClock = () => require('../models/stayClockModel');
+const extraSalesModel = () => require('../models/extraSalesModel');
+const staySeams = () => require('./staySeams');
+const { composes } = require('./stayComposers');
+
+const ROLLBACK = Symbol('arrival-time-rollback');
+const STEP_MINUTES = 30;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EARLY = 'early_check_in';
+const DEFAULT_LATEST = '20:00';
+const DEFAULT_THRESHOLD = '10:00';
+const AUTHOR = 'Client — Mon séjour';
+
+const refuse = (status, code, error, extra = {}) => ({ status, body: { error, code, ...extra } });
+const minutesOf = (time) => { const [h, m] = String(time).split(':').map(Number); return h * 60 + m; };
+const timeOf = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+// The stay as the engine reads it: the clock of its event (a composed stay's own), its early option, the properties it occupies (rule 9).
+function factsOf(id) {
+  const db = database();
+  const row = reservations().getRow(id);
+  if (!row || row.kind !== 'reservation') return null;
+  const { storedEngineInput } = require('./storedReservationQuote');
+  const loaded = require('../models/pricingInputModel').load(storedEngineInput(db, row));
+  if (!loaded || loaded.error) return null;
+  const earlyOption = [...loaded.optionsById.values()].find((option) => Number(option.autoEnabled || 0) === 1 && option.autoOptionType === EARLY) || null;
+  const composed = loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties) ? loaded.composedStay.optionProperties : null;
+  const propertyIds = composed && composed.length ? composed.map((entry) => Number(entry.propertyId)) : [Number(row.propertyId)];
+  const latests = propertyIds.map((propertyId) => (db.prepare('SELECT latestCheckIn FROM properties WHERE id = ?').get(propertyId) || {}).latestCheckIn)
+    .filter((time) => TIME_PATTERN.test(String(time || '')));
+  const defaultCheckIn = (loaded.settings.stayClock && loaded.settings.stayClock.defaultCheckIn) || '15:00';
+  const earliestLatest = latests.length ? latests.reduce((a, b) => (a < b ? a : b)) : DEFAULT_LATEST;
+  return {
+    row,
+    defaultCheckIn,
+    latestCheckIn: earliestLatest < defaultCheckIn ? defaultCheckIn : earliestLatest,
+    earlyOption,
+    earlyThreshold: earlyOption ? (TIME_PATTERN.test(String(earlyOption.autoFullNightThreshold || '')) ? earlyOption.autoFullNightThreshold : DEFAULT_THRESHOLD) : null,
+    composed: Boolean(composed && composed.length) || composes(db, id),
+  };
+}
+
+// Rule 7 — the judge is `reservationsModel.validateAvailability`, and the composition's own judge on every property of a composed stay.
+function isFree(row, time, composed) {
+  const blocks = getNightBlocksFromTimes(time, row.checkOutTime);
+  if (reservations().validateAvailability(row.propertyId, row.startDate, row.endDate, time, row.checkOutTime, row.id, blocks, { allowPastDates: true })) return false;
+  if (!composed) return true;
+  return !staySeams().availabilityRefusal({
+    propertyId: row.propertyId, startDate: row.startDate, endDate: row.endDate, checkInTime: time, checkOutTime: row.checkOutTime,
+  }, row);
+}
+
+// What an hour costs in full: the early line of the stay re-priced at that hour, the surcharge of nothing else.
+function earlySurchargeCents(row, time) {
+  const { quoteStoredReservation } = require('./storedReservationQuote');
+  const quote = quoteStoredReservation(database(), row, { checkInTime: time, earlyArrivalDueTime: null });
+  if (!quote || quote.error) return 0;
+  const line = (quote.optionLines || []).find((candidate) => candidate.autoOptionType === EARLY);
+  return line ? toCents(line.totalPrice) : 0;
+}
+
+function timesAt(reservationId, now) {
+  const id = Number(reservationId);
+  const facts = factsOf(id);
+  if (!facts) return refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable');
+  const { row } = facts;
+  const base = {
+    status: 200, current: row.checkInTime || facts.defaultCheckIn, defaultCheckIn: facts.defaultCheckIn, latestCheckIn: facts.latestCheckIn, earlyThreshold: facts.earlyThreshold, times: [], availableFrom: null, closed: null,
+  };
+  if (isArrivalValidated(row)) return { ...base, closed: 'ARRIVAL_DONE' };
+  const { today, nowTime } = localNow(now);
+  if (String(row.startDate) < today) return { ...base, closed: 'ARRIVAL_PASSED' };
+
+  const defaultMin = minutesOf(facts.defaultCheckIn);
+  const candidates = [];
+  if (facts.earlyOption) for (let m = minutesOf(facts.earlyThreshold); m < defaultMin; m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'early' });
+  for (let m = defaultMin; m <= minutesOf(facts.latestCheckIn); m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'included' });
+
+  // Rule 8 — on the arrival day an hour already past is not offered.
+  const ahead = String(row.startDate) === today ? candidates.filter((candidate) => candidate.time > nowTime) : candidates;
+  const free = ahead.filter((candidate) => isFree(row, candidate.time, facts.composed));
+  const listed = free.map((candidate) => ({
+    time: candidate.time,
+    state: candidate.state,
+    surchargeCents: candidate.state === 'early' ? earlySurchargeCents(row, candidate.time) : 0,
+  }));
+  return { ...base, times: listed, availableFrom: free.length && free.length < ahead.length ? free[0].time : null };
+}
+
+// The hour a surcharge stays due for (rule 16): paid by card, or collected in the arrival complement, or the arrival day reached with the line still on the note.
+function dueTimeAfter(facts, time, { paid, today }) {
+  const { row } = facts;
+  const stored = row.earlyArrivalDueTime || null;
+  const billed = earlierTime(row.checkInTime, stored);
+  if (paid && facts.earlyOption && time < facts.defaultCheckIn) return earlierTime(time, stored);
+  if (!(time > billed)) return stored;
+  const line = database().prepare(`SELECT ro.lineId, ro.inComplement, ro.offered FROM reservation_options ro JOIN options o ON o.id = ro.optionId
+    WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(row.id, EARLY);
+  if (!line || Number(line.offered || 0) === 1) return stored;
+  const key = extraSalesModel().keyOfLine(row.id, 'option', line.lineId);
+  const cardPaid = Boolean(key) && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0;
+  const collected = Number(line.inComplement || 0) === 1 && (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1);
+  return cardPaid || collected || String(row.startDate) <= today ? billed : stored;
+}
+
+// Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included).
+function withSessionMoves(body, moves) {
+  let resources = body.resources;
+  for (const move of moves) {
+    const start = String(move && move.start);
+    const to = String(move && move.to);
+    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(to)) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de séance invalide.') };
+    let found = false;
+    resources = resources.map((line) => {
+      if (Number(line.resourceId) !== Number(move.resourceId) || !Array.isArray(line.sessions)) return line;
+      return {
+        ...line,
+        sessions: line.sessions.map((session) => {
+          if (found || session.date !== move.date || session.start !== start) return session;
+          found = true;
+          return { ...session, start: to, end: timeOf(minutesOf(to) + minutesOf(session.end) - minutesOf(session.start)) };
+        }),
+      };
+    });
+    if (!found) return { error: refuse(409, 'SESSION_NOT_FOUND', 'Séance introuvable sur ce séjour.') };
+  }
+  return { body: { ...body, resources } };
+}
+
+// The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement).
+function withRequests(body, requests) {
+  if (!requests.length) return { body, lines: [] };
+  const parsed = extraSale.parseRequests(requests);
+  if (parsed.error) return { error: parsed.error };
+  const { withArrivalRouting, withCustomLine } = extraSale.__sale;
+  const db = database();
+  const rows = optionRows(db, parsed.lines);
+  let next = body;
+  for (const line of parsed.lines) {
+    next = line.kind === 'custom' ? withCustomLine(next, line) : mergeOrderLines(next, [line], rows, (table) => nextLineId(db, table));
+  }
+  return { body: withArrivalRouting(next), lines: parsed.lines };
+}
+
+/**
+ * Prices the change inside the caller's transaction: the stored stay restated as the engine of today prices it (the base), then the same stay at the new hour.
+ * With `write`, the save is real; otherwise a dry run. → `{ error }` | `{ facts, base, written, totalCents, dueTime, body, lines }`.
+ */
+function priced(id, {
+  time, sessionMoves, requests, now, write, paid,
+}) {
+  const facts = factsOf(id);
+  if (!facts) return { error: refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable') };
+  const { row } = facts;
+  if (!TIME_PATTERN.test(String(time || ''))) return { error: refuse(400, 'INVALID_REQUEST', 'Heure invalide.') };
+  if (isArrivalValidated(row)) return { error: refuse(409, 'ARRIVAL_DONE', 'Votre arrivée est déjà enregistrée.') };
+  if (time !== row.checkInTime) {
+    const listing = timesAt(id, now);
+    if (listing.status !== 200) return { error: listing };
+    if (!listing.times.some((entry) => entry.time === time)) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: listing.times, availableFrom: listing.availableFrom }) };
+  }
+  const stored = storedBody(id);
+  const base = extraSale.__sale.restatedBase(id, 'shop');
+  if (base.refused) return { error: base.refused };
+  const moved = withSessionMoves(stored, sessionMoves);
+  if (moved.error) return { error: moved.error };
+  const asked = withRequests(moved.body, requests);
+  if (asked.error) return { error: asked.error };
+
+  const { today } = localNow(now);
+  const dueTime = dueTimeAfter(facts, time, { paid, today });
+  if (dueTime !== (row.earlyArrivalDueTime || null)) {
+    database().prepare("UPDATE reservations SET earlyArrivalDueTime = ?, updatedAt = datetime('now') WHERE id = ?").run(dueTime, id);
+  }
+  const autoInComplement = facts.earlyOption
+    ? [...new Set([...(stored.autoOptionsInComplement || []), Number(facts.earlyOption.id)])]
+    : stored.autoOptionsInComplement;
+  const body = { ...asked.body, checkInTime: time, ...(autoInComplement ? { autoOptionsInComplement: autoInComplement } : {}) };
+  const options = {
+    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: true,
+  };
+  const written = controller().performUpdate(id, structuredClone(body), write ? options : { ...options, dryRun: true });
+  if (written.status !== 200) return { error: { status: written.status, body: written.body } };
+  const finalOf = (stay) => toCents(stay && stay.finalPrice);
+  const totalCents = write ? null : finalOf(written.row) - finalOf(row);
+  return {
+    facts, base, written, totalCents, dueTime, body, lines: asked.lines,
+  };
+}
+
+function quoteAt(reservationId, {
+  time, sessionMoves = [], requests = [], now,
+} = {}) {
+  const id = Number(reservationId);
+  let outcome = null;
+  try {
+    database().transaction(() => {
+      const result = priced(id, { time, sessionMoves, requests, now });
+      if (result.error) outcome = result.error;
+      else {
+        const complement = collectionRefusal(id, result.totalCents, now);
+        outcome = complement || {
+          status: 200, totalCents: result.totalCents, collectAt: 'arrival', dueTime: result.dueTime, changed: time !== result.facts.row.checkInTime,
+        };
+      }
+      throw ROLLBACK;
+    })();
+  } catch (err) {
+    if (err !== ROLLBACK) throw err;
+  }
+  return outcome;
+}
+
+// A surcharge needs the arrival complement: a hand-typed one has nowhere to take it (rule 17), and a stay whose extras are already carved out to the departure refuses it.
+function collectionRefusal(id, totalCents, now) {
+  if (!(totalCents > 0)) return null;
+  const pinned = extraSale.__sale.complementPinnedRefusal(id);
+  if (pinned) return pinned;
+  if (extraSale.collectionOf(id, now) !== 'arrival') return refuse(409, 'ARRIVAL_CLOSED', 'Arrivée déjà validée ou complément d’arrivée encaissé.');
+  return null;
+}
+
+function applyAt(reservationId, {
+  time, sessionMoves = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null,
+} = {}) {
+  const id = Number(reservationId);
+  if (!['none', 'note', 'card'].includes(payment)) return refuse(400, 'PAYMENT_MODE_UNSUPPORTED', 'Mode de paiement inconnu.');
+  if (payment === 'card' && !paid) return refuse(400, 'INVALID_REQUEST', 'Paiement par carte sans montant reçu.');
+  const db = database();
+  const sale = extraSale.__sale;
+  const cardPaid = payment === 'card' ? paid : null;
+  let outcome = null;
+  try {
+    db.transaction(() => {
+      const fail = (error) => { outcome = error; throw ROLLBACK; };
+      const before = reservations().getRow(id);
+      if (!before || before.kind !== 'reservation') fail(refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable'));
+      // Nothing to write: the hour is the fiche's already and nothing else is asked.
+      if (time === before.checkInTime && !sessionMoves.length && !requests.length) {
+        outcome = {
+          status: 200, changed: false, time, totalCents: 0, collectAt: 'arrival', settledCents: 0, overpaidCents: 0, dueTime: before.earlyArrivalDueTime || null,
+        };
+        if (typeof within === 'function') within(outcome);
+        return;
+      }
+      // The price is judged first, on a play that is rolled back: a refusal leaves nothing behind, and the real save reads the same base.
+      let dry = null;
+      try {
+        db.transaction(() => {
+          dry = priced(id, { time, sessionMoves, requests, now, paid: cardPaid });
+          throw ROLLBACK;
+        })();
+      } catch (err) {
+        if (err !== ROLLBACK) throw err;
+      }
+      if (dry.error) fail(dry.error);
+      const total = dry.totalCents;
+      if (acceptedTotalCents != null && Number(acceptedTotalCents) !== total) fail(refuse(409, 'PRICE_CHANGED', 'Prix modifié.', { totalCents: total }));
+      if (payment === 'card' && total > Number(paid.amountCents || 0)) fail(refuse(409, 'PRICE_ROSE', 'Le prix a augmenté avant le paiement.', { totalCents: total }));
+      if (payment === 'none' && total > 0) fail(refuse(409, 'PAYMENT_REQUIRED', 'Cette heure demande un paiement.', { totalCents: total }));
+      const refusal = collectionRefusal(id, total, now);
+      if (refusal) fail(refusal);
+
+      const lineIdsBefore = extraSalesModel().lineIds(id);
+      const factsBefore = cardPaid ? sale.lineFactsOf(id) : null;
+      const result = priced(id, {
+        time, sessionMoves, requests, now, write: true, paid: cardPaid,
+      });
+      if (result.error) fail(result.error);
+      const ref = typeof orderRef === 'function' ? orderRef() : orderRef;
+      const added = extraSalesModel().stampNewLines(id, lineIdsBefore, {
+        source: 'shop', collectAt: 'arrival', soldAt: now.toISOString(), orderRef: ref,
+      });
+      extraSalesModel().stampCustomQuantities(id, added, result.lines.filter((line) => line.kind === 'custom'));
+      reservations().addHistoryEntry(id, 'update', [(typeof history === 'function' ? history() : history) || {
+        field: 'arrivalTimeBy', label: 'Heure arrivée', from: before.checkInTime, to: `${time} — ${AUTHOR}`,
+      }]);
+      let money = { settledCents: 0, overpaidCents: 0 };
+      if (cardPaid) {
+        money = sale.settleCard(id, added, {
+          ...paid, source: paid.source || 'shop', ref: paid.ref || ref, started: false, now, byKey: null, grown: sale.grownLines(factsBefore, sale.lineFactsOf(id)),
+        });
+        if (money.error) fail(money.error);
+      }
+      const after = reservations().getRow(id);
+      outcome = {
+        status: 200,
+        changed: true,
+        time,
+        totalCents: toCents(after.finalPrice) - toCents(before.finalPrice),
+        collectAt: 'arrival',
+        dueTime: after.earlyArrivalDueTime || null,
+        ...(ref ? { orderRef: ref } : {}),
+        ...money,
+      };
+      if (typeof within === 'function') within(outcome);
+    })();
+  } catch (err) {
+    if (err !== ROLLBACK) throw err;
+  }
+  return outcome;
+}
+
+const nowOf = (options) => (options && options.now) || new Date();
+const times = (reservationId, now = new Date()) => stayClock().withNow(now, () => timesAt(reservationId, now));
+const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => quoteAt(reservationId, { ...options, now: nowOf(options) }));
+const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
+
+module.exports = { times, quote, apply };
