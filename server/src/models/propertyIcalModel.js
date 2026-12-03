@@ -573,7 +573,9 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           `);
           // Rule 85: each stored line is repriced on its own row, never the article's rows together.
           const optionRowsHaveLineId = hasLineId(database, 'reservation_options');
-          const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'lineId, ' : ''}optionId, offered${hasFollowsColumn ? ', countFollowsParty' : ''} FROM reservation_options WHERE reservationId = ?`);
+          // `quantity` and the bathrobe flag ride along: a stored bathrobe row that does not follow the party is re-priced at its own count, never at a typed 1.
+          const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'ro.lineId, ' : ''}ro.optionId, ro.offered, ro.quantity${hasFollowsColumn ? ', ro.countFollowsParty' : ''}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
+            FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
           const updateReservationOptionAmount = database.prepare(`
             UPDATE reservation_options SET quantity = ?, unitPrice = ?, billedUnits = ?, totalPrice = ?
             WHERE ${optionRowsHaveLineId ? 'lineId = ?' : 'reservationId = ? AND optionId = ?'}
@@ -600,7 +602,12 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 children: 0,
                 teens: 0,
                 babies: 0,
-                selectedOptions: optionRows.map((r) => ({ optionId: r.optionId, quantity: 1, ...(Number(r.countFollowsParty) === 1 || (hasBathrobe && Number(r.countsAsBathrobe) === 1) ? { countFollowsParty: 1 } : {}) })),
+                selectedOptions: optionRows.map((r) => {
+                  const bathrobe = hasBathrobe && Number(r.countsAsBathrobe) === 1;
+                  // A bathrobe row stored as typed keeps its count; one that follows (or a default not stored yet) follows.
+                  if (bathrobe && r.quantity != null && hasFollowsColumn && Number(r.countFollowsParty) !== 1) return { optionId: r.optionId, quantity: Number(r.quantity) };
+                  return { optionId: r.optionId, quantity: 1, ...(Number(r.countFollowsParty) === 1 || bathrobe ? { countFollowsParty: 1 } : {}) };
+                }),
                 offeredOptionIds: optionRows.filter((r) => r.offered).map((r) => r.optionId),
               });
               for (const line of (quote.optionLines || [])) byId.set(Number(line.optionId), line);
