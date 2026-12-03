@@ -1,5 +1,5 @@
 /**
- * The reservation fields a guest session may read (specs/guest-app.md rule 8). The SELECT is the
+ * The reservation fields a guest session may read (specs/guest-app/guest-app.md rule 8). The SELECT is the
  * minimisation: no e-mail, phone, address or amount ever enters the plugin's session path. A row of any
  * `kind` is returned: `currentStay.js` decides what is live.
  */

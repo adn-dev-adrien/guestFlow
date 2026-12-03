@@ -1,5 +1,5 @@
 /**
- * The stock of the articles the app sells (specs/guest-app.md rules 37bis-37quater): one count per article for the
+ * The stock of the articles the app sells (specs/guest-app/guest-app.md rules 37bis-37quater): one count per article for the
  * whole estate, what the reservations have already taken from it, and what the unpaid card orders hold.
  *
  *   `guest_app_items.stockQuantity`  what is left in the cellar now — set at a restock, then moved by the counts;

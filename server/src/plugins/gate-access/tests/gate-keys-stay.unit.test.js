@@ -37,7 +37,7 @@ test('a create carries the stay: property id and name, arrival and departure wit
     action: 'create',
     label: 'Lodge · R-2026-060 · Paul',
     // specs/guest-app/guest-app-arrival-time.md rule 20 — the window opens 3 h before the lodging's own 15:00, not the planned 16:00.
-    startsAt: '2026-10-06T10:00:00.000Z',
+    startsAt: '2026-10-06T10:00:00.000Z', // date-literal-ok: a recorded value or a pure function's input, never compared with today
     endsAt: '2026-10-09T10:00:00.000Z',
     stay: { propertyId: 2, propertyName: 'Lodge', arrival: '2026-10-06T16:00:00+02:00', departure: '2026-10-09T10:00:00+02:00' },
   }]);
@@ -101,9 +101,9 @@ test('the revoke of a deleted stay rebuilds its stay from the stored window and 
   assert.equal(key.action, 'revoke');
   assert.equal(key.label, 'Lodge · R-2026-070 · Paul');
   // Only the window is stored: the arrival of a deleted stay is read back from it, so it is the lodging's own hour (15:00), the planned 16:00 being gone with the stay.
-  assert.deepEqual(key.stay, { ...before.stay, arrival: '2026-10-23T15:00:00+02:00' });
+  assert.deepEqual(key.stay, { ...before.stay, arrival: '2026-10-23T15:00:00+02:00' }); // date-literal-ok: a recorded value or a pure function's input, never compared with today
   assert.deepEqual(key.stay, {
-    propertyId: 2, propertyName: 'Lodge', arrival: '2026-10-23T15:00:00+02:00', departure: '2026-10-27T11:00:00+01:00',
+    propertyId: 2, propertyName: 'Lodge', arrival: '2026-10-23T15:00:00+02:00', departure: '2026-10-27T11:00:00+01:00', // date-literal-ok: a recorded value or a pure function's input, never compared with today
   });
 });
 

@@ -19,10 +19,10 @@ const STATES = {
   unpaid: () => null,
   'deposit paid': (id) => {
     const r = row(id);
-    db.prepare('UPDATE reservations SET depositAmount = 100, balanceAmount = ?, depositPaid = 1, depositPaidDate = ? WHERE id = ?').run(r.balanceAmount - 100, '2026-12-01', id);
+    db.prepare('UPDATE reservations SET depositAmount = 100, balanceAmount = ?, depositPaid = 1, depositPaidDate = ? WHERE id = ?').run(r.balanceAmount - 100, '2026-12-01', id); // date-literal-ok: a recorded value or a pure function's input, never compared with today
   },
-  'balance paid': (id) => db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-12-01' WHERE id = ?").run(id),
-  'complement collected': (id) => db.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = '2026-12-01' WHERE id = ?").run(id),
+  'balance paid': (id) => db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-12-01' WHERE id = ?").run(id), // date-literal-ok: a recorded value or a pure function's input, never compared with today
+  'complement collected': (id) => db.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = '2026-12-01' WHERE id = ?").run(id), // date-literal-ok: a recorded value or a pure function's input, never compared with today
 };
 const BUCKETS = [['depositAmount', 'depositPaid'], ['balanceAmount', 'balancePaid'], ['complementAmount', 'complementPaid'], ['endOfStayComplementAmount', 'endOfStayComplementPaid']];
 const sumOf = (r) => BUCKETS.reduce((total, [amount]) => total + toCents(r[amount]), 0);
@@ -43,7 +43,7 @@ for (const platform of ['direct', 'Autre plateforme']) {
           const card = payment === 'card' && asked > 0;
           const done = atc.apply(id, {
             time, requests, now, payment: card ? 'card' : (asked > 0 ? 'note' : 'none'),
-            ...(card ? { paid: { amountCents: asked, paidDate: '2026-12-03', ref: '9', source: 'guestOrder' }, orderRef: 'order:9' } : {}),
+            ...(card ? { paid: { amountCents: asked, paidDate: '2026-12-03', ref: '9', source: 'guestOrder' }, orderRef: 'order:9' } : {}), // date-literal-ok: a recorded value or a pure function's input, never compared with today
           });
           const after = row(id);
           if (quote.status !== 200) {
@@ -74,7 +74,7 @@ for (const platform of ['direct', 'Autre plateforme']) {
 
 test('a bath-only move leaves an early line stored in the balance where it is, whatever the channel', () => {
   const id = stay({ checkInTime: '14:00' });
-  db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-12-01' WHERE id = ?").run(id);
+  db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-12-01' WHERE id = ?").run(id); // date-literal-ok: a recorded value or a pure function's input, never compared with today
   const before = db.prepare('SELECT inComplement, totalPrice FROM reservation_options WHERE reservationId = ?').get(id);
   const done = atc.apply(id, { time: '14:00', requests: BATH_ONLY, payment: 'note', now });
   assert.equal(done.status, 200);
@@ -108,7 +108,7 @@ for (const [stateName, setState] of Object.entries({ 'balance paid': STATES['bal
   test(`I2 — a later hour over a surcharge collected in the ${stateName.split(' ')[0]} is accepted, kept, total 0, never OVERPAID`, () => {
     const id = stay({ checkInTime: '14:00', depositDisabled: 0 });
     setState(id);
-    if (stateName === 'deposit paid') db.prepare('UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?').run('2026-12-01', id);
+    if (stateName === 'deposit paid') db.prepare('UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?').run('2026-12-01', id); // date-literal-ok: a recorded value or a pure function's input, never compared with today
     const before = row(id);
     for (const time of ['15:00', '17:00']) {
       const quote = atc.quote(id, { time, now });

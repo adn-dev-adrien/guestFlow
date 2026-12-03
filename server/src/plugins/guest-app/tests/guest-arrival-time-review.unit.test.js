@@ -223,7 +223,7 @@ test('M5 — without the shop module, an arrival order is still read and abandon
 test('I5 — a bath moved on a started stay with an evening difference is saved: the hour kept, the difference collected at the departure', async () => {
   await within({ daysAhead: 0 }, async (ctx) => {
     sellBath(ctx, '18:00', '19:00');
-    db.prepare("UPDATE reservations SET checkInDone = 1, arrivalSasDoneAt = '2026-01-01' WHERE id = ?").run(ctx.stayId);
+    db.prepare("UPDATE reservations SET checkInDone = 1, arrivalSasDoneAt = '2026-01-01' WHERE id = ?").run(ctx.stayId); // date-literal-ok: a recorded value or a pure function's input, never compared with today
     const listed = await ctx.call('GET', `${URL}/shop/resources/${BATH}/shifts?date=${ctx.startDate}&start=18:00`);
     const target = listed.body.data.targets[0];
     assert.equal(target.supplement, 10);

@@ -1,5 +1,5 @@
 /**
- * The words of an order, built by the server (specs/guest-app.md rules 38, 41bis-41ter, 43-45): the guest's chips,
+ * The words of an order, built by the server (specs/guest-app/guest-app.md rules 38, 41bis-41ter, 43-45): the guest's chips,
  * notices and promise, the staff push and the orders page's labels. Pure: amounts, instants, the delivery mode and the
  * language come in. An order is `delivery` (« Livrée au logement ») or `pickup` (« À retirer », at a place typed once).
  */

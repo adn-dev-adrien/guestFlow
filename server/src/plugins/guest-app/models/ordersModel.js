@@ -1,5 +1,5 @@
 /**
- * `guest_orders` (specs/guest-app.md §5) — a stay's orders and their lifecycle (rules 33-38, 43-45), what the home
+ * `guest_orders` (specs/guest-app/guest-app.md §5) — a stay's orders and their lifecycle (rules 33-38, 43-45), what the home
  * and the shop read of them (rules 11, 25). An unpaid card order is a technical record that matches the incoming payment: it reserves nothing and
  * the staff never sees it (rule 35).
  *

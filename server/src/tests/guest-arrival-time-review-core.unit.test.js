@@ -32,7 +32,7 @@ test('M7 — a card that paid only an evening difference leaves the early arriva
   const id = stay({ checkInTime: '14:00' });
   assert.equal(row(id).earlyArrivalDueTime, null);
   const done = atc.apply(id, {
-    time: '14:00', requests: EVENING, payment: 'card', paid: { amountCents: 1000, paidDate: '2026-12-03', ref: '3', source: 'guestOrder' }, orderRef: 'order:3', now,
+    time: '14:00', requests: EVENING, payment: 'card', paid: { amountCents: 1000, paidDate: '2026-12-03', ref: '3', source: 'guestOrder' }, orderRef: 'order:3', now, // date-literal-ok: a recorded value or a pure function's input, never compared with today
   });
   assert.equal(done.status, 200, JSON.stringify(done));
   assert.equal(row(id).earlyArrivalDueTime, null, 'the early line was not paid: a later hour still lowers it');
@@ -42,7 +42,7 @@ test('M7 — a card that paid only an evening difference leaves the early arriva
 
 test('M7 — a card that pays the early surcharge keeps its hour due', () => {
   const id = stay({ checkInTime: '16:00' });
-  const done = atc.apply(id, { time: '14:00', payment: 'card', paid: { amountCents: 4000, paidDate: '2026-12-03', ref: '4', source: 'guestOrder' }, orderRef: 'order:4', now });
+  const done = atc.apply(id, { time: '14:00', payment: 'card', paid: { amountCents: 4000, paidDate: '2026-12-03', ref: '4', source: 'guestOrder' }, orderRef: 'order:4', now }); // date-literal-ok: a recorded value or a pure function's input, never compared with today
   assert.equal(done.status, 200, JSON.stringify(done));
   assert.equal(row(id).earlyArrivalDueTime, '14:00');
 });
