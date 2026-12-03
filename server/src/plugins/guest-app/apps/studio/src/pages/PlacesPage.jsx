@@ -97,16 +97,20 @@ function ArrivalDestination({ settings, onSaved }) {
   const stored = Object.fromEntries(ARRIVAL_FIELDS.map(({ key }) => [key, settings[key] || '']));
   const [values, setValues] = useState(stored);
   const [errors, setErrors] = useState({});
+  const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
   const dirty = ARRIVAL_FIELDS.some(({ key }) => values[key] !== stored[key]);
   const save = async () => {
     setBusy(true);
     setErrors({});
+    setFailure(null);
     try {
-      await api.saveSettings(values);
+      const saved = await api.saveSettings(values);
+      setValues(Object.fromEntries(ARRIVAL_FIELDS.map(({ key }) => [key, saved[key] || ''])));
       onSaved();
     } catch (e) {
-      setErrors({ [e.field || ARRIVAL_FIELDS[0].key]: e.message });
+      if (ARRIVAL_FIELDS.some(({ key }) => key === e.field)) setErrors({ [e.field]: e.message });
+      else setFailure(e.message);
     } finally {
       setBusy(false);
     }
@@ -114,6 +118,7 @@ function ArrivalDestination({ settings, onSaved }) {
   return (
     <Section id="arrival" title="Venir au domaine" description="L’itinéraire proposé aux voyageurs dès deux jours avant l’arrivée. Sans nom ni position, rien n’est proposé.">
       <Box sx={{ display: 'grid', gap: 2 }}>
+        {failure ? <ErrorAlert message={failure} /> : null}
         {ARRIVAL_FIELDS.map(({ key, label, help }) => (
           <TextField
             key={key}
@@ -191,6 +196,7 @@ export default function PlacesPage() {
       {error ? <ErrorAlert message={error} /> : null}
       {notice ? <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert> : null}
       <EstatePosition key={estate.position} estate={estate} onSaved={() => { setNotice('Position enregistrée.'); list.reload(); }} />
+      {arrival.error && !arrival.data ? <ErrorAlert message={arrival.error.message} onRetry={arrival.reload} /> : null}
       {arrival.data ? <ArrivalDestination key={JSON.stringify([arrival.data.arrivalName, arrival.data.arrivalPosition, arrival.data.arrivalGooglePlaceId])} settings={arrival.data} onSaved={() => { setNotice('Destination enregistrée.'); arrival.reload(); }} /> : null}
       <Section
         id="places"

@@ -33,11 +33,12 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 
 1. The « notification » is a home card, as for the bath and the arrival time. No web push to guests exists.
 2. It shows from **J-2 00:00** Europe/Paris, for a `preArrival` or `stay` session of a live stay, when rule 8 has a destination.
-3. It goes **2 h after `arrivalSasDoneAt`** (SQLite UTC text `YYYY-MM-DD HH:MM:SS`, read as UTC; a real duration: DST-safe). At exactly T+2 h it is gone.
+3. It goes **2 h after the arrival SAS was first validated** (`arrivalSasDoneAt`, or its first `sas_arrival` history entry of the stay when older; SQLite UTC text `YYYY-MM-DD HH:MM:SS`, read as UTC; a real duration: DST-safe). At exactly T+2 h it is gone.
 4. Check-in ticked without a SAS (`checkInDone`, no `arrivalSasDoneAt`): no instant is stored, so the card goes at once.
 5. Arrival never validated: it goes on the day after `startDate` at 12:00, so a guest lost in the night still has it. This bound also
-   holds over rule 3: a SAS re-opened later (which re-stamps `arrivalSasDoneAt`) never brings the card back.
-6. The server decides; `/me` carries the card or not. It is read again when the app comes back to the foreground, like every `/me`.
+   holds over rule 3: a SAS re-opened later (which re-stamps `arrivalSasDoneAt`) never brings the card back (rule 3's first validation).
+6. The server decides; `/me` carries the card or not. `useSession.jsx` reads it again when the app comes back to the foreground,
+   at most once a minute (the app did not re-read `/me` before).
 7. Place on the home: under the arrival-time card, above the bath card.
 
 ### 3.B The route

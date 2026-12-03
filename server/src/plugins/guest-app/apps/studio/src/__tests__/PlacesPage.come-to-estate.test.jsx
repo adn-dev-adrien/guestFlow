@@ -48,4 +48,35 @@ describe('PlacesPage — « Venir au domaine »', () => {
     expect(message.closest('.MuiFormControl-root')).toContainElement(screen.getByLabelText('Position'));
     expect(screen.getByLabelText('Position')).toHaveValue('quelque part');
   });
+
+  it('a failure that names no field is said above the fields, none marked', async () => {
+    api.places.mockResolvedValue(LIST);
+    api.settings.mockResolvedValue(EMPTY);
+    api.saveSettings.mockRejectedValue(new Error('Connexion au serveur impossible.'));
+    renderStudio(<PlacesPage />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Nom'), 'Lieu');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Connexion au serveur impossible.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nom')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('settings that cannot be read are said, never a section silently missing', async () => {
+    api.places.mockResolvedValue(LIST);
+    api.settings.mockRejectedValue(new Error('Réglages illisibles.'));
+    renderStudio(<PlacesPage />);
+    expect(await screen.findByText('Réglages illisibles.')).toBeInTheDocument();
+  });
+
+  it('a value the server trimmed leaves nothing to save', async () => {
+    api.places.mockResolvedValue(LIST);
+    api.settings.mockResolvedValue(FILLED);
+    api.saveSettings.mockResolvedValue(FILLED);
+    renderStudio(<PlacesPage />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Nom'), ' ');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(screen.getByLabelText('Nom')).toHaveValue(FILLED.arrivalName));
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  });
 });

@@ -138,6 +138,18 @@ test('rules 3-4: the SAS stamp ends the card 2 h later, in the same session', as
   } finally { await ctx.close(); }
 });
 
+test('rule 5: a SAS re-opened the same day never brings the card back: its first validation counts', async () => {
+  const ctx = await open(1);
+  try {
+    const start = ctx.startDate;
+    ctx.clock.now = new Date(Date.parse(`${start}T10:00:00Z`));
+    db.prepare('UPDATE reservations SET arrivalSasDoneAt = ? WHERE id = ?').run(`${start} 09:30:00`, ctx.stayId);
+    assert.ok((await ctx.call('GET', `${URL}/me`)).body.data.comeToEstate, 'no history: the stamp alone counts');
+    db.prepare("INSERT INTO reservation_history (reservationId, eventType, createdAt) VALUES (?, 'sas_arrival', ?)").run(ctx.stayId, `${start} 07:00:00`);
+    assert.equal('comeToEstate' in (await ctx.call('GET', `${URL}/me`)).body.data, false);
+  } finally { await ctx.close(); }
+});
+
 test('rule 4: ticked without a SAS, the card is gone at once', async () => {
   const ctx = await open(1);
   try {
