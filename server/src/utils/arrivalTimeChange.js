@@ -119,9 +119,9 @@ function timesAt(reservationId, now) {
   const free = ahead.filter((candidate) => isFree(row, candidate.time, facts.composed));
   // `owedCents`: what choosing the hour adds NOW — the surcharge of the hour less what the stay already bills for its early arrival (rule 16), nothing when offered.
   const billed = earlierTime(row.checkInTime, row.earlyArrivalDueTime || null);
-  const billedCents = facts.earlyOption && billed < facts.defaultCheckIn ? earlySurchargeCents(row, billed) : 0;
-  const earlyLine = facts.earlyOption ? database().prepare(`SELECT ro.offered FROM reservation_options ro JOIN options o ON o.id = ro.optionId
-    WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(row.id, EARLY) : null;
+  const earlyLine = facts.earlyOption ? storedEarlyLine(row.id) : null;
+  // An early option the stay does not store was never billed: the whole surcharge of the hour is owed.
+  const billedCents = earlyLine && billed < facts.defaultCheckIn ? earlySurchargeCents(row, billed) : 0;
   const offered = Boolean(earlyLine) && Number(earlyLine.offered || 0) === 1;
   const listed = free.map((candidate) => {
     const surchargeCents = candidate.state === 'early' ? earlySurchargeCents(row, candidate.time) : 0;
@@ -135,20 +135,32 @@ function timesAt(reservationId, now) {
   return { ...base, times: listed, availableFrom: free.length && free.length < ahead.length ? free[0].time : null };
 }
 
-// The hour a surcharge stays due for (rule 16): paid by card, or collected in the arrival complement, or the arrival day reached with the line still on the note.
+// The stored early line of the stay (the first one), or null: where it sits, whether it is offered, what it contributes to the acompte and the solde.
+function storedEarlyLine(reservationId) {
+  return database().prepare(`SELECT ro.lineId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN options o ON o.id = ro.optionId
+    WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(reservationId, EARLY) || null;
+}
+
+// Rule 16 — is the money of the early line collected where the line sits: the arrival complement, or the acompte / the solde it contributes to.
+function earlyLineCollected(row, line) {
+  if (Number(line.inComplement || 0) === 1) return Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1;
+  const inAcompte = Number(line.acompteContribTtc || 0) > 0;
+  const inSolde = Number(line.soldeContribTtc || 0) > 0 || !inAcompte;
+  return (inAcompte && Number(row.depositPaid || 0) === 1) || (inSolde && Number(row.balancePaid || 0) === 1);
+}
+
+// The hour a surcharge stays due for (rule 16): paid by card, or collected (the arrival complement, the acompte or the solde), or the arrival day reached with the line still on the note.
 function dueTimeAfter(facts, time, { paid, today }) {
   const { row } = facts;
   const stored = row.earlyArrivalDueTime || null;
   const billed = earlierTime(row.checkInTime, stored);
   if (paid && facts.earlyOption && time < facts.defaultCheckIn) return earlierTime(time, stored);
   if (!(time > billed)) return stored;
-  const line = database().prepare(`SELECT ro.lineId, ro.inComplement, ro.offered FROM reservation_options ro JOIN options o ON o.id = ro.optionId
-    WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(row.id, EARLY);
+  const line = storedEarlyLine(row.id);
   if (!line || Number(line.offered || 0) === 1) return stored;
   const key = extraSalesModel().keyOfLine(row.id, 'option', line.lineId);
   const cardPaid = Boolean(key) && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0;
-  const collected = Number(line.inComplement || 0) === 1 && (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1);
-  return cardPaid || collected || dayReached(row.startDate, today) ? billed : stored;
+  return cardPaid || earlyLineCollected(row, line) || dayReached(row.startDate, today) ? billed : stored;
 }
 
 // Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included).
@@ -209,7 +221,11 @@ function priced(id, {
     if (!listing.times.some((entry) => entry.time === time)) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: listing.times, availableFrom: listing.availableFrom }) };
   }
   const stored = storedBody(id);
-  const base = extraSale.__sale.restatedBase(id, 'shop');
+  // An early option the stay does not store was never billed: its base is the stay at the default hour (no early line), and only a changed hour sells the line (rule 14).
+  const unstoredEarly = Boolean(facts.earlyOption) && time !== row.checkInTime && !storedEarlyLine(id);
+  const base = unstoredEarly
+    ? extraSale.__sale.dryRunFor(id, { ...stored, checkInTime: facts.defaultCheckIn, restatePricing: true }, 'shop')
+    : extraSale.__sale.restatedBase(id, 'shop');
   if (base.refused) return { error: base.refused };
   const moved = withSessionMoves(stored, sessionMoves);
   if (moved.error) return { error: moved.error };
@@ -221,12 +237,11 @@ function priced(id, {
   if (dueTime !== (row.earlyArrivalDueTime || null)) {
     database().prepare("UPDATE reservations SET earlyArrivalDueTime = ?, updatedAt = datetime('now') WHERE id = ?").run(dueTime, id);
   }
-  const autoInComplement = facts.earlyOption
-    ? [...new Set([...(stored.autoOptionsInComplement || []), Number(facts.earlyOption.id)])]
-    : stored.autoOptionsInComplement;
+  // A line the stay already stores stays where it sits (rule 14): only the line this gesture sells joins the arrival complement.
+  const autoInComplement = unstoredEarly ? [...new Set([...(stored.autoOptionsInComplement || []), Number(facts.earlyOption.id)])] : stored.autoOptionsInComplement;
   const body = { ...asked.body, checkInTime: time, ...(autoInComplement ? { autoOptionsInComplement: autoInComplement } : {}) };
   const options = {
-    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: true,
+    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: { keepEarly: time !== row.checkInTime },
   };
   const written = controller().performUpdate(id, structuredClone(body), write ? options : { ...options, dryRun: true });
   if (written.status !== 200) return { error: { status: written.status, body: written.body } };

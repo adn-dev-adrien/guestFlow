@@ -20,7 +20,7 @@ function seed({ extraLodgings = 3 } = {}) {
 
 let counter = 0;
 // A saved stay of the future (`daysAhead` days from today, 3 nights) priced and written by the fiche's own create path.
-function stay({ propertyId = 9701, clientId = 9701, daysAhead = 20, checkInTime = '16:00', platform = 'direct', nights = 3, startDate = null } = {}) {
+function stay({ propertyId = 9701, clientId = 9701, daysAhead = 20, checkInTime = '16:00', platform = 'direct', nights = 3, startDate = null, depositDisabled = 1 } = {}) {
   counter += 1;
   const start = startDate || addDaysToIsoDate(todayIso(), daysAhead + counter * 5);
   const controller = require('../controllers/reservationsController');
@@ -28,7 +28,7 @@ function stay({ propertyId = 9701, clientId = 9701, daysAhead = 20, checkInTime 
   controller.create({
     body: {
       propertyId, clientId, startDate: start, endDate: addDaysToIsoDate(start, nights), checkInTime, checkOutTime: '10:00', platform,
-      adults: 2, children: 0, teens: 0, babies: 0, singleBeds: 0, doubleBeds: 0, babyBeds: 0, depositDisabled: 1, options: [],
+      adults: 2, children: 0, teens: 0, babies: 0, singleBeds: 0, doubleBeds: 0, babyBeds: 0, depositDisabled, options: [],
     },
     user: { role: 'admin' },
   }, res);
