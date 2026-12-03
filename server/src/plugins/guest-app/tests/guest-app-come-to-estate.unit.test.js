@@ -16,54 +16,54 @@ const SETTINGS = { arrivalName: 'Domaine Solio, Satillieu', arrivalPosition: '45
 const getterOf = (values) => (key) => (key in values ? values[key] : null);
 const settingsOf = (values) => ({ get: getterOf(values), set: () => {} });
 const paris = (day, time) => wallClockToDate(day, time);
-const START = '2026-12-12';
+const START = '2026-12-12'; // date-literal-ok: the instant is injected
 
 test('rule 2: the card shows from J-2 00:00 Paris, not a minute before', () => {
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-09', '23:59') }), false);
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-10', '00:00') }), true);
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-12', '18:00') }), true);
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-09', '23:59') }), false); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-10', '00:00') }), true); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-12', '18:00') }), true); // date-literal-ok: the instant is injected
 });
 
-test('rule 2: J-2 follows the Paris calendar across the clock change (2026-03-29: 02:00 → 03:00)', () => {
-  assert.equal(cardShows({ startDate: '2026-03-31', at: paris('2026-03-28', '23:59') }), false);
-  assert.equal(cardShows({ startDate: '2026-03-31', at: paris('2026-03-29', '00:00') }), true);
+test('rule 2: J-2 follows the Paris calendar across the clock change (2026-03-29: 02:00 → 03:00)', () => { // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: '2026-03-31', at: paris('2026-03-28', '23:59') }), false); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: '2026-03-31', at: paris('2026-03-29', '00:00') }), true); // date-literal-ok: the instant is injected
 });
 
 test('rule 5: never validated, the card goes the day after the arrival at 12:00', () => {
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-13', '11:59') }), true);
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-13', '12:00') }), false);
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-14', '08:00') }), false);
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-13', '11:59') }), true); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-13', '12:00') }), false); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-14', '08:00') }), false); // date-literal-ok: the instant is injected
 });
 
 test('rule 3: it goes 2 h after the SAS stamp (UTC text), a real duration: exactly T+2h is hidden', () => {
-  const sasDoneAt = '2026-12-12 15:00:00';
-  const stamp = Date.parse('2026-12-12T15:00:00Z');
+  const sasDoneAt = '2026-12-12 15:00:00'; // date-literal-ok: the instant is injected
+  const stamp = Date.parse('2026-12-12T15:00:00Z'); // date-literal-ok: the instant is injected
   assert.equal(cardShows({ startDate: START, at: new Date(stamp + 2 * 3600000 - 1000), arrivalSasDoneAt: sasDoneAt }), true);
   assert.equal(cardShows({ startDate: START, at: new Date(stamp + 2 * 3600000), arrivalSasDoneAt: sasDoneAt }), false);
   assert.equal(storedUtcMs(sasDoneAt), stamp, 'the stamp has no zone: it is read as UTC, not as the server’s local time');
 });
 
 test('rule 3: the 2 h are a duration, DST-safe: a SAS at 00:30 UTC the night clocks go forward ends at 02:30 UTC', () => {
-  const sasDoneAt = '2026-03-29 00:30:00';
-  assert.equal(cardShows({ startDate: '2026-03-28', at: new Date('2026-03-29T02:29:59Z'), arrivalSasDoneAt: sasDoneAt }), true);
-  assert.equal(cardShows({ startDate: '2026-03-28', at: new Date('2026-03-29T02:30:00Z'), arrivalSasDoneAt: sasDoneAt }), false);
+  const sasDoneAt = '2026-03-29 00:30:00'; // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: '2026-03-28', at: new Date('2026-03-29T02:29:59Z'), arrivalSasDoneAt: sasDoneAt }), true); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: '2026-03-28', at: new Date('2026-03-29T02:30:00Z'), arrivalSasDoneAt: sasDoneAt }), false); // date-literal-ok: the instant is injected
 });
 
 test('rule 5: a SAS re-opened later (re-stamped) never brings the card back past the day-after 12:00 bound', () => {
-  const at = paris('2026-12-13', '12:30');
-  assert.equal(cardShows({ startDate: START, at, arrivalSasDoneAt: '2026-12-13 11:00:00' }), false);
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-13', '12:15'), arrivalSasDoneAt: '2026-12-13 10:30:00' }), false, 'SAS + 2 h is not over, the day-after bound is');
+  const at = paris('2026-12-13', '12:30'); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: START, at, arrivalSasDoneAt: '2026-12-13 11:00:00' }), false); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-13', '12:15'), arrivalSasDoneAt: '2026-12-13 10:30:00' }), false, 'SAS + 2 h is not over, the day-after bound is'); // date-literal-ok: the instant is injected
 });
 
 test('rule 4: check-in ticked without a SAS stamp: the card goes at once; with both marks the SAS rules', () => {
-  const at = paris('2026-12-12', '10:00');
+  const at = paris('2026-12-12', '10:00'); // date-literal-ok: the instant is injected
   assert.equal(cardShows({ startDate: START, at, checkInDone: true }), false);
-  assert.equal(cardShows({ startDate: START, at, checkInDone: true, arrivalSasDoneAt: '2026-12-12 08:30:00' }), true);
+  assert.equal(cardShows({ startDate: START, at, checkInDone: true, arrivalSasDoneAt: '2026-12-12 08:30:00' }), true); // date-literal-ok: the instant is injected
 });
 
 test('a malformed SAS stamp or a missing date hides the card instead of showing it forever', () => {
-  assert.equal(cardShows({ startDate: START, at: paris('2026-12-12', '10:00'), arrivalSasDoneAt: 'garbage' }), false);
-  assert.equal(cardShows({ startDate: null, at: paris('2026-12-12', '10:00') }), false);
+  assert.equal(cardShows({ startDate: START, at: paris('2026-12-12', '10:00'), arrivalSasDoneAt: 'garbage' }), false); // date-literal-ok: the instant is injected
+  assert.equal(cardShows({ startDate: null, at: paris('2026-12-12', '10:00') }), false); // date-literal-ok: the instant is injected
 });
 
 test('rule 8: no name or no position, no destination; the place id is optional and kept only when well formed', () => {
