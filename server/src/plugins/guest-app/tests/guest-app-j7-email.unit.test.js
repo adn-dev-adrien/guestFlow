@@ -63,7 +63,7 @@ test('rule 70: no shop, or no link of the app\'s own — the paragraph renders n
 });
 
 test('rule 70: the plugin declares the flags the template hangs on, for the J-7 and the J-2, and the token', () => {
-  assert.deepEqual(FLAGS.map((f) => f.name), ['hasStayApp', 'hasStayAppShop', 'hasStayAppBath', 'hasStayAppShopOnly']);
+  assert.deepEqual(FLAGS.map((f) => f.name), ['hasStayApp', 'hasStayAppRoute', 'hasStayAppShop', 'hasStayAppBath', 'hasStayAppShopOnly']);
   assert.ok(FLAGS.every((f) => f.in.includes('j7') && f.in.includes('j2')));
   assert.equal(TOKENS[0].name, 'stayAppUrl');
 });
