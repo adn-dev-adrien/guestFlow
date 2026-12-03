@@ -236,12 +236,16 @@ const step = {
     // « Offert » on an amount fixed upstream (an engine-derived line, a custom line, a plugin-priced hour).
     const offeredOf = (ref, vatClass, totalPrice, offered) => quoteArticle({ ref, vatClass, priced: { totalPrice }, offered }).offeredFigures;
 
-    // The units of a bathrobe row that the stay's sessions manage (per-person-equipment rule 20) belong to the article's first row that is not sold at arrival.
+    // The units of a bathrobe row that the stay's sessions manage (per-person-equipment rule 20) belong to the article's first row that is not sold at arrival; a row sold at arrival
+    // holds the session units it says (`sasSessionUnits`, none for the stay bathrobes of the SAS upsell).
     const sessionUnitsGiven = new Set();
     const sessionUnitsOf = (selected, optionId) => {
-      const units = Number(equipmentSessions && equipmentSessions.units && equipmentSessions.units[optionId]) || 0;
       const soldAtArrival = new Set(((equipmentSessions && equipmentSessions.sasLineIds) || []).map(Number));
-      if (units <= 0 || sessionUnitsGiven.has(optionId) || (selected.lineId != null && soldAtArrival.has(Number(selected.lineId)))) return 0;
+      if (selected.lineId != null && soldAtArrival.has(Number(selected.lineId))) {
+        return Number(equipmentSessions && equipmentSessions.sasSessionUnits && equipmentSessions.sasSessionUnits[Number(selected.lineId)]) || 0;
+      }
+      const units = Number(equipmentSessions && equipmentSessions.units && equipmentSessions.units[optionId]) || 0;
+      if (units <= 0 || sessionUnitsGiven.has(optionId)) return 0;
       sessionUnitsGiven.add(optionId);
       return units;
     };

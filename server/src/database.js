@@ -1340,6 +1340,11 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   if (!roCols.includes('cardPersons')) {
     db.exec('ALTER TABLE reservation_options ADD COLUMN cardPersons REAL');
   }
+  // How many units of a SAS-origin row of an equipment article belong to the stay's SESSIONS (specs/linen/bathrobe-stay-option.md §10); the others are the stay's bathrobes.
+  // NULL = every unit: that is what a SAS row of an equipment article meant before the arrival SAS could sell stay bathrobes of the same article, hence no default and no backfill.
+  if (!roCols.includes('sasSessionUnits')) {
+    db.exec('ALTER TABLE reservation_options ADD COLUMN sasSessionUnits INTEGER');
+  }
   // Nights typed on a per-night option (specs/options/non-card-option-served-persons.md rule 19). NULL = the
   // stay, which is what every existing line means.
   if (!roCols.includes('cardNights')) {

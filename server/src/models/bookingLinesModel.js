@@ -202,8 +202,13 @@ function createBookingLinesModel(database) {
       if (HAS_SAS_ARRIVAL_ORIGIN) {
         const held = database.prepare(`SELECT optionId, COALESCE(sasArrivalOrigin, 0) AS origin${OPTION_COLUMNS.has('lineId') ? ', lineId' : ''} FROM reservation_options WHERE reservationId = ?`).all(bookingId);
         const mixed = new Set(held.filter((r) => Number(r.origin) === 0).map((r) => Number(r.optionId)));
-        sasOriginIds = held.filter((r) => Number(r.origin) === 1 && !(mixed.has(Number(r.optionId)) && r.lineId != null)).map((r) => Number(r.optionId));
-        held.filter((r) => Number(r.origin) === 1 && mixed.has(Number(r.optionId)) && r.lineId != null).forEach((r) => sasOriginLineIds.add(Number(r.lineId)));
+        // A SAS row the save names by its `lineId` keeps the marker on THAT row, whatever else the article holds: a line the save appends for the same article
+        // (the managed units the sessions add, a stay bathrobe next to the sessions' units) is the fiche's, never the SAS's.
+        const named = new Set((optionLines || []).map((line) => line && line.lineId).filter((id) => id != null).map(Number));
+        for (const r of held.filter((row) => Number(row.origin) === 1)) {
+          if (r.lineId != null && (named.has(Number(r.lineId)) || mixed.has(Number(r.optionId)))) sasOriginLineIds.add(Number(r.lineId));
+          else sasOriginIds.push(Number(r.optionId));
+        }
       }
       const carried = carriedByArticle('reservation_options', OPTION_COLUMNS, 'optionId', bookingId)
         .reserve((optionLines || []).filter((line) => !line.newLine).map((line) => line.lineId));

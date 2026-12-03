@@ -2,7 +2,8 @@
  * The bathrobes of the laundry (specs/linen/bathrobe-stay-option.md rules 13, 17-19). ONE reading, shared by the laundry's windows and the stock engine, so their figures agree
  * by construction.
  *
- *   - the STAY's bathrobes of a reservation: the units of its rows of the bathrobe article (offered ones included) minus the units its sessions manage, never below 0 — or adults + teens
+ *   - the STAY's bathrobes of a reservation: the units of its rows of the bathrobe article (offered ones included) — the stay bathrobes the arrival SAS sold and the sessions' units sit in rows
+ *     of the same article — minus the units its sessions manage (the counts of its stored sessions, whichever row holds them), never below 0 — or adults + teens
  *     when no row holds it and the article is an internal property default (rule 13). They are dirty at departure (the stay's `endDate`).
  *   - the SESSIONS' bathrobes: what the live plugins declare through `ctx.equipmentHandouts`, read through the core module `equipmentHandouts` (the plugin names no resource). Out on the
  *     session's date, dirty at the end of that day: it reaches the laundry as a stay leaving the next morning would.
@@ -34,6 +35,17 @@ function createBathrobeUnits(database) {
     return sdk.coreModule('equipmentHandouts').list({ from: ISO_FIRST, to: ISO_LAST }).filter((h) => ids.has(Number(h.optionId)));
   };
 
+  /**
+   * The units the stay's sessions manage when no live plugin declares them (the plugin that hands them out is off): read from the stored sessions through the core module,
+   * so a row's session units are still not the stay's.
+   */
+  const storedSessionUnits = (reservationId) => {
+    try {
+      const sessionEquipment = sdk.coreModule('sessionEquipment');
+      return bathrobeIds().reduce((sum, optionId) => sum + sessionEquipment.storedTotal(database, reservationId, optionId), 0);
+    } catch { return 0; }
+  };
+
   /** The stay's bathrobes: `Map<reservationId, { endDate, units }>` (reservations with none are absent). */
   function stayUnits(given = handouts()) {
     if (!HAS_FLAG) return new Map();
@@ -49,7 +61,8 @@ function createBathrobeUnits(database) {
        GROUP BY r.id
     `).all();
     for (const row of rows) {
-      const units = Math.max(0, Math.floor(Number(row.held) || 0) - (managed.get(Number(row.reservationId)) || 0));
+      const sessions = managed.has(Number(row.reservationId)) ? managed.get(Number(row.reservationId)) : storedSessionUnits(Number(row.reservationId));
+      const units = Math.max(0, Math.floor(Number(row.held) || 0) - sessions);
       if (units > 0) out.set(Number(row.reservationId), { endDate: row.endDate, units });
     }
     // An internal property default counts adults + teens when no row holds the article (rule 13).

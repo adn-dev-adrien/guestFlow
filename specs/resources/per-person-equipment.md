@@ -126,8 +126,9 @@ is used.
 20. **The money follows the option rules.** The equipment of a stay's sessions is two kinds of option rows of
     the article (`option:<id>`): the **managed row** (no `sasArrivalOrigin`), whose quantity follows the
     sessions **by delta** (next managed − previous managed, never a rewrite), and the **units sold at the
-    arrival SAS**, an ordinary SAS-origin option row. Managed = Σ of the sessions' counts − the units sold at
-    the SAS (never below 0). The server moves the managed row when the sessions are saved: a standalone sale of
+    arrival SAS**, an ordinary SAS-origin option row. Managed = Σ of the sessions' counts − the **session** units sold at
+    the SAS (never below 0; the stay bathrobes the SAS upsell sells of the same article are not session units — `reservation_options.sasSessionUnits`, see
+    [bathrobe-stay-option.md](../linen/bathrobe-stay-option.md) §10). The server moves the managed row when the sessions are saved: a standalone sale of
     the article (rule 4) keeps its units, and a resource taken out of the fiche takes its own units with it (the
     row goes at 0). It is routed, paid and frozen like any option:
     - before arrival: in the stay's totals, collected in the balance or the arrival complement, with the
