@@ -46,6 +46,8 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
    - *early*: from the early option's « Seuil nuit complète » (`autoFullNightThreshold`) to `defaultCheckIn`, with its surcharge, only
      when the lodging's `early_check_in` option is on. The threshold hour is offered and costs the full night.
    - anything else is not listed. No « evening before » deadline: the settings and the availability decide (Adrien, 2026-12-03).
+5bis. **The fiche's own hour is always confirmable**, even off the half-hour grid or already past: it is listed as the current one
+    (`current: true`), with no surcharge change, and confirming it writes nothing.
 6. **Latest arrival**: GuestFlow has no such setting today (checked 2026-12-03: `defaultCheckIn`, `defaultCheckOut`, `cleaningHours` and the
    timed options only). A field « Arrivée au plus tard » is added to each lodging, beside its default times (`properties.latestCheckIn`,
    20:00 for existing and new lodgings). Later, the sheet says to call, with the contacts.
@@ -60,7 +62,9 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
    - the latest hour is the earliest of the included properties' latest arrivals, so every property can be met;
    - an early hour must be free on **every** property of the composition (`availability.judge`), its threshold is the latest of theirs;
    - one surcharge for the whole stay, the engine's composed one (composed-stay-shared-options rules 3-4), never one per property;
-   - one card, one answer, one push, naming the stay (« La Granja et Aventura Lodge », « Domaine entier »).
+   - one card, one answer, one push, naming the stay (« La Granja et Aventura Lodge », « Domaine entier »);
+   - the guest app's and the gate's windows start from that same clock: the stay composer answers `defaultCheckInOf` (the earliest default check-in of
+     the domain, or of the chosen properties), read by the stays readers of both plugins; with the plugin off the lead's own applies.
 
 ### 3.C Surcharge and payment
 
@@ -71,19 +75,32 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
     `PaymentChoice`: card (first), or « sur la note » (the arrival complement). Same conditions as a shop order: a card only with an
     active provider, terms asked only if owed, the same ceiling.
 14. **On the note**: the hour and the surcharge are written in one transaction, the line in the arrival complement
-    (`inComplement`), on a platform stay too.
+    (`inComplement`), on a platform stay too. **Only the line this gesture sells goes there**: an early line the stay already stores keeps its
+    routing (acompte, solde or complement) and is re-priced where it sits, so the difference alone is asked — by the engine's own routing, in the
+    arrival complement once the bucket it sat in is collected — and the money already collected is never asked again nor lowered. Nothing is
+    re-routed when the hour is unchanged (a bath moved alone, the hour kept), and an early option the stay does not store (enabled after the
+    booking) is neither pulled in by such a move nor moves the balance; an hour change that does sell it bills it in full, into the complement.
 15. **By card**: nothing changes before the payment. The order row (`guest_orders`, 30 minutes) carries the hour; when paid, the hour is
     judged and priced again, then written with the surcharge already paid. No longer possible or dearer → `paid_conflict`, refund
     obligation of origin `orderConflict`, push to the staff, exactly the shop's rules 35-36. Abandoned or expired → the hour is
-    unchanged. A second change while a payment is awaited withdraws that link first.
+    unchanged. A second change while a payment is awaited withdraws that link first — **any successful change does, the free and the note ones too**
+    (a bath moved alone and an hour change withdraw each other only on a session both touch). A card payment that contains no early surcharge (an
+    evening difference alone) never sets `earlyArrivalDueTime`. A bath moved alone by card says so in its snapshot (`bathOnly`): it is worded as a
+    bath move everywhere (order line « Bain 17 h → 18 h », the link's line, the confirmation, the push « Séance déplacée »), never shows on the
+    home's arrival card, and at payment it writes the **fiche's hour of that moment**, not the one read at the quote. A `paid_conflict` arrival
+    order shows in the staff's orders list (« Payée · à rembourser », « Arrivée à 14 h ») and its push says « heure ou séance plus disponible ».
 16. **From early to another hour**: earlier → only the difference is charged. Later → accepted, and **a surcharge paid is never refunded**
     (Adrien, 2026-12-03). Said before paying: « Supplément non remboursable, même en cas d'arrivée plus tardive », and again on the later
     change. The app opens no refund. Why not automatic: GuestFlow calls no refund API (`reservation-refunds.md` rule 4); the
     Mollie token is read-only, and a paid Qonto link is refunded by hand from the provider's space. A surcharge on the note is
-    unpaid: lowered or removed by a later hour until the evening before, due from the arrival day 00:00. Keeping a paid line under an hour that no longer calls for it is this spec's change to the engine-derived line: it is kept as a sold, collected line, never re-derived away.
+    unpaid: lowered or removed by a later hour until the evening before, due from the arrival day 00:00. **Collected where it sits counts as
+    paid**: a surcharge collected in the acompte, the solde or the arrival complement is kept by a later (or lower) hour exactly as a card-paid one
+    (`earlyArrivalDueTime` = the billed hour), the answer is a total of 0 — never `OVERPAID`, never a refund. Keeping a paid line under an hour that no longer calls for it is this spec's change to the engine-derived line: it is kept as a sold, collected line, never re-derived away.
 17. A surcharge the operator offered stays offered; a fiche whose arrival complement was typed by hand
     (`COMPLEMENT_OVERRIDDEN`) refuses a paid change with the contacts.
-18. A quote whose amount moved before acceptance is refused (`PRICE_CHANGED`): the sheet shows the new amount.
+18. A quote whose amount moved before acceptance is refused (`PRICE_CHANGED`): the sheet asks the quote again and shows the new amount, with the
+    card and the note as the server now offers them. The amount the guest is asked is never negative: a lowered hour on the note quotes
+    `total: 0` (the server compares `acceptedTotal` with `max(0, change)`).
 
 ### 3.D Effects of the hour
 
@@ -138,10 +155,25 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 38. No target possible (arrival more than one hour after the bath, next booking, bath heating): the sheet says why and the guest may
     still give the hour, the bath unchanged; the push adds « Bain à 17 h non déplacé ». The fiche keeps such a session as stored.
 39. A moved bath pushes with the hour: « Bain 17 h → 18 h ».
-40. Any other delivery of an app order before the new hour is moved to the next delivery time, as after a late payment, and said so.
+40. Any other delivery of an app order before the new hour is moved to the next delivery time, as after a late payment, and said so: in the
+    same transaction as the change, the standing orders (`confirmed`, `paid`) of the arrival day whose `deliverAt` is before the new hour move to the
+    next delivery slot (`deliveryAfterPayment`'s slots, `deliverMoved`), and the answer carries one sentence per order (`notes`), shown by the sheet's
+    toast; with no slot left the order stays and the sentence says the delivery is to be arranged with the team.
+41. **A lost answer is replayed**: a free or note save is answered again, with the same result, under the same `Idempotency-Key` (`guest_arrival_saves`;
+    a card payment already is, by its order row).
+42. **The hour the sheet saw is the fiche's**: the save carries `expectedCurrent` (the `current` of `GET /arrival-time`); another hour on the fiche
+    answers 409 `CURRENT_CHANGED` with the fresh list (`details`: as the read), nothing written, and the sheet reads the hours again.
+43. **A bath moved alone on a stay that has started** (the hour kept) collects its evening difference where `extraSale.collectionOf` says: the arrival
+    complement, the departure's once the stay's extras are carved out (note or card), refused only when closed. A surcharge of the hour itself still
+    needs the arrival complement.
+44. **Without the shop module**, an arrival-hour order is still read (`GET /orders/:id`) and given up (`POST /orders/:id/abandon`), and the terms of the
+    `resource` activity are still readable: these routes do not depend on `shop` for what the arrival hour needs.
+45. **Demo**: a free change or a note leaves no simulated order (only a card payment does); the answered hour is kept beside the orders; a bath moved
+    alone never answers the hour.
+46. **Properties**: « Arrivée au plus tard » absent or blank in a save keeps the stored value, and a default arrival moved past it lifts it (it is not refused as an unsent field).
 
 **Edge cases**
-- The operator changes the hour while the sheet is open → the save answers 409 with the fresh times.
+- The operator changes the hour while the sheet is open → the save answers 409 `CURRENT_CHANGED` with the fresh times (rule 42).
 - Two devices of one stay → the last one wins, one push each.
 - Offline → the button says the connection is needed.
 - SAS validated while the sheet is open → 409, « Votre arrivée est déjà enregistrée. ».
@@ -204,16 +236,16 @@ GET  /arrival-time             → { current, currentLabel, answered, times: [{ 
 POST /arrival-time/quote       { time, bathShifts?: [{ resourceId, date, start, to }] }
                                → { time, timeLabel, changed, total, totalLabel, canCard, canNote, noteLabel, termsRequired?: [...], nonRefundableNotice: string|null,
                                    bath: null | { sessions: [{ resourceId, date, start, end, label, message, movable, reason?, reasonMessage?, targets: [{ start, end, label, priceLabel, supplement }] }] } }
-POST /arrival-time             { time, bathShifts?, payment: 'none'|'note'|'card', acceptedTotal (euros), acceptedTerms?, returnPath? } (Idempotency-Key)
-                               → { time } | { orderId, paymentUrl } (card) | { …, demo: true } (demo session)
+POST /arrival-time             { time, bathShifts?, payment: 'none'|'note'|'card', acceptedTotal (euros), acceptedTerms?, expectedCurrent?, returnPath? } (Idempotency-Key)
+                               → { time, notes?: [string] } | { orderId, paymentUrl } (card) | { …, demo: true } (demo session)
 GET  /shop/resources/:id/shifts?date&start&notBefore? → { movable, message, targets: [{ start, end, label, priceLabel }] }
 POST /shop/resources/:id/shifts { date, start, to, payment?, acceptedTotal?, acceptedTerms? } (Idempotency-Key) → as the save; the hour stays the fiche's
-errors (409 unless said): ARRIVAL_CLOSED (outside J-2 → the day of the arrival), ARRIVAL_DONE, TIME_UNAVAILABLE (details.times, details.availableFromLabel), PRICE_CHANGED (details.total),
+errors (409 unless said): ARRIVAL_CLOSED (outside J-2 → the day of the arrival), ARRIVAL_DONE, CURRENT_CHANGED (details: the fresh list), TIME_UNAVAILABLE (details.times, details.availableFromLabel), PRICE_CHANGED (details.total),
   PAYMENT_REQUIRED, COMPLEMENT_OVERRIDDEN, SESSION_MOVE_LOCKED, SESSION_NOT_FOUND, SLOT_TAKEN, SLOT_UNAVAILABLE (a target the planning does not list), CARD_UNAVAILABLE, 422 TERMS_NOT_ACCEPTED
 ```
 
 `reason` of a session that cannot move: `locked` (heating or « Démarrer » ticked), `far` (the arrival is more than one hour after the first stored start), `none` (no target free).
-A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/abandon`): its line is `{ kind: 'arrivalTime', time, previousTime, bathShifts, requests, total }`, labelled « Arrivée à 14 h ».
+A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/abandon`): its line is `{ kind: 'arrivalTime', time, previousTime, bathShifts, requests, total, bathOnly? }`, labelled « Arrivée à 14 h » (« Bain 17 h → 18 h » when `bathOnly`).
 
 **Implementation notes (2026-12-03).**
 - The shift routes live in `controllers/arrivalTimeController.js` (not in `shopController`): the hour and « Changer une séance » share one judge and one save.
@@ -223,15 +255,16 @@ A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/aba
 - The card is limited to the window J-2 → the arrival day for the hour; the shift routes have no window (the shop's own).
 - Orders of kind `arrivalTime` are read by the guest's own list and page only: never by the staff's list, the planning cards, the arrival SAS, the stock or the shop's consumption (`ordersModel.NOT_ARRIVAL`).
 - Demo: the transient stay takes the lodging's own night rate so an early surcharge shows; a simulated save is kept in the session's memory only.
-- Tests: `guest-arrival-time-routes`, `-card-payment`, `-bath-shift`, `-conflicts`, `-push`, `-demo`, `-readers` (guest-app), `j2-arrival-time-line`, `guest-arrival-time-late-guest` (core).
+- Tests: `guest-arrival-time-routes`, `-card-payment`, `-bath-shift`, `-conflicts`, `-push`, `-demo`, `-readers`, `-review` (guest-app), `j2-arrival-time-line`, `guest-arrival-time-late-guest`, `-money-matrix`, `-started-stay`, `-review-core` (core), `composed-stay-event-clock` (domain-privatization).
+- First review (2026-12-03): the money matrix (channel × collected state × note/card × hour) pins rules 14-16; `guest_arrival_saves` (migration `guest_arrival_saves_v9`) keeps the replayable answers (rule 41).
 
 ## 5. Data model
 
 `guest_arrival_times (reservationId PK, startDate, time, answeredAt)` in the plugin. `guest_orders` gets no column: the hour lives in
-`linesJson` (`kind: 'arrivalTime'`). `guest_bath_shifts (reservationId, resourceId, date, originalStart, currentStart)` in the plugin; `properties.latestCheckIn TEXT` (core,
+`linesJson` (`kind: 'arrivalTime'`). `guest_bath_shifts (reservationId, resourceId, date, originalStart, currentStart)` and `guest_arrival_saves (sessionId, clientKey, answerJson, createdAt)` (rule 41) in the plugin; `properties.latestCheckIn TEXT` (core,
 idempotent, default 20:00) and `reservations.earlyArrivalDueTime TEXT` (core, NULL): the hour an early surcharge was paid or became due for. The engine bills
-the early option on the earlier of it and `checkInTime` (which stays the real hour), on every quote of the stored stay; it is set by a card payment, by a later
-hour over a surcharge that is collected, and by a later hour from the arrival day 00:00 over a surcharge still on the note (rule 16). The core service is
+the early option on the earlier of it and `checkInTime` (which stays the real hour), on every quote of the stored stay; it is set by a card payment that paid an early surcharge, by a later
+hour over a surcharge that is collected (complement, acompte or solde), and by a later hour from the arrival day 00:00 over a surcharge still on the note (rule 16). The core service is
 `utils/arrivalTimeChange.js` (`times` / `quote` / `apply`, SDK 2.54.0, `plugins-phase-1-sdk.md` rule 63); the sale pipeline names it (`arrivalTimeChange`) to keep the
 early line and, for a guest who is late, to move `checkInTime` later on a locked fiche. No existing data changes but the J-2 template line (rule 29).
 
