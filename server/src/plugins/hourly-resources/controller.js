@@ -181,8 +181,15 @@ function createController({
     const priced = equipment().line(resource, count, null);
     if (!priced.line) return res.status(409).json({ error: priced.refusal.message, code: priced.refusal.code });
     const { frenchEuros } = sdk.coreModule('money');
+    // specs/linen/bathrobe-stay-option.md rule 2 — a hosted guest pays the PROPERTY's price (the stay's own row of the article does), the base price is the outside customer's:
+    // the stay's property, when the caller names it, reads the same figure the fiche will bill.
+    const propertyId = Number(req.query.propertyId);
+    const optionId = Number(String(found.articleRef).replace(/^option:/, ''));
+    const override = propertyId > 0 ? sdk.coreModule('catalogue').optionPriceOverride(sdk.coreModule('database'), optionId, propertyId) : undefined;
+    const unitCents = override ? Math.round(Number(override.price) * 100) : priced.line.unitCents;
+    const totalCents = override ? unitCents * count : priced.line.totalCents;
     return res.json({
-      label: found.label, count, unitCents: priced.line.unitCents, totalCents: priced.line.totalCents, text: `${count} × ${frenchEuros(priced.line.unitCents / 100)} = ${frenchEuros(priced.line.totalCents / 100)}`,
+      label: found.label, count, unitCents, totalCents, text: `${count} × ${frenchEuros(unitCents / 100)} = ${frenchEuros(totalCents / 100)}`,
     });
   }
 
