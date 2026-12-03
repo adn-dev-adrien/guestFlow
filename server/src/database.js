@@ -2686,6 +2686,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   if (rewritten) console.log('[migration:j7-bath-line] the J-7 reminder no longer says « offerte »');
 }
 
+// One-shot (specs/guest-app/guest-app-arrival-time.md rule 29): a stored J-2 holding the former « répondez à ce mail » sentence exactly gets the app's block in its place.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'j2_arrival_time_line_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runJ2ArrivalTimeLineMigration } = require('./utils/migrateJ2ArrivalTimeLine');
+    const rewritten = db.transaction(() => {
+      const count = runJ2ArrivalTimeLineMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:j2-arrival-time-line] ${rewritten} template(s) rewritten`);
+  }
+}
+
 // One-shot (specs/settings/settings-input-guards.md rule 41): the Instagram URL becomes the first social link.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const { migrateSocialLinks } = require('./utils/socialLinksMigration');
