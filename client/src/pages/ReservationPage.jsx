@@ -299,6 +299,8 @@ export default function ReservationPage() {
   const initLoadSeqRef = useRef(0);
   // « Enregistrer quand même » : the one save that goes without the version, an explicit overwrite.
   const overwriteOnceRef = useRef(false);
+  // specs/guest-app/guest-bath-session-move.md rule 8 — set while the save repeats after « Déplacer quand même ».
+  const heatingMoveConfirmedRef = useRef(false);
   useEffect(() => {
     const versionedId = reservationId || editingDevisId;
     if (!versionedId) return undefined;
@@ -2972,6 +2974,7 @@ export default function ReservationPage() {
           forceMaxNights,
           forceOverpayment,
           forceTypedCounts,
+          ...(heatingMoveConfirmedRef.current ? { confirmHeatingMove: true } : {}),
           offeredOptionIds: Array.from(offeredOptionIds),
           options: buildSelectedOptionsPayload(),
           customOptions: sentCustomOptions,
@@ -3119,6 +3122,23 @@ export default function ReservationPage() {
           return await saveReservationOnce(safeAfterSaveAction, forceMinNights, forceCapacity, forceChangeover, true, forceOverpayment, forceTypedCounts);
         }
         return false;
+      }
+      // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is not moved without a word: confirmed, the same save goes again.
+      if (err?.code === 'SESSION_MOVE_LOCKED' && !heatingMoveConfirmedRef.current) {
+        const proceed = await confirm({
+          title: 'Le bain est déjà en chauffe',
+          message: 'Le déplacer quand même ?',
+          confirmLabel: 'Déplacer quand même',
+          cancelLabel: 'Annuler',
+          confirmColor: 'warning',
+        });
+        if (!proceed) return false;
+        heatingMoveConfirmedRef.current = true;
+        try {
+          return await saveReservationOnce(safeAfterSaveAction, forceMinNights, forceCapacity, forceChangeover, forceMaxNights, forceOverpayment, forceTypedCounts);
+        } finally {
+          heatingMoveConfirmedRef.current = false;
+        }
       }
       if (err?.code === 'STALE_FICHE') {
         overwriteOnceRef.current = false;

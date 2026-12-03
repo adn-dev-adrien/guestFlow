@@ -122,8 +122,8 @@ function stepMeta(key, mode) {
 // (409, e.g. a slot taken meanwhile) → its reason + the way back to its step.
 const RECAP_REFUSALS = {
   SLOT_CONFLICT: 'Ce créneau n’est plus libre.',
-  // specs/resources/resource-ignition-task.md rule 9 — the server's own phrase for a bath already lit.
-  SESSION_MOVE_LOCKED: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.',
+  // specs/resources/resource-ignition-task.md rule 9, warned by guest-bath-session-move rule 8 — the phrase shown while the confirmation is awaited or declined.
+  SESSION_MOVE_LOCKED: 'Le bain est déjà en chauffe : confirmer pour le déplacer.',
 };
 // specs/sas/sas-departure-recap-server-side.md rule 29 — the server's ceiling, mirrored on the steppers as a hint.
 const MAX_SAS_COUNT = 999;
@@ -305,6 +305,9 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // specs/sas/sas-arrival-total-server-side.md rule 22 — the commit went through on a total other than the
   // one the recap showed: say so before closing.
   const [commitWarning, setCommitWarning] = useState(null);
+  // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit moved from the picker: warned once, then confirmed for this SAS.
+  const [heatingMoveConfirmed, setHeatingMoveConfirmed] = useState(false);
+  const heatingMoveAsked = useRef(false);
   const setPluginStepValue = (key) => (update) => setPluginStepValues((prev) => ({
     ...prev, [key]: typeof update === 'function' ? update(prev[key]) : update,
   }));
@@ -320,6 +323,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     if (!open || !reservationId) return undefined;
     let cancelled = false;
     setLoading(true); setError(''); setData(null); setStepKey(null);
+    setHeatingMoveConfirmed(false); heatingMoveAsked.current = false;
     setCaution(null); setLinenOk(null); setMissingBed({}); setCleaningAdded(false); setBathLinenAdded(false);
     setCleaningOk(null); setMissingAsk(null); setMissingDep({}); setKeysReceived(null); setCautionReturned(null); setExtinguisherOk(true); setExtinguisherQty({});
     setBreakfast({ coffee: 0, tea: 0, chocolate: 0, milk: 0 }); setBreakfastFood({ pastries: 0, cereals: 0, bread: 0 }); setBreakfastTime(''); setBreakfastNote(''); setHandoverNote(''); setBreakfastWarnOpen(false);
@@ -693,7 +697,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // the preview prices and the commit sends. Intent only: no amount leaves the dialog.
   const pluginStepsPayload = useMemo(() => Object.fromEntries(pluginSteps
     .filter((step) => step.payloadOf && activeKeys.includes(step.key))
-    .map((step) => [step.key, step.payloadOf(pluginStepValues[step.key], stepDataFor(step))])),
+    .map((step) => [step.key, {
+      ...step.payloadOf(pluginStepValues[step.key], stepDataFor(step)),
+      // specs/guest-app/guest-bath-session-move.md rule 8 — the scheduling step carries the operator's « Déplacer quand même ».
+      ...(step.key === 'resourceScheduling' && heatingMoveConfirmed ? { confirmHeatingMove: true } : {}),
+    }])),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [pluginSteps, activeKeys, pluginStepValues, pluginStepData, data]);
   const arrivalDraft = useMemo(() => (mode === 'arrival' && data ? buildArrivalDraft({
@@ -735,6 +743,23 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     resetKey: `${open ? 1 : 0}:${reservationId}:${mode}:${dataRevision}`,
   });
   const recap = preview.recap;
+  const askHeatingMove = async () => {
+    const ok = await confirm({
+      title: 'Le bain est déjà en chauffe',
+      message: 'Le déplacer quand même ?',
+      confirmLabel: 'Déplacer quand même',
+      cancelLabel: 'Annuler',
+      confirmColor: 'warning',
+    });
+    if (ok) setHeatingMoveConfirmed(true);
+    return ok;
+  };
+  useEffect(() => {
+    if (!preview.error || preview.error.error !== 'SESSION_MOVE_LOCKED' || heatingMoveConfirmed || heatingMoveAsked.current) return;
+    heatingMoveAsked.current = true;
+    askHeatingMove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preview.error, heatingMoveConfirmed]);
   useEffect(() => { setPlanAsksStay(null); }, [open, reservationId, mode, dataRevision]);
   // Before paint: the steps and the recap's headings follow the plan in the frame the recap lands in (loop t21 UI21-1).
   useLayoutEffect(() => {
@@ -882,6 +907,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       if (e?.code === 'LINE_OWED' && Array.isArray(e.owedKeys) && e.owedKeys.length > 0) {
         const owed = e.owedKeys;
         setOffered((prev) => new Set([...prev, ...owed]));
+      }
+      if ((e?.error === 'SESSION_MOVE_LOCKED' || e?.code === 'SESSION_MOVE_LOCKED') && !heatingMoveConfirmed && body?.pluginSteps?.resourceScheduling) {
+        if (!(await askHeatingMove())) return { cancelled: true };
+        return send({ ...body, pluginSteps: { ...body.pluginSteps, resourceScheduling: { ...body.pluginSteps.resourceScheduling, confirmHeatingMove: true } } });
       }
       if (e?.code !== 'OVERPAID' || e.overpaymentTtc === undefined) throw e;
       const amount = formatCurrency(Number(e.overpaymentTtc) || 0);

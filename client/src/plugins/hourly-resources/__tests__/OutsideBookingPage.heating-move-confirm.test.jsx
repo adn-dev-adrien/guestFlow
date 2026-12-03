@@ -1,0 +1,42 @@
+// specs/guest-app/guest-bath-session-move.md rule 8 — the fiche of an outside booking: a save answered 409 SESSION_MOVE_LOCKED opens the confirmation
+// « Déplacer quand même » / « Annuler »; confirmed, the save goes again with `confirmHeatingMove: true`; cancelled, nothing more is sent and the form keeps what was typed.
+import React from 'react';
+import { vi } from 'vitest';
+import { screen, waitFor, fireEvent } from '@testing-library/react';
+import { apiMock, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+
+vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
+vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
+vi.mock('../ResourceArrivalDialog', () => ({ default: () => null }));
+
+import OutsideBookingPage from '../OutsideBookingPage';
+
+beforeEach(() => { resetApi(); mockMatchMedia(); });
+afterEach(() => { delete window.matchMedia; });
+
+const locked = () => Object.assign(new Error('Le bain est déjà en chauffe : l’heure ne peut plus être changée.'), { code: 'SESSION_MOVE_LOCKED', status: 409 });
+async function edit() {
+  renderFiche(OutsideBookingPage, '/passages/12');
+  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'modifié' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+}
+
+test('confirmed: the save goes again carrying confirmHeatingMove', async () => {
+  apiMock.updateResourceBooking.mockRejectedValueOnce(locked());
+  await edit();
+  fireEvent.click(await screen.findByRole('button', { name: 'Déplacer quand même' }));
+  await waitFor(() => expect(apiMock.updateResourceBooking).toHaveBeenCalledTimes(2));
+  expect(apiMock.updateResourceBooking.mock.calls[0][1].confirmHeatingMove).toBeUndefined();
+  expect(apiMock.updateResourceBooking.mock.calls[1][1].confirmHeatingMove).toBe(true);
+});
+
+test('cancelled: nothing more is sent, the typed note stays', async () => {
+  apiMock.updateResourceBooking.mockRejectedValueOnce(locked());
+  await edit();
+  fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Déplacer quand même' })).toBeNull());
+  expect(apiMock.updateResourceBooking).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Notes')).toHaveValue('modifié');
+});

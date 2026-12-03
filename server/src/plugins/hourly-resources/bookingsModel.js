@@ -355,7 +355,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       storedDate = existing.date;
       storedTimes = existing;
       frozenVat = frozenVatOf(existing);
-      const locked = moveLockRefusal({ existing, resource, date, startTime, confirmed: moveLockConfirmed(draft) });
+      // The preview prices the move whatever its lock: the warning is the save's (guest-bath-session-move rule 8), so the form can still be saved to be warned.
+      const locked = moveLockRefusal({ existing, resource, date, startTime, confirmed: true });
       if (locked) return locked;
       const draftPriced = { date, startTime, endTime, propertyId: propertyId || null, reservationId: existing.reservationId, offeredMinutes: Number(offeredMinutes) || 0 };
       if (!pricedMovedFrom(existing, draftPriced)) stored = existing;

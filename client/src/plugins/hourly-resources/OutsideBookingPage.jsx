@@ -66,6 +66,9 @@ function FicheScreen({
   const [confirming, setConfirming] = useState(null);
   const [refundAsk, setRefundAsk] = useState(null);
   const confirmRefundRef = useRef(false);
+  // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is moved only after « Déplacer quand même ».
+  const [heatingAsk, setHeatingAsk] = useState(false);
+  const confirmHeatingRef = useRef(false);
   const [arrivalOpen, setArrivalOpen] = useState(false);
   const [departureOpen, setDepartureOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -140,7 +143,7 @@ function FicheScreen({
         const sale = saleBodyOf();
         if (sale) await api.writeResourceVisitSale(id, sale);
       } else {
-        const updated = await api.updateResourceBooking(id, data);
+        const updated = await api.updateResourceBooking(id, { ...data, ...(confirmHeatingRef.current ? { confirmHeatingMove: true } : {}) });
         wrote = true;
         warning = updated.warning;
         const storedPeople = Number(booking.people) > 0 ? Number(booking.people) : baselineValues.people;
@@ -163,6 +166,10 @@ function FicheScreen({
       return true;
     } catch (err) {
       // A paid line lowered: the booking is written, the sale waits for the operator's word on the refund — the draft stays as typed.
+      if (err && err.code === 'SESSION_MOVE_LOCKED' && !confirmHeatingRef.current) {
+        setHeatingAsk(true);
+        return false;
+      }
       if (err && err.code === 'LINE_PAID' && !confirmRefundRef.current) {
         setRefundAsk({ message: err.message });
         return false;
@@ -174,6 +181,7 @@ function FicheScreen({
       return false;
     } finally {
       confirmRefundRef.current = false;
+      confirmHeatingRef.current = false;
       savingRef.current = false;
       setSaving(false);
     }
@@ -394,6 +402,15 @@ function FicheScreen({
         }[confirming] || ''}
         confirmLabel={{ delete: 'Supprimer', noshow: 'Confirmer', payment: 'Retirer' }[confirming] || 'Confirmer'}
         confirmColor={confirming === 'noshow' ? 'warning' : 'error'}
+      />
+      <ConfirmDialog
+        open={heatingAsk}
+        onClose={() => setHeatingAsk(false)}
+        onConfirm={() => { confirmHeatingRef.current = true; setHeatingAsk(false); save(); }}
+        title="Le bain est déjà en chauffe"
+        message="Le déplacer quand même ?"
+        confirmLabel="Déplacer quand même"
+        confirmColor="warning"
       />
       <ConfirmDialog
         open={Boolean(refundAsk)}
