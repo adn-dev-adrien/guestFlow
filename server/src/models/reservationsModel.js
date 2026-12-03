@@ -3137,8 +3137,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           // Adults + teens, at least one; units of the article, `quantity` (the stay's own part, never the sessions' units).
           const byDefault = Math.max(1, (Number(res.adults) || 0) + (Number(res.teens) || 0));
           const count = wholeCount(counts.bathrobe) ?? wholeCount(own ? own.quantity : null) ?? byDefault;
+          // The fiche's row holds the stay's bathrobes plus the units its sessions manage: only what it holds beyond the sessions' units hides the offer (rule 9, 7bis).
+          const managed = require('../utils/sessionEquipment').managedByArticle(database, reservationId).get(Number(opt.id)) || 0;
+          const ficheUnits = rows.filter((row) => Number(row.sasArrivalOrigin) !== 1).reduce((sum, row) => sum + (Number(row.quantity) || 0), 0);
           return {
-            ...base, billedUnits: count, totalPrice: roundMoneyStrict(unitPrice * count), persons, defaultCount: byDefault, maxCount: capacity, count, quantity: count,
+            ...base, present: Boolean(own) || ficheUnits > managed, billedUnits: count, totalPrice: roundMoneyStrict(unitPrice * count), persons, defaultCount: byDefault, maxCount: capacity, count, quantity: count,
           };
         }
         const { billedUnits, totalPrice } = priceCatalogueUpsell(opt, { unitPrice, persons, nights });
@@ -3258,9 +3261,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         available: false, unitPrice: 0, priceType: null, persons: 0, nights: 0, amount: 0, label: BATHROBE_LABEL, defaultCount: 0, maxCount: 0, count: 0,
       };
       if (!reservation) return empty;
-      if ((reservation.options || []).some((o) => o.autoOptionType === 'bathrobe')) return empty;
       const offer = model.getSasUpsellOptions(reservation.id).bathrobe;
-      if (!offer.optionId) return empty;
+      if (!offer.optionId || (offer.present && !offer.sasOrigin)) return empty;
       return {
         available: offer.totalPrice > 0,
         unitPrice: offer.unitPrice,
