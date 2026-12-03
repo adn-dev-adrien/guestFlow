@@ -1,0 +1,229 @@
+# Guest app — the guest sets the arrival time
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/guest-app-arrival-time` |
+| **Created** | 2026-12-03 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary for decision** | [`docs/specs/2026-12-03-guest-app-arrival-time.html`](../../docs/specs/2026-12-03-guest-app-arrival-time.html) — interactive mock-up and the choices of §9 |
+
+---
+
+## 1. Context
+
+- The J-2 e-mail asks « Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail
+  suffit. » (`guestEmailSequenceTemplates.js` `J2_BODY`). The operator reads the reply and types the hour on the fiche.
+- `reservations.checkInTime` is the planned arrival: the planning, its alerts, Google Calendar, the gate key (3 h before,
+  `stayWindow.js`), the fiche lock (`hasStayStarted`) and the guest app's own phases all read it.
+- An hour earlier than the lodging's `defaultCheckIn` adds the automatic option `early_check_in`, priced by the engine
+  (`timedOptions.js`); at 10:00 or before, the stay also takes the previous night (`occupancy.js`).
+- The shop refuses to sell that option (`sellable.js` `AUTO_TIMED_REFUSAL`): nothing lets a guest change the hour.
+
+## 2. Goal
+
+From two days before the arrival until they are welcomed, the guests say and change their arrival time in the app, know the
+surcharge of an early arrival before accepting it, and pay it as they pay a shop order; the operator is told on their phone.
+
+## 3. Functional rules
+
+### 3.A The home card
+
+1. An **arrival card** shows on the home, in the bath card's form, right under the stay card and above the bath card, from
+   **J-2 00:00** (Europe/Paris), for a `preArrival` or `stay` session of a live stay.
+2. It goes as soon as the arrival SAS is validated: `arrivalSasDoneAt` set, or the check-in box ticked (`checkInDone`), the two
+   marks `isArrivalValidated` already reads. An arrival that was never validated drops the card the day after `startDate`.
+3. Two states: **to say** (the guest never answered: « À quelle heure arrivez-vous ? », « Indiquer l'heure ») and **said**
+   (« Arrivée prévue à 18 h », « Changer l'heure »). The hour shown is always the fiche's: the operator's change shows at once.
+   An awaited card payment shows « Arrivée à 14 h en attente de paiement », with « Reprendre le paiement ».
+4. The card is not a module to switch on: it shows wherever the guest app is on for the lodging.
+
+### 3.B The times offered
+
+5. The server lists every 30 minutes between the **lodging's own settings**, never a figure written in the app:
+   - *included*: from `properties.defaultCheckIn` to the lodging's latest arrival (rule 6);
+   - *early*: from the early option's « Seuil nuit complète » (`autoFullNightThreshold`) to `defaultCheckIn`, with its surcharge, only
+     when the lodging's `early_check_in` option is on. The threshold hour is offered and costs the full night.
+   - anything else is not listed. No « evening before » deadline: the settings and the availability decide (Adrien, 2026-12-03).
+6. **Latest arrival**: GuestFlow has no such setting today (checked 2026-12-03: `defaultCheckIn`, `defaultCheckOut`, `cleaningHours` and the
+   timed options only). A field « Arrivée au plus tard » is added to each lodging, beside its default times (`properties.latestCheckIn`,
+   20:00 for existing and new lodgings). Later, the sheet says to call, with the contacts.
+7. Inside these bounds an hour the previous departure + `cleaningHours` forbids, or that takes a previous night already sold, is not
+   listed. The judge is `reservationsModel.validateAvailability`, never a second copy. When it removes hours, the sheet says « Logement
+   disponible à partir de 14 h ce jour-là » and names no one.
+8. A time already past on the arrival day is not offered. A guest who is late (their hour has passed, arrival not validated) can
+   still choose a later one, free, never a sale.
+9. **Multiple stays and privatizations** are handled like any other:
+   - the included hour is the event's own clock (earliest `defaultCheckIn` of the chosen properties, of the domain for a
+     privatization: domain-privatization rules 8, 8bis, multi rule 21);
+   - the latest hour is the earliest of the included properties' latest arrivals, so every property can be met;
+   - an early hour must be free on **every** property of the composition (`availability.judge`), its threshold is the latest of theirs;
+   - one surcharge for the whole stay, the engine's composed one (composed-stay-shared-options rules 3-4), never one per property;
+   - one card, one answer, one push, naming the stay (« La Granja et Aventura Lodge », « Domaine entier »).
+
+### 3.C Surcharge and payment
+
+11. The surcharge is the engine's, quoted by the server on the stored stay (same seam as `extraSale.quote`: nights read as stored,
+    only the difference counted). The client computes nothing. No rate is copied in the app.
+12. A change with nothing to pay is written at once.
+13. A change that costs something shows the old and new times, the amount and « Accepter et payer », then the app's one
+    `PaymentChoice`: card (first), or « sur la note » (the arrival complement). Same conditions as a shop order: a card only with an
+    active provider, terms asked only if owed, the same ceiling.
+14. **On the note**: the hour and the surcharge are written in one transaction, the line in the arrival complement
+    (`inComplement`), on a platform stay too.
+15. **By card**: nothing changes before the payment. The order row (`guest_orders`, 30 minutes) carries the hour; when paid, the hour is
+    judged and priced again, then written with the surcharge already paid. No longer possible or dearer → `paid_conflict`, refund
+    obligation of origin `orderConflict`, push to the staff, exactly the shop's rules 35-36. Abandoned or expired → the hour is
+    unchanged. A second change while a payment is awaited withdraws that link first.
+16. **From early to another hour**: earlier → only the difference is charged. Later → accepted, and **a surcharge paid is never refunded**
+    (Adrien, 2026-12-03). Said before paying: « Supplément non remboursable, même en cas d'arrivée plus tardive », and again on the later
+    change. The app opens no refund. Why not automatic: GuestFlow calls no refund API (`reservation-refunds.md` rule 4); the
+    Mollie token is read-only, and a paid Qonto link is refunded by hand from the provider's space. A surcharge on the note is
+    unpaid: lowered or removed by a later hour until the evening before, due from the arrival day 00:00. Keeping a paid line under an hour that no longer calls for it is this spec's change to the engine-derived line: it is kept as a sold, collected line, never re-derived away.
+17. A surcharge the operator offered stays offered; a fiche whose arrival complement was typed by hand
+    (`COMPLEMENT_OVERRIDDEN`) refuses a paid change with the contacts.
+18. A quote whose amount moved before acceptance is refused (`PRICE_CHANGED`): the sheet shows the new amount.
+
+### 3.D Effects of the hour
+
+19. **The fiche is changed**: the hour is `reservations.checkInTime` itself, written by the fiche's own save in one transaction with the
+    surcharge line, so the fiche, its finances, the history (« Heure arrivée », author « Client — Mon séjour »), planning, alerts, Google
+    Calendar and iCal show it at once. A bath moved with it (3.H) is written on the fiche's session too, with its history entry.
+20. **The gate and the shop never open later because of an announced late hour** : the window's start reads the earlier of
+    `checkInTime` and the lodging's `defaultCheckIn`, less 3 h. An early hour opens them earlier, as today.
+21. The stay clock reads the new hour. Moving it later on the arrival day un-starts a stay that started by the clock alone; the
+    baseline follows the existing false-start path (pricing-components rule 103), and a sale already taken keeps its moment.
+22. The guest's answer is recorded (`guest_arrival_times`), so « said » survives a change by the operator.
+
+### 3.E The operator's notification
+
+23. Every change of hour pushes « Heure d'arrivée — L'Estiva », « Claire Morel · sam. 5 déc. · 16 h → 18 h »; an early one adds
+    « Supplément 48,33 € · payé » or « · sur la note ». It opens the fiche.
+24. A first answer equal to the planned hour pushes too, « Arrivée confirmée à 16 h ». Re-saving the same hour later pushes nothing.
+25. A card payment pushes when paid, never before. A conflict pushes like a shop order's.
+26. Its own channel, « Heures d'arrivée » (`guest-arrival-time`), on by default, switched off per user like the others.
+
+### 3.F The J-2 e-mail
+
+27. The sentence of §1 becomes, when the guest has a stay link of the app: « - Indiquez-nous votre heure d'arrivée dans
+    l'application : {{stayAppUrl}} » (EN: « - Please tell us your arrival time in the app: … »). The link must be the app's own
+    (`hasStayApp`), never the gate key's. Without the app, the current sentence stays.
+28. Both sentences are editable paragraphs of the « Textes des emails » page (`arrivalTimeParagraph`, `arrivalTimeAppParagraph`).
+29. **Migration**: a stored J-2 template holding the former line exactly gets the new block in its place, once, FR and EN; any other
+    character of it is untouched. A template whose line was rewritten by hand is left alone.
+30. A J-2 already prepared or sent is not rewritten.
+
+### 3.G Demo
+
+31. A demo session plays the card and the sheet like a real one and writes nothing: no hour, no order, no link, no push.
+
+### 3.H The nordic bath placed before the arrival
+
+32. When the hour chosen falls after the start of a bath session of the arrival day, the sheet says so before anything is saved:
+    « Votre bain nordique est prévu à 17 h, avant votre arrivée. », and offers to move it in the same gesture.
+33. **The shift rule**: a session moves **later only, by at most one hour in total**, the same day and duration. Never earlier, never by more
+    than one hour. The hour is counted from the session's first stored start (`guest_bath_shifts`), so two moves cannot add up. The
+    server judges; the app only lists what it answers.
+34. A target is listed when it also starts at or after the new arrival and passes the rules of any session move: `sessionMoveLock`
+    (heating or « Démarrer » ticked: « Le bain est déjà en chauffe : l'heure ne peut plus être changée. »), the other bookings with
+    turnover and heat-up (`validateSessions`), the opening and service hours, the stay's bounds.
+35. The component is the app's existing bath one, `SlotGrid`, in the sheet. **Checked 2026-12-03:** the app has no hour-change screen yet:
+    « Changer une séance » only asks `move-check` then opens the contacts; the only editor is the staff's `ResourceSessionsPicker`.
+    So the move itself is new (`bathShift.js`), the grid and the lock are reused; « Changer une séance » opens it too, which
+    amends rules 21 and 23 of `guest-app-bath-home-scheduling.md`.
+36. A shift into the evening band owes the evening difference, quoted and paid with the surcharge, as scheduling does. A shift back to
+    a cheaper band does not exist (later only).
+37. Arrival and bath move are one transaction: both or neither. By card, both wait for the payment and are judged again.
+38. No target possible (arrival more than one hour after the bath, next booking, bath heating): the sheet says why and the guest may
+    still give the hour, the bath unchanged; the push adds « Bain à 17 h non déplacé ». The fiche keeps such a session as stored.
+39. A moved bath pushes with the hour: « Bain 17 h → 18 h ».
+40. Any other delivery of an app order before the new hour is moved to the next delivery time, as after a late payment, and said so.
+
+**Edge cases**
+- The operator changes the hour while the sheet is open → the save answers 409 with the fresh times.
+- Two devices of one stay → the last one wins, one push each.
+- Offline → the button says the connection is needed.
+- SAS validated while the sheet is open → 409, « Votre arrivée est déjà enregistrée. ».
+- Stay cancelled with a payment awaited → the shop's cancellation rules (72, 110).
+- Dates moved under an answer → the answer no longer counts (it stores its `startDate`): the card asks again.
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| plugins/guest-app | `arrivalTime.js` | C | Pure: when the card shows, its state, the times, the FR/EN words (rules 1-8) |
+| plugins/guest-app | `controllers/arrivalTimeController.js` | C | `read`, `quote`, `save`; the paid side of its order; the push |
+| plugins/guest-app | `models/arrivalTimesModel.js` | C | `guest_arrival_times`, `guest_bath_shifts` |
+| plugins/guest-app | `bathShift.js`, `controllers/shopController.js` | C/T | Rules 33-34: the allowed later starts of a session |
+| plugins/domain-privatization | `save.js`, `pricing.js`, `manifest.json` | T | Rule 9 if the composed save needs it; bump |
+| database, models, controllers | `database.js`, properties model/controller | T | `properties.latestCheckIn` (rule 6) |
+| plugins/guest-app | `controllers/ordersController.js` | T | An order of kind `arrivalTime` routes its payment to the new controller; `orderView` names it |
+| plugins/guest-app | `controllers/sessionController.js` | T | `/me` answers `arrivalTime` |
+| plugins/guest-app | `routes/public.js`, `rateLimiters.js` | T | The routes and their limiter |
+| plugins/guest-app | `emailContext.js`, `index.js`, `migrations.js`, `manifest.json` | T | Push channel, table, minor version bump, SDK requirement |
+| utils | `arrivalTimeChange.js` | C | Core: `options` / `quote` / `apply` of an hour change on a stored stay, on `performUpdate` and the sale pipeline |
+| plugins/sdk | `createContext.js`, its version | T | Exposes it to a plugin |
+| utils | `stayWindow.js` + its readers' selects | T | Rule 20 |
+| utils | `guestEmailSequenceTemplates.js`, `stayTextCatalogue.js`, `stayContentContext.js`, `templateTokens.js` | T | Rules 27-28 |
+| utils | `migrateJ2ArrivalTimeLine.js` | C | Rule 29 |
+
+### 4.2 Client side
+
+Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `components/ArrivalTimeCard.jsx` (C, specific), `components/ArrivalTimeSheet.jsx`
+(C, specific, on `BottomSheet`, `SlotGrid`'s classes, `PaymentChoice`, `TermsAcceptance`), `pages/HomePage.jsx`, `pages/OrdersPages.jsx`,
+`services/api.js`, `i18n` (T). Admin client (`client/src/`): `components/property/PropertyStayTab.jsx` + `pages/PropertyDetail.jsx`: « Arrivée au plus tard ».
+
+### 4.3 API contract
+
+```
+GET  /public/v1/guest/me               → { …, arrivalTime?: { state, eyebrow, title, detail, time, pending?, action } }
+GET  /public/v1/guest/shop/resources/:id/shifts?date&start&notBefore → { movable, message, targets: [slot] }
+POST /public/v1/guest/shop/resources/:id/shifts { date, start, to, payment?, acceptedTotal }
+GET  /public/v1/guest/arrival-time     → { current, times: [{ time, label, state, surcharge, surchargeLabel }], notes: [] }
+POST /public/v1/guest/arrival-time/quote  { time } → { total, totalLabel, canCard, canNote, noteLabel, termsRequired }
+POST /public/v1/guest/arrival-time        { time, bathShift?: { resourceId, date, start, to }, payment: 'none'|'note'|'card', acceptedTotal, acceptedTerms? } (Idempotency-Key)
+     → { time } | { orderId, paymentUrl } | 409 TIME_UNAVAILABLE | PRICE_CHANGED | ARRIVAL_DONE | SESSION_MOVE_LOCKED | SLOT_TAKEN
+```
+
+## 5. Data model
+
+`guest_arrival_times (reservationId PK, startDate, time, answeredAt)` in the plugin. `guest_orders` gets no column: the hour lives in
+`linesJson` (`kind: 'arrivalTime'`). `guest_bath_shifts (reservationId, resourceId, date, originalStart, currentStart)` in the plugin; `properties.latestCheckIn TEXT` (core,
+idempotent, default 20:00). No existing data changes but the J-2 template line (rule 29).
+
+## 6. UI / UX
+
+The mock-up is the reference. Card in the bath card's form, on a dawn ground. The sheet: the times in a two-column grid, early ones with
+their amount, one sticky button. Choosing an early time opens the surcharge step in the same sheet, with a way back. Mobile: bottom
+sheet; ≥ 900 px: centred dialog (`BottomSheet`). 44 px targets, reduced motion honoured, day and night registers, FR and EN.
+
+## 7. Test plan
+
+Server: `guest-arrival-time-card` (rules 1-4), `-times` (5-8), `-composed` (9, multi and privatization), `-bath-shift` (32-40, ±1 h cumulative, lock, neighbours), `-conflicts` (edges), `-price` (11-18, direct and platform),
+`-card-payment` (15), `-effects` (19-22, gate window, DST), `-push` (23-26), `j2-arrival-time-line` (27-29), `-demo` (31).
+Guest app (Vitest): `ArrivalTimeCard.states`, `ArrivalTimeSheet.times`, `.surcharge`, `.refusals`. Admin E2E: suite must stay green.
+Manual: 390 px and 1280 px, card payment on a test link, push received on a phone.
+
+## 8. Out of scope
+
+- A web push to the guests' phones (the « notification » is the home card, like the bath).
+- The departure time; refunds from the app; bath-only bookings.
+
+## 9. Open questions
+
+None.
+
+### Resolved (2026-12-03, Adrien)
+
+- Times come from the lodging's settings, earliest and latest; no separate deadline for an early arrival.
+- A paid surcharge is never refunded; a later hour is accepted.
+- The gate and the shop open as today (3 h before the normal hour) whatever late hour is announced.
+- A first answer equal to the planned hour pushes « Arrivée confirmée à 16 h ».
+- Multiple stays and privatizations are in scope; the fiche is changed; a bath before the arrival is flagged and can be moved one hour later.
+- « Arrivée au plus tard » starts at 20:00, changed per lodging.
+- A bath that cannot be moved enough: the hour is accepted after the warning, the bath unchanged.
+- A surcharge on the note, then later: removed until the day before, due from the arrival day.
+- « Changer une séance » opens the same one-hour shift; a shift into the evening band owes the evening difference.
