@@ -2,9 +2,12 @@
  * `/s/:token` (the stay link, rule 1), `/l/:code` (the lodging poster, rule 3) and `/d/:token` (the demo link, demo mode rule 1): open the session, keep
  * what opened it on the device, and go home — the address bar forgets the token at once. Without network the
  * page stays, says so and offers « Réessayer »: the link is kept, nothing is lost.
+ *
+ * `/s/:token?ouvrir=venir` (the J-2 e-mail's route link, specs/guest-app/guest-app-come-to-estate.md rule 18) goes home in the router's state with `open: 'venir'`, so the
+ * home shows its « Venir au domaine » card; any other value is ignored and nothing else opens by itself.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import Photo from '../components/Photo';
 import ErrorAlert from '../components/ErrorAlert';
 import { useSession } from '../hooks/useSession';
@@ -14,18 +17,21 @@ export default function EntryPage({ kind }) {
   const t = useT();
   const navigate = useNavigate();
   const params = useParams();
+  const [query] = useSearchParams();
   const { enter } = useSession();
   const started = useRef(false);
   const [offline, setOffline] = useState(null);
+
+  const onCard = kind === 'stay' && query.get('ouvrir') === 'venir';
 
   const open = useCallback(() => {
     setOffline(null);
     const how = kind === 'stay' ? { stayToken: params.token } : kind === 'demo' ? { demoToken: params.token } : { lodgingCode: params.code };
     enter(how).then(({ error }) => {
       if (error && error.code === 'NETWORK') setOffline(error);
-      else navigate('/', { replace: true });
+      else navigate('/', { replace: true, state: onCard ? { open: 'venir' } : null });
     });
-  }, [kind, params.token, params.code, enter, navigate]);
+  }, [kind, params.token, params.code, onCard, enter, navigate]);
 
   useEffect(() => {
     if (started.current || kind === 'none') return;

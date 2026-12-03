@@ -517,6 +517,9 @@ summary::-webkit-details-marker{display:none}
 .arrivalcard .bg{background:linear-gradient(165deg,#161c1633,#161c16c0),linear-gradient(170deg,#c08a52,#5d5140 48%,#27331f)}
 .app.night .arrivalcard .bg{background:linear-gradient(165deg,#0b102055,#0b1020d6),linear-gradient(170deg,#6f5238,#3a3330 48%,#151c11)}
 /* specs/guest-app/guest-app-come-to-estate.md §6 — the « Venir au domaine » card: the bath card's form on a forest ground, the same by day and by night. */
+.estatecard.reveal{outline:3px solid #E8C286;outline-offset:3px;animation:estate-reveal 2.2s ease-out}
+@keyframes estate-reveal{from{outline-color:#E8C286}to{outline-color:rgba(232,194,134,0)}}
+@media (prefers-reduced-motion:reduce){.estatecard.reveal{animation:none}}
 .estatecard .bg{background:linear-gradient(165deg,#161c1680,#161c16b8),linear-gradient(170deg,#7f9468,#4a6140 45%,#1d2a19)}
 .slot.early span{color:var(--ocre-ink)}
 .sum{border:1px solid var(--line);border-radius:4px;padding:4px 14px}

@@ -190,7 +190,7 @@ function mapLinkOf(address, mapUrl) {
   return a ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}` : '';
 }
 
-function buildStayContent({ reservation, client, property, options = [], facts = {}, settings = {}, lang = 'fr', sequence = {}, gateAccess = false, stayAppUrl = '' }) {
+function buildStayContent({ reservation, client, property, options = [], facts = {}, settings = {}, lang = 'fr', sequence = {}, gateAccess = false, stayAppUrl = '', stayAppRouteUrl = '' }) {
   const L = lang === 'en' ? 'en' : 'fr';
   const en = L === 'en';
   const r = reservation || {};
@@ -358,6 +358,9 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const appUrl = safe(stayAppUrl).trim();
   const arrivalTimeAppParagraph = appUrl ? trimEnd(say('arrivalTimeAppParagraph', { stayAppUrl: appUrl })) : '';
   const arrivalTimeParagraph = appUrl ? '' : trimEnd(say('arrivalTimeParagraph'));
+  // specs/guest-app/guest-app-come-to-estate.md rules 14-15 — under the address, the route opens from the app when the stay's link can open on it.
+  const routeUrl = safe(stayAppRouteUrl).trim();
+  const routeAppParagraph = routeUrl ? trimEnd(say('routeAppParagraph', { stayAppRouteUrl: routeUrl })) : '';
 
   // --- J+1
   const googleReviewUrl = safe(settings.googleReviewUrl).trim();
@@ -421,6 +424,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       arrivalWifiParagraph,
       arrivalTimeParagraph,
       arrivalTimeAppParagraph,
+      routeAppParagraph,
       complementLine,
       bookedOptionsParagraph,
       coffeeParagraph,
@@ -454,6 +458,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       hasArrivalWifiParagraph: Boolean(arrivalWifiParagraph),
       hasArrivalTimeParagraph: Boolean(arrivalTimeParagraph),
       hasArrivalTimeAppParagraph: Boolean(arrivalTimeAppParagraph),
+      hasRouteAppParagraph: Boolean(routeAppParagraph),
       hasComplementLine: Boolean(complementLine),
       hasBookedOptionsParagraph: Boolean(bookedOptionsParagraph),
       hasCoffeeParagraph: Boolean(coffeeParagraph),

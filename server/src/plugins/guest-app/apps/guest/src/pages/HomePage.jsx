@@ -4,8 +4,8 @@
  * booklet strip and, from the second visit, « Installer l'app ». Everything shown is what `/me`, `/lodging`,
  * `/gate`, `/orders` and `/booklet` answer: the app picks no tile, no highlight and no wording itself.
  */
-import { Fragment, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Fragment, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
 import StayCard from '../components/StayCard';
 import QuickTile from '../components/QuickTile';
@@ -48,6 +48,7 @@ function useGate(enabled, lang) {
 export default function HomePage() {
   const t = useT();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const layout = useLayout();
   const { me, lodging, lang, reload } = useSession();
@@ -87,6 +88,15 @@ export default function HomePage() {
     home: () => navigate('/domotique'),
   };
   const tiles = (me.tiles || []).filter((tile) => !(tile.key === 'gate' && gateState === 'outside'));
+
+  // specs/guest-app/guest-app-come-to-estate.md rule 18 — the J-2 e-mail's link (`/s/<token>?ouvrir=venir`) arrives here with `state.open`; the request is
+  // forgotten once served, or at once when there is no card to show, so a later read of `/me` never replays it.
+  const asked = Boolean(location.state && location.state.open === 'venir');
+  const revealEstate = asked && Boolean(me.comeToEstate && stay);
+  const doneRevealing = () => navigate('/', { replace: true, state: null });
+  useEffect(() => {
+    if (asked && !revealEstate) navigate('/', { replace: true, state: null });
+  }, [asked, revealEstate, navigate]);
 
   const hl = me.highlight;
   const hlAction = hl && (() => {
@@ -214,7 +224,7 @@ export default function HomePage() {
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const estateCard = me.comeToEstate && stay ? <ComeToEstateCard card={me.comeToEstate} /> : null;
+  const estateCard = me.comeToEstate && stay ? <ComeToEstateCard card={me.comeToEstate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
   const left = <>{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 

@@ -25,7 +25,7 @@
 ## 2. Goal
 
 From two days before the arrival, one tap in the app opens the phone's navigation with the route to « Domaine Solio »; the card
-leaves two hours after the arrival SAS. The site's contact page names the estate too.
+leaves two hours after the arrival SAS. The site's contact page names the estate too. The J-2 e-mail carries a link that opens the app on that card.
 
 ## 3. Functional rules
 
@@ -70,6 +70,22 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 
     > **Sans test** — a procedure, not code.
 
+### 3.E The J-2 e-mail link
+
+14. The guest app's e-mail context (`emailContext.js`) adds the token `stayAppRouteUrl` — the stay's own link plus `?ouvrir=venir` — and the flag `hasStayAppRoute`, scope j7 and j2 like the other stay link variables.
+    Both are set only when the link is the app's own (never the gate key's) **and** rule 8 has a destination; otherwise the token is `''` and the flag false.
+15. The J-2 gets one line in « Votre arrivée », just under the address block: `routeAppParagraph`, editable on « Textes des emails » (« Arrivée — itinéraire, dans l'application »), with the flag `hasRouteAppParagraph`
+    (empty while `hasStayAppRoute` is off, and then the mail is exactly what it was: no blank line). French: « - Pour venir, l'itinéraire GPS s'ouvre aussi depuis l'application de votre séjour : {{stayAppRouteUrl}} »;
+    English: « - To find your way, the GPS route also opens from your stay's app: {{stayAppRouteUrl}} ». The URL ends its line so that mail clients link it whole. The default J-2 templates (FR and EN) carry the block right after the address block.
+16. **Migration** `j2_route_line_v1`: in the stored `arrival_reminder_1d`, FR and EN judged independently, the block `{{#if hasRouteAppParagraph}}{{routeAppParagraph}}\n{{/if}}` goes right after the exact address block
+    `{{#if hasAddressParagraph}}{{addressParagraph}}\n{{/if}}`; if that is absent, right before the arrival-time block of `j2_arrival_time_line_v1`; if neither is there, the column is left alone. Never twice.
+    Any other character is untouched; `updatedAt` moves only when a column changed. It runs after the arrival-time line migration.
+17. It is a one-shot recorded in `migrations`: a block the operator deletes later is **not** put back. A J-2 already prepared or sent is not rewritten.
+18. `/s/:token?ouvrir=venir` opens the session as `/s/:token` does, then goes home with the router state `open: 'venir'`; the home scrolls the « Venir au domaine » card into view (smooth, `auto` under `prefers-reduced-motion`),
+    puts the focus on its link and highlights it for about two seconds (a still ring, no animation, under reduced motion). Only the value `venir` is honoured. The address bar ends at `/`: token and query are gone.
+19. The request is served once, when the card shows, then forgotten from the history state, so a later read of `/me` never replays it. A card absent from `/me` (no destination, outside the window, not a stay): a plain home, no error.
+    The offline « Réessayer » of the entry page keeps the request. Nothing else opens by itself — the GPS is not launched.
+
 **Out of the code**: removing or merging the Google and Apple listings is done from Adrien's accounts.
 
 ## 4. Architecture
@@ -83,11 +99,14 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 | plugins/guest-app | `models/staysModel.js` | T | `arrivalMarks(id)`: `arrivalSasDoneAt`, `checkInDone` |
 | plugins/guest-app | `controllers/sessionController.js` | T | `/me` answers `comeToEstate` |
 | plugins/guest-app | `settings.js`, `controllers/studioSettingsController.js` | T | The three settings and their checks |
-| plugins/guest-app | `manifest.json` | T | Minor version bump, after the arrival-time one |
+| plugins/guest-app | `manifest.json` | T | Minor version bump, after the arrival-time one (then 1.12.0 for §3.E) |
+| plugins/guest-app | `emailContext.js`, `index.js` | T | `stayAppRouteUrl` / `hasStayAppRoute` (rule 14), fed by `estateHasDestination` |
+| utils | `stayTextCatalogue.js`, `stayContentContext.js`, `templateTokens.js`, `emailContextBuilder.js`, `guestEmailSequenceTemplates.js` | T | `routeAppParagraph` and `hasRouteAppParagraph` (rule 15), default J-2 FR/EN |
+| utils | `migrateJ2RouteLine.js` (C), `database.js` (T) | | `j2_route_line_v1` (rules 16-17) |
 
 ### 4.2 Client side
 
-Guest app: `components/ComeToEstateCard.jsx` (C, specific: wording over `DirectionsLink`), `pages/HomePage.jsx`, `styles.css` (T).
+Guest app: `components/ComeToEstateCard.jsx` (C, specific: wording over `DirectionsLink`; `reveal` for rules 18-19), `pages/HomePage.jsx`, `pages/EntryPage.jsx` (reads `ouvrir`), `styles.css` (T).
 Studio: `pages/PlacesPage.jsx` (T), section « Venir au domaine » (`Section` reused: Nom, Position, Identifiant Google facultatif, one save, the server's refusal
 under its field — the settings PUT answers `{ error, field }`), `services/api.js` (T, keeps `field`).
 
@@ -119,11 +138,12 @@ guest app `ComeToEstateCard.test.jsx` (2), `HomePage.come-to-estate.test.jsx` (2
 Server: `guest-app-come-to-estate.unit.test.js` (rules 2-5 around each bound, DST, SAS re-opened, ticked without SAS, settings
 missing, demo, visitor), `guest-app-directions` (named destination, encoding; place links unchanged).
 Guest app (Vitest): `ComeToEstateCard.test.jsx`, `HomePage.come-to-estate.test.jsx` (order, absent). Studio: `PlacesPage.come-to-estate.test.jsx`.
+§3.E: server `guest-app-j2-route-email.unit.test.js` (rule 14), `j2-route-line.unit.test.js` (rules 14-15), `j2-route-line.migration.unit.test.js` (rules 16-17); guest app `EntryPage.open-route-card.test.jsx` (rules 18-19).
 Site: `node --test` and `php -l`. Manual: 390 px and 1280 px, a real iPhone with and without Google Maps, an Android phone.
 
 ## 8. Out of scope
 
-Web push to the guests; a route with a departure point or travel time; the J-2 e-mail.
+Web push to the guests; a route with a departure point or travel time; launching the GPS from the link (it only shows the card).
 
 ## 9. Open questions
 
