@@ -99,10 +99,7 @@ function pushOf({
   if (bathOnly) {
     return { title: `Séance déplacée — ${lodging}`, body: [name, ...shifts.map(clock), heating, ...money].filter(Boolean).join(' · ') };
   }
-  if (first && from === to) {
-    return { title: `Heure d’arrivée — ${lodging}`, body: [name, dayLabel(startDate), `Arrivée confirmée à ${timeLabel(to)}`].filter(Boolean).join(' · ') };
-  }
-  const parts = [name, dayLabel(startDate), from === to ? null : `${timeLabel(from)} → ${timeLabel(to)}`, ...money];
+  const parts = [name, dayLabel(startDate), from === to ? (first ? `Arrivée confirmée à ${timeLabel(to)}` : null) : `${timeLabel(from)} → ${timeLabel(to)}`, ...money];
   shifts.forEach((s) => parts.push(`Bain ${timeLabel(s.start)} → ${s.toDate && s.toDate !== s.date ? `${dayLabel(s.toDate)} ` : ''}${timeLabel(s.to)}`));
   if (heating) parts.push(heating);
   unmoved.forEach((s) => parts.push(`Bain à ${timeLabel(s.start)} non déplacé`));

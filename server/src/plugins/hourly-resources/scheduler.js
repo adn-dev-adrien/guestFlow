@@ -14,7 +14,9 @@
 
 const sdk = require('../sdk');
 const occupancyModel = require('./occupancyModel');
-const { eachDate } = require('./schedulingModel');
+const schedulingModel = require('./schedulingModel');
+
+const { eachDate } = schedulingModel;
 const {
   buildDays, validateBlock, toAbsMinutes, minutesToTime, MINUTES_PER_DAY,
 } = require('./availability');
@@ -188,7 +190,12 @@ function createScheduler(database) {
     return Math.max(0, roundMoney(eveningSupplement(asked, grid) - credit));
   }
 
-  return { slotsForStay, validateSessions, orderSupplement };
+  // The evening of a moved session (specs/guest-app/guest-bath-session-move.md rules 10-11), read as the arrival SAS reads it.
+  const scheduling = schedulingModel.create(database);
+
+  return {
+    slotsForStay, validateSessions, orderSupplement, eveningNeed: scheduling.eveningNeed, eveningLines: scheduling.eveningLines,
+  };
 }
 
 module.exports = { createScheduler };

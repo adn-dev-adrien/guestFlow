@@ -47,7 +47,9 @@ Until heating starts, guests move any bath session of their stay to any free slo
 10. A dearer band owes the difference, quoted and paid (card or note), as today.
 11. A cheaper band: what is **collected** is kept, never refunded nor credited; what is **not yet collected** goes down with the engine's price.
     The sheet says which before the confirmation: « Le supplément déjà réglé n'est pas remboursable. » or « Votre note baisse de 20 € ».
-    A later move back to a band already paid owes nothing twice. An offered line stays offered.
+    A later move back to a band already paid owes nothing twice. An offered line stays offered and covers its own amount only.
+    The evening counts wherever it is billed: the supplement lines, a session sold in the evening (its line goes down), the SAS's evening component.
+    It is read on the stay of the moment, at the payment too; the arrival SAS never bills it again.
 12. The amounts are the server's (`quote`), the client computes nothing; a change of amount answers `PRICE_CHANGED`.
 
 ### 3.C Notification

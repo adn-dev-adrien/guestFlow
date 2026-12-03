@@ -10,6 +10,8 @@ const atc = require('../utils/arrivalTimeChange');
 const extraSale = require('../utils/extraSale');
 const { toCents } = require('../utils/pricing/money');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
+const { optionalPlugin } = require('../plugins/sdk/testing');
+const schedulingModel = optionalPlugin(() => require('../plugins/hourly-resources/schedulingModel'));
 
 seed();
 liveHourlyResources();
@@ -18,6 +20,11 @@ const bath = Number(db.prepare("INSERT INTO resources (name, price, priceType, q
 for (let id = 9701; id <= 9704; id += 1) db.prepare('INSERT INTO resource_properties (propertyId, resourceId) VALUES (?, ?)').run(id, bath);
 
 const SUPPLEMENT = 2000;
+const scheduling = schedulingModel && schedulingModel.create(db);
+const portOf = (id) => ({
+  need: (resourceId, sessions) => Math.round(scheduling.eveningNeed({ resourceId, propertyId: row(id).propertyId, sessions }) * 100),
+  lines: (reservationId, resourceId) => scheduling.eveningLines({ reservation: row(reservationId), resourceId }).map((l) => ({ lineId: l.lineId, cents: Math.round(l.amount * 100) })),
+});
 const eveningLines = (id) => db.prepare("SELECT * FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ? ORDER BY lineId").all(id, `evening:resource:${bath}`);
 const billed = (id) => eveningLines(id).reduce((sum, line) => sum + toCents(line.amount), 0);
 const sessionOf = (id) => JSON.parse(db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ?').get(id).sessions)[0];
@@ -29,17 +36,17 @@ function bathStay(propertyId, options = {}) {
   assert.equal(sold.status, 200, JSON.stringify(sold));
   return { id, day };
 }
-const move = (day, from, to, deltaCents, needCents, extra = {}) => ({
-  resourceId: bath, date: day, start: from, to, eveningDeltaCents: deltaCents, eveningNeedCents: needCents, ...extra,
+const move = (day, from, to, extra = {}) => ({
+  resourceId: bath, date: day, start: from, to, ...extra,
 });
 function run(id, moves, { payment = 'none', card = false } = {}) {
   const time = row(id).checkInTime;
-  const quote = atc.quote(id, { time, sessionMoves: moves, now });
+  const quote = atc.quote(id, { time, sessionMoves: moves, evening: portOf(id), now });
   assert.equal(quote.status, 200, JSON.stringify(quote));
   const asked = Math.max(0, quote.totalCents);
   const mode = asked > 0 ? (card ? 'card' : 'note') : 'none';
   const done = atc.apply(id, {
-    time, sessionMoves: moves, now, payment: mode, acceptedTotalCents: quote.totalCents,
+    time, sessionMoves: moves, evening: portOf(id), now, payment: mode, acceptedTotalCents: quote.totalCents,
     ...(mode === 'card' ? { paid: { amountCents: asked, paidDate: '2026-12-03', ref: '9', source: 'guestOrder' }, orderRef: 'order:9' } : {}), // date-literal-ok: a recorded value
   });
   assert.equal(done.status, 200, JSON.stringify(done));
@@ -59,13 +66,13 @@ for (const [stateName, collect] of Object.entries(COLLECTED)) {
     test(`${stateName} / ${channel} — day → evening → day → evening`, () => {
       const { id, day } = bathStay(9701);
       const base = toCents(row(id).finalPrice);
-      const up = run(id, [move(day, '10:00', '19:00', SUPPLEMENT, 0)], { card: channel === 'card' });
+      const up = run(id, [move(day, '10:00', '19:00')], { card: channel === 'card' });
       assert.equal(up.quote.totalCents, SUPPLEMENT, 'a dearer band owes the difference');
       assert.equal(billed(id), SUPPLEMENT);
       assert.equal(toCents(row(id).finalPrice), base + SUPPLEMENT);
       collect(id);
       const afterUp = row(id);
-      const down = run(id, [move(day, '19:00', '10:00', -SUPPLEMENT, SUPPLEMENT)]);
+      const down = run(id, [move(day, '19:00', '10:00')]);
       const collectedNow = stateName !== 'uncollected' || channel === 'card';
       if (collectedNow) {
         assert.equal(down.quote.totalCents, 0, 'nothing is refunded nor asked');
@@ -80,7 +87,7 @@ for (const [stateName, collect] of Object.entries(COLLECTED)) {
         assert.equal(down.done.eveningLoweredCents, SUPPLEMENT);
       }
       assert.deepEqual([sessionOf(id).start, sessionOf(id).equipment], ['10:00', 2], 'the session is the same one, attributes kept');
-      const again = run(id, [move(day, '10:00', '19:00', SUPPLEMENT, 0)], { card: channel === 'card' });
+      const again = run(id, [move(day, '10:00', '19:00')], { card: channel === 'card' });
       assert.equal(again.quote.totalCents, collectedNow ? 0 : SUPPLEMENT, collectedNow ? 'a band already paid owes nothing twice' : 'a lowered note is asked again');
       assert.equal(billed(id), SUPPLEMENT);
       assert.equal(toCents(row(id).finalPrice), base + SUPPLEMENT);
@@ -91,13 +98,13 @@ for (const [stateName, collect] of Object.entries(COLLECTED)) {
 
 test('an offered evening supplement stays offered, moved either way', () => {
   const { id, day } = bathStay(9702);
-  run(id, [move(day, '10:00', '19:00', SUPPLEMENT, 0)]);
+  run(id, [move(day, '10:00', '19:00')]);
   const [line] = eveningLines(id);
   db.prepare('UPDATE reservation_custom_options SET offered = 1 WHERE id = ?').run(line.id);
   const before = toCents(row(id).finalPrice);
-  const down = run(id, [move(day, '19:00', '10:00', -SUPPLEMENT, SUPPLEMENT)]);
+  const down = run(id, [move(day, '19:00', '10:00')]);
   assert.equal(down.quote.totalCents <= 0, true);
-  const up = run(id, [move(day, '10:00', '19:00', SUPPLEMENT, 0)]);
+  const up = run(id, [move(day, '10:00', '19:00')]);
   assert.equal(up.quote.totalCents, 0, 'an offered supplement is not asked again');
   assert.equal(eveningLines(id).every((l) => Number(l.offered) === 1), true);
   assert.equal(toCents(row(id).finalPrice), before);
@@ -107,13 +114,13 @@ test('a move to another day keeps the session whole and clears its « Démarrer 
   const { id, day } = bathStay(9703);
   const ticked = JSON.parse(db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ?').get(id).sessions).map((s) => ({ ...s, ignitionDone: true, done: true }));
   db.prepare('UPDATE reservation_resources SET sessions = ? WHERE reservationId = ?').run(JSON.stringify(ticked), id);
-  const sameDay = atc.apply(id, { time: row(id).checkInTime, payment: 'none', now, sessionMoves: [{ resourceId: bath, date: day, start: '10:00', to: '12:00', heating: true }] });
+  const sameDay = atc.apply(id, { time: row(id).checkInTime, payment: 'none', evening: portOf(id), now, sessionMoves: [{ resourceId: bath, date: day, start: '10:00', to: '12:00', heating: true }] });
   assert.equal(sameDay.status, 200, JSON.stringify(sameDay));
   assert.deepEqual([sessionOf(id).start, sessionOf(id).ignitionDone, sessionOf(id).done, sessionOf(id).equipment], ['12:00', true, true, 2]);
   const next = new Date(`${day}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   const toDate = next.toISOString().slice(0, 10);
-  const other = atc.apply(id, { time: row(id).checkInTime, payment: 'none', now, sessionMoves: [{ resourceId: bath, date: day, start: '12:00', to: '09:00', toDate, heating: true }] });
+  const other = atc.apply(id, { time: row(id).checkInTime, payment: 'none', evening: portOf(id), now, sessionMoves: [{ resourceId: bath, date: day, start: '12:00', to: '09:00', toDate, heating: true }] });
   assert.equal(other.status, 200, JSON.stringify(other));
   assert.deepEqual([sessionOf(id).date, sessionOf(id).start, sessionOf(id).end, sessionOf(id).ignitionDone, sessionOf(id).done, sessionOf(id).equipment], [toDate, '09:00', '10:00', undefined, true, 2]);
 });
@@ -121,14 +128,14 @@ test('a move to another day keeps the session whole and clears its « Démarrer 
 for (const [name, route] of [['the balance (solde)', { inComplement: 0, soldeContribTtc: 20, flag: 'balancePaid' }], ['the deposit (acompte)', { inComplement: 0, acompteContribTtc: 20, flag: 'depositPaid' }]]) {
   test(`an evening supplement collected in ${name} is kept when the session goes back to the day, never OVERPAID`, () => {
     const { id, day } = bathStay(name.includes('balance') ? 9704 : 9701);
-    run(id, [move(day, '10:00', '19:00', SUPPLEMENT, 0)]);
+    run(id, [move(day, '10:00', '19:00')]);
     const [line] = eveningLines(id);
     db.prepare('UPDATE reservation_custom_options SET inComplement = 0, acompteContribTtc = ?, soldeContribTtc = ? WHERE id = ?').run(route.acompteContribTtc || null, route.soldeContribTtc || null, line.id);
     db.prepare(`UPDATE reservations SET ${route.flag} = 1 WHERE id = ?`).run(id);
     const before = toCents(row(id).finalPrice);
-    const down = atc.quote(id, { time: row(id).checkInTime, sessionMoves: [move(day, '19:00', '10:00', -SUPPLEMENT, SUPPLEMENT)], now });
+    const down = atc.quote(id, { time: row(id).checkInTime, sessionMoves: [move(day, '19:00', '10:00')], evening: portOf(id), now });
     assert.deepEqual([down.status, down.totalCents, down.eveningKeptCents], [200, 0, SUPPLEMENT], JSON.stringify(down));
-    const done = atc.apply(id, { time: row(id).checkInTime, sessionMoves: [move(day, '19:00', '10:00', -SUPPLEMENT, SUPPLEMENT)], payment: 'none', now });
+    const done = atc.apply(id, { time: row(id).checkInTime, sessionMoves: [move(day, '19:00', '10:00')], payment: 'none', evening: portOf(id), now });
     assert.equal(done.status, 200, JSON.stringify(done));
     assert.equal(toCents(row(id).finalPrice), before);
     assert.equal(billed(id), SUPPLEMENT);

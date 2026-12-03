@@ -74,7 +74,7 @@ function firstLockedMove({ stored = [], next = [], heatUpMinutes = 0, now = new 
 
 /**
  * The stored sessions a save moves, paired with the sessions it brings: `[{ from, to }]`. A moved session goes to a session of the same day first
- * (the nearest start), then to any left; pairs stop when either side runs out.
+ * (the nearest start), then to any left, a ticked one to a posted tick before anything else; pairs stop when either side runs out.
  */
 function movedPairs({ stored = [], next = [] }) {
   const left = new Map();
@@ -87,10 +87,13 @@ function movedPairs({ stored = [], next = [] }) {
   });
   const added = [...left.values()].flat();
   const pairs = [];
-  removed.slice().sort((a, b) => keyOf(a).localeCompare(keyOf(b))).forEach((from) => {
+  removed.slice().sort((a, b) => Number(Boolean(b.ignitionDone)) - Number(Boolean(a.ignitionDone)) || keyOf(a).localeCompare(keyOf(b))).forEach((from) => {
     if (!added.length) return;
     const sameDay = added.filter((s) => dayOf(s.date) === dayOf(from.date));
-    const pool = sameDay.length ? sameDay : added;
+    // A posted tick can only come from a ticked session that moved: it names its own target.
+    const ticked = from.ignitionDone ? added.filter((s) => s.ignitionDone) : [];
+    const tickedSameDay = ticked.filter((s) => dayOf(s.date) === dayOf(from.date));
+    const pool = [tickedSameDay, ticked, sameDay].find((list) => list.length) || added;
     const distance = (s) => Math.abs(absoluteMinutes(s.date, s.start) - absoluteMinutes(from.date, from.start));
     const to = pool.reduce((best, s) => (distance(s) < distance(best) ? s : best), pool[0]);
     added.splice(added.indexOf(to), 1);
@@ -111,8 +114,7 @@ function settleTicks(lines, { storedOf }) {
   });
   byResource.forEach((next, id) => {
     movedPairs({ stored: storedOf(id) || [], next }).forEach(({ from, to }) => {
-      if (!from.ignitionDone) return;
-      if (dayOf(from.date) === dayOf(to.date)) to.ignitionDone = true;
+      if (from.ignitionDone && dayOf(from.date) === dayOf(to.date)) to.ignitionDone = true;
       else delete to.ignitionDone;
     });
   });

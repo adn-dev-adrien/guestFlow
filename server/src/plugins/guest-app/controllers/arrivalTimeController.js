@@ -19,7 +19,6 @@ const labels = require('../orderLabels');
 const arrivalTime = require('../arrivalTime');
 const bathShift = require('../bathShift');
 const { LABELS: SHOP_LABELS, morningLabel } = require('./shopController');
-const bathPlan = require('../bathPlan');
 const { ignitionInHours } = require('../serviceHours');
 const { isArrivalOrder } = require('../models/ordersModel');
 
@@ -126,13 +125,15 @@ function buildArrivalTimeController({
   const minutes = bathShift.minutesOf;
   const sessionsOfResource = (stay, resourceId) => resourceLinesOf(stay).filter((line) => Number(line.resourceId) === Number(resourceId)).flatMap((line) => line.sessions || []);
 
-  /** What a session owes in the evening band alone, by the scheduler's own `orderSupplement` (the one the shop's order prices with), in cents. */
-  function eveningCents({ resourceId, propertyId, session }) {
+  /** The evening port of the core's service: what sessions owe in the evening, what the stay's lines bill of it (guest-bath-session-move rules 10-11), in cents. */
+  function eveningPort(stay) {
     const provider = scheduler();
-    if (!provider || typeof provider.orderSupplement !== 'function') return 0;
-    return Math.round(provider.orderSupplement({
-      resourceId, propertyId, sessions: [session], split: { placed: [session], rest: [], rankAfterMinutes: 0, freeLeftMinutes: 0, freeUsedMinutes: 0 },
-    }) * 100);
+    const ready = provider && typeof provider.eveningNeed === 'function' && typeof provider.eveningLines === 'function';
+    return {
+      need: (resourceId, sessions) => (ready ? Math.round(provider.eveningNeed({ resourceId, propertyId: stay.propertyId, sessions }) * 100) : 0),
+      lines: (reservationId, resourceId) => (ready && !stay.demo
+        ? provider.eveningLines({ reservation: { id: reservationId, propertyId: stay.propertyId }, resourceId }).map((line) => ({ lineId: line.lineId, cents: Math.round(line.amount * 100) })) : []),
+    };
   }
 
   /**
@@ -150,6 +151,7 @@ function buildArrivalTimeController({
     if (!session) return { missing: true };
     const row = resourceRow(resourceId);
     const base = { session: { resourceId: Number(resourceId), date, start, end: session.end }, days: [], targets: [] };
+    if (!stay.demo) arrivals().pruneShifts(stay.id, resourceId, sessionsOfResource(stay, resourceId));
     const recorded = !stay.demo && arrivals().hasShift(stay.id, resourceId, date, start);
     const regime = bathShift.regimeOf({
       session, heatUpMinutes: row ? row.heatUpMinutes : 0, recorded, now: at,
@@ -161,16 +163,16 @@ function buildArrivalTimeController({
     const ignoreSessions = [{ date, start }];
     const duration = minutes(session.end) - minutes(start);
     const L = SHOP_LABELS[lang];
-    const need = sessionsOfResource(stay, resourceId).reduce((sum, s) => sum + eveningCents({ resourceId: Number(resourceId), propertyId: stay.propertyId, session: s }), 0);
-    const held = stay.demo ? { billedCents: 0, collectedCents: 0, offered: false } : change().eveningState(stay.id, resourceId);
-    const fromCents = eveningCents({ resourceId: Number(resourceId), propertyId: stay.propertyId, session: { date, start, end: session.end } });
+    const port = eveningPort(stay);
+    const placed = sessionsOfResource(stay, resourceId);
+    const need = port.need(Number(resourceId), placed);
+    const held = stay.demo ? { billedCents: 0, collectedCents: 0 } : change().eveningState(stay.id, resourceId, port);
 
     const view = (target) => {
-      const toCents = eveningCents({ resourceId: Number(resourceId), propertyId: stay.propertyId, session: { date: target.date, start: target.start, end: target.end } });
-      const deltaCents = toCents - fromCents;
-      const step = change().eveningStep({
-        billed: held.billedCents, collected: held.collectedCents, need, delta: deltaCents, offered: held.offered,
-      });
+      const placedAt = { date: target.date, start: target.start, end: target.end };
+      const next = port.need(Number(resourceId), placed.map((s) => (s.date === date && s.start === start ? { ...s, ...placedAt } : s)));
+      const evening = port.need(Number(resourceId), [placedAt]) > 0;
+      const step = change().eveningStep({ billed: held.billedCents, collected: held.collectedCents, need, next });
       const owed = step.oweCents / 100;
       const noteChangeLabel = step.lowerCents > 0 ? W.lowered(labels.priceLabel(step.lowerCents / 100, lang)) : (step.keptCents > 0 ? W.kept : null);
       return {
@@ -178,13 +180,11 @@ function buildArrivalTimeController({
         start: target.start,
         end: target.end,
         label: `${labels.timeLabel(target.start, lang)} – ${labels.timeLabel(target.end, lang)}`,
-        state: target.state || (target.band === 'evening' ? 'evening' : 'free'),
-        band: target.band || (toCents > 0 ? 'evening' : 'day'),
+        state: evening ? 'evening' : 'free',
+        band: evening ? 'evening' : 'day',
         priceLabel: owed > 0 ? W.evening(labels.priceLabel(owed, lang)) : (noteChangeLabel || W.free),
         supplement: owed,
         ...(noteChangeLabel ? { noteChangeLabel } : {}),
-        eveningDeltaCents: deltaCents,
-        eveningNeedCents: need,
       };
     };
 
@@ -208,10 +208,10 @@ function buildArrivalTimeController({
         resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, now: at, heatFrom: at, canIgnite, ignoreSessions,
       });
       const open = (found ? found.days : []).map((day) => ({ date: day.date, closed: day.closed, all: day.slots, slots: day.slots.filter((slot) => BOOKABLE.has(slot.state)) }));
-      const blocks = bathPlan.consecutiveBlocks(open, duration / 60);
+      // Every open slot is a start; the planning judges the session's whole duration, whatever the grid.
+      const startsOf = (day) => day.slots.map((slot) => ({ start: slot.start, end: bathShift.clockOf(minutes(slot.start) + duration) })).filter((c) => minutes(c.start) + duration <= 24 * 60);
       days = open.map((day) => {
-        const block = blocks.find((b) => b.date === day.date);
-        const slots = ((block && block.starts) || [])
+        const slots = startsOf(day)
           .filter((candidate) => !(day.date === date && candidate.start === start))
           .filter((candidate) => {
             const verdict = scheduler().validateSessions({
@@ -220,9 +220,7 @@ function buildArrivalTimeController({
             });
             return Boolean(verdict && verdict.ok);
           })
-          .map((candidate) => view({
-            date: day.date, start: candidate.start, end: candidate.end, band: candidate.eveningMinutes > 0 ? 'evening' : 'day',
-          }));
+          .map((candidate) => view({ date: day.date, ...candidate }));
         const reasonLabel = day.closed || day.all.every((slot) => ['closed', 'past'].includes(slot.state)) ? L.bathClosed : L.bathFull;
         return { date: day.date, label: morningLabel(day.date, lang), available: slots.length > 0, ...(slots.length ? {} : { reasonLabel }), slots };
       });
@@ -269,8 +267,8 @@ function buildArrivalTimeController({
   }
 
   /**
-   * The moves a request asks for, judged against the session's own regime and targets: `{ moves: [{ resourceId, date, start, to, toDate?, heating?, eveningDeltaCents, eveningNeedCents }] }`
-   * or a refusal. The evening money (`eveningDeltaCents`, both ways) is the core's to apply (`arrivalTimeChange.eveningStep`); `heating` is set here, from the judged
+   * The moves a request asks for, judged against the session's own regime and targets: `{ moves: [{ resourceId, date, start, to, toDate?, heating? }] }`
+   * or a refusal. The evening money is the core's to apply (`arrivalTimeChange.eveningStep`), through `eveningPort`; `heating` is set here, from the judged
    * regime, and never from the request (guest-bath-session-move rule 8).
    */
   function movesOf(guest, asked, time, at, lang) {
@@ -289,8 +287,6 @@ function buildArrivalTimeController({
         to: want.to,
         ...(toDate !== want.date ? { toDate } : {}),
         ...(found.regime === 'heating' ? { heating: true } : {}),
-        eveningDeltaCents: target.eveningDeltaCents,
-        eveningNeedCents: target.eveningNeedCents,
       });
     }
     return { moves, requests: [] };
@@ -433,7 +429,7 @@ function buildArrivalTimeController({
     const asked = movesOf(guest, body.bathShifts || [], body.time, at, lang);
     if (asked.refusal) return asked;
     const quoted = withCore(guest, at, (id) => change().quote(id, {
-      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at,
+      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at, evening: eveningPort(stay),
     }));
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
@@ -620,7 +616,7 @@ function buildArrivalTimeController({
     const asked = movesOf(guest, body.bathShifts || [], null, at, lang);
     if (asked.refusal) return asked;
     const quoted = withCore(guest, at, (id) => change().quote(id, {
-      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at,
+      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at, evening: eveningPort(stay),
     }));
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
@@ -684,9 +680,10 @@ function buildArrivalTimeController({
       payment: out.total > 0 ? 'note' : 'none',
       acceptedTotalCents: out.rawCents,
       now: at,
+      evening: eveningPort(stay),
       within: () => {
         if (windowed) arrivals().record(stay.id, { startDate: marks.startDate, time: body.time, now: at });
-        out.moves.filter((m) => m.heating).forEach((m) => arrivals().recordShift(stay.id, { resourceId: m.resourceId, date: m.date, from: m.start, to: m.to }));
+        out.moves.forEach((m) => arrivals().recordMove(stay.id, m));
         if (windowed && body.time !== previous) notes = deliveries(stays().byId(stay.id), { time: body.time, at, lang });
       },
     });
@@ -812,9 +809,10 @@ function buildArrivalTimeController({
       },
       orderRef: `order:${order.id}`,
       now: at,
+      evening: eveningPort(stay),
       within: () => {
         if (windowed) arrivals().record(order.reservationId, { startDate: marks.startDate, time, now: at });
-        bathShifts.filter((m) => m.heating).forEach((m) => arrivals().recordShift(order.reservationId, { resourceId: m.resourceId, date: m.date, from: m.start, to: m.to }));
+        bathShifts.forEach((m) => arrivals().recordMove(order.reservationId, m));
         if (windowed && time !== before) deliveries(stay, { time, at });
         orders().setCollectAt(order.id, 'arrival');
         orders().markPaid(order.id, {

@@ -508,7 +508,7 @@ function refuseSessionConflict(res, resources, reservationId = null, { judgeStor
 
 // specs/resources/resource-ignition-task.md rule 9 — a stay's bath session is not moved once its ignition time has passed or its « Démarrer »
 // is ticked unless the operator confirms it (409 `SESSION_MOVE_LOCKED` first). The stored sessions and their ticks are the database's, never the posted ones. Answers and returns false.
-function refuseLockedSessionMove(res, resources, reservationId, now = stayClockModel.gestureNow(), { confirmed = false } = {}) {
+function refuseLockedSessionMove(res, resources, reservationId, now = stayClockModel.gestureNow(), { confirmed = false, settle = true } = {}) {
   const storedOf = (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId, resourceId });
   const moved = sessionMoveLock.firstLockedMoveOfLines(resources, {
     storedOf,
@@ -523,7 +523,7 @@ function refuseLockedSessionMove(res, resources, reservationId, now = stayClockM
     res.status(409).json(sessionMoveLock.refusalBody(moved));
     return false;
   }
-  if (reservationId) sessionMoveLock.settleTicks(resources, { storedOf });
+  if (reservationId && settle) sessionMoveLock.settleTicks(resources, { storedOf });
   return true;
 }
 
@@ -2799,7 +2799,10 @@ function applyUpdate(req, res, pastUnlocked, {
   if (statementOptions.refusal) return res.status(400).json({ error: statementOptions.refusal.message, field: statementOptions.refusal.field, code: 'PLATFORM_OPTIONS_UNSETTLED' });
   if (!gateInsurance(res, engineInput, Number(id))) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources, Number(id))) return;
-  if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id), undefined, { confirmed: sessionMoveLock.confirmedMove(req.body) })) return;
+  if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id), undefined, {
+    // A guest's move names its own session: the ticks are placed already, and only the judged heating shift passes the lock.
+    confirmed: arrivalTimeChange ? Boolean(arrivalTimeChange.heatingMove) : sessionMoveLock.confirmedMove(req.body), settle: !arrivalTimeChange,
+  })) return;
   req.body.options = engineInput.selectedOptions;
   let quote = calculateReservationQuote(engineInput);
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): same as the preview.

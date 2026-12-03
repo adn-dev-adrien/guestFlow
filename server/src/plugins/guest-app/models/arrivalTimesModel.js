@@ -50,6 +50,26 @@ function createArrivalTimesModel(db) {
         .get(Number(reservationId), Number(resourceId), date, currentStart));
     },
 
+    /** The records whose session is no longer there (the staff moved or removed it) are dropped: another session placed at that hour is a free one. */
+    pruneShifts(reservationId, resourceId, sessions) {
+      const kept = new Set(sessions.map((s) => `${s.date}|${s.start}`));
+      db.prepare('SELECT date, currentStart FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ?').all(Number(reservationId), Number(resourceId))
+        .filter((row) => !kept.has(`${row.date}|${row.currentStart}`))
+        .forEach((row) => this.forgetShift(reservationId, { resourceId, date: row.date, start: row.currentStart }));
+    },
+
+    forgetShift(reservationId, { resourceId, date, start }) {
+      db.prepare('DELETE FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ? AND date = ? AND currentStart = ?')
+        .run(Number(reservationId), Number(resourceId), date, start);
+    },
+
+    /** Rules 1-3 — what a written move leaves behind: a heating one its record, a free one none, on either side. */
+    recordMove(reservationId, move) {
+      if (move.heating) { this.recordShift(reservationId, { resourceId: move.resourceId, date: move.date, from: move.start, to: move.to }); return; }
+      this.forgetShift(reservationId, { resourceId: move.resourceId, date: move.date, start: move.start });
+      this.forgetShift(reservationId, { resourceId: move.resourceId, date: move.toDate || move.date, start: move.to });
+    },
+
     recordShift(reservationId, { resourceId, date, from, to }) {
       const original = this.originalStart(reservationId, resourceId, date, from);
       db.prepare('DELETE FROM guest_bath_shifts WHERE reservationId = ? AND resourceId = ? AND date = ? AND originalStart = ?')
