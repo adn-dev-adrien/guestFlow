@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
-import QuantityField from '../../components/QuantityField';
+import { QuantityField } from '../sdk';
 
 /**
  * SasOfferRow — one article a SAS page offers to the guest: its name, what it costs, an « Ajouter » / « Retirer »
