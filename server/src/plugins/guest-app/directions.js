@@ -13,4 +13,23 @@ function directionsLinks({ lat, lng, address }) {
   };
 }
 
-module.exports = { directionsLinks };
+/**
+ * specs/guest-app/guest-app-come-to-estate.md rule 9 — the estate's route. Google gets the name, and its place id when one is set (the web
+ * URL carries it; the Google Maps scheme takes the name only); without a place id the position leads, since a name alone may be ambiguous.
+ * Plans always gets the position, never the name.
+ */
+function namedDirectionsLinks({
+  name, lat, lng, placeId = '',
+}) {
+  const position = `${lat},${lng}`;
+  const named = encodeURIComponent(name);
+  return {
+    google: placeId
+      ? `https://www.google.com/maps/dir/?api=1&destination=${named}&destination_place_id=${encodeURIComponent(placeId)}&travelmode=driving`
+      : `https://www.google.com/maps/dir/?api=1&destination=${position}&travelmode=driving`,
+    googleApp: `comgooglemaps://?daddr=${placeId ? named : position}&directionsmode=driving`,
+    appleApp: `maps://?daddr=${position}&dirflg=d`,
+  };
+}
+
+module.exports = { directionsLinks, namedDirectionsLinks };

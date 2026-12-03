@@ -10,7 +10,7 @@ import { renderStudio } from './studioFixtures';
 
 vi.mock('../services/api', () => ({
   api: {
-    places: vi.fn(), createPlace: vi.fn(), savePlace: vi.fn(), deletePlace: vi.fn(), saveSettings: vi.fn(),
+    places: vi.fn(), createPlace: vi.fn(), savePlace: vi.fn(), deletePlace: vi.fn(), saveSettings: vi.fn(), settings: vi.fn(() => Promise.resolve({})),
   },
 }));
 

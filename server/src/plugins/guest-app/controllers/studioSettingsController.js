@@ -19,7 +19,8 @@ const {
 const { estateOf, positionText } = require('../places');
 const { demoLinkUrl } = require('../qrPoster');
 
-const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace', 'estatePosition']);
+const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace', 'estatePosition', 'arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
+const ARRIVAL_KEYS = Object.freeze(['arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
 const OUT_OF_APP = 'Hors application';
 
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
@@ -74,6 +75,9 @@ function buildStudioSettingsController({
       fulfilment: get('fulfilment') === 'pickup' ? 'pickup' : 'delivery',
       pickupPlace: get('pickupPlace') || '',
       estatePosition: positionText(estateOf(get('estatePosition'))),
+      arrivalName: get('arrivalName') || '',
+      arrivalPosition: get('arrivalPosition') || '',
+      arrivalGooglePlaceId: get('arrivalGooglePlaceId') || '',
       soliomap: syncView(lastSync(), now()),
     };
   }
@@ -96,11 +100,12 @@ function buildStudioSettingsController({
     if (body.soliomapEmbed !== undefined && typeof body.soliomapEmbed !== 'boolean') return res.status(400).json({ error: 'Préciser si Soliomap est intégré.' });
     if (body.pickupPlace !== undefined && body.pickupPlace !== null && typeof body.pickupPlace !== 'string') return res.status(400).json({ error: `Le lieu de retrait fait au plus ${MAX_PICKUP_PLACE} caractères.` });
     const patch = Object.fromEntries(Object.entries(body).map(([key, value]) => [key, stored(key, value)]));
-    const failed = Object.entries(patch).map(([key, value]) => {
+    const failure = Object.entries(patch).map(([key, value]) => {
       const declared = DECLARED.find((d) => d.key === key);
-      return declared && declared.validate ? declared.validate(value) : null;
+      const error = declared && declared.validate ? declared.validate(value) : null;
+      return error ? { error, key } : null;
     }).find(Boolean);
-    if (failed) return res.status(400).json({ error: failed });
+    if (failure) return res.status(400).json({ error: failure.error, ...(ARRIVAL_KEYS.includes(failure.key) ? { field: failure.key } : {}) });
     // Rule 58 — never GuestFlow's own address: the guest app would take the back office over on it.
     if (patch.guestHost && ownHostsOf({ publicUrl: publicUrl(), req }).has(patch.guestHost.toLowerCase())) {
       return res.status(400).json({ error: OWN_HOST_REFUSAL, field: 'guestHost' });

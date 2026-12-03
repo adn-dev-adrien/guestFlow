@@ -22,7 +22,9 @@ function toError(status, body) {
   const message = (body && (typeof body.error === 'string' ? body.error : body.message)) || 'Le serveur ne répond pas correctement.';
   // specs/guest-app/guest-app-local-amenities.md rule 16 — a refused place carries one message per field.
   if (body && body.error === 'INVALID_PLACE') return Object.assign(new Error('Corrigez les champs signalés.'), { status, code: 'INVALID_PLACE', fields: body.fields || {} });
-  return Object.assign(new Error(message), { status, code: body && body.code, ...(body && body.errors ? { errors: body.errors } : {}) });
+  return Object.assign(new Error(message), {
+    status, code: body && body.code, ...(body && body.errors ? { errors: body.errors } : {}), ...(body && body.field ? { field: body.field } : {}),
+  });
 }
 
 async function request(path, { method = 'GET', body, raw = false } = {}) {

@@ -9,6 +9,7 @@
     "La notification push « Commandes clients »",
     "La notification push « Heures d’arrivée »",
     "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
+    "La carte « Venir au domaine » de l’accueil",
     "La page « Commandes clients » et ses cartes du planning",
     "L’API publique de l’application clients",
     "L’étape « Mon séjour » du sas d’arrivée",
@@ -205,6 +206,11 @@
       "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Heures d’arrivée », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
       "Un bain placé avant l’arrivée peut être décalé d’une heure au plus, plus tard seulement, d’après le planning ; « Changer une séance » ouvre le même décalage, supplément de soirée compris. Un bain déjà en chauffe reste à son heure, l’heure est acceptée et la notification le dit.",
       "Une commande de type « heure d’arrivée » paie par carte comme une commande de la boutique : écrite à l’encaissement, ou à rembourser si l’heure n’est plus possible. La démo la joue sans rien écrire.",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
+    "1.11.0": [
+      "Une carte « Venir au domaine » sur l’accueil à partir de deux jours avant l’arrivée : un bouton ouvre la navigation du téléphone vers le domaine (Google Maps, ou Plans sur iPhone). Elle disparaît 2 h après la validation de l’arrivée, au plus tard le lendemain de l’arrivée à midi.",
+      "Le nom, la position et l’identifiant Google du lieu se règlent dans le Studio, page « Pratique », section « Venir au domaine » ; sans nom ni position, la carte n’apparaît pas. La démo la montre avant l’arrivée.",
       "Demande le SDK 2.55.0 de GuestFlow."
     ]
   }

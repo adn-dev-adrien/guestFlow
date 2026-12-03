@@ -35,6 +35,19 @@ function createStaysModel(db) {
     },
 
     /**
+     * specs/guest-app/guest-app-come-to-estate.md rules 3-5 — the stay's arrival marks: when the arrival SAS was FIRST validated (SQLite UTC text; a
+     * re-opened SAS re-stamps `arrivalSasDoneAt`, its history entry keeps the first instant) and the check-in box. */
+    arrivalMarks(id) {
+      const row = db.prepare('SELECT startDate, arrivalSasDoneAt, checkInDone FROM reservations WHERE id = ?').get(Number(id));
+      if (!row) return null;
+      const first = row.arrivalSasDoneAt ? db.prepare(`
+        SELECT MIN(createdAt) AS at FROM reservation_history WHERE reservationId = ? AND eventType = 'sas_arrival' AND createdAt >= ?
+      `).get(Number(id), row.startDate).at : null;
+      const doneAt = first && first < row.arrivalSasDoneAt ? first : row.arrivalSasDoneAt;
+      return { arrivalSasDoneAt: doneAt || null, checkInDone: Number(row.checkInDone || 0) === 1 };
+    },
+
+    /**
      * Rule 76 — where the stay's arrival complement stands, from its stored markers alone (no amount enters the
      * plugin; `SELECT *` because a minimal schema may predate a marker): `collected` (paid, in cash or not), `deferred` to the departure, else `open`.
      */

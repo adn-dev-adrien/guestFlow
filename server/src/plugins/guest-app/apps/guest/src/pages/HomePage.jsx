@@ -13,6 +13,7 @@ import HomeTiles from '../components/HomeTiles';
 import MomentCard from '../components/MomentCard';
 import BathPlanCard from '../components/BathPlanCard';
 import ArrivalTimeCard from '../components/ArrivalTimeCard';
+import ComeToEstateCard from '../components/ComeToEstateCard';
 import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
 import LodgingContacts from '../components/LodgingContacts';
@@ -213,7 +214,8 @@ export default function HomePage() {
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const left = <>{arrivalCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const estateCard = me.comeToEstate && stay ? <ComeToEstateCard card={me.comeToEstate} /> : null;
+  const left = <>{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   return (
