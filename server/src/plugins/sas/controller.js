@@ -15,7 +15,9 @@ const { extinguisherCheckOn } = require('./settings');
 const { nothingToCollect } = require('./nothingToCollect');
 const { shapeArrivalRecap } = require('./arrivalRecap');
 const { shapeDepartureRecap } = require('./departureRecap');
-const { wholePiecesMessage, soldOptionsMessage, breakfastCountsMessage } = require('./sasQuantityBounds');
+const {
+  wholePiecesMessage, soldOptionsMessage, breakfastCountsMessage, upsellCountsMessage,
+} = require('./sasQuantityBounds');
 const {
   sasFlagsRefusal, ARRIVAL_FLAGS, ARRIVAL_LINES, DEPARTURE_FLAGS, DEPARTURE_LINES,
 } = require('./sasFlags');
@@ -99,6 +101,7 @@ function snapshotSas(reservationId) {
   return buildSasSnapshot(row, {
     cleaningPresent: upsells.cleaning.present,
     bathLinenPresent: upsells.bathLinen.present,
+    bathrobePresent: upsells.bathrobe.present,
     endOfStayLines,
     linenLines: reservationsModel.listSasArrivalCustomLines(reservationId),
     soldOptionLines: reservationsModel.listSasArrivalOptionLines(reservationId),
@@ -111,14 +114,17 @@ function snapshotSas(reservationId) {
 const OFFERABLE_KINDS = new Set(['option', 'resource', 'custom', 'extraGuests']);
 // specs/pricing/pricing-components.md §3 rule 14 — ONE « Offrir » input for the arrival SAS, `offered`: the refs of the lines it offers
 // (`{ kind, id, lineId? }`, the authoritative set of the pre-existing complement lines: absent = billed) and the two upsells it bills 0 €
-// while activating their option (`{ kind: 'upsell', key: 'cleaning' | 'bathLinen' }`). Every one is the same stored property, `offered`.
-const UPSELL_KEYS = new Set(['cleaning', 'bathLinen']);
+// while activating their option (`{ kind: 'upsell', key: 'cleaning' | 'bathLinen' | 'bathrobe' }`). Every one is the same stored property, `offered`.
+// A count typed on an upsell (already judged by `upsellCountsMessage`): a whole number, or undefined = the server's default.
+const countOf = (value) => (value === undefined || value === null || value === '' ? undefined : Number(value));
+const UPSELL_KEYS = new Set(['cleaning', 'bathLinen', 'bathrobe']);
 const isUpsellRef = (x, key) => Boolean(x) && x.kind === 'upsell' && (key ? x.key === key : UPSELL_KEYS.has(String(x.key)));
 function offeredInput(refs) {
-  if (!Array.isArray(refs)) return { cleaningOffered: false, bathLinenOffered: false, offeredExtras: undefined };
+  if (!Array.isArray(refs)) return { cleaningOffered: false, bathLinenOffered: false, bathrobeOffered: false, offeredExtras: undefined };
   return {
     cleaningOffered: refs.some((x) => isUpsellRef(x, 'cleaning')),
     bathLinenOffered: refs.some((x) => isUpsellRef(x, 'bathLinen')),
+    bathrobeOffered: refs.some((x) => isUpsellRef(x, 'bathrobe')),
     offeredExtras: normaliseOfferedRefs(refs),
   };
 }
@@ -277,7 +283,10 @@ function withoutLinenDecisions(reservationId, body) {
       }),
     ],
     bathLinenAdded: undefined,
-    offered: Array.isArray(body.offered) ? body.offered.filter((x) => !isUpsellRef(x, 'bathLinen')) : body.offered,
+    bathLinenPersons: undefined,
+    bathrobeAdded: undefined,
+    bathrobeCount: undefined,
+    offered: Array.isArray(body.offered) ? body.offered.filter((x) => !isUpsellRef(x, 'bathLinen') && !isUpsellRef(x, 'bathrobe')) : body.offered,
   };
 }
 
@@ -324,7 +333,8 @@ function normaliseArrivalDraft(req, reservation) {
   body = withoutLinenDecisions(Number(reservation.id), ticks.body);
   const refusedQuantity = quantityRefusal(wholePiecesMessage(body.linenItems)
     || soldOptionsMessage(body.soldOptions, (optionId) => optionsModel.get(optionId)?.priceType, reservation.options)
-    || breakfastCountsMessage(body, reservation));
+    || breakfastCountsMessage(body, reservation)
+    || upsellCountsMessage(body));
   if (refusedQuantity) return { refusal: refusedQuantity };
   const plugins = sasCommitHooks.prepare({ reservation, pluginSteps: body.pluginSteps || {} });
   if (plugins.refusal) return { refusal: plugins.refusal };
@@ -345,6 +355,10 @@ function normaliseArrivalDraft(req, reservation) {
       // specs/sas/sas-upsells-activate-catalogue-option.md §3.1 rule 4 — intent only; tri-state.
       cleaningAdded: body.cleaningAdded === undefined ? undefined : Boolean(body.cleaningAdded),
       bathLinenAdded: body.bathLinenAdded === undefined ? undefined : Boolean(body.bathLinenAdded),
+      // specs/linen/bathrobe-stay-option.md rules 4, 6, 10 — the bathrobe is the third upsell; the counts are optional (the server's default otherwise).
+      bathrobeAdded: body.bathrobeAdded === undefined ? undefined : Boolean(body.bathrobeAdded),
+      bathLinenPersons: countOf(body.bathLinenPersons),
+      bathrobeCount: countOf(body.bathrobeCount),
       // specs/sas/sas-breakfast-and-catering-upsell.md §3.3 — intent; `undefined` = the sale steps never ran.
       soldOptions: soldOptionsOf(body, plugins, reservation),
       // specs/sas/sas-offer-complement-lines.md §3.2 rule 8 — the upsell stays activated, billed 0 €; one input (pricing-components rule 14).
@@ -368,11 +382,14 @@ function arrivalRecapFor(req, reservation, plan) {
   });
 }
 
-function linenPayload(build, { isDeparture }) {
+function linenPayload(build, buildBathrobe, { isDeparture }) {
   const live = linenLive();
   const out = {};
   if (live || isDeparture) out.linenItems = linenItemsModel.list();
-  if (live) out.bathLinen = build();
+  if (live) {
+    out.bathLinen = build();
+    out.bathrobe = buildBathrobe();
+  }
   return out;
 }
 
@@ -445,8 +462,29 @@ function getSas(req, res) {
         nights: reservation.nights ? reservation.nights.length : 0,
         amount: upsells.bathLinen.totalPrice,
         label: offer.label,
+        defaultCount: upsells.bathLinen.defaultCount,
+        maxCount: upsells.bathLinen.maxCount,
+        count: upsells.bathLinen.count,
         sasOrigin: true,
       };
+    }, () => {
+      // specs/linen/bathrobe-stay-option.md rules 8-10 — the third upsell: same shape as the bath linen's, the count being units of the article.
+      const offer = reservationsModel.getBathrobeOfferForReservation(reservation);
+      return upsells.bathrobe.sasOrigin
+        ? {
+          available: upsells.bathrobe.totalPrice > 0,
+          unitPrice: upsells.bathrobe.unitPrice,
+          priceType: upsells.bathrobe.priceType,
+          persons: upsells.bathrobe.persons,
+          nights: reservation.nights ? reservation.nights.length : 0,
+          amount: upsells.bathrobe.totalPrice,
+          label: upsells.bathrobe.title || offer.label,
+          defaultCount: upsells.bathrobe.defaultCount,
+          maxCount: upsells.bathrobe.maxCount,
+          count: upsells.bathrobe.count,
+          sasOrigin: true,
+        }
+        : { ...offer, sasOrigin: false };
     }, { isDeparture }),
     // specs/sas/collect-stay-payment-at-check-in.md — the séjour still owed at the door (last-minute
     // stays arrive unpaid). `{ applicable: false }` for a reception-only user: no amount is served.

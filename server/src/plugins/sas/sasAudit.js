@@ -22,6 +22,7 @@ const SAS_FIELD_LABELS = {
   cautionReturned: 'Caution restituée',
   cleaningOption: 'Ménage',
   bathLinenOption: 'Linge de toilette',
+  bathrobeOption: 'Peignoirs',
   soldOptions: 'Prestations vendues au check-in',
   depositPaid: 'Acompte encaissé',
   balancePaid: 'Solde encaissé',
@@ -104,6 +105,7 @@ function buildSasSnapshot(row, extras = {}) {
     cautionReturned: yesNo(r.cautionReturned),
     cleaningOption: takenOrNot(extras.cleaningPresent),
     bathLinenOption: takenOrNot(extras.bathLinenPresent),
+    bathrobeOption: takenOrNot(extras.bathrobePresent),
     // specs/sas-breakfast-and-catering-upsell.md §3.5 — the prestations the check-in sold (petit
     // déjeuner, restauration), so the fiche history says what was added and for how much.
     soldOptions: itemsText(extras.soldOptionLines),

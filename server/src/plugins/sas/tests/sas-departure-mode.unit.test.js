@@ -42,6 +42,7 @@ function readSas({ mode, sold, sasOrigin }) {
     if (k === 'getSasUpsellOptions') return () => ({
       cleaning: { present: sold, sasOrigin, optionId: 3, totalPrice: 80 },
       bathLinen: { present: false, sasOrigin: false, optionId: 9, totalPrice: 0 },
+      bathrobe: { present: false, sasOrigin: false, optionId: 10, totalPrice: 0 },
     });
     if (k === 'isCleaningSoldForReservation') return () => sold;
     if (k === 'getCleaningPriceForProperty') return () => 80;

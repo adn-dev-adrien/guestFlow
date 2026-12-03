@@ -74,6 +74,17 @@ function soldOptionsMessage(sales, priceTypeOf, storedLines) {
   return null;
 }
 
+// specs/linen/bathrobe-stay-option.md rules 4, 6 — the count of the two linen upsells (people served, bathrobes): a whole number from 1, or refused.
+// Null, absent and '' still mean « not sent » (the server's default); a number above the capacity is clamped by the offer.
+const UPSELL_COUNT_FIELDS = ['bathLinenPersons', 'bathrobeCount'];
+function upsellCountsMessage(body) {
+  const bad = UPSELL_COUNT_FIELDS.some((field) => {
+    const count = readNumber(body?.[field]);
+    return count !== undefined && !(Number.isSafeInteger(count) && count >= 1 && count <= MAX_COUNT);
+  });
+  return bad ? PERSONS_MESSAGE : null;
+}
+
 // The breakfast composition is stored as sent, rounded (specs/sas-departure-recap-server-side.md rule 30).
 function breakfastCountsMessage(body, stored) {
   const bad = BREAKFAST_COUNTS.some((field) => {
@@ -96,4 +107,6 @@ function billablePriceMessage(items, storedRows) {
   return bad ? PRICE_MESSAGE : null;
 }
 
-module.exports = { wholePiecesMessage, soldOptionsMessage, breakfastCountsMessage, billablePriceMessage };
+module.exports = {
+  wholePiecesMessage, soldOptionsMessage, breakfastCountsMessage, billablePriceMessage, upsellCountsMessage,
+};

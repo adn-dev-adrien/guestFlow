@@ -41,7 +41,7 @@ function preview(ctx, body, t) {
     if (k === 'getByIdWithDetails') return () => ({ ...ctx.reservation, options: [], resources: [] });
     if (k === 'resolveSasArrivalItems') return (id, draft) => realModel.resolveSasArrivalItems(Number(id), draft);
     if (k === 'planArrivalSas') return (id, input) => realModel.planArrivalSas(Number(id), input, { withExistingLines: false });
-    if (k === 'getSasUpsellOptions') return () => ({ cleaning: {}, bathLinen: {} });
+    if (k === 'getSasUpsellOptions') return () => ({ cleaning: {}, bathLinen: {}, bathrobe: {} });
     return () => null;
   } });
   const step = createSasStep({ scheduling: () => ctx.scheduling, reservations: reservationsModelMock });

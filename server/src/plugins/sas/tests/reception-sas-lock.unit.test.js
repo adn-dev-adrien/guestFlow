@@ -49,7 +49,7 @@ function buildController({ captures, reservation }) {
   const reservationsModelMock = new Proxy({}, { get: (_, k) => {
     if (k === 'getByIdWithDetails') return () => reservation;
     if (k === 'getRow') return () => ({ ...reservation, endOfStayComplementDetail: '[]' });
-    if (k === 'getSasUpsellOptions') return () => ({ cleaning: { present: false }, bathLinen: { present: false } });
+    if (k === 'getSasUpsellOptions') return () => ({ cleaning: { present: false }, bathLinen: { present: false }, bathrobe: { present: false } });
     if (k === 'listSasArrivalCustomLines') return () => [];
     // specs/sas/sas-arrival-total-server-side.md — the commit plans before it writes: nothing billed here.
     if (k === 'resolveSasArrivalItems') return () => [];
