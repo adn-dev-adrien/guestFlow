@@ -54,3 +54,23 @@ test('the demo card, the hours, the quote and the save are answered like a real 
     assert.equal(again.body.data.arrivalTime.state, 'said');
   } finally { await ctx.close(); }
 });
+
+test('M9 — a demo free change or note sells nothing and leaves no simulated order; only a card payment does, and the hour stays answered', async () => {
+  const ctx = await openDemo();
+  try {
+    const orders = async () => (await ctx.call('GET', `${API}/orders`)).body.data.orders.length;
+    assert.equal(await orders(), 0);
+    const list = await ctx.call('GET', `${API}/arrival-time`);
+    const early = list.body.data.times.find((t) => t.state === 'early');
+    const free = await ctx.call('POST', `${API}/arrival-time`, { time: list.body.data.current, payment: 'none', acceptedTotal: 0 });
+    assert.equal(free.status, 200, JSON.stringify(free.body));
+    const quote = await ctx.call('POST', `${API}/arrival-time/quote`, { time: early.time });
+    const note = await ctx.call('POST', `${API}/arrival-time`, { time: early.time, payment: 'note', acceptedTotal: quote.body.data.total });
+    assert.equal(note.status, 200, JSON.stringify(note.body));
+    assert.equal(await orders(), 0, 'no order for a free change or a note');
+    assert.equal((await ctx.call('GET', `${API}/arrival-time`)).body.data.answered, true);
+    const card = await ctx.call('POST', `${API}/arrival-time`, { time: early.time, payment: 'card', acceptedTotal: quote.body.data.total });
+    assert.equal(card.status, 200, JSON.stringify(card.body));
+    assert.equal(await orders(), 1, 'the card payment leaves its simulated order');
+  } finally { await ctx.close(); }
+});

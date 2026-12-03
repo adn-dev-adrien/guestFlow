@@ -236,3 +236,52 @@ test('I5 — a bath moved on a started stay with an evening difference is saved:
     assert.equal(JSON.parse(db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ?').get(ctx.stayId).sessions)[0].start, target.start);
   });
 });
+
+test('push naming — a composed stay is named by its composer, not by its lead lodging', async () => {
+  await within({}, async (ctx) => {
+    const composers = require('../../../utils/stayComposers');
+    const real = composers.displayOfStay;
+    composers.displayOfStay = () => ({ stayName: 'Domaine entier', stayNameEn: 'Whole estate', propertyLabel: 'Lodge' });
+    try {
+      assert.equal((await ctx.call('POST', `${URL}/arrival-time`, { time: '18:00', payment: 'none', acceptedTotal: 0 })).status, 200);
+      await flush();
+      assert.equal(ctx.pushes.at(-1).payload.title, 'Heure d’arrivée — Domaine entier');
+    } finally {
+      composers.displayOfStay = real;
+    }
+  });
+});
+
+test('terms of a bath shift — the published `resource` terms are named by the quote, refused unaccepted on the hour save, recorded once, and not asked again on a bath moved alone', async () => {
+  const registry = require('../../sdk/registry');
+  const termsModel = require('../../../models/termsModel');
+  await within({ daysAhead: 1 }, async (ctx) => {
+    registry.ensure('hourly-resources').termsActivities.push({ key: 'resource', label: 'Bain nordique et activités', seed: null });
+    db.prepare('DELETE FROM terms_acceptances').run();
+    db.prepare("DELETE FROM terms_versions WHERE activity = 'resource'").run();
+    const version = termsModel.publishVersion({
+      activity: 'resource', markdownFr: '# v1', markdownEn: '# v1', htmlFr: '<h2>v1</h2>', htmlEn: '<h2>v1 EN</h2>', variables: {}, contentHash: 'hash-arrival-v1', publishedAt: new Date().toISOString(),
+    });
+    sellBath(ctx, '16:00', '17:00');
+    const bathShifts = [{
+      resourceId: BATH, date: ctx.startDate, start: '16:00', to: '17:00',
+    }];
+    const quote = await ctx.call('POST', `${URL}/arrival-time/quote`, { time: '17:00', bathShifts });
+    assert.equal(quote.status, 200, JSON.stringify(quote.body));
+    assert.deepEqual(quote.body.data.termsRequired.map((t) => [t.activity, t.versionId, t.url]), [['resource', version.id, '/terms/resource']]);
+    const refused = await ctx.call('POST', `${URL}/arrival-time`, { time: '17:00', bathShifts, payment: 'none', acceptedTotal: 0 });
+    assert.deepEqual([refused.status, refused.body.error.code], [422, 'TERMS_NOT_ACCEPTED']);
+    assert.equal(row(ctx.stayId).checkInTime, '16:00', 'nothing written');
+    const accepted = [{ activity: 'resource', versionId: version.id }];
+    const saved = await ctx.call('POST', `${URL}/arrival-time`, {
+      time: '17:00', bathShifts, payment: 'none', acceptedTotal: 0, acceptedTerms: accepted,
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM terms_acceptances WHERE reservationId = ? AND activity = 'resource'").get(ctx.stayId).n, 1);
+    sellBath(ctx, '19:00', '20:00');
+    const again = await ctx.call('POST', `${URL}/shop/resources/${BATH}/shifts`, {
+      date: ctx.startDate, start: '19:00', to: '20:00', payment: 'none', acceptedTotal: 0,
+    });
+    assert.equal(again.status, 200, 'once per version and per stay: nothing more is asked');
+  });
+});
