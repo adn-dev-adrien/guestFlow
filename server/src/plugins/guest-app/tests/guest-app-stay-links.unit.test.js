@@ -142,17 +142,17 @@ test('rule 9bis (b): `{{stayAppUrl}}` is the plugin\'s own variable, falling bac
   const stayUrl = `https://${HOST}/s/abc`;
   const gateUrl = 'https://gate.example.test/k';
   const flags = (hasStayApp, shop = false, bath = false) => ({
-    hasStayApp, hasStayAppShop: shop, hasStayAppBath: shop && bath, hasStayAppShopOnly: shop && !bath,
+    hasStayApp, hasStayAppRoute: false, hasStayAppShop: shop, hasStayAppBath: shop && bath, hasStayAppShopOnly: shop && !bath,
   });
-  assert.deepEqual(stayAppEmailContext({ stayUrl, gateUrl }), { tokens: { stayAppUrl: stayUrl }, flags: flags(true) });
-  assert.deepEqual(stayAppEmailContext({ stayUrl: '', gateUrl }), { tokens: { stayAppUrl: gateUrl }, flags: flags(false) }, 'lodging off or no address');
-  assert.deepEqual(stayAppEmailContext({ stayUrl: '', gateUrl: null }), { tokens: { stayAppUrl: '' }, flags: flags(false) }, 'no gate key either');
+  assert.deepEqual(stayAppEmailContext({ stayUrl, gateUrl }), { tokens: { stayAppUrl: stayUrl, stayAppRouteUrl: '' }, flags: flags(true) });
+  assert.deepEqual(stayAppEmailContext({ stayUrl: '', gateUrl }), { tokens: { stayAppUrl: gateUrl, stayAppRouteUrl: '' }, flags: flags(false) }, 'lodging off or no address');
+  assert.deepEqual(stayAppEmailContext({ stayUrl: '', gateUrl: null }), { tokens: { stayAppUrl: '', stayAppRouteUrl: '' }, flags: flags(false) }, 'no gate key either');
   // Rules 70, 89 — the shop and the bath clause only ever follow the app's own link, and the bath only follows the shop.
   assert.deepEqual(stayAppEmailContext({ stayUrl, gateUrl, shop: true, bath: true }).flags, flags(true, true, true));
   assert.deepEqual(stayAppEmailContext({ stayUrl, gateUrl, shop: true, bath: false }).flags, flags(true, true, false));
   assert.deepEqual(stayAppEmailContext({ stayUrl, gateUrl, shop: false, bath: true }).flags, flags(true, false, false), 'no shop, no bath sentence');
   assert.deepEqual(stayAppEmailContext({ stayUrl: '', gateUrl, shop: true, bath: true }).flags, flags(false), 'never under the gate link');
-  assert.deepEqual(TOKENS.map((t) => [t.name, t.label, [...t.in]]), [['stayAppUrl', 'Lien Mon séjour', ['j7', 'j2']]]);
+  assert.deepEqual(TOKENS.map((t) => [t.name, t.label, [...t.in]]), [['stayAppUrl', 'Lien Mon séjour', ['j7', 'j2']], ['stayAppRouteUrl', 'Lien Mon séjour vers l’itinéraire', ['j7', 'j2']]]);
   assert.equal(buildContext({ reservation: { id: 1 }, pluginContext: { tokens: {}, flags: {} } }).vars.stayAppUrl, undefined,
     'not a core variable: absent while the plugin is not there');
 });

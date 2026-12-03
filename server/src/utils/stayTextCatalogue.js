@@ -122,6 +122,10 @@ const CATALOGUE = Object.freeze([
   { key: 'arrivalTimeAppParagraph', email: MAILS.J2, label: 'Arrivée — heure, dans l\'application', tokens: ['stayAppUrl'], flags: [],
     fr: '- Indiquez-nous votre heure d\'arrivée dans l\'application : {{stayAppUrl}}',
     en: '- Please tell us your arrival time in the app: {{stayAppUrl}}' },
+  // specs/guest-app/guest-app-come-to-estate.md rules 14-15 — the route, opened from the stay's app; the link ends the line so mail clients link it whole.
+  { key: 'routeAppParagraph', email: MAILS.J2, label: 'Arrivée — itinéraire, dans l\'application', tokens: ['stayAppRouteUrl'], flags: [],
+    fr: '- Pour venir, l\'itinéraire GPS s\'ouvre aussi depuis l\'application de votre séjour : {{stayAppRouteUrl}}',
+    en: '- To find your way, the GPS route also opens from your stay\'s app: {{stayAppRouteUrl}}' },
   { key: 'wifiParagraph', email: MAILS.J2, label: 'Arrivée — Wi-Fi', tokens: ['wifiName', 'wifiPassword'], flags: [],
     fr: '- Wi-Fi : {{wifiName}}{{#if wifiPassword}}, mot de passe : {{wifiPassword}}{{/if}}',
     en: '- Wi-Fi: {{wifiName}}{{#if wifiPassword}}, password: {{wifiPassword}}{{/if}}' },
