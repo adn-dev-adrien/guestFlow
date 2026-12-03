@@ -1,10 +1,10 @@
 /**
- * BathShiftSheet — « Changer une séance » (specs/guest-app/guest-app-arrival-time.md rules 32-38; guest-app-bath-home-scheduling.md rule 23), and the
+ * BathShiftSheet — « Changer une séance » (specs/guest-app/guest-bath-session-move.md; guest-app-arrival-time.md rules 32-38; guest-app-bath-home-scheduling.md rule 23), and the
  * picker the arrival sheet's bath step shares with it.
  *
- * `BathShiftPicker` (named export): for each session the server lists, its sentence and the later starts it allows on the `.slots` grid, or the reason it cannot
- * move; only what the server answers is drawn (a session moves later only, one hour at most in total: the server judges).
- * Props: `sessions` ([{ key, label, message?, movable, reasonMessage?, targets: [{ start, label, priceLabel, supplement }] }]), `picks` ({ [key]: start }), `onPick(key, start)`.
+ * `BathShiftPicker` (named export): for each session the server lists, its sentence and the targets it allows on the shared `SlotGrid` (day chips and free slots before heating;
+ * the later starts of the day, with the server's notice, while it heats), or the reason it cannot move; only what the server answers is drawn.
+ * Props: `sessions` ([{ key, label, message?, movable, notice?, reasonMessage?, days: [{ date, label, available, reasonLabel?, slots }] }]), `picks` ({ [key]: { date, start, end } }), `onPick(key, { date, start, end })`.
  *
  * Default export, the sheet of the home's bath card: choose the session when several are to come, then the new start; a start that owes the evening
  * difference goes through the payment step (the card first, the terms when owed), as the arrival hour does. Props: `open`, `onClose`, `card` (the `/me` bath
@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import BottomSheet from './BottomSheet';
+import SlotGrid, { slotKey } from './SlotGrid';
 import Banner from './Banner';
 import PaymentChoice from './PaymentChoice';
 import TermsAcceptance from './TermsAcceptance';
@@ -26,31 +27,42 @@ import { useT } from '../i18n';
 
 const sessionKey = (s) => `${s.resourceId || ''}|${s.date}|${s.start}`;
 
-export function BathShiftPicker({ sessions, picks, onPick }) {
+/** The target a pick names, with its day, in a session's days. */
+export const targetOf = (session, pick) => {
+  const day = pick && (session.days || []).find((d) => d.date === pick.date);
+  return day ? day.slots.find((slot) => slot.start === pick.start) || null : null;
+};
+
+function SessionPicker({ session, pick, onPick }) {
   const t = useT();
+  const days = session.days || [];
+  const [day, setDay] = useState(null);
+  const shown = (pick && pick.date) || day || (days.find((d) => d.available) || days[0] || {}).date;
+  const chosen = targetOf(session, pick);
   return (
-    <>
-      {sessions.map((s) => (
-        <section className="shiftbox" key={s.key} aria-label={s.label}>
-          {s.message ? <Banner tone="warn">{s.message}</Banner> : null}
-          <p className="hint"><b>{s.label}</b></p>
-          {s.movable ? (
-            <>
-              <p className="hint">{t('arrival.bathNew')}</p>
-              <div className="slots" role="group" aria-label={s.label}>
-                {s.targets.map((target) => (
-                  <button key={target.start} type="button" className={`slot${target.supplement > 0 ? ' evening' : ''}`} aria-pressed={picks[s.key] === target.start} onClick={() => onPick(s.key, target.start)}>
-                    <b>{target.label}</b>
-                    <span>{target.priceLabel}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : <Banner tone="bad">{s.reasonMessage}</Banner>}
-        </section>
-      ))}
-    </>
+    <section className="shiftbox" aria-label={session.label}>
+      {session.message ? <Banner tone="warn">{session.message}</Banner> : null}
+      <p className="hint"><b>{session.label}</b></p>
+      {session.movable ? (
+        <>
+          <p className="hint">{t('arrival.bathNew')}</p>
+          {session.notice ? <p className="hint">{session.notice}</p> : null}
+          <SlotGrid
+            days={days}
+            day={shown}
+            onDay={setDay}
+            selected={new Set(pick ? [slotKey(pick.date, pick)] : [])}
+            onToggle={(slot, date) => onPick(session.key, { date, start: slot.start, end: slot.end })}
+          />
+          {chosen && chosen.noteChangeLabel ? <p className="hint" role="status">{chosen.noteChangeLabel}</p> : null}
+        </>
+      ) : <Banner tone="bad">{session.reasonMessage}</Banner>}
+    </section>
   );
+}
+
+export function BathShiftPicker({ sessions, picks, onPick }) {
+  return sessions.map((s) => <SessionPicker key={s.key} session={s} pick={picks[s.key] || null} onPick={onPick} />);
 }
 
 const messageOf = (t, err) => (err.code === 'NETWORK' ? t('err.network') : err.status === 429 ? t('err.429') : (err.message || t(`err.${err.code}`)));
@@ -76,7 +88,7 @@ function ShiftFlow({ card, onClose, onDone }) {
   const inflight = useRef(false);
 
   const found = useLoad(() => (chosen ? api.shifts(card.resourceId, { date: chosen.date, start: chosen.start }) : Promise.resolve(null)), [chosen && chosen.date, chosen && chosen.start]);
-  const target = found.data && (found.data.targets || []).find((x) => x.start === pick);
+  const target = found.data ? targetOf(found.data, pick) : null;
   const supplement = target ? target.supplement || 0 : 0;
   // A price the server corrected (PRICE_CHANGED) replaces what the target said.
   const total = owed ? owed.total : supplement;
@@ -116,7 +128,7 @@ function ShiftFlow({ card, onClose, onDone }) {
     setError(null);
     const acceptedTerms = terms.map(({ activity, versionId }) => ({ activity, versionId }));
     const body = {
-      date: chosen.date, start: chosen.start, to: target.start, ...(needsPay ? { payment } : {}), acceptedTotal: total, ...(acceptedTerms.length ? { acceptedTerms } : {}),
+      date: chosen.date, start: chosen.start, to: target.start, ...(pick.date !== chosen.date ? { toDate: pick.date } : {}), ...(needsPay ? { payment } : {}), acceptedTotal: total, ...(acceptedTerms.length ? { acceptedTerms } : {}),
     };
     const signature = JSON.stringify(body);
     if (!attempt.current || attempt.current.signature !== signature) attempt.current = { signature, key: newKey() };
@@ -142,7 +154,8 @@ function ShiftFlow({ card, onClose, onDone }) {
     label: chosen.label,
     movable: found.data.movable,
     reasonMessage: found.data.message,
-    targets: found.data.targets || [],
+    notice: found.data.notice,
+    days: found.data.days || [],
   }] : [];
   const picks = view.length && pick ? { [view[0].key]: pick } : {};
   const why = !online ? t('net.needed') : '';
@@ -164,7 +177,7 @@ function ShiftFlow({ card, onClose, onDone }) {
           <p>{t('shift.intro')}</p>
           {found.error && !found.data ? <Banner tone="bad" role="alert">{messageOf(t, found.error)}</Banner> : null}
           {!found.data && !found.error ? <p className="hint">{t('common.loading')}</p> : null}
-          <BathShiftPicker sessions={view} picks={picks} onPick={(key, start) => { setPick(start); setError(null); }} />
+          <BathShiftPicker sessions={view} picks={picks} onPick={(key, chosenSlot) => { setPick(chosenSlot); setError(null); }} />
           {found.data && !found.data.movable ? <button type="button" className="btn text" onClick={() => setContacts(true)}>{t('arrival.callUs')}</button> : null}
           {why ? <p className="hint bad">{why}</p> : null}
           <button type="button" className="btn block" disabled={!target || busy || Boolean(why)} aria-busy={busy} onClick={() => (supplement > 0 || terms.length ? setStep('pay') : submit())}>
@@ -177,7 +190,7 @@ function ShiftFlow({ card, onClose, onDone }) {
         <>
           <div className="sum">
             <div><span>{t('shift.from')}</span><b>{chosen.label}</b></div>
-            <div><span>{t('shift.to')}</span><b>{target.label}</b></div>
+            <div><span>{t('shift.to')}</span><b>{pick.date !== chosen.date ? `${(found.data.days.find((d) => d.date === pick.date) || {}).label}, ` : ''}{target.label}</b></div>
             {needsPay ? <div><span>{t('arrival.surcharge')}</span><b>{totalLabel}</b></div> : null}
           </div>
           {needsPay && shop ? <PaymentChoice canNote={Boolean(shop.canPayNote)} canCard={Boolean(shop.canPayCard)} noteLabel={shop.noteLabel} value={payment} onChange={setPayment} /> : null}

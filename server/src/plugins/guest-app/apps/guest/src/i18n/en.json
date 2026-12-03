@@ -295,7 +295,7 @@
  "arrival.saved": "Arrival saved: {time}",
  "shift.title": "Change a session",
  "shift.pickSession": "Which session would you like to move?",
- "shift.intro": "A session can be moved later, by one hour at most.",
+ "shift.intro": "Choose the new time for the session.",
  "shift.from": "Current session",
  "shift.to": "New session",
  "shift.confirm": "Confirm",

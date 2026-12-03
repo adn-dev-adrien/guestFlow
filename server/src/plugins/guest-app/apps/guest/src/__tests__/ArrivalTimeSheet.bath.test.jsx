@@ -41,12 +41,12 @@ describe('arrival sheet — the bath before the arrival', () => {
 
   it('a bath that cannot move: the reason, the contacts, and the hour is still given with the bath unchanged', async () => {
     const stuck = {
-      ...BATH_SESSION, movable: false, reason: 'locked', reasonMessage: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.', targets: [],
+      ...BATH_SESSION, movable: false, reason: 'started', reasonMessage: 'La séance a commencé : elle ne peut plus être déplacée.', days: [],
     };
     const { calls } = stubApi(routes({ ...BATH_QUOTE, bath: { sessions: [stuck] } }));
     await openSheet();
     await toBath();
-    expect(screen.getByText('Le bain est déjà en chauffe : l’heure ne peut plus être changée.')).toBeInTheDocument();
+    expect(screen.getByText('La séance a commencé : elle ne peut plus être déplacée.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Nous contacter' }));
     expect(screen.getByText('Claire Morel')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Garder le bain et confirmer 18 h 30' }));
@@ -54,7 +54,14 @@ describe('arrival sheet — the bath before the arrival', () => {
   });
 
   it('a shift into the evening band owes the difference: the surcharge step shows the moved session and the amount', async () => {
-    const evening = { ...BATH_SESSION, targets: [{ start: '19:00', end: '20:00', label: '19 h – 20 h', priceLabel: '+ 20 € soirée', supplement: 20 }] };
+    const evening = {
+      ...BATH_SESSION,
+      days: [{
+        date: '2099-07-06', label: 'sam. 6 juil.', available: true, slots: [{
+          start: '19:00', end: '20:00', label: '19 h – 20 h', state: 'evening', band: 'evening', priceLabel: '+ 20 € soirée', supplement: 20,
+        }],
+      }],
+    };
     stubApi(routes({ ...BATH_QUOTE, bath: { sessions: [evening] } }, {
       'POST /arrival-time/quote': (body) => (body.bathShifts
         ? {

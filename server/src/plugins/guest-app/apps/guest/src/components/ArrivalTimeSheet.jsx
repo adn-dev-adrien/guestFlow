@@ -16,7 +16,7 @@ import Banner from './Banner';
 import PaymentChoice from './PaymentChoice';
 import TermsAcceptance from './TermsAcceptance';
 import LodgingContacts from './LodgingContacts';
-import { BathShiftPicker } from './BathShiftSheet';
+import { BathShiftPicker, targetOf } from './BathShiftSheet';
 import { newKey } from './CartBody';
 import { useToast } from './Toast';
 import { useLoad } from '../hooks/useLoad';
@@ -62,7 +62,7 @@ function ArrivalFlow({ onClose, onDone }) {
   const movable = quote && quote.bath ? quote.bath.sessions.filter((s) => s.movable) : [];
   const sessions = quote && quote.bath ? quote.bath.sessions.map((s) => ({ ...s, key: keyOf(s) })) : [];
   const shiftsOf = (chosen) => sessions.filter((s) => chosen[s.key]).map((s) => ({
-    resourceId: s.resourceId, date: s.date, start: s.start, to: chosen[s.key],
+    resourceId: s.resourceId, date: s.date, start: s.start, to: chosen[s.key].start, ...(chosen[s.key].date !== s.date ? { toDate: chosen[s.key].date } : {}),
   }));
 
   const run = async (work) => {
@@ -216,7 +216,7 @@ function ArrivalFlow({ onClose, onDone }) {
     return (
       <>
         {header}
-        <BathShiftPicker sessions={sessions} picks={picks} onPick={(key, start) => { setPicks((p) => ({ ...p, [key]: start })); setError(null); }} />
+        <BathShiftPicker sessions={sessions} picks={picks} onPick={(key, slot) => { setPicks((p) => ({ ...p, [key]: slot })); setError(null); }} />
         {errorBanner}
         {movable.length < sessions.length ? <button type="button" className="btn text" onClick={() => setContacts(true)}>{t('arrival.callUs')}</button> : null}
         {contactBlock}
@@ -231,12 +231,13 @@ function ArrivalFlow({ onClose, onDone }) {
 
   if (step === 'pay' && quote) {
     const owes = quote.total > 0;
-    const moved = sessions.filter((s) => picks[s.key]).map((s) => ({ key: s.key, label: s.label, to: (s.targets.find((x) => x.start === picks[s.key]) || {}).label }));
+    const moved = sessions.filter((s) => picks[s.key]).map((s) => ({ key: s.key, label: s.label, to: (targetOf(s, picks[s.key]) || {}).label }));
     return (
       <>
         {header}
         {owes ? <p>{t('arrival.earlyText', { time: quote.timeLabel })}</p> : null}
         {quote.nonRefundableNotice ? <Banner tone="warn">{quote.nonRefundableNotice}</Banner> : null}
+        {quote.bathNotice ? <p className="hint" role="status">{quote.bathNotice}</p> : null}
         <div className="sum">
           <div><span>{t('arrival.planned')}</span><b>{data ? data.currentLabel : ''}</b></div>
           <div><span>{t('arrival.newTime')}</span><b>{quote.timeLabel}</b></div>
