@@ -1,0 +1,1 @@
+- **Bathrobe columns** — `options.countsAsBathrobe`, `reservation_options.countFollowsParty`, `app_settings.towelStockBathrobe` and, in the linen plugin, `bathrobes` on `laundry_trip_manual_additions` and `laundry_extra_trips` (migration `bathrobes_v1`). All additive with a default of 0: existing options, lines, stocks and trips read as before.
