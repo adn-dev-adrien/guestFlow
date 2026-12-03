@@ -23,15 +23,15 @@ function dateLabel(iso) {
 
 // Rule 19 of specs/resources/per-person-equipment.md — the price of a count is the server's sentence (« 2 × 8 € = 16 € »), never computed here. `label` is null when the resource has no equipment.
 function EquipmentCount({
-  resourceId, label, count, max, disabled, onCommit,
+  resourceId, propertyId, label, count, max, disabled, onCommit,
 }) {
   const [text, setText] = useState('');
   useEffect(() => {
     let current = true;
     if (!(count > 0)) { setText(''); return undefined; }
-    api.getResourceEquipmentPrice(resourceId, count).then((answer) => { if (current) setText(answer.text || ''); }).catch(() => { if (current) setText(''); });
+    api.getResourceEquipmentPrice(resourceId, count, ...(propertyId != null ? [propertyId] : [])).then((answer) => { if (current) setText(answer.text || ''); }).catch(() => { if (current) setText(''); });
     return () => { current = false; };
-  }, [resourceId, count]);
+  }, [resourceId, propertyId, count]);
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <QuantityField
@@ -59,9 +59,9 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
   useEffect(() => {
     let current = true;
     if (!resource.equipmentArticleRef) { setEquipmentLabel(null); return undefined; }
-    api.getResourceEquipmentPrice(resource.id, 0).then((answer) => { if (current) setEquipmentLabel(answer.label || null); }).catch(() => { if (current) setEquipmentLabel(null); });
+    api.getResourceEquipmentPrice(resource.id, 0, ...(stay.propertyId != null ? [stay.propertyId] : [])).then((answer) => { if (current) setEquipmentLabel(answer.label || null); }).catch(() => { if (current) setEquipmentLabel(null); });
     return () => { current = false; };
-  }, [resource.id, resource.equipmentArticleRef]);
+  }, [resource.id, resource.equipmentArticleRef, stay.propertyId]);
   const maxCount = Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : 20;
   const updateSession = (idx, patch) => onSessionsChange(sessions.map((s, i) => (i === idx ? { ...s, ...patch } : s)));
   const removeSession = (idx) => onSessionsChange(sessions.filter((_, i) => i !== idx));
@@ -133,7 +133,7 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
             </TextField>
             {equipmentLabel && (
               <EquipmentCount
-                resourceId={resource.id} label={equipmentLabel} count={Number(s.equipment) || 0} max={maxCount} disabled={disabled}
+                resourceId={resource.id} propertyId={stay.propertyId} label={equipmentLabel} count={Number(s.equipment) || 0} max={maxCount} disabled={disabled}
                 onCommit={(count) => updateSession(idx, { equipment: count })}
               />
             )}

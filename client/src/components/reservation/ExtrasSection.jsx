@@ -263,7 +263,7 @@ export default function ExtrasSection() {
     // sold at arrival; absent (older context) → the card behaves as before.
     extrasWindowOpen, arrivalLines: rawArrivalLines, frozenCustomOptionIds, paidCustomOptionIds,
     setResourceInComplement,
-    isDevisMode, isPlatformSale,
+    isDevisMode, isPlatformSale, selectedProp,
     optionPropertyGroups, mandatoryOptionLines, composedStayCatalogue,
   } = useReservationForm();
   // multi-property-stays rule 15 — a composed fiche sells its options property by property, then the stay's own articles in a « Séjour » group.
@@ -552,7 +552,7 @@ export default function ExtrasSection() {
                               <Component
                                 resource={resource}
                                 sessions={selected?.sessions}
-                                stay={{ startDate: form.startDate, endDate: form.endDate, checkInTime: form.checkInTime, checkOutTime: form.checkOutTime }}
+                                stay={{ startDate: form.startDate, endDate: form.endDate, checkInTime: form.checkInTime, checkOutTime: form.checkOutTime, propertyId: selectedProp || undefined }}
                                 onSessionsChange={(next) => setResourceSessions(resource.id, next)}
                                 disabled={extrasLocked}
                               />

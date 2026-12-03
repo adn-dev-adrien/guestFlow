@@ -453,7 +453,8 @@ const api = {
   writeResourceVisitSale: (id, body) => request(`/resource-bookings/${id}/visit/sale`, { method: 'PUT', body }),
   payResourceVisit: (id, body) => request(`/resource-bookings/${id}/visit/payment`, { method: 'POST', body }),
   amendResourceVisitPayment: (id, paymentId, body) => request(`/resource-bookings/${id}/visit/payment/${paymentId}`, { method: 'PATCH', body }),
-  getResourceEquipmentPrice: (id, count) => request(`/resources/${id}/equipment-price?count=${count}`),
+  // `propertyId`: a hosted guest pays the stay's property price for the equipment (specs/linen/bathrobe-stay-option.md rule 2).
+  getResourceEquipmentPrice: (id, count, propertyId) => request(`/resources/${id}/equipment-price?count=${count}${propertyId != null ? `&propertyId=${propertyId}` : ''}`),
   setResourceBookingPeople: (id, people) => request(`/resource-bookings/${id}/people`, { method: 'PATCH', body: { people } }),
   getResourceDeparture: (id) => request(`/resource-bookings/${id}/departure`),
   quoteResourceDeparture: (id, body, { signal } = {}) => request(`/resource-bookings/${id}/departure/quote`, {
