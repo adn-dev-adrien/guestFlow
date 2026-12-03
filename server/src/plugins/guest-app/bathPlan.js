@@ -36,18 +36,16 @@ function upcomingSessions(resourceLines, resourceId, nowIso) {
 }
 
 /**
- * Rule 23 — can the guest still have a session of the resource moved? `true` when none is placed, or when one of the sessions to come is not locked
- * (its ignition time not passed and its « Démarrer » not ticked: resource-ignition-task rule 9). `now` is a `Date`.
+ * Rule 23 (amended by guest-bath-session-move rules 1-4) — can the guest still have a session of the resource moved? `true` when none is placed, or when one of
+ * the sessions to come has not started: before heating it moves freely, while it heats it moves one hour later at most. `now` is a `Date`.
  */
-function movable({ resourceLines, resourceId, heatUpMinutes, now }) {
+function movable({ resourceLines, resourceId, now }) {
   const nowIso = (toParisIso(now) || '').slice(0, 16);
   const sessions = (resourceLines || [])
     .filter((line) => Number(line.resourceId) === Number(resourceId))
     .flatMap((line) => (Array.isArray(line.sessions) ? line.sessions : []))
     .filter((s) => s && s.date && `${s.date}T${s.end}` > nowIso);
-  return sessions.length === 0 || sessions.some((s) => !moveLock.isLocked({
-    date: s.date, start: s.start, ignited: Boolean(s.ignitionDone), heatUpMinutes, now,
-  }));
+  return sessions.length === 0 || sessions.some((s) => !moveLock.hasStarted({ date: s.date, start: s.start, now }));
 }
 
 /** Rule 5 — the card's state, or null when the card does not show (rule 4). */

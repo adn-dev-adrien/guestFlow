@@ -1,13 +1,13 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
     "Intégrations › Application clients",
     "La notification push « Commandes clients »",
-    "La notification push « Heures d’arrivée »",
+    "La notification push « Arrivées et séances »",
     "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
     "La page « Commandes clients » et ses cartes du planning",
     "L’API publique de l’application clients",
@@ -20,15 +20,21 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.55.0",
+  "sdk": "^2.56.0",
   "changelog": {
+    "1.11.0": [
+      "Un bain placé avant le début de sa chauffe se déplace sur n’importe quel créneau libre du séjour, plus tôt, plus tard ou un autre jour ; pendant la chauffe, une heure plus tard au maximum le même jour ; une séance commencée ne bouge plus. « Changer une séance » et l’heure d’arrivée proposent les mêmes créneaux.",
+      "Un déplacement vers une tranche plus chère se règle (carte ou note) ; vers une tranche moins chère, le supplément déjà réglé reste acquis, jamais remboursé, et celui qui n’est pas encaissé baisse sur la note. Revenir sur une tranche déjà payée ne coûte rien de plus.",
+      "Chaque séance déplacée prévient l’équipe : notification « Séance déplacée » avec le jour et l’heure d’avant et d’après, « Bain en chauffe » si le bain chauffait. Le canal s’appelle désormais « Arrivées et séances » (même réglage qu’avant).",
+      "L’heure d’arrivée au plus tard d’un logement est 17 h par défaut.",
+      "Demande le SDK 2.56.0 de GuestFlow."
+    ],
     "1.9.4": [
       "Aucun changement visible : l’application clients et le Studio prennent les mises à jour de leurs dépendances (MUI, lucide-react, react-router, Vite, Vitest).",
       "Demande le SDK 2.44.0 de GuestFlow."
     ],
     "1.9.2": [
-      "Aucun changement visible : les titres repliables suivent la nouvelle échelle de titres de GuestFlow.",
-      "Demande le SDK 2.44.0 de GuestFlow."
+      "Suit la règle commune des titres et des notes de cases de l’application (aucun changement visible dans l’appli séjour). Toujours compatible avec le SDK 2.44."
     ],
     "1.0.0": [
       "Première version : réglages par logement, code QR de chaque logement (livret seul), lien « Mon séjour » propre à chaque séjour (sas d’arrivée, e-mails, fiche), sessions de séjour, page d’accueil, catalogue de la boutique, créneaux des ressources à l’heure lus dans le planning, horaires du service et heures de livraison, livret d’accueil par logement (pages partagées, publication, recherche, photos), suggestion Soliomap, affiche du code QR, commandes du séjour (sur la note, à 0 € ou par carte, inscrites sur la fiche), commandes clients côté équipe, stock par article (épuisé, alertes), commandes livrées ou à retirer, portail du séjour, Studio lu en direct depuis GuestFlow, manifeste d’installation et service de l’application clients et du Studio, l’application clients « Mon séjour » (téléphone, tablette, ordinateur, hors ligne pour le livret), le Studio du livret et, dans GuestFlow, la section « Application clients » des options et ressources, la page « Commandes clients », la carte du planning et le lien « Mon séjour » de la fiche.",
@@ -192,9 +198,6 @@
       "« Changer une séance » : quand le bain ne peut plus être déplacé, la phrase s’affiche juste au-dessus de la séance touchée, et non en haut de la page où elle restait hors de l’écran sur un téléphone ; elle disparaît quand la séance change.",
       "Demande le SDK 2.42.0 de GuestFlow."
     ],
-    "1.9.2": [
-      "Suit la règle commune des titres et des notes de cases de l’application (aucun changement visible dans l’appli séjour). Toujours compatible avec le SDK 2.44."
-    ],
     "1.9.3": [
       "Domotique : la phrase en bas de page sur la transmission des mesures disparaît.",
       "Demande le SDK 2.44.0 de GuestFlow."
@@ -202,10 +205,10 @@
     "1.10.0": [
       "L’appli s’ouvre toujours 3 h avant l’heure d’arrivée du logement : une heure plus tardive annoncée par le voyageur ne retarde plus l’ouverture.",
       "Le voyageur indique et change son heure d’arrivée dans l’appli à partir de deux jours avant : une carte sur l’accueil, les heures proposées selon les réglages du logement, le supplément d’une arrivée anticipée annoncé avant d’accepter, réglé par carte ou sur la note, jamais remboursé en cas d’arrivée plus tardive.",
-      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Heures d’arrivée », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
-      "Un bain placé avant l’arrivée peut être décalé d’une heure au plus, plus tard seulement, d’après le planning ; « Changer une séance » ouvre le même décalage, supplément de soirée compris. Un bain déjà en chauffe reste à son heure, l’heure est acceptée et la notification le dit.",
+      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Arrivées et séances », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
+      "Un bain placé avant l’arrivée peut être déplacé d’après le planning ; « Changer une séance » ouvre le même déplacement, supplément de soirée compris (voir 1.11.0).",
       "Une commande de type « heure d’arrivée » paie par carte comme une commande de la boutique : écrite à l’encaissement, ou à rembourser si l’heure n’est plus possible. La démo la joue sans rien écrire.",
-      "Demande le SDK 2.55.0 de GuestFlow."
+      "Demande le SDK 2.56.0 de GuestFlow."
     ]
   }
 }
