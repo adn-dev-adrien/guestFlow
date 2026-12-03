@@ -1,3 +1,4 @@
+// specs/plugins/plugins-phase-1-sdk.md rule 66 — the scheduler reads a moved session free, and a heating one without asking its heat-up.
 // specs/guest-app/guest-bath-session-move.md rules 1-2 — the scheduler a guest's move reads: `ignoreSessions` (the session moved is not its own neighbour, in the slots as in
 // the judgement) and `alreadyHeating` (the heat-up is not asked again of a session already heating; every other judgement stands).
 const test = require('node:test');
