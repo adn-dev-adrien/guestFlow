@@ -1,4 +1,4 @@
-// Linge et blanchisserie — client module (specs/plugins-phase-2-hosts.md §3.D).
+// Linge et blanchisserie — client module (specs/plugins/plugins-phase-2-hosts.md §3.D).
 import { lazy } from 'react';
 import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 

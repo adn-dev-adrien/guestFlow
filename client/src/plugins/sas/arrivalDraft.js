@@ -1,5 +1,5 @@
 /**
- * arrivalDraft — the arrival SAS decisions as the server reads them (specs/sas-arrival-total-server-side.md
+ * arrivalDraft — the arrival SAS decisions as the server reads them (specs/sas/sas-arrival-total-server-side.md
  * rule 4): ONE object, sent to the preview while the operator works and to the commit at the end.
  * Intent only — no amount, no total, no price (rules 5-7, 15): the server prices everything.
  *
@@ -46,7 +46,7 @@ export default function buildArrivalDraft({
           ? { optionId: s.offer.optionId, persons: s.persons }
           : { optionId: s.offer.optionId, units: s.units })))
       : undefined,
-    // One « Offrir » input (specs/pricing-components.md rule 14): the two upsells, then the authoritative offered set of the
+    // One « Offrir » input (specs/pricing/pricing-components.md rule 14): the two upsells, then the authoritative offered set of the
     // pre-existing complement lines (absent from it = billed).
     offered: [
       ...UPSELLS.filter((key) => offered.has(key)).map((key) => ({ kind: 'upsell', key })),

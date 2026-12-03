@@ -1,6 +1,6 @@
 /**
  * Laundry model — weekly bed-linen aggregation for the Planning page
- * (specs/weekly-bed-linen-tracking.md).
+ * (specs/linen/weekly-bed-linen-tracking.md).
  *
  * Exposes a single pure-SQL aggregator that sums single / double / baby bed counts across
  * every confirmed reservation whose `endDate` falls in a half-open window `(start, end]` AND
@@ -18,10 +18,10 @@
  */
 
 function buildModel(database) {
-  // specs/laundry-counts-explicit-option-only.md §3.1 rules 3-5 — a VISIBLE option only counts when
+  // specs/linen/laundry-counts-explicit-option-only.md §3.1 rules 3-5 — a VISIBLE option only counts when
   // it is actually ticked on the reservation; the property default no longer creates a contract for
   // it. INTERNAL options (`displayToClient = 0`) are the exception: `reservationsModel.insertOptions`
-  // and the iCal import both refuse to persist them (specs/laundry-bath-mat.md §3 rule 11), so the
+  // and the iCal import both refuse to persist them (specs/linen/laundry-bath-mat.md §3 rule 11), so the
   // property default is their only possible source. The predicate below is spliced into source 2 of
   // each UNION; on a schema without the column every option reads as visible → explicit-row-only.
   const HAS_DISPLAY_TO_CLIENT = (() => {
@@ -42,7 +42,7 @@ function buildModel(database) {
   // those columns (legacy rows imported from iCal). NULL → 0 → no contribution, no crash.
   //
   // §3.7 follow-up (2026-06-03), NARROWED 2026-08-11
-  // (specs/laundry-counts-explicit-option-only.md §3.1): the property-default sub-source now only
+  // (specs/linen/laundry-counts-explicit-option-only.md §3.1): the property-default sub-source now only
   // applies to INTERNAL options. A visible option the operator did not tick means "this stay has no
   // linen" — bed linen only became mandatory on the lodge in June 2026, so the default cannot be
   // read as a retroactive contract. `NOT EXISTS` still makes source 2 a strict FALLBACK: an explicit
@@ -113,7 +113,7 @@ function buildModel(database) {
   // factor) the explicit row wins and the default is suppressed by `NOT EXISTS`.
   //
   // 2026-11-03 — the people served replace the whole party when the operator typed a number
-  // (specs/non-card-option-served-persons.md rule 6): `servedSum` is Σ served × quantity.
+  // (specs/options/non-card-option-served-persons.md rule 6): `servedSum` is Σ served × quantity.
   const HAS_CARD_PERSONS = (() => {
     try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'cardPersons'); }
     catch { return false; }
@@ -168,7 +168,7 @@ function buildModel(database) {
       AND r.endDate <= ?
   `);
 
-  // 2026-06-24 — bath-mat variant (specs/laundry-bath-mat.md §3 rule 8). A reservation contributes
+  // 2026-06-24 — bath-mat variant (specs/linen/laundry-bath-mat.md §3 rule 8). A reservation contributes
   // its PROPERTY's bath-mat quantity (flat per stay, not per person) iff the "Tapis de bain" option
   // is active on it — explicit reservation_options row OR property-default fallback. Same UNION ALL /
   // NOT EXISTS pattern as the bathroom path; the per-reservation value is the property quantity from
@@ -221,7 +221,7 @@ function buildModel(database) {
       AND r.endDate <= ?
   `) : null;
 
-  // specs/laundry-counts-explicit-option-only.md §3.2 rule 7 — now that the ticked option is the
+  // specs/linen/laundry-counts-explicit-option-only.md §3.2 rule 7 — now that the ticked option is the
   // only signal, a stay that carries it but has no quantity yet would contribute a silent zero.
   // List those so the card can admit its figure is short instead of under-reporting quietly. Only
   // the EXPLICIT source matters here: an internal option counted through the property default has
@@ -258,7 +258,7 @@ function buildModel(database) {
   return {
     /**
      * Reservations of the window that declare bed linen but carry no bed quantity yet
-     * (specs/laundry-counts-explicit-option-only.md §3.2). Returns
+     * (specs/linen/laundry-counts-explicit-option-only.md §3.2). Returns
      * `[{ id, clientName, propertyName, endDate }]`, empty when the week is complete.
      * `clientName` falls back to `#<id>` when the client row is gone.
      */
@@ -291,7 +291,7 @@ function buildModel(database) {
      *
      * Per-reservation contribution per towel size = ROUND(Σ (served × quantity) × perPersonCount),
      * where served = `cardPersons`, or adults + teens + children (babies excluded) when the line
-     * follows the party (specs/non-card-option-served-persons.md rule 6), the sum runs over the
+     * follows the party (specs/options/non-card-option-served-persons.md rule 6), the sum runs over the
      * bathroom-flagged options on that reservation, and `perPersonCount` is the option's
      * `towelLargePerPerson` / `towelMediumPerPerson` / `towelSmallPerPerson` (§3.5.ter; defaults
      * 1 / 0 / 1 preserve legacy semantics). The client filters silent sizes (0) at render time

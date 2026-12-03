@@ -1,14 +1,14 @@
 /**
  * LinenStockPage — `/parametres/stock-blanchisserie`
- * (specs/linen-inventory-shortage-tracking.md §6.1).
+ * (specs/linen/linen-inventory-shortage-tracking.md §6.1).
  *
- * The « Blanchisserie » card on top (the laundry schedule, specs/linen-laundry-days.md §3.4), then the
+ * The « Blanchisserie » card on top (the laundry schedule, specs/linen/linen-laundry-days.md §3.4), then the
  * stock: 6 number fields (bed simple/double/baby + towel large/medium/small).
  * 0 = "I don't track this type" — the simulation skips it and the UI hides any line for that
  * type elsewhere (Planning + Dashboard).
  *
  * Persists the stock to the `linen` plugin's settings via `PUT /api/plugins/linen/settings`
- * (specs/plugins-phase-2-hosts.md rule 15) and the schedule via `PUT /api/laundry/schedule`.
+ * (specs/plugins/plugins-phase-2-hosts.md rule 15) and the schedule via `PUT /api/laundry/schedule`.
  * Uses the same dirty-form guard pattern as the rest of SettingsPage so navigation away with
  * unsaved changes prompts a confirmation.
  */
@@ -58,7 +58,7 @@ export default function LinenStockPage() {
   const [scheduleDraft, setScheduleDraft] = useState(null);
   const [scheduleError, setScheduleError] = useState(null);
   // Load failures stay persistent (ErrorAlert); action feedback goes through the shared toasts
-  // (specs/ds-components.md §3.2).
+  // (specs/design-system/ds-components.md §3.2).
   const [loadError, setLoadError] = useState(false);
   const { showSuccess, showError } = useToast();
 

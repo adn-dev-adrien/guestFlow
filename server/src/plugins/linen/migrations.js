@@ -1,5 +1,5 @@
 /**
- * The `linen` plugin's migrations (specs/plugins-phase-2-hosts.md rules 15, 28-29).
+ * The `linen` plugin's migrations (specs/plugins/plugins-phase-2-hosts.md rules 15, 28-29).
  *
  * The three laundry tables left the core baseline: on an existing database they are already there
  * and `CREATE TABLE IF NOT EXISTS` only records the ledger row; on a new one they appear at install.
@@ -69,7 +69,7 @@ function copySettingsFromAppSettings(db) {
   db.prepare('INSERT INTO migrations (name) VALUES (?)').run(SETTINGS_COPY_MARKER);
 }
 
-// specs/laundry-bath-mat.md rule 13 — the manual line counts bath mats too. Existing rows read 0.
+// specs/linen/laundry-bath-mat.md rule 13 — the manual line counts bath mats too. Existing rows read 0.
 function addManualBathMats(db) {
   const columns = new Set(db.prepare('PRAGMA table_info(laundry_trip_manual_additions)').all().map((c) => c.name));
   if (!columns.has('bathMats')) db.exec('ALTER TABLE laundry_trip_manual_additions ADD COLUMN bathMats INTEGER NOT NULL DEFAULT 0');
@@ -83,7 +83,7 @@ function addBathrobes(db) {
   }
 }
 
-// specs/linen-laundry-days.md rules 4-5 and §5 — the single `laundryWeekday` becomes the first version of
+// specs/linen/linen-laundry-days.md rules 4-5 and §5 — the single `laundryWeekday` becomes the first version of
 // a dated schedule, effective from the beginning of time and with a one-day turnaround: with one
 // weekday every batch waits 7 days, so every figure of an existing install stays what it was. The
 // frozen setting stays in plugin_settings for a rollback to 1.1.x. Seeded only while the table is empty.

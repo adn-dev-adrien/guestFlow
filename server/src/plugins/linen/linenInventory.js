@@ -1,6 +1,6 @@
 /**
  * Linen inventory simulation engine
- * (specs/linen-inventory-shortage-tracking.md §3.2–3.6).
+ * (specs/linen/linen-inventory-shortage-tracking.md §3.2–3.6).
  *
  * Pure functional core: no DB access. The caller assembles the inputs (stock, reservations,
  * options, propertyDefaults, schedule, from, to) and the engine walks day-by-day through
@@ -9,7 +9,7 @@
  * The walk starts `REPLAY_DAYS` before `from` (28-day skip lookback + the 14-day maximum laundry
  * turnaround) from a neutral state — the stays in progress installed, everything else clean — and
  * replays every day with one loop, so the state on `from` needs no seed and no special case
- * (specs/linen-laundry-days.md §3.3 rule 16). The linen at the laundry is a list of batches, each
+ * (specs/linen/linen-laundry-days.md §3.3 rule 16). The linen at the laundry is a list of batches, each
  * ready `turnaroundDays` after its drop (rule 15).
  *
  * Data shape conventions:
@@ -28,7 +28,7 @@ const { addBatch, collectBatches, totalOf } = require('./laundryBatches');
 const { REPLAY_DAYS } = require('./laundrySchedule');
 
 const BED_TYPES = Object.freeze(['single', 'double', 'baby']);
-// `bathMat` (specs/laundry-bath-mat.md) is a towel-family type: flat per-stay quantity from the
+// `bathMat` (specs/linen/laundry-bath-mat.md) is a towel-family type: flat per-stay quantity from the
 // reservation's property, contributed when the "Tapis de bain" option is active.
 // `bathrobe` (specs/linen/bathrobe-stay-option.md rule 12) is the eighth: the stay's units (`bathrobeUnits.js`) plus the sessions' handouts, which pass through as short stays.
 const TOWEL_TYPES = Object.freeze(['large', 'medium', 'small', 'bathMat', 'bathrobe']);
@@ -117,7 +117,7 @@ function computeReservationContract({
     out.small  = Math.max(0, Math.round(served * Number(bathOption.towelSmallPerPerson  || 0)));
   }
 
-  // --- bath-mat contract (specs/laundry-bath-mat.md §3 rules 5-6) ---
+  // --- bath-mat contract (specs/linen/laundry-bath-mat.md §3 rules 5-6) ---
   // Flat per-stay quantity (the reservation's property quantity), contributed iff the bath-mat
   // option is active on the reservation (explicit row OR property default). Independent of guests.
   if (bathMatContext && bathMatContext.active) {
@@ -178,7 +178,7 @@ function buildContractsByReservationId({
       const o = optionsById.get(Number(ro.optionId));
       return o && Number(o.countsAsBathroomLinen) === 1;
     });
-    // People served × quantity (specs/non-card-option-served-persons.md rule 6); NULL = the whole party.
+    // People served × quantity (specs/options/non-card-option-served-persons.md rule 6); NULL = the whole party.
     const explicitBathServedSum = explicitBathRows.reduce(
       (s, ro) => s + (ro.cardPersons != null ? Number(ro.cardPersons) : partySize(r)) * Number(ro.quantity || 0),
       0,
@@ -189,7 +189,7 @@ function buildContractsByReservationId({
       .find((o) => o && Number(o.countsAsBathMat) === 1);
 
     const propertyDefaultOptionIds = defaultsByProperty.get(Number(r.propertyId)) || [];
-    // specs/laundry-counts-explicit-option-only.md §3.1 rules 3-5 — mirrors `laundryModel`: for a
+    // specs/linen/laundry-counts-explicit-option-only.md §3.1 rules 3-5 — mirrors `laundryModel`: for a
     // VISIBLE option only the ticked row creates a contract, so the projection and the laundry card
     // never disagree. INTERNAL options (never persisted onto a reservation) keep the default source.
     const isInternal = (o) => o && Number(o.displayToClient === undefined ? 1 : o.displayToClient) === 0;
@@ -252,23 +252,23 @@ function buildContractsByReservationId({
 function simulateInventory({
   stock, reservations, options, reservationOptions, propertyDefaults,
   schedule, from, to,
-  // specs/laundry-bath-mat.md §4 — Map<propertyId, quantity> of bath mats per stay for the
+  // specs/linen/laundry-bath-mat.md §4 — Map<propertyId, quantity> of bath mats per stay for the
   // "Tapis de bain" option. Default empty Map keeps every pre-feature caller behaviour-identical.
   bathMatByProperty = new Map(),
   // specs/linen/bathrobe-stay-option.md rule 13 — Map<reservationId, units> (or `{ units }`) of each stay's bathrobes, and rules 17-19 — [{ date, units }], the bathrobes the
   // sessions hand out (out on `date`, dirty at its end, so they travel as a stay arriving on `date` and leaving the next morning). Both default to nothing.
   bathrobeByReservation = new Map(),
   sessionHandouts = [],
-  // specs/skip-laundry-trip.md §3.2 — a Set<string> of laundry dates the operator marked as
+  // specs/linen/skip-laundry-trip.md §3.2 — a Set<string> of laundry dates the operator marked as
   // not-made. On a skipped date the engine performs NEITHER the pick-up NOR the drop-off,
   // both backlogs flow forward to the next non-skipped trip. Default `new Set()` keeps every
   // pre-feature caller (and every existing test fixture) behaviour-identical.
   skippedDates = new Set(),
-  // specs/manual-laundry-additions.md §4 — a Map<'YYYY-MM-DD', {single,double,baby,large,medium,small}>
+  // specs/linen/manual-laundry-additions.md §4 — a Map<'YYYY-MM-DD', {single,double,baby,large,medium,small}>
   // of operator-entered extra linen per laundry trip. Washed like reservation linen (clean → laundry →
   // clean) on the trip's drop. Default empty Map keeps every pre-feature caller behaviour-identical.
   manualAdditionsByDate = new Map(),
-  // specs/laundry-extra-trip.md §3.3 — a Map<'YYYY-MM-DD', { pickUpAll, pickUp: {single,…,bathMat} }>
+  // specs/linen/laundry-extra-trip.md §3.3 — a Map<'YYYY-MM-DD', { pickUpAll, pickUp: {single,…,bathMat} }>
   // of laundry trips on a FREE date (early pick-up). On such a day the engine takes the ready batches
   // back (or the declared per-type quantities, capped at what is ready) before the check-ins, then
   // drops the whole dirty pile. A record stored on a regular laundry day is inert (that day is already
@@ -302,7 +302,7 @@ function simulateInventory({
   // inCirculation = stays that ALREADY arrived before `start` and are still staying
   // (startDate < start < endDate). Arrivals ON `start` are checked in by the loop itself; counting
   // them here too double-counted them and produced phantom shortages
-  // (specs/linen-inventory-shortage-tracking.md §3.2). Nothing is dirty and nothing is at the
+  // (specs/linen/linen-inventory-shortage-tracking.md §3.2). Nothing is dirty and nothing is at the
   // laundry: the replay builds both, so no seed and no special case is needed.
   const start = addDays(from, -REPLAY_DAYS);
   const inCirculation = zeroByType();
@@ -335,13 +335,13 @@ function simulateInventory({
   let iter = 0;
 
   while (cursor <= to && iter < maxIter) {
-    // specs/skip-laundry-trip.md §3.2 rules 5-7: a skipped laundry date performs NEITHER the
+    // specs/linen/skip-laundry-trip.md §3.2 rules 5-7: a skipped laundry date performs NEITHER the
     // pick-up NOR the drop-off. The dirty stays dirty, the batches stay at the laundry —
     // both backlogs flow forward to the next non-skipped trip naturally because neither `dirty`
     // nor the batch list is mutated on that day.
     const isLaundryDay = schedule.isRegularDay(cursor);
     const isSkipped = isLaundryDay && skippedDates.has(cursor);
-    // specs/laundry-extra-trip.md §3.3 rule 11 — a trip day is a non-skipped regular laundry day OR
+    // specs/linen/laundry-extra-trip.md §3.3 rule 11 — a trip day is a non-skipped regular laundry day OR
     // an active extra trip (never on a regular laundry day: that record is inert).
     const extraTrip = !isLaundryDay ? extraTripsByDate.get(cursor) : undefined;
     const isTripDay = (isLaundryDay && !isSkipped) || Boolean(extraTrip);
@@ -351,8 +351,8 @@ function simulateInventory({
     // 1) Pick-ups happen BEFORE check-ins (rule 6) — on every trip day. A regular trip, and an extra
     // trip that picks everything up, collects every batch whose `readyFrom` has come; a partial extra
     // trip collects the declared quantities per type, oldest batch first, capped at what is ready.
-    // What is not collected stays at the laundry for the next trip (specs/linen-laundry-days.md rule
-    // 10, specs/laundry-extra-trip.md §3.3 rule 12).
+    // What is not collected stays at the laundry for the next trip (specs/linen/linen-laundry-days.md rule
+    // 10, specs/linen/laundry-extra-trip.md §3.3 rule 12).
     if (isTripDay) {
       const wanted = extraTrip && extraTrip.pickUpAll === false ? extraTrip.pickUp || {} : null;
       const collected = collectBatches(atLaundry, cursor, ALL_TYPES, wanted);
@@ -371,11 +371,11 @@ function simulateInventory({
 
     // 2.5) Manual lines of THIS date, whatever the date is (the Planning window sums count them too, so a
     // line left on a date that a schedule change turned into a non-laundry day still reaches the next trip).
-    // A positive line (specs/manual-laundry-additions.md §4 rules 4-5): the operator washes extra linen, it
+    // A positive line (specs/linen/manual-laundry-additions.md §4 rules 4-5): the operator washes extra linen, it
     // leaves clean and joins the dirty pile, so the next drop washes it and it returns clean on pick-up. On a
     // SKIPPED trip the drop is skipped, so it stays dirty and defers to the next non-skipped trip — same
     // carry-forward as reservation linen. A NEGATIVE line is the mirror move
-    // (specs/laundry-manual-removals.md §3 rules 4-5): the operator washed that linen himself. It waits for
+    // (specs/linen/laundry-manual-removals.md §3 rules 4-5): the operator washed that linen himself. It waits for
     // the next drop and is capped THERE at the dirty pile of its type — the rule the Planning ledger applies
     // (a window's sum floored at 0) — so the two agree whatever the date of the line. Linen still in a
     // guest's room, or already clean, cannot be « washed at home »; inventing it would break conservation.
@@ -415,7 +415,7 @@ function simulateInventory({
         if (Number(stock[t]) > 0 && clean[t] < 0) {
           shortagesToday.push({ type: t, missing: -clean[t] });
           if (!agg.firstDate) agg.firstDate = cursor;
-          // specs/linen-laundry-days.md rule 18 — the first spell runs until the first day with a clean sheet
+          // specs/linen/linen-laundry-days.md rule 18 — the first spell runs until the first day with a clean sheet
           // for everyone again; a shortage after that is a later spell, flagged, not merged into it.
           if (!agg.firstSpellOver) agg.lastDate = cursor;
           else agg.laterSpell = true;

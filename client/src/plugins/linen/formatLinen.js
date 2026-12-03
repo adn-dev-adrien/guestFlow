@@ -19,7 +19,7 @@ export function formatSheets(side) {
 }
 
 // "3 grandes · 1 moyenne · 3 petites · 2 tapis · 4 peignoirs" — any size at 0 is omitted; null when all are 0.
-// "tapis" is invariable (specs/laundry-bath-mat.md §6); the bathrobe is the eighth type (specs/linen/bathrobe-stay-option.md rule 16).
+// "tapis" is invariable (specs/linen/laundry-bath-mat.md §6); the bathrobe is the eighth type (specs/linen/bathrobe-stay-option.md rule 16).
 export function formatTowels(side) {
   if (!side) return null;
   const lg = Number(side.largeTowels  || 0);

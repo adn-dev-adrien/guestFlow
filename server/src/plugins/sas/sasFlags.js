@@ -1,5 +1,5 @@
 /**
- * specs/reservation-payment-ledger.md rule 72 (audit R39-M-L2) — a SAS tick is read as the PATCH reads one (rule 66):
+ * specs/payments/reservation-payment-ledger.md rule 72 (audit R39-M-L2) — a SAS tick is read as the PATCH reads one (rule 66):
  * true, false, 1 or 0, or absent. `Boolean("false")` settled a solde and returned a caution the request said were not.
  * `sasFlagsRefusal(body, fields, lineFields)` answers the first tick of another shape as 400 INVALID_PAYMENT_FLAG with
  * its field (`<list>.offered` for a line's « Offrir »), else `{ body }` with every tick sent made a boolean.

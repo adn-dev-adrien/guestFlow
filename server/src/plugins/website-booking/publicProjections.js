@@ -5,7 +5,7 @@ const { isPerPersonCardOption, portionCap, portionWording } = sdk.coreModule('me
 const { normalisePublicLang, errorMessage } = sdk.coreModule('publicLabels');
 const { publicGuestCap } = sdk.coreModule('capacity');
 const { resolveExtraGuestPdfRow } = sdk.coreModule('devisHelpers');
-// The option and resource projections are core (specs/guest-app.md rule 24): the guest app sells the same
+// The option and resource projections are core (specs/guest-app/guest-app.md rule 24): the guest app sells the same
 // catalogue without depending on this plugin.
 const {
   labelsFor, isResolver, resolveTitle, optionPriceLabels, toPublicOption, hoursLabel, isOfferedPlural,
@@ -13,7 +13,7 @@ const {
 } = sdk.coreModule('publicCatalogProjection');
 
 /**
- * Public projections (specs/public-api.md §3 rule 5). Pure functions that map internal rows /
+ * Public projections (specs/site/public-api.md §3 rule 5). Pure functions that map internal rows /
  * engine output to the deliberately reduced PUBLIC shape. They are the single place that decides
  * what leaves the building: anything not explicitly copied here is NOT exposed.
  *
@@ -34,7 +34,7 @@ function toPublicProperty(row, lang = 'fr') {
     nameArticle: normalisePublicLang(lang) === 'en' ? '' : (row.nameArticle || null),
     maxGuests: publicGuestCap(row),
     maxBabies: Number(row.maxBabies || 0),
-    // Deprecated alias of maxGuests (specs/property-capacity-single-total.md §3 rule 11): the
+    // Deprecated alias of maxGuests (specs/reservations/property-capacity-single-total.md §3 rule 11): the
     // manually-deployed gf-seo-* mu-plugins read `maxAdults` as the advertised « capacité ». Drop it
     // once they are redeployed. `maxChildren` is NOT aliased — it has no correct value under the
     // one-total model.
@@ -75,7 +75,7 @@ function frNumber(value) {
 
 /**
  * The cancellation-insurance block the site renders in its own section
- * (specs/cancellation-insurance.md §3.3 rules 18-19).
+ * (specs/payments/cancellation-insurance.md §3.3 rules 18-19).
  *
  * `option` is the flagged option ALREADY resolved for the property (effective per-property price);
  * `amount` is what it costs for the quoted stay, priced server-side — `null` when there is no stay
@@ -89,7 +89,7 @@ function toPublicCancellationInsurance(option, {
   const priceType = String(option.priceType || 'per_stay');
   const isPercent = priceType === 'percent_of_stay';
   const price = Number(option.price || 0);
-  // Neat-derived pricing (specs/neat-cancellation-insurance-subscription.md rule 13): the static
+  // Neat-derived pricing (specs/plugins/neat-cancellation-insurance-subscription.md rule 13): the static
   // tariff is only a fallback, so a 0 no longer hides the block — and there is no per-unit label
   // to print before the dates are picked, the premium being per-stay on the Neat side.
   if (price <= 0 && !dynamicPrice) return null;
@@ -158,7 +158,7 @@ function collapseToRanges(sortedDates) {
   return ranges;
 }
 
-// `arrivals` and `nightPrices` (specs/booking-drawer-friction.md rules 10 + 13) are computed by the
+// `arrivals` and `nightPrices` (specs/site/booking-drawer-friction.md rules 10 + 13) are computed by the
 // controller; the projection only shapes them, so an older caller still gets its original fields.
 function toPublicAvailability({ propertyId, from, to, horizonUntil = null, blockedDates, nextAvailableDate = null, arrivals = [], nightPrices = [] }) {
   const sorted = Array.from(new Set(blockedDates || [])).filter(Boolean).sort();
@@ -195,7 +195,7 @@ function perPersonPerNight(totalStayPrice, persons, nights) {
  */
 /**
  * The cap on every per-person planning-card option applicable to this stay, with the French hint the
- * drawer prints under its stepper (specs/site-meal-portions.md rules 3 + 7-8). The widget caps its
+ * drawer prints under its stepper (specs/site/site-meal-portions.md rules 3 + 7-8). The widget caps its
  * « + » with it, which is what spares the visitor a 422 at submit time.
  */
 function toPublicOptionLimits({ options, persons, nights, checkInTime, checkOutTime, property, lang = 'fr' }) {
@@ -210,7 +210,7 @@ function toPublicOptionLimits({ options, persons, nights, checkInTime, checkOutT
   });
 }
 
-// The supplement as one ready-to-print row (specs/site-extra-guest-line.md rule 1) — same helper as
+// The supplement as one ready-to-print row (specs/site/site-extra-guest-line.md rule 1) — same helper as
 // the devis PDF, so the site and the PDF can't disagree on what the extra guests cost.
 function toPublicExtraGuests(quote) {
   if (quote.extraGuestSurchargeOriginal == null) return null;
@@ -221,7 +221,7 @@ function toPublicExtraGuests(quote) {
 
 /**
  * The first stay rule the engine says this stay breaks — minimum stay, then maximum stay, then the
- * changeover days (specs/tariff-recipes/spec.md §3.4 rules 20bis-23) — as the public refusal code and
+ * changeover days (specs/pricing/tariff-recipes.md §3.4 rules 20bis-23) — as the public refusal code and
  * the wording key + arguments of `publicLabels.errors`. Null when the stay passes every rule. The
  * public path has no override: what the back-office may force, a visitor may not.
  */
@@ -244,7 +244,7 @@ function stayRuleBreach(quote) {
 
 /**
  * Whether the engine priced a night no season covers (its `unpricedNights`, a count, a flag or the
- * nights themselves). Such a night is not for sale on the site (specs/booking-drawer-friction.md
+ * nights themselves). Such a night is not for sale on the site (specs/site/booking-drawer-friction.md
  * rule 10).
  */
 function hasUnpricedNights(quote) {
@@ -325,15 +325,15 @@ function toPublicQuote(quote, {
     // headline "Total du séjour" a public consumer should display.
     totalStayPrice: Number(quote.totalStayPrice || 0),
     perPersonPerNight: perPersonPerNight(quote.totalStayPrice, quote.persons, quote.nights),
-    // The SERVER-decided payment mode (specs/public-online-deposit.md). In 'full' mode the site charges
+    // The SERVER-decided payment mode (specs/site/public-online-deposit.md). In 'full' mode the site charges
     // the whole stay at once, so the deposit/balance blocks are OMITTED — the site must not display
     // Acompte/Solde lines that don't reflect how the guest actually pays.
-    // `onlineReady` (specs/public-online-payment.md rule 12): a payment provider is connected now. A
+    // `onlineReady` (specs/site/public-online-payment.md rule 12): a payment provider is connected now. A
     // site set to « payer en ligne » sends a plain request while it is false, rather than creating a
     // devis the payment then fails on.
     payment: { mode: paymentMode === 'deposit' ? 'deposit' : 'full', onlineReady: Boolean(onlinePaymentReady) },
     complementOnArrival: Number(quote.complementAmount || 0),
-    // Cancellation insurance (specs/cancellation-insurance.md §3.3 rule 19) — ALWAYS priced for
+    // Cancellation insurance (specs/payments/cancellation-insurance.md §3.3 rule 19) — ALWAYS priced for
     // this stay, selected or not, so the site can show the real amount beside the Oui/Non choice.
     // Null when no insurance is configured for the property: no block, no obligation to answer.
     cancellationInsurance,

@@ -1,6 +1,6 @@
 /**
- * The Dashboard's linen shortage alert (specs/linen-inventory-shortage-tracking.md §4.1), served at
- * its core URL by the `linen` plugin (specs/plugins-phase-2-hosts.md rule 15, gap 1).
+ * The Dashboard's linen shortage alert (specs/linen/linen-inventory-shortage-tracking.md §4.1), served at
+ * its core URL by the `linen` plugin (specs/plugins/plugins-phase-2-hosts.md rule 15, gap 1).
  */
 
 const TYPE_LABELS = Object.freeze({
