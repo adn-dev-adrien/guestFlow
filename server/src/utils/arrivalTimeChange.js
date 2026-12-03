@@ -2,10 +2,11 @@
  * arrivalTimeChange — the guest's change of arrival hour on a stay that exists (specs/guest-app/guest-app-arrival-time.md rules 5-9, 11-18, 19, 21).
  *
  *   times(reservationId, now)  → { status: 200, current, defaultCheckIn, latestCheckIn, earlyThreshold, times: [{ time, state, surchargeCents }], availableFrom, closed } | { status, body }
- *        `state`: `included` (from the lodging's default arrival to its latest) or `early` (from the early option's « Seuil nuit complète », with its surcharge);
+ *        `state`: `included` (from the lodging's default arrival to its latest) or `early` (from the early option's « Seuil nuit complète », with its surcharge); `current`: the fiche's own hour (always listed);
  *        `surchargeCents`: what that hour costs in full (0 when included or offered), `owedCents` what the hour adds to what is billed now (the difference); `availableFrom`: the first hour the lodging is free when availability removed some,
  *        else null; `closed`: `ARRIVAL_DONE` (the arrival is validated) or `ARRIVAL_PASSED` (the arrival day is over), with an empty list.
  *   stayName(reservationId, lang) → the lodging's name, or a composed stay's own (rule 9).
+ *   defaultCheckInOf(reservationId, db?) → a composed stay's event clock (earliest default check-in), or null: the readers of the guest app and of the gate use it.
  *   quote(reservationId, { time, sessionMoves?, requests?, now })  → { status: 200, totalCents, collectAt, dueTime } | { status, body }     writes nothing
  *   apply(reservationId, { time, sessionMoves?, requests?, payment, paid?, acceptedTotalCents?, orderRef?, now, history?, within? })
  *        → { status: 200, changed, time, totalCents, collectAt, settledCents, overpaidCents, dueTime } | { status, body }
@@ -17,8 +18,8 @@
  *        `ARRIVAL_CLOSED`, and the save's own (`SESSION_MOVE_LOCKED`, a taken slot).
  *
  * The hour is `reservations.checkInTime` itself, written by the fiche's own save (`performUpdate`, sale pipeline `shop`, `saleBase`) in one transaction with the
- * early-arrival line this hour calls for — a named exemption of the sale pipeline keeps that line (`arrivalTimeChange`). The line sits in the arrival complement
- * whatever the channel. `reservations.earlyArrivalDueTime` is the hour a surcharge was paid or became due for: the engine bills the early option on the earlier of
+ * early-arrival line this hour calls for — a named exemption of the sale pipeline keeps that line (`arrivalTimeChange`). A line this gesture sells sits in the arrival
+ * complement whatever the channel; one the stay already stores stays where it sits (only the difference is asked, rule 14). `reservations.earlyArrivalDueTime` is the hour a surcharge was paid or became due for: the engine bills the early option on the earlier of
  * it and `checkInTime`, so a later hour never removes a surcharge that is collected (rule 16).
  * Money is integer cents; nothing here names a platform.
  */

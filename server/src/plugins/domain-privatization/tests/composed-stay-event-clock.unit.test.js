@@ -5,11 +5,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fx = require('./composedStayFixture');
 const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
-const createStaysModel = require('../../guest-app/models/staysModel');
-const createGateKeysModel = require('../../gate-access/keysModel');
 const stayComposers = require('../../../utils/stayComposers');
 
-if (requirePlugins(['domain-privatization'])) {
+if (requirePlugins(['domain-privatization', 'guest-app', 'gate-access'])) {
+  const createStaysModel = require('../../guest-app/models/staysModel');
+  const createGateKeysModel = require('../../gate-access/keysModel');
   const { GRANJA, AVENTURA } = fx;
   const THIRD = 3;
 

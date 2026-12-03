@@ -1205,6 +1205,7 @@
   ],
   "arrivalTimeChange": [
     "apply",
+    "defaultCheckInOf",
     "quote",
     "stayName",
     "times"
