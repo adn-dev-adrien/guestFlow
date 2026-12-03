@@ -178,16 +178,12 @@ function createController({
     const max = equipment().maxPeopleOf(resource);
     if (!Number.isInteger(count) || count < 0 || count > max) return res.status(400).json({ error: `Nombre d’équipements : de 0 à ${max}.`, code: 'EQUIPMENT_INVALID' });
     if (count === 0) return res.json({ label: found.label, count, unitCents: 0, totalCents: 0, text: '' });
-    const priced = equipment().line(resource, count, null);
+    // specs/linen/bathrobe-stay-option.md rule 2 — the stay's property, when the caller names it, reads the same figure the fiche will bill.
+    const propertyId = Number(req.query.propertyId);
+    const priced = equipment().line(resource, count, null, null, propertyId > 0 ? propertyId : null);
     if (!priced.line) return res.status(409).json({ error: priced.refusal.message, code: priced.refusal.code });
     const { frenchEuros } = sdk.coreModule('money');
-    // specs/linen/bathrobe-stay-option.md rule 2 — a hosted guest pays the PROPERTY's price (the stay's own row of the article does), the base price is the outside customer's:
-    // the stay's property, when the caller names it, reads the same figure the fiche will bill.
-    const propertyId = Number(req.query.propertyId);
-    const optionId = Number(String(found.articleRef).replace(/^option:/, ''));
-    const override = propertyId > 0 ? sdk.coreModule('catalogue').optionPriceOverride(sdk.coreModule('database'), optionId, propertyId) : undefined;
-    const unitCents = override ? Math.round(Number(override.price) * 100) : priced.line.unitCents;
-    const totalCents = override ? unitCents * count : priced.line.totalCents;
+    const { unitCents, totalCents } = priced.line;
     return res.json({
       label: found.label, count, unitCents, totalCents, text: `${count} × ${frenchEuros(unitCents / 100)} = ${frenchEuros(totalCents / 100)}`,
     });

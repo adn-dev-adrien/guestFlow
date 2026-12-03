@@ -190,11 +190,11 @@ function buildShopController({
 
   /** Rule 24 — the core projection for the stay's lodging, plus the guest app's own fields. */
   // Rule 21 of specs/resources/per-person-equipment.md — the equipment a bath session may carry, with its unit price read from the engine (never computed in the app).
-  function equipmentFieldOf(row, lang) {
+  function equipmentFieldOf(row, lang, stay) {
     const offer = sdk.core.resourceBookingOffer();
     if (!row.equipmentArticleRef || !offer || typeof offer.equipmentFor !== 'function') return {};
     const owed = offer.equipmentFor({
-      resourceId: row.id, count: 1, customer: 'hosted',
+      resourceId: row.id, count: 1, customer: 'hosted', propertyId: stay ? stay.propertyId : null,
     });
     if (!owed.ok || !owed.line) return {};
     const limits = offer.limits({ resourceId: row.id });
@@ -257,7 +257,7 @@ function buildShopController({
       maxQuantity: Number(item.maxQuantity),
       ...(countOf(kind, row, context.stay) ? { count: countOf(kind, row, context.stay) } : {}),
       needsStaff: kind !== 'resource' && Number(item.needsStaff) === 1,
-      ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang) } : {}),
+      ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang, context.stay) } : {}),
       ...(unavailable ? { unavailableReason: unavailable } : {}),
       ...(stockView ? { stock: stockView } : {}),
       ...(kind === BREAKFAST ? breakfastFields(sold, context) : {}),

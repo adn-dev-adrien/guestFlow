@@ -14,7 +14,7 @@
  *   release(ref)
  *   bookingsIn({ from, to, fromTime?, toTime? }) → [{ bookingId, resourceId, resourceName, date, start, end, clientName }]   the outside bookings (no stay) whose day is in [from, to], both included; with `fromTime` / `toTime` (HH:MM) only those that overlap check-in on `from` → check-out on `to` (optional member of the offer)
  *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople, equipment: { articleRef, label, included } | null } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set), the equipment per person (specs/resources/per-person-equipment.md rule 1)
- *   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? }) → { ok: true, units, label, line } | { ok: false, code, message }   the equipment a party owes (rules 5-7): `line` is the priced fulfilment the booking carries under `role: 'equipment'`, null when nothing is billed
+ *   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → { ok: true, units, label, line } | { ok: false, code, message }   the equipment a party owes (rules 5-7): `line` is the priced fulfilment the booking carries under `role: 'equipment'`, null when nothing is billed
  *   bookOutside({ resourceId, date, start, end, customer, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, now? })
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
@@ -151,7 +151,7 @@ function createOutsideOffer({
    * (`fulfilmentRef`). `people` missing prices the party the price already includes (an old connector sends none): no equipment line. → `{ ok, units, label, line|null }` | refusal.
    */
   function equipmentFor({
-    resourceId, people = null, count = 0, customer = 'external', fulfilmentRef = null,
+    resourceId, people = null, count = 0, customer = 'external', fulfilmentRef = null, propertyId = null,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -162,7 +162,7 @@ function createOutsideOffer({
     });
     const label = customer === 'hosted' ? found.label : EXTRA_PERSON_LABEL;
     if (units === 0) return { ok: true, units: 0, label, line: null };
-    const priced = equipment.line(resource, units, fulfilmentRef, customer === 'hosted' ? null : label);
+    const priced = equipment.line(resource, units, fulfilmentRef, customer === 'hosted' ? null : label, customer === 'hosted' ? propertyId : null);
     if (priced.refusal) return refuse(priced.refusal.code, priced.refusal.message);
     return {
       ok: true, units, label, line: priced.line,

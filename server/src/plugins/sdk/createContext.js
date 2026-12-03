@@ -268,7 +268,7 @@ function createContext(id, {
     //   (the operator's notice would leave before the commit) and returns `announce()` for the caller to run once its outermost transaction has committed (SDK 2.35.0);
     //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0);
     //   bookingsIn({ from, to, fromTime?, toTime? }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] (with `fromTime` / `toTime`, HH:MM, only those overlapping check-in on `from` → check-out on `to`) — an optional member (SDK 2.41.0);
-    //   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? }) → `{ ok: true, units, label, line }` | `{ ok: false, code, message }`: the equipment per person a party owes and its priced fulfilled line (specs/resources/per-person-equipment.md rules 5-7), an optional member (SDK 2.44.0);
+    //   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → `{ ok: true, units, label, line }` | `{ ok: false, code, message }`: the equipment per person a party owes and its priced fulfilled line (specs/resources/per-person-equipment.md rules 5-7), an optional member (SDK 2.44.0);
     //   `limits` also answers `equipment: { label, included } | null`, and `bookOutside` takes the equipment as a fulfilment `{ role: 'equipment', ... }` (a prepaid cover names `role: 'equipment'` too).
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {
