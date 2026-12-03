@@ -58,6 +58,8 @@ function register(ctx) {
     composes: (db, reservationId) => lazyModel.isPrivatization(reservationId),
     // Multi-property-stays rule 19 — the caution of a composed stay is the sum of its properties'.
     cautionOf: display.cautionOf,
+    // Rules 8, 21 — the arrival of the event: the earliest default check-in of its properties (the guest app's and the gate's windows start from it).
+    defaultCheckInOf: display.defaultCheckInOf,
     // Rule 1 — while the plugin is off a saved privatization keeps its stored figures: a save that would re-price it is refused with this sentence.
     unavailableMessage: 'Le module Privatisation est désactivé : cette fiche ne peut pas être modifiée.',
   });

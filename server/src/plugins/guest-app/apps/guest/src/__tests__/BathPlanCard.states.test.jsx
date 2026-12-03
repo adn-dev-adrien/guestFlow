@@ -8,7 +8,7 @@ import {
 } from './bathPlanFixtures';
 
 const routes = (cards) => baseRoutes({
-  'GET /me': meWith(cards), 'GET /shop': SHOP_BATH, 'GET /shop/resources/5/slots': SLOTS, 'GET /shop/resources/5/blocks': BLOCKS,
+  'GET /me': meWith(cards), 'GET /shop': SHOP_BATH, 'GET /shop/resources/5/slots': SLOTS, 'GET /shop/resources/5/blocks': BLOCKS, 'GET /shop/resources/5/shifts': { movable: true, message: null, targets: [] },
 });
 
 const order = () => [...document.querySelectorAll('.bathcard, .tiles')].map((el) => (el.classList.contains('bathcard') ? 'bath' : 'tiles'));
@@ -24,7 +24,7 @@ describe('bath card on the home', () => {
     expect(await screen.findByText('1 h offerte')).toBeInTheDocument();
   });
 
-  it('scheduled: the sessions, two buttons of the same kind stacked, after the tiles; « Changer une séance » opens the contacts', async () => {
+  it('scheduled: the sessions, two buttons of the same kind stacked, after the tiles; « Changer une séance » opens the shift (guest-app-arrival-time.md rule 35)', async () => {
     stubApi(routes([card({
       state: 'scheduled', title: 'Vos séances', detail: null, ownedMinutes: 0, offeredMinutes: 0,
       upcoming: [{ date: '2099-07-07', start: '18:00', end: '19:00', label: 'mar. 7 juil., 18 h – 19 h' }],
@@ -37,7 +37,7 @@ describe('bath card on the home', () => {
     expect(buttons.map((b) => b.textContent)).toEqual(['Ajouter une heure', 'Changer une séance']);
     expect(buttons.every((b) => b.classList.contains('block'))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Changer une séance' }));
-    expect(await screen.findByRole('heading', { name: 'Urgences & contacts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Changer une séance' })).toBeInTheDocument();
   });
 
   it('no card when `/me` has none', async () => {

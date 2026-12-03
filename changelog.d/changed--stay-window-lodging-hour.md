@@ -1,0 +1,1 @@
+- The window of a stay (gate key, shop) opens 3 h before the earlier of the planned arrival and the lodging's default arrival: a late hour announced by the guest never opens it later (`gate-access` 1.5.0).

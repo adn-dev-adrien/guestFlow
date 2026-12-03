@@ -76,6 +76,8 @@ reservation's **check-out time** is reached (departure) — only to the users (a
    toggle with it; a `shared` channel is listed once). They are **per user** (not global): they gate which pushes that
    user's devices receive. Editable on the settings page, which renders the list served by the server. Core toggles live
    in `user_push_prefs`; plugin channels in `user_push_channel_prefs(userId, channel, enabled)`, where no row reads ON.
+   _(2026-12-03)_ The guest app declares « Heures d'arrivée » (`guest-arrival-time`): the hour a guest gives or changes in the app, the surcharge and the bath moved
+   (`specs/guest-app/guest-app-arrival-time.md` rules 23-26, 38-39); its push opens the fiche (`/reservations/:id`).
 5. A push for a given type is sent to a device only if its user's matching preference is ON **and** the
    device is subscribed.
 

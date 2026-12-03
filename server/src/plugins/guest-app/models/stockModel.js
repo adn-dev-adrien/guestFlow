@@ -1,5 +1,5 @@
 /**
- * The stock of the articles the app sells (specs/guest-app.md rules 37bis-37quater): one count per article for the
+ * The stock of the articles the app sells (specs/guest-app/guest-app.md rules 37bis-37quater): one count per article for the
  * whole estate, what the reservations have already taken from it, and what the unpaid card orders hold.
  *
  *   `guest_app_items.stockQuantity`  what is left in the cellar now — set at a restock, then moved by the counts;
@@ -57,7 +57,7 @@ function createStockModel(db) {
     // Rule 74 — an order taken before the arrival holds its units until the arrival day, when the sweep counts the line.
     db.prepare(`
       SELECT o.linesJson FROM guest_orders o JOIN reservations r ON r.id = o.reservationId
-       WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ?
+       WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ? AND o.linesJson NOT LIKE '%"kind":"arrivalTime"%'
     `).all(parisDate(at)).forEach(add);
     return held;
   }

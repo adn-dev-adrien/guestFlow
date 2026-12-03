@@ -1,0 +1,80 @@
+// specs/guest-app/guest-app-arrival-time.md rules 32-40 — a bath placed before the chosen hour is said before anything is saved, and offered one hour later at most: the
+// server lists what it allows; a bath that cannot move says why (and the contacts), the hour is still given; both are saved together.
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { stubApi } from './guestFixtures';
+import {
+  BATH_QUOTE, BATH_SESSION, FREE_QUOTE, LISTING, arrivalRoutes, bodiesOf, openSheet,
+} from './arrivalTimeFixtures';
+
+const LATE = { ...LISTING, times: [...LISTING.times, { time: '18:30', label: '18 h 30', state: 'included', surcharge: 0, surchargeLabel: null, fullSurcharge: 0 }] };
+const BATH = [{ resourceId: 5, date: '2099-07-06', start: '17:00', to: '18:00' }];
+const routes = (quote, over = {}) => arrivalRoutes({
+  'GET /arrival-time': LATE,
+  'POST /arrival-time/quote': (body) => (body.bathShifts ? { ...FREE_QUOTE, time: '18:30', timeLabel: '18 h 30', bath: BATH_QUOTE.bath } : quote),
+  'POST /arrival-time': { time: '18:30' },
+  ...over,
+});
+const toBath = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: /^18 h 30/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmer 18 h 30' }));
+  await screen.findByRole('heading', { name: 'Votre bain nordique' });
+};
+
+describe('arrival sheet — the bath before the arrival', () => {
+  it('says the bath is before the arrival, lists the server’s later starts and moves both in one save', async () => {
+    const { calls } = stubApi(routes(BATH_QUOTE));
+    await openSheet();
+    await toBath();
+    expect(screen.getByText('Votre bain nordique est prévu à 17 h, avant votre arrivée.')).toBeInTheDocument();
+    const both = screen.getByRole('button', { name: 'Confirmer les deux' });
+    expect(both).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /^18 h – 19 h/ }));
+    expect(both).toBeEnabled();
+    fireEvent.click(both);
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(1));
+    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')[1]).toEqual({ time: '18:30', bathShifts: BATH });
+    expect(bodiesOf(calls, 'POST', '/arrival-time')[0]).toEqual({
+      time: '18:30', bathShifts: BATH, payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00',
+    });
+  });
+
+  it('a bath that cannot move: the reason, the contacts, and the hour is still given with the bath unchanged', async () => {
+    const stuck = {
+      ...BATH_SESSION, movable: false, reason: 'locked', reasonMessage: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.', targets: [],
+    };
+    const { calls } = stubApi(routes({ ...BATH_QUOTE, bath: { sessions: [stuck] } }));
+    await openSheet();
+    await toBath();
+    expect(screen.getByText('Le bain est déjà en chauffe : l’heure ne peut plus être changée.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nous contacter' }));
+    expect(screen.getByText('Claire Morel')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Garder le bain et confirmer 18 h 30' }));
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '18:30', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' }]));
+  });
+
+  it('a shift into the evening band owes the difference: the surcharge step shows the moved session and the amount', async () => {
+    const evening = { ...BATH_SESSION, targets: [{ start: '19:00', end: '20:00', label: '19 h – 20 h', priceLabel: '+ 20 € soirée', supplement: 20 }] };
+    stubApi(routes({ ...BATH_QUOTE, bath: { sessions: [evening] } }, {
+      'POST /arrival-time/quote': (body) => (body.bathShifts
+        ? {
+          ...BATH_QUOTE, total: 20, totalLabel: '20 €', canCard: true, canNote: true, bath: { sessions: [evening] }, nonRefundableNotice: null,
+        } : { ...BATH_QUOTE, bath: { sessions: [evening] } }),
+    }));
+    await openSheet();
+    await toBath();
+    fireEvent.click(screen.getByRole('button', { name: /^19 h – 20 h/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer les deux' }));
+    expect(await screen.findByRole('button', { name: 'Accepter et payer · 20 €' })).toBeEnabled();
+    expect(screen.getByText(BATH_SESSION.label)).toBeInTheDocument();
+    expect(screen.getByText('19 h – 20 h')).toBeInTheDocument();
+  });
+
+  it('the way back from the bath step returns to the hours', async () => {
+    stubApi(routes(BATH_QUOTE));
+    await openSheet();
+    await toBath();
+    fireEvent.click(screen.getByRole('button', { name: 'Revenir' }));
+    expect(await screen.findByRole('button', { name: 'Confirmer 18 h 30' })).toBeInTheDocument();
+  });
+});

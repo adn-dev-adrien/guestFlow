@@ -44,7 +44,7 @@ const NEW_DEFAULTS = {
   touristTaxPercentage: 0,
   touristTaxDepartmentPercentage: 0,
   touristTaxFixedAmount: 0,
-  defaultCheckIn: '15:00', defaultCheckOut: '10:00', cleaningHours: 3,
+  defaultCheckIn: '15:00', defaultCheckOut: '10:00', latestCheckIn: '20:00', cleaningHours: 3,
 };
 
 // specs/settings/settings-rationalization.md rule 21 — the property page is split into tabs; the tab lives in
@@ -60,7 +60,7 @@ export const PROPERTY_TABS = [
 ];
 export const FIELD_TAB = {
   name: 'general', nameArticle: 'general', maxGuests: 'general', maxBabies: 'general',
-  doubleBeds: 'general', singleBeds: 'general', defaultCheckIn: 'general', defaultCheckOut: 'general', cleaningHours: 'general',
+  doubleBeds: 'general', singleBeds: 'general', defaultCheckIn: 'general', defaultCheckOut: 'general', latestCheckIn: 'general', cleaningHours: 'general',
   basePriceIncludedGuests: 'tarifs', extraGuestPrice: 'tarifs', extraGuestPriceUnit: 'tarifs', touristTaxMode: 'tarifs',
   touristTaxPerDayPerPerson: 'tarifs', touristTaxPercentage: 'tarifs', touristTaxDepartmentPercentage: 'tarifs', touristTaxFixedAmount: 'tarifs',
   depositEnabled: 'paiement', depositPercent: 'paiement', depositDueDays: 'paiement', balanceDaysBefore: 'paiement',
@@ -212,7 +212,7 @@ export default function PropertyDetail() {
       touristTaxPercentage: p.touristTaxPercentage ?? 0,
       touristTaxDepartmentPercentage: p.touristTaxDepartmentPercentage ?? 0,
       touristTaxFixedAmount: p.touristTaxFixedAmount ?? 0,
-      defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00', cleaningHours: p.cleaningHours ?? 3
+      defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00', latestCheckIn: p.latestCheckIn || '20:00', cleaningHours: p.cleaningHours ?? 3
     };
     setForm(initial);
     setOriginalForm(initial);

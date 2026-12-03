@@ -1,6 +1,6 @@
 // specs/guest-app/guest-app-bath-home-scheduling.md rule 23 and specs/resources/resource-ignition-task.md rule 9 — « Changer une séance » asks GuestFlow
 // whether a session can still be moved before it opens anything: a session being lit, or lit, shows the server's sentence in the app's error component;
-// a free one opens the contacts as before; a check that cannot be read never shuts the contacts.
+// a free one opens the later-only shift (guest-app-arrival-time.md rule 35, the sheet's own suite is BathShiftSheet.change-session); a check that cannot be read never shuts it.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OFFLINE, baseRoutes, renderApp, stubApi } from './guestFixtures';
@@ -24,25 +24,25 @@ describe('home — « Changer une séance » asks before it opens (rule 23)', ()
     await screen.findByText('mar. 7 juil., 18 h – 19 h');
     change();
     expect(await screen.findByRole('alert')).toHaveTextContent(SENTENCE);
-    expect(screen.queryByRole('heading', { name: 'Urgences & contacts' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Changer une séance' })).toBeNull();
     expect(calls.filter((c) => c.path === '/shop/resources/5/move-check')).toHaveLength(1);
   });
 
-  it('a movable session opens the contacts and shows no refusal', async () => {
-    stubApi(routes({ movable: true, message: null }));
+  it('a movable session opens the shift sheet and shows no refusal', async () => {
+    stubApi({ ...routes({ movable: true, message: null }), 'GET /shop/resources/5/shifts': { movable: true, message: null, targets: [] } });
     renderApp('/');
     await screen.findByText('mar. 7 juil., 18 h – 19 h');
     change();
-    expect(await screen.findByRole('heading', { name: 'Urgences & contacts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Changer une séance' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('a check that cannot be read still opens the contacts: the server refuses a move anyway', async () => {
-    stubApi(routes(OFFLINE));
+  it('a check that cannot be read still opens the shift: the server refuses a move anyway', async () => {
+    stubApi({ ...routes(OFFLINE), 'GET /shop/resources/5/shifts': { movable: true, message: null, targets: [] } });
     renderApp('/');
     await screen.findByText('mar. 7 juil., 18 h – 19 h');
     change();
-    expect(await screen.findByRole('heading', { name: 'Urgences & contacts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Changer une séance' })).toBeInTheDocument();
   });
 });
 

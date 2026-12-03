@@ -126,14 +126,18 @@ function createScheduler(database) {
    * request occupies the resource and keeps it warm for the next one, and a session warm only thanks to one
    * that was refused is judged cold — its ignition is checked again.
    * `reason ∈ duration | closed | past | taken | heating | staff`.
+   * `ignoreSessions` = `[{ date, start }]`: stored sessions of the stay itself that the request moves — they hold the bath no longer
+   * (guest-app-arrival-time rule 33: a session moved later is not its own neighbour).
    */
   function validateSessions({
-    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null,
+    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [],
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
     const bounds = boundsOf(stay, now, heatFrom, resource);
-    const stored = occupancyOf(resource, stay);
+    const ignored = new Set((Array.isArray(ignoreSessions) ? ignoreSessions : []).map((s) => `${s.date}|${String(s.start || '').slice(0, 5)}`));
+    const stored = occupancyOf(resource, stay)
+      .filter((o) => !(o.kind === 'session' && stay.id != null && Number(o.reservationId) === Number(stay.id) && ignored.has(`${o.date}|${String(o.start || '').slice(0, 5)}`)));
     const ignite = igniterOf(canIgnite);
     const asked = (Array.isArray(sessions) ? sessions : []).map(asSession);
     const startOf = (s) => toAbsMinutes(s.date, s.start) || 0;

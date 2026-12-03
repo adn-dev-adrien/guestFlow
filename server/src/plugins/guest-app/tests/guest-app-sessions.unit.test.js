@@ -75,7 +75,7 @@ withApi('rule 2: from J-7 00:00 the link opens the pre-arrival, without the gate
   clock.now = paris('2099-06-29', '00:00');
   const res = await openStay(call, db, id);
   assert.equal(res.body.data.mode, 'preArrival');
-  assert.equal(res.body.data.opensAt, '2099-07-06T11:00:00.000Z');
+  assert.equal(res.body.data.opensAt, '2099-07-06T10:00:00.000Z');
   const me = await call('GET', '/public/v1/guest/me');
   assert.equal(me.body.data.mode, 'preArrival');
   assert.equal(me.body.data.guest.firstName, 'Marie');
@@ -174,14 +174,14 @@ withApi('rule 4: two devices have two sessions on the same stay', async ({ call,
   assert.equal(countSessions(db), 2);
 });
 
-withApi('rule 4: the pre-arrival session ends when the window opens; the link exchanged again opens the stay', async ({ call, db, clock }) => {
+withApi('rule 4: the pre-arrival session ends when the window opens (3 h before the lodging\'s own 15 h, the planned 16 h being later); the link exchanged again opens the stay', async ({ call, db, clock }) => {
   const id = addStay(db);
   clock.now = paris('2099-07-06', '11:00');
   const pre = await openStay(call, db, id);
-  assert.match(pre.setCookie, /Expires=Mon, 06 Jul 2099 11:00:00 GMT/);
+  assert.match(pre.setCookie, /Expires=Mon, 06 Jul 2099 10:00:00 GMT/);
   const me = await call('GET', '/public/v1/guest/me');
-  assert.equal(me.body.data.openingLine, 'Votre séjour commence aujourd’hui à 16 h — le portail et la boutique s’ouvriront à 13 h.');
-  clock.now = paris('2099-07-06', '13:00');
+  assert.equal(me.body.data.openingLine, 'Votre séjour commence aujourd’hui à 16 h — le portail et la boutique s’ouvriront à 12 h.');
+  clock.now = paris('2099-07-06', '12:00');
   assert.equal((await call('GET', '/public/v1/guest/me')).status, 401);
   assert.equal((await openStay(call, db, id)).body.data.mode, 'stay');
   assert.equal((await call('GET', '/public/v1/guest/me')).body.data.mode, 'stay');

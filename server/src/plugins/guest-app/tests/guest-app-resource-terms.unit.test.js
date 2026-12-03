@@ -105,6 +105,7 @@ withBath('rule 37: the text of the current version is served in the guest\'s lan
   const text = await call('GET', '/public/v1/guest/terms/resource');
   assert.equal(text.status, 200);
   assert.deepEqual([text.body.data.version, text.body.data.html], [1, '<h2>v1</h2>']);
+  assert.equal(text.body.data.versionId, v1.id, 'the app re-sends the version it read (« Changer une séance » has no quote to learn it from)');
   assert.equal((await call('GET', '/public/v1/guest/terms/resource?lang=en')).body.data.html, '<h2>v1 EN</h2>');
   assert.equal((await call('GET', '/public/v1/guest/terms/lodging')).status, 404, 'nothing published for the lodging in this test');
   assert.equal((await call('GET', '/public/v1/guest/terms/nothing')).status, 404);

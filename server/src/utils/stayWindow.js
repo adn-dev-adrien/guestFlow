@@ -2,8 +2,10 @@
  * The window of a stay, shared by the gate keys and the guest app so both read one helper
  * (specs/guest-app/gate-access-sowel-connector.md §3.1 rule 4; specs/guest-app/guest-app.md rule 2).
  *
- *   start = startDate + checkInTime  − 3 h   (the check-in time is the planned arrival; a guest
- *                                              early by a few hours is let in — contract v2, 2026-09-27)
+ *   start = startDate + min(checkInTime, the lodging's default check-in) − 3 h
+ *                                             (the check-in time is the planned arrival; a guest early by a few hours is let in —
+ *                                              contract v2, 2026-09-27. A late hour the guest announced never opens the gate or the
+ *                                              shop later than the lodging's own hour: specs/guest-app/guest-app-arrival-time.md rule 20)
  *   end   = endDate   + checkOutTime + 2 h
  *
  * The two margins are real durations applied to the resolved instants, so a DST night never
@@ -123,8 +125,12 @@ function computeWindow(reservation) {
   const checkOut = wallClockToDate(reservation.endDate, reservation.checkOutTime || DEFAULT_CHECK_OUT);
   if (!checkIn || !checkOut) return null;
 
+  // `defaultCheckIn` rides on the row when the reader selected the lodging's: absent, the planned hour alone decides, as before.
+  const lodgingCheckIn = reservation.defaultCheckIn ? wallClockToDate(reservation.startDate, reservation.defaultCheckIn) : null;
+  const opensFrom = lodgingCheckIn && lodgingCheckIn < checkIn ? lodgingCheckIn : checkIn;
+
   return {
-    start: new Date(checkIn.getTime() - OPENS_BEFORE_CHECK_IN_MS),
+    start: new Date(opensFrom.getTime() - OPENS_BEFORE_CHECK_IN_MS),
     end: new Date(checkOut.getTime() + CLOSES_AFTER_CHECK_OUT_MS),
     checkIn,
     checkOut,

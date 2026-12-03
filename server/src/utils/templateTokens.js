@@ -142,6 +142,8 @@ const VARIABLES = Object.freeze([
   { name: 'addressParagraph', label: 'Adresse et carte', in: ['j2'] },
   { name: 'accessParagraph', label: 'Accès au logement', in: ['j2'] },
   { name: 'arrivalWifiParagraph', label: 'Wi-Fi', in: ['j2'] },
+  { name: 'arrivalTimeParagraph', label: 'Heure d’arrivée, par réponse', in: ['j2'] },
+  { name: 'arrivalTimeAppParagraph', label: 'Heure d’arrivée, dans l’application', in: ['j2'] },
   { name: 'complementLine', label: 'Ligne complément', in: ['j2'] },
   { name: 'bookedOptionsParagraph', label: 'Confirmations des options', in: ['j2'] },
   { name: 'coffeeParagraph', label: 'Paragraphe « Dans le logement »', in: ['j2'] },
@@ -219,6 +221,8 @@ const FLAGS = Object.freeze([
   { name: 'hasAddressParagraph', label: 'Si adresse', in: ['j2'] },
   { name: 'hasAccessParagraph', label: 'Si accès', in: ['j2'] },
   { name: 'hasArrivalWifiParagraph', label: 'Si Wi-Fi', in: ['j2'] },
+  { name: 'hasArrivalTimeParagraph', label: 'Si heure d’arrivée par réponse', in: ['j2'] },
+  { name: 'hasArrivalTimeAppParagraph', label: 'Si heure d’arrivée dans l’application', in: ['j2'] },
   { name: 'hasComplementLine', label: 'Si ligne complément', in: ['j2'] },
   { name: 'hasBookedOptionsParagraph', label: 'Si confirmations', in: ['j2'] },
   { name: 'hasCoffeeParagraph', label: 'Si « Dans le logement »', in: ['j2'] },
@@ -265,7 +269,7 @@ const VARIABLE_OF_TEXT = Object.freeze([
   ['cleaning.', 'cleaningParagraph'], ['complement.', 'complementLine'], ['booked.', 'bookedOptionsParagraph'],
   ['review.', 'reviewParagraph'], ['instagram', 'instagramParagraph'], ['quietSinceDeparture', 'quietSinceDeparture'],
   ['gift.', 'giftVoucherOffer'], ['addressParagraph', 'addressParagraph'], ['accessParagraph', 'accessParagraph'],
-  ['wifiParagraph', 'arrivalWifiParagraph'],
+  ['wifiParagraph', 'arrivalWifiParagraph'], ['arrivalTimeParagraph', 'arrivalTimeParagraph'], ['arrivalTimeAppParagraph', 'arrivalTimeAppParagraph'],
 ]);
 
 function variableOfStayText(key) {

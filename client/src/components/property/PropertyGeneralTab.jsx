@@ -1,6 +1,6 @@
 /**
  * PropertyGeneralTab — « Général » tab of the property page (specs/settings/settings-rationalization.md
- * rule 21): name + article, photo, capacity, beds, check-in / check-out times, cleaning time.
+ * rule 21): name + article, photo, capacity, beds, check-in / latest check-in / check-out times, cleaning time.
  *
  * Props:
  *   property, form, errors ({ field: message }), updateField(field, value), onZeroFocus(event)
@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import {
-  Box, Button, Card, CardContent, FormControl, InputLabel, MenuItem, Select, TextField, Typography,
+  Box, Button, Card, CardContent, FormControl, FormHelperText, InputLabel, MenuItem, Select, TextField, Typography,
 } from '@mui/material';
 import UploadIcon from '@mui/icons-material/Upload';
 
@@ -102,6 +102,13 @@ export default function PropertyGeneralTab({
               <Select value={form.defaultCheckIn || '15:00'} label="Heure d'arrivée" onChange={(e) => updateField('defaultCheckIn', e.target.value)}>
                 {timeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
               </Select>
+            </FormControl>
+            <FormControl fullWidth size="small">
+              <InputLabel>Arrivée au plus tard</InputLabel>
+              <Select value={form.latestCheckIn || '20:00'} label="Arrivée au plus tard" onChange={(e) => updateField('latestCheckIn', e.target.value)}>
+                {timeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+              </Select>
+              {errors.latestCheckIn && <FormHelperText error>{errors.latestCheckIn}</FormHelperText>}
             </FormControl>
             <FormControl fullWidth size="small">
               <InputLabel>Heure de départ</InputLabel>

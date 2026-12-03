@@ -28,6 +28,7 @@ const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
 const labels = require('../orderLabels');
 const { outOfStockOf } = require('../stock');
+const { isArrivalOrder } = require('../models/ordersModel');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const { hoursLabel: minutesLabel } = sdk.coreModule('publicCatalogProjection');
@@ -139,7 +140,7 @@ const sessionsHours = (sessions) => sessions.reduce((sum, s) => sum + Math.max(0
 function buildOrdersController({
   db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now,
   stock, alertStock = () => {}, fulfilment = () => ({ mode: 'delivery', place: null }), translator = null,
-  demoPricing = null, demoOrders = () => null,
+  demoPricing = null, demoOrders = () => null, arrivalTime = () => null,
 }) {
   /**
    * Rule 61 — the article's title in the request's language, as the shop shows it: the quote's labels and the
@@ -525,7 +526,7 @@ function buildOrdersController({
     if (!current) return fail(res, refusal(404, 'TERMS_NOT_FOUND', 'termsNotFound'));
     const lang = languageOf(req, req.guest.stay);
     return publicHttp.ok(res, {
-      activity: activity.key, label: activity.label, version: current.version, html: lang === 'en' ? current.htmlEn : current.htmlFr,
+      activity: activity.key, label: activity.label, version: current.version, versionId: current.id, html: lang === 'en' ? current.htmlEn : current.htmlFr,
     });
   }
 
@@ -597,7 +598,8 @@ function buildOrdersController({
     const stay = stays().byId(order.reservationId) || {};
     const text = labels.pushText(order, { lodging: lodgingName(stay.propertyId), firstName: stay.clientFirstName, now: now() });
     const refund = refundCents > 0 ? `${text} — trop-perçu de ${labels.priceLabel(refundCents / 100)} à rembourser` : text;
-    const body = conflict ? `${text} — payée, mais créneau, article ou prix plus disponible : à rembourser` : refund;
+    const reason = isArrivalOrder(order) ? 'heure ou séance plus disponible' : 'créneau, article ou prix plus disponible';
+    const body = conflict ? `${text} — payée, mais ${reason} : à rembourser` : refund;
     Promise.resolve()
       .then(() => push().sendToPref('guest-orders', { title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`, body, url: `/commandes-app?order=${order.id}` }))
       .catch(() => {});
@@ -814,7 +816,8 @@ function buildOrdersController({
       ...(order.status === 'awaiting_payment' && order.paymentUrl && order.heldUntil && Date.parse(order.heldUntil) > now().getTime()
         ? { paymentUrl: order.paymentUrl } : {}),
       // Rule 35 — an abandoned order's lines go back in the cart.
-      ...(order.status === 'abandoned' ? { cartLines: order.lines.map(cartLineOf) } : {}),
+      // An abandoned arrival hour has no cart: the sheet offers the hour again.
+      ...(order.status === 'abandoned' && !isArrivalOrder(order) ? { cartLines: order.lines.map(cartLineOf) } : {}),
     };
   }
 
@@ -902,6 +905,43 @@ function buildOrdersController({
     return { deliverAt: next ? new Date(next).toISOString() : null, moved: true };
   }
 
+  /**
+   * Guest-app-arrival-time rule 40 — the standing orders of the arrival day to be delivered before the new arrival hour move to the next delivery slot, in the
+   * hour change's own transaction. → one note per order: `{ orderId, text }`, said in the guest's words; none free → left as it was and said.
+   */
+  function moveDeliveriesAfter(stay, { time, at, lang = 'fr' }) {
+    const arrival = wallClockToDate(stay.startDate, time).getTime();
+    const T = labels.textOf(lang);
+    const lodging = { propertyId: stay.propertyId };
+    const notes = [];
+    for (const order of orders().listForStay(stay.id)) {
+      if (!['confirmed', 'paid'].includes(order.status) || !order.deliverAt || isArrivalOrder(order)) continue;
+      const wanted = Date.parse(order.deliverAt);
+      if (!(wanted < arrival) || parisDate(new Date(wanted)) !== stay.startDate) continue;
+      const { sold } = shop.soldFor({ stay, lodging });
+      const staff = order.lines.filter((l) => l.kind === 'option')
+        .map((l) => sold.find((s) => s.kind === 'option' && Number(s.row.id) === Number(l.id)))
+        .filter((s) => s && isStaffItem(s));
+      const lead = staff.length ? Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0)) : 0;
+      const next = deliveryInstants({ stay, lodging, leadMinutes: lead, at }).find((ms) => ms >= arrival);
+      if (next) {
+        const moved = orders().setDelivery(order.id, new Date(next).toISOString());
+        notes.push({ orderId: order.id, text: T.moved(labels.momentLabel(moved.deliverAt, lang)) });
+      } else {
+        notes.push({ orderId: order.id, text: T.arrivalLater });
+      }
+    }
+    return notes;
+  }
+
+  /** Middleware — without the shop module, an order page belongs to the guest only when it is an arrival-hour payment (rule 15). */
+  const arrivalOrderOnly = (req, res, next) => {
+    const order = ownOrder(req);
+    return order && isArrivalOrder(order) ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
+  };
+  /** Middleware — without the shop module, only the terms of a bath (the hour change moves a session) are readable. */
+  const hourlyTermsOnly = (req, res, next) => (req.params.activity === 'resource' ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff')));
+
   /** The order's sessions against the planning as it is now (rule 36). */
   function sessionsStillFree(order, stay, at) {
     const lodging = { propertyId: stay.propertyId };
@@ -954,6 +994,7 @@ function buildOrdersController({
     const paidCents = Math.round(Number(amountCents) || 0);
     let outcome = null;
     let moved = [];
+    let arrivalNotice = null;
     db().transaction(() => {
       db().prepare('UPDATE guest_orders SET heldUntil = NULL WHERE id = ?').run(order.id);
       const conflict = (reason = 'créneau ou article plus disponible, commande non honorée') => {
@@ -966,6 +1007,19 @@ function buildOrdersController({
       // the payment is a conflict, shown « Payée · à rembourser » and pushed to the staff.
       if (order.status === 'cancelled') return conflict('commande annulée avant le paiement, commande non honorée');
       // Rule 37quater — an unpaid order held nothing: the payment finds what is left at that moment.
+      // specs/guest-app/guest-app-arrival-time.md rule 15 — an arrival hour paid by card is judged and written again by the stay's own hour change.
+      if (isArrivalOrder(order)) {
+        if (!stay || stay.kind !== 'reservation') return conflict();
+        const settled = arrivalTime().paid(order, {
+          at, paidCents, paidDate, paidAt, providerPaymentId,
+        });
+        if (settled.conflict) return conflict(settled.conflict);
+        arrivalNotice = settled.notify;
+        outcome = settled.overpaidCents > 0
+          ? partlyOwed('guest-order-paid', settled.overpaidCents, `heure d’arrivée facturée ${labels.priceLabel((paidCents - settled.overpaidCents) / 100)} au lieu de ${labels.priceLabel(paidCents / 100)}`)
+          : { effect: 'guest-order-paid' };
+        return null;
+      }
       if (!stay || stay.kind !== 'reservation' || !sessionsStillFree(order, stay, at) || !unitsStillLeft(order, at)) return conflict();
       const delivery = deliveryAfterPayment(order, stay, at);
       const written = sale().sell(order.reservationId, saleLinesOf(order).flatMap(requestsOf), {
@@ -991,6 +1045,8 @@ function buildOrdersController({
     alertStock(moved);
     const after = orders().findById(order.id);
     if (after.status === 'paid_conflict') notifyStaff(after, { conflict: true });
+    // Rule 25 — the arrival hour's push leaves once the payment is committed, never before.
+    if (arrivalNotice) arrivalNotice();
     return outcome;
   }
 
@@ -1010,7 +1066,7 @@ function buildOrdersController({
   }
 
   return {
-    quote, create, termsText: guarded(termsText), list, read: guarded(read), abandon: guarded(abandon), paid, expireDue, orderView, orderSold,
+    quote, create, termsText: guarded(termsText), list, read: guarded(read), abandon: guarded(abandon), paid, expireDue, orderView, orderSold, replay, moveDeliveriesAfter, arrivalOrderOnly, hourlyTermsOnly,
   };
 }
 

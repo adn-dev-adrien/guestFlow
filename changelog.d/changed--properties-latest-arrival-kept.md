@@ -1,0 +1,1 @@
+- Lodging settings: « Arrivée au plus tard » left blank or absent from a save keeps its stored value, and moving the default arrival past it lifts it instead of refusing a field that was not sent.

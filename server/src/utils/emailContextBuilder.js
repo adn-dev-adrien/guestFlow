@@ -142,6 +142,8 @@ function buildContext({ reservation, client, property, options = [], resources =
     reservation, client, property: named, options, facts: { ...(stayFacts || {}), customCleaningBooked }, settings, lang, sequence: sequence || {},
     // specs/emails/guest-email-texts-made-simple.md rule 5 — the gate key already says how to get in.
     gateAccess: Boolean(pluginContext && pluginContext.flags && pluginContext.flags.hasGateAccess),
+    // specs/guest-app/guest-app-arrival-time.md rule 27 — the app's own stay link, never the gate key's.
+    stayAppUrl: pluginContext && pluginContext.flags && pluginContext.flags.hasStayApp ? pluginContext.tokens && pluginContext.tokens.stayAppUrl : '',
   });
   // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11) never appear in client emails —
   // drop them up-front so every option-derived list/flag/complement line below ignores them.

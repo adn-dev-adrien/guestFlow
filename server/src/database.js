@@ -76,6 +76,15 @@ if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 
   db.exec('ALTER TABLE reservations ADD COLUMN cautionWaived INTEGER NOT NULL DEFAULT 0');
 }
 
+// specs/guest-app/guest-app-arrival-time.md rules 6 and 16 — « Arrivée au plus tard » of each lodging (20:00 for existing ones) and the
+// hour an early-arrival surcharge was paid or became due for: the engine bills the early option on the earlier of it and `checkInTime`.
+if (!db.prepare('PRAGMA table_info(properties)').all().some((c) => c.name === 'latestCheckIn')) {
+  db.exec("ALTER TABLE properties ADD COLUMN latestCheckIn TEXT DEFAULT '20:00'");
+}
+if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'earlyArrivalDueTime')) {
+  db.exec('ALTER TABLE reservations ADD COLUMN earlyArrivalDueTime TEXT');
+}
+
 // specs/platforms/ical-date-change-auto-approval.md §5 — « Montants à mettre à jour » rides on the drift row: NULL while the
 // stay's platform amounts are still to update. Past approvals are backfilled with their own acknowledgement so they do not flood the alert.
 if (!db.prepare('PRAGMA table_info(ical_date_drift_alerts)').all().some((c) => c.name === 'amountsUpdatedAt')) {
@@ -2675,6 +2684,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const rewritten = require('./utils/migrateJ7BathLine').runJ7BathLineMigration(db);
   if (rewritten) console.log('[migration:j7-bath-line] the J-7 reminder no longer says « offerte »');
+}
+
+// One-shot (specs/guest-app/guest-app-arrival-time.md rule 29): a stored J-2 holding the former « répondez à ce mail » sentence exactly gets the app's block in its place.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'j2_arrival_time_line_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runJ2ArrivalTimeLineMigration } = require('./utils/migrateJ2ArrivalTimeLine');
+    const rewritten = db.transaction(() => {
+      const count = runJ2ArrivalTimeLineMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:j2-arrival-time-line] ${rewritten} template(s) rewritten`);
+  }
 }
 
 // One-shot (specs/settings/settings-input-guards.md rule 41): the Instagram URL becomes the first social link.
