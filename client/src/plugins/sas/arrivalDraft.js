@@ -7,20 +7,25 @@
  *   activeKeys        — the pages of this run (a tri-state field is `undefined` when its page is absent)
  *   missingBed        — { [linenItemId]: qty } chosen on « Éléments de linge manquants »
  *   keptLines         — [{ customOptionId }] lines a previous run stored whose item no longer exists
- *   cleaningAdded, bathLinenAdded — the two upsell answers
+ *   cleaningAdded, bathLinenAdded, bathrobeAdded — the upsell answers
+ *   linenShown        — which articles the « linenOffers » page offered (`bathLinen`, `bathrobe`): an answer exists only for a shown one
+ *   bathLinenPersons, bathrobeCount — the counts the operator typed (null = the server's own)
  *   soldSelections    — what the sale steps sell: [{ offer, occurrences, persons, units }]
  *   offered           — Set of offer keys (« Offrir »)
  *   pluginSteps       — the commit payload of the plugin steps that ran
  */
 
 const EXISTING_REF = /^(option|resource|custom|extraGuests):(\d+)(?::(\d+))?$/;
-const UPSELLS = ['cleaning', 'bathLinen'];
+const UPSELLS = ['cleaning', 'bathLinen', 'bathrobe'];
 
 export default function buildArrivalDraft({
-  activeKeys = [], missingBed = {}, keptLines = [], cleaningAdded, bathLinenAdded,
+  activeKeys = [], missingBed = {}, keptLines = [], cleaningAdded, bathLinenAdded, bathrobeAdded,
+  linenShown = [], bathLinenPersons = null, bathrobeCount = null,
   soldSelections = [], offered = new Set(), pluginSteps = {},
 }) {
   const ran = (key) => activeKeys.includes(key);
+  // The towels page is one page for two articles: a step that did not run, or an article it did not offer, has no answer.
+  const asked = (key) => ran('linenOffers') && linenShown.includes(key);
   return {
     linenItems: Object.entries(missingBed)
       .filter(([, qty]) => Number(qty) > 0)
@@ -29,7 +34,10 @@ export default function buildArrivalDraft({
       customOptionId: Number(l.customOptionId), offered: offered.has(`kept:${Number(l.customOptionId)}`),
     })),
     cleaningAdded: ran('cleaning') ? Boolean(cleaningAdded) : undefined,
-    bathLinenAdded: ran('bathLinen') ? Boolean(bathLinenAdded) : undefined,
+    bathLinenAdded: asked('bathLinen') ? Boolean(bathLinenAdded) : undefined,
+    bathrobeAdded: asked('bathrobe') ? Boolean(bathrobeAdded) : undefined,
+    ...(asked('bathLinen') && bathLinenAdded && bathLinenPersons != null ? { bathLinenPersons: Number(bathLinenPersons) } : {}),
+    ...(asked('bathrobe') && bathrobeAdded && bathrobeCount != null ? { bathrobeCount: Number(bathrobeCount) } : {}),
     // The array is the WHOLE selection; `undefined` = neither sale step ran.
     soldOptions: (ran('breakfastSale') || ran('cateringAsk'))
       ? soldSelections.map((s) => (s.occurrences

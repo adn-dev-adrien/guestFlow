@@ -51,13 +51,16 @@ test('arrival SAS: bath-linen page — « Ajouter le linge de toilette » adds t
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText(/n'a pas pris le linge de toilette/);
-  expect(screen.getByText(/3 pers/)).toBeInTheDocument();
-  clickBtn('Ajouter le linge de toilette');
+  // specs/linen/bathrobe-stay-option.md rule 8 — one page of the towels, a row with its price and an « Ajouter ».
+  await screen.findByRole('group', { name: 'Linge de toilette' });
+  expect(screen.getByText(/4,00\s€ par pers\./)).toBeInTheDocument();
+  clickBtn('Ajouter : Linge de toilette');
+  clickBtn('Continuer');
 
   await screen.findByText('Récapitulatif — complément à percevoir');
-  expect(screen.getByText(/Linge de toilette : 3 × 4,00\s€ = 12,00\s€/)).toBeInTheDocument();
-  expect(screen.getByText(/Total : 12,00 €/)).toBeInTheDocument();
+  // The towels page already asked the server, so the recap opens on the last answer and the line follows the new one.
+  expect(await screen.findByText(/Linge de toilette : 3 × 4,00\s€ = 12,00\s€/)).toBeInTheDocument();
+  expect(await screen.findByText(/Total : 12,00 €/)).toBeInTheDocument();
   // Settlement is chosen once for the whole complement on the recap (no payment question at the step).
   expect(screen.getByRole('button', { name: 'En fin de séjour' })).toBeInTheDocument();
   clickBtn('Valider et terminer');
@@ -84,8 +87,8 @@ test('arrival SAS: bath-linen page — « Non merci » adds nothing at all', asy
 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/n'a pas pris le linge de toilette/);
-  clickBtn('Non merci');
+  await screen.findByRole('group', { name: 'Linge de toilette' });
+  clickBtn('Continuer');
 
   await screen.findByText('Récapitulatif — complément à percevoir');
   clickBtn('Valider et terminer');
@@ -109,7 +112,7 @@ test('arrival SAS: bath-linen page is skipped when the offer is unavailable', as
   await screen.findByText('Commencer');
   clickBtn('Commencer');
   await screen.findByText('Récapitulatif — complément à percevoir');
-  expect(screen.queryByText(/n'a pas pris le linge de toilette/)).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Linge de toilette' })).toBeNull();
 });
 
 test('departure SAS: a bath-linen line deferred at arrival is shown and counted in the total; it is not re-sent', async () => {
@@ -309,9 +312,9 @@ test('arrival SAS re-open: a SAS-added bath linen reopens pre-selected « ajout�
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText(/n'a pas pris le linge de toilette/);
-  expect(screen.getByText(/Linge ajouté/)).toBeInTheDocument();
-  clickBtn('Ajouter le linge de toilette');
+  await screen.findByRole('group', { name: 'Linge de toilette' });
+  expect(screen.getByRole('button', { name: 'Retirer : Linge de toilette' })).toHaveAttribute('aria-pressed', 'true');
+  clickBtn('Continuer');
   await screen.findByText('Récapitulatif — complément à percevoir');
   clickBtn('Valider et terminer');
 
