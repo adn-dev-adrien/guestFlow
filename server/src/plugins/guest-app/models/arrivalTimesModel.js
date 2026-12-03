@@ -1,5 +1,5 @@
 /**
- * `guest_arrival_times` and `guest_bath_shifts` (specs/guest-app/guest-app-arrival-time.md §5): the guest's answer, kept with the `startDate` it was given for (a
+ * `guest_arrival_times`, `guest_bath_shifts` and `guest_arrival_saves` (specs/guest-app/guest-app-arrival-time.md §5): the guest's answer, kept with the `startDate` it was given for (a
  * stay whose dates moved asks again, edge case), and the first stored start of every bath session the guest moved (rule 33).
  */
 
@@ -15,6 +15,17 @@ function createArrivalTimesModel(db) {
       db.prepare(`INSERT INTO guest_arrival_times (reservationId, startDate, time, answeredAt) VALUES (?, ?, ?, ?)
         ON CONFLICT(reservationId) DO UPDATE SET startDate = excluded.startDate, time = excluded.time, answeredAt = excluded.answeredAt`)
         .run(Number(reservationId), startDate, time, now.toISOString());
+    },
+
+    /** The answer a session already got under this `Idempotency-Key` for a change that is no order (a free or note save): a lost answer is replayed, never re-judged. */
+    savedAnswer(sessionId, key) {
+      const row = db.prepare('SELECT answerJson FROM guest_arrival_saves WHERE sessionId = ? AND clientKey = ?').get(Number(sessionId), String(key));
+      return row ? JSON.parse(row.answerJson) : null;
+    },
+
+    saveAnswer(sessionId, key, answer, now) {
+      db.prepare('INSERT OR IGNORE INTO guest_arrival_saves (sessionId, clientKey, answerJson, createdAt) VALUES (?, ?, ?, ?)')
+        .run(Number(sessionId), String(key), JSON.stringify(answer), now.toISOString());
     },
 
     /** The stay's marks that decide the card: the arrival validated, and the dates the fiche holds. */

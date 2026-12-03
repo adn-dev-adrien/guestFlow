@@ -13,7 +13,7 @@ function createDemoOrders({ cap = DEFAULT_CAP, maxSessions = DEFAULT_MAX_SESSION
 
   function bookOf(sessionId) {
     const key = Number(sessionId);
-    const book = sessions.get(key) || { next: 1, orders: [] };
+    const book = sessions.get(key) || { next: 1, orders: [], arrival: null, saves: new Map() };
     sessions.delete(key);
     sessions.set(key, book);
     while (sessions.size > maxSessions) sessions.delete(sessions.keys().next().value);
@@ -44,6 +44,20 @@ function createDemoOrders({ cap = DEFAULT_CAP, maxSessions = DEFAULT_MAX_SESSION
       const book = bookOf(sessionId);
       const index = book.orders.findIndex((o) => o.id === Number(id));
       return index < 0 ? null : book.orders.splice(index, 1)[0];
+    },
+
+    /** The hour a demo session « answered » (arrival-time rule 31): kept beside the orders, never an order of its own — a free change or a note sells nothing. */
+    answerOf: (sessionId) => bookOf(sessionId).arrival,
+    answer(sessionId, time) {
+      bookOf(sessionId).arrival = { time };
+    },
+
+    /** A saved answer a replayed `Idempotency-Key` gets back (a change that is no order). */
+    savedAnswer: (sessionId, key) => bookOf(sessionId).saves.get(key) || null,
+    saveAnswer(sessionId, key, answer) {
+      const { saves } = bookOf(sessionId);
+      saves.set(key, answer);
+      while (saves.size > cap) saves.delete(saves.keys().next().value);
     },
 
     drop: (sessionId) => sessions.delete(Number(sessionId)),

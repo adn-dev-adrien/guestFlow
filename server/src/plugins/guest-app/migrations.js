@@ -236,11 +236,22 @@ const ARRIVAL_TIME_SQL = `
   );
 `;
 
+// Rule 41 — the answer of a free or note change, kept under its `Idempotency-Key`: a retry after a lost answer gets the first result back.
+const ARRIVAL_SAVES_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_arrival_saves (
+    sessionId  INTEGER NOT NULL,
+    clientKey  TEXT NOT NULL,
+    answerJson TEXT NOT NULL,
+    createdAt  TEXT NOT NULL,
+    PRIMARY KEY (sessionId, clientKey)
+  );
+`;
+
 const TABLES = Object.freeze([
   'guest_app_lodgings', 'guest_app_items', 'guest_app_stock_counts', 'guest_app_service_hours', 'guest_app_service_exceptions',
   'guest_sessions', 'guest_stay_links', 'guest_booklet_pages', 'guest_booklet_placements', 'guest_booklet_blocks',
   'guest_booklet_versions', 'guest_media', 'guest_orders', 'guest_home_blocks', 'guest_app_places', 'guest_demo_links',
-  'guest_arrival_times', 'guest_bath_shifts',
+  'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves',
 ]);
 
 // Rule 66 — where an order is collected: the arrival complement (taken before the arrival is marked) or the departure
@@ -360,6 +371,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'guest_app_places_v6', up: (db) => db.exec(PLACES_SQL) },
   { name: 'guest_app_demo_mode_v7', up: addDemoMode },
   { name: 'guest_arrival_times_v8', up: (db) => db.exec(ARRIVAL_TIME_SQL) },
+  { name: 'guest_arrival_saves_v9', up: (db) => db.exec(ARRIVAL_SAVES_SQL) },
 ]);
 
 module.exports = { MIGRATIONS, TABLES };

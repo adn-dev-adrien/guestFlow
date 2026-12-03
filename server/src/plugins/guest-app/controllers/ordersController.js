@@ -598,7 +598,8 @@ function buildOrdersController({
     const stay = stays().byId(order.reservationId) || {};
     const text = labels.pushText(order, { lodging: lodgingName(stay.propertyId), firstName: stay.clientFirstName, now: now() });
     const refund = refundCents > 0 ? `${text} — trop-perçu de ${labels.priceLabel(refundCents / 100)} à rembourser` : text;
-    const body = conflict ? `${text} — payée, mais créneau, article ou prix plus disponible : à rembourser` : refund;
+    const reason = isArrivalOrder(order) ? 'heure ou séance plus disponible' : 'créneau, article ou prix plus disponible';
+    const body = conflict ? `${text} — payée, mais ${reason} : à rembourser` : refund;
     Promise.resolve()
       .then(() => push().sendToPref('guest-orders', { title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`, body, url: `/commandes-app?order=${order.id}` }))
       .catch(() => {});
@@ -904,6 +905,43 @@ function buildOrdersController({
     return { deliverAt: next ? new Date(next).toISOString() : null, moved: true };
   }
 
+  /**
+   * Guest-app-arrival-time rule 40 — the standing orders of the arrival day to be delivered before the new arrival hour move to the next delivery slot, in the
+   * hour change's own transaction. → one note per order: `{ orderId, text }`, said in the guest's words; none free → left as it was and said.
+   */
+  function moveDeliveriesAfter(stay, { time, at, lang = 'fr' }) {
+    const arrival = wallClockToDate(stay.startDate, time).getTime();
+    const T = labels.textOf(lang);
+    const lodging = { propertyId: stay.propertyId };
+    const notes = [];
+    for (const order of orders().listForStay(stay.id)) {
+      if (!['confirmed', 'paid'].includes(order.status) || !order.deliverAt || isArrivalOrder(order)) continue;
+      const wanted = Date.parse(order.deliverAt);
+      if (!(wanted < arrival) || parisDate(new Date(wanted)) !== stay.startDate) continue;
+      const { sold } = shop.soldFor({ stay, lodging });
+      const staff = order.lines.filter((l) => l.kind === 'option')
+        .map((l) => sold.find((s) => s.kind === 'option' && Number(s.row.id) === Number(l.id)))
+        .filter((s) => s && isStaffItem(s));
+      const lead = staff.length ? Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0)) : 0;
+      const next = deliveryInstants({ stay, lodging, leadMinutes: lead, at }).find((ms) => ms >= arrival);
+      if (next) {
+        const moved = orders().setDelivery(order.id, new Date(next).toISOString());
+        notes.push({ orderId: order.id, text: T.moved(labels.momentLabel(moved.deliverAt, lang)) });
+      } else {
+        notes.push({ orderId: order.id, text: T.arrivalLater });
+      }
+    }
+    return notes;
+  }
+
+  /** Middleware — without the shop module, an order page belongs to the guest only when it is an arrival-hour payment (rule 15). */
+  const arrivalOrderOnly = (req, res, next) => {
+    const order = ownOrder(req);
+    return order && isArrivalOrder(order) ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
+  };
+  /** Middleware — without the shop module, only the terms of a bath (the hour change moves a session) are readable. */
+  const hourlyTermsOnly = (req, res, next) => (req.params.activity === 'resource' ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff')));
+
   /** The order's sessions against the planning as it is now (rule 36). */
   function sessionsStillFree(order, stay, at) {
     const lodging = { propertyId: stay.propertyId };
@@ -1028,7 +1066,7 @@ function buildOrdersController({
   }
 
   return {
-    quote, create, termsText: guarded(termsText), list, read: guarded(read), abandon: guarded(abandon), paid, expireDue, orderView, orderSold, replay,
+    quote, create, termsText: guarded(termsText), list, read: guarded(read), abandon: guarded(abandon), paid, expireDue, orderView, orderSold, replay, moveDeliveriesAfter, arrivalOrderOnly, hourlyTermsOnly,
   };
 }
 

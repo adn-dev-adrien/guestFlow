@@ -13,7 +13,7 @@ const { db } = fx;
 // The shop module shows where the app sells something: one article on every lodging of the suites (`addOption` links lodgings 1 and 2; the arrival ones are linked below).
 const SHOP_ARTICLE = fx.addOption({ id: 9901, title: 'Cidre', price: 6 });
 fx.sell('option', SHOP_ARTICLE);
-const seeded = core.seed({ extraLodgings: 9 });
+const seeded = core.seed({ extraLodgings: 19 });
 let lodging = 9700;
 
 /** Opens a stay session on a stay arriving `daysAhead` days from today (default tomorrow), on a lodging of its own. `now`: the API's clock. */

@@ -91,8 +91,14 @@ function timeView(entry, lang = 'fr') {
 
 /** Rules 23-25, 38-39 — the staff's push, in French: « Claire Morel · sam. 5 déc. · 16 h → 18 h · Supplément 48,33 € · payé · Bain 17 h → 18 h ». */
 function pushOf({
-  lodging, name, startDate, from, to, first = false, surchargeCents = 0, settled = null, shifts = [], unmoved = [],
+  lodging, name, startDate, from, to, first = false, surchargeCents = 0, settled = null, shifts = [], unmoved = [], bathOnly = false,
 }) {
+  if (bathOnly) {
+    const parts = [name, dayLabel(startDate)];
+    if (surchargeCents > 0) parts.push(`Supplément ${priceLabel(surchargeCents / 100)}`, settled === 'card' ? 'payé' : 'sur la note');
+    shifts.forEach((s) => parts.push(`Bain ${timeLabel(s.start)} → ${timeLabel(s.to)}`));
+    return { title: `Séance déplacée — ${lodging}`, body: parts.filter(Boolean).join(' · ') };
+  }
   if (first && from === to) {
     return { title: `Heure d’arrivée — ${lodging}`, body: [name, dayLabel(startDate), `Arrivée confirmée à ${timeLabel(to)}`].filter(Boolean).join(' · ') };
   }

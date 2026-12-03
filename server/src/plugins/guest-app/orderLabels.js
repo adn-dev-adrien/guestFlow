@@ -92,6 +92,7 @@ const TEXT = Object.freeze({
     awaitingCard: 'Paiement par carte en attente',
     moved: (when) => `Livraison décalée au ${when}`,
     movedNone: 'Livraison à convenir avec l’équipe',
+    arrivalLater: 'Votre arrivée est plus tardive : la livraison de votre commande reste à convenir avec l’équipe',
     modified: 'Modifiée par l’équipe',
     reviewTime: 'Horaire à revoir avec l’équipe',
     conflict: 'Le créneau n’était plus libre : l’équipe vous rembourse.',
@@ -141,6 +142,7 @@ const TEXT = Object.freeze({
     awaitingCard: 'Card payment pending',
     moved: (when) => `Delivery moved to ${when}`,
     movedNone: 'Delivery to be arranged with the team',
+    arrivalLater: 'You arrive later: the delivery of your order is to be arranged with the team',
     modified: 'Changed by the team',
     reviewTime: 'Time to review with the team',
     conflict: 'The slot was no longer free: the team will refund you.',
@@ -239,8 +241,9 @@ function promiseOf(order, { lodging, now, lang = 'fr' }) {
 /** specs/guest-app/guest-app-arrival-time.md rule 15 — the line of an arrival-hour payment: « Arrivée à 14 h », its moved bath after it. */
 function arrivalLineLabel(line, lang = 'fr') {
   const head = `${lang === 'en' ? 'Arrival at' : 'Arrivée à'} ${timeLabel(line.time, lang)}`;
-  const moved = (line.bathShifts || []).map((s) => `${lang === 'en' ? 'bath' : 'bain'} ${timeLabel(s.start, lang)} → ${timeLabel(s.to, lang)}`);
-  return [head, ...moved].join(' · ');
+  // A bath moved alone is no arrival hour: « Bain 17 h → 18 h ».
+  const moved = (line.bathShifts || []).map((s) => `${line.bathOnly ? (lang === 'en' ? 'Bath' : 'Bain') : (lang === 'en' ? 'bath' : 'bain')} ${timeLabel(s.start, lang)} → ${timeLabel(s.to, lang)}`);
+  return (line.bathOnly && moved.length ? moved : [head, ...moved]).join(' · ');
 }
 
 /** A line as a guest or the staff reads it: « 2 × Cidre », « Bain nordique · ven. 9 oct., 20 h – 21 h ». */

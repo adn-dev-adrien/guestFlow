@@ -54,6 +54,7 @@ const WORDS = Object.freeze({
     free: 'Sans supplément',
     evening: (amount) => `+ ${amount} soirée`,
     resource: 'Bain nordique',
+    linkTitle: 'Changement de séance',
   }),
   en: Object.freeze({
     before: (time) => `Your nordic bath is booked at ${time}, before you arrive.`,
@@ -63,6 +64,7 @@ const WORDS = Object.freeze({
     free: 'No extra charge',
     evening: (amount) => `+ ${amount} evening`,
     resource: 'Nordic bath',
+    linkTitle: 'Session change',
   }),
 });
 

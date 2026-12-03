@@ -49,11 +49,14 @@ function buildPublicRouter({
   router.post('/arrival-time', ...arrivalRoute, limiters.arrivalTime, limiters.cardOrder, arrivalTime.save);
   router.post('/orders', ...stayShop, limiters.order, limiters.cardOrder, orders.create);
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the text of the terms the cart asks the guest to accept.
-  router.get('/terms/:activity', ...stayShop, orders.termsText);
+  // Rule 15 of the arrival hour — an arrival-hour payment and the terms of a bath it moves do not need the shop module: without it they are all these three routes read.
+  const shopOr = (onlyWithout) => (req, res, next) => (controller.shownKeysOf(req).includes('shop') ? next() : onlyWithout(req, res, next));
+  const stayGuest = [guestSession.requireSession, guestSession.requireStayGuest];
+  router.get('/terms/:activity', limiters.read, ...stayGuest, shopOr(orders.hourlyTermsOnly), orders.termsText);
   router.get('/orders', limiters.read, guestSession.requireSession, requireModule('orders', controller.shownKeysOf), guestSession.requireStayGuest, orders.list);
   // §4.3 — the return page polls the order, and an unpaid one is read at the provider: the core's payment-status budget.
-  router.get('/orders/:id', limiters.status, ...stayShop, orders.read);
-  router.post('/orders/:id/abandon', ...stayShop, orders.abandon);
+  router.get('/orders/:id', limiters.status, limiters.read, ...stayGuest, shopOr(orders.arrivalOrderOnly), orders.read);
+  router.post('/orders/:id/abandon', limiters.read, ...stayGuest, shopOr(orders.arrivalOrderOnly), orders.abandon);
   // Rule 5 — the booklet reads for a session or, in visitor mode, for the printed code.
   const bookletRoute = [limiters.read, booklet.reader, requireModule('booklet', controller.shownKeysOf)];
   router.get('/booklet', ...bookletRoute, booklet.index);

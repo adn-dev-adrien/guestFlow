@@ -211,6 +211,7 @@ function buildGuestApi({
   const arrivalTime = buildArrivalTimeController({
     db, arrivals, orders, stays, stayLines, lodgings, shop, scheduler, serviceHours, payments, push, maxOrderTotal, guestHost, now, translator,
     demoPricing, demoOrders, replay: (res, order) => orderBook.replay(res, order),
+    deliveries: (stay, options) => orderBook.moveDeliveriesAfter(stay, options),
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: controller.shownKeys,

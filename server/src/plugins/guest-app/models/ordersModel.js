@@ -161,6 +161,12 @@ function createOrdersModel(db) {
       return findById(id);
     },
 
+    /** Rule 40 of the arrival hour — a standing order's delivery moved to the next slot (`deliverAt` null: none was found, to be arranged with the team). */
+    setDelivery(id, deliverAt) {
+      db.prepare('UPDATE guest_orders SET deliverAt = ?, deliverMoved = 1 WHERE id = ?').run(deliverAt, Number(id));
+      return findById(id);
+    },
+
     /** Rule 38 — the stay's orders, every session's, newest first. */
     listForStay(reservationId) {
       return db.prepare('SELECT * FROM guest_orders WHERE reservationId = ? ORDER BY id DESC').all(Number(reservationId)).map(toOrder);
@@ -176,7 +182,8 @@ function createOrdersModel(db) {
       const params = [];
       // Rule 35 — an order never paid is no order for the staff: unpaid, expired, abandoned, or cancelled before any payment.
       where.push("o.status NOT IN ('awaiting_payment', 'expired', 'abandoned')");
-      where.push(NOT_ARRIVAL('o.linesJson'));
+      // An arrival-hour payment sold nothing to prepare: it shows only once paid and not honoured, as a refund to make (rule 15).
+      where.push(`(${NOT_ARRIVAL('o.linesJson')} OR o.status = 'paid_conflict')`);
       where.push("NOT (o.status = 'cancelled' AND o.payment = 'card' AND o.paidAt IS NULL)");
       if (!all) {
         where.push(`o.status IN (${TO_PREPARE.map(() => '?').join(', ')})`);
