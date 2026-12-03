@@ -7,7 +7,8 @@
 const COLUMNS = `
   r.id, r.kind, r.propertyId, r.platform, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
   r.adults, r.teens, r.children, r.babies,
-  c.firstName AS clientFirstName, c.lastName AS clientLastName, c.emailLanguage AS clientLanguage
+  c.firstName AS clientFirstName, c.lastName AS clientLastName, c.emailLanguage AS clientLanguage,
+  p.defaultCheckIn AS defaultCheckIn
 `;
 
 const { roundMoney } = require('../../sdk').coreModule('money');
@@ -15,7 +16,7 @@ const { roundMoney } = require('../../sdk').coreModule('money');
 function createStaysModel(db) {
   return {
     byId(id) {
-      return db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?`)
+      return db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`)
         .get(Number(id)) || null;
     },
 
@@ -44,7 +45,7 @@ function createStaysModel(db) {
     /** Rule 6 — every live reservation carrying the number: two stays may share one, the name tells them apart. */
     byReservationNumber(number) {
       return db.prepare(`
-        SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId
+        SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
         WHERE r.reservationNumber = ? COLLATE NOCASE AND r.kind = 'reservation' ORDER BY r.id
       `).all(String(number));
     },

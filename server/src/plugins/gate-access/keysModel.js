@@ -135,7 +135,7 @@ function createGateKeysModel(db) {
     activeStaysAround(fromYmd, toYmd) {
       return db.prepare(`
         SELECT r.id, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
-               r.propertyId, p.name AS propertyName, c.firstName AS clientFirstName,
+               r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName,
                g.action AS resultAction, g.ok AS resultOk
         FROM reservations r
         LEFT JOIN properties p ON p.id = r.propertyId
@@ -156,7 +156,7 @@ function createGateKeysModel(db) {
     resultsWithoutLiveStay() {
       return db.prepare(`
         SELECT g.*, r.id AS rowId, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
-               r.propertyId AS livePropertyId, p.name AS propertyName, c.firstName AS clientFirstName
+               r.propertyId AS livePropertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM gate_key_results g
         LEFT JOIN reservations r ON r.id = g.reservationId
         LEFT JOIN properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
@@ -170,7 +170,7 @@ function createGateKeysModel(db) {
     stayFor(reservationId) {
       return db.prepare(`
         SELECT r.id, r.kind, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
-               r.propertyId, p.name AS propertyName, c.firstName AS clientFirstName
+               r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM reservations r
         LEFT JOIN properties p ON p.id = r.propertyId
         LEFT JOIN clients c ON c.id = r.clientId
