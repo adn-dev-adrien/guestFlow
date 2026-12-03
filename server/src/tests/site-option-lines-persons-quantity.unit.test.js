@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { engineOptionLine } = require('../utils/siteOptionLines');
 
-const LINEN = { id: 1, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0 };
+const LINEN = { id: 1, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_person' };
 const ROBE = { id: 2, autoOptionType: 'bathrobe', countsAsBathrobe: 1 };
 
 test('bath linen with persons is one line of quantity 1, whatever the quantity sent', () => {
