@@ -28,6 +28,11 @@
  *   onOpenReservation — `(reservationId) => void`. Called when an incompleteness chip is clicked.
  *     Omit → the chips render as plain, non-clickable labels. Kept as a callback (rather than a
  *     `useNavigate` inside) so the card stays a pure renderer, mountable without a Router.
+ *   editing / onToggleEdit / onChangeCount / saveStatus — the quantities of « À apporter », edited in place
+ *     (specs/linen/laundry-inline-quantities.md): `onToggleEdit` shows the pencil / check, `editing` draws every
+ *     type as `− n +`, `onChangeCount(type, number | null)` reports a typed figure (`null` = back to the
+ *     computed quantity), `saveStatus` is the short word under the lines (« Enregistrement… »). The card lists
+ *     `data.editableTypes` and says « prévu » from `data.dropOffComputed`. Omit `onToggleEdit` on read-only surfaces.
  *   onEditExtra / onDeleteExtra — `(date) => void`. Only read when `data.kind === 'extra'`
  *     (specs/laundry-extra-trip.md §3.5 rule 19): the extra-trip card shows a pencil + a trash
  *     IconButton instead of the skip toggle. Omit both on read-only surfaces (reception role).
@@ -43,10 +48,12 @@ import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
-import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
+import CheckIcon from '@mui/icons-material/Check';
+import EditCalendarIcon from '@mui/icons-material/EditCalendar';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { formatSheets, formatTowels, formatLinenBlock, formatDropDay } from './formatLinen';
+import DropOffLines from './DropOffLines';
 
 // Laundry-themed palette (2026-06-02). Cyan reads as "fresh / water / linen" without leaning
 // clinical or flashy. Three tones cascade — bg subtle → border just defined enough to pop off
@@ -54,6 +61,8 @@ import { formatSheets, formatTowels, formatLinenBlock, formatDropDay } from './f
 const LAUNDRY_BG = cyan[50];      // #E0F7FA
 const LAUNDRY_BORDER = cyan[200]; // #80DEEA
 const LAUNDRY_ACCENT = cyan[800]; // #00838F
+
+const DEFAULT_TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats'];
 
 const dayList = (dates) => new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format(dates.map(formatDropDay));
 
@@ -162,7 +171,8 @@ function InventoryLine({ label, parts }) {
 }
 
 export default function LaundryDayCard({
-  data, inventoryAfter, date, isSkipped = false, onToggleSkip, manualAddition, onEditManual, onOpenReservation,
+  data, inventoryAfter, date, isSkipped = false, onToggleSkip, manualAddition, onOpenReservation,
+  editing = false, onToggleEdit, onChangeCount, saveStatus,
   onEditExtra, onDeleteExtra,
 }) {
   if (!data) return null;
@@ -193,7 +203,9 @@ export default function LaundryDayCard({
   const withdrawnTowels = formatTowels(manualWithdrawn);
   const hasManual = Boolean(manualSheets || manualTowels);
   const hasWithdrawn = Boolean(withdrawnSheets || withdrawnTowels);
-  const canEditManual = typeof onEditManual === 'function' && Boolean(date);
+  const canEditQuantities = typeof onToggleEdit === 'function' && !skipped;
+  const isEditing = canEditQuantities && editing;
+  const editableTypes = Array.isArray(data.editableTypes) ? data.editableTypes : DEFAULT_TYPES;
   // specs/linen-laundry-days.md rule 11 — batches dropped earlier that are not ready yet: one line per ready
   // date, as the server groups them (a partial extra trip comes with none: it keeps its own caption).
   const stillLines = Array.isArray(data.stillAtLaundry) ? data.stillAtLaundry : [];
@@ -221,6 +233,7 @@ export default function LaundryDayCard({
         mb: 1.25,
         bgcolor: LAUNDRY_BG,
         borderColor: LAUNDRY_BORDER,
+        containerType: 'inline-size',
         opacity: skipped ? 0.45 : 1,
         transition: 'opacity 0.2s ease',
       }}
@@ -253,7 +266,7 @@ export default function LaundryDayCard({
                 aria-label="Modifier le voyage exceptionnel"
                 sx={{ color: LAUNDRY_ACCENT }}
               >
-                <EditIcon fontSize="small" />
+                <EditCalendarIcon fontSize="small" />
               </IconButton>
             </Tooltip>
           )}
@@ -269,15 +282,15 @@ export default function LaundryDayCard({
               </IconButton>
             </Tooltip>
           )}
-          {canEditManual && (
-            <Tooltip title="Ajouter du linge manuellement" arrow>
+          {canEditQuantities && (
+            <Tooltip title={isEditing ? 'Terminer' : 'Modifier les quantités'} arrow>
               <IconButton
                 size="small"
-                onClick={() => onEditManual(date)}
-                aria-label="Ajouter du linge manuellement"
+                onClick={() => onToggleEdit(!isEditing)}
+                aria-label={isEditing ? 'Terminer' : 'Modifier les quantités'}
                 sx={{ color: LAUNDRY_ACCENT }}
               >
-                <AddIcon fontSize="small" />
+                {isEditing ? <CheckIcon fontSize="small" /> : <EditIcon fontSize="small" />}
               </IconButton>
             </Tooltip>
           )}
@@ -301,11 +314,26 @@ export default function LaundryDayCard({
         ) : (
           <>
             <Stack
-              direction={{ xs: 'column', sm: 'row' }}
+              direction={isEditing ? 'column' : { xs: 'column', sm: 'row' }}
               spacing={1.5}
-              divider={<Box sx={{ display: { xs: 'none', sm: 'block' }, borderLeft: '1px solid', borderColor: 'divider' }} />}
+              divider={isEditing ? undefined : <Box sx={{ display: { xs: 'none', sm: 'block' }, borderLeft: '1px solid', borderColor: 'divider' }} />}
             >
-              <SideBlock title="À apporter" side={data.dropOff} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  À apporter
+                </Typography>
+                <DropOffLines
+                  counts={data.dropOff}
+                  computed={data.dropOffComputed}
+                  manual={manualAddition}
+                  types={editableTypes}
+                  editing={isEditing}
+                  onChange={onChangeCount}
+                />
+                {isEditing && saveStatus && (
+                  <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mt: 0.5 }}>{saveStatus}</Typography>
+                )}
+              </Box>
               <SideBlock title="À récupérer" note={provenanceOf(data.pickUp)} side={data.pickUp} />
             </Stack>
             {stillLines.map((line) => (
