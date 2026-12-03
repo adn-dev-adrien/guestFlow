@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/guest-app-come-to-estate` (and one in the `solio-site` repository for §3.D) |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -46,7 +46,8 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
    (optional). No name or no position → no card. Edited in the Studio, « Pratique » page, section « Venir au domaine ».
    `estatePosition` keeps its meaning.
 9. `directions.js` gains a named destination: Google links carry the name, and `destination_place_id` when set (web URL). The Google Maps
-   iOS scheme takes no place id: it carries the name with the locality. Plans' form: see §9. Links of the local places do not change.
+   iOS scheme takes no place id: it carries the name with the locality. Plans gets the position (`arrivalPosition`), never the name, until
+   its listing is reliable. Links of the local places do not change.
 10. The tap is `DirectionsLink`, unchanged: Google Maps or the default app on Android, and on Apple Google Maps, then Plans, then the web.
     It works offline from the cached `/me`.
 
@@ -113,7 +114,12 @@ Web push to the guests; a route with a departure point or travel time; the J-2 e
 
 ## 9. Open questions
 
-1. Exact point: the « Domaine Solio » listing (its pin) or the current GPS point.
-2. Plans: name or GPS point, after a test on an iPhone.
-3. Card on the arrival day once the guest is there: 2 h after the SAS is the rule given; confirm rule 5 for a SAS never validated.
-4. Site changed in the same delivery or later.
+None blocking. Once Apple has validated one « Domaine Solio » listing, Plans may be sent to its name (a later change).
+
+### Resolved (2026-12-03, Adrien)
+
+- Google Maps: the « Domaine Solio » listing.
+- Plans: on Adrien's iPhone there is no « Domaine Solio » point, although MapKit on the Mac finds two. The listing is created in Apple's
+  business portal from Adrien's account; the app and the site send Plans to 45.1615892, 4.6299588 meanwhile.
+- Arrival never validated: the card goes the next day at 12:00.
+- The site is corrected in the same delivery.
