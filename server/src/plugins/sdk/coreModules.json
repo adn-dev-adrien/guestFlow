@@ -1206,5 +1206,9 @@
   ],
   "equipmentHandouts": [
     "list"
+  ],
+  "siteOptionLines": [
+    "engineOptionLine",
+    "optionCounts"
   ]
 }

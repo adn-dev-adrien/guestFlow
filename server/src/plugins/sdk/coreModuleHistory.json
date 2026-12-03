@@ -496,7 +496,8 @@
     {
       "version": "2.54.0",
       "modules": [
-        "equipmentHandouts"
+        "equipmentHandouts",
+        "siteOptionLines"
       ],
       "names": {
         "reservationsModel": [

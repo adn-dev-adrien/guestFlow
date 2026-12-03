@@ -33,6 +33,7 @@ const publicPrepaid = require('../publicPrepaid');
 const prepaidSources = sdk.coreModule('prepaidSources');
 const translationResolver = sdk.coreModule('translationResolver');
 const { isPerPersonCardOption } = sdk.coreModule('mealPortions');
+const { optionCounts } = sdk.coreModule('siteOptionLines');
 
 // The website's quote — the engine on the direct channel with the property's default options — lives
 // in the core, shared with the Google Vacation Rentals feed (specs/google-vacation-rentals-feed.md
@@ -212,6 +213,7 @@ async function quote(req, res) {
     onlinePaymentReady: Boolean(paymentProviders.active()),
     cancellationInsurance: buildCancellationInsurance(v.value, engineQuote, insurancePrice, { lang, translate }),
     optionLimits: buildOptionLimits(v.value, engineQuote, lang),
+    optionCounts: optionCounts({ options: optionsModel.listForProperty(Number(v.value.propertyId)), quote: engineQuote }),
     lang,
     translate,
   });

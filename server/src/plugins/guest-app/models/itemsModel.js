@@ -17,7 +17,7 @@ const DEFAULTS = Object.freeze({
 const COLUMNS = Object.keys(DEFAULTS);
 
 const CATALOGUE = Object.freeze({
-  option: 'SELECT id, title, priceType, category, archivedAt, autoOptionType, isCancellationInsurance, displayToClient, showsPlanningCard FROM options',
+  option: 'SELECT id, title, priceType, category, archivedAt, autoOptionType, countsAsBathrobe, isCancellationInsurance, displayToClient, showsPlanningCard FROM options',
   resource: 'SELECT id, name AS title, priceType FROM resources',
 });
 

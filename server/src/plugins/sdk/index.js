@@ -95,6 +95,7 @@ const CORE_MODULES = Object.freeze({
   standaloneSaleLinks: '../../utils/standaloneSaleLinks', // the payment link of a standalone sale's reste: linkOf / mint / withdraw / emailLink (outside-booking-sas rules 39-42, SDK 2.32.0)
   suggestedArticles: '../../utils/suggestedArticles', // the articles suggested for a sale context: resolve / kinds / save (outside-booking-sas rules 35-38, SDK 2.32.0; plugins declare contexts with `ctx.suggestionContexts`)
   salePaymentReconciliation: '../../utils/salePaymentReconciliation', // `badgesOf(payments)`: « À rapprocher » / « Rapproché » of an outside sale's payments (outside-booking-fiche-page rule 30, SDK 2.52.0)
+  siteOptionLines: '../../utils/siteOptionLines', // `engineOptionLine`, `optionCounts`: the count a visitor adjusts on the bath linen and the bathrobe (bathrobe-stay-option rules 6-7, SDK 2.54.0)
   equipmentHandouts: '../../utils/equipmentHandouts', // `list({ from, to })`: the per-person equipment the live plugins' sessions hand out (bathrobe-stay-option rule 18, SDK 2.54.0)
   complementBuckets: '../../utils/complementBuckets', // `splitComplementBuckets`: the stay's complements by moment, reused for a session's buckets (outside-booking-fiche-page rules 36, 41, SDK 2.53.0)
   standaloneSale: '../../utils/standaloneSale', // the sale of an article with no stay: quote / sell / offerLine / removeLine / pay / cancel (pricing-components rules 53, 74, SDK 2.32.0)

@@ -259,7 +259,7 @@ function stayRefusalText(quote, lang) {
 }
 
 function toPublicQuote(quote, {
-  available, startDate, endDate, paymentMode = 'full', cancellationInsurance = null, optionLimits = [],
+  available, startDate, endDate, paymentMode = 'full', cancellationInsurance = null, optionLimits = [], optionCounts = [],
   lang = 'fr', translate = null, onlinePaymentReady = false,
 }) {
   // Rule 21 — the quote is a surface like the catalogue, and reads the same catalogue. Until it did,
@@ -301,6 +301,8 @@ function toPublicQuote(quote, {
     // How many portions each per-person card option can still take for this stay (rule 7). Empty
     // until the stay has dates and guests.
     optionLimits: Array.isArray(optionLimits) ? optionLimits : [],
+    // specs/linen/bathrobe-stay-option.md rules 6-7 (additive) — the counts the visitor may adjust: `[{ optionId, kind: 'persons' | 'bathrobes', selected, default, min, max }]`; send the chosen one back as `persons` on the option line.
+    optionCounts: Array.isArray(optionCounts) ? optionCounts : [],
     resources: (quote.resourceLines || []).map((r) => ({
       resourceId: Number(r.resourceId),
       name: tr ? tr.resourceName(Number(r.resourceId), r.name) : resolveTitle(lang, r.name, r.nameEn),

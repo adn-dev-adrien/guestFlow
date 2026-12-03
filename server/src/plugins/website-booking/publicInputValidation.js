@@ -157,7 +157,11 @@ function validateStayInput(body = {}, { todayIso, horizonUntil } = {}) {
         const quantity = toNonNegativeInt(o && o.quantity, 1);
         if (!Number.isFinite(optionId) || optionId <= 0) errors.push({ field: `options[${i}].optionId`, issue: 'required positive integer' });
         if (Number.isNaN(quantity) || quantity < 1) errors.push({ field: `options[${i}].quantity`, issue: 'must be a positive integer' });
-        return { optionId, quantity: Number.isNaN(quantity) ? 1 : quantity };
+        // specs/linen/bathrobe-stay-option.md rules 6-7 — the count the visitor adjusts on the bath linen (people served) and the bathrobe (units); absent = the server's default.
+        const hasPersons = o && o.persons !== undefined && o.persons !== null && o.persons !== '';
+        const persons = hasPersons ? toNonNegativeInt(o.persons, NaN) : null;
+        if (hasPersons && (!Number.isFinite(persons) || persons < 1 || persons > 999)) errors.push({ field: `options[${i}].persons`, issue: 'must be a positive integer' });
+        return { optionId, quantity: Number.isNaN(quantity) ? 1 : quantity, ...(hasPersons && Number.isFinite(persons) && persons >= 1 && persons <= 999 ? { persons } : {}) };
       });
       pushDuplicates(errors, options, 'options', 'optionId');
     }
