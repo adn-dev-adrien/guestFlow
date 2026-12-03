@@ -201,6 +201,7 @@ test('M2 — starting a bath move by card keeps a pending arrival-hour card unle
   });
 });
 
+// specs/guest-app/guest-app-arrival-time.md rule 44
 test('M5 — without the shop module, an arrival order is still read and abandoned, and the bath terms still read; the shop\'s own pages stay closed', async () => {
   const card = fakeProvider();
   await within({ card, guestHost: 'sejour.example.test' }, async (ctx) => {
@@ -220,6 +221,7 @@ test('M5 — without the shop module, an arrival order is still read and abandon
   });
 });
 
+// specs/guest-app/guest-app-arrival-time.md rule 43
 test('I5 — a bath moved on a started stay with an evening difference is saved: the hour kept, the difference collected at the departure', async () => {
   await within({ daysAhead: 0 }, async (ctx) => {
     sellBath(ctx, '18:00', '19:00');

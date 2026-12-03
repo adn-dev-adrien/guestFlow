@@ -1,3 +1,4 @@
+// specs/plugins/plugins-phase-1-sdk.md rule 64
 // specs/guest-app/guest-app-arrival-time.md rules 11-14, 16-18 — the surcharge of an hour, quoted and written by `arrivalTimeChange` on the stored stay.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';

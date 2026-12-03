@@ -11,6 +11,7 @@ seed();
 const now = new Date();
 const EVENING = [{ articleRef: 'custom', label: 'Bain — supplément soirée', amount: 10, quantity: 1 }];
 
+// specs/guest-app/guest-app-arrival-time.md rule 5bis
 test('M10 — the fiche\'s hour off the half-hour grid is listed as the current one, no surcharge change, and confirmable', () => {
   const id = stay({ checkInTime: '16:15' });
   const listing = atc.times(id, now);

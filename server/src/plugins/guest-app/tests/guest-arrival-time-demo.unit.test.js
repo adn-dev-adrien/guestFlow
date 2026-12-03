@@ -55,6 +55,7 @@ test('the demo card, the hours, the quote and the save are answered like a real 
   } finally { await ctx.close(); }
 });
 
+// specs/guest-app/guest-app-arrival-time.md rule 45
 test('M9 — a demo free change or note sells nothing and leaves no simulated order; only a card payment does, and the hour stays answered', async () => {
   const ctx = await openDemo();
   try {

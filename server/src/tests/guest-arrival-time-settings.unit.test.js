@@ -1,3 +1,4 @@
+// specs/guest-app/guest-app-arrival-time.md rule 46
 // specs/guest-app/guest-app-arrival-time.md rule 6 — « Arrivée au plus tard »: properties.latestCheckIn, 20:00 by default.
 
 const test = require('node:test');
