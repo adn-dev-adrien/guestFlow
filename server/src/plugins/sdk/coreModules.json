@@ -47,6 +47,7 @@
     "getBabyBedAvailability",
     "getBasic",
     "getBathLinenOfferForReservation",
+    "getBathrobeOfferForReservation",
     "getByIdWithDetails",
     "getCleaningPriceForProperty",
     "getForArchiveCheck",

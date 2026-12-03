@@ -411,6 +411,13 @@ function createContext(id, {
       if (record.dayArrivals) throw new Error(`${prefix} dayArrivals is already declared`);
       record.dayArrivals = list;
     },
+    // SDK 2.54.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId }] — the pieces of a per-person equipment article (the bathrobe) that the plugin's
+    // live sessions hand out on each day of `[from, to]` (inclusive), whoever the customer is. Synchronous, reads the plugin's own tables; the laundry reads it and names no resource.
+    equipmentHandouts(list) {
+      if (typeof list !== 'function') throw new Error(`${prefix} equipmentHandouts needs a function`);
+      if (record.equipmentHandouts) throw new Error(`${prefix} equipmentHandouts is already declared`);
+      record.equipmentHandouts = list;
+    },
     // SDK 2.28.0 (specs/guest-app/guest-app-home-automation.md §4.1) — the house's data as the Sowel connector stores it, and the
     // light commands it relays. One per instance; read as `ctx.core.homeData()`.
     homeData(provider) {
