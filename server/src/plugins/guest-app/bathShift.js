@@ -48,8 +48,8 @@ function candidateStarts({
 const WORDS = Object.freeze({
   fr: Object.freeze({
     before: (time) => `Votre bain nordique est prévu à ${time}, avant votre arrivée.`,
-    tooFar: 'Le bain ne peut être décalé que d’une heure au plus : aucun horaire possible après votre arrivée. Il reste à son heure.',
-    noneFree: 'Aucun horaire libre après votre arrivée. Le bain reste à son heure.',
+    tooFar: 'Le bain ne peut être décalé que d’une heure au plus. Il reste à son heure.',
+    noneFree: 'Aucun horaire libre. Le bain reste à son heure.',
     locked: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.',
     free: 'Sans supplément',
     evening: (amount) => `+ ${amount} soirée`,
@@ -58,8 +58,8 @@ const WORDS = Object.freeze({
   }),
   en: Object.freeze({
     before: (time) => `Your nordic bath is booked at ${time}, before you arrive.`,
-    tooFar: 'The bath can only be moved by an hour at most: no time is possible after your arrival. It stays as it is.',
-    noneFree: 'No free time after your arrival. The bath stays as it is.',
+    tooFar: 'The bath can only be moved by an hour at most. It stays as it is.',
+    noneFree: 'No free time. The bath stays as it is.',
     locked: 'The bath is already heating: the time can no longer be changed.',
     free: 'No extra charge',
     evening: (amount) => `+ ${amount} evening`,

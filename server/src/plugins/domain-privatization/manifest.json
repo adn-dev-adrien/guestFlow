@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -13,8 +13,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.47.0",
+  "sdk": "^2.54.0",
   "changelog": {
+    "1.2.1": [
+      "Le portail et l’application clients d’un séjour sur plusieurs logements ou d’une privatisation s’ouvrent selon la première heure d’arrivée par défaut des logements du séjour.",
+      "Demande le SDK 2.54.0 de GuestFlow."
+    ],
     "1.2.0": [
       "Sur une fiche à plusieurs logements, les options communes à tout le séjour (boissons, animations, restauration, arrivée anticipée, départ tardif, assurance) sont lues une seule fois, au prix le plus haut des logements qui les proposent.",
       "Le ménage et le linge de lit sont obligatoires pour chaque logement du séjour qui les propose.",
