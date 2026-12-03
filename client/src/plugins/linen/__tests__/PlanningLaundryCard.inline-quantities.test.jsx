@@ -17,6 +17,8 @@ vi.mock('../../sdk', async (importOriginal) => ({
 
 import PlanningLaundryCard from '../PlanningLaundryCard';
 
+const DATE = '2026-06-16'; // date-literal-ok: an opaque key here, nothing compares it with today
+
 const ZERO = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 };
 const SIX = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels'];
 const entry = (over = {}) => ({
@@ -49,7 +51,7 @@ const answerTo = (counts) => {
 
 let reload;
 const draw = (props = {}) => render(
-  <MemoryRouter><PlanningLaundryCard date="2026-06-16" entry={entry()} reload={reload} {...props} /></MemoryRouter>,
+  <MemoryRouter><PlanningLaundryCard date={DATE} entry={entry()} reload={reload} {...props} /></MemoryRouter>,
 );
 
 beforeEach(() => {
@@ -83,7 +85,7 @@ test('rule 5: the figure moves at once and is sent after a pause, the touched ty
   expect(setLaundryDropOff).not.toHaveBeenCalled();
   await advance(2);
   expect(setLaundryDropOff).toHaveBeenCalledTimes(1);
-  expect(setLaundryDropOff).toHaveBeenCalledWith('2026-06-16', { doubleBeds: 5, singleBeds: 1 });
+  expect(setLaundryDropOff).toHaveBeenCalledWith(DATE, { doubleBeds: 5, singleBeds: 1 });
   await flushPromises();
   expect(reload).toHaveBeenCalledTimes(1);
 });
@@ -96,7 +98,7 @@ test('the figure typed stays shown until the server card takes over, with no ste
   plus('Double');
   await advance(600);
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('4');
-  view.rerender(<MemoryRouter><PlanningLaundryCard date="2026-06-16" entry={entry({ dropOff: { ...ZERO, doubleBeds: 4, largeTowels: 8, incomplete: [] } })} reload={reload} /></MemoryRouter>);
+  view.rerender(<MemoryRouter><PlanningLaundryCard date={DATE} entry={entry({ dropOff: { ...ZERO, doubleBeds: 4, largeTowels: 8, incomplete: [] } })} reload={reload} /></MemoryRouter>);
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('4');
   await act(async () => { release(); });
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('4');
@@ -120,7 +122,7 @@ test('never two requests in flight: input typed during a save is sent once the f
   await flushPromises();
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('5');
   expect(setLaundryDropOff).toHaveBeenCalledTimes(2);
-  expect(setLaundryDropOff).toHaveBeenLastCalledWith('2026-06-16', { doubleBeds: 5 });
+  expect(setLaundryDropOff).toHaveBeenLastCalledWith(DATE, { doubleBeds: 5 });
 });
 
 test('a failed save puts the server figures back and says so', async () => {
@@ -141,7 +143,7 @@ test('« Terminer » sends what is pending without waiting for the pause', async
   plus('Double');
   fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
   await flushPromises();
-  expect(setLaundryDropOff).toHaveBeenCalledWith('2026-06-16', { doubleBeds: 4 });
+  expect(setLaundryDropOff).toHaveBeenCalledWith(DATE, { doubleBeds: 4 });
 });
 
 test('leaving the card sends what is pending', async () => {
@@ -150,7 +152,7 @@ test('leaving the card sends what is pending', async () => {
   plus('Double');
   view.unmount();
   await flushPromises();
-  expect(setLaundryDropOff).toHaveBeenCalledWith('2026-06-16', { doubleBeds: 4 });
+  expect(setLaundryDropOff).toHaveBeenCalledWith(DATE, { doubleBeds: 4 });
 });
 
 test('rule 6: a changed line says « prévu » and « Revenir au calcul » sends null for that type', async () => {
@@ -160,7 +162,7 @@ test('rule 6: a changed line says « prévu » and « Revenir au calcul » sends
   fireEvent.click(within(row('Double')).getByRole('button', { name: 'Double : revenir au calcul' }));
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('3');
   await advance(600);
-  expect(setLaundryDropOff).toHaveBeenCalledWith('2026-06-16', { doubleBeds: null });
+  expect(setLaundryDropOff).toHaveBeenCalledWith(DATE, { doubleBeds: null });
 });
 
 test('rule 10: a skipped trip has no pencil; an extra trip has both its own pencil and the quantities one', () => {
@@ -186,7 +188,7 @@ test('a reload that tells nothing: the saved figure stays and the next click sta
   expect(row('Double')).toHaveTextContent('prévu : 3');
   plus('Double');
   await advance(600);
-  expect(setLaundryDropOff).toHaveBeenLastCalledWith('2026-06-16', { doubleBeds: 6 });
+  expect(setLaundryDropOff).toHaveBeenLastCalledWith(DATE, { doubleBeds: 6 });
 });
 
 test('focusing a figure and leaving it sends nothing, nor does a decimal', async () => {
@@ -212,7 +214,7 @@ test('an arrow key steps the figure and leaving the field keeps it', async () =>
   expect(field).toHaveValue('4');
   fireEvent.blur(field);
   await advance(600);
-  expect(setLaundryDropOff).toHaveBeenCalledWith('2026-06-16', { doubleBeds: 4 });
+  expect(setLaundryDropOff).toHaveBeenCalledWith(DATE, { doubleBeds: 4 });
 });
 
 test('a failed save keeps and sends the types changed meanwhile', async () => {
@@ -225,7 +227,7 @@ test('a failed save keeps and sends the types changed meanwhile', async () => {
   plus('Grande');
   await act(async () => { refuse(new Error('boom')); });
   await flushPromises();
-  expect(setLaundryDropOff).toHaveBeenLastCalledWith('2026-06-16', { largeTowels: 9 });
+  expect(setLaundryDropOff).toHaveBeenLastCalledWith(DATE, { largeTowels: 9 });
 });
 
 test('skipping the trip waits for the save under way, and stops when it is refused', async () => {
