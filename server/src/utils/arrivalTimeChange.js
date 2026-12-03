@@ -3,8 +3,9 @@
  *
  *   times(reservationId, now)  → { status: 200, current, defaultCheckIn, latestCheckIn, earlyThreshold, times: [{ time, state, surchargeCents }], availableFrom, closed } | { status, body }
  *        `state`: `included` (from the lodging's default arrival to its latest) or `early` (from the early option's « Seuil nuit complète », with its surcharge);
- *        `surchargeCents`: what that hour costs in full (0 when included or offered); `availableFrom`: the first hour the lodging is free when availability removed some,
+ *        `surchargeCents`: what that hour costs in full (0 when included or offered), `owedCents` what the hour adds to what is billed now (the difference); `availableFrom`: the first hour the lodging is free when availability removed some,
  *        else null; `closed`: `ARRIVAL_DONE` (the arrival is validated) or `ARRIVAL_PASSED` (the arrival day is over), with an empty list.
+ *   stayName(reservationId, lang) → the lodging's name, or a composed stay's own (rule 9).
  *   quote(reservationId, { time, sessionMoves?, requests?, now })  → { status: 200, totalCents, collectAt, dueTime } | { status, body }     writes nothing
  *   apply(reservationId, { time, sessionMoves?, requests?, payment, paid?, acceptedTotalCents?, orderRef?, now, history?, within? })
  *        → { status: 200, changed, time, totalCents, collectAt, settledCents, overpaidCents, dueTime } | { status, body }
@@ -116,11 +117,21 @@ function timesAt(reservationId, now) {
   // Rule 8 — on the arrival day an hour already past is not offered.
   const ahead = String(row.startDate) === today ? candidates.filter((candidate) => candidate.time > nowTime) : candidates;
   const free = ahead.filter((candidate) => isFree(row, candidate.time, facts.composed));
-  const listed = free.map((candidate) => ({
-    time: candidate.time,
-    state: candidate.state,
-    surchargeCents: candidate.state === 'early' ? earlySurchargeCents(row, candidate.time) : 0,
-  }));
+  // `owedCents`: what choosing the hour adds NOW — the surcharge of the hour less what the stay already bills for its early arrival (rule 16), nothing when offered.
+  const billed = earlierTime(row.checkInTime, row.earlyArrivalDueTime || null);
+  const billedCents = facts.earlyOption && billed < facts.defaultCheckIn ? earlySurchargeCents(row, billed) : 0;
+  const earlyLine = facts.earlyOption ? database().prepare(`SELECT ro.offered FROM reservation_options ro JOIN options o ON o.id = ro.optionId
+    WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(row.id, EARLY) : null;
+  const offered = Boolean(earlyLine) && Number(earlyLine.offered || 0) === 1;
+  const listed = free.map((candidate) => {
+    const surchargeCents = candidate.state === 'early' ? earlySurchargeCents(row, candidate.time) : 0;
+    return {
+      time: candidate.time,
+      state: candidate.state,
+      surchargeCents,
+      owedCents: offered ? 0 : Math.max(0, surchargeCents - billedCents),
+    };
+  });
   return { ...base, times: listed, availableFrom: free.length && free.length < ahead.length ? free[0].time : null };
 }
 
@@ -190,7 +201,8 @@ function priced(id, {
   if (!facts) return { error: refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable') };
   const { row } = facts;
   if (!TIME_PATTERN.test(String(time || ''))) return { error: refuse(400, 'INVALID_REQUEST', 'Heure invalide.') };
-  if (isArrivalValidated(row)) return { error: refuse(409, 'ARRIVAL_DONE', 'Votre arrivée est déjà enregistrée.') };
+  // A bath moved alone (the hour kept) is allowed to a stay that has started too (rule 35).
+  if (time !== row.checkInTime && isArrivalValidated(row)) return { error: refuse(409, 'ARRIVAL_DONE', 'Votre arrivée est déjà enregistrée.') };
   if (time !== row.checkInTime) {
     const listing = timesAt(id, now);
     if (listing.status !== 200) return { error: listing };
@@ -338,9 +350,20 @@ function applyAt(reservationId, {
   return outcome;
 }
 
+/** The stay as a message names it: its lodging, or its composer's name (« Domaine entier », « La Granja et Aventura Lodge »), in the language asked. */
+function stayName(reservationId, lang = 'fr') {
+  const id = Number(reservationId);
+  const composed = require('./stayComposers').displayOfStay(id);
+  if (composed) return (lang === 'en' && composed.stayNameEn) || composed.stayName || composed.propertyLabel || '';
+  const row = database().prepare('SELECT p.name FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(id);
+  return row && row.name ? row.name : '';
+}
+
 const nowOf = (options) => (options && options.now) || new Date();
 const times = (reservationId, now = new Date()) => stayClock().withNow(now, () => timesAt(reservationId, now));
 const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => quoteAt(reservationId, { ...options, now: nowOf(options) }));
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
-module.exports = { times, quote, apply };
+module.exports = {
+  times, quote, apply, stayName,
+};
