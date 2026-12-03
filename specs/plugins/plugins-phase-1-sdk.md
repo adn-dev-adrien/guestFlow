@@ -985,6 +985,12 @@ Optional: a plugin that declares nothing reads « Actif ».
     paid or due surcharge billed under a later hour. Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED`, `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`, `ARRIVAL_CLOSED`.
     > Tests: `server/src/tests/guest-arrival-time-{price,card,times,session-moves,window}.unit.test.js`, `server/src/plugins/domain-privatization/tests/guest-arrival-time-composed.unit.test.js`.
 
+65. **`ctx.equipmentHandouts(fn)` — the per-person equipment the sessions hand out** (SDK **2.56.0**, 2026-12-03, Adrien;
+    `specs/linen/bathrobe-stay-option.md` rule 18). `fn({ from, to })` answers `[{ date, units, optionId, reservationId }]`; the core module
+    `equipmentHandouts.list({ from, to })` reads every live plugin's. Also added: the core module `siteOptionLines` (`engineOptionLine`,
+    `optionCounts`) and `reservationsModel.getBathrobeOfferForReservation`.
+    > Test: `server/src/plugins/hourly-resources/tests/equipment-handouts.unit.test.js`, `server/src/plugins/website-booking/tests/public-option-counts.unit.test.js`.
+
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins
   page shows « Échec du démarrage. » and offers only Désinstaller (« Activer » did nothing, 2026-10-04).

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/bathrobe-stay-option` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
