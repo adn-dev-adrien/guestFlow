@@ -93,7 +93,14 @@ function loadStayFacts(database, reservation) {
     ? tryAll(() => propertyArrivalFactsModel.buildModel(database).forEmail(propertyId), null)
     : null;
 
-  return { defaults, available, optionMeta, bathFreeMinutes, properties, texts, mentions, confirmationOrder, arrival };
+  // specs/linen/bathrobe-stay-option.md rule 11bis — the bathrobes the stay's sessions manage: a row that holds nothing else is no bathrobe of the stay.
+  const reservationId = Number(reservation && reservation.id);
+  const bathrobeSessionUnits = reservationId > 0
+    ? tryAll(() => require('../utils/equipmentHandouts').list({ from: '0000-01-01', to: '9999-12-31' })
+      .filter((h) => Number(h.reservationId) === reservationId && Object.values(optionMeta).some((o) => Number(o.id) === Number(h.optionId) && o.autoOptionType === 'bathrobe'))
+      .reduce((sum, h) => sum + h.units, 0), 0)
+    : 0;
+  return { defaults, available, optionMeta, bathFreeMinutes, bathrobeSessionUnits, properties, texts, mentions, confirmationOrder, arrival };
 }
 
 /**
