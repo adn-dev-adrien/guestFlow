@@ -2,11 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-// specs/linen/bathrobe-stay-option.md rules 3, 20 — the bathrobe is a catalogue article like any other: the site and the guest-app shop show it on the
-// properties it is linked to, at the property's price, and nowhere else.
+// specs/linen/bathrobe-stay-option.md rules 3, 20 — the bathrobe is a catalogue article like any other: the site shows it on the
+// properties it is linked to, at the property's price, and nowhere else (the shop's projection: guest-app-shop-counts.unit.test.js).
 const { buildModel } = require('../../../models/optionsModel');
 const { toPublicOption } = require('../publicProjections');
-const { sellabilityOf } = require('../../guest-app/sellable');
 
 function bathrobeCatalogue() {
   const db = new Database(':memory:');
@@ -27,11 +26,10 @@ test('rule 3: a linked property offers the bathrobe, another one does not', () =
   assert.deepEqual(model.listForProperty(20), []);
 });
 
-test('rule 20: the site projects it at the property price, and the shop may sell it', () => {
+test('rule 20: the site projects it at the property price, with no internal field', () => {
   const [row] = bathrobeCatalogue().listForProperty(10);
   const shown = toPublicOption(row);
   assert.equal(shown.title, 'Peignoir');
   assert.equal(shown.price, 5);
   assert.equal('countsAsBathrobe' in shown, false);
-  assert.deepEqual(sellabilityOf('option', row), { ok: true, reason: null });
 });

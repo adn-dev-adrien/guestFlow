@@ -1,4 +1,5 @@
 // specs/linen/bathrobe-stay-option.md rules 17-19 — the bathrobes the live sessions hand out, declared to the laundry through ctx.equipmentHandouts.
+// specs/plugins/plugins-phase-1-sdk.md rule 65 — the SDK hook and the core module that reads it.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
