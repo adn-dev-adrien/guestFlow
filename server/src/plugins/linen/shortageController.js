@@ -11,6 +11,7 @@ const TYPE_LABELS = Object.freeze({
   medium: 'Serviette moyenne',
   small:  'Serviette petite',
   bathMat: 'Tapis de bain',
+  bathrobe: 'Peignoirs',
 });
 
 function buildController({

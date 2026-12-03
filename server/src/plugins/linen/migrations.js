@@ -75,6 +75,14 @@ function addManualBathMats(db) {
   if (!columns.has('bathMats')) db.exec('ALTER TABLE laundry_trip_manual_additions ADD COLUMN bathMats INTEGER NOT NULL DEFAULT 0');
 }
 
+// specs/linen/bathrobe-stay-option.md rule 12 — the bathrobe is the eighth linen type: the manual line and the extra trip count it. Existing rows read 0.
+function addBathrobes(db) {
+  for (const table of ['laundry_trip_manual_additions', 'laundry_extra_trips']) {
+    const columns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    if (!columns.has('bathrobes')) db.exec(`ALTER TABLE ${table} ADD COLUMN bathrobes INTEGER NOT NULL DEFAULT 0`);
+  }
+}
+
 // specs/linen-laundry-days.md rules 4-5 and §5 — the single `laundryWeekday` becomes the first version of
 // a dated schedule, effective from the beginning of time and with a one-day turnaround: with one
 // weekday every batch waits 7 days, so every figure of an existing install stays what it was. The
@@ -104,6 +112,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'settings_from_app_settings_v1', up: copySettingsFromAppSettings },
   { name: 'manual_additions_bath_mats_v1', up: addManualBathMats },
   { name: 'laundry_schedule_v1', up: createLaundryScheduleVersions },
+  { name: 'bathrobes_v1', up: addBathrobes },
 ]);
 
 module.exports = { MIGRATIONS, SETTINGS_COPY_MARKER };

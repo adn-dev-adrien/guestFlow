@@ -252,6 +252,9 @@ function buildModel(database) {
     ORDER BY r.endDate, r.id
   `);
 
+  // specs/linen/bathrobe-stay-option.md rules 13, 17-19 — the stay's bathrobes and the sessions' share one reading with the stock engine (`bathrobeUnits.js`).
+  const bathrobeUnits = require('./bathrobeUnits').createBathrobeUnits(database);
+
   return {
     /**
      * Reservations of the window that declare bed linen but carry no bed quantity yet
@@ -301,6 +304,14 @@ function buildModel(database) {
         mediumTowels: Number(row.mediumTowels) || 0,
         smallTowels:  Number(row.smallTowels)  || 0,
       };
+    },
+
+    /**
+     * The bathrobes that reach the laundry on `(startExclusiveIso, endInclusiveIso]`: the stays' leaving then and the sessions of the day before
+     * (bathrobe-stay-option rules 13, 17-19). Returns `{ bathrobes }`.
+     */
+    dropOffBathrobeForWindow(startExclusiveIso, endInclusiveIso) {
+      return bathrobeUnits.dropOffForWindow(String(startExclusiveIso), String(endInclusiveIso));
     },
 
     /**

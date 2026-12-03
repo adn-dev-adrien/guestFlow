@@ -26,6 +26,7 @@ const DDL = `
     mediumTowels INTEGER NOT NULL DEFAULT 0,
     smallTowels  INTEGER NOT NULL DEFAULT 0,
     bathMats     INTEGER NOT NULL DEFAULT 0,
+    bathrobes     INTEGER NOT NULL DEFAULT 0,
     createdAt    TEXT NOT NULL DEFAULT (datetime('now')),
     updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -38,6 +39,7 @@ const DDL = `
     mediumTowels INTEGER NOT NULL DEFAULT 0,
     smallTowels  INTEGER NOT NULL DEFAULT 0,
     bathMats     INTEGER NOT NULL DEFAULT 0,
+    bathrobes     INTEGER NOT NULL DEFAULT 0,
     updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))
   );
 `;

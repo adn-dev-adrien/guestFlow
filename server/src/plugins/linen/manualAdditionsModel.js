@@ -16,7 +16,7 @@
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // `bathMats` joined on 2026-10-18 (specs/laundry-bath-mat.md rule 13): the card counts the mats, so the
 // manual line can add or withdraw them too.
-const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats'];
+const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats', 'bathrobes'];
 
 function assertIsoDate(date) {
   if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {

@@ -14,7 +14,7 @@
  */
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats'];
+const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats', 'bathrobes'];
 
 function assertIsoDate(date) {
   if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {

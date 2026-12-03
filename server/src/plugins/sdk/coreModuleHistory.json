@@ -495,7 +495,9 @@
     },
     {
       "version": "2.54.0",
-      "modules": [],
+      "modules": [
+        "equipmentHandouts"
+      ],
       "names": {
         "reservationsModel": [
           "getBathrobeOfferForReservation"

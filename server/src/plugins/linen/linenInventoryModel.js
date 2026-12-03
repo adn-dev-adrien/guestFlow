@@ -55,6 +55,9 @@ function buildModel(database, deps = {}) {
     catch { return false; }
   })();
 
+  // specs/linen/bathrobe-stay-option.md rules 13, 17-19 — the same reading as the laundry's windows (`bathrobeUnits.js`).
+  const bathrobeUnits = require('./bathrobeUnits').createBathrobeUnits(database);
+
   const fetchReservationsStmt = database.prepare(`
     SELECT id, kind, propertyId, startDate, endDate,
            singleBeds, doubleBeds, babyBeds,
@@ -112,6 +115,7 @@ function buildModel(database, deps = {}) {
       medium: Number(settingsRow.towelStockMedium    || 0),
       small:  Number(settingsRow.towelStockSmall     || 0),
       bathMat: Number(settingsRow.towelStockBathMat  || 0),
+      bathrobe: Number(settingsRow.towelStockBathrobe || 0),
     };
     const schedule = createSchedule(laundryScheduleModel.listAll());
 
@@ -136,6 +140,8 @@ function buildModel(database, deps = {}) {
         bathMatByProperty.set(Number(row.propertyId), Number(row.quantity || 0));
       }
     }
+    const handouts = bathrobeUnits.handouts();
+    const stayBathrobes = bathrobeUnits.stayUnits(handouts);
     const skippedDates = new Set(laundryTripSkipsModel.listAll());
 
     // Map the per-trip manual additions (stored with singleBeds/…/bathMats keys) onto the engine's
@@ -144,7 +150,7 @@ function buildModel(database, deps = {}) {
     for (const [date, c] of Object.entries(laundryManualAdditionsModel.listAll())) {
       manualAdditionsByDate.set(date, {
         single: c.singleBeds, double: c.doubleBeds, baby: c.babyBeds,
-        large: c.largeTowels, medium: c.mediumTowels, small: c.smallTowels, bathMat: c.bathMats,
+        large: c.largeTowels, medium: c.mediumTowels, small: c.smallTowels, bathMat: c.bathMats, bathrobe: c.bathrobes,
       });
     }
 
@@ -156,7 +162,7 @@ function buildModel(database, deps = {}) {
         pickUpAll: trip.pickUpAll !== false,
         pickUp: {
           single: c.singleBeds, double: c.doubleBeds, baby: c.babyBeds,
-          large: c.largeTowels, medium: c.mediumTowels, small: c.smallTowels, bathMat: c.bathMats,
+          large: c.largeTowels, medium: c.mediumTowels, small: c.smallTowels, bathMat: c.bathMats, bathrobe: c.bathrobes,
         },
       });
     }
@@ -165,6 +171,7 @@ function buildModel(database, deps = {}) {
       stock, reservations, options, reservationOptions, propertyDefaults,
       schedule, from: today, to: horizon, skippedDates, manualAdditionsByDate,
       bathMatByProperty, extraTripsByDate,
+      bathrobeByReservation: stayBathrobes, sessionHandouts: handouts.map(({ date, units }) => ({ date, units })),
     });
 
     return { horizon, ...result };

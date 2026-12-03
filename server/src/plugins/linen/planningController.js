@@ -35,6 +35,7 @@ function buildController({
       single: row.bedLinenStockSingle, double: row.bedLinenStockDouble, baby: row.bedLinenStockBaby,
       large: row.towelStockLarge, medium: row.towelStockMedium, small: row.towelStockSmall,
       bathMat: row.towelStockBathMat,
+      bathrobe: row.towelStockBathrobe,
     };
     const tracked = Object.keys(stock).filter((t) => Number(stock[t] || 0) > 0);
     const byDate = {};

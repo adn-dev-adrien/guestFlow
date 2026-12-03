@@ -30,11 +30,12 @@ const { REPLAY_DAYS } = require('./laundrySchedule');
 const BED_TYPES = Object.freeze(['single', 'double', 'baby']);
 // `bathMat` (specs/laundry-bath-mat.md) is a towel-family type: flat per-stay quantity from the
 // reservation's property, contributed when the "Tapis de bain" option is active.
-const TOWEL_TYPES = Object.freeze(['large', 'medium', 'small', 'bathMat']);
+// `bathrobe` (specs/linen/bathrobe-stay-option.md rule 12) is the eighth: the stay's units (`bathrobeUnits.js`) plus the sessions' handouts, which pass through as short stays.
+const TOWEL_TYPES = Object.freeze(['large', 'medium', 'small', 'bathMat', 'bathrobe']);
 const ALL_TYPES = Object.freeze([...BED_TYPES, ...TOWEL_TYPES]);
 
 function zeroByType() {
-  return { single: 0, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0 };
+  return { single: 0, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 };
 }
 
 function addInto(target, addend) {
@@ -85,7 +86,9 @@ function partySize(reservation) {
     + Math.max(0, Number(reservation.children || 0));
 }
 
-function computeReservationContract({ reservation, bedLinenContext, bathroomContext, bathMatContext }) {
+function computeReservationContract({
+  reservation, bedLinenContext, bathroomContext, bathMatContext, bathrobeUnits = 0,
+}) {
   const out = zeroByType();
 
   // --- bed-linen contract ---
@@ -120,6 +123,8 @@ function computeReservationContract({ reservation, bedLinenContext, bathroomCont
   if (bathMatContext && bathMatContext.active) {
     out.bathMat = Math.max(0, Math.floor(Number(bathMatContext.quantity || 0)));
   }
+  // --- bathrobe contract (specs/linen/bathrobe-stay-option.md rule 13): the stay's units, read by `bathrobeUnits.js` like the laundry's windows do ---
+  out.bathrobe = Math.max(0, Math.floor(Number(bathrobeUnits || 0)));
   return out;
 }
 
@@ -136,7 +141,9 @@ function computeReservationContract({ reservation, bedLinenContext, bathroomCont
  *   reservationOptions — array of { reservationId, optionId, quantity }
  *   propertyDefaults — array of { propertyId, optionId }  (the offered flag is irrelevant here)
  */
-function buildContractsByReservationId({ reservations, options, reservationOptions, propertyDefaults, bathMatByProperty = new Map() }) {
+function buildContractsByReservationId({
+  reservations, options, reservationOptions, propertyDefaults, bathMatByProperty = new Map(), bathrobeByReservation = new Map(),
+}) {
   const optionsById = new Map(options.map((o) => [Number(o.id), o]));
 
   // Index reservation_options per reservation for fast lookup.
@@ -213,6 +220,7 @@ function buildContractsByReservationId({ reservations, options, reservationOptio
         active: bathMatActive,
         quantity: bathMatActive ? Number(bathMatByProperty.get(Number(r.propertyId)) || 0) : 0,
       },
+      bathrobeUnits: Number((bathrobeByReservation.get(Number(r.id)) || {}).units || bathrobeByReservation.get(Number(r.id)) || 0),
     });
 
     // Skip reservations with a zero contract (no linen option applies anywhere) — they don't
@@ -247,6 +255,10 @@ function simulateInventory({
   // specs/laundry-bath-mat.md §4 — Map<propertyId, quantity> of bath mats per stay for the
   // "Tapis de bain" option. Default empty Map keeps every pre-feature caller behaviour-identical.
   bathMatByProperty = new Map(),
+  // specs/linen/bathrobe-stay-option.md rule 13 — Map<reservationId, units> (or `{ units }`) of each stay's bathrobes, and rules 17-19 — [{ date, units }], the bathrobes the
+  // sessions hand out (out on `date`, dirty at its end, so they travel as a stay arriving on `date` and leaving the next morning). Both default to nothing.
+  bathrobeByReservation = new Map(),
+  sessionHandouts = [],
   // specs/skip-laundry-trip.md §3.2 — a Set<string> of laundry dates the operator marked as
   // not-made. On a skipped date the engine performs NEITHER the pick-up NOR the drop-off,
   // both backlogs flow forward to the next non-skipped trip. Default `new Set()` keeps every
@@ -265,12 +277,18 @@ function simulateInventory({
 }) {
   // --- Pre-compute per-reservation contracts (skips devis + zero contracts) ---
   const contractsByReservationId = buildContractsByReservationId({
-    reservations, options, reservationOptions, propertyDefaults, bathMatByProperty,
+    reservations, options, reservationOptions, propertyDefaults, bathMatByProperty, bathrobeByReservation,
+  });
+  // A session is a stay of one night: a negative id keeps it apart from the reservations (it is never reported as an impacted reservation).
+  const sessionStays = (Array.isArray(sessionHandouts) ? sessionHandouts : []).filter((h) => Number(h.units) > 0).map((h, index) => {
+    const stay = { id: -(index + 1), kind: 'reservation', startDate: h.date, endDate: addDays(h.date, 1) };
+    contractsByReservationId.set(stay.id, { ...zeroByType(), bathrobe: Math.floor(Number(h.units)) });
+    return stay;
   });
 
   // Per-day index: reservations whose startDate === D and whose endDate === D.
   // Reservations are filtered to ones that have a contract (any non-zero type).
-  const activeReservations = reservations.filter((r) => contractsByReservationId.has(Number(r.id)));
+  const activeReservations = [...reservations.filter((r) => contractsByReservationId.has(Number(r.id))), ...sessionStays];
   const startsByDate = new Map();
   const endsByDate = new Map();
   for (const r of activeReservations) {
@@ -404,7 +422,7 @@ function simulateInventory({
           if (-clean[t] > agg.maxMissing) agg.maxMissing = -clean[t];
           for (const a of arrivalsToday) {
             const c = contractsByReservationId.get(Number(a.id));
-            if (c && c[t] > 0) agg.impactedReservationIds.add(Number(a.id));
+            if (c && c[t] > 0 && Number(a.id) > 0) agg.impactedReservationIds.add(Number(a.id));
           }
         } else if (agg.firstDate && Number(stock[t]) > 0) {
           agg.firstSpellOver = true;

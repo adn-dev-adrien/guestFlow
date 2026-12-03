@@ -11,7 +11,7 @@
 const LAUNDRY_WEEKDAY = 'laundryWeekday';
 const STOCK_KEYS = Object.freeze([
   'bedLinenStockSingle', 'bedLinenStockDouble', 'bedLinenStockBaby',
-  'towelStockLarge', 'towelStockMedium', 'towelStockSmall', 'towelStockBathMat',
+  'towelStockLarge', 'towelStockMedium', 'towelStockSmall', 'towelStockBathMat', 'towelStockBathrobe',
 ]);
 const SETTING_KEYS = Object.freeze([LAUNDRY_WEEKDAY, ...STOCK_KEYS]);
 const DEFAULT_WEEKDAY = 2;

@@ -1203,5 +1203,8 @@
   ],
   "complementBuckets": [
     "splitComplementBuckets"
+  ],
+  "equipmentHandouts": [
+    "list"
   ]
 }

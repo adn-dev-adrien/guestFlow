@@ -33,7 +33,7 @@ const { MAX_TURNAROUND_DAYS, REPLAY_DAYS } = require('./laundrySchedule');
 const BLOCK_KEYS = Object.freeze([
   'singleBeds', 'doubleBeds', 'babyBeds',
   'largeTowels', 'mediumTowels', 'smallTowels',
-  'bathMats',
+  'bathMats', 'bathrobes',
 ]);
 
 function emptyBlock() {
@@ -53,6 +53,7 @@ function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
       ...laundryModel.dropOffForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathroomForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathMatForWindow(startExclusive, endInclusive),
+      ...laundryModel.dropOffBathrobeForWindow(startExclusive, endInclusive),
     };
     const manual = laundryManualAdditionsModel.sumForWindow(startExclusive, endInclusive);
     // specs/laundry-manual-removals.md §3 rule 3 — the manual line is SIGNED: a negative value is

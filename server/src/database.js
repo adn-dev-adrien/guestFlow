@@ -326,6 +326,7 @@ tryAddAppSettingsCol('towelStockSmall',     "ALTER TABLE app_settings ADD COLUMN
 // Bath mat as a 7th linen type (specs/linen/laundry-bath-mat.md §5). Stock shared across properties,
 // 0 = "type not tracked", same convention as the other six.
 tryAddAppSettingsCol('towelStockBathMat',   "ALTER TABLE app_settings ADD COLUMN towelStockBathMat   INTEGER NOT NULL DEFAULT 0");
+tryAddAppSettingsCol('towelStockBathrobe',  "ALTER TABLE app_settings ADD COLUMN towelStockBathrobe  INTEGER NOT NULL DEFAULT 0");
 // Qonto connection (specs/payments/online-payments-qonto.md §3.1). The OAuth client id/secret live in
 // .env.local; these columns hold the per-connection OAuth tokens (AES-256-GCM, masked on read) +
 // non-secret provider-connection metadata.

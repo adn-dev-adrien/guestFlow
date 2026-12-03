@@ -48,6 +48,7 @@ function makeFake({
       calls.push({ fn: 'bathMat', start, end });
       return bathMatFn(start, end);
     },
+    dropOffBathrobeForWindow: () => ({ bathrobes: 0 }),
   };
   // specs/linen/laundry-counts-explicit-option-only.md §3.2 — omitted by default so the legacy tests
   // exercise the controller's "older model without the method" guard.
@@ -161,8 +162,8 @@ test('laundryDays: payload carries dropOff + pickUp per laundry day (bed + bathr
   assert.deepEqual(res.body.laundryDays, [{
     date: '2026-06-02',
     kind: 'regular',
-    dropOff: { singleBeds: 1, doubleBeds: 2, babyBeds: 3, largeTowels: 7, mediumTowels: 0, smallTowels: 7, bathMats: 0, incomplete: [] },
-    pickUp: { singleBeds: 4, doubleBeds: 5, babyBeds: 6, largeTowels: 9, mediumTowels: 0, smallTowels: 9, bathMats: 0, fromTrips: ['2026-05-26'] },
+    dropOff: { singleBeds: 1, doubleBeds: 2, babyBeds: 3, largeTowels: 7, mediumTowels: 0, smallTowels: 7, bathMats: 0, bathrobes: 0, incomplete: [] },
+    pickUp: { singleBeds: 4, doubleBeds: 5, babyBeds: 6, largeTowels: 9, mediumTowels: 0, smallTowels: 9, bathMats: 0, bathrobes: 0, fromTrips: ['2026-05-26'] },
     stillAtLaundry: [],
     isSkipped: false,
     inventoryAfter: null,
@@ -242,11 +243,11 @@ test('laundryDays: skipped laundry day returns zero blocks (client renders "Voya
   assert.equal(res.body.laundryDays.length, 1);
   assert.equal(res.body.laundryDays[0].date, '2026-06-02');
   assert.deepEqual(res.body.laundryDays[0].dropOff, {
-    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0,
+    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0,
     incomplete: [],
   });
   assert.deepEqual(res.body.laundryDays[0].pickUp, {
-    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, fromTrips: [],
+    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0, fromTrips: [],
   });
   // No window query was issued for the skipped day — proves we shortcut before hitting the model.
   assert.equal(calls.length, 0);
@@ -461,7 +462,7 @@ test('laundryDays: every card carries kind, and an extra trip in range is drawn 
   };
   const fake = makeFake({
     laundryWeekday: 2, windowFn,
-    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 } }],
+    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 } }],
   });
   const c = buildController({ ...fake });
   const res = fakeRes();

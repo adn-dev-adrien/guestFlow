@@ -27,7 +27,7 @@ const stay = (startDate, endDate, singleBeds, over = {}) => ({
 
 function run({ schedule, stays, stock = 10, from = '2026-06-01', to = '2026-06-30', ...rest }) {
   return simulateInventory({
-    stock: { single: stock, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0 },
+    stock: { single: stock, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 },
     reservations: stays,
     options: [BED_OPTION],
     reservationOptions: stays.map((r) => ({ reservationId: r.id, optionId: 100, quantity: 1 })),
@@ -59,7 +59,7 @@ const month = () => [
 // --- Rule 15: atLaundry is a list of batches, ready after the turnaround ------------------------
 
 test('specs/linen/linen-laundry-days.md §3.3 rule 15: conservation holds every day of every rhythm and turnaround, every type', () => {
-  const stock = { single: 12, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0 };
+  const stock = { single: 12, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 };
   const rhythms = [[TUE], [TUE, THU], [1, 3, 5], [0, 1, 2, 3, 4, 5, 6]];
   for (const weekdays of rhythms) {
     for (const turnaround of [1, 2, 3, 7, 14]) {
@@ -71,7 +71,7 @@ test('specs/linen/linen-laundry-days.md §3.3 rule 15: conservation holds every 
 });
 
 test('specs/linen/linen-laundry-days.md §3.3 rule 15: conservation also holds with a skip, a partial extra trip and manual lines', () => {
-  const stock = { single: 12, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0 };
+  const stock = { single: 12, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 };
   const result = run({
     schedule: constantSchedule([TUE, THU], 3), stays: month(), stock: 12,
     skippedDates: new Set(['2026-06-09']),
@@ -105,7 +105,7 @@ test('specs/linen/linen-laundry-days.md §3.3 rule 15: a trip day collects the r
   assert.equal(tue.isTripDay, true);
   assert.deepEqual(tue.dropped.single, 2);
   assert.deepEqual(tue.pickedUp.single, 0);
-  assert.deepEqual(tue.batches, [{ dropDate: '2026-06-09', readyFrom: '2026-06-11', counts: { single: 2, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0 } }]);
+  assert.deepEqual(tue.batches, [{ dropDate: '2026-06-09', readyFrom: '2026-06-11', counts: { single: 2, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 } }]);
   assert.equal(tue.inCirculation.single, 1);   // the new stay checked in the same morning
   const thu = day(result, '2026-06-11');
   assert.equal(thu.pickedUp.single, 2);   // ready exactly on Thursday (turnaround 2)
@@ -176,7 +176,7 @@ test('specs/linen/linen-laundry-days.md §3.5 rule 28: a negative manual line on
   // 2 singles are dirty from Wednesday 06-17 (a stay ended that day). The operator washes 1 at home on that
   // Wednesday (not a trip day): nothing is taken off the pile before a drop, Thursday's drop carries 1.
   const stays = [stay('2026-06-10', '2026-06-17', 2)];
-  const stock = { single: 6, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0 };
+  const stock = { single: 6, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 };
   const once = run({ schedule: constantSchedule([TUE, THU], 1), stays, stock: 6, manualAdditionsByDate: new Map([['2026-06-17', { single: -1 }]]), from: '2026-06-12', to: '2026-06-30' });
   assert.equal(day(once, '2026-06-17').dirty.single, 2);
   assert.equal(day(once, '2026-06-18').dropped.single, 1);
