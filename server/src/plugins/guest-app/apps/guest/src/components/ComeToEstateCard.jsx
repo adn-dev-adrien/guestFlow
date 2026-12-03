@@ -3,14 +3,43 @@
  * ground, the server's words, one full-width button that is the app's `DirectionsLink`. Every word and link is the server's (`/me` → `comeToEstate`); it works
  * offline from the cached `/me`.
  *
- * Props: `card` (`/me.comeToEstate`: eyebrow, title, detail, action, links `{ google, googleApp, appleApp }`).
+ * `reveal` (rule 18, the J-2 e-mail's link): once the card is on screen it scrolls into view (smooth only when motion is welcome), puts the focus on its link and
+ * is highlighted for a moment (a still ring under `prefers-reduced-motion`), then calls `onRevealed` — once, whatever later reads of `/me` bring.
+ *
+ * Props: `card` (`/me.comeToEstate`: eyebrow, title, detail, action, links `{ google, googleApp, appleApp }`), `reveal` (boolean), `onRevealed` (called once it did).
  */
+import { useEffect, useRef, useState } from 'react';
 import DirectionsLink from './DirectionsLink';
 
-export default function ComeToEstateCard({ card }) {
-  if (!card || !card.links || !card.links.google) return null;
+const HIGHLIGHT_MS = 2200;
+const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+export default function ComeToEstateCard({ card, reveal = false, onRevealed }) {
+  const section = useRef(null);
+  const [lit, setLit] = useState(false);
+  const shown = Boolean(card && card.links && card.links.google);
+
+  useEffect(() => {
+    const el = section.current;
+    if (!reveal || !shown || !el) return undefined;
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const link = el.querySelector('a');
+    if (link) link.focus({ preventScroll: true });
+    setLit(true);
+    if (onRevealed) onRevealed();
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one reveal per request: `onRevealed` clears it
+  }, [reveal, shown]);
+
+  useEffect(() => {
+    if (!lit) return undefined;
+    const timer = setTimeout(() => setLit(false), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [lit]);
+
+  if (!shown) return null;
   return (
-    <section className="bathcard estatecard" aria-label={card.eyebrow}>
+    <section ref={section} className={`bathcard estatecard${lit ? ' reveal' : ''}`} aria-label={card.eyebrow}>
       <div className="bg" aria-hidden="true" />
       <div className="in">
         <em>{card.eyebrow}</em>

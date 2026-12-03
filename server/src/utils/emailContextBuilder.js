@@ -144,6 +144,8 @@ function buildContext({ reservation, client, property, options = [], resources =
     gateAccess: Boolean(pluginContext && pluginContext.flags && pluginContext.flags.hasGateAccess),
     // specs/guest-app/guest-app-arrival-time.md rule 27 — the app's own stay link, never the gate key's.
     stayAppUrl: pluginContext && pluginContext.flags && pluginContext.flags.hasStayApp ? pluginContext.tokens && pluginContext.tokens.stayAppUrl : '',
+    // specs/guest-app/guest-app-come-to-estate.md rule 14 — that link opening on the « Venir au domaine » card, only while the plugin says so.
+    stayAppRouteUrl: pluginContext && pluginContext.flags && pluginContext.flags.hasStayAppRoute ? pluginContext.tokens && pluginContext.tokens.stayAppRouteUrl : '',
   });
   // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11) never appear in client emails —
   // drop them up-front so every option-derived list/flag/complement line below ignores them.

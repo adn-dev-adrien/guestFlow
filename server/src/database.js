@@ -2714,6 +2714,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// One-shot (specs/guest-app/guest-app-come-to-estate.md rule 16): a stored J-2 gets the route line under its address. Marked, so a block the operator deletes later is not put back.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'j2_route_line_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runJ2RouteLineMigration } = require('./utils/migrateJ2RouteLine');
+    const rewritten = db.transaction(() => {
+      const count = runJ2RouteLineMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:j2-route-line] ${rewritten} template(s) rewritten`);
+  }
+}
+
 // One-shot (specs/settings/settings-input-guards.md rule 41): the Instagram URL becomes the first social link.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const { migrateSocialLinks } = require('./utils/socialLinksMigration');

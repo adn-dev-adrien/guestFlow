@@ -271,6 +271,8 @@ function buildGuestApi({
     ordersAtArrival: arrivalOrders.dataFor,
     cancelOrdersOf,
     emailFacts,
+    // specs/guest-app/guest-app-come-to-estate.md rule 14 — the J-2 e-mail's route line needs a destination to open on.
+    estateHasDestination: () => Boolean(comeToEstate.destinationOf((key) => settingsStore().get(key))),
     // Rule 55 (pricing-components) — a sale of source `shop` that names an order tells the staff of it.
     orderSold: orderBook.orderSold,
     // Rules 37ter-37quater — the stock follows every reservation, whoever wrote its lines.
@@ -364,6 +366,7 @@ function register(ctx) {
       const facts = stayUrl ? api.emailFacts(reservationId) : {};
       return stayAppEmail.stayAppEmailContext({
         stayUrl, gateUrl: gate.keyUrlOf(reservationId), shop: facts.shop, bath: facts.bath,
+        destination: api.estateHasDestination(),
       });
     },
   });
