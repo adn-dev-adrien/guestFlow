@@ -2,7 +2,7 @@
  * The count a visitor may adjust on the site and in the guest app (specs/linen/bathrobe-stay-option.md rules 6, 7). Additive: a line that sends no count is the line it always was
  * for the bath linen (the whole party) and gets the server's default for the bathrobe (adults + teens).
  *
- *   bath linen (autoOptionType `bathroom_linen`)  `persons` = the people served → the engine's `cardPersons`
+ *   bath linen (autoOptionType `bathroom_linen`)  `persons` = the people served → the engine's `cardPersons`; the line is then « taken » once (quantity 1)
  *   bathrobe (`countsAsBathrobe`)                 `persons` = the number of bathrobes → the engine's `quantity`; sent none, no quantity at all (the connector's `quantity: 1` is
  *                                                 not a choice) and the count follows the party
  *   any other option                              unchanged
@@ -17,7 +17,7 @@ function engineOptionLine(line, option) {
   if (option && Number(option.countsAsBathrobe || 0) === 1) {
     return persons ? { optionId: line.optionId, quantity: persons } : { optionId: line.optionId, countFollowsParty: 1 };
   }
-  if (option && option.autoOptionType === 'bathroom_linen' && persons) return { ...base, cardPersons: persons };
+  if (option && option.autoOptionType === 'bathroom_linen' && persons) return { ...base, quantity: 1, cardPersons: persons };
   return base;
 }
 

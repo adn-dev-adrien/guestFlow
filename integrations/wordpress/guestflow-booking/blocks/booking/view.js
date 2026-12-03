@@ -1436,8 +1436,20 @@
         node.step.gfRepaint();
         if (node.onChange) node.onChange();
       });
+      var announcedBefore = optionCounts;
       optionCounts = {};
-      (q.optionCounts || []).forEach(function (c) { optionCounts[c.optionId] = c; });
+      var raised = false;
+      (q.optionCounts || []).forEach(function (c) {
+        optionCounts[c.optionId] = c;
+        // A stepper raised before the quote announced the count is the « taken » toggle from now on: its quantity is 1, the count is the count's own.
+        var node = optionNodes[c.optionId];
+        if (!announcedBefore[c.optionId] && node && state.opt[c.optionId] > 1) {
+          state.opt[c.optionId] = 1;
+          node.step.gfRepaint();
+          raised = true;
+        }
+      });
+      if (raised) scheduleQuote();
       Object.keys(state.cnt).forEach(function (id) {
         var c = optionCounts[id];
         if (!c || c.selected == null) delete state.cnt[id];
