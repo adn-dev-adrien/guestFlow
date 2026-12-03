@@ -31,7 +31,7 @@ const step = {
     'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
-    'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
+    'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide', 'equipmentSessions',
   ],
   apply(ctx) {
     const {
@@ -264,6 +264,8 @@ const step = {
       defaultOfferedByProperty: ctx.input.defaultOfferedByProperty || null,
       // Composed-stay-shared-options rule 3 — the stay-wide catalogue of a composed stay (`{ optionsById, timedIds, group }`), null elsewhere.
       stayWide: ctx.input.stayWide || null,
+      // The units of the equipment article that the stay's sessions manage (specs/linen/bathrobe-stay-option.md rule 7bis), read by the loader.
+      equipmentSessions: ctx.input.equipmentSessions || null,
     };
   },
 };

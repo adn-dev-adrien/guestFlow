@@ -138,6 +138,22 @@ function arrivalFloor(db, reservationId, optionId) {
   return { units: Math.round(money / unit - 1e-9), label: String(title).toLowerCase() };
 }
 
+/**
+ * What the bathrobe engine reads (specs/linen/bathrobe-stay-option.md rule 7bis): per equipment article, the units of its row that the sessions manage — the counts
+ * of the `resources` lines given (the stay's own, or the body's about to be saved), minus the units sold at the arrival SAS, never below 0 — and the lines sold at arrival.
+ */
+function sessionUnitsOf(db, reservationId, resources) {
+  const units = {};
+  for (const line of Array.isArray(resources) ? resources : []) {
+    const eq = equipmentOptionOf(db, line && line.resourceId);
+    if (!eq) continue;
+    units[eq.optionId] = (units[eq.optionId] || 0) + sessionsOf(line.sessions).reduce((n, session) => n + countOf(session), 0);
+  }
+  const sasRows = sasRowsOf(db, reservationId);
+  for (const optionId of Object.keys(units)) units[optionId] = Math.max(0, units[optionId] - sasSoldUnits(db, reservationId, Number(optionId)));
+  return { units, sasLineIds: sasRows.map((r) => Number(r.lineId)).filter((id) => Number.isFinite(id)) };
+}
+
 function totalsAfterPicker(db, reservationId, { blocks = [], resourceIds = [] } = {}) {
   const replaced = new Set(resourceIds.map(Number));
   const totals = new Map();
@@ -166,4 +182,4 @@ function saleAtArrival(db, reservationId, totals) {
     .filter((sale) => sale.units > 0);
 }
 
-module.exports = { totalsAfterPicker, saleAtArrival, arrivalFloorUnits, managedLines, managedByArticle, equipmentArticles, sasSoldUnits, storedTotal, countOf };
+module.exports = { sessionUnitsOf, totalsAfterPicker, saleAtArrival, arrivalFloorUnits, managedLines, managedByArticle, equipmentArticles, sasSoldUnits, storedTotal, countOf };

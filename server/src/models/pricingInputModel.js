@@ -29,6 +29,7 @@ const { composeStay, composes: composesStay } = require('../utils/stayComposers'
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 const { buildStayWide } = require('../utils/composedStayWide');
 const { isCleaningOption } = require('../utils/cleaningOption');
+const sessionEquipment = require('../utils/sessionEquipment');
 
 const isBedLinenOption = (option) => Number(option.countsAsBedLinen || 0) === 1 && option.autoOptionType !== 'baby_bed';
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
@@ -273,8 +274,14 @@ function load(input) {
   // Rule 3 — « Arrivée anticipée » / « Départ tardif » are the stay's: the common option, at the highest price, is what the engine derives the line from.
   if (composedOptions) composedOptions.stayWide.timedOptions.forEach((option, optionId) => optionsById.set(Number(optionId), option));
 
+  // specs/linen/bathrobe-stay-option.md rule 7bis — only a catalogue that holds the bathrobe reads the sessions' counts.
+  const equipmentSessions = Array.from(optionsById.values()).some((option) => Number(option.countsAsBathrobe || 0) === 1)
+    ? sessionEquipment.sessionUnitsOf(db, Number(bookingId) > 0 ? Number(bookingId) : null, input.selectedResources)
+    : null;
+
   return {
     ...input,
+    equipmentSessions,
     ...(composedOptions ? {
       selectedOptions: composedOptions.selectedOptions,
       optionsByProperty: composedOptions.optionsByProperty,

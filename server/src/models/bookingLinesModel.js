@@ -60,7 +60,7 @@ function createBookingLinesModel(database) {
   // `lineId`, and the sale columns of rule 74. Read before the DELETE, by article.
   const WRITTEN = {
     reservation_options: ['reservationId', 'optionId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
-      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId', 'stayWide'],
+      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId', 'stayWide'],
     reservation_resources: ['reservationId', 'resourceId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
       'acompteContribTtc', 'soldeContribTtc', 'sessions'],
   };
@@ -185,6 +185,8 @@ function createBookingLinesModel(database) {
           // and echoes it back, so a fiche re-save can never silently re-inflate a reduced count.
           ...(HAS_CARD_PERSONS ? { cardPersons: opt.cardPersons != null ? Number(opt.cardPersons) : null } : {}),
           ...(HAS_CARD_NIGHTS ? { cardNights: opt.cardNights != null ? Number(opt.cardNights) : null } : {}),
+          // specs/linen/bathrobe-stay-option.md rule 5 — 1 = the count follows the party; only the bathrobe's line decides it.
+          ...(OPTION_COLUMNS.has('countFollowsParty') ? { countFollowsParty: opt.countFollowsParty ? 1 : 0 } : {}),
           ...(sasOriginSet.size > 0 || sasOriginLineIds.size > 0 ? { sasArrivalOrigin: sasOriginSet.has(Number(opt.optionId)) || (opt.lineId != null && sasOriginLineIds.has(Number(opt.lineId))) ? 1 : 0 } : {}),
         });
       }

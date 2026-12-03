@@ -16,6 +16,7 @@ const { discountLines } = require('../discounts');
 const { extraLineKey, isPricedCustomLine } = require('../storedLines');
 const { keyLines, lineRef, parseLineRef } = require('../lineKeys');
 const { lockedUnitPriceOr } = articles;
+const { resolveBathrobeCount } = require('../bathrobeCount');
 
 // The ledger scope of the lines sold for the whole stay of a composed stay (composed-stay-shared-options rule 6): `stay:<optionId>`.
 const STAY_SCOPE = 'stay';
@@ -61,6 +62,7 @@ function storedSessionsOf(selected) {
 const step = {
   id: 'extras',
   requires: [
+    'adults', 'teens', 'equipmentSessions',
     'autoOptionsInComplement', 'billableBabyBeds', 'cancellationInsuranceBase',
     'cancellationInsurancePriceOverride', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
     'defaultOfferedOptionIds', 'endDate', 'families', 'isDirectBooking', 'lockedOptionLines', 'lockedOptionUnits',
@@ -75,6 +77,7 @@ const step = {
   ],
   apply(ctx) {
     const {
+      adults, teens, equipmentSessions,
       autoOptionsInComplement, billableBabyBeds, cancellationInsuranceBase,
       cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, composedStay, customOptions,
       defaultOfferedOptionIds, endDate, families, isDirectBooking, lockedOptionLines, lockedOptionUnits,
@@ -233,6 +236,20 @@ const step = {
     // « Offert » on an amount fixed upstream (an engine-derived line, a custom line, a plugin-priced hour).
     const offeredOf = (ref, vatClass, totalPrice, offered) => quoteArticle({ ref, vatClass, priced: { totalPrice }, offered }).offeredFigures;
 
+    // The units of a bathrobe row that the stay's sessions manage (per-person-equipment rule 20) belong to the article's first row that is not sold at arrival.
+    const sessionUnitsGiven = new Set();
+    const sessionUnitsOf = (selected, optionId) => {
+      const units = Number(equipmentSessions && equipmentSessions.units && equipmentSessions.units[optionId]) || 0;
+      const soldAtArrival = new Set(((equipmentSessions && equipmentSessions.sasLineIds) || []).map(Number));
+      if (units <= 0 || sessionUnitsGiven.has(optionId) || (selected.lineId != null && soldAtArrival.has(Number(selected.lineId)))) return 0;
+      sessionUnitsGiven.add(optionId);
+      return units;
+    };
+
+    const soldOutsideFiche = (selected) => selected.lineId != null && (
+      ((equipmentSessions && equipmentSessions.sasLineIds) || []).map(Number).includes(Number(selected.lineId))
+      || Object.values(lineFacts || {}).some((fact) => fact.table === 'option' && Number(fact.lineId) === Number(selected.lineId) && ['sas', 'shop'].includes(fact.source)));
+
     const optionLines = (Array.isArray(selectedOptions) ? selectedOptions : [])
       .map((selected) => {
         const optionId = Number(selected.optionId);
@@ -317,7 +334,18 @@ const step = {
           };
         }
 
-        const quantity = Math.max(0, Number(selected?.quantity || 0));
+        // The bathrobe (specs/linen/bathrobe-stay-option.md rules 4, 5, 7bis): a count the server defaults, bounds and keeps in step with the party.
+        const bathrobe = Number(option.countsAsBathrobe || 0) === 1 ? resolveBathrobeCount({
+          asked: selected?.quantity,
+          // A line sold at arrival or in the shop is a sale: its count never moves by itself (rule 5), whatever the flag says.
+          follows: soldOutsideFiche(selected) ? 0 : selected?.countFollowsParty,
+          adults,
+          teens,
+          persons: stay.persons,
+          maxGuests: settings.articles.maxGuests,
+          sessions: sessionUnitsOf(selected, optionId),
+        }) : null;
+        const quantity = bathrobe ? bathrobe.quantity : Math.max(0, Number(selected?.quantity || 0));
         if (quantity <= 0) return null;
 
         // `percent_of_stay` and the cancellation insurance (specs/payments/cancellation-insurance.md §3.1 rules 4-5bis, 13) are
@@ -339,6 +367,13 @@ const step = {
           titleEn: option.titleEn || null,
           ...priced.figures,
           ...priced.offeredFigures,
+          ...(bathrobe ? {
+            countFollowsParty: bathrobe.countFollowsParty,
+            stayCount: bathrobe.stayCount,
+            sessionsCount: bathrobe.sessionsCount,
+            countDefault: bathrobe.countDefault,
+            countMax: bathrobe.countMax,
+          } : {}),
           ...pickContribsAndForce(selected, locked),
         };
       })
