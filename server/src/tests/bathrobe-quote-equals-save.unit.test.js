@@ -12,6 +12,8 @@ const fx = require('../plugins/hourly-resources/tests/outsideBookingFixture');
 const { calculateReservationQuote } = require('../utils/pricing');
 const controller = require('../controllers/reservationsController');
 const model = require('../models/reservationsModel');
+const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { toUpdateBody } = require('../utils/reservationUpdateBody');
 
 const { db } = fx;
@@ -93,8 +95,9 @@ for (const c of cases) {
 }
 
 test('a new reservation: the typed stay part and the session units are added once, by the quote and by the save', () => {
-  const dates = { startDate: '2099-06-01', endDate: '2099-06-04' }; // date-literal-ok: nothing compares it with today
-  const resources = sessionsOf('2099-06-02', 3); // date-literal-ok: nothing compares it with today
+  const day = (n) => addDaysToIsoDate(todayIso(), 180 + n);
+  const dates = { startDate: day(0), endDate: day(3) };
+  const resources = sessionsOf(day(1), 3);
   const line = { optionId: robe, quantity: 2, countFollowsParty: 0, stayCount: 2 };
   const quote = calculateReservationQuote({ db, propertyId: 9291, ...dates, adults: 2, children: 0, teens: 0, babies: 0, selectedOptions: [line], selectedResources: resources, platform: 'direct' });
   assert.equal(quantityOf(quote), 5, 'a devis or a new fiche: 2 typed + 3 of the sessions');
@@ -102,8 +105,8 @@ test('a new reservation: the typed stay part and the session units are added onc
   assert.equal(quantityOf(again), 5, 'repeated quote');
 
   const created = (options, shift) => {
-    const stayDates = { startDate: `2099-06-0${1 + shift}`, endDate: `2099-06-0${4 + shift}` };
-    const stayResources = sessionsOf(`2099-06-0${2 + shift}`, 3);
+    const stayDates = { startDate: day(shift), endDate: day(3 + shift) };
+    const stayResources = sessionsOf(day(1 + shift), 3);
     let out = null;
     const res = { status(code) { this.code = code; return this; }, json(body) { out = { code: this.code || 200, body }; return this; } };
     controller.create({ body: { propertyId: 9291, clientId: 9291, ...stayDates, adults: 2, children: 0, teens: 0, babies: 0, checkInTime: '15:00', checkOutTime: '10:00', singleBeds: 0, doubleBeds: 0, babyBeds: 0, platform: 'direct', forceTypedCounts: true, options, resources: stayResources }, user: {} }, res);

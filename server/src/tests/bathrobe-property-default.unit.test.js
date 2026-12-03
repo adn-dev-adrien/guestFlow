@@ -12,6 +12,8 @@ const defaultsModel = require('../models/propertyOptionDefaultsModel');
 const { mergePropertyDefaultsIntoPayload } = require('../utils/propertyDefaultOptions');
 const controller = require('../controllers/reservationsController');
 const propertyIcalModel = require('../models/propertyIcalModel');
+const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { globalFetch } = require('./icalFetchFixture');
 
 const ROBE = 8861;
@@ -22,7 +24,7 @@ db.prepare("INSERT INTO options (id, title, price, priceType, countsAsBathrobe, 
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (8861, ?)').run(ROBE);
 defaultsModel.set(8861, ROBE, false);
 
-const stay = { startDate: '2099-05-01', endDate: '2099-05-03', adults: 3, teens: 1, children: 2, babies: 0 }; // date-literal-ok: nothing compares it with today
+const stay = { startDate: addDaysToIsoDate(todayIso(), 150), endDate: addDaysToIsoDate(todayIso(), 152), adults: 3, teens: 1, children: 2, babies: 0 };
 const robeLine = (quote) => quote.optionLines.find((l) => l.optionId === ROBE);
 
 test('the defaults list names the bathrobe', () => {
@@ -56,7 +58,7 @@ test('an iCal import materialises the bathrobe default at the people the feed co
   const origFetch = global.fetch;
   global.fetch = async () => ({
     ok: true,
-    text: async () => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:E8861', 'DTSTART;VALUE=DATE:20990710', 'DTEND;VALUE=DATE:20990712', 'SUMMARY:Jean Dupont', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'),
+    text: async () => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:E8861', 'DTSTART;VALUE=DATE:20270710', 'DTEND;VALUE=DATE:20270712', 'SUMMARY:Jean Dupont', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'),
   });
   try {
     const result = await model.syncSource({ id: 8861, propertyId: 8861, url: 'http://feed.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb', name: 'Airbnb' });

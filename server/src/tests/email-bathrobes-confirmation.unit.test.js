@@ -12,7 +12,7 @@ const BABY = { id: 71, title: 'Lit bébé', autoOptionType: 'baby_bed', displayT
 function booked({ lines, facts = {}, lang = 'fr' }) {
   const meta = Object.fromEntries([ROBE, BABY].map((o) => [o.id, o]));
   return buildStayContent({
-    reservation: { id: 1, startDate: '2099-07-10', endDate: '2099-07-12', adults: 2, platform: 'direct' }, // date-literal-ok: nothing compares it with today
+    reservation: { id: 1, startDate: '2027-07-10', endDate: '2027-07-12', adults: 2, platform: 'direct' },
     client: { id: 1, email: 'c@x.fr' },
     property: { name: 'La Granja', nameArticle: 'à' },
     options: lines,
