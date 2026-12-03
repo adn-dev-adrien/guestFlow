@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved 2026-12-03 |
 | **Branch** | `feature/guest-bath-session-move` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -34,9 +34,13 @@ Until heating starts, guests move any bath session of their stay to any free slo
 6. All sessions of the stay: offered, bought, placed by the operator, on any channel; composed stays included.
 7. A move before the arrival hour is not offered (stay bounds). When the hour itself changes after a session, the arrival sheet offers the
    targets of rules 1-2 that start at or after the new hour, on any day of the stay. None → arrival-time rule 38 unchanged.
-8. **Every other path keeps its rule** (`resource-ignition-task.md` rule 9: fiche, SAS, outside bookings refuse a locked move), except the
-   guest's heating shift, which passes the lock through a named exemption for that exact session and target, judged under rule 2.
-9. The operator's lock and the guest's right are judged again at the save, and at the payment.
+8. **The staff is warned, never refused** _(Adrien, 2026-12-03; replaces the refusal of `resource-ignition-task.md` rule 9)_. On the fiche, the SAS and an
+   outside booking (dialog, fiche, planning), moving a session that heats or is lit answers 409 `SESSION_MOVE_LOCKED` with « Le bain est déjà en
+   chauffe. » ; the screen shows it in the existing confirmation dialog (« Déplacer quand même » / « Annuler »), and the confirmed save carries
+   `confirmHeatingMove: true`, which passes. The flag lifts only this lock: every other judgement stands. Nothing is written before the confirmation.
+   A session moved the same day keeps « Démarrer »; moved to another day, its tick is cleared (the bath must be lit again). Never read from a guest's request.
+   The guest's heating shift passes the same lock from its own controller, for the exact session and target judged under rule 2.
+9. The guest's right is judged again at the save, and at the payment.
 
 ### 3.B Price (amends arrival-time rule 36)
 
@@ -78,12 +82,13 @@ Until heating starts, guests move any bath session of their stay to any free slo
 | plugins/hourly-resources | `scheduler.js`, `manifest.json` | T | `slotsForStay({ ignoreSessions })`; `validateSessions` without heat-up for a session already heating |
 | utils | `arrivalTimeChange.js`, `sessionMoveLock.js`, `controllers/reservationsController.js` | T | `sessionMoves` with a target day; the exemption of rule 8; a lowered uncollected price |
 | database | `database.js`, `schema.sql`, `propertiesModel.js`, `propertyValidation.js` | T | Rule 15 |
+| plugins/hourly-resources, controllers | `schedulingModel.js`, `sasStep.js`, `bookingsModel.js`, `controller.js` | T | Rule 8: the confirmed move |
 | plugins/sdk | version | T | Only if a core signature seen by plugins changes |
 
 ### 4.2 Client
 
 Guest app: `BathShiftSheet.jsx` (targets on the existing `SlotGrid`, day chips), `ArrivalTimeSheet.jsx`, `HomePage.jsx`, `api.js`, `fr.json`, `en.json`.
-Admin: `PropertyGeneralTab.jsx`, `PropertyDetail.jsx` (17:00). No new component.
+Admin: `PropertyGeneralTab.jsx`, `PropertyDetail.jsx` (17:00); rule 8's confirmation wherever a save meets `SESSION_MOVE_LOCKED` (fiche, SAS, outside booking), on `ConfirmDialog`. No new component.
 
 ### 4.3 API contract
 
@@ -105,8 +110,8 @@ chauffe : une heure plus tard au maximum » (heating). Then the payment step whe
 ## 7. Test plan
 
 - Server: regimes at each bound (ignition ± 1 min, ticked early, start passed); earlier / later / other day; stay bounds; neighbour, turnover,
-  own slot ignored; heating cumulated hour, tick kept, record keeps the regime; exemption refused for any other session or target; fiche and
-  SAS still locked; price matrix day/evening × collected/not × card/note × offered; move back; push text, once, after payment; DST night;
+  own slot ignored; heating cumulated hour, tick kept, record keeps the regime; fiche, SAS and outside booking: 409 then confirmed,
+  nothing written before, the flag lifts no other refusal, tick kept the same day and cleared on another, flag ignored from a guest; price matrix day/evening × collected/not × card/note × offered; move back; push text, once, after payment; DST night;
   composed stay; demo; 17:00 default and later default arrival.
 - Guest app (Vitest): free and heating sheets, notices, refusals, payment.
 - Manual: 390 px and 1280 px on an isolated database.
@@ -118,4 +123,4 @@ restricted access to the stay app (the move and its notification included); it g
 
 ## 9. Open questions
 
-None. Resolved 2026-12-03: heating → later, 1 h at most; another day allowed; collected kept, note lowered; stays first.
+None. Resolved 2026-12-03: heating → later, 1 h at most; another day allowed; collected kept, note lowered; stays first; the staff moves anything, warned.
