@@ -40,7 +40,7 @@ test('every departure yes/no page reads « Non | Oui »', async () => {
   await screen.findByText('Commencer');
   clickBtn('Commencer');
 
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   expect(answers()).toEqual(['Non', 'Oui']);
   clickBtn('Oui');
 

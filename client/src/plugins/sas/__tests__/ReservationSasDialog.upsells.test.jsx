@@ -132,7 +132,7 @@ test('departure SAS: a bath-linen line deferred at arrival is shown and counted 
   clickBtn('Commencer');
   await screen.findByText(/fait correctement/);
   clickBtn('Pas OK'); // +80 end-of-stay
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -166,7 +166,7 @@ test('departure SAS: the ménage page is dropped when the cleaning is already so
   clickBtn('Commencer');
 
   // Straight to the « éléments manquants » question — no ménage page.
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   expect(screen.queryByText(/fait correctement/)).toBeNull();
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
@@ -200,7 +200,7 @@ test('departure SAS re-open: a cleaning line billed before the ménage was sold 
 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -235,7 +235,7 @@ test('departure SAS re-open: an offered preserved line comes back with its real 
 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');

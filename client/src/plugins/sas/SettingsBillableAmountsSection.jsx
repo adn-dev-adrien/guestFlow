@@ -66,7 +66,7 @@ export default function SettingsBillableAmountsSection({ linen, setLinen, repair
           </FormHelperText>
           {renderLinenRows('bed', 'Éléments de linge de lit')}
           <Divider />
-          {renderLinenRows('towel', 'Serviettes')}
+          {renderLinenRows('towel', 'Serviettes et peignoirs')}
 
           <Divider />
 

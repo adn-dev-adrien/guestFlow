@@ -142,7 +142,7 @@ test('departure recap: offering the end-of-stay ménage drops the total and tags
   clickBtn('Commencer');
   await screen.findByText(/fait correctement/);
   clickBtn('Pas OK');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -185,7 +185,7 @@ test('departure recap: a recalled arrival line is offerable, the taxe de séjour
 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -225,7 +225,7 @@ test('departure recap: an arrival complement worth 0 € claims no authority ove
 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');

@@ -115,7 +115,7 @@ function stepMeta(key, mode, data) {
       return { title, Icon: DryCleaningIcon };
     }
     case 'missingAsk':
-    case 'missingItems': return { title: 'Serviettes / draps', Icon: DryCleaningIcon };
+    case 'missingItems': return { title: 'Serviettes, peignoirs et draps', Icon: DryCleaningIcon };
     case 'keys': return { title: 'Clés', Icon: VpnKeyIcon };
     case 'cautionReturn': return { title: 'Retour caution', Icon: SavingsIcon };
     case 'extinguisher':
@@ -1610,7 +1610,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         );
       }
       case 'missingAsk':
-        return <Typography variant="body1">Les serviettes et les draps sont-ils tous là{'\u00a0'}?</Typography>;
+        return <Typography variant="body1">Les serviettes, les peignoirs et les draps sont-ils tous là{'\u00a0'}?</Typography>;
       case 'missingItems':
         return (
           <Stack spacing={0.5} divider={<Divider />}>

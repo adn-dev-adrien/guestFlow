@@ -71,7 +71,7 @@ test('rule 2 — « Dégât / litige » is the one red answer, outlined; « Rend
   renderDialog({ mode: 'departure' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -105,7 +105,7 @@ test('rule 4 — a departure with nothing billed says « Rien à percevoir »', 
   renderDialog({ mode: 'departure' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -141,7 +141,7 @@ test('rule 4 — a stay still owed at departure (server: nothingToCollect false)
   renderDialog({ mode: 'departure' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
