@@ -429,7 +429,7 @@ export default function ReservationPage() {
         const existing = new Set((prev.selectedOptions || []).map((so) => Number(so.optionId)));
         const toAdd = list
           .filter((d) => !existing.has(Number(d.optionId)))
-          .map((d) => ({ optionId: Number(d.optionId), quantity: 1, totalPrice: 0 }));
+          .map((d) => ({ optionId: Number(d.optionId), quantity: 1, totalPrice: 0, ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
         if (toAdd.length === 0) return prev;
         return { ...prev, selectedOptions: [...(prev.selectedOptions || []), ...toAdd] };
       });
@@ -768,6 +768,7 @@ export default function ReservationPage() {
         if (item.cardPersons != null) line.cardPersons = Number(item.cardPersons);
         if (item.cardNights != null) line.cardNights = Number(item.cardNights);
         if (item.countFollowsParty != null) line.countFollowsParty = Number(item.countFollowsParty) === 1 ? 1 : 0;
+        if (item.stayCount != null) line.stayCount = Number(item.stayCount);
         if (item.typedAtParty != null) line.typedAtParty = item.typedAtParty;
         if (item.typedAtNights != null) line.typedAtNights = item.typedAtNights;
         return line;
@@ -2103,6 +2104,7 @@ export default function ReservationPage() {
         return {
           ...rest,
           quantity: stay + sessions,
+          stayCount: stay,
           countFollowsParty: follows ? 1 : 0,
           ...(follows ? {} : { typedAtParty: flagged && previousTag != null ? previousTag : quantityPersons }),
         };
@@ -2116,7 +2118,11 @@ export default function ReservationPage() {
       selectedOptions: (prev.selectedOptions || []).map((so) => {
         if (!lineIs(so, optionId, propertyId)) return so;
         const { typedAtParty, ...rest } = so;
-        return { ...rest, countFollowsParty: 1 };
+        // After arrival nothing follows the party: the server takes this as the count typed at the default, so the default is sent too.
+        const defaulted = Number(rest.countDefault) > 0
+          ? { stayCount: Number(rest.countDefault), quantity: Number(rest.countDefault) + (Number(rest.sessionsCount) || 0) }
+          : {};
+        return { ...rest, ...defaulted, countFollowsParty: 1 };
       }),
     }));
   };
