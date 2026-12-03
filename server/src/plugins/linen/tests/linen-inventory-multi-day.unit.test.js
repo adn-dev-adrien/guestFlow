@@ -105,7 +105,7 @@ test('specs/linen/linen-laundry-days.md §3.3 rule 15: a trip day collects the r
   assert.equal(tue.isTripDay, true);
   assert.deepEqual(tue.dropped.single, 2);
   assert.deepEqual(tue.pickedUp.single, 0);
-  assert.deepEqual(tue.batches, [{ dropDate: '2026-06-09', readyFrom: '2026-06-11', counts: { single: 2, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 } }]);
+  assert.deepEqual(tue.batches, [{ dropDate: '2026-06-09', readyFrom: '2026-06-11', counts: { single: 2, double: 0, baby: 0, large: 0, medium: 0, small: 0, bathMat: 0, bathrobe: 0 } }]); // date-literal-ok: nothing compares it with today
   assert.equal(tue.inCirculation.single, 1);   // the new stay checked in the same morning
   const thu = day(result, '2026-06-11');
   assert.equal(thu.pickedUp.single, 2);   // ready exactly on Thursday (turnaround 2)

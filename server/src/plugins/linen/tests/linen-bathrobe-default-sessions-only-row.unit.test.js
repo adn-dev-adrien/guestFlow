@@ -23,7 +23,7 @@ function makeDb() {
   return db;
 }
 const addStay = (db, id, rows) => {
-  db.prepare("INSERT INTO reservations (id, kind, propertyId, startDate, endDate, adults, teens) VALUES (?, 'reservation', 10, '2026-06-01', '2026-06-04', 2, 1)").run(id);
+  db.prepare("INSERT INTO reservations (id, kind, propertyId, startDate, endDate, adults, teens) VALUES (?, 'reservation', 10, '2026-06-01', '2026-06-04', 2, 1)").run(id); // date-literal-ok: nothing compares it with today
   if (rows !== null) db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (?, ?, ?)').run(id, ROBE, rows);
 };
 
@@ -36,14 +36,14 @@ function withHandouts(rows, run) {
 test('an internal default counts adults + teens when the only row holds the sessions\' units', () => {
   const db = makeDb();
   addStay(db, 1, 2);
-  const units = withHandouts([{ date: '2026-06-02', units: 2, optionId: ROBE, reservationId: 1 }], () => createBathrobeUnits(db).stayUnits());
+  const units = withHandouts([{ date: '2026-06-02', units: 2, optionId: ROBE, reservationId: 1 }], () => createBathrobeUnits(db).stayUnits()); // date-literal-ok: nothing compares it with today
   assert.equal(units.get(1).units, 3);
 });
 
 test('a row that holds stay bathrobes still wins over the default', () => {
   const db = makeDb();
   addStay(db, 1, 5);
-  const units = withHandouts([{ date: '2026-06-02', units: 2, optionId: ROBE, reservationId: 1 }], () => createBathrobeUnits(db).stayUnits());
+  const units = withHandouts([{ date: '2026-06-02', units: 2, optionId: ROBE, reservationId: 1 }], () => createBathrobeUnits(db).stayUnits()); // date-literal-ok: nothing compares it with today
   assert.equal(units.get(1).units, 3, 'the row 5 − 2 managed = 3, not the default');
   addStay(db, 2, 7);
   assert.equal(withHandouts([], () => createBathrobeUnits(db).stayUnits()).get(2).units, 7);
@@ -58,11 +58,11 @@ test('the sessions\' handouts are read once per createBathrobeUnits scope', () =
   try {
     const units = createBathrobeUnits(db);
     const scope = units.scope();
-    assert.deepEqual(units.dropOffForWindow('2026-06-01', '2026-06-08', scope), { bathrobes: 2 });
-    units.dropOffForWindow('2026-06-08', '2026-06-15', scope);
-    units.dropOffForWindow('2026-06-15', '2026-06-22', scope);
+    assert.deepEqual(units.dropOffForWindow('2026-06-01', '2026-06-08', scope), { bathrobes: 2 }); // date-literal-ok: nothing compares it with today
+    units.dropOffForWindow('2026-06-08', '2026-06-15', scope); // date-literal-ok: nothing compares it with today
+    units.dropOffForWindow('2026-06-15', '2026-06-22', scope); // date-literal-ok: nothing compares it with today
     assert.equal(reads, 1);
-    units.dropOffForWindow('2026-06-01', '2026-06-08');
+    units.dropOffForWindow('2026-06-01', '2026-06-08'); // date-literal-ok: nothing compares it with today
     assert.equal(reads, 2, 'without a scope each call reads afresh');
   } finally { handoutsModule.list = original; }
 });

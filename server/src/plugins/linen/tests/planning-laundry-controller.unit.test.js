@@ -165,7 +165,7 @@ test('laundryDays: payload carries dropOff + pickUp per laundry day (bed + bathr
     dropOff: { singleBeds: 1, doubleBeds: 2, babyBeds: 3, largeTowels: 7, mediumTowels: 0, smallTowels: 7, bathMats: 0, bathrobes: 0, incomplete: [] },
     dropOffComputed: { singleBeds: 1, doubleBeds: 2, babyBeds: 3, largeTowels: 7, mediumTowels: 0, smallTowels: 7, bathMats: 0, bathrobes: 0 },
     editableTypes: ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels'],
-    pickUp: { singleBeds: 4, doubleBeds: 5, babyBeds: 6, largeTowels: 9, mediumTowels: 0, smallTowels: 9, bathMats: 0, bathrobes: 0, fromTrips: ['2026-05-26'] },
+    pickUp: { singleBeds: 4, doubleBeds: 5, babyBeds: 6, largeTowels: 9, mediumTowels: 0, smallTowels: 9, bathMats: 0, bathrobes: 0, fromTrips: ['2026-05-26'] }, // date-literal-ok: nothing compares it with today
     stillAtLaundry: [],
     isSkipped: false,
     inventoryAfter: null,
@@ -464,7 +464,7 @@ test('laundryDays: every card carries kind, and an extra trip in range is drawn 
   };
   const fake = makeFake({
     laundryWeekday: 2, windowFn,
-    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 } }],
+    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 } }], // date-literal-ok: nothing compares it with today
   });
   const c = buildController({ ...fake });
   const res = fakeRes();

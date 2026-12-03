@@ -450,7 +450,7 @@ test('END-TO-END: an extra trip on Thursday between two Tuesdays — summary led
   const { simulateInventory } = require('../linenInventory');
   const { db, controller } = makeStack({
     schedule: constantSchedule(2),
-    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 9, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 } }],
+    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 9, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 } }], // date-literal-ok: nothing compares it with today
   });
   const { bedId } = seedSeeds(db);
 

@@ -94,7 +94,7 @@ test('none offerable: no step, every answer stays undefined', async () => {
 
 test('reopened: a bathrobe the SAS sold comes back added, with its stored count', async () => {
   api.getReservationSas.mockResolvedValue(payload({
-    reservation: { cautionReceived: 1, arrivalSasDoneAt: '2026-08-03 10:00:00' },
+    reservation: { cautionReceived: 1, arrivalSasDoneAt: '2026-08-03 10:00:00' }, // date-literal-ok: nothing compares it with today
     bathrobe: { ...ROBE, sasOrigin: true, count: 4 },
   }));
   await open();

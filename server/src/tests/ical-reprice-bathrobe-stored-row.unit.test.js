@@ -31,19 +31,19 @@ async function sync(start, end) {
 }
 
 test('a stored bathrobe row that does not follow the party keeps its count when the stay is re-priced', async () => {
-  await sync('20270710', '20270712');
+  await sync('20990710', '20990712'); // date-literal-ok: nothing compares it with today
   const reservation = db.prepare("SELECT id FROM reservations WHERE sourceIcalEventUid = 'E8871'").get();
   db.prepare('UPDATE reservation_options SET quantity = 3, countFollowsParty = 0 WHERE reservationId = ? AND optionId = ?').run(reservation.id, ROBE);
-  await sync('20270710', '20270713');
+  await sync('20990710', '20990713'); // date-literal-ok: nothing compares it with today
   const row = db.prepare('SELECT quantity, countFollowsParty FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(reservation.id, ROBE);
-  assert.equal(db.prepare('SELECT endDate FROM reservations WHERE id = ?').get(reservation.id).endDate, '2027-07-13', 'the stay was moved, hence re-priced');
+  assert.equal(db.prepare('SELECT endDate FROM reservations WHERE id = ?').get(reservation.id).endDate, '2099-07-13', 'the stay was moved, hence re-priced'); // date-literal-ok: nothing compares it with today
   assert.deepEqual({ ...row }, { quantity: 3, countFollowsParty: 0 });
 });
 
 test('a row that follows the party still follows it', async () => {
   const reservation = db.prepare("SELECT id, adults FROM reservations WHERE sourceIcalEventUid = 'E8871'").get();
   db.prepare('UPDATE reservation_options SET quantity = 9, countFollowsParty = 1 WHERE reservationId = ? AND optionId = ?').run(reservation.id, ROBE);
-  await sync('20270710', '20270714');
+  await sync('20990710', '20990714'); // date-literal-ok: nothing compares it with today
   const row = db.prepare('SELECT quantity, countFollowsParty FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(reservation.id, ROBE);
   assert.deepEqual({ ...row }, { quantity: reservation.adults, countFollowsParty: 1 });
 });

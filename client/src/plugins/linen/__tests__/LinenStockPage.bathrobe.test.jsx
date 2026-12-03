@@ -10,7 +10,7 @@ vi.mock('../../../api', () => ({
     getPluginSettings: vi.fn(),
     getLaundrySchedule: vi.fn(),
     saveLaundrySchedule: vi.fn(),
-    previewLaundrySchedule: vi.fn().mockResolvedValue({ cycle: [], longestWaitDays: 7, firstTripOn: '2026-10-29' }),
+    previewLaundrySchedule: vi.fn().mockResolvedValue({ cycle: [], longestWaitDays: 7, firstTripOn: '2026-10-29' }), // date-literal-ok: nothing compares it with today
     savePluginSettings: vi.fn().mockResolvedValue({}),
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
@@ -24,7 +24,7 @@ test('the bathrobe stock loads from towelStockBathrobe, is clamped to 999 and sa
   api.getLaundrySchedule.mockResolvedValue({
     current: { effectiveFrom: '0001-01-01', weekdays: [4], turnaroundDays: 1, cycle: [{ dropWeekday: 4, pickUpWeekday: 4, waitDays: 7 }], longestWaitDays: 7 },
     pending: null,
-    tomorrow: '2026-10-29',
+    tomorrow: '2026-10-29', // date-literal-ok: nothing compares it with today
   });
   api.getPluginSettings.mockResolvedValue({ towelStockLarge: '20', towelStockBathrobe: '8' });
   render(<MemoryRouter><LinenStockPage /></MemoryRouter>);
