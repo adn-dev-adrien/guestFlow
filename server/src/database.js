@@ -76,6 +76,15 @@ if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 
   db.exec('ALTER TABLE reservations ADD COLUMN cautionWaived INTEGER NOT NULL DEFAULT 0');
 }
 
+// specs/guest-app/guest-app-arrival-time.md rules 6 and 16 — « Arrivée au plus tard » of each lodging (20:00 for existing ones) and the
+// hour an early-arrival surcharge was paid or became due for: the engine bills the early option on the earlier of it and `checkInTime`.
+if (!db.prepare('PRAGMA table_info(properties)').all().some((c) => c.name === 'latestCheckIn')) {
+  db.exec("ALTER TABLE properties ADD COLUMN latestCheckIn TEXT DEFAULT '20:00'");
+}
+if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'earlyArrivalDueTime')) {
+  db.exec('ALTER TABLE reservations ADD COLUMN earlyArrivalDueTime TEXT');
+}
+
 // specs/platforms/ical-date-change-auto-approval.md §5 — « Montants à mettre à jour » rides on the drift row: NULL while the
 // stay's platform amounts are still to update. Past approvals are backfilled with their own acknowledgement so they do not flood the alert.
 if (!db.prepare('PRAGMA table_info(ical_date_drift_alerts)').all().some((c) => c.name === 'amountsUpdatedAt')) {
