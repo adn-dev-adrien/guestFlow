@@ -81,6 +81,11 @@ function managedByArticle(db, reservationId) {
   return new Map([...equipmentArticles(db, reservationId)].map((optionId) => [optionId, Math.max(0, storedTotal(db, reservationId, optionId) - sasSoldUnits(db, reservationId, optionId))]));
 }
 
+// Only the bathrobe reads a stay part beside the row's quantity (specs/linen/bathrobe-stay-option.md §10); any other equipment article keeps the plain delta.
+function isBathrobe(db, optionId) {
+  try { return Number((db.prepare('SELECT countsAsBathrobe FROM options WHERE id = ?').get(optionId) || {}).countsAsBathrobe) === 1; } catch { return false; }
+}
+
 function managedLines(db, body, { reservationId = null, before = null } = {}) {
   if (!body || !Array.isArray(body.resources)) return { changed: false };
   const totals = new Map();
@@ -114,15 +119,16 @@ function managedLines(db, body, { reservationId = null, before = null } = {}) {
     const own = options.map((o, index) => ({ o, index })).filter(({ o }) => Number(o && o.optionId) === optionId && !(o.lineId != null && sasLineIds.has(Number(o.lineId))));
     if (delta === 0) continue;
     const gone = new Set();
-    const stayTyped = own.length > 0 && own[0].o.stayCount !== undefined && own[0].o.stayCount !== null && own[0].o.stayCount !== '' && Number.isFinite(Number(own[0].o.stayCount));
-    if (delta > 0 && own.length === 0) options.push({ optionId, quantity: delta, stayCount: 0, countFollowsParty: 0 });
+    const bathrobe = isBathrobe(db, optionId);
+    const stayTyped = bathrobe && own.length > 0 && own[0].o.stayCount !== undefined && own[0].o.stayCount !== null && own[0].o.stayCount !== '' && Number.isFinite(Number(own[0].o.stayCount));
+    if (delta > 0 && own.length === 0) options.push(bathrobe ? { optionId, quantity: delta, stayCount: 0, countFollowsParty: 0 } : { optionId, quantity: delta });
     else if (stayTyped) {
       // The fiche says the stay part: the row is that part plus the sessions' units, however many times a quote echoed the quantity (the preview is the save).
       const stay = Math.max(0, Math.floor(Number(own[0].o.stayCount)));
       if (stay + managed === 0) gone.add(own[0].index); else options[own[0].index] = { ...own[0].o, quantity: stay + managed, stayCount: stay };
     } else if (own.length === 0) {
       continue;
-    } else if (delta > 0) options[own[0].index] = { ...own[0].o, quantity: (Number(own[0].o.quantity) || 0) + delta, stayCount: Math.max(0, (Number(own[0].o.quantity) || 0) - previous) };
+    } else if (delta > 0) options[own[0].index] = { ...own[0].o, quantity: (Number(own[0].o.quantity) || 0) + delta, ...(bathrobe ? { stayCount: Math.max(0, (Number(own[0].o.quantity) || 0) - previous) } : {}) };
     else {
       // A quantity sent without its stay part holds the stay part plus the sessions' units as they were stored: the engine reads the part, not the sum.
       const stayPart = Math.max(0, (Number(own[0].o.quantity) || 0) - previous);
@@ -130,7 +136,7 @@ function managedLines(db, body, { reservationId = null, before = null } = {}) {
         if (delta === 0) break;
         const left = Math.max(0, (Number(o.quantity) || 0) + delta);
         delta += (Number(o.quantity) || 0) - left;
-        if (left === 0) gone.add(index); else options[index] = { ...o, quantity: left, ...(index === own[0].index ? { stayCount: stayPart } : {}) };
+        if (left === 0) gone.add(index); else options[index] = { ...o, quantity: left, ...(bathrobe && index === own[0].index ? { stayCount: stayPart } : {}) };
       }
     }
     if (gone.size) options.splice(0, options.length, ...options.filter((_, index) => !gone.has(index)));
