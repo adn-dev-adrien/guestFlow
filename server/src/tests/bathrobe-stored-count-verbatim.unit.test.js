@@ -53,6 +53,7 @@ for (const c of [
   { name: '8 units on a capacity of 5', row: 8, eq: 0, want: 8 },
   { name: '1 unit under 3 units of the sessions', row: 1, eq: 3, want: 1 },
   { name: '4 units, inside the bounds (control)', row: 4, eq: 0, want: 4 },
+  { name: '1.5 units, a decimal stored before the count was whole', row: 1.5, eq: 0, want: 1.5 },
   { name: '7 units = 3 of the sessions + a stay part of 4', row: 7, eq: 3, want: 7 },
 ]) {
   test(`an unrelated edit keeps the stored row as stored — ${c.name}`, () => {

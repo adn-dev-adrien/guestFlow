@@ -47,7 +47,7 @@ function resolveBathrobeCount({
   const storedStay = stored === null ? null : Math.max(0, stored - previous);
   if (!countFollowsParty && storedStay !== null && stayAsked === storedStay) {
     // Nobody changed this count: it stays as it was stored, whatever the capacity or the sessions now say.
-    const quantity = sessionsCount === previous ? stored : storedStay + sessionsCount;
+    const quantity = sessionsCount === previous ? Math.max(0, Number(storedQuantity)) : storedStay + sessionsCount;
     const sessionsHeld = Math.min(sessionsCount, quantity);
     return {
       quantity, stayCount: quantity - sessionsHeld, sessionsCount: sessionsHeld, countDefault, countMax, countFollowsParty: 0,
