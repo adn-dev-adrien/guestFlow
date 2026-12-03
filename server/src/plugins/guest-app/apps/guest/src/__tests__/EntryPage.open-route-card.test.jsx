@@ -61,7 +61,7 @@ describe('the J-2 e-mail route link', () => {
     stubApi(baseRoutes({ ...SESSION, 'GET /me': ME }));
     open('/s/tok-1?ouvrir=venir');
     const section = (await screen.findByRole('link', { name: 'Ouvrir l’itinéraire' })).closest('section');
-    expect(section).toHaveClass('reveal');
+    await waitFor(() => expect(section).toHaveClass('reveal'));
     await waitFor(() => expect(section).not.toHaveClass('reveal'), { timeout: 5000 });
   }, 10000);
 
