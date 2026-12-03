@@ -12,13 +12,16 @@ import QuickTile from '../components/QuickTile';
 import HomeTiles from '../components/HomeTiles';
 import MomentCard from '../components/MomentCard';
 import BathPlanCard from '../components/BathPlanCard';
+import ArrivalTimeCard from '../components/ArrivalTimeCard';
+import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
+import BathShiftSheet from '../components/BathShiftSheet';
+import LodgingContacts from '../components/LodgingContacts';
 import PhotoCard from '../components/PhotoCard';
 import Icon from '../components/Icon';
 import InstallPrompt from '../components/InstallPrompt';
 import BottomSheet from '../components/BottomSheet';
 import ErrorAlert from '../components/ErrorAlert';
 import WifiBlock from '../components/blocks/WifiBlock';
-import ContactBlock from '../components/blocks/ContactBlock';
 import { useToast } from '../components/Toast';
 import { useModules, useSession } from '../hooks/useSession';
 import { useActions } from '../hooks/useActions';
@@ -46,11 +49,12 @@ export default function HomePage() {
   const navigate = useNavigate();
   const toast = useToast();
   const layout = useLayout();
-  const { me, lodging, lang } = useSession();
+  const { me, lodging, lang, reload } = useSession();
   const { has } = useModules();
   const { openSoliomap, soliomapEmbedded } = useActions();
   const [sheet, setSheet] = useState(null);
   const [moveRefusal, setMoveRefusal] = useState(null);
+  const [shiftCard, setShiftCard] = useState(null);
   // Rule 23 — a refusal is about the session as `/me` showed it: a fresh `/me` (the session ended, the card changed) drops it.
   useEffect(() => setMoveRefusal(null), [me]);
   const stay = me.mode === 'stay' || me.mode === 'preArrival';
@@ -174,14 +178,21 @@ export default function HomePage() {
   ) : null;
 
   // Rule 23 — « Changer une séance » asks GuestFlow first: a session being lit, or lit, cannot be moved, and the app says so instead of opening the change.
+  // specs/guest-app/guest-app-arrival-time.md rule 35 — a session that can move opens the later-only shift (the contacts stay reachable from it).
   const changeSession = async (bathCard) => {
     setMoveRefusal(null);
     try {
       const check = await api.moveCheck(bathCard.resourceId);
       if (check && check.movable === false) { setMoveRefusal({ code: 'SESSION_MOVE_LOCKED', message: check.message, resourceId: bathCard.resourceId }); return; }
-    } catch { /* the server refuses a move anyway: the contacts stay reachable */ }
-    setSheet('contacts');
+    } catch { /* the server refuses a move anyway: the shift sheet says why */ }
+    setShiftCard(bathCard);
   };
+  // specs/guest-app/guest-app-arrival-time.md rule 3 — the arrival card: a payment awaited resumes on its own link, every other action opens the hour sheet.
+  const arrivalAction = (key, arrival) => {
+    if (key === 'resume' && arrival.pending && arrival.pending.paymentUrl) window.location.assign(arrival.pending.paymentUrl);
+    else setSheet('arrival');
+  };
+  const arrivalCard = me.arrivalTime && stay ? <ArrivalTimeCard card={me.arrivalTime} onAction={arrivalAction} /> : null;
   // specs/guest-app/guest-app-bath-home-scheduling.md rules 4-6, Q2 — hours to schedule sit right under the stay card; once scheduled, or as an
   // offer, the card comes after the tiles.
   const bathAction = (key, bathCard) => {
@@ -201,7 +212,7 @@ export default function HomePage() {
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const left = <>{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const left = <>{arrivalCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   return (
@@ -228,8 +239,10 @@ export default function HomePage() {
       </BottomSheet>
       <BottomSheet open={sheet === 'contacts'} onClose={() => setSheet(null)} label={t('contacts.title')}>
         <h3>{t('contacts.title')}</h3>
-        <ContactBlock block={{ contacts: (lodging.contacts || []).map((c) => ({ ...c, telUrl: c.phone ? `tel:${String(c.phone).replace(/[^0-9+]/g, '')}` : undefined })) }} />
+        <LodgingContacts />
       </BottomSheet>
+      <ArrivalTimeSheet open={sheet === 'arrival'} onClose={() => setSheet(null)} onDone={reload} />
+      <BathShiftSheet open={Boolean(shiftCard)} card={shiftCard} onClose={() => setShiftCard(null)} onDone={reload} />
     </div>
   );
 }
