@@ -18,9 +18,10 @@ const ME = { ...ME_STAY, comeToEstate: ESTATE };
 const SESSION = { 'POST /sessions': { mode: 'stay', lodging: ME_STAY.lodging } };
 
 let where = '';
+let state = null;
 function Probe() {
   const loc = useLocation();
-  where = `${loc.pathname}${loc.search}`;
+  where = `${loc.pathname}${loc.search}`; state = loc.state;
   return null;
 }
 const open = (path) => render(<MemoryRouter initialEntries={[path]}><Probe /><App /></MemoryRouter>);
@@ -89,8 +90,13 @@ describe('the J-2 e-mail route link', () => {
     open('/s/tok-1?ouvrir=venir');
     await screen.findByRole('heading', { name: 'Bonjour Marie' });
     await waitFor(() => expect(where).toBe('/'));
+    await waitFor(() => expect(state).toBe(null));
     me = ME;
-    await act(async () => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const later = Date.now() + 61 * 1000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    await screen.findByRole('link', { name: 'Ouvrir l’itinéraire' });
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 

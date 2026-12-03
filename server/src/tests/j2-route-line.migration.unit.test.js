@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-come-to-estate.md rules 16-17 — `j2_route_line_v1`: a stored J-2 gets the route block right after its exact address block, else right before the
+// specs/guest-app/guest-app-come-to-estate.md rules 16-17 — `j2_route_line_v1`: a stored J-2 gets the route block right after its exact address block, else right after the first « - » line naming the GPS, else right before the
 // arrival-time block, else is left alone; FR and EN independently, never twice, every other character untouched, `updatedAt` moved only on a change; the marker keeps it from
 // putting back a block the operator deleted.
 process.env.DB_PATH = ':memory:';
@@ -72,4 +72,14 @@ test('rule 17: the one-shot marker — wired in the database module so a block t
   const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'database.js'), 'utf8');
   assert.match(source, /migrationName = 'j2_route_line_v1';\s+if \(!db\.prepare\('SELECT 1 FROM migrations WHERE name = \?'\)\.get\(migrationName\)\)/);
   assert.match(source, /j2_arrival_time_line_v1[\s\S]*j2_route_line_v1/, 'runs after the arrival-time line migration');
+});
+
+test('rule 16: a J-2 whose address was written by hand gets the block right after its GPS line, FR and EN', () => {
+  const fr = (block) => `Pour venir\n- Tapez « Le Domaine » dans votre GPS (1 chemin du Lac), ou notre site : https://example.test/contact/\n${block}- Roulez doucement.\n`;
+  const en = (block) => `Getting here\n- Enter « Le Domaine » in your GPS (1 chemin du Lac).\n${block}- Drive slowly.\n${TIME_BLOCK}\n`;
+  const db = store(fr(''), en(''));
+  assert.equal(runJ2RouteLineMigration(db), 1);
+  assert.equal(row(db).body, fr(ROUTE_BLOCK));
+  assert.equal(row(db).bodyEn, en(ROUTE_BLOCK), 'the GPS line wins over the arrival-time block');
+  assert.equal(runJ2RouteLineMigration(db), 0);
 });
