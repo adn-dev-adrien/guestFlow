@@ -1416,8 +1416,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 count={bathLinenPersons ?? bl.count ?? bl.defaultCount}
                 max={bl.maxCount}
                 defaultCount={bl.defaultCount}
-                onCount={setBathLinenPersons}
-                onReset={() => setBathLinenPersons(bl.defaultCount)}
+                onCount={bl.maxCount > 0 ? setBathLinenPersons : undefined}
+                onReset={bl.maxCount > 0 ? () => setBathLinenPersons(bl.defaultCount) : undefined}
                 countLabel="Personnes"
               />
             )}

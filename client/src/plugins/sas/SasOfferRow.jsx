@@ -14,7 +14,7 @@ import { QuantityField } from '../sdk';
  *   - onToggle: () => void
  *   - count, min, max: number       — the count shown while added, and its bounds (the server's).
  *   - defaultCount?: number         — the server's default; with `onReset`, « Revenir à N » shows when `count` differs.
- *   - onCount: (n: number) => void
+ *   - onCount?: (n: number) => void — omitted: the article has no count (no field)
  *   - onReset?: () => void
  *   - countLabel: string            — label of the count field (« Personnes », « Peignoirs »).
  *   - disabled?: boolean
@@ -43,7 +43,7 @@ export default function SasOfferRow({
         )}
       </Box>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
-        {added && (
+        {added && onCount && (
           <QuantityField
             size="small"
             label={countLabel}

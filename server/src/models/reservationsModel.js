@@ -3124,10 +3124,12 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         if (autoOptionType === 'bathroom_linen') {
           // The people served (default: the party, children included); a typed count equal to it is stored NULL and follows the party.
           const stored = own && own.cardPersons != null ? Number(own.cardPersons) : null;
-          const served = wholeCount(counts.bathLinen) ?? wholeCount(stored) ?? persons;
+          // Only a per-person bath linen has a count; priced otherwise it has none (maxCount 0 hides the field).
+          const counted = priceType === 'per_person';
+          const served = counted ? (wholeCount(counts.bathLinen) ?? wholeCount(stored) ?? persons) : persons;
           const { billedUnits, totalPrice } = priceCatalogueUpsell(opt, { unitPrice, persons: served, nights });
           return {
-            ...base, billedUnits, totalPrice, persons: served, defaultCount: persons, maxCount: capacity, count: served, cardPersons: served === persons ? null : served,
+            ...base, billedUnits, totalPrice, persons: served, defaultCount: counted ? persons : 0, maxCount: counted ? capacity : 0, count: served, cardPersons: served === persons ? null : served,
           };
         }
         if (autoOptionType === 'bathrobe') {
@@ -3248,9 +3250,10 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       const persons = Number(reservation.adults || 0) + Number(reservation.teens || 0) + Number(reservation.children || 0);
       const nights = Array.isArray(reservation.nights) ? reservation.nights.length : 0;
       const { totalPrice: amount } = priceCatalogueUpsell(opt, { unitPrice, persons, nights });
-      const maxCount = Math.max(persons, Number(reservation.propertyMaxGuests) || 0);
+      const counted = priceType === 'per_person';
+      const maxCount = counted ? Math.max(persons, Number(reservation.propertyMaxGuests) || 0) : 0;
       return {
-        available: amount > 0, unitPrice, priceType, persons, nights, amount, label: BATH_LINEN_LABEL, defaultCount: persons, maxCount,
+        available: amount > 0, unitPrice, priceType, persons, nights, amount, label: BATH_LINEN_LABEL, defaultCount: counted ? persons : 0, maxCount,
       };
     },
 

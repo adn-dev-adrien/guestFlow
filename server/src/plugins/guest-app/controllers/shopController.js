@@ -212,7 +212,7 @@ function buildShopController({
   function countOf(kind, row, stay) {
     if (kind !== 'option' || !stay) return null;
     const isRobe = Number(row.countsAsBathrobe || 0) === 1;
-    if (!isRobe && row.autoOptionType !== 'bathroom_linen') return null;
+    if (!isRobe && !(row.autoOptionType === 'bathroom_linen' && row.priceType === 'per_person')) return null;
     const party = (Number(stay.adults) || 0) + (Number(stay.teens) || 0) + (Number(stay.children) || 0);
     const capacity = capacityOf(stay.propertyId);
     return {

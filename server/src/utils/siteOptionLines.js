@@ -8,6 +8,9 @@
  *   any other option                              unchanged
  */
 
+/** A count is offered on the bathrobe and on a bath linen priced per person (the count is the people served). */
+const isCountedLinen = (option) => Boolean(option) && option.autoOptionType === 'bathroom_linen' && option.priceType === 'per_person';
+
 const whole = (value) => (Number.isInteger(value) && value >= 1 ? value : null);
 
 /** The engine line of one option line of the public API (`{ optionId, quantity, persons? }`), `option` being its catalogue row. */
@@ -17,7 +20,7 @@ function engineOptionLine(line, option) {
   if (option && Number(option.countsAsBathrobe || 0) === 1) {
     return persons ? { optionId: line.optionId, quantity: persons } : { optionId: line.optionId, countFollowsParty: 1 };
   }
-  if (option && option.autoOptionType === 'bathroom_linen' && persons) return { ...base, quantity: 1, cardPersons: persons };
+  if (isCountedLinen(option) && persons) return { ...base, quantity: 1, cardPersons: persons };
   return base;
 }
 
@@ -34,7 +37,7 @@ function optionCounts({ options, quote }) {
       out.push({
         optionId: Number(option.id), kind: 'bathrobes', selected: line ? Number(line.stayCount) : null, default: line ? Number(line.countDefault) : null, min: 1, max: line ? Number(line.countMax) : capacity,
       });
-    } else if (option.autoOptionType === 'bathroom_linen') {
+    } else if (isCountedLinen(option)) {
       out.push({
         optionId: Number(option.id), kind: 'persons', selected: line ? Number(line.servedPersons ?? party) : null, default: party, min: 1, max: capacity,
       });
