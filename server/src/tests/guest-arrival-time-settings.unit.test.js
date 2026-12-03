@@ -46,6 +46,19 @@ test('the latest arrival is never before the default arrival', () => {
   assert.ok(validatePropertyInput({ defaultCheckIn: '16:00', latestCheckIn: '15:30' }).latestCheckIn);
   assert.deepEqual(validatePropertyInput({ defaultCheckIn: '16:00', latestCheckIn: '16:00' }), {});
   const existing = { defaultCheckIn: '15:00', latestCheckIn: '20:00' };
-  assert.ok(validatePropertyInput({ defaultCheckIn: '21:00' }, existing).latestCheckIn, 'moving the default past the stored latest is refused');
+  assert.deepEqual(validatePropertyInput({ defaultCheckIn: '21:00' }, existing), {}, 'moving the default past the stored latest is not refused on a field the save did not send');
+  assert.ok(validatePropertyInput({ defaultCheckIn: '21:00', latestCheckIn: '19:00' }, existing).latestCheckIn, 'a latest arrival that is sent is still judged');
   assert.deepEqual(validatePropertyInput({ defaultCheckIn: '15:00', latestCheckIn: '20:00' }, existing), {});
+});
+
+test('M4 — a blank or absent latest arrival keeps the stored one; a default arrival moved past it lifts it', async () => {
+  const db = freshDb();
+  const model = propertiesModelModule.buildModel(db);
+  const { id } = await model.create({ name: 'Nouveau', latestCheckIn: '21:30' });
+  await model.update(id, { name: 'Nouveau', latestCheckIn: '' });
+  assert.equal(latestOf(db, id), '21:30', 'blank is not 20:00');
+  await model.update(id, { name: 'Nouveau', defaultCheckIn: '22:00' });
+  assert.equal(latestOf(db, id), '22:00', 'lifted to the new default arrival');
+  await model.update(id, { name: 'Nouveau', defaultCheckIn: '15:00' });
+  assert.equal(latestOf(db, id), '22:00', 'and stays there');
 });

@@ -75,6 +75,13 @@ const FACT_OF_FIELD = { defaultCautionAmount: 'caution', cleaningIncluded: 'clea
 
 
 // A field a form really sent: present and not empty (a FormData carries an empty input as '').
+// specs/guest-app/guest-app-arrival-time.md rule 6 — « Arrivée au plus tard »: the stored value stays when the save sends none (blank included), and a default
+// arrival moved past it lifts it, so the pair never inverts on a field the save did not send.
+const latestCheckInOf = (body, sentBody, existing) => {
+  const latest = sentBody.latestCheckIn && String(sentBody.latestCheckIn).trim() ? sentBody.latestCheckIn : ((existing && existing.latestCheckIn) || '20:00');
+  const from = body.defaultCheckIn || '15:00';
+  return latest < from ? from : latest;
+};
 const sent = (body, key) => Object.prototype.hasOwnProperty.call(body, key) && body[key] != null && String(body[key]).trim() !== '';
 
 function normalizeNameArticle(value) {
@@ -688,7 +695,7 @@ function createPropertiesModel(database) {
         cancelAfterBalanceDueDaysOf(body, existing?.cancelAfterBalanceDueDays),
         body.defaultCheckIn || '15:00',
         body.defaultCheckOut || '10:00',
-        body.latestCheckIn || '20:00',
+        latestCheckInOf(body, sentBody, existing),
         body.cleaningHours || 3,
         // Rule 28 (2026-10-18) — an absent or empty deposit keeps the stored amount: it never resets.
         sent(body, 'defaultCautionAmount') ? Number(String(body.defaultCautionAmount).replace(',', '.')) : Number(existing?.defaultCautionAmount ?? 0),

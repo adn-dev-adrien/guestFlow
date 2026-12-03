@@ -126,12 +126,12 @@ function validatePropertyInput(body = {}, existing = null) {
   // A stored number sent back unchanged is not re-judged (specs/settings/settings-input-guards.md rule 51).
   const unchanged = (key) => Boolean(existing) && asNumber(body[key]) === asNumber(existing[key]);
 
-  // specs/guest-app/guest-app-arrival-time.md rule 6 — the latest arrival never precedes the default arrival. A stored pair sent back
-  // unchanged is not re-judged.
+  // specs/guest-app/guest-app-arrival-time.md rule 6 — the latest arrival never precedes the default arrival. A stored value sent back
+  // unchanged is not re-judged, and a latest arrival the save does not send is never refused: the model lifts it to the new default arrival.
   const latest = pick('latestCheckIn');
   const from = pick('defaultCheckIn') || '15:00';
-  const pairTouched = ['latestCheckIn', 'defaultCheckIn'].some((key) => has(body, key) && !(existing && body[key] === existing[key]));
-  if (pairTouched && !isBlank(latest) && isClockTime(latest) && isClockTime(from) && latest < from) {
+  const latestTouched = has(body, 'latestCheckIn') && !(existing && body.latestCheckIn === existing.latestCheckIn);
+  if (latestTouched && !isBlank(latest) && isClockTime(latest) && isClockTime(from) && latest < from) {
     errors.latestCheckIn = 'Pas avant l\'heure d\'arrivée.';
   }
 
