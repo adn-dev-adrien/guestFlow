@@ -36,7 +36,8 @@ test('a create carries the stay: property id and name, arrival and departure wit
     reservationId: String(stay.id),
     action: 'create',
     label: 'Lodge · R-2026-060 · Paul',
-    startsAt: '2026-10-06T11:00:00.000Z',
+    // specs/guest-app/guest-app-arrival-time.md rule 20 — the window opens 3 h before the lodging's own 15:00, not the planned 16:00.
+    startsAt: '2026-10-06T10:00:00.000Z',
     endsAt: '2026-10-09T10:00:00.000Z',
     stay: { propertyId: 2, propertyName: 'Lodge', arrival: '2026-10-06T16:00:00+02:00', departure: '2026-10-09T10:00:00+02:00' },
   }]);
@@ -99,9 +100,10 @@ test('the revoke of a deleted stay rebuilds its stay from the stored window and 
   const key = keyOf(buildKeyList(model, now), stay.id);
   assert.equal(key.action, 'revoke');
   assert.equal(key.label, 'Lodge · R-2026-070 · Paul');
-  assert.deepEqual(key.stay, before.stay);
+  // Only the window is stored: the arrival of a deleted stay is read back from it, so it is the lodging's own hour (15:00), the planned 16:00 being gone with the stay.
+  assert.deepEqual(key.stay, { ...before.stay, arrival: '2026-10-23T15:00:00+02:00' });
   assert.deepEqual(key.stay, {
-    propertyId: 2, propertyName: 'Lodge', arrival: '2026-10-23T16:00:00+02:00', departure: '2026-10-27T11:00:00+01:00',
+    propertyId: 2, propertyName: 'Lodge', arrival: '2026-10-23T15:00:00+02:00', departure: '2026-10-27T11:00:00+01:00',
   });
 });
 

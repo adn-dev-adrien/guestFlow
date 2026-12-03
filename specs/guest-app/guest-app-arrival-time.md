@@ -192,7 +192,11 @@ POST /public/v1/guest/arrival-time        { time, bathShift?: { resourceId, date
 
 `guest_arrival_times (reservationId PK, startDate, time, answeredAt)` in the plugin. `guest_orders` gets no column: the hour lives in
 `linesJson` (`kind: 'arrivalTime'`). `guest_bath_shifts (reservationId, resourceId, date, originalStart, currentStart)` in the plugin; `properties.latestCheckIn TEXT` (core,
-idempotent, default 20:00). No existing data changes but the J-2 template line (rule 29).
+idempotent, default 20:00) and `reservations.earlyArrivalDueTime TEXT` (core, NULL): the hour an early surcharge was paid or became due for. The engine bills
+the early option on the earlier of it and `checkInTime` (which stays the real hour), on every quote of the stored stay; it is set by a card payment, by a later
+hour over a surcharge that is collected, and by a later hour from the arrival day 00:00 over a surcharge still on the note (rule 16). The core service is
+`utils/arrivalTimeChange.js` (`times` / `quote` / `apply`, SDK 2.54.0, `plugins-phase-1-sdk.md` rule 63); the sale pipeline names it (`arrivalTimeChange`) to keep the
+early line and, for a guest who is late, to move `checkInTime` later on a locked fiche. No existing data changes but the J-2 template line (rule 29).
 
 ## 6. UI / UX
 

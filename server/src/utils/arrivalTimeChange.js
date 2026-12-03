@@ -26,7 +26,7 @@ const { toCents } = require('./pricing/money');
 const { settledByKey } = require('./pricing/storedLines');
 const { parseNotes } = require('./midStayExtras');
 const { earlierTime } = require('./pricing/timedOptions');
-const { isArrivalValidated } = require('./pricing/stayClock');
+const { isArrivalValidated, dayReached, dayPassed } = require('./pricing/stayClock');
 const { localNow } = require('./localDate');
 const { getNightBlocksFromTimes } = require('./occupancy');
 const { nextLineId } = require('./lineRowTarget');
@@ -106,7 +106,7 @@ function timesAt(reservationId, now) {
   };
   if (isArrivalValidated(row)) return { ...base, closed: 'ARRIVAL_DONE' };
   const { today, nowTime } = localNow(now);
-  if (String(row.startDate) < today) return { ...base, closed: 'ARRIVAL_PASSED' };
+  if (dayPassed(row.startDate, today)) return { ...base, closed: 'ARRIVAL_PASSED' };
 
   const defaultMin = minutesOf(facts.defaultCheckIn);
   const candidates = [];
@@ -137,7 +137,7 @@ function dueTimeAfter(facts, time, { paid, today }) {
   const key = extraSalesModel().keyOfLine(row.id, 'option', line.lineId);
   const cardPaid = Boolean(key) && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0;
   const collected = Number(line.inComplement || 0) === 1 && (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1);
-  return cardPaid || collected || String(row.startDate) <= today ? billed : stored;
+  return cardPaid || collected || dayReached(row.startDate, today) ? billed : stored;
 }
 
 // Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included).
