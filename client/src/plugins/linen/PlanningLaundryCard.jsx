@@ -1,7 +1,7 @@
 /**
  * PlanningLaundryCard — the laundry card of a planning day, with the dialogs it opens
- * (specs/plugins-phase-2-hosts.md rules 5 and 7; specs/skip-laundry-trip.md,
- * specs/laundry-extra-trip.md, specs/linen/laundry-inline-quantities.md).
+ * (specs/plugins/plugins-phase-2-hosts.md rules 5 and 7; specs/linen/skip-laundry-trip.md,
+ * specs/linen/laundry-extra-trip.md, specs/linen/laundry-inline-quantities.md).
  *
  * Rendered by the planning's `planning.days` slot. After any write it calls `reload()`, which
  * reloads the laundry of the window shown: a skip or a quantity moves the next trips and the stock
@@ -24,9 +24,9 @@ export default function PlanningLaundryCard({ date, entry, reload }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showError } = useToast();
-  // specs/laundry-extra-trip.md §3.5 rule 17 — the reception sees the extra trips read-only.
+  // specs/linen/laundry-extra-trip.md §3.5 rule 17 — the reception sees the extra trips read-only.
   const receptionMode = isReceptionOnly(user);
-  // Optimistic skip flag (specs/skip-laundry-trip.md §3.3 rule 12): flipped at once, reverted on error.
+  // Optimistic skip flag (specs/linen/skip-laundry-trip.md §3.3 rule 12): flipped at once, reverted on error.
   const [skipped, setSkipped] = useState(Boolean(entry.isSkipped));
   const [editing, setEditing] = useState(false);
   // The figures typed and not yet taken over from the server's card, by type.

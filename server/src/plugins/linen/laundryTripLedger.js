@@ -1,7 +1,7 @@
 /**
  * Laundry trip ledger — the pure « trip sequence + batches at the laundry » logic behind the Planning
- * laundry cards (specs/linen-laundry-days.md §3.2, on top of specs/laundry-extra-trip.md §3.2,
- * specs/weekly-bed-linen-tracking.md §3.3 and specs/skip-laundry-trip.md §3.2).
+ * laundry cards (specs/linen/linen-laundry-days.md §3.2, on top of specs/linen/laundry-extra-trip.md §3.2,
+ * specs/linen/weekly-bed-linen-tracking.md §3.3 and specs/linen/skip-laundry-trip.md §3.2).
  *
  * The trip sequence S = every non-skipped regular laundry day (the weekdays of the schedule version in
  * force on that date) ∪ every ACTIVE extra trip (an extra trip stored on a regular day is inert). For a
@@ -66,13 +66,13 @@ function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
   };
   const buildBlock = (startExclusive, endInclusive) => {
     const block = rawBlock(startExclusive, endInclusive);
-    // specs/laundry-manual-removals.md §3 rule 3 — the manual line is SIGNED: a negative value is
+    // specs/linen/laundry-manual-removals.md §3 rule 3 — the manual line is SIGNED: a negative value is
     // linen the operator washed himself, so it leaves the trip. Floored at 0 per type: one cannot
     // deposit (nor fetch) a negative pile of sheets.
     for (const k of BLOCK_KEYS) if (k in block) block[k] = Math.max(0, Number(block[k]) || 0);
     return block;
   };
-  // specs/laundry-counts-explicit-option-only.md §3.2 rule 8 — only the drop-off side carries the
+  // specs/linen/laundry-counts-explicit-option-only.md §3.2 rule 8 — only the drop-off side carries the
   // "declared linen, no quantity yet" list. Guarded so an older injected model (tests) without the
   // method degrades to an empty list.
   const incompleteFor = (startExclusive, endInclusive) => (
@@ -148,7 +148,7 @@ function createTripLedger({ schedule, skippedDates, extraTrips, buildBlock, rawB
   };
 
   // What stays at the laundry after the trip, one line per date it becomes ready, soonest first
-  // (specs/linen-laundry-days.md rule 11) — a card must not add up batches ready on different days.
+  // (specs/linen/linen-laundry-days.md rule 11) — a card must not add up batches ready on different days.
   const stillAt = (remaining) => {
     const byReadyOn = new Map();
     for (const batch of remaining) {
