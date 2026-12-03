@@ -92,6 +92,16 @@ function cautionDefaultOf(db, reservationId) {
 }
 
 /**
+ * Rules 8, 21 of the privatization — the arrival the event's clock starts from: the earliest default check-in of the properties a composed stay spans. → `HH:MM`, or null
+ * when the stay is a plain one or no composer is live (the lead property's own default check-in applies).
+ */
+function defaultCheckInOfStay(db, reservationId) {
+  const composer = liveComposer();
+  if (!composer || typeof composer.defaultCheckInOf !== 'function' || !Number(reservationId)) return null;
+  return composer.defaultCheckInOf(db, Number(reservationId)) || null;
+}
+
+/**
  * The `property` a schedule is read from (`depositPercent`, `depositEnabled`, `depositDueDays`, `balanceDaysBefore`), with the schedule of a composed
  * stay laid over it (rule 20): the property itself for a plain stay. `row` is the fiche's row (`id` is what is asked); `db` may be null where the caller
  * has none — a composer reads its own database.
@@ -101,4 +111,4 @@ function stayScheduleSettings(db, row, property) {
   return schedule ? { ...property, ...schedule } : property;
 }
 
-module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings, cautionDefaultOf };
+module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings, cautionDefaultOf, defaultCheckInOfStay };

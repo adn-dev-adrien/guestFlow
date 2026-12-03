@@ -3,7 +3,7 @@
  * (`displayOf`, rules 21–23), its tourist tax split per property and the per-property « Déclaré » (rules 19, 19bis).
  */
 
-const { displayFor } = require('./pricing');
+const { displayFor, defaultTimesOf } = require('./pricing');
 
 function createDisplay({ db, model }) {
   const propertyName = (id) => {
@@ -60,10 +60,20 @@ function createDisplay({ db, model }) {
     return stored.properties.filter((p) => p.occupied).reduce((sum, p) => sum + (known.get(p.propertyId) || 0), 0);
   }
 
+  // Rules 8, 21 — the event's arrival is the earliest default check-in of its properties: the whole domain for a privatization, the chosen ones for a multi stay.
+  // The windows of the guest app and of the gate read it, not the lead property's own.
+  function defaultCheckInOf(_db, reservationId) {
+    const stored = model.stored(reservationId);
+    if (!stored) return null;
+    const known = model.establishmentProperties();
+    const chosen = new Set(stored.properties.map((p) => p.propertyId));
+    return defaultTimesOf(stored.mode === 'multi' ? known.filter((p) => chosen.has(p.id)) : known).checkInTime;
+  }
+
   const markDeclared = (reservationId, propertyId, declared) => model.setDeclared(reservationId, propertyId, declared);
 
   return {
-    displayOf, touristTaxSplit, markDeclared, cautionOf,
+    displayOf, touristTaxSplit, markDeclared, cautionOf, defaultCheckInOf,
   };
 }
 

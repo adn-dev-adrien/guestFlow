@@ -11,13 +11,22 @@ const COLUMNS = `
   p.defaultCheckIn AS defaultCheckIn
 `;
 
-const { roundMoney } = require('../../sdk').coreModule('money');
+const sdk = require('../../sdk');
+
+const { roundMoney } = sdk.coreModule('money');
 
 function createStaysModel(db) {
+  // Rule 9 of the arrival hour — a composed stay opens its windows at the event's earliest default check-in, not at its lead property's.
+  const withEventClock = (row) => {
+    if (!row) return row;
+    const composed = sdk.coreModule('arrivalTimeChange').defaultCheckInOf(row.id, db);
+    return composed ? { ...row, defaultCheckIn: composed } : row;
+  };
+
   return {
     byId(id) {
-      return db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`)
-        .get(Number(id)) || null;
+      return withEventClock(db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`)
+        .get(Number(id)) || null);
     },
 
     /** Rule 87 — the reception amends only the arrival SAS of the day that was never committed. */
@@ -47,7 +56,7 @@ function createStaysModel(db) {
       return db.prepare(`
         SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
         WHERE r.reservationNumber = ? COLLATE NOCASE AND r.kind = 'reservation' ORDER BY r.id
-      `).all(String(number));
+      `).all(String(number)).map(withEventClock);
     },
   };
 }

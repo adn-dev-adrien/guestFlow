@@ -396,11 +396,14 @@ function stayName(reservationId, lang = 'fr') {
   return row && row.name ? row.name : '';
 }
 
+/** The arrival the stay's clock starts from when it is a composed one (the event's earliest default check-in), else null: the readers of the guest app and of the gate use it in place of the lead's. */
+const defaultCheckInOf = (reservationId, db = database()) => require('./stayComposers').defaultCheckInOfStay(db, reservationId);
+
 const nowOf = (options) => (options && options.now) || new Date();
 const times = (reservationId, now = new Date()) => stayClock().withNow(now, () => timesAt(reservationId, now));
 const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => quoteAt(reservationId, { ...options, now: nowOf(options) }));
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName,
+  times, quote, apply, stayName, defaultCheckInOf,
 };

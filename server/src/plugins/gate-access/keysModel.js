@@ -9,11 +9,19 @@
  * A factory: the plugin builds it on `ctx.db`, tests on an in-memory database.
  */
 
-const { roles } = require('../sdk');
+const sdk = require('../sdk');
+
+const { roles } = sdk;
 
 const { ADMIN } = roles;
 
 function createGateKeysModel(db) {
+  // Rule 9 of the arrival hour — a composed stay opens its gate window at the event's earliest default check-in, not at its lead property's.
+  const withEventClock = (row) => {
+    if (!row || row.id == null) return row;
+    const composed = sdk.coreModule('arrivalTimeChange').defaultCheckInOf(row.id, db);
+    return composed ? { ...row, defaultCheckIn: composed } : row;
+  };
   const clean = (value) => (value === undefined || value === null || value === '' ? null : String(value));
   const cleanId = (value) => {
     const id = Number(value);
@@ -145,7 +153,7 @@ function createGateKeysModel(db) {
           AND r.endDate >= ?
           AND (r.startDate <= ? OR g.reservationId IS NOT NULL)
         ORDER BY r.startDate, r.id
-      `).all(String(fromYmd), String(toYmd));
+      `).all(String(fromYmd), String(toYmd)).map(withEventClock);
     },
 
     /**
@@ -168,14 +176,15 @@ function createGateKeysModel(db) {
 
     /** What the label of a reservation is built from, when it still exists. */
     stayFor(reservationId) {
-      return db.prepare(`
+      const row = db.prepare(`
         SELECT r.id, r.kind, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
                r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM reservations r
         LEFT JOIN properties p ON p.id = r.propertyId
         LEFT JOIN clients c ON c.id = r.clientId
         WHERE r.id = ?
-      `).get(Number(reservationId)) || null;
+      `).get(Number(reservationId));
+      return withEventClock(row) || null;
     },
   };
 }
