@@ -1,6 +1,6 @@
 /**
  * LaundryDayCard — pure renderer for a laundry card of PlanningPage
- * (specs/weekly-bed-linen-tracking.md §6.1, specs/linen-laundry-days.md §6.2).
+ * (specs/linen/weekly-bed-linen-tracking.md §6.1, specs/linen/linen-laundry-days.md §6.2).
  *
  * Sits under the day header of every laundry-day cell. Two blocks side by side: "À apporter"
  * (the linen used since the previous trip) + "À récupérer" (the batches that are ready, with the days
@@ -15,21 +15,26 @@
  *     `fromTrips: ['YYYY-MM-DD']`, stillAtLaundry: [{ counts, readyOn }] (one per ready date), extraTrip, leftAtLaundry }.
  *     Pass `undefined` / `null` → renders nothing. `dropOff.incomplete` (optional) lists the stays
  *     that declare bed linen with no quantity saved yet — rendered as a warning + clickable chips
- *     (specs/laundry-counts-explicit-option-only.md §3.2).
+ *     (specs/linen/laundry-counts-explicit-option-only.md §3.2).
  *   inventoryAfter — per-type `clean` snapshot at end-of-day on this laundry day. Optional.
  *   date — ISO `YYYY-MM-DD` of this laundry day. Required when `onToggleSkip` is provided
  *     (the handler is called with this date).
  *   isSkipped — boolean. When true: the card greys out (opacity 0.45), the 3 detail blocks
  *     are replaced by a single muted caption "Voyage non réalisé — reporté au prochain
  *     voyage", and the header IconButton swaps to "Réactiver".
- *     Spec: specs/skip-laundry-trip.md §3.3 + §6.
+ *     Spec: specs/linen/skip-laundry-trip.md §3.3 + §6.
  *   onToggleSkip — `(date, nextValue) => Promise<void>`. When provided, the header shows an
  *     IconButton to flip the skip flag. Omit (or pass null) on read-only surfaces.
  *   onOpenReservation — `(reservationId) => void`. Called when an incompleteness chip is clicked.
  *     Omit → the chips render as plain, non-clickable labels. Kept as a callback (rather than a
  *     `useNavigate` inside) so the card stays a pure renderer, mountable without a Router.
+ *   editing / onToggleEdit / onChangeCount / saveStatus — the quantities of « À apporter », edited in place
+ *     (specs/linen/laundry-inline-quantities.md): `onToggleEdit` shows the pencil / check, `editing` draws every
+ *     type as `− n +`, `onChangeCount(type, number | null)` reports a typed figure (`null` = back to the
+ *     computed quantity), `saveStatus` is the short word under the lines (« Enregistrement… »). The card lists
+ *     `data.editableTypes` and says « prévu » from `data.dropOffComputed`. Omit `onToggleEdit` on read-only surfaces.
  *   onEditExtra / onDeleteExtra — `(date) => void`. Only read when `data.kind === 'extra'`
- *     (specs/laundry-extra-trip.md §3.5 rule 19): the extra-trip card shows a pencil + a trash
+ *     (specs/linen/laundry-extra-trip.md §3.5 rule 19): the extra-trip card shows a pencil + a trash
  *     IconButton instead of the skip toggle. Omit both on read-only surfaces (reception role).
  *
  * `data.kind === 'extra'` flags an extra laundry trip on a free date: the title changes, a small
@@ -43,10 +48,12 @@ import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
-import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
+import CheckIcon from '@mui/icons-material/Check';
+import EditCalendarIcon from '@mui/icons-material/EditCalendar';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { formatSheets, formatTowels, formatLinenBlock, formatDropDay } from './formatLinen';
+import DropOffLines from './DropOffLines';
 
 // Laundry-themed palette (2026-06-02). Cyan reads as "fresh / water / linen" without leaning
 // clinical or flashy. Three tones cascade — bg subtle → border just defined enough to pop off
@@ -54,6 +61,8 @@ import { formatSheets, formatTowels, formatLinenBlock, formatDropDay } from './f
 const LAUNDRY_BG = cyan[50];      // #E0F7FA
 const LAUNDRY_BORDER = cyan[200]; // #80DEEA
 const LAUNDRY_ACCENT = cyan[800]; // #00838F
+
+const DEFAULT_TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats'];
 
 const dayList = (dates) => new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format(dates.map(formatDropDay));
 
@@ -64,7 +73,7 @@ function provenanceOf(pickUp) {
 }
 
 // One half of a signed manual line, as positive counts: `sign = 1` keeps the additions, `sign = -1`
-// keeps the withdrawals (specs/laundry-manual-removals.md §3 rule 7). Everything else lands at 0, so
+// keeps the withdrawals (specs/linen/laundry-manual-removals.md §3 rule 7). Everything else lands at 0, so
 // the existing formatters — which only print what is > 0 — render exactly one sentence per half.
 function signedHalf(counts, sign) {
   if (!counts) return null;
@@ -109,7 +118,7 @@ function SideBlock({ title, note, side }) {
   );
 }
 
-// Third block — "Disponible après ce dépôt" (specs/linen-inventory-shortage-tracking.md §6.2).
+// Third block — "Disponible après ce dépôt" (specs/linen/linen-inventory-shortage-tracking.md §6.2).
 // Prop `inventoryAfter` is the per-type `clean` snapshot at end-of-day on this laundry day.
 // Each type with stock > 0 (i.e. tracked at all — server emits only those) gets a chip; values
 // < 0 render in red with the math-minus prefix (`−2 bébé`).
@@ -162,11 +171,12 @@ function InventoryLine({ label, parts }) {
 }
 
 export default function LaundryDayCard({
-  data, inventoryAfter, date, isSkipped = false, onToggleSkip, manualAddition, onEditManual, onOpenReservation,
+  data, inventoryAfter, date, isSkipped = false, onToggleSkip, manualAddition, onOpenReservation,
+  editing = false, onToggleEdit, onChangeCount, saveStatus,
   onEditExtra, onDeleteExtra,
 }) {
   if (!data) return null;
-  // specs/laundry-extra-trip.md §3.5 rule 19 — an extra trip on a free date. It cannot be skipped
+  // specs/linen/laundry-extra-trip.md §3.5 rule 19 — an extra trip on a free date. It cannot be skipped
   // (delete it instead), so the skip state is ignored for it.
   const isExtra = data.kind === 'extra';
   const skipped = isSkipped && !isExtra;
@@ -176,13 +186,13 @@ export default function LaundryDayCard({
   const leftLine = [leftSheets, leftTowels].filter(Boolean).join(' · ');
   const canEditExtra = isExtra && typeof onEditExtra === 'function' && Boolean(date);
   const canDeleteExtra = isExtra && typeof onDeleteExtra === 'function' && Boolean(date);
-  // specs/laundry-counts-explicit-option-only.md §3.2 rule 9 — stays of this window that declare
+  // specs/linen/laundry-counts-explicit-option-only.md §3.2 rule 9 — stays of this window that declare
   // bed linen but carry no quantity yet. They contribute 0 to the counts above, so the card says so
   // rather than letting the operator read a number it knows is short.
   const incomplete = Array.isArray(data.dropOff?.incomplete) ? data.dropOff.incomplete : [];
-  // The manual line (specs/manual-laundry-additions.md) is already folded into `data` by the server;
+  // The manual line (specs/linen/manual-laundry-additions.md) is already folded into `data` by the server;
   // here we only surface the captions + the edit affordance. It is SIGNED
-  // (specs/laundry-manual-removals.md §3 rule 7): the positive half is linen added to the trip, the
+  // (specs/linen/laundry-manual-removals.md §3 rule 7): the positive half is linen added to the trip, the
   // negative half is linen the operator washed himself — two different sentences, both in positive
   // numbers, so « −2 » never reaches the operator's eye.
   const manualAdded = signedHalf(manualAddition, 1);
@@ -193,8 +203,10 @@ export default function LaundryDayCard({
   const withdrawnTowels = formatTowels(manualWithdrawn);
   const hasManual = Boolean(manualSheets || manualTowels);
   const hasWithdrawn = Boolean(withdrawnSheets || withdrawnTowels);
-  const canEditManual = typeof onEditManual === 'function' && Boolean(date);
-  // specs/linen-laundry-days.md rule 11 — batches dropped earlier that are not ready yet: one line per ready
+  const canEditQuantities = typeof onToggleEdit === 'function' && !skipped;
+  const isEditing = canEditQuantities && editing;
+  const editableTypes = Array.isArray(data.editableTypes) ? data.editableTypes : DEFAULT_TYPES;
+  // specs/linen/linen-laundry-days.md rule 11 — batches dropped earlier that are not ready yet: one line per ready
   // date, as the server groups them (a partial extra trip comes with none: it keeps its own caption).
   const stillLines = Array.isArray(data.stillAtLaundry) ? data.stillAtLaundry : [];
   // §3.5 — third block: post-drop available stock. Hidden when no inventory data is provided
@@ -203,7 +215,7 @@ export default function LaundryDayCard({
   const towelParts = formatInventoryParts(inventoryAfter, ['large', 'medium', 'small', 'bathMat'], TOWEL_LABELS);
   const hasInventoryLine = bedParts.length + towelParts.length > 0;
 
-  // specs/skip-laundry-trip.md §3.3 — the IconButton flips the skip state via the parent's
+  // specs/linen/skip-laundry-trip.md §3.3 — the IconButton flips the skip state via the parent's
   // handler. Optimistic UI lives in PlanningPage; this component just signals "the operator
   // clicked the toggle for THIS date".
   const canToggleSkip = !isExtra && typeof onToggleSkip === 'function' && Boolean(date);
@@ -217,10 +229,12 @@ export default function LaundryDayCard({
   return (
     <Card
       variant="outlined"
+      data-testid={date ? `laundry-card-${date}` : undefined}
       sx={{
         mb: 1.25,
         bgcolor: LAUNDRY_BG,
         borderColor: LAUNDRY_BORDER,
+        containerType: 'inline-size',
         opacity: skipped ? 0.45 : 1,
         transition: 'opacity 0.2s ease',
       }}
@@ -230,7 +244,7 @@ export default function LaundryDayCard({
           <LocalLaundryServiceIcon fontSize="small" sx={{ color: LAUNDRY_ACCENT }} />
           <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: LAUNDRY_ACCENT, flexGrow: 1, minWidth: 0 }}>
             {isExtra ? (
-              // Shorter on xs: the header also holds the pencil / trash / « + » buttons.
+              // Shorter on xs: the header also holds the action buttons.
               <>
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Voyage blanchisserie exceptionnel</Box>
                 <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>Voyage exceptionnel</Box>
@@ -253,7 +267,7 @@ export default function LaundryDayCard({
                 aria-label="Modifier le voyage exceptionnel"
                 sx={{ color: LAUNDRY_ACCENT }}
               >
-                <EditIcon fontSize="small" />
+                <EditCalendarIcon fontSize="small" />
               </IconButton>
             </Tooltip>
           )}
@@ -269,15 +283,15 @@ export default function LaundryDayCard({
               </IconButton>
             </Tooltip>
           )}
-          {canEditManual && (
-            <Tooltip title="Ajouter du linge manuellement" arrow>
+          {canEditQuantities && (
+            <Tooltip title={isEditing ? 'Terminer' : 'Modifier les quantités'} arrow>
               <IconButton
                 size="small"
-                onClick={() => onEditManual(date)}
-                aria-label="Ajouter du linge manuellement"
+                onClick={() => onToggleEdit(!isEditing)}
+                aria-label={isEditing ? 'Terminer' : 'Modifier les quantités'}
                 sx={{ color: LAUNDRY_ACCENT }}
               >
-                <AddIcon fontSize="small" />
+                {isEditing ? <CheckIcon fontSize="small" /> : <EditIcon fontSize="small" />}
               </IconButton>
             </Tooltip>
           )}
@@ -301,11 +315,26 @@ export default function LaundryDayCard({
         ) : (
           <>
             <Stack
-              direction={{ xs: 'column', sm: 'row' }}
+              direction={isEditing ? 'column' : { xs: 'column', sm: 'row' }}
               spacing={1.5}
-              divider={<Box sx={{ display: { xs: 'none', sm: 'block' }, borderLeft: '1px solid', borderColor: 'divider' }} />}
+              divider={isEditing ? undefined : <Box sx={{ display: { xs: 'none', sm: 'block' }, borderLeft: '1px solid', borderColor: 'divider' }} />}
             >
-              <SideBlock title="À apporter" side={data.dropOff} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  À apporter
+                </Typography>
+                <DropOffLines
+                  counts={data.dropOff}
+                  computed={data.dropOffComputed}
+                  manual={manualAddition}
+                  types={editableTypes}
+                  editing={isEditing}
+                  onChange={onChangeCount}
+                />
+                {isEditing && (
+                  <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mt: 0.5 }}>{saveStatus}</Typography>
+                )}
+              </Box>
               <SideBlock title="À récupérer" note={provenanceOf(data.pickUp)} side={data.pickUp} />
             </Stack>
             {stillLines.map((line) => (

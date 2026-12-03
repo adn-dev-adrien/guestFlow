@@ -15,6 +15,10 @@ import LaundryDayCard from '../LaundryDayCard';
 
 const ZERO = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0 };
 
+// specs/linen/laundry-inline-quantities.md rule 1 — « À apporter » lists its items, one line per type (label, quantity);
+// « À récupérer » stays a sentence. `line` reads the text of an « À apporter » row.
+const line = (label) => screen.getByText(label).parentElement.textContent;
+
 // specs/linen/linen-laundry-days.md rule 13 — the server decides which days carry a card; the card no longer
 // hides itself when both sides are zero (the former weekly-bed-linen rule 13).
 test('draws the card it is given even when both sides are entirely zero', () => {
@@ -38,8 +42,8 @@ test('drop-off only: pickUp side shows the em-dash placeholder', () => {
   expect(screen.getByText('À apporter')).toBeInTheDocument();
   expect(screen.getByText('À récupérer')).toBeInTheDocument();
   // Drop-off side shows the lines, pickUp side shows the "—" placeholder.
-  expect(screen.getByText(/2 double/)).toBeInTheDocument();
-  expect(screen.getByText(/3 grande/)).toBeInTheDocument();
+  expect(line('Double')).toBe('Double2');
+  expect(line('Grande')).toBe('Grande3');
   expect(screen.getByText('—')).toBeInTheDocument();
 });
 
@@ -49,8 +53,9 @@ test('hides a towel size when its count is zero (rule 13.bis)', () => {
     dropOff: { ...ZERO, largeTowels: 7, mediumTowels: 0, smallTowels: 7 },
     pickUp: ZERO,
   }} />);
-  // Towel line is rendered with only the non-zero sizes joined by " · ".
-  expect(screen.getByText(/7 grandes · 7 petites/)).toBeInTheDocument();
+  // Only the non-zero sizes get a line.
+  expect(line('Grande')).toBe('Grande7');
+  expect(line('Petite')).toBe('Petite7');
   expect(screen.queryByText(/moyenne/i)).not.toBeInTheDocument();
 });
 
@@ -59,7 +64,7 @@ test('renders the 3 towel sizes when ALL are non-zero (medium > 0 use case)', ()
     dropOff: { ...ZERO, largeTowels: 4, mediumTowels: 2, smallTowels: 4 },
     pickUp: ZERO,
   }} />);
-  expect(screen.getByText(/4 grandes · 2 moyennes · 4 petites/)).toBeInTheDocument();
+  expect([line('Grande'), line('Moyenne'), line('Petite')]).toEqual(['Grande4', 'Moyenne2', 'Petite4']);
 });
 
 test('beds AND towels render side-by-side with their own labels', () => {
@@ -68,20 +73,19 @@ test('beds AND towels render side-by-side with their own labels', () => {
     pickUp: ZERO,
   }} />);
   // Adrien's prod numbers pinned through the formatter — any wording change breaks here.
-  expect(screen.getByText('Draps :')).toBeInTheDocument();
-  expect(screen.getByText('Serviettes :')).toBeInTheDocument();
-  expect(screen.getByText(/8 doubles · 9 simples · 1 bébé/)).toBeInTheDocument();
-  expect(screen.getByText(/19 grandes · 19 petites/)).toBeInTheDocument();
+  expect(screen.getByText('Draps')).toBeInTheDocument();
+  expect(screen.getByText('Serviettes')).toBeInTheDocument();
+  expect([line('Double'), line('Simple'), line('Bébé')]).toEqual(['Double8', 'Simple9', 'Bébé1']);
+  expect([line('Grande'), line('Petite')]).toEqual(['Grande19', 'Petite19']);
 });
 
-test('singular vs plural agreement on beds + towels', () => {
+test('one line per type, whatever the count', () => {
   render(<LaundryDayCard data={{
     dropOff: { singleBeds: 1, doubleBeds: 1, babyBeds: 0, largeTowels: 1, mediumTowels: 0, smallTowels: 1 },
     pickUp: ZERO,
   }} />);
-  // "1 double" not "1 doubles", "1 simple" not "1 simples", "1 grande" / "1 petite".
-  expect(screen.getByText(/1 double · 1 simple/)).toBeInTheDocument();
-  expect(screen.getByText(/1 grande · 1 petite/)).toBeInTheDocument();
+  // One line per type, so the label is the type's name, never pluralised by the count.
+  expect([line('Double'), line('Simple'), line('Grande'), line('Petite')]).toEqual(['Double1', 'Simple1', 'Grande1', 'Petite1']);
 });
 
 test('pickup-only week renders the symmetric layout (drop-off side is "—")', () => {
