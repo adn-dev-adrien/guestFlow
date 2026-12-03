@@ -10,7 +10,7 @@
  * the parent PUTs and reloads the planning.
  *
  * Props: { open, date, current, saving, onClose, onSave }
- *   current — { singleBeds, doubleBeds, babyBeds, largeTowels, mediumTowels, smallTowels, bathMats } | undefined.
+ *   current — { singleBeds, doubleBeds, babyBeds, largeTowels, mediumTowels, smallTowels, bathMats, bathrobes } | undefined.
  */
 import React, { useEffect, useState } from 'react';
 import {
@@ -22,7 +22,7 @@ import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 
 const GROUPS = [
   { title: 'Draps', items: [{ key: 'singleBeds', label: 'Simple' }, { key: 'doubleBeds', label: 'Double' }, { key: 'babyBeds', label: 'Bébé' }] },
-  { title: 'Serviettes', items: [{ key: 'largeTowels', label: 'Grande' }, { key: 'mediumTowels', label: 'Moyenne' }, { key: 'smallTowels', label: 'Petite' }, { key: 'bathMats', label: 'Tapis' }] },
+  { title: 'Serviettes et peignoirs', items: [{ key: 'largeTowels', label: 'Grande' }, { key: 'mediumTowels', label: 'Moyenne' }, { key: 'smallTowels', label: 'Petite' }, { key: 'bathMats', label: 'Tapis' }, { key: 'bathrobes', label: 'Peignoir' }] },
 ];
 const ALL_KEYS = GROUPS.flatMap((g) => g.items.map((i) => i.key));
 const ZEROS = Object.fromEntries(ALL_KEYS.map((k) => [k, 0]));

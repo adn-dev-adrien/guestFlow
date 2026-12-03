@@ -140,6 +140,7 @@ const TOWEL_LABELS = {
   medium: (n) => (n > 1 ? 'moyennes' : 'moyenne'),
   small: (n) => (n > 1 ? 'petites' : 'petite'),
   bathMat: () => 'tapis',
+  bathrobe: (n) => (n > 1 ? 'peignoirs' : 'peignoir'),
 };
 
 function InventoryLine({ label, parts }) {
@@ -200,7 +201,7 @@ export default function LaundryDayCard({
   // §3.5 — third block: post-drop available stock. Hidden when no inventory data is provided
   // (e.g. stock untracked = nothing to display).
   const bedParts = formatInventoryParts(inventoryAfter, ['double', 'single', 'baby'], BED_LABELS);
-  const towelParts = formatInventoryParts(inventoryAfter, ['large', 'medium', 'small', 'bathMat'], TOWEL_LABELS);
+  const towelParts = formatInventoryParts(inventoryAfter, ['large', 'medium', 'small', 'bathMat', 'bathrobe'], TOWEL_LABELS);
   const hasInventoryLine = bedParts.length + towelParts.length > 0;
 
   // specs/skip-laundry-trip.md §3.3 — the IconButton flips the skip state via the parent's

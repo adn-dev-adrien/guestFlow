@@ -25,7 +25,7 @@ import {
   draftFromSchedule, effectiveCaption, isDraftValid, scheduleBody, sameDraft,
 } from './laundryScheduleDraft';
 
-const EMPTY = { bedSingle: 0, bedDouble: 0, bedBaby: 0, towelLarge: 0, towelMedium: 0, towelSmall: 0, towelBathMat: 0 };
+const EMPTY = { bedSingle: 0, bedDouble: 0, bedBaby: 0, towelLarge: 0, towelMedium: 0, towelSmall: 0, towelBathMat: 0, towelBathrobe: 0 };
 // Form field → plugin setting key.
 const SETTING_KEYS = {
   bedSingle: 'bedLinenStockSingle',
@@ -35,6 +35,7 @@ const SETTING_KEYS = {
   towelMedium: 'towelStockMedium',
   towelSmall: 'towelStockSmall',
   towelBathMat: 'towelStockBathMat',
+  towelBathrobe: 'towelStockBathrobe',
 };
 
 function clampInt(value) {
@@ -230,11 +231,11 @@ export default function LinenStockPage() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <BathtubIcon color="action" />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                  Serviettes
+                  Serviettes et peignoirs
                 </Typography>
               </Box>
               <FormHelperText>0 : type non suivi.</FormHelperText>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} useFlexGap sx={{ flexWrap: { sm: 'wrap' } }}>
                 <TextField
                   label="Grandes"
                   type="number"
@@ -243,6 +244,7 @@ export default function LinenStockPage() {
                   onChange={update('towelLarge')}
                   disabled={loading || saving}
                   fullWidth
+                  sx={{ flex: { sm: '1 1 140px' } }}
                   slotProps={{
                     htmlInput: { min: 0, max: 999, step: 1 }
                   }}
@@ -255,6 +257,7 @@ export default function LinenStockPage() {
                   onChange={update('towelMedium')}
                   disabled={loading || saving}
                   fullWidth
+                  sx={{ flex: { sm: '1 1 140px' } }}
                   slotProps={{
                     htmlInput: { min: 0, max: 999, step: 1 }
                   }}
@@ -267,6 +270,7 @@ export default function LinenStockPage() {
                   onChange={update('towelSmall')}
                   disabled={loading || saving}
                   fullWidth
+                  sx={{ flex: { sm: '1 1 140px' } }}
                   slotProps={{
                     htmlInput: { min: 0, max: 999, step: 1 }
                   }}
@@ -279,6 +283,20 @@ export default function LinenStockPage() {
                   onChange={update('towelBathMat')}
                   disabled={loading || saving}
                   fullWidth
+                  sx={{ flex: { sm: '1 1 140px' } }}
+                  slotProps={{
+                    htmlInput: { min: 0, max: 999, step: 1 }
+                  }}
+                />
+                <TextField
+                  label="Peignoirs"
+                  type="number"
+                  size="small"
+                  value={draft.towelBathrobe}
+                  onChange={update('towelBathrobe')}
+                  disabled={loading || saving}
+                  fullWidth
+                  sx={{ flex: { sm: '1 1 140px' } }}
                   slotProps={{
                     htmlInput: { min: 0, max: 999, step: 1 }
                   }}

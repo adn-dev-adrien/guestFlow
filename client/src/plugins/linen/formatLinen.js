@@ -1,6 +1,6 @@
 /**
  * French one-line formatters for a per-type linen block `{ singleBeds, doubleBeds, babyBeds,
- * largeTowels, mediumTowels, smallTowels, bathMats }` (the shape every laundry endpoint emits).
+ * largeTowels, mediumTowels, smallTowels, bathMats, bathrobes }` (the shape every laundry endpoint emits).
  * Purely presentational — pluralisation + omission of zero segments — shared by the laundry card
  * and the extra-trip dialog so both render a block the same way.
  */
@@ -18,20 +18,22 @@ export function formatSheets(side) {
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-// "3 grandes · 1 moyenne · 3 petites · 2 tapis" — any size at 0 is omitted; null when all are 0.
-// "tapis" is invariable (specs/laundry-bath-mat.md §6).
+// "3 grandes · 1 moyenne · 3 petites · 2 tapis · 4 peignoirs" — any size at 0 is omitted; null when all are 0.
+// "tapis" is invariable (specs/laundry-bath-mat.md §6); the bathrobe is the eighth type (specs/linen/bathrobe-stay-option.md rule 16).
 export function formatTowels(side) {
   if (!side) return null;
   const lg = Number(side.largeTowels  || 0);
   const md = Number(side.mediumTowels || 0);
   const sm = Number(side.smallTowels  || 0);
   const bm = Number(side.bathMats     || 0);
-  if (lg === 0 && md === 0 && sm === 0 && bm === 0) return null;
+  const br = Number(side.bathrobes    || 0);
+  if (lg === 0 && md === 0 && sm === 0 && bm === 0 && br === 0) return null;
   const parts = [];
   if (lg > 0) parts.push(`${lg} grande${lg > 1 ? 's' : ''}`);
   if (md > 0) parts.push(`${md} moyenne${md > 1 ? 's' : ''}`);
   if (sm > 0) parts.push(`${sm} petite${sm > 1 ? 's' : ''}`);
   if (bm > 0) parts.push(`${bm} tapis`);
+  if (br > 0) parts.push(`${br} peignoir${br > 1 ? 's' : ''}`);
   return parts.join(' · ');
 }
 

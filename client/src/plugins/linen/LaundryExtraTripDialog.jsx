@@ -26,7 +26,7 @@ import { formatLinenBlock } from './formatLinen';
 
 const GROUPS = [
   { title: 'Draps', items: [{ key: 'doubleBeds', label: 'Double' }, { key: 'singleBeds', label: 'Simple' }, { key: 'babyBeds', label: 'Bébé' }] },
-  { title: 'Serviettes', items: [{ key: 'largeTowels', label: 'Grande' }, { key: 'mediumTowels', label: 'Moyenne' }, { key: 'smallTowels', label: 'Petite' }, { key: 'bathMats', label: 'Tapis de bain' }] },
+  { title: 'Serviettes et peignoirs', items: [{ key: 'largeTowels', label: 'Grande' }, { key: 'mediumTowels', label: 'Moyenne' }, { key: 'smallTowels', label: 'Petite' }, { key: 'bathMats', label: 'Tapis de bain' }, { key: 'bathrobes', label: 'Peignoir' }] },
 ];
 const ALL_KEYS = GROUPS.flatMap((g) => g.items.map((i) => i.key));
 const ZEROS = Object.fromEntries(ALL_KEYS.map((k) => [k, 0]));
