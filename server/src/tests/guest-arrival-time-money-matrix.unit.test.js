@@ -103,3 +103,20 @@ test('an early option enabled after the booking, at a stored hour already early:
   assert.equal(row(id).finalPrice, 420);
   assert.equal(row(id).complementAmount, 60, 'the line this gesture sells joins the arrival complement');
 });
+
+for (const [stateName, setState] of Object.entries({ 'balance paid': STATES['balance paid'], 'deposit paid': STATES['deposit paid'] })) {
+  test(`I2 — a later hour over a surcharge collected in the ${stateName.split(' ')[0]} is accepted, kept, total 0, never OVERPAID`, () => {
+    const id = stay({ checkInTime: '14:00', depositDisabled: 0 });
+    setState(id);
+    if (stateName === 'deposit paid') db.prepare('UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?').run('2026-12-01', id);
+    const before = row(id);
+    for (const time of ['15:00', '17:00']) {
+      const quote = atc.quote(id, { time, now });
+      assert.deepEqual([quote.status, quote.totalCents, quote.dueTime], [200, 0, '14:00'], JSON.stringify(quote));
+    }
+    const done = atc.apply(id, { time: '17:00', payment: 'none', acceptedTotalCents: 0, now });
+    assert.deepEqual([done.status, done.totalCents, done.overpaidCents], [200, 0, 0], JSON.stringify(done));
+    assert.equal(row(id).earlyArrivalDueTime, '14:00');
+    assert.equal(row(id).finalPrice, before.finalPrice, 'the collected line stays billed');
+  });
+}
