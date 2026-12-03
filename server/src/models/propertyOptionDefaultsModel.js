@@ -46,7 +46,7 @@ function buildModel(database) {
   ].filter(Boolean).join(' AND ');
   const listForPropertyStmt = database.prepare(
     hasOptionsTable && billableFilter
-      ? `SELECT d.optionId, d.offered
+      ? `SELECT d.optionId, d.offered${optionColumns.has('countsAsBathrobe') ? ', o.countsAsBathrobe' : ''}
            FROM property_option_defaults d
            JOIN options o ON o.id = d.optionId
           WHERE d.propertyId = ? AND ${billableFilter}
@@ -94,6 +94,8 @@ function buildModel(database) {
       return listForPropertyStmt.all(Number(propertyId)).map((row) => ({
         optionId: Number(row.optionId),
         offered: Number(row.offered) === 1,
+        // The bathrobe's count follows the party (specs/linen/bathrobe-stay-option.md rule 5): a default is added untouched, never as a typed 1.
+        ...(Number(row.countsAsBathrobe) === 1 ? { countsAsBathrobe: true } : {}),
       }));
     },
 

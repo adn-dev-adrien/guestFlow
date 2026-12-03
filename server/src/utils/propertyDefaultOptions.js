@@ -20,6 +20,8 @@ function mergePropertyDefaultsIntoPayload(payload, propertyId, defaultsModel, { 
     .map((d) => ({
       optionId: Number(d.optionId),
       quantity: typeof quantityFor === 'function' ? Math.max(1, Number(quantityFor(Number(d.optionId))) || 1) : 1,
+      // The bathrobe has no quantity of its own to default: it follows the party (adults + teens), whatever the 1 above says.
+      ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}),
     }));
   if (toAdd.length === 0) return payload;
   // A default with offered=true means the line is included in the price (no extra charge).

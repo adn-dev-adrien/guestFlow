@@ -558,19 +558,22 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           const skipScopeSelect = hasDisplayToClient
             ? `, o.displayToClient${linenCols.length ? `, ${linenCols.map((c) => `o.${c}`).join(', ')}` : ''}`
             : '';
+          // The bathrobe follows the party (specs/linen/bathrobe-stay-option.md rule 5): a default never goes in as a typed 1.
+          const hasBathrobe = optCols.includes('countsAsBathrobe');
+          const hasFollowsColumn = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'countFollowsParty');
           const listPropertyOptionDefaults = database.prepare(`
-            SELECT d.optionId, d.offered, o.priceType${skipScopeSelect}
+            SELECT d.optionId, d.offered, o.priceType${skipScopeSelect}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
             FROM property_option_defaults d
             JOIN options o ON o.id = d.optionId
             WHERE d.propertyId = ?
           `);
           const insertReservationOption = database.prepare(`
-            INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered${hasFollowsColumn ? ', countFollowsParty' : ''})
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?${hasFollowsColumn ? ', ?' : ''})
           `);
           // Rule 85: each stored line is repriced on its own row, never the article's rows together.
           const optionRowsHaveLineId = hasLineId(database, 'reservation_options');
-          const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'lineId, ' : ''}optionId, offered FROM reservation_options WHERE reservationId = ?`);
+          const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'lineId, ' : ''}optionId, offered${hasFollowsColumn ? ', countFollowsParty' : ''} FROM reservation_options WHERE reservationId = ?`);
           const updateReservationOptionAmount = database.prepare(`
             UPDATE reservation_options SET quantity = ?, unitPrice = ?, billedUnits = ?, totalPrice = ?
             WHERE ${optionRowsHaveLineId ? 'lineId = ?' : 'reservationId = ? AND optionId = ?'}
@@ -597,7 +600,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 children: 0,
                 teens: 0,
                 babies: 0,
-                selectedOptions: optionRows.map((r) => ({ optionId: r.optionId, quantity: 1 })),
+                selectedOptions: optionRows.map((r) => ({ optionId: r.optionId, quantity: 1, ...(Number(r.countFollowsParty) === 1 || (hasBathrobe && Number(r.countsAsBathrobe) === 1) ? { countFollowsParty: 1 } : {}) })),
                 offeredOptionIds: optionRows.filter((r) => r.offered).map((r) => r.optionId),
               });
               for (const line of (quote.optionLines || [])) byId.set(Number(line.optionId), line);
@@ -619,6 +622,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 d.priceType || 'per_stay',
                 line ? Number(line.totalPrice || 0) : 0,
                 d.offered ? 1 : 0,
+                ...(hasFollowsColumn ? [line && line.countFollowsParty != null ? Number(line.countFollowsParty) : 0] : []),
               );
             }
           };
