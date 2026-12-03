@@ -4,7 +4,7 @@
  * booklet strip and, from the second visit, « Installer l'app ». Everything shown is what `/me`, `/lodging`,
  * `/gate`, `/orders` and `/booklet` answer: the app picks no tile, no highlight and no wording itself.
  */
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
 import StayCard from '../components/StayCard';
@@ -53,10 +53,11 @@ export default function HomePage() {
   const { has } = useModules();
   const { openSoliomap, soliomapEmbedded } = useActions();
   const [sheet, setSheet] = useState(null);
-  const [moveRefusal, setMoveRefusal] = useState(null);
+  const [refused, setRefused] = useState(null);
   const [shiftCard, setShiftCard] = useState(null);
   // Rule 23 — a refusal is about the session as `/me` showed it: a fresh `/me` (the session ended, the card changed) drops it.
-  useEffect(() => setMoveRefusal(null), [me]);
+  // Tied to that `/me` rather than reset by an effect, which could run after the refusal and erase it.
+  const moveRefusal = refused && refused.me === me ? refused.error : null;
   const stay = me.mode === 'stay' || me.mode === 'preArrival';
   // Rule 13 — the gate tile carries its state in `/me`; older servers answer it at `/gate`.
   const gateTile = (me.tiles || []).find((tile) => tile.key === 'gate');
@@ -180,10 +181,10 @@ export default function HomePage() {
   // Rule 23 — « Changer une séance » asks GuestFlow first: a session being lit, or lit, cannot be moved, and the app says so instead of opening the change.
   // specs/guest-app/guest-app-arrival-time.md rule 35 — a session that can move opens the later-only shift (the contacts stay reachable from it).
   const changeSession = async (bathCard) => {
-    setMoveRefusal(null);
+    setRefused(null);
     try {
       const check = await api.moveCheck(bathCard.resourceId);
-      if (check && check.movable === false) { setMoveRefusal({ code: 'SESSION_MOVE_LOCKED', message: check.message, resourceId: bathCard.resourceId }); return; }
+      if (check && check.movable === false) { setRefused({ me, error: { code: 'SESSION_MOVE_LOCKED', message: check.message, resourceId: bathCard.resourceId } }); return; }
     } catch { /* the server refuses a move anyway: the shift sheet says why */ }
     setShiftCard(bathCard);
   };
