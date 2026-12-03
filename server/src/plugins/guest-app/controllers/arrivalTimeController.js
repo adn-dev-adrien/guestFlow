@@ -606,7 +606,9 @@ function buildArrivalTimeController({
     }, now(), lang);
     if (found.missing) return fail(res, refusal(404, 'ITEM_NOT_FOUND', 'arrivalSessionGone'));
     return publicHttp.ok(res, {
-      movable: found.movable, message: found.message, targets: found.targets.map(({ supplement, ...target }) => target),
+      movable: found.movable,
+      message: found.message,
+      targets: found.targets.map((target) => ({ ...target, ...(target.supplement > 0 ? { supplementLabel: labels.priceLabel(target.supplement, lang) } : {}) })),
     });
   });
 

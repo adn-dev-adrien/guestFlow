@@ -526,7 +526,7 @@ function buildOrdersController({
     if (!current) return fail(res, refusal(404, 'TERMS_NOT_FOUND', 'termsNotFound'));
     const lang = languageOf(req, req.guest.stay);
     return publicHttp.ok(res, {
-      activity: activity.key, label: activity.label, version: current.version, html: lang === 'en' ? current.htmlEn : current.htmlFr,
+      activity: activity.key, label: activity.label, version: current.version, versionId: current.id, html: lang === 'en' ? current.htmlEn : current.htmlFr,
     });
   }
 

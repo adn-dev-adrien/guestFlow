@@ -135,6 +135,10 @@ test('a shift into the evening band owes the difference: quoted with the surchar
     const evening = session.targets.find((t) => t.start === '19:00');
     assert.ok(evening, JSON.stringify(session));
     assert.match(evening.priceLabel, /soirée/);
+    // « Changer une séance » reads the same targets: the amount it owes is the server's, so the app can show the payment step before it sends anything.
+    const read = await ctx.call('GET', `${URL}/shop/resources/${BATH}/shifts?date=${ctx.startDate}&start=18:00`);
+    const eveningRead = read.body.data.targets.find((t) => t.start === '19:00');
+    assert.ok(eveningRead.supplement > 0 && /€/.test(eveningRead.supplementLabel), JSON.stringify(eveningRead));
     const bathShifts = [{
       resourceId: BATH, date: ctx.startDate, start: '18:00', to: '19:00',
     }];
