@@ -44,7 +44,7 @@ const NEW_DEFAULTS = {
   touristTaxPercentage: 0,
   touristTaxDepartmentPercentage: 0,
   touristTaxFixedAmount: 0,
-  defaultCheckIn: '15:00', defaultCheckOut: '10:00', latestCheckIn: '20:00', cleaningHours: 3,
+  defaultCheckIn: '15:00', defaultCheckOut: '10:00', latestCheckIn: '17:00', cleaningHours: 3,
 };
 
 // specs/settings/settings-rationalization.md rule 21 — the property page is split into tabs; the tab lives in
@@ -212,7 +212,7 @@ export default function PropertyDetail() {
       touristTaxPercentage: p.touristTaxPercentage ?? 0,
       touristTaxDepartmentPercentage: p.touristTaxDepartmentPercentage ?? 0,
       touristTaxFixedAmount: p.touristTaxFixedAmount ?? 0,
-      defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00', latestCheckIn: p.latestCheckIn || '20:00', cleaningHours: p.cleaningHours ?? 3
+      defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00', latestCheckIn: p.latestCheckIn || ((p.defaultCheckIn || '15:00') > '17:00' ? p.defaultCheckIn : '17:00'), cleaningHours: p.cleaningHours ?? 3
     };
     setForm(initial);
     setOriginalForm(initial);

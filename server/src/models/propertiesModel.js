@@ -78,7 +78,7 @@ const FACT_OF_FIELD = { defaultCautionAmount: 'caution', cleaningIncluded: 'clea
 // specs/guest-app/guest-app-arrival-time.md rule 6 — « Arrivée au plus tard »: the stored value stays when the save sends none (blank included), and a default
 // arrival moved past it lifts it, so the pair never inverts on a field the save did not send.
 const latestCheckInOf = (body, sentBody, existing) => {
-  const latest = sentBody.latestCheckIn && String(sentBody.latestCheckIn).trim() ? sentBody.latestCheckIn : ((existing && existing.latestCheckIn) || '20:00');
+  const latest = sentBody.latestCheckIn && String(sentBody.latestCheckIn).trim() ? sentBody.latestCheckIn : ((existing && existing.latestCheckIn) || '17:00');
   const from = body.defaultCheckIn || '15:00';
   return latest < from ? from : latest;
 };
@@ -618,7 +618,7 @@ function createPropertiesModel(database) {
         cancelAfterBalanceDueDaysOf(body),
         body.defaultCheckIn || '15:00',
         body.defaultCheckOut || '10:00',
-        body.latestCheckIn || '20:00',
+        latestCheckInOf(body, body, null),
         body.cleaningHours || 3,
         // A deposit nobody typed is no deposit (specs/emails/guest-email-texts-made-simple.md rule 28).
         body.defaultCautionAmount ?? 0,

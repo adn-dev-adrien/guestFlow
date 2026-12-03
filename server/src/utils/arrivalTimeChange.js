@@ -48,7 +48,7 @@ const ROLLBACK = Symbol('arrival-time-rollback');
 const STEP_MINUTES = 30;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EARLY = 'early_check_in';
-const DEFAULT_LATEST = '20:00';
+const DEFAULT_LATEST = '17:00';
 const DEFAULT_THRESHOLD = '10:00';
 const AUTHOR = 'Client — Mon séjour';
 

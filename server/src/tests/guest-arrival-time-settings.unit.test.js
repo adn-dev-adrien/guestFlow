@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-arrival-time.md rule 46
-// specs/guest-app/guest-app-arrival-time.md rule 6 — « Arrivée au plus tard »: properties.latestCheckIn, 20:00 by default.
+// specs/guest-app/guest-app-arrival-time.md rule 6 — « Arrivée au plus tard »: properties.latestCheckIn, 17:00 by default (guest-bath-session-move rule 15).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,10 +10,10 @@ const propertiesModelModule = require('../models/propertiesModel');
 
 const latestOf = (db, id = 1) => db.prepare('SELECT latestCheckIn FROM properties WHERE id = ?').get(id).latestCheckIn;
 
-test('a lodging starts with a latest arrival at 20:00', () => {
+test('a lodging starts with a latest arrival at 17:00', () => {
   const db = freshDb();
   seedProperty(db, { id: 1, name: 'Le Gîte' });
-  assert.equal(latestOf(db), '20:00');
+  assert.equal(latestOf(db), '17:00');
 });
 
 test('the migration adds the column to an older database and the reservation column too', () => {
@@ -34,7 +34,9 @@ test('create and update store the latest arrival; an update that does not send i
   await model.update(id, { name: 'Nouveau', latestCheckIn: '19:00' });
   assert.equal(latestOf(db, id), '19:00');
   const other = await model.create({ name: 'Sans réglage' });
-  assert.equal(latestOf(db, other.id), '20:00');
+  assert.equal(latestOf(db, other.id), '17:00');
+  const late = await model.create({ name: 'Arrivée tardive', defaultCheckIn: '18:30' });
+  assert.equal(latestOf(db, late.id), '18:30', 'a default arrival later than 17:00 is the latest arrival');
 });
 
 test('the latest arrival is a HH:MM time', () => {

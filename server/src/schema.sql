@@ -319,7 +319,7 @@ CREATE TABLE IF NOT EXISTS properties (
     cancelAfterBalanceDueDays INTEGER NOT NULL DEFAULT 7,
     defaultCheckIn TEXT DEFAULT '15:00',
     defaultCheckOut TEXT DEFAULT '10:00',
-    latestCheckIn TEXT DEFAULT '20:00',
+    latestCheckIn TEXT DEFAULT '17:00',
     cleaningHours REAL DEFAULT 3,
     defaultCautionAmount REAL DEFAULT 500,
     touristTaxPerDayPerPerson REAL DEFAULT 0,
