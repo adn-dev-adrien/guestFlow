@@ -1,5 +1,5 @@
 /**
- * The stay link in the reminder e-mails (specs/guest-app.md rule 9bis b), declared by this plugin like the gate
+ * The stay link in the reminder e-mails (specs/guest-app/guest-app.md rule 9bis b), declared by this plugin like the gate
  * key's variables are by `gate-access`. `{{stayAppUrl}}` is the stay's « Mon séjour » link, else the gate key's link,
  * so the sentence always has a link to give; `hasStayApp` says whether it is the app's own. While the plugin is
  * inactive both are empty — a template keeps its gate paragraph under `hasGateAccess`.
