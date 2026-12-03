@@ -77,6 +77,8 @@
  "shop.staff": "Prepared by the team",
  "shop.staffLead": "Prepared by the team in {n} min.",
  "shop.maxReached": "{n} at most per order.",
+ "shop.countBathrobes": "Number of bathrobes",
+ "shop.countPersons": "Number of people served",
  "shop.wellness": "Wellbeing",
  "shop.breakfastWhen": "Your mornings, at your time",
  "shop.empty": "The shop is empty for now",

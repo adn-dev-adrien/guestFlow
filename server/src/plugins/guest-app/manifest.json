@@ -21,7 +21,7 @@
   "sdk": "^2.54.0",
   "changelog": {
     "1.10.0": [
-      "La boutique annonce, pour le linge de toilette et les peignoirs, le nombre ajustable (défaut, minimum, maximum) ; la quantité commandée est ce nombre.",
+      "La boutique annonce, pour le linge de toilette et les peignoirs, le nombre ajustable (défaut, minimum, maximum) ; la fiche de l’article s’ouvre sur ce nombre avec − / +, et la quantité commandée est ce nombre.",
       "Demande le SDK 2.54.0 de GuestFlow."
     ],
     "1.9.4": [
