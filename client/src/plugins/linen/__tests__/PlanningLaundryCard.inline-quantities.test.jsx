@@ -7,9 +7,10 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 const showError = vi.fn();
 const setLaundryDropOff = vi.fn();
+const addLaundrySkip = vi.fn();
 vi.mock('../../sdk', async (importOriginal) => ({
   ...(await importOriginal()),
-  api: { setLaundryDropOff: (...args) => setLaundryDropOff(...args) },
+  api: { addLaundrySkip: (...args) => addLaundrySkip(...args), setLaundryDropOff: (...args) => setLaundryDropOff(...args) },
   useAuth: () => ({ user: { role: 'admin' } }),
   useToast: () => ({ showError }),
 }));
@@ -39,6 +40,13 @@ const open = () => fireEvent.click(screen.getByRole('button', { name: 'Modifier 
 const row = (label) => screen.getByRole('group', { name: label });
 const plus = (label) => fireEvent.click(within(row(label)).getByRole('button', { name: `Augmenter ${label.toLowerCase()}` }));
 
+// What the server answers: the figures of `entry()` with the targets sent.
+const answerTo = (counts) => {
+  const { incomplete, ...computed } = entry().dropOff;
+  const sent = Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, v === null ? computed[k] : v]));
+  return { dropOff: { ...computed, ...sent }, dropOffComputed: computed, manualAddition: null };
+};
+
 let reload;
 const draw = (props = {}) => render(
   <MemoryRouter><PlanningLaundryCard date="2026-06-16" entry={entry()} reload={reload} {...props} /></MemoryRouter>,
@@ -48,7 +56,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   showError.mockReset();
   setLaundryDropOff.mockReset();
-  setLaundryDropOff.mockResolvedValue({});
+  setLaundryDropOff.mockImplementation(async (_date, counts) => answerTo(counts));
+  addLaundrySkip.mockReset();
   reload = vi.fn().mockResolvedValue(undefined);
 });
 afterEach(() => vi.useRealTimers());
@@ -107,7 +116,7 @@ test('never two requests in flight: input typed during a save is sent once the f
   await advance(600);
   expect(setLaundryDropOff).toHaveBeenCalledTimes(1);
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('5');
-  await act(async () => { answer({}); });
+  await act(async () => { answer(answerTo({ doubleBeds: 4 })); });
   await flushPromises();
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('5');
   expect(setLaundryDropOff).toHaveBeenCalledTimes(2);
@@ -123,7 +132,7 @@ test('a failed save puts the server figures back and says so', async () => {
   await flushPromises();
   expect(within(row('Double')).getByRole('textbox', { name: 'Double' })).toHaveValue('3');
   expect(showError).toHaveBeenCalledWith(expect.stringContaining('Impossible d\'enregistrer les quantités'));
-  expect(reload).not.toHaveBeenCalled();
+  expect(reload).toHaveBeenCalledTimes(1);
 });
 
 test('« Terminer » sends what is pending without waiting for the pause', async () => {
@@ -161,4 +170,76 @@ test('rule 10: a skipped trip has no pencil; an extra trip has both its own penc
   draw({ entry: entry({ kind: 'extra', extraTrip: { pickUpAll: true, pickUp: {} } }) });
   expect(screen.getByRole('button', { name: 'Modifier les quantités' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Modifier le voyage exceptionnel' })).toBeInTheDocument();
+});
+
+test('a reload that tells nothing: the saved figure stays and the next click starts from it', async () => {
+  reload = vi.fn();
+  setLaundryDropOff.mockResolvedValue({
+    dropOff: { ...ZERO, doubleBeds: 5, largeTowels: 8 }, dropOffComputed: { ...ZERO, doubleBeds: 3, largeTowels: 8 }, manualAddition: { ...ZERO, doubleBeds: 2 },
+  });
+  draw();
+  open();
+  plus('Double');
+  plus('Double');
+  await advance(600);
+  expect(within(row('Double')).getByRole('textbox')).toHaveValue('5');
+  expect(row('Double')).toHaveTextContent('prévu : 3');
+  plus('Double');
+  await advance(600);
+  expect(setLaundryDropOff).toHaveBeenLastCalledWith('2026-06-16', { doubleBeds: 6 });
+});
+
+test('focusing a figure and leaving it sends nothing, nor does a decimal', async () => {
+  draw();
+  open();
+  const field = within(row('Double')).getByRole('textbox');
+  fireEvent.focus(field);
+  fireEvent.blur(field);
+  fireEvent.focus(field);
+  fireEvent.change(field, { target: { value: '2,5' } });
+  fireEvent.blur(field);
+  await advance(600);
+  expect(setLaundryDropOff).not.toHaveBeenCalled();
+  expect(field).toHaveValue('3');
+});
+
+test('an arrow key steps the figure and leaving the field keeps it', async () => {
+  draw();
+  open();
+  const field = within(row('Double')).getByRole('textbox');
+  fireEvent.focus(field);
+  fireEvent.keyDown(field, { key: 'ArrowUp' });
+  expect(field).toHaveValue('4');
+  fireEvent.blur(field);
+  await advance(600);
+  expect(setLaundryDropOff).toHaveBeenCalledWith('2026-06-16', { doubleBeds: 4 });
+});
+
+test('a failed save keeps and sends the types changed meanwhile', async () => {
+  let refuse;
+  setLaundryDropOff.mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject; }));
+  draw();
+  open();
+  plus('Double');
+  await advance(600);
+  plus('Grande');
+  await act(async () => { refuse(new Error('boom')); });
+  await flushPromises();
+  expect(setLaundryDropOff).toHaveBeenLastCalledWith('2026-06-16', { largeTowels: 9 });
+});
+
+test('skipping the trip waits for the save under way, and stops when it is refused', async () => {
+  let refuse;
+  setLaundryDropOff.mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject; }));
+  draw();
+  open();
+  plus('Double');
+  await advance(600);
+  fireEvent.click(screen.getByRole('button', { name: 'Marquer ce voyage blanchisserie comme non réalisé' }));
+  await flushPromises();
+  expect(addLaundrySkip).not.toHaveBeenCalled();
+  await act(async () => { refuse(new Error('boom')); });
+  await flushPromises();
+  expect(addLaundrySkip).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Terminer' })).toBeInTheDocument();
 });

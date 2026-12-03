@@ -40,7 +40,8 @@ figure itself, in place, with « − » and « + ».
 8. **Less than computed keeps its meaning**: washed outside the laundry, back in the clean stock the same
    day. More: clean linen taken to be washed. Both captions stay.
 9. **A card with a manual line stays drawn**, even when both blocks are at 0: otherwise it would vanish
-   under the finger at the last « − », with no way back.
+   under the finger at the last « − », with no way back. A line brought back to its computed quantity leaves nothing to undo: a card empty by
+   computation is then hidden, as any empty one.
 10. A skipped trip is not editable (nothing leaves). Extra trips are. Roles and date window are unchanged.
 
 **Edge cases:** when lines of earlier skipped trips already push the raw sum under 0, a target of 0 stores
@@ -68,7 +69,8 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 | `LaundryDayCard.jsx` | T | Uses it; pencil / check button. |
 | `PlanningLaundryCard.jsx` | T | Grouped save, rollback, reload. |
 | `LaundryManualAdditionsDialog.jsx` | Removed | With its tests. |
-| `client/src/api.js` | T | `setLaundryDropOff` added. `setLaundryManualAddition` stays only because the published linen 1.2.6 bundle on this core still imports it (its PUT is gone). |
+| `client/src/api.js` | T | `setLaundryDropOff` added. `setLaundryManualAddition` stays for the published linen 1.2.6 package, which brings its own PUT route.
+| `components/QuantityField.jsx`, `hooks/usePlanningTimeline.js` | T | `commitUntouched={false}` (opt-in): an untouched draft commits nothing; the arrows keep their step; an older contribution reload is dropped. |
 
 ### 4.3 API contract
 
@@ -100,7 +102,7 @@ columns. Phone: one column, 44 px buttons, no horizontal scroll. The pencil is a
 - [x] Planning: `dropOffComputed`, `editableTypes`; the card stays drawn with a manual line and both sides at 0. `planning-laundry-drop-off-computed.unit.test.js` (5).
 
 ### Client tests
-- [x] Lines in both modes, grouped save, rollback, revert, skipped trip. `DropOffLines.test.jsx` (7), `PlanningLaundryCard.inline-quantities.test.jsx` (9); `LaundryDayCard.*` follow the lines.
+- [x] Lines in both modes, grouped save, rollback, revert, skipped trip. `DropOffLines.test.jsx` (7), `PlanningLaundryCard.inline-quantities.test.jsx` (14); `LaundryDayCard.*` follow the lines.
 
 ### E2E and manual UI verification
 - [x] Change a quantity on the Planning, reload, figure kept; next trip's « À récupérer » follows. `e2e/specs/linen/laundry-inline-quantities.spec.js` (desktop + 390 px); two-column editing measured at 900 and 1280 px, one column at 390.
@@ -120,10 +122,11 @@ Resolved 2026-12-03, from the mock-up:
 ## 10. Implementation notes
 
 - **Editing state** lives in `PlanningLaundryCard`: figures typed show at once (`shown`), pending types merge, one request at
-  a time, ~500 ms pause, flush on « Terminer » and on unmount, failure restores the server's figures and calls `showError`.
+  a time, ~500 ms pause, flush on « Terminer » and on unmount, failure restores the figures of that request, calls `showError` and reloads; the save's answer is shown until the
+  reloaded card lands. A pending change is also sent when the page is hidden; a skip waits for it and stops if it is refused.
 - **« Terminer » and the extra-trip pencil**: the quantities pencil is `Edit` / `Check`; the extra trip's « Modifier le voyage
   exceptionnel » takes the `EditCalendar` icon so both stay unambiguous.
-- **Field bounds** come from `QuantityField` (clamps to 0..999, an unreadable entry returns to the last figure); the server
+- **Field bounds** come from `QuantityField` (clamps to 0..999; an unreadable or decimal entry returns to the last figure); the server
   refuses anything else.
 - **Wording**: « Modifier les quantités », « Terminer », « prévu : N », « Revenir au calcul », « Enregistrement… » / « Enregistré ».
 - **Test hook**: the card carries `data-testid="laundry-card-<date>"`.

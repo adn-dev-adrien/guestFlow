@@ -881,7 +881,7 @@ const api = {
   // Per-trip manual linen additions — `{ additions: { 'YYYY-MM-DD': {6 counts} } }`. PUT upserts a
   // trip's six per-type counts (all-zero deletes). Spec specs/linen/manual-laundry-additions.md §4.3.
   getLaundryManualAdditions: () => request('/laundry/manual-additions'),
-  // Kept only because the published linen 1.2.6 bundle running on this core still imports it; its PUT is gone (laundry-inline-quantities).
+  // Kept for the published linen 1.2.6 package, which brings its own PUT route (laundry-inline-quantities).
   setLaundryManualAddition: (date, counts) => request(`/laundry/manual-additions/${date}`, { method: 'PUT', body: counts }),
   // The totals to bring (`{ doubleBeds: 5, largeTowels: null }`, `null` = back to the computed quantity); the server derives the manual line.
   // Spec specs/linen/laundry-inline-quantities.md §4.3 (SDK 2.54.0).

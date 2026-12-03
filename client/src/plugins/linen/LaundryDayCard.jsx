@@ -244,7 +244,7 @@ export default function LaundryDayCard({
           <LocalLaundryServiceIcon fontSize="small" sx={{ color: LAUNDRY_ACCENT }} />
           <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: LAUNDRY_ACCENT, flexGrow: 1, minWidth: 0 }}>
             {isExtra ? (
-              // Shorter on xs: the header also holds the pencil / trash / « + » buttons.
+              // Shorter on xs: the header also holds the action buttons.
               <>
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Voyage blanchisserie exceptionnel</Box>
                 <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>Voyage exceptionnel</Box>
@@ -331,7 +331,7 @@ export default function LaundryDayCard({
                   editing={isEditing}
                   onChange={onChangeCount}
                 />
-                {isEditing && saveStatus && (
+                {isEditing && (
                   <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mt: 0.5 }}>{saveStatus}</Typography>
                 )}
               </Box>

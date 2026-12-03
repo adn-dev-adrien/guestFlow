@@ -14,7 +14,7 @@
  *   editing  — boolean.
  *   onChange — `(type, number | null) => void`; `null` goes back to the computed quantity.
  */
-import React from 'react';
+import React, { useRef } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { QuantityField } from '../sdk';
 
@@ -34,14 +34,20 @@ function ReadingRow({ label, value }) {
 }
 
 function EditingRow({ type, label, value, computed, changed, onChange }) {
+  const row = useRef(null);
+  const revert = () => {
+    onChange(type, null);
+    // The button leaves with the change: keep the keyboard on this line, without opening the phone's keyboard.
+    row.current?.focus();
+  };
   return (
-    <Box role="group" aria-label={label} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 52 }}>
+    <Box ref={row} tabIndex={-1} role="group" aria-label={label} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 52 }}>
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="body2">{label}</Typography>
         {changed && (
           <Typography variant="caption" color="text.secondary" component="div">
             {`prévu : ${computed}`}
-            <Button size="small" variant="text" sx={{ ml: 0.5, minHeight: 44 }} aria-label={`${label} : revenir au calcul`} onClick={() => onChange(type, null)}>
+            <Button size="small" variant="text" sx={{ ml: 0.5, minHeight: 44 }} aria-label={`${label} : revenir au calcul`} onClick={revert}>
               Revenir au calcul
             </Button>
           </Typography>
@@ -52,9 +58,10 @@ function EditingRow({ type, label, value, computed, changed, onChange }) {
         value={value}
         min={0}
         max={MAX_COUNT}
+        commitUntouched={false}
         decrementLabel={`Diminuer ${label.toLowerCase()}`}
         incrementLabel={`Augmenter ${label.toLowerCase()}`}
-        onCommit={(n) => onChange(type, n)}
+        onCommit={(n) => { if (Number.isInteger(n)) onChange(type, n); }}
         slotProps={{ htmlInput: { 'aria-label': label, inputMode: 'numeric' } }}
         sx={{ width: 176, flex: 'none', '& input': { px: 0, fontWeight: 600 } }}
       />

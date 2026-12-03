@@ -9,7 +9,7 @@
  *
  * The quantities of « À apporter » are edited in place (specs/linen/laundry-inline-quantities.md rule 5): the figure
  * typed shows at once, the touched types are sent after a short pause, one request at a time; a failure puts the
- * server's figures back. What is pending is sent on « Terminer » and when the card is left.
+ * server's figures back for that request. What is pending is sent on « Terminer » and when the card is left.
  *
  * Props: date (ISO), entry (the card of `GET /api/planning/laundry/days`: kind, isSkipped, dropOff, pickUp,
  * stillAtLaundry, dropOffComputed, editableTypes, inventoryAfter, manualAddition, extraTrip, leftAtLaundry), reload().
@@ -38,8 +38,62 @@ export default function PlanningLaundryCard({ date, entry, reload }) {
 
   useEffect(() => { setSkipped(Boolean(entry.isSkipped)); }, [entry.isSkipped]);
 
+  // The server's answer to the last save, shown until the reloaded card lands: `reload` gives no completion to wait for.
+  const [answer, setAnswer] = useState(null);
+  useEffect(() => { setAnswer(null); }, [entry]);
+
+  const pending = useRef({});
+  const timer = useRef(null);
+  const running = useRef(null);
+  const mounted = useRef(true);
+  const latest = useRef({});
+  latest.current = { date, reload, showError };
+
+  // Sends what is pending, one request at a time; settles once nothing is left, `false` when a save was refused.
+  const flush = useCallback(() => {
+    clearTimeout(timer.current);
+    const drain = async () => {
+      let ok = true;
+      while (Object.keys(pending.current).length > 0) {
+        const batch = pending.current;
+        pending.current = {};
+        let saved = null;
+        try {
+          saved = await api.setLaundryDropOff(latest.current.date, batch);
+        } catch (err) {
+          ok = false;
+          latest.current.showError(`Impossible d'enregistrer les quantités. ${err?.message || ''}`);
+        }
+        const retyped = pending.current;
+        if (mounted.current) {
+          if (saved) setAnswer(saved);
+          setShown((prev) => Object.fromEntries(Object.entries(prev).filter(([type]) => !(type in batch) || type in retyped)));
+        }
+        latest.current.reload();
+      }
+      if (mounted.current) setSaveStatus((status) => (status && ok ? 'Enregistré' : ''));
+      return ok;
+    };
+    if (!running.current) running.current = drain().finally(() => { running.current = null; });
+    return running.current;
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    const onHidden = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      mounted.current = false;
+      flush();
+    };
+  }, [flush]);
+
   const toggleSkip = async (day, nextValue) => {
-    if (nextValue) { await flush(); setEditing(false); }
+    if (nextValue) {
+      if (!(await flush())) return;
+      setEditing(false);
+    }
     setSkipped(nextValue);
     try {
       if (nextValue) await api.addLaundrySkip(day);
@@ -51,56 +105,20 @@ export default function PlanningLaundryCard({ date, entry, reload }) {
     }
   };
 
-  const pending = useRef({});
-  const timer = useRef(null);
-  const inFlight = useRef(false);
-  const mounted = useRef(true);
-  const latest = useRef({});
-  latest.current = { date, reload, showError, entry };
-
-  const flush = useCallback(async () => {
-    clearTimeout(timer.current);
-    timer.current = null;
-    if (inFlight.current || Object.keys(pending.current).length === 0) return;
-    const batch = pending.current;
-    pending.current = {};
-    inFlight.current = true;
-    if (mounted.current) setSaveStatus('Enregistrement…');
-    try {
-      await api.setLaundryDropOff(latest.current.date, batch);
-      await latest.current.reload();
-      inFlight.current = false;
-      if (Object.keys(pending.current).length > 0) { await flush(); return; }
-      if (mounted.current) { setShown({}); setSaveStatus('Enregistré'); }
-    } catch (err) {
-      inFlight.current = false;
-      pending.current = {};
-      if (mounted.current) { setShown({}); setSaveStatus(''); }
-      latest.current.showError(`Impossible d'enregistrer les quantités. ${err?.message || ''}`);
-    }
-  }, []);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      flush();
-    };
-  }, [flush]);
+  const card = answer ? { ...entry, ...answer, dropOff: { ...entry.dropOff, ...answer.dropOff } } : entry;
 
   const changeCount = (type, value) => {
-    const computed = entry.dropOffComputed?.[type];
     pending.current = { ...pending.current, [type]: value };
-    setShown((prev) => ({ ...prev, [type]: value === null ? (Number(computed) || 0) : value }));
+    setShown((prev) => ({ ...prev, [type]: value === null ? (Number(card.dropOffComputed?.[type]) || 0) : value }));
     setSaveStatus('Enregistrement…');
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 500);
   };
 
   const toggleEdit = (next) => {
-    if (!next) flush();
+    if (next) setSaveStatus('');
+    else flush();
     setEditing(next);
-    if (!next) setSaveStatus('');
   };
 
   const saveExtra = async (day, payload) => {
@@ -126,7 +144,7 @@ export default function PlanningLaundryCard({ date, entry, reload }) {
     }
   };
 
-  const data = Object.keys(shown).length > 0 ? { ...entry, dropOff: { ...entry.dropOff, ...shown } } : entry;
+  const data = { ...card, dropOff: { ...card.dropOff, ...shown } };
 
   return (
     <>
@@ -136,7 +154,7 @@ export default function PlanningLaundryCard({ date, entry, reload }) {
         date={date}
         isSkipped={skipped}
         onToggleSkip={toggleSkip}
-        manualAddition={entry.manualAddition}
+        manualAddition={card.manualAddition}
         editing={editing && !skipped}
         onToggleEdit={toggleEdit}
         onChangeCount={changeCount}
