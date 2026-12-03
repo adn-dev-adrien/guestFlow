@@ -223,6 +223,12 @@ function buildShopController({
     };
   }
 
+  /** The most units one order may hold of a sold item: its count's own maximum when it has a count, else its `maxQuantity`. */
+  function quantityBoundOf(sold, stay) {
+    const count = countOf(sold.kind, sold.row, stay);
+    return count ? count.max : Number(sold.item.maxQuantity);
+  }
+
   function itemView(sold, context) {
     const { lang, translate, L, mediaPaths } = context;
     const { kind, row, item } = sold;
@@ -601,7 +607,7 @@ function buildShopController({
   }
 
   return {
-    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
+    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, quantityBoundOf, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
   };
 }
 
