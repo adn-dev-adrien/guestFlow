@@ -38,6 +38,7 @@ const { localNow } = require('./localDate');
 const { getNightBlocksFromTimes } = require('./occupancy');
 const { nextLineId } = require('./lineRowTarget');
 const extraSale = require('./extraSale');
+const { notDepartureCharge } = require('./departureChargeLines');
 
 const database = () => require('../database');
 const reservations = () => require('../models/reservationsModel');
@@ -241,7 +242,7 @@ function eveningState(id, resourceId) {
   const db = database();
   const hasRef = db.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'fulfilmentRef');
   const stay = reservations().getRow(Number(id));
-  const lines = hasRef && stay ? db.prepare('SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ? ORDER BY lineId').all(Number(id), `evening:resource:${Number(resourceId)}`)
+  const lines = hasRef && stay ? db.prepare('SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ?' + notDepartureCharge(db) + ' ORDER BY lineId').all(Number(id), `evening:resource:${Number(resourceId)}`)
     .map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean) : [];
   const live = lines.filter((line) => !line.offered);
   const collectedOf = (line) => line.settledCents > 0 || line.paidCents > 0 || earlyLineCollected(stay, line.row);
@@ -264,7 +265,7 @@ function eveningAdjust(id, body, moves, labelOf) {
   const newAmounts = new Map();
   for (const [resourceId, list] of byResource) {
     const ref = `evening:resource:${resourceId}`;
-    const rows = hasRef ? db.prepare('SELECT lineId, id FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ? ORDER BY lineId').all(Number(id), ref) : [];
+    const rows = hasRef ? db.prepare('SELECT lineId, id FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ?' + notDepartureCharge(db) + ' ORDER BY lineId').all(Number(id), ref) : [];
     const stay = reservations().getRow(id);
     const lines = rows.map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean)
       .map((line) => ({
