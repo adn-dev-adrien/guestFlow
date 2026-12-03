@@ -109,18 +109,28 @@ function managedLines(db, body, { reservationId = null, before = null } = {}) {
     }
     const sold = sasSoldUnits(db, reservationId, optionId);
     const previous = before && before.has(optionId) ? Number(before.get(optionId)) : Math.max(0, storedTotal(db, reservationId, optionId) - sold);
-    let delta = Math.max(0, total - sold) - previous;
-    if (delta === 0) continue;
+    const managed = Math.max(0, total - sold);
+    let delta = managed - previous;
     const own = options.map((o, index) => ({ o, index })).filter(({ o }) => Number(o && o.optionId) === optionId && !(o.lineId != null && sasLineIds.has(Number(o.lineId))));
+    if (delta === 0) continue;
     const gone = new Set();
-    if (delta > 0 && own.length === 0) options.push({ optionId, quantity: delta });
-    else if (delta > 0) options[own[0].index] = { ...own[0].o, quantity: (Number(own[0].o.quantity) || 0) + delta };
+    const stayTyped = own.length > 0 && own[0].o.stayCount !== undefined && own[0].o.stayCount !== null && own[0].o.stayCount !== '' && Number.isFinite(Number(own[0].o.stayCount));
+    if (delta > 0 && own.length === 0) options.push({ optionId, quantity: delta, stayCount: 0, countFollowsParty: 0 });
+    else if (stayTyped) {
+      // The fiche says the stay part: the row is that part plus the sessions' units, however many times a quote echoed the quantity (the preview is the save).
+      const stay = Math.max(0, Math.floor(Number(own[0].o.stayCount)));
+      if (stay + managed === 0) gone.add(own[0].index); else options[own[0].index] = { ...own[0].o, quantity: stay + managed, stayCount: stay };
+    } else if (own.length === 0) {
+      continue;
+    } else if (delta > 0) options[own[0].index] = { ...own[0].o, quantity: (Number(own[0].o.quantity) || 0) + delta, stayCount: Math.max(0, (Number(own[0].o.quantity) || 0) - previous) };
     else {
+      // A quantity sent without its stay part holds the stay part plus the sessions' units as they were stored: the engine reads the part, not the sum.
+      const stayPart = Math.max(0, (Number(own[0].o.quantity) || 0) - previous);
       for (const { o, index } of own) {
         if (delta === 0) break;
         const left = Math.max(0, (Number(o.quantity) || 0) + delta);
         delta += (Number(o.quantity) || 0) - left;
-        if (left === 0) gone.add(index); else options[index] = { ...o, quantity: left };
+        if (left === 0) gone.add(index); else options[index] = { ...o, quantity: left, ...(index === own[0].index ? { stayCount: stayPart } : {}) };
       }
     }
     if (gone.size) options.splice(0, options.length, ...options.filter((_, index) => !gone.has(index)));
@@ -175,7 +185,14 @@ function sessionUnitsOf(db, reservationId, resources) {
   for (const optionId of Object.keys(units)) units[optionId] = Math.max(0, units[optionId] - sasSoldUnits(db, reservationId, Number(optionId)));
   const sasSessionUnits = {};
   for (const row of sasRows) if (Number.isFinite(Number(row.lineId))) sasSessionUnits[Number(row.lineId)] = row.sessionUnits;
-  return { units, sasLineIds: sasRows.map((r) => Number(r.lineId)).filter((id) => Number.isFinite(id)), sasSessionUnits };
+  // What the STORED row holds for the sessions: a quantity sent without its stay part is measured against it, not against the counts about to be saved (the quote and the save then agree).
+  // A stay not stored yet, or a caller that sends no resources, has no earlier state: the units are the units.
+  const previous = { ...units };
+  if (reservationId && Array.isArray(resources)) {
+    for (const [optionId, held] of managedByArticle(db, reservationId)) previous[optionId] = held;
+    for (const optionId of Object.keys(units)) if (!(Number(optionId) in previous)) previous[optionId] = 0;
+  }
+  return { units, previous, sasLineIds: sasRows.map((r) => Number(r.lineId)).filter((id) => Number.isFinite(id)), sasSessionUnits };
 }
 
 function totalsAfterPicker(db, reservationId, { blocks = [], resourceIds = [] } = {}) {

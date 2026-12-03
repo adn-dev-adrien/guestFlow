@@ -62,7 +62,7 @@ function storedSessionsOf(selected) {
 const step = {
   id: 'extras',
   requires: [
-    'adults', 'teens', 'equipmentSessions',
+    'adults', 'teens', 'equipmentSessions', 'clock',
     'autoOptionsInComplement', 'billableBabyBeds', 'cancellationInsuranceBase',
     'cancellationInsurancePriceOverride', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
     'defaultOfferedOptionIds', 'endDate', 'families', 'isDirectBooking', 'lockedOptionLines', 'lockedOptionUnits',
@@ -77,7 +77,7 @@ const step = {
   ],
   apply(ctx) {
     const {
-      adults, teens, equipmentSessions,
+      adults, teens, equipmentSessions, clock,
       autoOptionsInComplement, billableBabyBeds, cancellationInsuranceBase,
       cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, composedStay, customOptions,
       defaultOfferedOptionIds, endDate, families, isDirectBooking, lockedOptionLines, lockedOptionUnits,
@@ -237,24 +237,40 @@ const step = {
     const offeredOf = (ref, vatClass, totalPrice, offered) => quoteArticle({ ref, vatClass, priced: { totalPrice }, offered }).offeredFigures;
 
     // The units of a bathrobe row that the stay's sessions manage (per-person-equipment rule 20) belong to the article's first row that is not sold at arrival; a row sold at arrival
-    // holds the session units it says (`sasSessionUnits`, none for the stay bathrobes of the SAS upsell).
+    // holds the session units it says (`sasSessionUnits`, none for the stay bathrobes of the SAS upsell). `previous` is what the STORED row holds for them: a quantity sent without
+    // its stay part is measured against it.
     const sessionUnitsGiven = new Set();
+    const soldAtArrivalIds = new Set(((equipmentSessions && equipmentSessions.sasLineIds) || []).map(Number));
+    const isSoldAtArrival = (selected) => selected.lineId != null && soldAtArrivalIds.has(Number(selected.lineId));
     const sessionUnitsOf = (selected, optionId) => {
-      const soldAtArrival = new Set(((equipmentSessions && equipmentSessions.sasLineIds) || []).map(Number));
-      if (selected.lineId != null && soldAtArrival.has(Number(selected.lineId))) {
-        return Number(equipmentSessions && equipmentSessions.sasSessionUnits && equipmentSessions.sasSessionUnits[Number(selected.lineId)]) || 0;
+      if (isSoldAtArrival(selected)) {
+        const held = Number(equipmentSessions && equipmentSessions.sasSessionUnits && equipmentSessions.sasSessionUnits[Number(selected.lineId)]) || 0;
+        return { sessions: held, previous: held };
       }
       const units = Number(equipmentSessions && equipmentSessions.units && equipmentSessions.units[optionId]) || 0;
-      if (units <= 0 || sessionUnitsGiven.has(optionId)) return 0;
+      const hasPrevious = equipmentSessions && equipmentSessions.previous && equipmentSessions.previous[optionId] !== undefined;
+      const previous = hasPrevious ? Number(equipmentSessions.previous[optionId]) || 0 : units;
+      if ((units <= 0 && previous <= 0) || sessionUnitsGiven.has(optionId)) return { sessions: 0, previous: 0 };
       sessionUnitsGiven.add(optionId);
-      return units;
+      return { sessions: units, previous };
     };
 
+    // The sessions' bathrobes are a row of the stay even before it is stored: the quote shows the row the save will write (preview = save).
+    const sessionOnlyLines = !optionsByProperty && equipmentSessions && equipmentSessions.units
+      ? Object.entries(equipmentSessions.units)
+        .filter(([optionId, units]) => Number(units) > 0
+          && Number(optionsById.get(Number(optionId))?.countsAsBathrobe || 0) === 1
+          && !(Array.isArray(selectedOptions) ? selectedOptions : []).some((line) => Number(line.optionId) === Number(optionId) && !isSoldAtArrival(line)))
+        .map(([optionId]) => ({ optionId: Number(optionId), quantity: 0, stayCount: 0, countFollowsParty: 0, sessionsOnly: true }))
+      : [];
+    // After arrival nothing follows the party any more (rule 5): the stored count stays as it was and the stale alert tells the operator.
+    const afterArrival = clock != null && clock.arrivalExtrasBaseline != null && clock.arrivalExtrasBaseline !== '';
+
     const soldOutsideFiche = (selected) => selected.lineId != null && (
-      ((equipmentSessions && equipmentSessions.sasLineIds) || []).map(Number).includes(Number(selected.lineId))
+      isSoldAtArrival(selected)
       || Object.values(lineFacts || {}).some((fact) => fact.table === 'option' && Number(fact.lineId) === Number(selected.lineId) && ['sas', 'shop'].includes(fact.source)));
 
-    const optionLines = (Array.isArray(selectedOptions) ? selectedOptions : [])
+    const optionLines = [...(Array.isArray(selectedOptions) ? selectedOptions : []), ...sessionOnlyLines]
       .map((selected) => {
         const optionId = Number(selected.optionId);
         const option = optionOf(selected);
@@ -270,7 +286,7 @@ const step = {
           ...(selected.mandatory ? { mandatory: true } : {}),
         };
         // A line that names itself reads its own snapshot only: a line sold after the first has no snapshot yet and is priced at the catalogue.
-        const locked = lockedOf(selected, optionId, lineProperty);
+        const locked = selected.sessionsOnly ? undefined : lockedOf(selected, optionId, lineProperty);
         const allowance = ledgerFor(lineProperty);
         const article = articles.makeArticle(option);
         const request = {
@@ -339,15 +355,21 @@ const step = {
         }
 
         // The bathrobe (specs/linen/bathrobe-stay-option.md rules 4, 5, 7bis): a count the server defaults, bounds and keeps in step with the party.
-        const bathrobe = Number(option.countsAsBathrobe || 0) === 1 ? resolveBathrobeCount({
+        // On a composed stay a property's line counts the people placed there and that property's capacity (multi-property-stays rule 15), never the whole stay's.
+        const placed = lineProperty != null && !stayLine ? placedOf.get(lineProperty) : null;
+        const bathrobeSessions = Number(option.countsAsBathrobe || 0) === 1 ? sessionUnitsOf(selected, optionId) : null;
+        const bathrobe = bathrobeSessions ? resolveBathrobeCount({
           asked: selected?.quantity,
-          // A line sold at arrival or in the shop is a sale: its count never moves by itself (rule 5), whatever the flag says.
-          follows: soldOutsideFiche(selected) ? 0 : selected?.countFollowsParty,
-          adults,
-          teens,
+          stayCount: selected?.stayCount,
+          // A line sold at arrival or in the shop is a sale: its count never moves by itself (rule 5), whatever the flag says. After arrival no stored count follows the party.
+          follows: soldOutsideFiche(selected) || (afterArrival && locked) ? 0 : selected?.countFollowsParty,
+          adults: placed ? placed.adults : adults,
+          teens: placed ? placed.teens : teens,
           persons: stay.persons,
-          maxGuests: settings.articles.maxGuests,
-          sessions: sessionUnitsOf(selected, optionId),
+          maxGuests: placed && Number(placed.maxGuests) > 0 ? Number(placed.maxGuests) : settings.articles.maxGuests,
+          sessions: bathrobeSessions.sessions,
+          previousSessions: bathrobeSessions.previous,
+          storedQuantity: locked ? locked.quantity : null,
         }) : null;
         const quantity = bathrobe ? bathrobe.quantity : Math.max(0, Number(selected?.quantity || 0));
         if (quantity <= 0) return null;

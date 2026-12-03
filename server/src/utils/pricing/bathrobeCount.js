@@ -16,27 +16,43 @@ const bathrobeDefault = ({ adults, teens }) => Math.max(1, whole(adults) + whole
 
 /**
  * @param {object} p
- * @param {*}      p.asked        the row's quantity as sent (stay part + sessions part); absent = « no count sent »
- * @param {*}      [p.follows]    true = untouched (the count is the default), false = typed; absent = the count decides (equal to the default = follows)
+ * @param {*}      p.asked            the row's quantity as sent (stay part + sessions part); absent = « no count sent »
+ * @param {*}      [p.stayCount]      the STAY part as the fiche holds it: when sent, it is the stay part and `asked` is not read (the sessions' units are added here, never twice)
+ * @param {*}      [p.follows]        true = untouched (the count is the default), false = typed; absent = the count decides (equal to the default = follows)
  * @param {number} p.adults
  * @param {number} p.teens
- * @param {number} p.persons      the party the engine counts
- * @param {number} p.maxGuests    the property's capacity
- * @param {number} [p.sessions]   the units of the row managed by the stay's sessions
+ * @param {number} p.persons          the party the engine counts
+ * @param {number} p.maxGuests        the property's capacity
+ * @param {number} [p.sessions]       the units of the row managed by the stay's sessions, as the sessions stand now
+ * @param {number} [p.previousSessions] the units the STORED row holds for the sessions (default: `sessions`) — what a quantity sent without `stayCount` is measured against
+ * @param {*}      [p.storedQuantity] the stored row's quantity, when the stay has one: a typed count nobody changed is kept as stored (no bound, no floor, no session minimum)
  * @returns {{ quantity, stayCount, sessionsCount, countDefault, countMax, countFollowsParty }}
  */
 function resolveBathrobeCount({
-  asked, follows, adults, teens, persons, maxGuests, sessions = 0,
+  asked, stayCount: stayTyped, follows, adults, teens, persons, maxGuests, sessions = 0, previousSessions, storedQuantity,
 }) {
   const countDefault = bathrobeDefault({ adults, teens });
   const countMax = Math.max(1, whole(persons), whole(maxGuests));
   const sessionsCount = whole(sessions);
+  const previous = sent(previousSessions) ? whole(previousSessions) : sessionsCount;
   const holds = sent(asked) ? Math.max(0, Math.floor(Number(asked))) : null;
-  const stayAsked = holds === null || !Number.isFinite(holds) ? null : Math.max(0, holds - sessionsCount);
+  let stayAsked = null;
+  if (sent(stayTyped)) stayAsked = whole(stayTyped);
+  else if (holds !== null && Number.isFinite(holds)) stayAsked = Math.max(0, holds - previous);
   let countFollowsParty;
   if (stayAsked === null) countFollowsParty = true;
   else if (follows === undefined || follows === null || follows === '') countFollowsParty = stayAsked === countDefault;
   else countFollowsParty = Number(follows) === 1 || follows === true;
+  const stored = sent(storedQuantity) ? whole(storedQuantity) : null;
+  const storedStay = stored === null ? null : Math.max(0, stored - previous);
+  if (!countFollowsParty && storedStay !== null && stayAsked === storedStay) {
+    // Nobody changed this count: it stays as it was stored, whatever the capacity or the sessions now say.
+    const quantity = sessionsCount === previous ? stored : storedStay + sessionsCount;
+    const sessionsHeld = Math.min(sessionsCount, quantity);
+    return {
+      quantity, stayCount: quantity - sessionsHeld, sessionsCount: sessionsHeld, countDefault, countMax, countFollowsParty: 0,
+    };
+  }
   let stayCount;
   if (countFollowsParty) stayCount = countDefault;
   else stayCount = stayAsked === 0 ? 0 : Math.min(countMax, Math.max(1, stayAsked));
