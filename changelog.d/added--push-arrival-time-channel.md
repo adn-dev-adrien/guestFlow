@@ -1,0 +1,1 @@
+- Push channel « Heures d'arrivée » (`guest-arrival-time`, on by default): every change of arrival hour a guest makes is pushed with the surcharge (paid or on the note) and the bath moved or left in place; a first answer equal to the planned hour pushes « Arrivée confirmée ».

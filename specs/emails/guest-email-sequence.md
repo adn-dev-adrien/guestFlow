@@ -495,6 +495,7 @@ Pour venir
 Votre arrivée
 - Le samedi 10 juillet 2027, à partir de 16 h. Nous vous accueillons au bâtiment d'accueil, près de la piscine.
 - Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail, et nous serons là pour vous recevoir.
+  _(amended 2026-12-03, `specs/guest-app/guest-app-arrival-time.md` rules 27-29: when the stay has a link of the guest app this line reads « - Indiquez-nous votre heure d'arrivée dans l'application : {{stayAppUrl}} » — « - Please tell us your arrival time in the app: … » — and the former sentence stays otherwise. Both are the editable paragraphs `arrivalTimeAppParagraph` / `arrivalTimeParagraph` of the J-2 texts; the stored template is migrated once by `j2_arrival_time_line_v1`.)_
 [- Pensez à prendre le chèque de caution de 500 €, que nous vous demanderons à l'arrivée.]
 [- Un complément de 45 € reste à régler sur place à votre arrivée.]
 

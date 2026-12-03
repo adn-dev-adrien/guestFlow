@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Approved — server side implemented 2026-12-03 (lots 1-5, 7); the app (lot 6) follows |
 | **Branch** | `feature/guest-app-arrival-time` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -178,15 +178,35 @@ Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `components/ArrivalT
 
 ### 4.3 API contract
 
+All under `/public/v1/guest`, cookie session of a stay (`stay` or `preArrival`), every refusal in the guest's language (`{ error: { code, message, details? } }`).
+
 ```
-GET  /public/v1/guest/me               → { …, arrivalTime?: { state, eyebrow, title, detail, time, pending?, action } }
-GET  /public/v1/guest/shop/resources/:id/shifts?date&start&notBefore → { movable, message, targets: [slot] }
-POST /public/v1/guest/shop/resources/:id/shifts { date, start, to, payment?, acceptedTotal }
-GET  /public/v1/guest/arrival-time     → { current, times: [{ time, label, state, surcharge, surchargeLabel }], notes: [] }
-POST /public/v1/guest/arrival-time/quote  { time } → { total, totalLabel, canCard, canNote, noteLabel, termsRequired }
-POST /public/v1/guest/arrival-time        { time, bathShift?: { resourceId, date, start, to }, payment: 'none'|'note'|'card', acceptedTotal, acceptedTerms? } (Idempotency-Key)
-     → { time } | { orderId, paymentUrl } | 409 TIME_UNAVAILABLE | PRICE_CHANGED | ARRIVAL_DONE | SESSION_MOVE_LOCKED | SLOT_TAKEN
+GET  /me                       → { …, arrivalTime?: { state: 'say'|'said'|'pending', eyebrow, title, detail, time, pending?: { orderId, paymentUrl }, action: { key, label } } }
+GET  /arrival-time             → { current, currentLabel, answered, times: [{ time, label, state: 'early'|'included', surcharge, surchargeLabel, fullSurcharge }], notes: [] }
+                                 `surcharge`/`surchargeLabel`: what the hour adds NOW to what the stay already bills (the difference), null label when nothing; `notes`: « Logement disponible à partir de 14 h ce jour-là »
+POST /arrival-time/quote       { time, bathShifts?: [{ resourceId, date, start, to }] }
+                               → { time, timeLabel, changed, total, totalLabel, canCard, canNote, noteLabel, termsRequired?: [...], nonRefundableNotice: string|null,
+                                   bath: null | { sessions: [{ resourceId, date, start, end, label, message, movable, reason?, reasonMessage?, targets: [{ start, end, label, priceLabel, supplement }] }] } }
+POST /arrival-time             { time, bathShifts?, payment: 'none'|'note'|'card', acceptedTotal (euros), acceptedTerms?, returnPath? } (Idempotency-Key)
+                               → { time } | { orderId, paymentUrl } (card) | { …, demo: true } (demo session)
+GET  /shop/resources/:id/shifts?date&start&notBefore? → { movable, message, targets: [{ start, end, label, priceLabel }] }
+POST /shop/resources/:id/shifts { date, start, to, payment?, acceptedTotal?, acceptedTerms? } (Idempotency-Key) → as the save; the hour stays the fiche's
+errors (409 unless said): ARRIVAL_CLOSED (outside J-2 → the day of the arrival), ARRIVAL_DONE, TIME_UNAVAILABLE (details.times, details.availableFromLabel), PRICE_CHANGED (details.total),
+  PAYMENT_REQUIRED, COMPLEMENT_OVERRIDDEN, SESSION_MOVE_LOCKED, SESSION_NOT_FOUND, SLOT_TAKEN, SLOT_UNAVAILABLE (a target the planning does not list), CARD_UNAVAILABLE, 422 TERMS_NOT_ACCEPTED
 ```
+
+`reason` of a session that cannot move: `locked` (heating or « Démarrer » ticked), `far` (the arrival is more than one hour after the first stored start), `none` (no target free).
+A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/abandon`): its line is `{ kind: 'arrivalTime', time, previousTime, bathShifts, requests, total }`, labelled « Arrivée à 14 h ».
+
+**Implementation notes (2026-12-03).**
+- The shift routes live in `controllers/arrivalTimeController.js` (not in `shopController`): the hour and « Changer une séance » share one judge and one save.
+- `hourly-resources` 1.19.1: `scheduler.validateSessions({ ignoreSessions })` — a moved session is not its own neighbour.
+- The core module also exposes `stayName(reservationId, lang)` (the lodging or the composer's name, rule 9) and `times()` carries `owedCents` per hour.
+- A bath moved alone is allowed to a stay that has started (the hour kept); `ARRIVAL_DONE` only refuses a different hour.
+- The card is limited to the window J-2 → the arrival day for the hour; the shift routes have no window (the shop's own).
+- Orders of kind `arrivalTime` are read by the guest's own list and page only: never by the staff's list, the planning cards, the arrival SAS, the stock or the shop's consumption (`ordersModel.NOT_ARRIVAL`).
+- Demo: the transient stay takes the lodging's own night rate so an early surcharge shows; a simulated save is kept in the session's memory only.
+- Tests: `guest-arrival-time-routes`, `-card-payment`, `-bath-shift`, `-conflicts`, `-push`, `-demo`, `-readers` (guest-app), `j2-arrival-time-line`, `guest-arrival-time-late-guest` (core).
 
 ## 5. Data model
 
@@ -207,7 +227,7 @@ sheet; ≥ 900 px: centred dialog (`BottomSheet`). 44 px targets, reduced motion
 ## 7. Test plan
 
 Server: `guest-arrival-time-card` (rules 1-4), `-times` (5-8), `-composed` (9, multi and privatization), `-bath-shift` (32-40, ±1 h cumulative, lock, neighbours), `-conflicts` (edges), `-price` (11-18, direct and platform),
-`-card-payment` (15), `-effects` (19-22, gate window, DST), `-push` (23-26), `j2-arrival-time-line` (27-29), `-demo` (31).
+`-card-payment` (15), `-routes`, `-readers`, `-late-guest` (rules 8, 21, extras baseline stored), `-window` (19-22, gate window, DST), `-push` (23-26), `j2-arrival-time-line` (27-29), `-demo` (31).
 Guest app (Vitest): `ArrivalTimeCard.states`, `ArrivalTimeSheet.times`, `.surcharge`, `.refusals`. Admin E2E: suite must stay green.
 Manual: 390 px and 1280 px, card payment on a test link, push received on a phone.
 
