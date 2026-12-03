@@ -61,7 +61,7 @@ describe('arrival sheet — the hours', () => {
     fireEvent.click(screen.getByRole('button', { name: /^17 h.*Compris/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer 17 h' }));
     expect((await screen.findAllByText('Arrivée enregistrée : 17 h')).length).toBeGreaterThan(0);
-    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '17:00', payment: 'none', acceptedTotal: 0 }]);
+    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '17:00', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' }]);
     expect(bodiesOf(calls, 'POST', '/arrival-time/quote')).toEqual([{ time: '17:00' }]);
     await waitFor(() => expect(me).toBeGreaterThan(1));
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Heure d’arrivée' })).toBeNull());

@@ -35,7 +35,7 @@ describe('arrival sheet — the bath before the arrival', () => {
     await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(1));
     expect(bodiesOf(calls, 'POST', '/arrival-time/quote')[1]).toEqual({ time: '18:30', bathShifts: BATH });
     expect(bodiesOf(calls, 'POST', '/arrival-time')[0]).toEqual({
-      time: '18:30', bathShifts: BATH, payment: 'none', acceptedTotal: 0,
+      time: '18:30', bathShifts: BATH, payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00',
     });
   });
 
@@ -50,7 +50,7 @@ describe('arrival sheet — the bath before the arrival', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nous contacter' }));
     expect(screen.getByText('Claire Morel')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Garder le bain et confirmer 18 h 30' }));
-    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '18:30', payment: 'none', acceptedTotal: 0 }]));
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '18:30', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' }]));
   });
 
   it('a shift into the evening band owes the difference: the surcharge step shows the moved session and the amount', async () => {

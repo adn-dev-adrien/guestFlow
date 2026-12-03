@@ -302,5 +302,6 @@
  "shift.continue": "Continue",
  "shift.done": "Session moved",
  "order.arrivalSent": "Arrival time saved",
+ "order.shiftSent": "Session moved",
  "orders.abandonArrival": "Give up this payment"
 }

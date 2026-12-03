@@ -41,7 +41,7 @@ describe('arrival sheet — the surcharge step', () => {
     await chooseEarly();
     fireEvent.click(screen.getByRole('button', { name: 'Accepter et payer · 48,33 €' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.example.test/l/arrival'));
-    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', payment: 'card', acceptedTotal: 48.33 }]);
+    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', payment: 'card', acceptedTotal: 48.33, expectedCurrent: '16:00' }]);
     expect(screen.getByRole('button', { name: 'Accepter et payer · 48,33 €' })).toBeDisabled();
   });
 
@@ -52,7 +52,7 @@ describe('arrival sheet — the surcharge step', () => {
     fireEvent.click(screen.getByRole('radio', { name: /À payer à l’arrivée/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Accepter · 48,33 €' }));
     expect((await screen.findAllByText('Arrivée enregistrée : 14 h')).length).toBeGreaterThan(0);
-    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', payment: 'note', acceptedTotal: 48.33 }]);
+    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', payment: 'note', acceptedTotal: 48.33, expectedCurrent: '16:00' }]);
     expect(calls.filter((c) => c.path === '/me').length).toBeGreaterThan(1);
   });
 
@@ -98,6 +98,15 @@ describe('arrival sheet — the surcharge step', () => {
     await openSheet();
     fireEvent.click(await screen.findByRole('button', { name: /^15 h.*Supplément déjà compté/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer 15 h' }));
-    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '15:00', payment: 'none', acceptedTotal: 0 }]));
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '15:00', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' }]));
+  });
+
+  it('the standing deliveries the hour change moved are said in the toast, after the saved hour', async () => {
+    stubApi(routes({ 'POST /arrival-time': { time: '14:00', notes: ['Livraison décalée au ven. 4 déc., 19 h'] } }));
+    await openSheet();
+    await chooseEarly();
+    fireEvent.click(screen.getByRole('radio', { name: /À payer à l’arrivée/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Accepter · 48,33 €' }));
+    expect((await screen.findAllByText('Arrivée enregistrée : 14 h Livraison décalée au ven. 4 déc., 19 h')).length).toBeGreaterThan(0);
   });
 });

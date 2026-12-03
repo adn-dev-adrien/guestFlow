@@ -53,4 +53,15 @@ describe('an arrival hour awaiting its card payment', () => {
     expect(await screen.findByRole('heading', { name: 'Heure d’arrivée enregistrée' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Commande envoyée')).toBeNull());
   });
+
+  it('a bath moved alone by card is worded as a bath move, not as an arrival hour', async () => {
+    useOrderStatus.mockReturnValue({
+      order: { ...ORDER, status: 'paid', statusLabel: 'Payée', lines: [{ kind: 'arrivalTime', bathOnly: true, label: 'Bain 17 h → 18 h', totalLabel: '10 €' }] },
+      error: null, polling: false, stalled: false, recheck: vi.fn(),
+    });
+    stubApi(baseRoutes());
+    renderApp('/commandes/43?confirmation=1');
+    expect(await screen.findByRole('heading', { name: 'Séance déplacée' })).toBeInTheDocument();
+    expect(screen.getByText('Bain 17 h → 18 h')).toBeInTheDocument();
+  });
 });

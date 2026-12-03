@@ -21,6 +21,9 @@ export function statusTone(status) {
 /** An arrival hour paid by card is an order of the shop with one `arrivalTime` line (guest-app-arrival-time.md rule 15). */
 export const isArrivalOrder = (order) => (order.lines || []).some((line) => line.kind === 'arrivalTime');
 
+/** A bath moved alone by card rides on the same kind of order, worded as a bath move (rule 15). */
+export const isBathOnlyOrder = (order) => (order.lines || []).some((line) => line.kind === 'arrivalTime' && line.bathOnly);
+
 export default function OrderCard({ order, compact = false, onOpen, onAbandon, onResume, busy = false }) {
   const t = useT();
   return (

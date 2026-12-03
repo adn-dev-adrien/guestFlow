@@ -304,5 +304,6 @@
  "shift.continue": "Continuer",
  "shift.done": "Séance décalée",
  "order.arrivalSent": "Heure d’arrivée enregistrée",
+ "order.shiftSent": "Séance déplacée",
  "orders.abandonArrival": "Abandonner ce paiement"
 }

@@ -17,10 +17,10 @@ const toPay = async () => {
 const accept = () => fireEvent.click(screen.getByRole('button', { name: /^Accepter et payer/ }));
 
 describe('arrival sheet — the refusals', () => {
-  it('PRICE_CHANGED: the new amount is shown, nothing is sent until it is accepted again', async () => {
+  it('PRICE_CHANGED: the quote is asked again — the new amount and the means of payment are the server\'s of now — and nothing is sent until it is accepted again', async () => {
     let saves = 0;
     const { calls } = stubApi(arrivalRoutes({
-      'POST /arrival-time/quote': PAID_QUOTE,
+      'POST /arrival-time/quote': () => (saves === 0 ? PAID_QUOTE : { ...PAID_QUOTE, total: 52, totalLabel: '52 €', canCard: false }),
       'POST /arrival-time': () => { saves += 1; return saves === 1 ? refusal(409, 'PRICE_CHANGED', 'Le prix a changé.', { total: 52, totalLabel: '52 €' }) : { time: '14:00' }; },
     }));
     await openSheet();
@@ -28,9 +28,27 @@ describe('arrival sheet — the refusals', () => {
     accept();
     expect(await screen.findByText('Le montant a changé : 52 €. Vérifiez-le, puis acceptez à nouveau.')).toBeInTheDocument();
     expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(1);
-    fireEvent.click(await screen.findByRole('button', { name: 'Accepter et payer · 52 €' }));
+    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')).toHaveLength(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Accepter · 52 €' }));
     await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(2));
-    expect(bodiesOf(calls, 'POST', '/arrival-time')[1].acceptedTotal).toBe(52);
+    const [, second] = bodiesOf(calls, 'POST', '/arrival-time');
+    expect([second.acceptedTotal, second.payment]).toEqual([52, 'note']);
+  });
+
+  it('CURRENT_CHANGED: the hour on the fiche moved since the list was read — the list is read again and the sheet starts over from the new hour', async () => {
+    let reads = 0;
+    const { calls } = stubApi(arrivalRoutes({
+      'GET /arrival-time': () => { reads += 1; return reads === 1 ? LISTING : { ...LISTING, current: '17:00', currentLabel: '17 h' }; },
+      'POST /arrival-time/quote': FREE_QUOTE,
+      'POST /arrival-time': refusal(409, 'CURRENT_CHANGED', 'L’heure d’arrivée a été modifiée entre-temps : vérifiez-la.', { current: '17:00' }),
+    }));
+    await openSheet();
+    fireEvent.click(await screen.findByRole('button', { name: /^20 h/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 20 h' }));
+    expect(await screen.findByText('L’heure d’arrivée a été modifiée entre-temps : vérifiez-la.')).toBeInTheDocument();
+    expect(bodiesOf(calls, 'POST', '/arrival-time')[0].expectedCurrent).toBe('16:00');
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/arrival-time')).toHaveLength(2));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^17 h/ })).toHaveAttribute('aria-pressed', 'true'));
   });
 
   it('TIME_UNAVAILABLE: the list is read again, the stale choice dropped, the server’s sentence shown', async () => {

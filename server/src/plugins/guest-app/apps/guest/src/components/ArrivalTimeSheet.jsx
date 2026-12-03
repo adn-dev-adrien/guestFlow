@@ -4,7 +4,7 @@
  * arrival (`BathShiftPicker`), and the surcharge step (old and new hour, the amount, the non-refundable notice, `PaymentChoice` with the card first, the terms when
  * owed), with a way back. Nothing is computed here: the hours, the amounts, the refusals and their words are the server's.
  *
- * Refusals: PRICE_CHANGED shows the new amount to accept again; TIME_UNAVAILABLE / SLOT_TAKEN reload what was listed and drop a stale choice; ARRIVAL_DONE closes the
+ * Refusals: PRICE_CHANGED asks the quote again and shows the new amount to accept; CURRENT_CHANGED (the fiche's hour moved since the list was read) reads the list again; TIME_UNAVAILABLE / SLOT_TAKEN reload what was listed and drop a stale choice; ARRIVAL_DONE closes the
  * sheet and reads `/me` again; the others say why, with the lodging's contacts. A double tap sends once (one Idempotency-Key per request body).
  *
  * Props: `open`, `onClose`, `onDone()` (the hour changed or the arrival is done: `/me` is read again).
@@ -86,10 +86,25 @@ function ArrivalFlow({ onClose, onDone }) {
     const { code } = err;
     if (code === 'ARRIVAL_DONE') { toast(messageOf(t, err)); onDone(); onClose(); return; }
     if (code === 'ARRIVAL_CLOSED') { setContacts(true); onDone(); return; }
-    if (code === 'PRICE_CHANGED' && err.details && quote) {
-      setQuote({ ...quote, total: err.details.total, totalLabel: err.details.totalLabel });
-      setError({ message: t('arrival.priceChanged', { total: err.details.totalLabel }) });
-      setStep('pay');
+    // The price moved: the quote is asked again, so the amount, the card and the note are the server's of now, not the old ones with a new figure.
+    if (code === 'PRICE_CHANGED' && quote) {
+      try {
+        const shifts = shiftsOf(picks);
+        const fresh = await api.quoteArrival({ time: pick, ...(shifts.length ? { bathShifts: shifts } : {}) });
+        setQuote(fresh);
+        setPayment((current) => (current === 'card' && !fresh.canCard ? 'note' : current));
+        setError({ message: t('arrival.priceChanged', { total: fresh.totalLabel }) });
+        setStep('pay');
+      } catch (again) {
+        setError(again);
+      }
+      return;
+    }
+    // Someone moved the hour on the fiche since the sheet read it: the hours are read again, the choice starts from the new one.
+    if (code === 'CURRENT_CHANGED') {
+      setPick(undefined); setStep('times'); setQuote(null); setPicks({});
+      listing.reload();
+      setError({ message: messageOf(t, err) });
       return;
     }
     if (code === 'TIME_UNAVAILABLE') { setPick(null); setStep('times'); setQuote(null); listing.reload(); return; }
@@ -111,6 +126,7 @@ function ArrivalFlow({ onClose, onDone }) {
     const acceptedTerms = (q.termsRequired || []).map(({ activity, versionId }) => ({ activity, versionId }));
     const body = {
       time: pick,
+      ...(data ? { expectedCurrent: data.current } : {}),
       ...(shifts.length ? { bathShifts: shifts } : {}),
       payment: q.total > 0 ? payment : 'none',
       acceptedTotal: q.total,
@@ -124,7 +140,7 @@ function ArrivalFlow({ onClose, onDone }) {
       if (out.paymentUrl) { window.location.assign(out.paymentUrl); return true; }
       await onDone();
       if (out.orderId) { navigate(`/commandes/${out.orderId}?confirmation=1`); return true; }
-      toast(t('arrival.saved', { time: q.timeLabel }));
+      toast([t('arrival.saved', { time: q.timeLabel }), ...(out.notes || [])].join(' '));
       onClose();
       return true;
     } catch (err) {
