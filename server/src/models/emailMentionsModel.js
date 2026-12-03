@@ -2,7 +2,7 @@
  * Email mentions model — sole DB access for `email_mentions`, `email_mention_options` and
  * `app_settings.bookedConfirmationOrder` (specs/plugins/plugins-phase-p-productisation.md §3.B).
  *
- * The confirmation order is a JSON array of `mention:<id>`, `babyBed` and `towels` (rule 9).
+ * The confirmation order is a JSON array of `mention:<id>`, `babyBed`, `towels` and `bathrobes` (rule 9; a stored order that lacks `bathrobes` reads it last).
  *
  * API: buildModel(db) → { list(), find(id), create(m), update(id, m), remove(id), reorder(ids),
  *      confirmationOrder(), setConfirmationOrder(items) }

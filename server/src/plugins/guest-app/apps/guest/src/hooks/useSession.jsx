@@ -24,6 +24,9 @@ setLanguage(device.get('lang') || null);
 
 const prefersDark = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
+// specs/guest-app/guest-app-come-to-estate.md rule 6 — the least time between two reads a return to the foreground makes.
+export const FOREGROUND_READ_MS = 60 * 1000;
+
 /**
  * One exchange of what the device holds: true when a session is open again, false when nothing the device
  * holds opens one any more. Throws the network error when the network alone kept it from opening: the link is
@@ -86,6 +89,7 @@ export function SessionProvider({ children }) {
   const reopening = useRef(null);
   const loads = useRef(0);
   const read = useRef(null);
+  const lastRead = useRef(0);
 
   // Rule 4 — every dead session goes back through the stored link once, whoever noticed it first. The session
   // reopened may not be the one shown (the stay ended, was cancelled, its link regenerated): `/me` and `/lodging`
@@ -123,6 +127,7 @@ export function SessionProvider({ children }) {
   const load = useCallback(async (options) => {
     setLanguage(langChoice);
     loads.current += 1;
+    lastRead.current = Date.now();
     try {
       const [me, lodging] = await Promise.all([api.me(options), api.lodging(options)]);
       setState({ status: 'ready', me, lodging, error: null });
@@ -213,6 +218,18 @@ export function SessionProvider({ children }) {
     const timer = setTimeout(load, wait);
     return () => clearTimeout(timer);
   }, [opensAt, load]);
+
+  // specs/guest-app/guest-app-come-to-estate.md rule 6 — an installed app resumed from memory reads its session again: the cards of the
+  // home come and go with the hour.
+  const opened = state.status === 'ready' && Boolean(state.me);
+  useEffect(() => {
+    if (!opened) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && !loads.current && Date.now() - lastRead.current >= FOREGROUND_READ_MS) load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [opened, load]);
 
   const anonymous = state.status === 'unknown' || Boolean(state.me && state.me.mode === 'visitor');
   useEffect(() => { if (anonymous) purgeOfflineData(); }, [anonymous]);

@@ -1,7 +1,7 @@
 /**
- * The eight linen settings, stored in plugin_settings (specs/plugins-phase-2-hosts.md rule 15): the
+ * The eight linen settings, stored in plugin_settings (specs/plugins/plugins-phase-2-hosts.md rule 15): the
  * laundry day and the stock per linen type. Same names as the app_settings columns they came from.
- * `laundryWeekday` is frozen since the laundry schedule (specs/linen-laundry-days.md): it stays
+ * `laundryWeekday` is frozen since the laundry schedule (specs/linen/linen-laundry-days.md): it stays
  * declared so a rollback to 1.1.x finds it, but nothing reads it and nothing writes it any more.
  *
  * `GET/PUT /api/plugins/linen/settings` read and write them; each declared key validates its value
@@ -11,12 +11,12 @@
 const LAUNDRY_WEEKDAY = 'laundryWeekday';
 const STOCK_KEYS = Object.freeze([
   'bedLinenStockSingle', 'bedLinenStockDouble', 'bedLinenStockBaby',
-  'towelStockLarge', 'towelStockMedium', 'towelStockSmall', 'towelStockBathMat',
+  'towelStockLarge', 'towelStockMedium', 'towelStockSmall', 'towelStockBathMat', 'towelStockBathrobe',
 ]);
 const SETTING_KEYS = Object.freeze([LAUNDRY_WEEKDAY, ...STOCK_KEYS]);
 const DEFAULT_WEEKDAY = 2;
 
-// Frozen since the laundry schedule (specs/linen-laundry-days.md rule 26): a write is refused and points to
+// Frozen since the laundry schedule (specs/linen/linen-laundry-days.md rule 26): a write is refused and points to
 // the endpoint that owns the laundry days now. An empty value stays a no-op (the purge writes it).
 function validateLaundryWeekday(value) {
   if (value == null || value === '') return null;

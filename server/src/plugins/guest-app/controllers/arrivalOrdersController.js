@@ -68,9 +68,9 @@ function buildArrivalOrdersController({
     && !pastDeparture(reservationId);
 
   /** The article's own per-order bound (rules 37, 37quater): `maxQuantity` of what the shop sells, else what the order holds. */
-  function boundOf(line, sold) {
+  function boundOf(line, sold, stay) {
     const found = sold.find((s) => s.kind === line.kind && Number(s.row.id) === Number(line.id));
-    return found ? Number(found.item.maxQuantity) : Number(line.quantity);
+    return found ? shop.quantityBoundOf(found, stay) : Number(line.quantity);
   }
 
   /** What the stock still allows beside the units the order already holds; Infinity for an article that is not tracked. */
@@ -79,7 +79,7 @@ function buildArrivalOrdersController({
     return state ? Number(line.quantity) + Math.max(0, Number(state.left) || 0) : Infinity;
   }
 
-  const maxQuantityOf = (line, sold, stocks) => Math.min(boundOf(line, sold), stockCapOf(line, stocks));
+  const maxQuantityOf = (line, sold, stocks, stay) => Math.min(boundOf(line, sold, stay), stockCapOf(line, stocks));
   // The order's bath placed some sessions on hours the stay held: its own line carries fewer sessions than the order (guest-app rule 82).
   const onHeldHours = (line, own) => line.kind === 'resource' && Boolean(own) && Number(own.sessionCount || 0) < (line.sessions || []).length;
 
@@ -92,7 +92,7 @@ function buildArrivalOrdersController({
   }
 
   /** One row per article (rule 71): the server's words for the quantity, the unit price and the amount. */
-  function lineView(order, line, { editable, sold, stocks, stored }) {
+  function lineView(order, line, { editable, sold, stocks, stored, stay }) {
     const key = lineKeyOf(line);
     const quantity = line.kind === 'option' ? Number(line.quantity) : 1;
     const free = line.kind === 'resource' && Number(line.total) === 0;
@@ -111,11 +111,11 @@ function buildArrivalOrdersController({
       amountLabel: labels.priceLabel(line.total),
       editable: canEdit && line.kind === 'option',
       removable: canEdit,
-      maxQuantity: canEdit && line.kind === 'option' ? maxQuantityOf(line, sold, stocks) : quantity,
+      maxQuantity: canEdit && line.kind === 'option' ? maxQuantityOf(line, sold, stocks, stay) : quantity,
     };
   }
 
-  function orderView(order, { editable, sold, stocks, stored }) {
+  function orderView(order, { editable, sold, stocks, stored, stay }) {
     const paid = order.payment === 'card';
     const rows = stored.map((s) => ({ ...s, claimed: false }));
     return {
@@ -126,7 +126,7 @@ function buildArrivalOrdersController({
       paid,
       editable: editable && unpaid(order),
       totalLabel: labels.priceLabel(order.total),
-      lines: order.lines.map((line) => lineView(order, line, { editable: editable && unpaid(order), sold, stocks, stored: rows })),
+      lines: order.lines.map((line) => lineView(order, line, { editable: editable && unpaid(order), sold, stocks, stored: rows, stay })),
     };
   }
 
@@ -145,7 +145,7 @@ function buildArrivalOrdersController({
     const { sold } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
     const stocks = stock().states(now());
     const stored = stayLines().orderLines(reservationId);
-    const views = list.map((order) => orderView(order, { editable, sold, stocks, stored }));
+    const views = list.map((order) => orderView(order, { editable, sold, stocks, stored, stay }));
     const toCollect = round2(list.filter(unpaid).reduce((sum, o) => sum + Number(o.total), 0));
     const prepaid = round2(list.filter((o) => o.payment === 'card').reduce((sum, o) => sum + Number(o.total), 0));
     const complement = stays().arrivalComplementAmount(reservationId);
@@ -181,7 +181,7 @@ function buildArrivalOrdersController({
    * What each snapshot line becomes, and what the stay is told: `{ plan: [{ line, next, own }], changes }`, or the refusal of a bound or of the
    * stock. A line the request does not name stays as it is.
    */
-  function changePlan(order, body, { sold, stocks, stored }) {
+  function changePlan(order, body, { sold, stocks, stored, stay }) {
     const asked = new Map((body.lines || []).map((l) => [l.key, l.quantity]));
     const changes = [];
     const claimed = stored.map((s) => ({ ...s, claimed: false }));
@@ -197,7 +197,7 @@ function buildArrivalOrdersController({
       }
       if (line.kind === 'option') {
         const quantity = asked.has(key) ? asked.get(key) : Number(line.quantity);
-        if (quantity > boundOf(line, sold)) return { bound: { key, max: boundOf(line, sold), title: line.title } };
+        if (quantity > boundOf(line, sold, stay)) return { bound: { key, max: boundOf(line, sold, stay), title: line.title } };
         if (quantity > stockCapOf(line, stocks)) return { stock: { key, left: Math.max(0, stockCapOf(line, stocks) - Number(line.quantity)) } };
         if (quantity !== Number(line.quantity)) {
           changes.push(`${line.title} ${line.quantity} → ${quantity}`);
@@ -259,7 +259,7 @@ function buildArrivalOrdersController({
     const { sold } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
     const stocks = stock().states(now());
     const stored = stayLines().orderLines(order.reservationId);
-    const changed = changePlan(order, req.body, { sold, stocks, stored });
+    const changed = changePlan(order, req.body, { sold, stocks, stored, stay });
     if (changed.bound) return fail(res, 409, 'ITEM_MAX_QUANTITY', WORDS.maxQuantity(changed.bound.max, changed.bound.title), { itemKey: changed.bound.key, max: changed.bound.max });
     if (changed.stock) return fail(res, 409, 'OUT_OF_STOCK', WORDS.outOfStock(changed.stock.left), { itemKey: changed.stock.key, left: changed.stock.left });
     // A line that is no line of its own (a breakfast merged into the stay's own) is edited on the fiche, never from here; nor a bath placed on held hours (AG-3).

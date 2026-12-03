@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peignoirs sur les logements</title>
+<style>
+:root{color-scheme:light;--fir:#2F5D46;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--line:rgba(60,54,36,.14);--ok:#3E7D54;--oks:#E3EFE6;--err:#A8433A;--errs:#F6E2DF;--blue:#E1EAF0;--bluet:#31556E}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:24px 16px 64px}h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.2}h1{font-size:1.8rem;margin:0 0 8px}h2{font-size:1.3rem;margin:0 0 8px}h3{font-size:1rem;margin:0 0 6px}p{margin:0 0 8px;max-width:72ch}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px 20px;margin-bottom:16px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}ul{margin:0;padding-left:20px}li{margin-bottom:4px}.mu{color:var(--muted);font-size:.875rem}
+button,input,textarea{font:inherit}button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px}button:focus-visible,input:focus-visible{outline:2px solid var(--fir);outline-offset:2px}.pri{background:var(--fir);border-color:var(--fir);color:#fff}.on{background:rgba(47,93,70,.1);color:var(--fir);border-color:var(--fir);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}.row b,.num{font-variant-numeric:tabular-nums}.ctl{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;align-items:end}.ctl label{font-size:.875rem;color:var(--muted);display:grid;gap:4px}input[type=number]{width:120px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink)}input.bad{border-color:var(--err)}.er{color:var(--err);font-size:.875rem;min-height:1.3em}
+.screen{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}.lau{background:var(--blue)}.lau h3{color:var(--bluet)}.al{padding:8px 12px;border-radius:10px;background:var(--errs);color:var(--err);margin-top:8px;font-weight:600}.okb{background:var(--oks);color:var(--ok)}
+.opt{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start}.opt input{margin-top:5px}.q{margin-bottom:20px}textarea{width:100%;min-height:190px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+</style></head><body><div class="wrap">
+<h1>Peignoirs sur les logements</h1>
+<p>Une option « Peignoir » par personne, proposée partout où l’est le linge de toilette, et suivie en blanchisserie et en stock.</p>
+<div class="g">
+<div class="card"><h2>Décidé</h2><ul><li>Un seul article « Peignoir », un seul stock, pour les logements et le bain.</li><li>Deux prix : 5 € sur le gîte et L’Estiva, prix de base inchangé pour les clients extérieurs du bain. Un client logé paie le prix du logement, séance comprise.</li><li>Mail J-2 seulement.</li></ul></div>
+<div class="card"><h2>Le nombre</h2><ul><li>Peignoirs : adultes + ados par défaut, sans enfants ni bébés.</li><li>Linge de toilette : adultes + ados + enfants, comme aujourd’hui.</li><li>Ajustable en + et en −, au minimum 1, au maximum la capacité du logement : fiche, sas, site, appli.</li><li>Non modifié, il suit le nombre de personnes ; modifié, il reste, avec une alerte si le séjour change.</li></ul></div>
+<div class="card"><h2>Blanchisserie et stock</h2><ul><li>Peignoirs du séjour au sale au départ ; ceux d’une séance le soir même.</li><li>Sur la fiche, la part des séances est affichée à part et n’est comptée qu’une fois.</li></ul></div>
+<div class="card"><h2>Risques</h2><ul><li>Compter deux fois séjour et séances : tests dédiés.</li><li>Le connecteur du site est à mettre à jour pour ajuster le nombre ; l’ancien continue de fonctionner.</li></ul></div>
+</div>
+<div class="card"><h2>Essayer</h2><p class="mu">Chiffres d’exemple. Le linge de toilette (10 € par personne) est fictif.</p>
+<div class="ctl"><label>Adultes<input id="ad" type="number" min="1" max="15" value="2"></label><label>Ados<input id="te" type="number" min="0" max="15" value="1"></label><label>Enfants<input id="en" type="number" min="0" max="15" value="1"></label><label>Bébés<input id="be" type="number" min="0" max="5" value="1"></label><label>Peignoirs en stock<input id="s" type="number" min="0" max="999" value="10"></label><label>Peignoirs, séance de bain<input id="b" type="number" min="0" max="20" value="0"></label></div><div class="er" id="er" role="alert"></div>
+<div class="g"><div class="screen" id="sas"></div><div class="screen" id="fi"></div><div class="screen" id="shop"></div><div class="screen lau" id="lau"></div><div class="screen" id="mail"></div></div></div>
+<div class="card"><h2>Accord</h2><label class="opt"><input type="radio" name="ok" value="Oui, on peut coder" checked><span>Oui, on peut coder (recommandé)</span></label><label class="opt"><input type="radio" name="ok" value="Non, remarques à ajouter"><span>Non, remarques à ajouter</span></label>
+<textarea id="out" readonly aria-label="Résumé des choix" style="min-height:80px"></textarea><p style="margin-top:8px"><button class="pri" id="cp">Copier</button> <span id="cd" aria-live="polite"></span></p></div>
+</div><script>{
+const $=i=>document.getElementById(i),eur=v=>v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const P={linge:10,robe:5},N={linge:'Linge de toilette',robe:'Peignoir'},CAP=15,st={linge:{on:false,n:null},robe:{on:true,n:null}};
+function draw(){let ok=true;const v={};for(const i of ['ad','te','en','be','s','b']){const e=$(i),x=Number(e.value),bad=e.value===''||!Number.isInteger(x)||x<+e.min||x>+e.max;e.classList.toggle('bad',bad);if(bad)ok=false;v[i]=x}
+if(ok&&v.ad+v.te+v.en>CAP){ok=false;$('er').textContent='Au plus '+CAP+' personnes dans cet exemple.'}else $('er').textContent=ok?'':'Nombre entier hors limites.';
+$('out').value='Spec « Peignoirs sur les logements » (mise à jour)\n'+document.querySelector('input[name=ok]:checked').value;if(!ok)return;
+const d={linge:v.ad+v.te+v.en,robe:v.ad+v.te},c=k=>st[k].n===null?d[k]:st[k].n;
+const row=k=>`<div class="row"><span><b>${N[k]}</b><br><span class="mu num">${eur(P[k])} × ${c(k)} = ${eur(P[k]*c(k))}</span></span><span>${st[k].on?`<button data-k="${k}" data-d="-1" aria-label="Moins de ${N[k]}" ${c(k)<=1?'disabled':''}>−</button> <b>${c(k)}</b> <button data-k="${k}" data-d="1" aria-label="Plus de ${N[k]}" ${c(k)>=CAP?'disabled':''}>+</button> `:''}<button data-o="${k}" class="${st[k].on?'on':''}" aria-pressed="${st[k].on}">${st[k].on?'Retirer':'Ajouter'}</button></span></div>${st[k].on&&st[k].n!==null&&st[k].n!==d[k]?`<p class="mu">Nombre modifié (par défaut ${d[k]}). <button data-r="${k}">Revenir à ${d[k]}</button></p>`:''}`;
+const both=row('linge')+row('robe'),tot=['linge','robe'].reduce((t,k)=>t+(st[k].on?P[k]*c(k):0),0);
+$('sas').innerHTML='<h3>Sas d’arrivée — Linge de toilette et peignoirs</h3>'+both+'<div class="foot"><button class="pri">Continuer</button></div>';
+$('fi').innerHTML='<h3>Fiche de réservation</h3>'+both+(v.b?`<p class="mu num">+ ${v.b} peignoir${v.b>1?'s':''} pour le bain : ${eur(v.b*5)}</p>`:'');
+$('shop').innerHTML='<h3>Site et appli séjour</h3>'+both+`<div class="row"><span>Total</span><b>${eur(tot)}</b></div>`;
+const r=st.robe.on?c('robe'):0,left=v.s-r-v.b;
+$('lau').innerHTML=`<h3>Blanchisserie et stock</h3><div class="row"><span>Séjour, au départ</span><b>${r}</b></div><div class="row"><span>Séance, le soir même</span><b>${v.b}</b></div><div class="row"><span>Peignoirs propres restants</span><b>${v.s?left:'non suivi'}</b></div>${v.s?(left<0?`<div class="al">Manque ${-left}</div>`:'<div class="al okb">Stock suffisant</div>'):''}`;
+$('mail').innerHTML='<h3>Mail J-2</h3><p>'+(r?'« Les peignoirs seront prêts à l’arrivée. »':'<span class="mu">aucune ligne</span>')+'</p>'}
+document.addEventListener('input',draw);
+document.addEventListener('click',e=>{const t=e.target.dataset||{};if(t.k){const def={linge:+$('ad').value + +$('te').value + +$('en').value,robe:+$('ad').value + +$('te').value};const cur=st[t.k].n===null?def[t.k]:st[t.k].n;st[t.k].n=Math.min(CAP,Math.max(1,cur+ +t.d))}else if(t.o){st[t.o].on=!st[t.o].on;st[t.o].n=null}else if(t.r)st[t.r].n=null;else return;draw()});
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value)}catch{$('out').select();document.execCommand('copy')}$('cd').textContent='Copié.'};
+draw();}
+</script></body></html>

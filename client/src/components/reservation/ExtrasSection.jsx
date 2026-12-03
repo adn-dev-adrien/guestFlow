@@ -158,6 +158,8 @@ function PropertyOptionsCard({ group, lead }) {
       setOptionCardOccurrences: (optionId, occurrences) => ctx.setOptionCardOccurrences(optionId, occurrences, group.propertyId),
       setOptionCardPersons: (optionId, persons) => ctx.setOptionCardPersons(optionId, persons, group.propertyId),
       setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, group.propertyId),
+      setOptionStayCount: (optionId, count) => ctx.setOptionStayCount(optionId, count, group.propertyId),
+      setOptionFollowsParty: (optionId) => ctx.setOptionFollowsParty(optionId, group.propertyId),
     };
   }, [ctx, group]);
   const hasRows = Boolean(group.catalogue) && ((scoped.propertyOptions || []).length > 0);
@@ -210,6 +212,8 @@ function StayWideOptions({ catalogue }) {
       setOptionCardOccurrences: (optionId, occurrences) => ctx.setOptionCardOccurrences(optionId, occurrences, STAY_SCOPE),
       setOptionCardPersons: (optionId, persons) => ctx.setOptionCardPersons(optionId, persons, STAY_SCOPE),
       setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, STAY_SCOPE),
+      setOptionStayCount: (optionId, count) => ctx.setOptionStayCount(optionId, count, STAY_SCOPE),
+      setOptionFollowsParty: (optionId) => ctx.setOptionFollowsParty(optionId, STAY_SCOPE),
     };
   }, [ctx, catalogue]);
   return (
@@ -259,7 +263,7 @@ export default function ExtrasSection() {
     // sold at arrival; absent (older context) → the card behaves as before.
     extrasWindowOpen, arrivalLines: rawArrivalLines, frozenCustomOptionIds, paidCustomOptionIds,
     setResourceInComplement,
-    isDevisMode, isPlatformSale,
+    isDevisMode, isPlatformSale, selectedProp,
     optionPropertyGroups, mandatoryOptionLines, composedStayCatalogue,
   } = useReservationForm();
   // multi-property-stays rule 15 — a composed fiche sells its options property by property, then the stay's own articles in a « Séjour » group.
@@ -548,7 +552,7 @@ export default function ExtrasSection() {
                               <Component
                                 resource={resource}
                                 sessions={selected?.sessions}
-                                stay={{ startDate: form.startDate, endDate: form.endDate, checkInTime: form.checkInTime, checkOutTime: form.checkOutTime }}
+                                stay={{ startDate: form.startDate, endDate: form.endDate, checkInTime: form.checkInTime, checkOutTime: form.checkOutTime, propertyId: selectedProp || undefined }}
                                 onSessionsChange={(next) => setResourceSessions(resource.id, next)}
                                 disabled={extrasLocked}
                               />

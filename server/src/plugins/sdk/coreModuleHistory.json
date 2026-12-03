@@ -502,6 +502,18 @@
     },
     {
       "version": "2.56.0",
+      "modules": [
+        "equipmentHandouts",
+        "siteOptionLines"
+      ],
+      "names": {
+        "reservationsModel": [
+          "getBathrobeOfferForReservation"
+        ]
+      }
+    },
+    {
+      "version": "2.57.0",
       "modules": [],
       "names": {
         "sessionMoveLock": [

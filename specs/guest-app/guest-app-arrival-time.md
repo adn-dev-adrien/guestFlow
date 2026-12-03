@@ -247,7 +247,7 @@ A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/aba
 
 **Implementation notes (2026-12-03).**
 - The shift routes live in `controllers/arrivalTimeController.js` (not in `shopController`): the hour and « Changer une séance » share one judge and one save.
-- `hourly-resources` 1.19.1, then 1.20.0: `scheduler.slotsForStay` / `validateSessions({ ignoreSessions })` — a moved session is not its own neighbour; `validateSessions({ alreadyHeating })` (`guest-bath-session-move.md`).
+- `hourly-resources` 1.19.1, then 1.21.0: `scheduler.slotsForStay` / `validateSessions({ ignoreSessions })` — a moved session is not its own neighbour; `validateSessions({ alreadyHeating })` (`guest-bath-session-move.md`).
 - The core module also exposes `stayName(reservationId, lang)` (the lodging or the composer's name, rule 9) and `times()` carries `owedCents` per hour.
 - A bath moved alone is allowed to a stay that has started (the hour kept); `ARRIVAL_DONE` only refuses a different hour.
 - The card is limited to the window J-2 → the arrival day for the hour; the shift routes have no window (the shop's own).

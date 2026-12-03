@@ -646,7 +646,7 @@ const SAS_SPLIT = {
       renderSas({ mode: 'departure' });
       await screen.findByText('Commencer'); clickBtn('Commencer');
       await screen.findByText(/fait correctement/); clickBtn('Pas OK');
-      await screen.findByText(/serviettes et les draps sont-ils tous là/); clickBtn('Oui');
+      await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/); clickBtn('Oui');
       await screen.findByText(/Clés du logement récupérées/); clickBtn('Oui');
       await screen.findByText(/bon état/i); clickBtn('Oui');
       await screen.findByText(/Total à percevoir : 80,00 €/);

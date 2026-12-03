@@ -33,6 +33,7 @@ const DDL = `
     mediumTowels INTEGER NOT NULL DEFAULT 0,
     smallTowels  INTEGER NOT NULL DEFAULT 0,
     bathMats     INTEGER NOT NULL DEFAULT 0,
+    bathrobes     INTEGER NOT NULL DEFAULT 0,
     createdAt    TEXT NOT NULL DEFAULT (datetime('now')),
     updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -45,11 +46,12 @@ const DDL = `
     mediumTowels INTEGER NOT NULL DEFAULT 0,
     smallTowels  INTEGER NOT NULL DEFAULT 0,
     bathMats     INTEGER NOT NULL DEFAULT 0,
+    bathrobes     INTEGER NOT NULL DEFAULT 0,
     updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))
   );
 `;
 
-const ZERO_BLOCK = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 };
+const ZERO_BLOCK = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 };
 
 // Fake laundry model: every window returns a fixed block, so the preview exercises the ledger
 // wiring without reservation SQL (the ledger itself is pinned by laundry-trip-ledger.unit.test.js).
@@ -58,6 +60,7 @@ function fakeLaundryModel(block = { singleBeds: 2, doubleBeds: 1, babyBeds: 0 })
     dropOffForWindow: () => ({ ...block }),
     dropOffBathroomForWindow: () => ({ largeTowels: 3, mediumTowels: 0, smallTowels: 3 }),
     dropOffBathMatForWindow: () => ({ bathMats: 0 }),
+    dropOffBathrobeForWindow: () => ({ bathrobes: 0 }),
   };
 }
 
@@ -174,7 +177,7 @@ test('GET /extra-trips/preview returns dropOff + atLaundry for a free date', () 
   assert.equal(res.body.date, THURSDAY);
   // The fake window returns the same block for every window → dropOff and the pool (= the previous
   // regular trip's drop) read the same.
-  const expected = { singleBeds: 2, doubleBeds: 1, babyBeds: 0, largeTowels: 3, mediumTowels: 0, smallTowels: 3, bathMats: 0 };
+  const expected = { singleBeds: 2, doubleBeds: 1, babyBeds: 0, largeTowels: 3, mediumTowels: 0, smallTowels: 3, bathMats: 0, bathrobes: 0 };
   assert.deepEqual(res.body.dropOff, expected);
   assert.deepEqual(res.body.atLaundry, expected);
 });

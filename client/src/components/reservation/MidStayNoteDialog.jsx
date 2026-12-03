@@ -6,9 +6,10 @@ import {
 import { useTheme } from '@mui/material/styles';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import QuantityField from '../QuantityField';
+import TypedCountField from './TypedCountField';
 import { useReservationForm } from './ReservationFormContext';
 import api from '../../api';
-import { typedCountKind, typedCountValue, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
+import { typedCountKind, typedCountValue, isBathrobeOption, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
 import { optionLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 import { formatCurrency } from '../../utils/formatters';
 import TenderLines from '../TenderLines';
@@ -52,7 +53,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const {
     form, propertyOptions, propertyOptionGroups, setOptionEnabled, setOptionQuantity,
-    quantityPersons, quantityNights, setOptionTypedCount, pricingQuote, pricingQuotePending, editingReservationId,
+    quantityPersons, quantityNights, setOptionTypedCount, setOptionStayCount, setOptionFollowsParty, pricingQuote, pricingQuotePending, editingReservationId,
     captureOptionsState, restoreOptionsState, arrivalLines, maxGuestsAllowed,
   } = useReservationForm();
 
@@ -208,9 +209,12 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                         // rule 13). 0 = not sold; a number on an unsold line sells that number (rule 35).
                         const typedKind = typedCountKind(opt);
                         const typedCurrent = typedKind === 'nights' ? quantityNights : quantityPersons;
+                        // The bathrobe's field holds the stay's units (bathrobe-stay-option rule 7bis), the sessions' sit apart.
+                        const bathrobe = isBathrobeOption(opt);
+                        const stayUnits = selected ? (selected.stayCount != null ? Number(selected.stayCount) : Number(selected.quantity)) : 0;
                         const displayed = !selected
                           ? 0
-                          : (typedKind ? typedCountValue(selected, typedKind, typedCurrent) : Number(selected.quantity));
+                          : (bathrobe ? stayUnits : (typedKind ? typedCountValue(selected, typedKind, typedCurrent) : Number(selected.quantity)));
                         // Same bounds as the fiche's OptionRow (rule 32): what was sold at arrival is a
                         // floor; without one, 0 takes the line off.
                         const arrivalLine = (arrivalLines || {})[optionLineKey(opt.id)];
@@ -219,6 +223,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                         let ceiling;
                         if (typedKind === 'persons') ceiling = Math.max(Number(maxGuestsAllowed) || 0, Number(quantityPersons) || 1, displayed);
                         else if (typedKind === 'nights') ceiling = Math.max(MAX_TYPED_NIGHTS, displayed);
+                        else if (bathrobe) ceiling = Math.max(Number(selected?.countMax) || 0, Number(maxGuestsAllowed) || 0, Number(quantityPersons) || 1, displayed);
                         return (
                           <Box
                             key={opt.id}
@@ -248,6 +253,24 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                               >
                                 {selected ? 'Ajouté ✓' : 'Ajouter'}
                               </Button>
+                            ) : bathrobe ? (
+                              // Same field as the fiche's row: a typed count the party left behind is flagged, « Revenir à N » puts the default back.
+                              <TypedCountField
+                                label="Peignoirs"
+                                value={displayed}
+                                min={floor}
+                                max={ceiling}
+                                onCommit={(v) => {
+                                  const next = Number(v) || 0;
+                                  if (!selected && next > 0) setOptionEnabled(Number(opt.id), true);
+                                  setOptionStayCount(Number(opt.id), next);
+                                }}
+                                alert={(pricingQuote?.typedCountAlerts || []).find((a) => a.optionId === Number(opt.id) && a.kind === 'persons') || null}
+                                onApply={() => setOptionFollowsParty(Number(opt.id))}
+                                defaultValue={selected?.countDefault}
+                                onReset={() => setOptionFollowsParty(Number(opt.id))}
+                                sx={{ width: { xs: '100%', sm: 180 } }}
+                              />
                             ) : (
                               <QuantityField
                                 value={displayed}

@@ -42,6 +42,8 @@ export function hydrateSelectedOptions(options, stay, catalogue, buildCardGrid) 
       // must come back on the form line: without it the next save re-bills the whole party.
       ...(o.cardPersons != null ? { cardPersons: Number(o.cardPersons) } : {}),
       ...(o.cardNights != null ? { cardNights: Number(o.cardNights) } : {}),
+      // specs/linen/bathrobe-stay-option.md rule 5 — whether the bathrobe's count follows the party is stored with the line.
+      ...(cat && Number(cat.countsAsBathrobe || 0) === 1 && o.countFollowsParty != null ? { countFollowsParty: Number(o.countFollowsParty) === 1 ? 1 : 0 } : {}),
     };
   });
 }

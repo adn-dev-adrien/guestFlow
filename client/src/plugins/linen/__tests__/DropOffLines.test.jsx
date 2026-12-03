@@ -13,7 +13,7 @@ const draw = (props) => render(<DropOffLines counts={ZERO} computed={ZERO} manua
 test('reading lists the types that are not at 0, one line each, under their family', () => {
   draw({ counts: { ...ZERO, doubleBeds: 3, largeTowels: 8 } });
   expect(screen.getByText('Draps')).toBeInTheDocument();
-  expect(screen.getByText('Serviettes')).toBeInTheDocument();
+  expect(screen.getByText('Serviettes et peignoirs')).toBeInTheDocument();
   expect(screen.getByText('Double').parentElement).toHaveTextContent('Double3');
   expect(screen.getByText('Grande').parentElement).toHaveTextContent('Grande8');
   expect(screen.queryByText('Simple')).toBeNull();

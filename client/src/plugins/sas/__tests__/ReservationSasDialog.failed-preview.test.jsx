@@ -36,6 +36,11 @@ const UNAVAILABLE = 'Montant indisponible';
 const TOTAL_UNAVAILABLE = 'Total indisponible : pas de réponse du serveur.';
 
 const SALES = (sales) => sasPayload({ reservation: { cautionReceived: 1, adults: 2 }, cleaning: { included: true, price: 80 }, sasSales: salesPayload(sales) });
+const LINEN_OFFERS = sasPayload({
+  reservation: { cautionReceived: 1, adults: 2, teens: 1 },
+  cleaning: { included: true, price: null },
+  bathrobe: { available: true, unitPrice: 5, priceType: 'per_stay', persons: 3, nights: 2, amount: 15, label: 'Peignoir', defaultCount: 3, maxCount: 6, count: 3 },
+});
 const RECAP = sasPayload({
   reservation: {
     cautionAmount: 0,
@@ -60,7 +65,7 @@ async function departureToExtinguisher(cleaning = 'OK') {
   await begin('departure');
   await screen.findByText(/fait correctement/);
   clickBtn(cleaning);
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');
@@ -83,6 +88,20 @@ const PAGES = {
     placeholder: () => expect(screen.getAllByText('—').length).toBeGreaterThan(0),
     money: [],
     figure: () => screen.findByText(/4 petits déjeuners — 32,00 €/),
+  },
+  'arrival:linenOffers': {
+    payload: LINEN_OFFERS,
+    preview: 'previewArrivalSas',
+    answer: (draft) => recapFor(LINEN_OFFERS, draft),
+    reach: async () => {
+      await begin('arrival');
+      await screen.findByRole('group', { name: 'Peignoir' });
+      clickBtn('Ajouter : Peignoir');
+    },
+    reason: UNAVAILABLE,
+    placeholder: () => expect(screen.getByText(/5,00\s€ l’unité/)).toBeInTheDocument(),
+    money: [],
+    figure: () => screen.findByText('3 × 5,00 € = 15,00 €'),
   },
   'arrival:cateringItems': {
     payload: SALES({ catering: { available: true, options: [MEAL_OFFER] } }),

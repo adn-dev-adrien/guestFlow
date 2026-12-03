@@ -17,6 +17,7 @@ const DDL = `
     mediumTowels INTEGER NOT NULL DEFAULT 0,
     smallTowels  INTEGER NOT NULL DEFAULT 0,
     bathMats     INTEGER NOT NULL DEFAULT 0,
+    bathrobes     INTEGER NOT NULL DEFAULT 0,
     createdAt    TEXT NOT NULL DEFAULT (datetime('now')),
     updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))
   )
@@ -28,7 +29,7 @@ function freshModel() {
   return laundryExtraTripsModel.create(db);
 }
 
-const ZEROS = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 };
+const ZEROS = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 };
 
 test('listAll is empty by default; count is 0', () => {
   const m = freshModel();
@@ -57,7 +58,7 @@ test('partial pick-up stores the seven counts, rounded and clamped at 0', () => 
     pickUp: { singleBeds: 2.6, doubleBeds: -3, babyBeds: '1', largeTowels: 5, smallTowels: null, bathMats: 1 },
   });
   assert.equal(trip.pickUpAll, false);
-  assert.deepEqual(trip.pickUp, { singleBeds: 3, doubleBeds: 0, babyBeds: 1, largeTowels: 5, mediumTowels: 0, smallTowels: 0, bathMats: 1 });
+  assert.deepEqual(trip.pickUp, { singleBeds: 3, doubleBeds: 0, babyBeds: 1, largeTowels: 5, mediumTowels: 0, smallTowels: 0, bathMats: 1, bathrobes: 0 });
   assert.deepEqual(m.get('2026-08-20'), trip);
 });
 

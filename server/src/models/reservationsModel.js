@@ -73,6 +73,19 @@ const { buildModel: createOptionsModel } = require('./optionsModel');
 // Label of the bath-linen line the arrival SAS may add (shared by the commit + the re-open
 // reconstruction, like « Ménage »). specs/linen/sas-bath-linen-upsell.md §3.1 rule 4.
 const BATH_LINEN_LABEL = 'Linge de toilette';
+const BATHROBE_LABEL = 'Peignoir';
+// The upsells of the arrival SAS, one list: the ménage, the linge de toilette and the peignoir (specs/linen/bathrobe-stay-option.md rule 10).
+// Each is an intent (`added` tri-state, `offered`) and, for the two linen ones, a count.
+const SAS_UPSELL_NAMES = ['cleaning', 'bathLinen', 'bathrobe'];
+const upsellIntentsOf = (input = {}) => ({
+  cleaning: { wanted: input.cleaningAdded, offered: input.cleaningOffered },
+  bathLinen: { wanted: input.bathLinenAdded, offered: input.bathLinenOffered, count: input.bathLinenPersons },
+  bathrobe: { wanted: input.bathrobeAdded, offered: input.bathrobeOffered, count: input.bathrobeCount },
+});
+const upsellLabelOf = (name, offer) => (name === 'cleaning' ? 'Ménage' : (name === 'bathLinen' ? BATH_LINEN_LABEL : ((offer && offer.title) || BATHROBE_LABEL)));
+const upsellCountsOf = (intents) => ({ bathLinen: intents.bathLinen.count, bathrobe: intents.bathrobe.count });
+const upsellIdsOf = (upsells) => new Set(SAS_UPSELL_NAMES.map((name) => upsells[name] && upsells[name].optionId).filter((id) => id != null).map(Number));
+const anyUpsellDecided = (intents) => SAS_UPSELL_NAMES.some((name) => intents[name].wanted !== undefined);
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { carriesMoney, cautionBlocker, withConvertedDevis, MONEY_MESSAGE } = require('../utils/deletionGuard');
 const { buildHistoryNameContext } = require('./historyNamesModel');
@@ -630,6 +643,22 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'sasArrivalOrigin'); }
     catch { return false; }
   })();
+  const HAS_RO_SAS_SESSION_UNITS = (() => {
+    try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'sasSessionUnits'); }
+    catch { return false; }
+  })();
+  // specs/linen/bathrobe-stay-option.md §10 — a SAS-origin row of an equipment article holds either the sessions' units (`sasSessionUnits` > 0, NULL = all of its units: what
+  // such a row meant before the arrival SAS could sell stay bathrobes) or the STAY's bathrobes (the upsell's row, `sasSessionUnits = 0`). An article of no resource has no session row.
+  // The upsell writes and reads the row that is not the sessions'; the sold-options writer the row that is not the stay's.
+  const sasRowsOfArticle = (reservationId, optionId) => {
+    if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
+    const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
+    return database.prepare(`SELECT rowid AS rid, optionId, ${HAS_RO_SAS_SESSION_UNITS ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options
+      WHERE reservationId = ? AND optionId = ? AND COALESCE(sasArrivalOrigin, 0) = 1 ORDER BY rowid`).all(reservationId, optionId)
+      .map((row) => ({ ...row, session: row.sasSessionUnits == null ? equipment.has(Number(row.optionId)) : Number(row.sasSessionUnits) > 0, stay: row.sasSessionUnits != null && Number(row.sasSessionUnits) === 0 }));
+  };
+  const sasStayRowOf = (reservationId, optionId) => sasRowsOfArticle(reservationId, optionId).find((row) => !row.session) || null;
+  const sasSoldRowOf = (reservationId, optionId) => sasRowsOfArticle(reservationId, optionId).find((row) => !row.stay) || null;
   // Check-in / check-out hours of the stay — they bound the moments a card option can be served on
   // (specs/sas/sas-breakfast-and-catering-upsell.md §3.2). Guarded: a minimal schema falls back to the
   // usual 15:00 / 10:00.
@@ -992,12 +1021,25 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   // `lineRef` when it is a later one — so the routing of the end-of-stay detail finds them under the key it was written with.
   const sasOptionRowsOf = (reservationId) => {
     if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
-    const rows = database.prepare(`SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId, ' : ''}ro.optionId, ro.totalPrice, ro.unitPrice, COALESCE(ro.sasArrivalOrigin, 0) AS sasArrivalOrigin, o.title
-      FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
-    return keyLines('reservation_options', rows).filter(({ row }) => Number(row.sasArrivalOrigin) === 1).map(({ row, key }) => ({ ...row, key }));
+    const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
+    const rows = database.prepare(`SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId, ' : ''}ro.optionId, ro.totalPrice, ro.unitPrice, COALESCE(ro.sasArrivalOrigin, 0) AS sasArrivalOrigin, o.title,
+      ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
+    return keyLines('reservation_options', rows).filter(({ row }) => Number(row.sasArrivalOrigin) === 1).map(({ row, key }) => ({
+      ...row,
+      key,
+      session: row.sasSessionUnits == null ? equipment.has(Number(row.optionId)) : Number(row.sasSessionUnits) > 0,
+      stay: row.sasSessionUnits != null && Number(row.sasSessionUnits) === 0,
+    }));
   };
-  // The key a run's write gives an article it sells: the SAS line it already has, else the article's first line (the writer takes it over).
-  const sasKeyOf = (rows, optionId) => (rows.find((r) => Number(r.optionId) === Number(optionId)) || { key: extraLineKey({ optionId }) }).key;
+  // The key a run's write gives an article it sells: the SAS line it already has, else the article's first line (the writer takes it over). An article may hold two SAS lines
+  // (the stay's bathrobes of the upsell, the sessions' units of the sale): `forUpsell` picks the first, the sale the other.
+  const sasKeyOf = (rows, optionId, forUpsell = false) => {
+    const own = rows.filter((r) => Number(r.optionId) === Number(optionId));
+    const found = own.find((r) => (forUpsell ? !r.session : !r.stay));
+    if (found) return found.key;
+    return own.length > 0 ? `${extraLineKey({ optionId })}:${forUpsell ? 'stay' : 'sessions'}` : extraLineKey({ optionId });
+  };
+  const sasStayRowIn = (rows, optionId) => rows.find((r) => Number(r.optionId) === Number(optionId) && !r.session) || null;
   const sasCustomRowsOf = (reservationId) => database.prepare(
     'SELECT description, SUM(CASE WHEN COALESCE(offered, 0) = 1 THEN 0 ELSE amount END) AS total FROM reservation_custom_options WHERE reservationId = ? AND sasArrivalOrigin = 1 GROUP BY lower(trim(description))',
   ).all(reservationId);
@@ -1027,19 +1069,20 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     const rows = sasOptionRowsOf(reservationId);
     const after = new Map();
     rows.forEach((r) => after.set(r.key, { label: r.title || 'Prestation', unitPrice: round2(r.unitPrice), total: round2(r.totalPrice) }));
-    const decisions = [['cleaning', 'Ménage'], ['bathLinen', BATH_LINEN_LABEL]].map(([name, label]) => {
+    const decisions = SAS_UPSELL_NAMES.map((name) => {
       const offer = upsells[name];
-      const stored = offer && offer.optionId != null ? rows.find((r) => Number(r.optionId) === Number(offer.optionId)) || null : null;
+      const label = upsellLabelOf(name, offer);
+      const stored = offer && offer.optionId != null ? sasStayRowIn(rows, offer.optionId) : null;
       return { offer, label, outcome: upsellOutcome({ offer, stored, wanted: intents[name].wanted, offered: intents[name].offered }) };
     });
-    const upsellKeys = new Set(decisions.filter((d) => d.offer && d.offer.optionId != null).map((d) => sasKeyOf(rows, d.offer.optionId)));
+    const upsellKeys = new Set(decisions.filter((d) => d.offer && d.offer.optionId != null).map((d) => sasKeyOf(rows, d.offer.optionId, true)));
     if (sales) {
       [...after.keys()].filter((k) => !upsellKeys.has(k)).forEach((k) => after.delete(k));
       sales.forEach((l) => after.set(sasKeyOf(rows, l.optionId), { label: l.title, unitPrice: round2(l.unitPrice), total: round2(l.totalPrice) }));
     }
     for (const { offer, label, outcome } of decisions) {
       if (!offer || offer.optionId == null) continue;
-      const key = sasKeyOf(rows, offer.optionId);
+      const key = sasKeyOf(rows, offer.optionId, true);
       if (outcome.action === 'write') after.set(key, { label, unitPrice: round2(offer.unitPrice), total: outcome.total });
       else if (outcome.action === 'delete') after.delete(key);
     }
@@ -1083,35 +1126,41 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   const writeSoldOptions = (reservationId, lines, upsellOptionIds) => {
     if (!HAS_RO_SAS_ARRIVAL_ORIGIN || !lines) return;
     const keep = new Set(lines.map((l) => Number(l.optionId)));
-    const drop = database.prepare('DELETE FROM reservation_options WHERE reservationId = ? AND optionId = ? AND COALESCE(sasArrivalOrigin, 0) = 1');
-    for (const row of database.prepare('SELECT optionId FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1').all(reservationId)) {
+    const drop = database.prepare('DELETE FROM reservation_options WHERE rowid = ?');
+    const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
+    for (const row of database.prepare(`SELECT rowid AS rid, optionId, ${HAS_RO_SAS_SESSION_UNITS ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`).all(reservationId)) {
       const id = Number(row.optionId);
-      if (!keep.has(id) && !upsellOptionIds.has(id)) drop.run(reservationId, id);
+      if (keep.has(id)) continue;
+      // The upsell's own row (the stay's bathrobes) is its answer to give: only the sessions' units of that article leave with the sale.
+      if (!upsellOptionIds.has(id) || (row.sasSessionUnits == null ? equipment.has(id) : Number(row.sasSessionUnits) > 0)) drop.run(row.rid);
     }
     const occColumn = HAS_RO_CARD_OCCURRENCES;
     const perColumn = HAS_RO_CARD_PERSONS;
     const nightsColumn = HAS_RO_CARD_NIGHTS;
     // Update-then-insert, not ON CONFLICT: the article is no longer a key of the line tables (rule 85), so there is no conflict target.
+    const unitsColumn = HAS_RO_SAS_SESSION_UNITS;
     const insert = database.prepare(`
       INSERT INTO reservation_options
-        (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, sasArrivalOrigin${occColumn ? ', cardOccurrences' : ''}${perColumn ? ', cardPersons' : ''}${nightsColumn ? ', cardNights' : ''})
-      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1${occColumn ? ', ?' : ''}${perColumn ? ', ?' : ''}${nightsColumn ? ', ?' : ''})
+        (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, sasArrivalOrigin${occColumn ? ', cardOccurrences' : ''}${perColumn ? ', cardPersons' : ''}${nightsColumn ? ', cardNights' : ''}${unitsColumn ? ', sasSessionUnits' : ''})
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1${occColumn ? ', ?' : ''}${perColumn ? ', ?' : ''}${nightsColumn ? ', ?' : ''}${unitsColumn ? ', ?' : ''})
     `);
     const update = database.prepare(`
       UPDATE reservation_options SET
         quantity = ?, unitPrice = ?, billedUnits = ?, priceType = ?, totalPrice = ?,
-        inComplement = 1, sasArrivalOrigin = 1${occColumn ? ', cardOccurrences = ?' : ''}${perColumn ? ', cardPersons = ?' : ''}${nightsColumn ? ', cardNights = ?' : ''}
-      WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasOnly: true })}
+        inComplement = 1, sasArrivalOrigin = 1${occColumn ? ', cardOccurrences = ?' : ''}${perColumn ? ', cardPersons = ?' : ''}${nightsColumn ? ', cardNights = ?' : ''}${unitsColumn ? ', sasSessionUnits = ?' : ''}
+      WHERE rowid = ?
     `);
+    // The row a sale writes is the article's SAS row that is not the upsell's (the stay's bathrobes); it returns that row.
     const upsert = {
       run: (reservationIdParam, optionIdParam, ...rest) => {
-        if (update.run(...rest, reservationIdParam, optionIdParam).changes === 0) insert.run(reservationIdParam, optionIdParam, ...rest);
+        const target = sasSoldRowOf(reservationIdParam, optionIdParam);
+        if (target) { update.run(...rest, target.rid); return target.rid; }
+        return Number(insert.run(reservationIdParam, optionIdParam, ...rest).lastInsertRowid);
       },
     };
     // Rule 26 — the free units the sale spent stay with its line (`{ freeUnits, amount }`, NULL when none), as the fiche's writer stores them.
     const hasAllowanceUsed = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'allowanceUsed');
-    const storeAllowance = hasAllowanceUsed ? database.prepare(`UPDATE reservation_options SET allowanceUsed = ?
-      WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasOnly: true })}`) : null;
+    const storeAllowance = hasAllowanceUsed ? database.prepare('UPDATE reservation_options SET allowanceUsed = ? WHERE rowid = ?') : null;
     for (const l of lines) {
       const params = [reservationId, l.optionId, l.quantity, l.unitPrice, l.billedUnits, l.priceType, l.totalPrice];
       if (occColumn) params.push(l.cardOccurrences && l.cardOccurrences.length ? JSON.stringify(l.cardOccurrences) : null);
@@ -1119,9 +1168,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // following the party (specs/options/card-option-served-persons.md §3.1 rule 4).
       if (perColumn) params.push(l.cardPersons != null ? Number(l.cardPersons) : null);
       if (nightsColumn) params.push(l.cardNights != null ? Number(l.cardNights) : null);
-      upsert.run(...params);
+      // What the sessions' sale says of itself: every unit of the row is the sessions' (an article of no resource stores nothing).
+      if (unitsColumn) params.push(equipment.has(Number(l.optionId)) ? Number(l.quantity) : null);
+      const rid = upsert.run(...params);
       if (storeAllowance) {
-        storeAllowance.run(Number(l.freeUnits) > 0 ? JSON.stringify({ freeUnits: Number(l.freeUnits), amount: Number(l.freeUnitsAmount || 0) }) : null, reservationId, l.optionId);
+        storeAllowance.run(Number(l.freeUnits) > 0 ? JSON.stringify({ freeUnits: Number(l.freeUnits), amount: Number(l.freeUnitsAmount || 0) }) : null, rid);
       }
     }
   };
@@ -1214,22 +1265,32 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       if (offer.totalPrice <= 0) return;
       const upsellTotal = offered ? 0 : offer.totalPrice;
       const upsellOffered = offered ? 1 : 0;
-      const updated = database.prepare(`
-        UPDATE reservation_options SET
-          quantity = 1, unitPrice = ?, billedUnits = ?, priceType = ?, totalPrice = ?,
-          offered = ?, inComplement = 1, sasArrivalOrigin = 1
-        WHERE ${articleRowWhere(database, 'reservation_options', 'optionId', { sasFirst: true })}
-      `).run(offer.unitPrice, offer.billedUnits, offer.priceType, upsellTotal, upsellOffered, reservationId, offer.optionId).changes;
-      if (updated === 0) {
+      // The count of the two linen upsells (specs/linen/bathrobe-stay-option.md rules 4-6): the bathrobe is `quantity` units, the bath linen the people it serves
+      // (`cardPersons`, NULL = the whole party). A line sold at arrival never follows the party (rule 5), so the follow flag is 0.
+      const quantity = Number(offer.quantity) > 0 ? Number(offer.quantity) : 1;
+      const typed = [];
+      if (HAS_RO_CARD_PERSONS && offer.cardPersons !== undefined) typed.push(['cardPersons', offer.cardPersons]);
+      // The upsell's units are the STAY's: the row says none of them belongs to the sessions, and the row the sessions' sale wrote (same article) is left alone.
+      if (HAS_RO_SAS_SESSION_UNITS) typed.push(['sasSessionUnits', 0]);
+      const extra = typed.map(([column]) => `, ${column} = ?`).join('');
+      const target = sasStayRowOf(reservationId, offer.optionId);
+      if (target) {
+        database.prepare(`
+          UPDATE reservation_options SET
+            quantity = ?, unitPrice = ?, billedUnits = ?, priceType = ?, totalPrice = ?,
+            offered = ?, inComplement = 1, sasArrivalOrigin = 1${extra}
+          WHERE rowid = ?
+        `).run(quantity, offer.unitPrice, offer.billedUnits, offer.priceType, upsellTotal, upsellOffered, ...typed.map(([, value]) => value), target.rid);
+      } else {
         database.prepare(`
           INSERT INTO reservation_options
-            (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, sasArrivalOrigin)
-          VALUES (?, ?, 1, ?, ?, ?, ?, ?, 1, 1)
-        `).run(reservationId, offer.optionId, offer.unitPrice, offer.billedUnits, offer.priceType, upsellTotal, upsellOffered);
+            (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, sasArrivalOrigin${typed.map(([column]) => `, ${column}`).join('')})
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1${typed.map(() => ', ?').join('')})
+        `).run(reservationId, offer.optionId, quantity, offer.unitPrice, offer.billedUnits, offer.priceType, upsellTotal, upsellOffered, ...typed.map(([, value]) => value));
       }
     } else if (offer.sasOrigin) {
-      database.prepare('DELETE FROM reservation_options WHERE reservationId = ? AND optionId = ? AND COALESCE(sasArrivalOrigin, 0) = 1')
-        .run(reservationId, offer.optionId);
+      const target = sasStayRowOf(reservationId, offer.optionId);
+      if (target) database.prepare('DELETE FROM reservation_options WHERE rowid = ?').run(target.rid);
     }
   };
   // Rule 90.3 — the evening of an hourly resource is a component of its session line (the resource's first line), not a line computed
@@ -1345,7 +1406,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     return gap !== 0 && sum(stored) === sum({ ...quote, complementAmount: quote.complementAmountAuto ?? quote.complementAmount }) ? gap : 0;
   };
   const writeArrivalComplement = (reservationId, {
-    items, hosted = [], sales, upsells, offeredExtras, cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, arithmetic,
+    items, hosted = [], sales, upsells, offeredExtras, intents, arithmetic,
   }) => {
     // Rule 33 of domain-privatization — the engine would price a stay composed by a plugin that is off as a one-property stay: the commit is refused (the plan only shows the arithmetic).
     const unavailable = arrivalComplementEngine ? require('../utils/staySeams').writeRefusal(database, reservationId) : null;
@@ -1363,11 +1424,10 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     }) : null;
     const routedElsewhere = arrivalComplementEngine ? complementRoutedElsewhereCents(reservationId) : 0;
     applyOfferedComplementExtras(reservationId, offeredExtras, { skipSasOrigin: true });
-    const upsellOptionIds = new Set([upsells.cleaning.optionId, upsells.bathLinen.optionId].filter((id) => id != null).map(Number));
+    const upsellOptionIds = upsellIdsOf(upsells);
     rewriteSasCustomItems(reservationId, items);
     hosted.forEach((component) => writeEveningComponent(reservationId, component));
-    applyUpsell(reservationId, upsells.cleaning, cleaningAdded, cleaningOffered);
-    applyUpsell(reservationId, upsells.bathLinen, bathLinenAdded, bathLinenOffered);
+    SAS_UPSELL_NAMES.forEach((name) => applyUpsell(reservationId, upsells[name], intents[name].wanted, intents[name].offered));
     writeSoldOptions(reservationId, sales, upsellOptionIds);
     const engineAfter = arrivalComplementEngine ? round2(Math.max(0, toCents(arrivalComplementEngine(reservationId)) + routedElsewhere) / 100) : arithmetic;
     database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?").run(engineAfter, reservationId);
@@ -3022,41 +3082,74 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // and whether the reservation already carries it — distinguishing a row the SAS itself added
     // (`sasOrigin`, removable by re-running the SAS) from one the operator sold on the fiche.
     // Single source of truth for the SAS payload, the commit and the tests.
-    getSasUpsellOptions(reservationId) {
+    // `counts` is what the SAS typed (`{ bathLinen: people served, bathrobe: units }`): absent, the count a line this SAS wrote holds, else the default (specs/linen/bathrobe-stay-option.md rules 4, 6).
+    getSasUpsellOptions(reservationId, counts = {}) {
       const res = database.prepare(`
         SELECT id, propertyId, adults, teens, children,
+               ${HAS_PROPERTY_MAX_GUESTS ? '(SELECT COALESCE(p.maxGuests, 0) FROM properties p WHERE p.id = reservations.propertyId)' : '0'} AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations WHERE id = ?
       `).get(reservationId);
       const empty = { optionId: null, unitPrice: 0, priceType: null, billedUnits: 0, totalPrice: 0, persons: 0, present: false, sasOrigin: false };
-      if (!res) return { cleaning: { ...empty }, bathLinen: { ...empty } };
+      if (!res) return { cleaning: { ...empty }, bathLinen: { ...empty }, bathrobe: { ...empty } };
 
       const persons = (Number(res.adults) || 0) + (Number(res.teens) || 0) + (Number(res.children) || 0);
       const nights = Number(res.nights) || 0;
       const linked = database.prepare(
-        `SELECT optionId, ${HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(sasArrivalOrigin, 0)' : '0'} AS sasArrivalOrigin FROM reservation_options WHERE reservationId = ?`,
+        `SELECT optionId, quantity, ${HAS_RO_CARD_PERSONS ? 'cardPersons' : 'NULL AS cardPersons'}, ${HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(sasArrivalOrigin, 0)' : '0'} AS sasArrivalOrigin,
+          ${HAS_RO_SAS_SESSION_UNITS ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options WHERE reservationId = ?`,
       ).all(reservationId);
+      const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
+      // The sessions' units the arrival SAS sold are not on the fiche: they never hide the upsell, and are not its row.
+      const soldForSessions = (row) => Number(row.sasArrivalOrigin) === 1 && (row.sasSessionUnits == null ? equipmentArticles.has(Number(row.optionId)) : Number(row.sasSessionUnits) > 0);
+      const capacity = Math.max(persons, Number(res.maxGuests) || 0);
+      const wholeCount = (value) => (value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? null : Math.max(1, Math.min(capacity, Math.floor(Number(value)))));
 
       const resolve = (autoOptionType) => {
-        const opt = database.prepare('SELECT id, price, priceType FROM options WHERE autoOptionType = ? LIMIT 1').get(autoOptionType);
+        const opt = database.prepare('SELECT id, title, price, priceType FROM options WHERE autoOptionType = ? LIMIT 1').get(autoOptionType);
         if (!opt) return { ...empty, persons };
         const override = catalogue.optionPriceOverride(opt.id, res.propertyId);
         const unitPrice = roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
         const priceType = opt.priceType || 'per_stay';
-        const { billedUnits, totalPrice } = priceCatalogueUpsell(opt, { unitPrice, persons, nights });
-        const rows = linked.filter((l) => Number(l.optionId) === Number(opt.id));
-        return {
+        const rows = linked.filter((l) => Number(l.optionId) === Number(opt.id) && !soldForSessions(l));
+        const own = rows.find((row) => Number(row.sasArrivalOrigin) === 1);
+        const base = {
           optionId: opt.id,
+          title: opt.title,
           unitPrice,
           priceType,
-          billedUnits,
-          totalPrice,
-          persons,
           present: rows.length > 0,
-          sasOrigin: rows.some((row) => Number(row.sasArrivalOrigin) === 1),
+          sasOrigin: Boolean(own),
         };
+        if (autoOptionType === 'bathroom_linen') {
+          // The people served (default: the party, children included); a typed count equal to it is stored NULL and follows the party.
+          const stored = own && own.cardPersons != null ? Number(own.cardPersons) : null;
+          // Only a per-person bath linen has a count; priced otherwise it has none (maxCount 0 hides the field).
+          const counted = priceType === 'per_person';
+          const served = counted ? (wholeCount(counts.bathLinen) ?? wholeCount(stored) ?? persons) : persons;
+          const { billedUnits, totalPrice } = priceCatalogueUpsell(opt, { unitPrice, persons: served, nights });
+          return {
+            ...base, billedUnits, totalPrice, persons: served, defaultCount: counted ? persons : 0, maxCount: counted ? capacity : 0, count: served, cardPersons: served === persons ? null : served,
+          };
+        }
+        if (autoOptionType === 'bathrobe') {
+          // Rule 9 — offerable when linked to the stay's property and not archived; a row this SAS wrote stays, so it can be undone.
+          const offerable = database.prepare('SELECT 1 FROM options o JOIN property_options po ON po.optionId = o.id WHERE o.id = ? AND po.propertyId = ? AND o.archivedAt IS NULL').get(opt.id, res.propertyId);
+          if (!own && !offerable) return { ...empty, persons };
+          // Adults + teens, at least one; units of the article, `quantity` (the stay's own part, never the sessions' units).
+          const byDefault = Math.max(1, (Number(res.adults) || 0) + (Number(res.teens) || 0));
+          const count = wholeCount(counts.bathrobe) ?? wholeCount(own ? own.quantity : null) ?? byDefault;
+          // The fiche's row holds the stay's bathrobes plus the units its sessions manage: only what it holds beyond the sessions' units hides the offer (rule 9, 7bis).
+          const managed = require('../utils/sessionEquipment').managedByArticle(database, reservationId).get(Number(opt.id)) || 0;
+          const ficheUnits = rows.filter((row) => Number(row.sasArrivalOrigin) !== 1).reduce((sum, row) => sum + (Number(row.quantity) || 0), 0);
+          return {
+            ...base, present: Boolean(own) || ficheUnits > managed, billedUnits: count, totalPrice: roundMoneyStrict(unitPrice * count), persons, defaultCount: byDefault, maxCount: capacity, count, quantity: count,
+          };
+        }
+        const { billedUnits, totalPrice } = priceCatalogueUpsell(opt, { unitPrice, persons, nights });
+        return { ...base, billedUnits, totalPrice, persons };
       };
-      return { cleaning: resolve('cleaning'), bathLinen: resolve('bathroom_linen') };
+      return { cleaning: resolve('cleaning'), bathLinen: resolve('bathroom_linen'), bathrobe: resolve('bathrobe') };
     },
 
     // The custom lines a previous arrival SAS wrote (the billed linen elements). Feeds the SAS history
@@ -3074,16 +3167,18 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     listSasArrivalOptionLines(reservationId) {
       if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
       const upsells = model.getSasUpsellOptions(reservationId);
-      const excluded = new Set([upsells.cleaning.optionId, upsells.bathLinen.optionId]
-        .filter((id) => id != null).map(Number));
+      const excluded = upsellIdsOf(upsells);
+      const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
       return database.prepare(`
         SELECT ro.optionId AS optionId, o.title AS label, ro.billedUnits AS qty, ro.totalPrice AS amount,
-               ro.quantity AS moments${HAS_RO_CARD_PERSONS ? ', ro.cardPersons AS cardPersons' : ', NULL AS cardPersons'}
+               ro.quantity AS moments${HAS_RO_CARD_PERSONS ? ', ro.cardPersons AS cardPersons' : ', NULL AS cardPersons'}, ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'}
           FROM reservation_options ro JOIN options o ON o.id = ro.optionId
          WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1
          ORDER BY o.title
       `).all(reservationId)
-        .filter((row) => !excluded.has(Number(row.optionId)))
+        // The upsells have their own history field; the sessions' units sold at arrival of the same article are a sale like any other.
+        .filter((row) => !excluded.has(Number(row.optionId)) || (row.sasSessionUnits == null ? equipmentArticles.has(Number(row.optionId)) : Number(row.sasSessionUnits) > 0))
+        .map(({ sasSessionUnits, ...row }) => row)
         // « 1 moment × 2 pers. servies » — a reduced number of covers is a decision worth reading back
         // in the history (specs/options/card-option-served-persons.md §3.3 rule 15).
         .map(({ moments, cardPersons, ...row }) => (Number(cardPersons) > 0
@@ -3143,7 +3238,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // → persons). `persons = adults + teens + children` (babies excluded, like pricing.js). Not offered
     // when the option is missing, already on the reservation, or the computed amount is ≤ 0.
     getBathLinenOfferForReservation(reservation) {
-      const empty = { available: false, unitPrice: 0, priceType: null, persons: 0, nights: 0, amount: 0, label: BATH_LINEN_LABEL };
+      const empty = { available: false, unitPrice: 0, priceType: null, persons: 0, nights: 0, amount: 0, label: BATH_LINEN_LABEL, defaultCount: 0, maxCount: 0 };
       if (!reservation) return empty;
       const alreadyTaken = (reservation.options || []).some((o) => o.autoOptionType === 'bathroom_linen');
       if (alreadyTaken) return empty;
@@ -3155,7 +3250,34 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       const persons = Number(reservation.adults || 0) + Number(reservation.teens || 0) + Number(reservation.children || 0);
       const nights = Array.isArray(reservation.nights) ? reservation.nights.length : 0;
       const { totalPrice: amount } = priceCatalogueUpsell(opt, { unitPrice, persons, nights });
-      return { available: amount > 0, unitPrice, priceType, persons, nights, amount, label: BATH_LINEN_LABEL };
+      const counted = priceType === 'per_person';
+      const maxCount = counted ? Math.max(persons, Number(reservation.propertyMaxGuests) || 0) : 0;
+      return {
+        available: amount > 0, unitPrice, priceType, persons, nights, amount, label: BATH_LINEN_LABEL, defaultCount: counted ? persons : 0, maxCount,
+      };
+    },
+
+    // The bathrobe upsell offer of the arrival SAS (specs/linen/bathrobe-stay-option.md rules 4, 9, 10): same shape as the bath linen's, the count being units of the article
+    // (default adults + teens, at least 1; at most max(party, capacity)). Not offered when the option is not linked to the property, archived, already on the fiche, or priced 0.
+    getBathrobeOfferForReservation(reservation) {
+      const empty = {
+        available: false, unitPrice: 0, priceType: null, persons: 0, nights: 0, amount: 0, label: BATHROBE_LABEL, defaultCount: 0, maxCount: 0, count: 0,
+      };
+      if (!reservation) return empty;
+      const offer = model.getSasUpsellOptions(reservation.id).bathrobe;
+      if (!offer.optionId || (offer.present && !offer.sasOrigin)) return empty;
+      return {
+        available: offer.totalPrice > 0,
+        unitPrice: offer.unitPrice,
+        priceType: offer.priceType,
+        persons: offer.persons,
+        nights: Array.isArray(reservation.nights) ? reservation.nights.length : 0,
+        amount: offer.totalPrice,
+        label: offer.title || BATHROBE_LABEL,
+        defaultCount: offer.defaultCount,
+        maxCount: offer.maxCount,
+        count: offer.count,
+      };
     },
 
     // Prestations the arrival SAS sells (specs/sas/sas-breakfast-and-catering-upsell.md §3.3): the
@@ -3233,7 +3355,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     storedSasSaleIntents(reservationId) {
       if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
       const upsells = model.getSasUpsellOptions(reservationId);
-      const upsellIds = new Set([upsells.cleaning.optionId, upsells.bathLinen.optionId].filter((id) => id != null).map(Number));
+      const upsellIds = upsellIdsOf(upsells);
       return database.prepare(`SELECT optionId, billedUnits, quantity${HAS_RO_CARD_OCCURRENCES ? ', cardOccurrences' : ''}${HAS_RO_CARD_PERSONS ? ', cardPersons' : ''} FROM reservation_options
         WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1 ORDER BY optionId`).all(reservationId)
         .filter((r) => !upsellIds.has(Number(r.optionId)))
@@ -3297,9 +3419,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
      * `soldOptions` (intent, or undefined), `offeredExtras` (authoritative refs, or undefined).
      */
     planArrivalSas(reservationId, input = {}, { withExistingLines = true, lockOwedPaidLines = false } = {}) {
-      const {
-        complementItems = [], cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, soldOptions, offeredExtras,
-      } = input;
+      const { complementItems = [], soldOptions, offeredExtras } = input;
+      const intents = upsellIntentsOf(input);
       const row = database.prepare(`SELECT complementAmount, complementPaid${HAS_COMPLEMENT_OVERRIDES ? ', complementAmountOverride' : ''} FROM reservations WHERE id = ?`).get(reservationId);
       if (!row) return null;
       const paid = Number(row.complementPaid || 0) === 1;
@@ -3405,22 +3526,27 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       }
 
       // What THIS run writes as SAS-origin rows, priced by the same resolvers the commit uses.
-      const upsells = model.getSasUpsellOptions(reservationId);
+      const upsells = model.getSasUpsellOptions(reservationId, upsellCountsOf(intents));
+      const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
       const sasRows = HAS_RO_SAS_ARRIVAL_ORIGIN
-        ? database.prepare('SELECT ro.optionId, ro.totalPrice, ro.billedUnits, ro.unitPrice, COALESCE(ro.offered, 0) AS offered, o.title FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1').all(reservationId)
+        ? database.prepare(`SELECT ro.optionId, ro.totalPrice, ro.billedUnits, ro.unitPrice, COALESCE(ro.offered, 0) AS offered, o.title, ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'}
+          FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1`).all(reservationId)
+          .map((x) => ({ ...x, session: x.sasSessionUnits == null ? equipmentArticles.has(Number(x.optionId)) : Number(x.sasSessionUnits) > 0 }))
         : [];
-      const storedRow = (optionId) => (optionId == null ? null : sasRows.find((x) => Number(x.optionId) === Number(optionId)) || null);
-      const upsellIds = new Set([upsells.cleaning.optionId, upsells.bathLinen.optionId].filter((id) => id != null).map(Number));
-      const cleaning = upsellOutcome({ offer: upsells.cleaning, stored: storedRow(upsells.cleaning.optionId), wanted: cleaningAdded, offered: cleaningOffered });
-      const bathLinen = upsellOutcome({ offer: upsells.bathLinen, stored: storedRow(upsells.bathLinen.optionId), wanted: bathLinenAdded, offered: bathLinenOffered });
+      // The upsell's stored row is the article's SAS row that is not the sessions' sale.
+      const storedRow = (optionId) => (optionId == null ? null : sasRows.find((x) => Number(x.optionId) === Number(optionId) && !x.session) || null);
+      const upsellIds = upsellIdsOf(upsells);
+      const outcomes = Object.fromEntries(SAS_UPSELL_NAMES.map((name) => [name, upsellOutcome({
+        offer: upsells[name], stored: storedRow(upsells[name].optionId), wanted: intents[name].wanted, offered: intents[name].offered,
+      })]));
       const sales = Array.isArray(soldOptions) ? model.resolveSasOptionSales(reservationId, soldOptions) : null;
       const soldLines = sales
         ? sales.map((l) => ({ optionId: Number(l.optionId), label: l.title, qty: Number(l.billedUnits), unitPrice: round2(l.unitPrice), total: round2(l.totalPrice), moments: Array.isArray(l.cardOccurrences) ? l.cardOccurrences.length : null, servedPersons: l.servedPersons }))
-        : sasRows.filter((x) => !upsellIds.has(Number(x.optionId))).map((x) => ({
+        : sasRows.filter((x) => !upsellIds.has(Number(x.optionId)) || x.session).map((x) => ({
           optionId: Number(x.optionId), label: x.title || 'Prestation', qty: Number(x.billedUnits || 1), unitPrice: round2(x.unitPrice), total: round2(x.totalPrice), moments: null, servedPersons: null,
         }));
       const newOptionSum = HAS_RO_SAS_ARRIVAL_ORIGIN
-        ? round2(cleaning.total + bathLinen.total + soldLines.reduce((s, l) => s + l.total, 0))
+        ? round2(SAS_UPSELL_NAMES.reduce((sum, name) => sum + outcomes[name].total, 0) + soldLines.reduce((s, l) => s + l.total, 0))
         : 0;
       const itemsSum = round2([...items, ...hosted].filter((i) => !i.offered).reduce((s, i) => s + i.amount, 0));
 
@@ -3438,8 +3564,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           real: outcome.real, billed: outcome.offered ? 0 : outcome.real, offerable: true, offered: outcome.offered,
         });
       };
-      upsellLine('cleaning', 'Ménage', upsells.cleaning, cleaning);
-      upsellLine('bathLinen', BATH_LINEN_LABEL, upsells.bathLinen, bathLinen);
+      SAS_UPSELL_NAMES.forEach((name) => upsellLine(name, upsellLabelOf(name, upsells[name]), upsells[name], outcomes[name]));
       for (const l of soldLines) {
         lines.push({
           key: null, group: 'added', optionId: l.optionId, moments: l.moments, servedPersons: l.servedPersons, label: l.label, qty: l.qty, unitPrice: l.unitPrice,
@@ -3459,7 +3584,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         // Rules 34-35 — what this run ADDS to the end-of-stay complement beyond what the collected complement holds (and the
         // end-of-stay detail already carries) per key, for sales, upsells and custom items alike: the very amount the commit writes.
         const routing = frozenRouting(reservationId, sasLinesAfter(reservationId, {
-          upsells, intents: { cleaning: { wanted: cleaningAdded, offered: cleaningOffered }, bathLinen: { wanted: bathLinenAdded, offered: bathLinenOffered } }, sales, items,
+          upsells, intents, sales, items,
         }));
         // specs/sas/sas-breakfast-and-catering-upsell.md rule 17 (audit R26 H1) — the lines ride the end-of-stay complement, which
         // freezes once collected: one collected outside the departure SAS takes no run that adds money.
@@ -3494,7 +3619,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         try {
           database.transaction(() => {
             const written = writeArrivalComplement(reservationId, {
-              items, hosted, sales, upsells, offeredExtras, cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, arithmetic: arithmetic.engineAfter,
+              items, hosted, sales, upsells, offeredExtras, intents, arithmetic: arithmetic.engineAfter,
             });
             after = { engineAfter: written.engineAfter, stored: written.stored, existingTotal: Math.max(0, round2(written.engineAfter - addedBilled)) };
             stayAfter = database.prepare('SELECT depositAmount, balanceAmount FROM reservations WHERE id = ?').get(reservationId) || null;
@@ -4172,6 +4297,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // specs/sas/sas-upsells-activate-catalogue-option.md §3.1 rule 4 — the two upsells are sent as
       // INTENT (booleans); the server resolves the option + its price. Tri-state, like the caution.
       cleaningAdded, bathLinenAdded,
+      // specs/linen/bathrobe-stay-option.md rules 6, 10 — the third upsell and the counts of the two linen ones (people served, units).
+      bathrobeAdded, bathrobeCount, bathLinenPersons,
       // specs/sas/sas-breakfast-and-catering-upsell.md §3.3 — the breakfast + « Restauration » prestations
       // sold at check-in, as INTENT: `[{ optionId, occurrences }]` (card option) or
       // `[{ optionId, units }]`. `undefined` = the sale steps never ran → nothing is touched.
@@ -4181,7 +4308,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // `cleaningOffered` / `bathLinenOffered` bill the upsell 0 € while still activating its option
       // (so the laundry + the linen stock keep counting it), and each `complementItems` entry carries
       // its own `offered` flag.
-      offeredExtras, cleaningOffered, bathLinenOffered,
+      offeredExtras, cleaningOffered, bathLinenOffered, bathrobeOffered,
       // specs/plugins/plugins-phase-3c-hourly-resources.md rule 6 — what the plugins' steps write, each a
       // `(db) => void` already validated by the controller. They run inside this transaction, so a
       // throwing one rolls the whole commit back.
@@ -4208,8 +4335,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         const today = localTodayIso();
         // specs/sas/sas-arrival-total-server-side.md rule 2 — the plan is read BEFORE any write, by the very
         // function the preview calls; everything below executes it and recomputes nothing.
+        const intents = upsellIntentsOf({
+          cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount,
+        });
         const plan = model.planArrivalSas(reservationId, {
-          complementItems, cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, soldOptions, offeredExtras,
+          complementItems, cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount, soldOptions, offeredExtras,
         }, { withExistingLines: false });
         const billedBefore = billedLinesOf(reservationId);
         const reopened = Boolean(database.prepare('SELECT arrivalSasDoneAt FROM reservations WHERE id = ?').get(reservationId)?.arrivalSasDoneAt);
@@ -4287,9 +4417,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         const sales = plan ? plan.sales : null;
         // The ménage / linge de toilette own their own booleans — the generic writer must never
         // remove a row it doesn't manage.
-        const upsells = plan ? plan.upsells : model.getSasUpsellOptions(reservationId);
-        const upsellOptionIds = new Set([upsells.cleaning.optionId, upsells.bathLinen.optionId]
-          .filter((id) => id != null).map(Number));
+        const upsells = plan ? plan.upsells : model.getSasUpsellOptions(reservationId, upsellCountsOf(intents));
+        const upsellOptionIds = upsellIdsOf(upsells);
         // Keys the frozen branch must NOT fold into the arrival baseline (they are mid-stay sales).
         let midStaySaleKeys = [];
         // specs/sas/sas-offer-complement-lines.md rule 12 (loop t9 A9-2) — a collected complement's lines cannot be offered from the SAS: the plan
@@ -4298,9 +4427,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           // Rule 90.1 — the very write the plan played and rolled back: the gestes commerciaux on the pre-existing lines
           // (specs/sas/sas-offer-complement-lines.md §3.3), the SAS-origin rows replaced, the complement the engine gives them.
           writeArrivalComplement(reservationId, {
-            items, hosted: plan.hosted, sales, upsells, offeredExtras, cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, arithmetic: plan.engineAfter,
+            items, hosted: plan.hosted, sales, upsells, offeredExtras, intents, arithmetic: plan.engineAfter,
           });
-        } else if (compRow && (sales || items.length > 0 || cleaningAdded !== undefined || bathLinenAdded !== undefined
+        } else if (compRow && (sales || items.length > 0 || anyUpsellDecided(intents)
           || database.prepare('SELECT 1 FROM reservation_custom_options WHERE reservationId = ? AND sasArrivalOrigin = 1').get(reservationId))) {
           // The arrival complement is already collected, and a collected complement never moves again
           // (specs/sas/frozen-complement-trusts-client.md). Selling now is therefore a sale made DURING the
@@ -4318,12 +4447,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
             ...sasCustomRowsOf(reservationId).map((r) => extraLineKey({ isCustom: true, title: r.description })),
           ].filter(Boolean));
           const after = sasLinesAfter(reservationId, {
-            upsells, intents: { cleaning: { wanted: cleaningAdded, offered: cleaningOffered }, bathLinen: { wanted: bathLinenAdded, offered: bathLinenOffered } }, sales, items,
+            upsells, intents, sales, items,
           });
           const { beyond } = frozenRouting(reservationId, after);
           rewriteSasCustomItems(reservationId, items);
-          applyUpsell(reservationId, upsells.cleaning, cleaningAdded, cleaningOffered);
-          applyUpsell(reservationId, upsells.bathLinen, bathLinenAdded, bathLinenOffered);
+          SAS_UPSELL_NAMES.forEach((name) => applyUpsell(reservationId, upsells[name], intents[name].wanted, intents[name].offered));
           writeSoldOptions(reservationId, sales, upsellOptionIds);
           midStaySaleKeys = [...beyond].filter(([, over]) => over > 0).map(([key]) => key);
           // Merge into the mid-stay lines already stored (a prestation sold on the fiche earlier in

@@ -62,6 +62,7 @@ is used.
 2. Without an equipment article, every rule below is inert and every price stays as today.
 3. The equipment's **unit price is the article's price** in the catalogue, the same for hosted guests
    and outside customers. Its VAT is the article's VAT. Nothing is typed twice.
+   > **Amended 2026-12-03 ([bathrobe-stay-option](../linen/bathrobe-stay-option.md) rule 2):** two prices of one article. A hosted guest pays the **property's price** of the article (the stay's own row of the article, and the price the session editor reads: `GET /api/resources/:id/equipment-price?count=N&propertyId=…`); an outside customer pays the article's **base price**, unchanged. Without a price of the property, both pay the base price.
 4. The chosen article stays an ordinary catalogue article: it can still be sold on its own wherever it
    was sellable before (the fiche, the guest-app shop). Such a standalone sale coexists with the stay's managed
    equipment (rule 20): the sessions never rewrite it.
@@ -125,8 +126,9 @@ is used.
 20. **The money follows the option rules.** The equipment of a stay's sessions is two kinds of option rows of
     the article (`option:<id>`): the **managed row** (no `sasArrivalOrigin`), whose quantity follows the
     sessions **by delta** (next managed − previous managed, never a rewrite), and the **units sold at the
-    arrival SAS**, an ordinary SAS-origin option row. Managed = Σ of the sessions' counts − the units sold at
-    the SAS (never below 0). The server moves the managed row when the sessions are saved: a standalone sale of
+    arrival SAS**, an ordinary SAS-origin option row. Managed = Σ of the sessions' counts − the **session** units sold at
+    the SAS (never below 0; the stay bathrobes the SAS upsell sells of the same article are not session units — `reservation_options.sasSessionUnits`, see
+    [bathrobe-stay-option.md](../linen/bathrobe-stay-option.md) §10). The server moves the managed row when the sessions are saved: a standalone sale of
     the article (rule 4) keeps its units, and a resource taken out of the fiche takes its own units with it (the
     row goes at 0). It is routed, paid and frozen like any option:
     - before arrival: in the stay's totals, collected in the balance or the arrival complement, with the

@@ -5,7 +5,7 @@
  *   GET    /api/email-mentions                     { mentions, confirmationOrder }
  *   POST   /api/email-mentions                     create → 201 | 400 | 422 { field, message }
  *   PUT    /api/email-mentions/order               { ids } — the proposal order
- *   PUT    /api/email-mentions/confirmation-order  { items } — `mention:<id>`, `babyBed`, `towels`
+ *   PUT    /api/email-mentions/confirmation-order  { items } — `mention:<id>`, `babyBed`, `towels`, `bathrobes`
  *   PUT    /api/email-mentions/:id                 update
  *   DELETE /api/email-mentions/:id
  *   POST   /api/email-mentions/preview             { propertyId, children, startDate } → { fr, en }
@@ -26,7 +26,7 @@ const { isOptionalText } = require('../utils/bodyText');
 
 const SECTIONS = ['local', 'extras', 'kids'];
 const PRICE_SOURCES = ['min', 'option'];
-const TYPED_ITEMS = ['babyBed', 'towels'];
+const TYPED_ITEMS = ['babyBed', 'towels', 'bathrobes'];
 const MENTION_TEXTS = ['offerFr', 'offerEn', 'bookedFr', 'bookedEn'];
 
 function validate(body, optionExists) {
@@ -131,7 +131,7 @@ function buildController({ database }) {
       if (first != null) bookedIds.add(Number(first));
     }
     for (const o of facts.available || []) {
-      if (o.autoOptionType === 'baby_bed' || o.autoOptionType === 'bathroom_linen') bookedIds.add(Number(o.id));
+      if (o.autoOptionType === 'baby_bed' || o.autoOptionType === 'bathroom_linen' || o.autoOptionType === 'bathrobe') bookedIds.add(Number(o.id));
     }
     const bookedLines = [...bookedIds].map((optionId) => ({ optionId, offered: 0 }));
     const render = (lang) => {

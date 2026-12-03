@@ -77,6 +77,8 @@
  "shop.staff": "Préparé par l’équipe",
  "shop.staffLead": "Préparé par l’équipe en {n} min.",
  "shop.maxReached": "{n} au maximum par commande.",
+ "shop.countBathrobes": "Nombre de peignoirs",
+ "shop.countPersons": "Nombre de personnes servies",
  "shop.wellness": "Bien-être",
  "shop.breakfastWhen": "Vos matins, à l’heure choisie",
  "shop.empty": "La boutique est vide pour l’instant",

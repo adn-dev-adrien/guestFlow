@@ -70,7 +70,7 @@ test('rule 11: the server refusal lands under its field', async () => {
 });
 
 test('mentions by section; the confirmation order moves on its own', async () => {
-  api.saveConfirmationOrder.mockResolvedValue({ confirmationOrder: ['towels', 'babyBed', 'mention:1', 'mention:2'] });
+  api.saveConfirmationOrder.mockResolvedValue({ confirmationOrder: ['towels', 'babyBed', 'bathrobes', 'mention:1', 'mention:2'] });
   renderAt(EmailTextsSettingsPage);
   await screen.findByText('Préparation du séjour');
   fireEvent.click(screen.getByRole('tab', { name: 'Options citées' }));
@@ -78,7 +78,7 @@ test('mentions by section; the confirmation order moves on its own', async () =>
   expect(await screen.findByText('le cidre (⟦Prix⟧)')).toBeInTheDocument();
   expect(screen.getByText('1. Lit bébé')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Descendre Lit bébé' }));
-  await waitFor(() => expect(api.saveConfirmationOrder).toHaveBeenCalledWith(['towels', 'babyBed', 'mention:1', 'mention:2']));
+  await waitFor(() => expect(api.saveConfirmationOrder).toHaveBeenCalledWith(['towels', 'babyBed', 'bathrobes', 'mention:1', 'mention:2']));
   expect(await screen.findByText('1. Serviettes de toilette')).toBeInTheDocument();
   expect(api.reorderEmailMentions).not.toHaveBeenCalled();
 });

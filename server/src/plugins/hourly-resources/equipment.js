@@ -57,7 +57,14 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
     };
   }
 
-  function line(resource, units, fulfilmentRef, label = null) {
+  // specs/linen/bathrobe-stay-option.md rule 2 — a hosted guest pays the PROPERTY's price of the article: `propertyId` names the stay's property.
+  function propertyPriceOf(articleRef, propertyId) {
+    const optionId = Number(String(articleRef).replace(/^option:/, ''));
+    if (!(Number(propertyId) > 0) || !(optionId > 0)) return undefined;
+    return sdk.coreModule('catalogue').optionPriceOverride(sdk.coreModule('database'), optionId, Number(propertyId));
+  }
+
+  function line(resource, units, fulfilmentRef, label = null, propertyId = null) {
     const equipment = of(resource);
     if (!equipment || !(units > 0)) return null;
     const answer = standaloneSale().quote({ lines: [{ articleRef: equipment.articleRef, quantity: units, confirmed: true }] });
@@ -66,11 +73,15 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
       return { refusal: { code: refusal ? refusal.code : 'PRICE_UNAVAILABLE', message: refusal ? refusal.message : 'Prix indisponible.' } };
     }
     const priced = answer.document.lines[0];
+    const override = propertyPriceOf(equipment.articleRef, propertyId);
+    const unitCents = override ? Math.round(Number(override.price) * 100) : priced.unitCents;
+    const totalCents = override ? unitCents * units : priced.totalCents;
     return {
       line: {
         articleRef: priced.articleKey,
         family: 'fixed',
         ...Object.fromEntries(LINE_FIELDS.filter((field) => priced[field] !== undefined).map((field) => [field, priced[field]])),
+        ...(override ? { unitCents, totalCents } : {}),
         ...(label ? { label } : {}),
         fulfilmentRef,
       },

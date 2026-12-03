@@ -29,6 +29,7 @@ const { composeStay, composes: composesStay } = require('../utils/stayComposers'
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
 const { buildStayWide } = require('../utils/composedStayWide');
 const { isCleaningOption } = require('../utils/cleaningOption');
+const sessionEquipment = require('../utils/sessionEquipment');
 
 const isBedLinenOption = (option) => Number(option.countsAsBedLinen || 0) === 1 && option.autoOptionType !== 'baby_bed';
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
@@ -65,7 +66,9 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     // Rule 16 — each property gates its cots on its own cot option (a booking stored with cots and no line for it predates the supplement).
     const cotOption = findBabyBedOption(Array.from(catalogue.values()));
     // Rule 32 — cots typed on the tile are this property's own count: they open the gate whatever the stay's total says.
-    return { ...entry, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds: entry.cotsTyped ? entry.babyBeds : babyBeds, platform }) };
+    // Each property's own capacity: a line sold there is bounded by it (a bathrobe count), never by the lead's.
+    const capacity = Number(entry.maxGuests) > 0 ? Number(entry.maxGuests) : Number((db.prepare('SELECT maxGuests FROM properties WHERE id = ?').get(pid) || {}).maxGuests) || 0;
+    return { ...entry, maxGuests: capacity, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds: entry.cotsTyped ? entry.babyBeds : babyBeds, platform }) };
   });
   const stayWide = stayWideOf(db, composedStay, optionProperties, optionsByProperty, { bookingId, keepSold });
   const mandatory = (composedStay.mandatoryOptionIds || []).map(Number);
@@ -273,6 +276,10 @@ function load(input) {
   // Rule 3 — « Arrivée anticipée » / « Départ tardif » are the stay's: the common option, at the highest price, is what the engine derives the line from.
   if (composedOptions) composedOptions.stayWide.timedOptions.forEach((option, optionId) => optionsById.set(Number(optionId), option));
 
+  // specs/linen/bathrobe-stay-option.md rule 7bis — only a catalogue that holds the bathrobe reads the sessions' counts.
+  const equipmentSessions = Array.from(optionsById.values()).some((option) => Number(option.countsAsBathrobe || 0) === 1)
+    ? sessionEquipment.sessionUnitsOf(db, Number(bookingId) > 0 ? Number(bookingId) : null, input.selectedResources)
+    : null;
   // specs/guest-app/guest-app-arrival-time.md rule 16 — every quote of a stored stay (save, preview, replay, readers) reads the hour an early surcharge
   // was paid or became due for; a caller that names none (or `null`: nothing due) is believed.
   let earlyArrivalDueTime = input.earlyArrivalDueTime;
@@ -287,6 +294,7 @@ function load(input) {
 
   return {
     ...input,
+    equipmentSessions,
     earlyArrivalDueTime,
     ...(composedOptions ? {
       selectedOptions: composedOptions.selectedOptions,

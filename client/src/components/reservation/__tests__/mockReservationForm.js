@@ -73,7 +73,7 @@ export function makeMockContext(overrides = {}) {
     // Card options (specs/options/option-planning-card.md §3.2 + card-option-served-persons.md §3.2): the
     // occurrence grid and how many people each of its moments serves.
     setOptionCardOccurrences: vi.fn(), setOptionCardPersons: vi.fn(),
-    setOptionTypedCount: vi.fn(),
+    setOptionTypedCount: vi.fn(), setOptionStayCount: vi.fn(), setOptionFollowsParty: vi.fn(),
     // What the mid-stay note's « Annuler » puts back (specs/options/non-card-option-served-persons.md rule 31).
     captureOptionsState: vi.fn(() => ({ selectedOptions: JSON.parse(JSON.stringify(form.selectedOptions)) })),
     restoreOptionsState: vi.fn(),

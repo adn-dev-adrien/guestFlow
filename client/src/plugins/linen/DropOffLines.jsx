@@ -20,7 +20,7 @@ import { QuantityField } from '../sdk';
 
 const FAMILIES = [
   { title: 'Draps', types: [['doubleBeds', 'Double'], ['singleBeds', 'Simple'], ['babyBeds', 'Bébé']] },
-  { title: 'Serviettes', types: [['largeTowels', 'Grande'], ['mediumTowels', 'Moyenne'], ['smallTowels', 'Petite'], ['bathMats', 'Tapis']] },
+  { title: 'Serviettes et peignoirs', types: [['largeTowels', 'Grande'], ['mediumTowels', 'Moyenne'], ['smallTowels', 'Petite'], ['bathMats', 'Tapis'], ['bathrobes', 'Peignoir']] },
 ];
 const MAX_COUNT = 999;
 

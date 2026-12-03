@@ -35,6 +35,7 @@ function buildController({
       single: row.bedLinenStockSingle, double: row.bedLinenStockDouble, baby: row.bedLinenStockBaby,
       large: row.towelStockLarge, medium: row.towelStockMedium, small: row.towelStockSmall,
       bathMat: row.towelStockBathMat,
+      bathrobe: row.towelStockBathrobe,
     };
     const tracked = Object.keys(stock).filter((t) => Number(stock[t] || 0) > 0);
     const byDate = {};
@@ -46,10 +47,11 @@ function buildController({
     return byDate;
   };
 
-  // Bath mats only draw a card when they are tracked (stock > 0): a type at stock 0 is not tracked
-  // (specs/linen/laundry-bath-mat.md §3 rule 7), and a day with nothing but mats is not worth a card.
-  const total = (side, matsTracked, absolute = false) => BLOCK_KEYS
-    .filter((k) => k !== 'bathMats' || matsTracked)
+  // Bath mats and bathrobes only draw a card when they are tracked (stock > 0): a type at stock 0 is not tracked
+  // (specs/linen/laundry-bath-mat.md §3 rule 7), and a day with nothing but such a type is not worth a card.
+  const OPTIONAL_STOCK = { bathMats: 'towelStockBathMat', bathrobes: 'towelStockBathrobe' };
+  const total = (side, isTracked, absolute = false) => BLOCK_KEYS
+    .filter(isTracked)
     .reduce((sum, k) => sum + (absolute ? Math.abs(Number(side[k]) || 0) : (Number(side[k]) || 0)), 0);
 
   // specs/linen/linen-laundry-days.md rule 13 — the server decides which dates carry a card: an extra trip
@@ -57,10 +59,10 @@ function buildController({
   // side, a stay declaring linen without a quantity yet, or batches still at the laundry.
   // A trip whose own manual line is non-zero stays drawn even with both blocks at 0, so the operator who
   // lowers the last figure keeps the card and the way back (specs/linen/laundry-inline-quantities.md rule 9).
-  const isDrawn = (entry, isSkipped, matsTracked, manualLine) => entry.kind === 'extra'
+  const isDrawn = (entry, isSkipped, isTracked, manualLine) => entry.kind === 'extra'
     || isSkipped
-    || total(manualLine || {}, matsTracked, true) > 0
-    || total(entry.dropOff, matsTracked) + total(entry.pickUp, matsTracked) > 0
+    || total(manualLine || {}, isTracked, true) > 0
+    || total(entry.dropOff, isTracked) + total(entry.pickUp, isTracked) > 0
     || entry.dropOff.incomplete.length > 0
     || entry.stillAtLaundry.length > 0;
 
@@ -105,21 +107,22 @@ function buildController({
         ...ledger.extraDates.filter((d) => d >= from && d <= to),
       ])).sort();
       const projection = inventoryByDate(from, to, schedule);
-      const matsTracked = Number(injectedSettingsModel.read().towelStockBathMat || 0) > 0;
+      const stock = injectedSettingsModel.read();
+      const isTracked = (k) => !(k in OPTIONAL_STOCK) || Number(stock[OPTIONAL_STOCK[k]] || 0) > 0;
 
       const days = {};
       for (const date of tripDates) {
         const entry = ledger.entryFor(date);
         if (!entry) continue;
         const isSkipped = entry.kind === 'regular' && skippedDates.has(date);
-        if (!isDrawn(entry, isSkipped, matsTracked, manualLines[date])) continue;
+        if (!isDrawn(entry, isSkipped, isTracked, manualLines[date])) continue;
         const trip = entry.kind === 'extra' ? extraTrips.find((t) => t.date === date) : null;
         days[date] = {
           kind: entry.kind,
           isSkipped,
           dropOff: entry.dropOff,
           dropOffComputed: isSkipped ? null : ledger.computedDropOff(date, manualLines[date]),
-          editableTypes: BLOCK_KEYS.filter((k) => k !== 'bathMats' || matsTracked),
+          editableTypes: BLOCK_KEYS.filter(isTracked),
           pickUp: entry.pickUp,
           stillAtLaundry: entry.stillAtLaundry,
           inventoryAfter: projection[date] || null,

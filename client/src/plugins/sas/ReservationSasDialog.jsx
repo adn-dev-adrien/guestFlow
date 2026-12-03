@@ -48,6 +48,7 @@ import {
   TimeField, SasAnswerButtons, SasIntroDateRow, SasQtyRow, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
+import SasOfferRow from './SasOfferRow';
 import buildArrivalDraft from './arrivalDraft';
 import buildDepartureDraft from './departureDraft';
 import useSasRecapPreview from './useSasRecapPreview';
@@ -90,7 +91,7 @@ function CountStepper({ icon, label, value, onChange, step = 1, min = 0, max = n
 const modeColorFor = (theme, mode) => (mode === 'arrival' ? theme.palette.warning.main : theme.palette.info.main);
 
 // Short band title + the meaningful icon for each step.
-function stepMeta(key, mode) {
+function stepMeta(key, mode, data) {
   switch (key) {
     case 'intro': return { title: mode === 'arrival' ? 'Arrivée' : 'Départ', Icon: mode === 'arrival' ? MeetingRoomIcon : LogoutIcon };
     case 'portal': return { title: 'Portail', Icon: DialpadIcon };
@@ -105,9 +106,16 @@ function stepMeta(key, mode) {
     case 'linen':
     case 'linenItems': return { title: 'Linge de lit', Icon: KingBedIcon };
     case 'cleaning': return { title: 'Ménage', Icon: CleaningServicesIcon };
-    case 'bathLinen': return { title: 'Linge de toilette', Icon: DryCleaningIcon };
+    // specs/linen/bathrobe-stay-option.md rule 8 — one page for the towels and the bathrobes, named after what it offers.
+    case 'linenOffers': {
+      const both = Boolean(data?.bathLinen?.available) && Boolean(data?.bathrobe?.available);
+      let title = 'Linge de toilette';
+      if (both) title = 'Linge de toilette et peignoirs';
+      else if (data?.bathrobe?.available) title = 'Peignoirs';
+      return { title, Icon: DryCleaningIcon };
+    }
     case 'missingAsk':
-    case 'missingItems': return { title: 'Serviettes / draps', Icon: DryCleaningIcon };
+    case 'missingItems': return { title: 'Serviettes, peignoirs et draps', Icon: DryCleaningIcon };
     case 'keys': return { title: 'Clés', Icon: VpnKeyIcon };
     case 'cautionReturn': return { title: 'Retour caution', Icon: SavingsIcon };
     case 'extinguisher':
@@ -186,6 +194,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // specs/linen/sas-bath-linen-upsell.md — arrival bath-linen upsell: add it or not. Settlement (incl. « en
   // fin de séjour ») is chosen once, for the whole complement, on the recap — never at option selection.
   const [bathLinenAdded, setBathLinenAdded] = useState(false);
+  const [bathrobeAdded, setBathrobeAdded] = useState(false);
+  // The counts the operator typed on that page; null = the server's own (its default, or what a previous run stored).
+  const [bathLinenPersons, setBathLinenPersons] = useState(null);
+  const [bathrobeCount, setBathrobeCount] = useState(null);
   const [cleaningOk, setCleaningOk] = useState(null);     // departure: true | false
   const [missingAsk, setMissingAsk] = useState(null);     // departure: true | false
   const [missingDep, setMissingDep] = useState({});       // departure: { itemId: qty }
@@ -316,7 +328,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     const step = pluginStepFor(key);
     if (step) return { title: step.title, Icon: step.Icon };
     if (key === 'portal' && portalLead) return { title: portalLead.leadsStep.title, Icon: DialpadIcon };
-    return stepMeta(key, mode);
+    return stepMeta(key, mode, data);
   };
 
   useEffect(() => {
@@ -325,6 +337,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     setLoading(true); setError(''); setData(null); setStepKey(null);
     setHeatingMoveConfirmed(false); heatingMoveAsked.current = false;
     setCaution(null); setLinenOk(null); setMissingBed({}); setCleaningAdded(false); setBathLinenAdded(false);
+    setBathrobeAdded(false); setBathLinenPersons(null); setBathrobeCount(null);
     setCleaningOk(null); setMissingAsk(null); setMissingDep({}); setKeysReceived(null); setCautionReturned(null); setExtinguisherOk(true); setExtinguisherQty({});
     setBreakfast({ coffee: 0, tea: 0, chocolate: 0, milk: 0 }); setBreakfastFood({ pastries: 0, cereals: 0, bread: 0 }); setBreakfastTime(''); setBreakfastNote(''); setHandoverNote(''); setBreakfastWarnOpen(false);
     setBreakfastSold(false); setBreakfastMornings([]); setCateringWanted(null); setCateringUnits({}); setCateringGrids({}); setCateringPicked({});
@@ -447,11 +460,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // the step reopens pre-selected « ajouté » (and « Non merci » removes it).
           let nextCleaning = Boolean(d.cleaning?.sasOrigin);
           let nextBathLinen = Boolean(d.bathLinen?.sasOrigin);
+          const nextBathrobe = Boolean(d.bathrobe?.sasOrigin);
           // An upsell the SAS sold and the operator offered reopens « ✓ Offert » on the recap.
           const sasUpsellRow = (type) => (res.options || []).find((o) => !o.isCustom
             && String(o.autoOptionType || '') === type && Number(o.sasArrivalOrigin || 0) === 1);
           if (Number(sasUpsellRow('cleaning')?.offered || 0) === 1) seed.add('cleaning');
           if (Number(sasUpsellRow('bathroom_linen')?.offered || 0) === 1) seed.add('bathLinen');
+          if (Number(sasUpsellRow('bathrobe')?.offered || 0) === 1) seed.add('bathrobe');
           // A line a plugin bills (`sasLineKey`) is the plugin's, recomputed by the server at every
           // preview and commit (specs/plugins/plugins-phase-3c-hourly-resources.md rule 7): it is never kept
           // here.
@@ -469,7 +484,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               keep.push({ customOptionId: Number(o.customOptionId), label });
             }
           });
-          setMissingBed(nextBed); setCleaningAdded(nextCleaning); setBathLinenAdded(nextBathLinen); setPreservedArrival(keep);
+          setMissingBed(nextBed); setCleaningAdded(nextCleaning); setBathLinenAdded(nextBathLinen); setBathrobeAdded(nextBathrobe); setPreservedArrival(keep);
           if (res.bedLinenAlert) setLinenOk(Object.keys(nextBed).length === 0);
         } else {
           setCautionReturned(res.cautionReturned ? true : false);
@@ -562,7 +577,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // the vaisselle/poubelles reminder then moves to the recap.
         data.cleaning?.included ? null : 'cleaning',
         // specs/linen/sas-bath-linen-upsell.md §3.1 — offer bath linen when the guest didn't take it.
-        data.bathLinen?.available ? 'bathLinen' : null,
+        (data.bathLinen?.available || data.bathrobe?.available) ? 'linenOffers' : null,
         // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — the sale steps close the check-in: the
         // breakfast (offer → mornings → composition) then the « Restauration » catalogue.
         sales.breakfast?.available ? 'breakfastSale' : null,
@@ -710,11 +725,15 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     keptLines: preservedArrival,
     cleaningAdded,
     bathLinenAdded,
+    bathrobeAdded,
+    linenShown: [data.bathLinen?.available ? 'bathLinen' : null, data.bathrobe?.available ? 'bathrobe' : null].filter(Boolean),
+    bathLinenPersons,
+    bathrobeCount,
     soldSelections,
     offered,
     pluginSteps: pluginStepsPayload,
   }) : null), [mode, data, activeKeys, missingBed, preservedArrival, cleaningAdded, bathLinenAdded,
-    soldSelections, offered, pluginStepsPayload]);
+    bathrobeAdded, bathLinenPersons, bathrobeCount, soldSelections, offered, pluginStepsPayload]);
   // specs/sas/sas-departure-recap-server-side.md rule 4 — the check-out decisions as ONE draft too.
   const extinguisherTariffs = useMemo(
     () => (data?.repairAmounts || []).filter((x) => String(x.repairKey || '').startsWith('extinguisher')),
@@ -732,7 +751,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   }) : null), [mode, data, cleaningOk, missingDep, extinguisherOk, extinguisherQty, extinguisherTariffs, storedKeys, offered]);
   // Rule 17 / rule 16 — the pages that show money ask the server; the others leave it alone.
   const previewShown = mode === 'arrival'
-    ? ['recap', 'breakfastMornings', 'cateringItems'].includes(stepKey)
+    ? ['recap', 'linenOffers', 'breakfastMornings', 'cateringItems'].includes(stepKey)
     : ['recap', 'extinguisherItems'].includes(stepKey);
   const draft = mode === 'arrival' ? arrivalDraft : departureDraft;
   const preview = useSasRecapPreview({
@@ -1403,13 +1422,51 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             {cleaningAdded && <Chip label={`Ménage ajouté (${formatCurrency(data.cleaning.price)})`} color="info" sx={{ alignSelf: 'flex-start' }} />}
           </Stack>
         );
-      case 'bathLinen': {
+      case 'linenOffers': {
+        // specs/linen/bathrobe-stay-option.md rules 8-10 — the towels and the bathrobes on one page, one row per article offered. The price
+        // of an added row is the preview's own line; a count is the server's bound, never computed here.
+        const previewLine = (key) => (recap && !preview.failed ? (recap.lines || []).find((l) => l.key === key) : null);
+        const priceText = (key, offer, unitText, added) => {
+          const line = added ? previewLine(key) : null;
+          return line && Number(line.qty) > 0 && Number(line.unitPrice) > 0
+            ? `${Number(line.qty)} × ${formatCurrency(line.unitPrice)} = ${formatCurrency(line.real)}`
+            : `${formatCurrency(offer.unitPrice)} ${unitText}`;
+        };
         const bl = data.bathLinen || {};
+        const br = data.bathrobe || {};
         return (
-          <Stack spacing={1.5}>
-            <Typography variant="body1">Le client n'a pas pris le linge de toilette.</Typography>
-            <Typography variant="body2">Tarif : <strong>{formatCurrency(bl.amount)}</strong> ({bl.persons} pers × {formatCurrency(bl.unitPrice)}). Proposer au client ?</Typography>
-            {bathLinenAdded && <Chip label={`Linge ajouté (${formatCurrency(bl.amount)})`} color="info" sx={{ alignSelf: 'flex-start' }} />}
+          <Stack divider={<Divider />} sx={{ ...previewDim }}>
+            {bl.available && (
+              <SasOfferRow
+                title={bl.label || 'Linge de toilette'}
+                priceText={priceText('bathLinen', bl, PRICE_TYPE_LABELS[bl.priceType] || '', bathLinenAdded)}
+                added={bathLinenAdded}
+                onToggle={() => setBathLinenAdded((v) => !v)}
+                count={bathLinenPersons ?? bl.count ?? bl.defaultCount}
+                max={bl.maxCount}
+                defaultCount={bl.defaultCount}
+                onCount={bl.maxCount > 0 ? setBathLinenPersons : undefined}
+                onReset={bl.maxCount > 0 ? () => setBathLinenPersons(bl.defaultCount) : undefined}
+                countLabel="Personnes"
+              />
+            )}
+            {br.available && (
+              <SasOfferRow
+                title={br.label || 'Peignoir'}
+                priceText={priceText('bathrobe', br, 'l’unité', bathrobeAdded)}
+                added={bathrobeAdded}
+                onToggle={() => setBathrobeAdded((v) => !v)}
+                count={bathrobeCount ?? br.count ?? br.defaultCount}
+                max={br.maxCount}
+                defaultCount={br.defaultCount}
+                onCount={setBathrobeCount}
+                onReset={() => setBathrobeCount(br.defaultCount)}
+                countLabel="Peignoirs"
+              />
+            )}
+            {preview.error && (
+              <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
+            )}
           </Stack>
         );
       }
@@ -1582,7 +1639,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         );
       }
       case 'missingAsk':
-        return <Typography variant="body1">Les serviettes et les draps sont-ils tous là{'\u00a0'}?</Typography>;
+        return <Typography variant="body1">Les serviettes, les peignoirs et les draps sont-ils tous là{'\u00a0'}?</Typography>;
       case 'missingItems':
         return (
           <Stack spacing={0.5} divider={<Divider />}>
@@ -1908,13 +1965,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           <Button variant="outlined" disabled={data.cleaning.price == null} onClick={() => { setCleaningAdded(true); goNext(); }}>Ajouter le ménage</Button>
           <Button variant="contained" onClick={() => { setCleaningAdded(false); goNext(); }}>Non merci</Button>
         </>;
-      case 'bathLinen':
-        // specs/linen/sas-bath-linen-upsell.md §3.2 — neutral upsell, mirroring the « Ménage » step: add it or
-        // decline. No payment question here — settlement is chosen once, for the whole complement, on the recap.
-        return <>{quit}
-          <Button variant="outlined" onClick={() => { setBathLinenAdded(true); goNext(); }}>Ajouter le linge de toilette</Button>
-          <Button variant="contained" onClick={() => { setBathLinenAdded(false); goNext(); }}>Non merci</Button>
-        </>;
+      case 'linenOffers': return <>{quit}{next('Continuer')}</>;
       // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — same neutral upsell shape as the ménage.
       // « Ajouter » opens the mornings page (navigate explicitly: activeKeys is recomputed after the
       // setState) and seeds the composition the operator is about to fill in.

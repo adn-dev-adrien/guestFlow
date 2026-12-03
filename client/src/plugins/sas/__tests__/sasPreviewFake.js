@@ -94,11 +94,14 @@ export function recapFor(payload, draft = {}) {
     const offered = draft.cleaningAdded === undefined ? Number(cleaningKept.offered || 0) === 1 : upsellOffered('cleaning');
     added.push({ key: 'cleaning', group: 'added', label: 'Ménage', qty: 1, unitPrice: real, real, billed: offered ? 0 : real, offerable: true, offered });
   }
-  if (draft.bathLinenAdded && payload.bathLinen?.available) {
-    const real = round2(payload.bathLinen.amount);
+  // The two towel upsells: the server's price for the count asked (the offer's own default, else the count of the draft).
+  for (const [key, countKey, offer] of [['bathLinen', 'bathLinenPersons', payload.bathLinen], ['bathrobe', 'bathrobeCount', payload.bathrobe]]) {
+    if (!draft[`${key}Added`] || !offer?.available) continue;
+    const count = Number(draft[countKey]) || Number(offer.count) || Number(offer.defaultCount) || Number(offer.persons) || 1;
+    const real = key === 'bathLinen' && !draft[countKey] ? round2(offer.amount) : round2(Number(offer.unitPrice) * count);
     added.push({
-      key: 'bathLinen', group: 'added', label: payload.bathLinen.label, qty: Number(payload.bathLinen.persons) || 1,
-      unitPrice: round2(payload.bathLinen.unitPrice), real, billed: upsellOffered('bathLinen') ? 0 : real, offerable: true, offered: upsellOffered('bathLinen'),
+      key, group: 'added', label: offer.label, qty: count,
+      unitPrice: round2(offer.unitPrice), real, billed: upsellOffered(key) ? 0 : real, offerable: true, offered: upsellOffered(key),
     });
   }
   const offers = [payload.sasSales?.breakfast, ...(payload.sasSales?.catering?.options || [])].filter(Boolean);

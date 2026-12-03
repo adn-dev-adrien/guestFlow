@@ -1877,7 +1877,7 @@ function createStay(req, res) {
     const existing = new Set((rawReservationOptions || []).map((o) => Number(o.optionId)));
     const toAdd = defaults
       .filter((d) => !existing.has(Number(d.optionId)))
-      .map((d) => ({ optionId: Number(d.optionId), quantity: 1 }));
+      .map((d) => ({ optionId: Number(d.optionId), quantity: 1, ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
     return [...(rawReservationOptions || []), ...toAdd];
   })();
   // A property default never adds the insurance while it is not offered (phase 3b rule 5); a payload

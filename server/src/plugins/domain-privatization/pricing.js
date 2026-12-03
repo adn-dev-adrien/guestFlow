@@ -274,7 +274,7 @@ function createComposer({ db, model, schedule }) {
    * → `[{ optionId, quantity, offered }]`.
    */
   function defaultsOf(mode, propertyId) {
-    if (mode === 'multi') return defaults().listForProperty(propertyId).map((d) => ({ optionId: Number(d.optionId), quantity: 1, offered: Boolean(d.offered) }));
+    if (mode === 'multi') return defaults().listForProperty(propertyId).map((d) => ({ optionId: Number(d.optionId), quantity: 1, offered: Boolean(d.offered), ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
     const { isCleaningOption } = sdk.coreModule('cleaningOption');
     const cleaning = db.prepare(`SELECT o.* FROM options o JOIN property_options po ON po.optionId = o.id WHERE po.propertyId = ? AND o.archivedAt IS NULL ORDER BY o.id`)
       .all(propertyId).find((option) => isCleaningOption(option));

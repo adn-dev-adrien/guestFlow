@@ -45,6 +45,7 @@ export function sasPayload(over = {}) {
     staySales: over.staySales,
     cleaning: over.cleaning || { included: false, price: 80 },
     bathLinen: over.bathLinen || { available: false, unitPrice: 0, priceType: null, persons: 0, nights: 0, amount: 0, label: 'Linge de toilette' },
+    bathrobe: over.bathrobe || { available: false, unitPrice: 0, priceType: null, persons: 0, nights: 0, amount: 0, label: 'Peignoir', defaultCount: 0, maxCount: 0, count: 0 },
     linenItems: over.linenItems || [{ id: 1, label: 'Taie d\'oreiller', price: 5, category: 'bed' }],
     repairAmounts: over.repairAmounts || [],
     // specs/plugins/plugins-phase-p-productisation.md rule 16 — the suites run with the check on, as Solio does.

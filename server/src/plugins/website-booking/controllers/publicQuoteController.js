@@ -1,5 +1,5 @@
 /**
- * Public quote controller (specs/public-api.md). Computes a quote through the EXISTING pricing
+ * Public quote controller (specs/site/public-api.md). Computes a quote through the EXISTING pricing
  * engine (calculateReservationQuote) — never reimplements pricing. Sanitizes input, forbids all
  * price-override fields, forces platform='direct', and returns the public quote projection plus an
  * `available` flag derived from consolidated availability.
@@ -33,9 +33,10 @@ const publicPrepaid = require('../publicPrepaid');
 const prepaidSources = sdk.coreModule('prepaidSources');
 const translationResolver = sdk.coreModule('translationResolver');
 const { isPerPersonCardOption } = sdk.coreModule('mealPortions');
+const { optionCounts } = sdk.coreModule('siteOptionLines');
 
 // The website's quote — the engine on the direct channel with the property's default options — lives
-// in the core, shared with the Google Vacation Rentals feed (specs/google-vacation-rentals-feed.md
+// in the core, shared with the Google Vacation Rentals feed (specs/site/google-vacation-rentals-feed.md
 // rule 4). Bound here to the modules this plugin reaches through the SDK.
 const { buildEngineQuote } = sdk.coreModule('directQuote').createDirectQuote({
   db,
@@ -80,7 +81,7 @@ function checkResourceApplicability(propertyId, resources) {
 }
 
 /**
- * The cancellation-insurance block of the quote (specs/cancellation-insurance.md §3.3 rule 19).
+ * The cancellation-insurance block of the quote (specs/payments/cancellation-insurance.md §3.3 rule 19).
  *
  * Priced for THIS stay whether or not the visitor selected it, so the site shows the real amount
  * beside the Oui/Non choice. The amount comes from the very same engine helper + assiette
@@ -117,7 +118,7 @@ function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang =
 }
 
 /**
- * The portion caps this stay imposes (specs/site-meal-portions.md rule 7). The engine does not echo
+ * The portion caps this stay imposes (specs/site/site-meal-portions.md rule 7). The engine does not echo
  * the times it was given, so they come from the validated input, falling back to the property's own
  * default check-in / check-out — exactly what the engine itself used.
  */
@@ -139,7 +140,7 @@ function buildOptionLimits(input, engineQuote, lang = 'fr') {
 async function quote(req, res) {
   const lang = langOf(req);
   // One resolver for the whole quote: the lines, the insurance block and the portion hints all name
-  // labels, and one catalogue read serves them all (specs/translation-catalogue.md rule 21).
+  // labels, and one catalogue read serves them all (specs/site/translation-catalogue.md rule 21).
   const translate = translationResolver.forLang(lang);
   const v = validateStayInput(req.body, {
     todayIso: sdk.coreModule('reservationHelpers').getTodayIsoDate(),
@@ -167,7 +168,7 @@ async function quote(req, res) {
     return failT(res, req, 409, 'OVER_CAPACITY', 'overCapacity');
   }
 
-  // The insurance price a plugin sets for this stay (specs/plugins-phase-3b-neat.md rule 2), priced
+  // The insurance price a plugin sets for this stay (specs/plugins/plugins-phase-3b-neat.md rule 2), priced
   // whether or not the visitor ticked it: the engine re-runs with it, so a selected line is billed at
   // that price and the engine stays the single pricing authority.
   const insurancePrice = await quotePostProcessors.livePrice({ engineInput: { db, ...v.value }, quote: engineQuote });
@@ -176,12 +177,12 @@ async function quote(req, res) {
   }
 
   const blocked = computeBlockedDates(v.value.propertyId, v.value.startDate, v.value.endDate);
-  // A night no season prices is not for sale (specs/booking-drawer-friction.md rule 10), whatever the
+  // A night no season prices is not for sale (specs/site/booking-drawer-friction.md rule 10), whatever the
   // engine's fallback rate would make of it (`unpricedNights`, fixed at the 2026-10-27 audit).
   const available = !rangeHasBlockedNight(v.value.startDate, v.value.endDate, blocked)
     && !hasUnpricedNights(engineQuote);
   // Rule 24 — free nights, but times the house cannot take: the request's refusal, said before the form. Roostview
-  // reads prices only and sends no time: it is not judged (specs/roostview-api-key.md rule 7).
+  // reads prices only and sends no time: it is not judged (specs/plugins/roostview-api-key.md rule 7).
   if (available && req.publicApiCaller !== 'roostview' && stayTimesRefused(v.value)) {
     return failT(res, req, 409, 'STAY_TIMES_UNAVAILABLE', 'stayTimesUnavailable');
   }
@@ -189,7 +190,7 @@ async function quote(req, res) {
   // Server-decided payment mode: deposit only when the property opted in AND the deposit is positive.
   const paymentMode = resolvePublicPaymentMode(db, v.value.propertyId, Math.round(Number(engineQuote.depositAmount || 0) * 100));
 
-  // SDK 2.33.0 (specs/gift-vouchers.md rules 36-38) — what a typed prepaid code is worth on this stay and what is left to pay
+  // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rules 36-38) — what a typed prepaid code is worth on this stay and what is left to pay
   // today, priced here and held by nothing: the request holds it. A refused code never fails the quote: the stay stays priced
   // and the refusal travels in `payment.prepaid.refused`, for the field to say.
   const prepaidInput = publicPrepaid.read(req.body);
@@ -212,6 +213,7 @@ async function quote(req, res) {
     onlinePaymentReady: Boolean(paymentProviders.active()),
     cancellationInsurance: buildCancellationInsurance(v.value, engineQuote, insurancePrice, { lang, translate }),
     optionLimits: buildOptionLimits(v.value, engineQuote, lang),
+    optionCounts: optionCounts({ options: optionsModel.listForProperty(Number(v.value.propertyId)), quote: engineQuote }),
     lang,
     translate,
   });

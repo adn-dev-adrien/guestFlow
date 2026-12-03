@@ -62,7 +62,7 @@ const LAUNDRY_BG = cyan[50];      // #E0F7FA
 const LAUNDRY_BORDER = cyan[200]; // #80DEEA
 const LAUNDRY_ACCENT = cyan[800]; // #00838F
 
-const DEFAULT_TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats'];
+const DEFAULT_TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats', 'bathrobes'];
 
 const dayList = (dates) => new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format(dates.map(formatDropDay));
 
@@ -149,6 +149,7 @@ const TOWEL_LABELS = {
   medium: (n) => (n > 1 ? 'moyennes' : 'moyenne'),
   small: (n) => (n > 1 ? 'petites' : 'petite'),
   bathMat: () => 'tapis',
+  bathrobe: (n) => (n > 1 ? 'peignoirs' : 'peignoir'),
 };
 
 function InventoryLine({ label, parts }) {
@@ -212,7 +213,7 @@ export default function LaundryDayCard({
   // §3.5 — third block: post-drop available stock. Hidden when no inventory data is provided
   // (e.g. stock untracked = nothing to display).
   const bedParts = formatInventoryParts(inventoryAfter, ['double', 'single', 'baby'], BED_LABELS);
-  const towelParts = formatInventoryParts(inventoryAfter, ['large', 'medium', 'small', 'bathMat'], TOWEL_LABELS);
+  const towelParts = formatInventoryParts(inventoryAfter, ['large', 'medium', 'small', 'bathMat', 'bathrobe'], TOWEL_LABELS);
   const hasInventoryLine = bedParts.length + towelParts.length > 0;
 
   // specs/linen/skip-laundry-trip.md §3.3 — the IconButton flips the skip state via the parent's

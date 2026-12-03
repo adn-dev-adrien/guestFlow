@@ -87,6 +87,7 @@ import {
 import {
   ficheQuoteBody, selectedOptionsPayload, customOptionsPayload, selectedResourcesPayload,
 } from '../utils/ficheQuoteBody';
+import { isBathrobeOption } from '../utils/optionTypedCount';
 import { stayCompositionOf, draftsFromBlocks } from '../utils/stayComposition';
 import {
   buildInitialGrid as buildInitialCardGrid,
@@ -430,7 +431,7 @@ export default function ReservationPage() {
         const existing = new Set((prev.selectedOptions || []).map((so) => Number(so.optionId)));
         const toAdd = list
           .filter((d) => !existing.has(Number(d.optionId)))
-          .map((d) => ({ optionId: Number(d.optionId), quantity: 1, totalPrice: 0 }));
+          .map((d) => ({ optionId: Number(d.optionId), quantity: 1, totalPrice: 0, ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
         if (toAdd.length === 0) return prev;
         return { ...prev, selectedOptions: [...(prev.selectedOptions || []), ...toAdd] };
       });
@@ -768,6 +769,8 @@ export default function ReservationPage() {
         // …and how many covers they serve (specs/options/card-option-served-persons.md §3.2 rule 9).
         if (item.cardPersons != null) line.cardPersons = Number(item.cardPersons);
         if (item.cardNights != null) line.cardNights = Number(item.cardNights);
+        if (item.countFollowsParty != null) line.countFollowsParty = Number(item.countFollowsParty) === 1 ? 1 : 0;
+        if (item.stayCount != null) line.stayCount = Number(item.stayCount);
         if (item.typedAtParty != null) line.typedAtParty = item.typedAtParty;
         if (item.typedAtNights != null) line.typedAtNights = item.typedAtNights;
         return line;
@@ -1995,8 +1998,10 @@ export default function ReservationPage() {
       } else {
         // Absent → present transition. Mark for the offered-mirror side effect below.
         didAdd = true;
+        // The bathrobe's count is the server's (its default follows the party): a line added is untouched.
+        const bathrobe = isBathrobeOption((propertyOptions || []).find((o) => Number(o.id) === Number(optionId)));
         newOpts = [...selected, {
-          optionId, quantity: normalizedQty, totalPrice: 0, ...placementOf(propertyId, optionId, { withOffered: true }),
+          optionId, quantity: normalizedQty, totalPrice: 0, ...(bathrobe ? { countFollowsParty: 1 } : {}), ...placementOf(propertyId, optionId, { withOffered: true }),
         }];
       }
       return { ...prev, selectedOptions: newOpts };
@@ -2078,6 +2083,51 @@ export default function ReservationPage() {
     if (didReleasePack) releaseFromWelcomePack(optionId, propertyId);
   };
   const setOptionCardPersons = (optionId, persons, propertyId) => setOptionTypedCount(optionId, 'persons', persons, propertyId);
+
+  // specs/linen/bathrobe-stay-option.md rules 4, 5, 7bis — the stay's bathrobes: the field holds the stay part, the line's quantity adds
+  // the bath sessions' units. The default (adults + teens) is the server's: a count equal to it, or none, follows the party again.
+  const setOptionStayCount = (optionId, count, propertyId) => {
+    const stay = Math.max(0, Math.floor(Number(count)) || 0);
+    const flagged = (pricingQuote?.typedCountAlerts || [])
+      .some((alert) => alert.optionId === Number(optionId) && alert.kind === 'persons');
+    setForm((prev) => {
+      const line = (prev.selectedOptions || []).find((so) => lineIs(so, optionId, propertyId));
+      const sessions = Number(line?.sessionsCount) || 0;
+      if (stay + sessions <= 0) {
+        return { ...prev, selectedOptions: (prev.selectedOptions || []).filter((so) => !lineIs(so, optionId, propertyId)) };
+      }
+      const follows = stay > 0 && stay === Number(line?.countDefault);
+      const base = line
+        ? prev.selectedOptions
+        : [...(prev.selectedOptions || []), { optionId: Number(optionId), quantity: 1, totalPrice: 0, ...placementOf(propertyId, optionId, { withOffered: true }) }];
+      const next = base.map((so) => {
+        if (!lineIs(so, optionId, propertyId)) return so;
+        const { typedAtParty: previousTag, ...rest } = so;
+        return {
+          ...rest,
+          quantity: stay + sessions,
+          stayCount: stay,
+          countFollowsParty: follows ? 1 : 0,
+          ...(follows ? {} : { typedAtParty: flagged && previousTag != null ? previousTag : quantityPersons }),
+        };
+      });
+      return { ...prev, selectedOptions: next };
+    });
+  };
+  const setOptionFollowsParty = (optionId, propertyId) => {
+    setForm((prev) => ({
+      ...prev,
+      selectedOptions: (prev.selectedOptions || []).map((so) => {
+        if (!lineIs(so, optionId, propertyId)) return so;
+        const { typedAtParty, ...rest } = so;
+        // After arrival nothing follows the party: the server takes this as the count typed at the default, so the default is sent too.
+        const defaulted = Number(rest.countDefault) > 0
+          ? { stayCount: Number(rest.countDefault), quantity: Number(rest.countDefault) + (Number(rest.sessionsCount) || 0) }
+          : {};
+        return { ...rest, ...defaulted, countFollowsParty: 1 };
+      }),
+    }));
+  };
 
   // specs/options/non-card-option-served-persons.md rule 31 — what the mid-stay note's « Annuler » puts back, whole:
   // the lines with their grids and typed counts, plus what removing or re-adding a line moves elsewhere
@@ -4104,7 +4154,7 @@ export default function ReservationPage() {
     setOptionCardOccurrences,
     // specs/options/card-option-served-persons.md §3.2 — « Personnes servies » on a per-person card option.
     setOptionCardPersons,
-    setOptionTypedCount,
+    setOptionTypedCount, setOptionStayCount, setOptionFollowsParty,
     captureOptionsState, restoreOptionsState,
     // Hourly-scheduled resource sessions (specs/resources/resource-hourly-scheduling.md §3.2).
     setResourceSessions,

@@ -10,7 +10,7 @@ const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
 
 const TRIP = addDaysToIsoDate(todayIso(), -30);
 const WEEKDAY = new Date(`${TRIP}T12:00:00Z`).getUTCDay();
-const ZEROS = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 };
+const ZEROS = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 };
 
 function cards({ stay = 0, line = null, matsStock = 0, skipped = [] }) {
   const manualLines = line ? { [TRIP]: { ...ZEROS, ...line } } : {};
@@ -19,6 +19,7 @@ function cards({ stay = 0, line = null, matsStock = 0, skipped = [] }) {
       dropOffForWindow: (s, e) => ({ singleBeds: 0, doubleBeds: TRIP > s && TRIP <= e ? stay : 0, babyBeds: 0 }),
       dropOffBathroomForWindow: () => ({ largeTowels: 0, mediumTowels: 0, smallTowels: 0 }),
       dropOffBathMatForWindow: () => ({ bathMats: 0 }),
+      dropOffBathrobeForWindow: () => ({ bathrobes: 0 }),
     },
     settingsModel: { read: () => ({ towelStockBathMat: matsStock }) },
     linenInventoryModel: { simulate: () => null },

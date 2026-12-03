@@ -177,6 +177,7 @@ function buildController({ captures = [], storedLines = [], resolved = [] } = {}
     if (k === 'getSasUpsellOptions') return () => ({
       cleaning: { present: false, sasOrigin: false },
       bathLinen: { present: false, sasOrigin: false, totalPrice: 0 },
+      bathrobe: { present: false, sasOrigin: false, totalPrice: 0 },
     });
     if (k === 'isCleaningSoldForReservation') return () => false;
     if (k === 'getCleaningPriceForProperty') return () => 80;

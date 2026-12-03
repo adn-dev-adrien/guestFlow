@@ -71,6 +71,7 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
       cardOccurrences: r.cardOccurrences,
       cardPersons: r.cardPersons,
       cardNights: r.cardNights,
+      countFollowsParty: r.countFollowsParty,
     })),
     customOptions: customOptionRows.map((r) => ({
       customOptionId: r.customOptionId,

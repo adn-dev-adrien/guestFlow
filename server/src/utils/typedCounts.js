@@ -71,6 +71,18 @@ function typedCountAlerts({
   for (const line of quoteLines || []) {
     if (line?.isCustom || line?.optionId == null) continue;
     const asked = (line.lineId != null && requestedByLine.get(Number(line.lineId))) || requested.get(Number(line.optionId));
+    // specs/linen/bathrobe-stay-option.md rule 5 — the stay's typed bathrobes: flagged like any typed count when the party moved and the typed
+    // count is no longer what an untouched one would be. « Appliquer » is the default (adults + teens).
+    if (Number(line.stayCount) > 0 && Number(line.countFollowsParty) === 0 && Number(line.stayCount) !== Number(line.countDefault)) {
+      const reference = Number(asked?.typedAtParty) > 0 ? Number(asked.typedAtParty) : storedPersons;
+      if (reference != null && reference !== persons) {
+        alerts.push({
+          ...alertFor(line, 'persons', Number(line.stayCount), reference, persons),
+          applyLabel: `Appliquer ${line.countDefault}`,
+          applyCount: Number(line.countDefault),
+        });
+      }
+    }
     if (line.cardPersons != null) {
       const reference = Number(asked?.typedAtParty) > 0 ? Number(asked.typedAtParty) : storedPersons;
       if (reference != null && reference !== persons && Number(line.cardPersons) !== persons) {

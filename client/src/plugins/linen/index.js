@@ -1,4 +1,4 @@
-// Linge et blanchisserie — client module (specs/plugins-phase-2-hosts.md §3.D).
+// Linge et blanchisserie — client module (specs/plugins/plugins-phase-2-hosts.md §3.D).
 import { lazy } from 'react';
 import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 
@@ -8,7 +8,7 @@ export default {
     routes: [{ path: '/parametres/stock-blanchisserie', Component: lazy(() => import('./LinenStockPage')), roles: ['admin'] }],
     'settings.menu': [{
       path: '/parametres/stock-blanchisserie', label: 'Linge', Icon: LocalLaundryServiceIcon, after: '/parametres/vacances-fermetures',
-      keywords: ['Linge', 'Draps', 'Serviettes', 'Blanchisserie', 'Stock'],
+      keywords: ['Linge', 'Draps', 'Serviettes', 'Peignoirs', 'Blanchisserie', 'Stock'],
     }],
     // Before the recipe runs: a shortage is something to act on before the stays it names.
     'dashboard.alerts': [{ key: 'linen-shortage', order: 5, Component: lazy(() => import('./LinenShortageAlert')) }],

@@ -17,7 +17,7 @@
  *   facts.texts             { global, property } — stored stay texts (models/stayTextsModel.js)
  *   facts.mentions          [{ id, section, offerFr, offerEn, bookedFr, bookedEn, priceSource,
  *                              priceOptionId, optionIds }]  in proposal order
- *   facts.confirmationOrder ['mention:<id>' | 'babyBed' | 'towels']
+ *   facts.confirmationOrder ['mention:<id>' | 'babyBed' | 'towels' | 'bathrobes']
  *   facts.arrival           { address, mapUrl, accessFr, accessEn, accessCode, wifiName, wifiPassword } | null
  *                           (specs/emails/guest-email-texts-made-simple.md rules 1–5)
  */
@@ -100,6 +100,7 @@ function roleOf(option) {
   const type = safe(option.autoOptionType);
   if (type === 'bed_linen') return 'bedLinen';
   if (type === 'bathroom_linen') return 'towels';
+  if (type === 'bathrobe') return 'bathrobes';
   if (isCleaningOption(option)) return 'cleaning';
   if (type === 'baby_bed' || normalizeOptionName(option.title).includes('lit bebe')) return 'babyBed';
   return null;
@@ -128,6 +129,9 @@ function classifyOptions(lines, facts, lang = 'fr') {
     .filter(isClientVisibleOption)
     .filter((o) => !offeredDefaultIds.has(Number(o.optionId)));
   const booked = new Set(bookedLines.map(roleOf).filter(Boolean));
+  // Rule 11bis — a bathrobe row that only holds the units of the bath sessions is not booked for the stay: no confirmation line.
+  const bathrobeUnits = bookedLines.filter((o) => roleOf(o) === 'bathrobes').reduce((sum, o) => sum + Math.max(0, Number(o.quantity ?? 1) || 0), 0);
+  if (booked.has('bathrobes') && bathrobeUnits - Math.max(0, Number(facts && facts.bathrobeSessionUnits) || 0) <= 0) booked.delete('bathrobes');
   const bookedIds = new Set(bookedLines.map((o) => Number(o.optionId)));
 
   const available = ((facts && facts.available) || [])
@@ -308,13 +312,14 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const order = (facts.confirmationOrder || []).map(String);
   const confirmations = [
     ...order,
-    ...['babyBed', 'towels'].filter((item) => !order.includes(item)),
+    ...['babyBed', 'towels', 'bathrobes'].filter((item) => !order.includes(item)),
     ...mentions.map((m) => `mention:${m.id}`).filter((item) => !order.includes(item)),
   ];
   const bookedOptionsParagraph = confirmations
     .map((item) => {
       if (item === 'babyBed') return cls.booked.has('babyBed') ? say('booked.babyBed') : '';
       if (item === 'towels') return cls.booked.has('towels') ? say('booked.towels') : '';
+      if (item === 'bathrobes') return cls.booked.has('bathrobes') ? say('booked.bathrobes') : '';
       const mention = mentions.find((m) => `mention:${m.id}` === item);
       return mention && cls.mentionBooked(mention) ? mentionText(mention, 'booked') : '';
     })
