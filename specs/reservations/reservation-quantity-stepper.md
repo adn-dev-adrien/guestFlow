@@ -124,7 +124,7 @@ state" exactly.
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | — | (none new consumed) |
-| **Created (new generic)** | `QuantityField` | Generic by design — any numeric quantity/counter input. Immediate consumers: 4 fiche fields. Obvious future consumers: the two existing ad-hoc steppers (`LaundryManualAdditionsDialog`'s `Stepper`, `sas/ReservationSasDialog`'s `CountStepper`) and the Voyageurs guest counters — migrating those is **out of scope** here but the API is designed to absorb them. |
+| **Created (new generic)** | `QuantityField` | Generic by design — any numeric quantity/counter input. Immediate consumers: 4 fiche fields. Obvious future consumers: the two existing ad-hoc steppers (the former `LaundryManualAdditionsDialog`'s `Stepper` — since replaced by `QuantityField` in `DropOffLines`, laundry-inline-quantities —, `sas/ReservationSasDialog`'s `CountStepper`) and the Voyageurs guest counters — migrating those is **out of scope** here but the API is designed to absorb them. |
 | **Specific (kept feature-local)** | — | none |
 
 ### 4.3 API contract

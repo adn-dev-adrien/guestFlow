@@ -450,7 +450,7 @@ without the core knowing it.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `plugins/` | `index.js` | T | + the four modules |
-| `plugins/linen/` | `index.js`, `LinenStockPage.jsx`, `SettingsLaundrySection.jsx`, `LinenShortageAlert.jsx`, `LaundryDayCard.jsx`, `PlanningLaundryCard.jsx`, `LaundryExtraTripDialog.jsx`, `LaundryManualAdditionsDialog.jsx`, `ExtraTripButton.jsx`, `planningDays.js`, `formatLinen.js`, `weekdays.js`, `__tests__/` | C (moved) | Route, menu, dashboard alert, planning card and button |
+| `plugins/linen/` | `index.js`, `LinenStockPage.jsx`, `SettingsLaundrySection.jsx`, `LinenShortageAlert.jsx`, `LaundryDayCard.jsx`, `PlanningLaundryCard.jsx`, `DropOffLines.jsx`, `LaundryExtraTripDialog.jsx`, `ExtraTripButton.jsx`, `planningDays.js`, `formatLinen.js`, `weekdays.js`, `__tests__/` | C (moved) | Route, menu, dashboard alert, planning card and button |
 | `plugins/accounting-export/` | `index.js`, `AccountingPage.jsx`, `PlatformAccountsPage.jsx`, `PlatformAccountsLink.jsx`, `__tests__/` | C (moved) | Routes, `finance.menu` entries, `settings.platforms.links` |
 | `plugins/website-booking/` | `index.js`, `DevisPublicRequestAlert.jsx`, `OnlineBookingCard.jsx`, `useOnlineBooking.js`, `__tests__/` | C (moved) | Dashboard alert, `terms.settings` (alerts and card share one state) |
 | `plugins/sas/` | `index.js`, `ReservationSasDialog.jsx`, `SasResourceSchedulingPage.jsx`, `SasStayPaymentPage.jsx`, `OfferableLine.jsx`, `BillableAmountsTab.jsx`, `SettingsBillableAmountsSection.jsx`, `placePluginSteps.js`, `__tests__/` | C (moved) | `sas.dialog`, step placement (`after`), `optionsResources.tabs` |

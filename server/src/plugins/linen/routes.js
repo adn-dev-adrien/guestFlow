@@ -1,20 +1,20 @@
 /**
  * Laundry routes — the laundry-process overlays: trip skips, per-trip manual lines and extra trips.
- * Mounted at `/api/laundry`, a prefix the `linen` plugin owns (specs/plugins-phase-2-hosts.md rule 15).
+ * Mounted at `/api/laundry`, a prefix the `linen` plugin owns (specs/plugins/plugins-phase-2-hosts.md rule 15).
  *
  * Separated from `/api/planning` so the mount point matches the resource semantics: a skip
  * is a property of the laundry process, not of a planning view.
  *
- * Specs: specs/linen-laundry-days.md §4.3, specs/skip-laundry-trip.md §4.1 + §4.3, specs/manual-laundry-additions.md §4.3,
- * specs/laundry-extra-trip.md §4.3.
+ * Specs: specs/linen/linen-laundry-days.md §4.3, specs/linen/skip-laundry-trip.md §4.1 + §4.3, specs/linen/manual-laundry-additions.md §4.3, specs/linen/laundry-inline-quantities.md §4.3,
+ * specs/linen/laundry-extra-trip.md §4.3.
  */
 
 const express = require('express');
 
-function buildRouter({ schedule, skips, additions, extraTrips }) {
+function buildRouter({ schedule, skips, additions, dropOff, extraTrips }) {
   const router = express.Router();
 
-  // The laundry schedule (specs/linen-laundry-days.md §4.3). Reads reach the reception through the
+  // The laundry schedule (specs/linen/linen-laundry-days.md §4.3). Reads reach the reception through the
   // `GET /laundry/*` allowlist entry; PUT and the preview POST stay admin-only.
   router.get('/schedule', schedule.get);
   router.put('/schedule', schedule.set);
@@ -24,11 +24,14 @@ function buildRouter({ schedule, skips, additions, extraTrips }) {
   router.post('/skips', skips.addSkip);
   router.delete('/skips/:date', skips.removeSkip);
 
-  // Per-trip manual linen additions (specs/manual-laundry-additions.md §4.3).
+  // Per-trip manual linen additions (specs/linen/manual-laundry-additions.md §4.3).
   router.get('/manual-additions', additions.listAdditions);
-  router.put('/manual-additions/:date', additions.setAddition);
 
-  // Extra laundry trips on a free date (specs/laundry-extra-trip.md §4.3). `/preview` is declared
+  // The quantity of each item going to the laundry, typed on the Planning card; it derives the manual line
+  // (specs/linen/laundry-inline-quantities.md §4.3).
+  router.put('/drop-off/:date', dropOff.set);
+
+  // Extra laundry trips on a free date (specs/linen/laundry-extra-trip.md §4.3). `/preview` is declared
   // before the `/:date` routes so it never gets parsed as a date. Writes are admin-only (not in the
   // reception allowlist).
   router.get('/extra-trips', extraTrips.list);

@@ -88,7 +88,9 @@ export default function usePlanningTimeline({
   const fetchWindow = useCallback(async (k, { contributionsOnly = null } = {}) => {
     const { gen } = store.current;
     const token = Symbol('window');
-    if (!contributionsOnly) tokens.current[k] = token;
+    // A reload of contributions answers to its own key: a slower, older one must not put its figures back.
+    const tokenKey = contributionsOnly ? `${k}|${contributionsOnly.map(contributionId).join(',')}` : k;
+    tokens.current[tokenKey] = token;
     const { from, to } = rangeOf(latest.current.today, k);
     const current = () => (store.current.gen === gen ? store.current.windows[k] : undefined);
     const list = contributionsOnly || latest.current.contributions;
@@ -98,7 +100,7 @@ export default function usePlanningTimeline({
       loadContributions(list, { from, to }),
     ]);
     const target = current();
-    if (!target || (contributionsOnly ? target.status !== 'loaded' : tokens.current[k] !== token)) return;
+    if (!target || tokens.current[tokenKey] !== token || (contributionsOnly && target.status !== 'loaded')) return;
     if (days === undefined && refresh) {
       latest.current.onReloadError?.();
       return;

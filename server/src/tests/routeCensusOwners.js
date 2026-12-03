@@ -119,8 +119,8 @@ const PLUGIN_ROUTES = {
     'DELETE /api/laundry/skips/:date',
     'POST /api/laundry/schedule/preview',
     'POST /api/laundry/skips',
+    'PUT /api/laundry/drop-off/:date',
     'PUT /api/laundry/extra-trips/:date',
-    'PUT /api/laundry/manual-additions/:date',
     'PUT /api/laundry/schedule',
   ],
   'neat': [
