@@ -8,6 +8,10 @@ const PERSON_TYPES = new Set(['per_person', 'per_person_per_night']);
 // The nights field stops at the longest stay (rule 34): a hint, the server judges.
 export const MAX_TYPED_NIGHTS = 366;
 
+// The one article that is the bathrobe (specs/linen/bathrobe-stay-option.md): its count has a server-side default
+// (adults + teens) and a part that belongs to the bath sessions.
+export const isBathrobeOption = (option) => Number(option?.countsAsBathrobe || 0) === 1;
+
 // 'persons', 'nights', or null when the option's quantity is a plain number of units.
 export const typedCountKind = (option) => {
   if (option?.showsPlanningCard) return null;

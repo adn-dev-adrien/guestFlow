@@ -158,6 +158,8 @@ function PropertyOptionsCard({ group, lead }) {
       setOptionCardOccurrences: (optionId, occurrences) => ctx.setOptionCardOccurrences(optionId, occurrences, group.propertyId),
       setOptionCardPersons: (optionId, persons) => ctx.setOptionCardPersons(optionId, persons, group.propertyId),
       setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, group.propertyId),
+      setOptionStayCount: (optionId, count) => ctx.setOptionStayCount(optionId, count, group.propertyId),
+      setOptionFollowsParty: (optionId) => ctx.setOptionFollowsParty(optionId, group.propertyId),
     };
   }, [ctx, group]);
   const hasRows = Boolean(group.catalogue) && ((scoped.propertyOptions || []).length > 0);
@@ -210,6 +212,8 @@ function StayWideOptions({ catalogue }) {
       setOptionCardOccurrences: (optionId, occurrences) => ctx.setOptionCardOccurrences(optionId, occurrences, STAY_SCOPE),
       setOptionCardPersons: (optionId, persons) => ctx.setOptionCardPersons(optionId, persons, STAY_SCOPE),
       setOptionTypedCount: (optionId, kind, count) => ctx.setOptionTypedCount(optionId, kind, count, STAY_SCOPE),
+      setOptionStayCount: (optionId, count) => ctx.setOptionStayCount(optionId, count, STAY_SCOPE),
+      setOptionFollowsParty: (optionId) => ctx.setOptionFollowsParty(optionId, STAY_SCOPE),
     };
   }, [ctx, catalogue]);
   return (

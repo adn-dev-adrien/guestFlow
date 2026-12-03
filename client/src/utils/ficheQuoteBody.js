@@ -40,6 +40,7 @@ export function selectedOptionsPayload(form, catalogue) {
       // Served persons of that card option (specs/options/card-option-served-persons.md §3.2 rule 9): an intent, never a price.
       if (item.cardPersons != null) line.cardPersons = Number(item.cardPersons);
       if (item.cardNights != null) line.cardNights = Number(item.cardNights);
+      if (item.countFollowsParty != null) line.countFollowsParty = Number(item.countFollowsParty) === 1 ? 1 : 0;
       if (item.typedAtParty != null) line.typedAtParty = item.typedAtParty;
       if (item.typedAtNights != null) line.typedAtNights = item.typedAtNights;
       return line;

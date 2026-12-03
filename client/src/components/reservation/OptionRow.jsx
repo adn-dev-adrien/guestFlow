@@ -16,7 +16,7 @@ import { useSlot } from '../../plugins/sdk/useSlot';
 import { Contribution } from '../../plugins/sdk/Slot';
 import { ARRIVAL_LINE_CAPTION, OFFERED_LINE_CAPTION } from '../../constants/reservationLock';
 import { optionLineKey, displayedFloor } from '../../utils/arrivalLineKey';
-import { typedCountKind, typedCountValue, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
+import { typedCountKind, typedCountValue, isBathrobeOption, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
 import TypedCountField from './TypedCountField';
 import StatusBadge from '../StatusBadge';
 
@@ -234,7 +234,7 @@ export default function OptionRow({ opt }) {
     quantityPersons, quantityNights,
     setOptionEnabled, setOptionQuantity, isReservationLocked, extrasWindowOpen, arrivalLines: rawArrivalLines,
     setOptionInComplement, setAutoOptionInComplement,
-    setOptionCardPersons, setOptionTypedCount, maxGuestsAllowed, pricingQuote,
+    setOptionCardPersons, setOptionTypedCount, setOptionStayCount, setOptionFollowsParty, maxGuestsAllowed, pricingQuote,
     firstEnabledBedLinenOptionId, bedLinenForcedOptionIds, lockedIncludedOptionIds,
     // composed fiche — the ids the server makes mandatory for this property, and this property's own bed counts (specs/reservations/composed-stay-shared-options.md)
     mandatoryOptionIds, composedBeds,
@@ -328,6 +328,11 @@ export default function OptionRow({ opt }) {
   const typedAlerts = (pricingQuote?.typedCountAlerts || []).filter((alert) => alert.optionId === Number(opt.id));
   const typedAlert = typedAlerts.find((alert) => alert.kind === (typedKind || 'persons')) || null;
   const perPersonPerNight = opt.priceType === 'per_person_per_night';
+  // specs/linen/bathrobe-stay-option.md rule 7bis — the bathrobe's field holds the STAY's units; the bath sessions' units sit beside it.
+  const isBathrobe = isBathrobeOption(opt) && !hasNoQuantity;
+  const sessionsCount = isBathrobe ? Number(selected?.sessionsCount) || 0 : 0;
+  const stayCount = isBathrobe ? (selected?.stayCount != null ? Number(selected.stayCount) : Math.max(0, Number(selected?.quantity || 0) - sessionsCount)) : 0;
+  const bathrobeAlert = isBathrobe ? typedAlerts.find((alert) => alert.kind === 'persons') || null : null;
 
   let switchCaption = '';
   if (readOnly) switchCaption = opt.readOnlyReason || 'Lecture seule';
@@ -356,7 +361,7 @@ export default function OptionRow({ opt }) {
                 <Chip size="small" color="success" variant="outlined" label="Pack de bienvenue" />
               )}
             </Stack>
-            {managedBySessions && (
+            {managedBySessions && !isBathrobe && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{MANAGED_BY_SESSIONS_CAPTION}</Typography>
             )}
             {arrivalLine && (
@@ -388,8 +393,10 @@ export default function OptionRow({ opt }) {
               control={(
                 <Switch
                   checked={enabled}
-                  disabled={readOnly || isAutoTimedOption || isForcedByPropertyDefault || isMandatory || Boolean(arrivalLine) || managedBySessions}
-                  onChange={(e) => setOptionEnabled(opt.id, e.target.checked)}
+                  disabled={readOnly || isAutoTimedOption || isForcedByPropertyDefault || isMandatory || Boolean(arrivalLine) || (managedBySessions && !(isBathrobe && stayCount > 0))}
+                  onChange={(e) => (isBathrobe && sessionsCount > 0 && !e.target.checked
+                    ? setOptionStayCount(opt.id, 0)
+                    : setOptionEnabled(opt.id, e.target.checked))}
                   slotProps={{ input: { 'aria-label': opt.title } }}
                 />
               )}
@@ -428,6 +435,21 @@ export default function OptionRow({ opt }) {
               />
             ) : opt.showsPlanningCard || hasNoQuantity || isMandatory ? (
               <Box sx={{ flex: 1 }} />
+            ) : isBathrobe ? (
+              <TypedCountField
+                label="Peignoirs"
+                min={arrivalLine ? displayedFloor(arrivalLine.minQuantity) : (sessionsCount > 0 ? 0 : 1)}
+                max={Math.max(Number(selected?.countMax) || 0, Number(maxGuestsAllowed) || 0, Number(quantityPersons) || 1, stayCount)}
+                value={stayCount}
+                onCommit={(v) => setOptionStayCount(opt.id, v)}
+                disabled={extrasLocked}
+                helperText={sessionsCount > 0 ? `+ ${sessionsCount} pour le bain` : undefined}
+                alert={bathrobeAlert}
+                onApply={() => setOptionFollowsParty(opt.id)}
+                defaultValue={selected?.countDefault}
+                onReset={() => setOptionFollowsParty(opt.id)}
+                sx={{ width: { xs: '100%', sm: 180 } }}
+              />
             ) : typedKind ? (
               <TypedCountField
                 label="Qté"
