@@ -3,7 +3,10 @@
  * the guest's answer come in; every amount and hour arrives already decided by the server.
  */
 
+const sdk = require('../sdk');
 const { addDays } = require('./currentStay');
+
+const { dayReached, dayPassed } = sdk.coreModule('stayClock');
 const {
   dayLabel, priceLabel, timeLabel,
 } = require('./orderLabels');
@@ -17,7 +20,7 @@ function cardShows({
   startDate, today, validated = false,
 }) {
   if (!startDate || validated) return false;
-  return today >= addDays(startDate, -CARD_LEAD_DAYS) && today <= startDate;
+  return dayReached(addDays(startDate, -CARD_LEAD_DAYS), today) && !dayPassed(startDate, today);
 }
 
 const WORDS = Object.freeze({
