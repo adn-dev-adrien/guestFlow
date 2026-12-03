@@ -96,6 +96,23 @@ function createModel(database) {
     },
 
     /**
+     * Overlay `partial` (only the types it names) on the stored line of `date`, in one transaction, so two
+     * operators changing different types never overwrite each other (specs/linen/laundry-inline-quantities.md
+     * rule 5). All-zero afterwards → the row is deleted. Returns the stored counts.
+     */
+    merge: database.transaction((date, partial) => {
+      assertIsoDate(date);
+      const merged = rowToCounts(getStmt.get(date));
+      for (const t of TYPES) if (partial && t in partial) merged[t] = clampCount(partial[t]);
+      if (TYPES.every((t) => merged[t] === 0)) {
+        deleteStmt.run(date);
+        return zeros();
+      }
+      upsertStmt.run({ tripDate: date, ...merged });
+      return merged;
+    }),
+
+    /**
      * Idempotent delete of the manual line of `date`. Used when an extra laundry trip is removed
      * (specs/laundry-extra-trip.md §3.1 rule 6) so no manual line survives on a date that is no
      * longer a trip. Returns true if a row was removed.

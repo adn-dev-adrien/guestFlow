@@ -17,6 +17,7 @@ const skipsController = require('./skipsController');
 const laundryScheduleController = require('./laundryScheduleController');
 const manualAdditionsController = require('./manualAdditionsController');
 const extraTripsController = require('./extraTripsController');
+const dropOffController = require('./dropOffController');
 const { buildController: buildPlanningController } = require('./planningController');
 const { buildController: buildShortageController } = require('./shortageController');
 const { buildRouter } = require('./routes');
@@ -55,6 +56,9 @@ function register(ctx) {
       schedule: laundryScheduleController.create({ scheduleModel: schedule, today: () => sdk.coreModule('reservationHelpers').getTodayIsoDate() }),
       skips: skipsController.create(skips),
       additions: manualAdditionsController.create(manual),
+      dropOff: dropOffController.create({
+        manualAdditionsModel: manual, scheduleModel: schedule, extraTripsModel: extra, skipsModel: skips, laundryModel: laundry,
+      }),
       extraTrips: extraTripsController.create({
         extraTripsModel: extra, manualAdditionsModel: manual, scheduleModel: schedule, laundryModel: laundry, skipsModel: skips,
       }),
@@ -76,7 +80,8 @@ function register(ctx) {
   ctx.mount('/api/laundry', buildRouter({
     schedule: { get: handler('schedule', 'get'), set: handler('schedule', 'set'), preview: handler('schedule', 'preview') },
     skips: { listSkips: handler('skips', 'listSkips'), addSkip: handler('skips', 'addSkip'), removeSkip: handler('skips', 'removeSkip') },
-    additions: { listAdditions: handler('additions', 'listAdditions'), setAddition: handler('additions', 'setAddition') },
+    additions: { listAdditions: handler('additions', 'listAdditions') },
+    dropOff: { set: handler('dropOff', 'set') },
     extraTrips: {
       list: handler('extraTrips', 'list'),
       preview: handler('extraTrips', 'preview'),
@@ -96,7 +101,7 @@ function register(ctx) {
     { method: 'GET', re: /^\/laundry(\/|$)/ },
     { method: 'POST', re: /^\/laundry\/skips$/ },
     { method: 'DELETE', re: /^\/laundry\/skips\// },
-    { method: 'PUT', re: /^\/laundry\/manual-additions\// },
+    { method: 'PUT', re: /^\/laundry\/drop-off\// },
   ]);
 
   // Rule 18 — the laundry's own records and the eight settings; every option, price, booked linen

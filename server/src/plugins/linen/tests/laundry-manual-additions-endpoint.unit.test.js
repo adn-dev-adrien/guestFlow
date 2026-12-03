@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-// specs/linen/manual-laundry-additions.md §4.3 — GET list + PUT upsert behind /api/laundry/manual-additions.
+// specs/linen/manual-laundry-additions.md §4.3 — GET list behind /api/laundry/manual-additions (the PUT is superseded by PUT /drop-off, see laundry-inline-quantities).
 const { create } = require('../manualAdditionsController');
 const { todayIso } = require('../../../utils/localDate');
 const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
@@ -34,28 +34,4 @@ test('GET → { additions } map', () => {
   create(m).listAdditions({}, res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(Object.keys(res.body.additions), [inDays(-147)]);
-});
-
-test('PUT upserts + echoes counts; refreshes the list', () => {
-  const m = stubModel();
-  const res = fakeRes();
-  create(m).setAddition({ params: { date: inDays(-147) }, body: { singleBeds: 3 } }, res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.counts.singleBeds, 3);
-  assert.equal(res.body.additions[inDays(-147)].singleBeds, 3);
-});
-
-test('PUT all-zero deletes the row', () => {
-  const m = stubModel();
-  create(m).setAddition({ params: { date: inDays(-147) }, body: { singleBeds: 2 } }, fakeRes());
-  const res = fakeRes();
-  create(m).setAddition({ params: { date: inDays(-147) }, body: { singleBeds: 0 } }, res);
-  assert.deepEqual(res.body.additions, {});
-});
-
-test('PUT rejects a malformed date with 400', () => {
-  const res = fakeRes();
-  create(stubModel()).setAddition({ params: { date: '2026-13-99' }, body: {} }, res);
-  assert.equal(res.statusCode, 400);
-  assert.equal(res.body.code, 'INVALID_DATE');
 });

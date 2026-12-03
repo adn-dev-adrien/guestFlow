@@ -5,13 +5,13 @@
  * Separated from `/api/planning` so the mount point matches the resource semantics: a skip
  * is a property of the laundry process, not of a planning view.
  *
- * Specs: specs/linen-laundry-days.md §4.3, specs/skip-laundry-trip.md §4.1 + §4.3, specs/manual-laundry-additions.md §4.3,
+ * Specs: specs/linen-laundry-days.md §4.3, specs/skip-laundry-trip.md §4.1 + §4.3, specs/manual-laundry-additions.md §4.3, specs/linen/laundry-inline-quantities.md §4.3,
  * specs/laundry-extra-trip.md §4.3.
  */
 
 const express = require('express');
 
-function buildRouter({ schedule, skips, additions, extraTrips }) {
+function buildRouter({ schedule, skips, additions, dropOff, extraTrips }) {
   const router = express.Router();
 
   // The laundry schedule (specs/linen-laundry-days.md §4.3). Reads reach the reception through the
@@ -26,7 +26,10 @@ function buildRouter({ schedule, skips, additions, extraTrips }) {
 
   // Per-trip manual linen additions (specs/manual-laundry-additions.md §4.3).
   router.get('/manual-additions', additions.listAdditions);
-  router.put('/manual-additions/:date', additions.setAddition);
+
+  // The quantity of each item going to the laundry, typed on the Planning card; it derives the manual line
+  // (specs/linen/laundry-inline-quantities.md §4.3).
+  router.put('/drop-off/:date', dropOff.set);
 
   // Extra laundry trips on a free date (specs/laundry-extra-trip.md §4.3). `/preview` is declared
   // before the `/:date` routes so it never gets parsed as a date. Writes are admin-only (not in the

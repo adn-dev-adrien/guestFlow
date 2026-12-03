@@ -971,6 +971,12 @@ Optional: a plugin that declares nothing reads « Actif ».
     module `standaloneSale` also gains `setLineTotal(saleId, lineId, { totalCents, confirmRefund, version })` (a stored line's total moved, its catalogue figure kept) and `amendPayment(saleId, paymentId, { tenders,
     shortfall, paidAt, version, actor })` (a counter payment corrected and re-filed), and `paymentsOf` rows carry `shortfallCents` / `shortfallKind`.
     > Test: `server/src/plugins/hourly-resources/tests/outside-booking-fiche-page.day-arrivals.unit.test.js`.
+63. **`api.setLaundryDropOff(date, counts)` — the laundry quantity typed on the Planning card** (SDK **2.54.0**, 2026-12-03, Adrien;
+    `specs/linen/laundry-inline-quantities.md` §4.3). The client `api` the SDK exports gains `setLaundryDropOff`, the `PUT /api/laundry/drop-off/:date`
+    that turns the totals the operator types into the signed manual line of the trip. The `linen` plugin 1.3.0 calls it, so it asks for `^2.54.0`; the
+    published 1.2.6 bundle still calls `setLaundryManualAddition`, which the client `api` keeps so that bundle loads; the `PUT /api/laundry/manual-additions/:date` it reached is
+    removed, so its « + » dialog is refused until 1.3.0 is installed.
+    > Test: `server/src/plugins/linen/tests/laundry-drop-off.unit.test.js`, `client/src/plugins/linen/__tests__/PlanningLaundryCard.inline-quantities.test.jsx`.
 
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins

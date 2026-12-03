@@ -42,25 +42,34 @@ function emptyBlock() {
   return out;
 }
 
+/** A raw window sum floored at 0 per type: what a card can show. */
+const floorBlock = (raw) => Object.fromEntries(BLOCK_KEYS.map((k) => [k, Math.max(0, Number(raw[k]) || 0)]));
+
 /**
  * Assemble the two SQL-backed builders the ledger needs from the models. Moved here from
  * `planningController` so the Planning cards and the extra-trip preview share one
  * definition of « what a window holds ».
  */
 function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
-  const buildBlock = (startExclusive, endInclusive) => {
+  // The window sum, reservations + signed manual lines, NOT floored: the one expression of « what a
+  // window holds » that the card (floored below) and the quantity derivation
+  // (specs/linen/laundry-inline-quantities.md rule 4) both read.
+  const rawBlock = (startExclusive, endInclusive) => {
     const block = {
       ...laundryModel.dropOffForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathroomForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathMatForWindow(startExclusive, endInclusive),
     };
     const manual = laundryManualAdditionsModel.sumForWindow(startExclusive, endInclusive);
+    for (const k of Object.keys(manual)) block[k] = (Number(block[k]) || 0) + Number(manual[k] || 0);
+    return block;
+  };
+  const buildBlock = (startExclusive, endInclusive) => {
+    const block = rawBlock(startExclusive, endInclusive);
     // specs/laundry-manual-removals.md §3 rule 3 — the manual line is SIGNED: a negative value is
     // linen the operator washed himself, so it leaves the trip. Floored at 0 per type: one cannot
     // deposit (nor fetch) a negative pile of sheets.
-    for (const k of Object.keys(manual)) {
-      block[k] = Math.max(0, (Number(block[k]) || 0) + Number(manual[k] || 0));
-    }
+    for (const k of BLOCK_KEYS) if (k in block) block[k] = Math.max(0, Number(block[k]) || 0);
     return block;
   };
   // specs/laundry-counts-explicit-option-only.md §3.2 rule 8 — only the drop-off side carries the
@@ -71,7 +80,7 @@ function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
       ? laundryModel.incompleteBedConfigForWindow(startExclusive, endInclusive)
       : []
   );
-  return { buildBlock, incompleteFor };
+  return { buildBlock, rawBlock, incompleteFor };
 }
 
 /**
@@ -83,10 +92,11 @@ function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
  * @param {Map<string,object>|Array<object>} p.extraTrips — `{ date, pickUpAll, pickUp: {7 types} }`
  *   per extra trip (a Map keyed by date, or the model's `listAll()` array)
  * @param {Function} p.buildBlock — `(startExclusive, endInclusive) → block`
+ * @param {Function} [p.rawBlock] — the same window, unfloored; only `rawDropOffWithout` needs it
  * @param {Function} p.incompleteFor — `(startExclusive, endInclusive) → [...]`
  * @param {number} [p.lookbackDays=28]
  */
-function createTripLedger({ schedule, skippedDates, extraTrips, buildBlock, incompleteFor, lookbackDays = 28 }) {
+function createTripLedger({ schedule, skippedDates, extraTrips, buildBlock, rawBlock, incompleteFor, lookbackDays = 28 }) {
   const skipped = skippedDates instanceof Set ? skippedDates : new Set(skippedDates || []);
   const extrasByDate = new Map();
   const extraEntries = extraTrips instanceof Map ? Array.from(extraTrips.entries()) : (extraTrips || []).map((t) => [t.date, t]);
@@ -192,12 +202,26 @@ function createTripLedger({ schedule, skippedDates, extraTrips, buildBlock, inco
     atLaundry: collectBatches(batchesBefore(date), date, BLOCK_KEYS, null).collected,
   });
 
-  return { entryFor, previewFor, prevTrip, isRegular, isActiveExtra, extraDates };
+  /**
+   * The drop-off window of `date` as the reservations and the OTHER dates' manual lines make it, unfloored
+   * (specs/linen/laundry-inline-quantities.md rule 4): the window sum minus `ownLine`, the signed line of
+   * `date` itself. The figure a target quantity is measured against.
+   */
+  const rawDropOffWithout = (date, ownLine) => {
+    const raw = rawBlock(prevTrip(date), date);
+    return Object.fromEntries(BLOCK_KEYS.map((k) => [k, (Number(raw[k]) || 0) - (Number(ownLine && ownLine[k]) || 0)]));
+  };
+
+  /** « prévu »: `rawDropOffWithout`, floored at 0 per type like the card's own blocks. */
+  const computedDropOff = (date, ownLine) => floorBlock(rawDropOffWithout(date, ownLine));
+
+  return { entryFor, previewFor, prevTrip, isRegular, isActiveExtra, isTrip, extraDates, rawDropOffWithout, computedDropOff };
 }
 
 module.exports = {
   createTripLedger,
   makeBlockBuilders,
+  floorBlock,
   emptyBlock,
   BLOCK_KEYS,
 };

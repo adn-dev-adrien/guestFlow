@@ -50,7 +50,7 @@ const ALLOWED = [
   ['POST', '/laundry/skips'],
   ['DELETE', '/laundry/skips/2026-07-22'],
   ['GET', '/laundry/manual-additions'],
-  ['PUT', '/laundry/manual-additions/2026-07-22'],
+  ['PUT', '/laundry/drop-off/2026-07-22'],
   // Extra laundry trips — READ only (specs/linen/laundry-extra-trip.md §3.4 rule 16).
   ['GET', '/laundry/extra-trips'],
   ['GET', '/laundry/extra-trips/preview'],

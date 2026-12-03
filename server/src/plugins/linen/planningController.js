@@ -48,15 +48,18 @@ function buildController({
 
   // Bath mats only draw a card when they are tracked (stock > 0): a type at stock 0 is not tracked
   // (specs/laundry-bath-mat.md §3 rule 7), and a day with nothing but mats is not worth a card.
-  const total = (side, matsTracked) => BLOCK_KEYS
+  const total = (side, matsTracked, absolute = false) => BLOCK_KEYS
     .filter((k) => k !== 'bathMats' || matsTracked)
-    .reduce((sum, k) => sum + (Number(side[k]) || 0), 0);
+    .reduce((sum, k) => sum + (absolute ? Math.abs(Number(side[k]) || 0) : (Number(side[k]) || 0)), 0);
 
   // specs/linen-laundry-days.md rule 13 — the server decides which dates carry a card: an extra trip
   // (the operator's own decision), a skipped trip (so it can be reverted), a day with linen on either
   // side, a stay declaring linen without a quantity yet, or batches still at the laundry.
-  const isDrawn = (entry, isSkipped, matsTracked) => entry.kind === 'extra'
+  // A trip whose own manual line is non-zero stays drawn even with both blocks at 0, so the operator who
+  // lowers the last figure keeps the card and the way back (specs/linen/laundry-inline-quantities.md rule 9).
+  const isDrawn = (entry, isSkipped, matsTracked, manualLine) => entry.kind === 'extra'
     || isSkipped
+    || total(manualLine || {}, matsTracked, true) > 0
     || total(entry.dropOff, matsTracked) + total(entry.pickUp, matsTracked) > 0
     || entry.dropOff.incomplete.length > 0
     || entry.stillAtLaundry.length > 0;
@@ -69,7 +72,9 @@ function buildController({
      * rule 13): `{ days: { 'YYYY-MM-DD': card } }` holding only the dates to draw. A card is ready to
      * render — kind, skip flag, drop-off (with the stays that still lack a quantity), pick-up (with the
      * drop dates it comes from), what still waits at the laundry, the projected stock after the drop,
-     * the manual line and the extra trip of the date. Both bounds are required and bounded
+     * the manual line and the extra trip of the date, plus what the operator may edit: `dropOffComputed`
+     * (the drop-off without the card's own manual line, floored at 0 — « prévu ») and `editableTypes` (the
+     * linen types the card lists, the bath mats only when they are tracked). Both bounds are required and bounded
      * (`checkPlanningRange`): the ledger runs ~10 queries per card and the reception can reach this.
      *
      * The ledger walks the trip sequence — every non-skipped regular laundry day of the schedule in
@@ -107,12 +112,14 @@ function buildController({
         const entry = ledger.entryFor(date);
         if (!entry) continue;
         const isSkipped = entry.kind === 'regular' && skippedDates.has(date);
-        if (!isDrawn(entry, isSkipped, matsTracked)) continue;
+        if (!isDrawn(entry, isSkipped, matsTracked, manualLines[date])) continue;
         const trip = entry.kind === 'extra' ? extraTrips.find((t) => t.date === date) : null;
         days[date] = {
           kind: entry.kind,
           isSkipped,
           dropOff: entry.dropOff,
+          dropOffComputed: isSkipped ? null : ledger.computedDropOff(date, manualLines[date]),
+          editableTypes: BLOCK_KEYS.filter((k) => k !== 'bathMats' || matsTracked),
           pickUp: entry.pickUp,
           stillAtLaundry: entry.stillAtLaundry,
           inventoryAfter: projection[date] || null,
