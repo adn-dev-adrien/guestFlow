@@ -5,13 +5,16 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
+const schedulingModel = require('../plugins/hourly-resources/schedulingModel');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
 const atc = require('../utils/arrivalTimeChange');
 const extraSale = require('../utils/extraSale');
 const { toCents } = require('../utils/pricing/money');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
-const { optionalPlugin } = require('../plugins/sdk/testing');
-const schedulingModel = optionalPlugin(() => require('../plugins/hourly-resources/schedulingModel'));
+
 
 seed();
 liveHourlyResources();
@@ -20,7 +23,7 @@ const bath = Number(db.prepare("INSERT INTO resources (name, price, priceType, q
 for (let id = 9701; id <= 9704; id += 1) db.prepare('INSERT INTO resource_properties (propertyId, resourceId) VALUES (?, ?)').run(id, bath);
 
 const SUPPLEMENT = 2000;
-const scheduling = schedulingModel && schedulingModel.create(db);
+const scheduling = schedulingModel.create(db);
 const portOf = (id) => ({
   need: (resourceId, sessions) => Math.round(scheduling.eveningNeed({ resourceId, propertyId: row(id).propertyId, sessions }) * 100),
   lines: (reservationId, resourceId) => scheduling.eveningLines({ reservation: row(reservationId), resourceId }).map((l) => ({ lineId: l.lineId, cents: Math.round(l.amount * 100) })),

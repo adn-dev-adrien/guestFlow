@@ -2,6 +2,9 @@
 // a supplement line), against the arrival SAS and an awaited card payment; the history, the push and the durations of a move.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 const { db, fakeProvider, flush, openArrival, orderRows, row } = fx;
 const extraSale = require('../../../utils/extraSale');
