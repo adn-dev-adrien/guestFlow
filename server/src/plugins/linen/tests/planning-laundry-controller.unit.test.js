@@ -163,6 +163,8 @@ test('laundryDays: payload carries dropOff + pickUp per laundry day (bed + bathr
     date: '2026-06-02',
     kind: 'regular',
     dropOff: { singleBeds: 1, doubleBeds: 2, babyBeds: 3, largeTowels: 7, mediumTowels: 0, smallTowels: 7, bathMats: 0, bathrobes: 0, incomplete: [] },
+    dropOffComputed: { singleBeds: 1, doubleBeds: 2, babyBeds: 3, largeTowels: 7, mediumTowels: 0, smallTowels: 7, bathMats: 0, bathrobes: 0 },
+    editableTypes: ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels'],
     pickUp: { singleBeds: 4, doubleBeds: 5, babyBeds: 6, largeTowels: 9, mediumTowels: 0, smallTowels: 9, bathMats: 0, bathrobes: 0, fromTrips: ['2026-05-26'] },
     stillAtLaundry: [],
     isSkipped: false,

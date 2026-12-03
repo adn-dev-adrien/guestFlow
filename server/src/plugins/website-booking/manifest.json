@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.56.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -199,7 +199,7 @@
     "1.12.0": [
       "Une ligne d’option de la demande et du devis accepte `persons` : le nombre de personnes du linge de toilette ou de peignoirs. Sans lui, le résultat est celui d’aujourd’hui pour le linge de toilette et le nombre proposé par le serveur pour les peignoirs.",
       "Le devis annonce `optionCounts` : pour chacune de ces options, le nombre choisi, celui par défaut, le minimum et le maximum.",
-      "Demande le SDK 2.54.0 de GuestFlow."
+      "Demande le SDK 2.56.0 de GuestFlow."
     ]
   }
 }

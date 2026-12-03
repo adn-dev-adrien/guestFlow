@@ -513,6 +513,19 @@ summary::-webkit-details-marker{display:none}
 .bathcard .btn{background:#E8C286;color:#161C16;min-height:48px}
 .bathcard .btn.light{background:transparent;color:#E8C286;border-color:#E8C286}
 .app.wide .bathcard{margin:14px 0 0}
+/* specs/guest-app/guest-app-arrival-time.md §6 — the arrival card wears the bath card's form on a dawn ground; its sheet's summary, bath picker and early hours. */
+.arrivalcard .bg{background:linear-gradient(165deg,#161c1633,#161c16c0),linear-gradient(170deg,#c08a52,#5d5140 48%,#27331f)}
+.app.night .arrivalcard .bg{background:linear-gradient(165deg,#0b102055,#0b1020d6),linear-gradient(170deg,#6f5238,#3a3330 48%,#151c11)}
+.slot.early span{color:var(--ocre-ink)}
+.sum{border:1px solid var(--line);border-radius:4px;padding:4px 14px}
+.sum>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;font-size:14.5px}
+.sum>div+div{border-top:1px solid var(--line)}
+.sum span{color:var(--ink-soft)}
+.sum b{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shiftbox{display:grid;gap:10px}
+.shiftlist{display:grid;gap:9px}
+.contacts-inline{display:grid;gap:10px}
+.sheet .hint .btn.text{display:inline-flex;padding:0 4px}
 /* The scheduling screen: the owned chips, the mode switch, the counter and its refusal, the extra hours, the server's quote. */
 .bathplan .owned{display:flex;gap:6px;flex-wrap:wrap}
 .seg{position:relative;display:grid;grid-template-columns:repeat(var(--seg-n,2),minmax(0,1fr));background:var(--chip);border-radius:10px;padding:3px}

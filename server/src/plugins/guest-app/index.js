@@ -11,6 +11,7 @@ const createLodgingsModel = require('./models/lodgingsModel');
 const createSessionsModel = require('./models/sessionsModel');
 const createStaysModel = require('./models/staysModel');
 const createOrdersModel = require('./models/ordersModel');
+const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
@@ -33,6 +34,7 @@ const { buildStayLinksController } = require('./controllers/stayLinksController'
 const { buildItemsController } = require('./controllers/itemsController');
 const { buildShopController } = require('./controllers/shopController');
 const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./controllers/ordersController');
+const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
 const { buildServiceHoursController } = require('./controllers/serviceHoursController');
@@ -104,6 +106,7 @@ function buildGuestApi({
   const sessions = once(() => createSessionsModel(db()));
   const stays = once(() => createStaysModel(db()));
   const orders = once(() => createOrdersModel(db()));
+  const arrivals = once(() => createArrivalTimesModel(db()));
   const items = once(() => createItemsModel(db()));
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
@@ -190,6 +193,7 @@ function buildGuestApi({
   const controller = buildSessionController({
     lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, appName, soliomapEmbed, demoLinks,
     bathCards: shop.bathCards,
+    arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
     homeReady: home.ready,
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
@@ -202,7 +206,13 @@ function buildGuestApi({
   });
   const orderBook = buildOrdersController({
     db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now, stock, alertStock, fulfilment, translator,
-    demoPricing, demoOrders,
+    demoPricing, demoOrders, arrivalTime: () => arrivalTime,
+  });
+  // The arrival hour of the guest (specs/guest-app/guest-app-arrival-time.md): built after the orders, whose card payment it shares (rule 15).
+  const arrivalTime = buildArrivalTimeController({
+    db, arrivals, orders, stays, stayLines, lodgings, shop, scheduler, serviceHours, payments, push, maxOrderTotal, guestHost, now, translator,
+    demoPricing, demoOrders, replay: (res, order) => orderBook.replay(res, order),
+    deliveries: (stay, options) => orderBook.moveDeliveriesAfter(stay, options),
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: controller.shownKeys,
@@ -210,7 +220,7 @@ function buildGuestApi({
   });
   return {
     publicRouter: buildPublicRouter({
-      controller, shop, orders: orderBook, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
+      controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       home, places,
     }),
     adminRouter: buildAdminRouter({
@@ -258,6 +268,8 @@ function register(ctx) {
   ctx.migrations([...MIGRATIONS]);
   ctx.settings.declare(settings.DECLARED);
   ctx.pushChannel({ key: 'guest-orders', label: 'Commandes clients' });
+  // specs/guest-app/guest-app-arrival-time.md rule 26 — the hour a guest gives or changes, on its own switch.
+  ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée' });
 
   // Rule 58 — a stored guest host equal to GuestFlow's own address is ignored: no link, no QR, no app on it.
   const guestHost = () => settings.effectiveGuestHost(ctx.settings.get('guestHost'), corePublicUrl());

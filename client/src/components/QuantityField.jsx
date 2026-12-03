@@ -22,13 +22,15 @@
  *       mobile keyboard to `decimal`.
  *   - allowEmpty?: boolean (default false) — when true, a cleared field commits '' and displays blank;
  *       when false, a cleared field falls back to `min` (never emits 0/'' → never deselects an option).
+ *   - commitUntouched?: boolean (default true) — false: leaving the field without typing commits nothing, for a
+ *       parent that saves on commit and whose value may have moved meanwhile.
  *   - decrementLabel? / incrementLabel? — French aria/tooltip text (defaults « Diminuer » / « Augmenter »).
  *   - ...rest — forwarded to MUI <TextField> (label, error, helperText, disabled, size, fullWidth, sx…).
  *
  * It renders `type="text"` (not `number`) so the native spinner is suppressed and formatting is fully
  * controlled; `inputMode` still surfaces the numeric keypad on mobile.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TextField, IconButton, InputAdornment, Tooltip } from '@mui/material';
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
@@ -54,10 +56,12 @@ export default function QuantityField({
   decrementLabel = 'Diminuer',
   incrementLabel = 'Augmenter',
   disabled = false,
+  commitUntouched = true,
   ...rest
 }) {
   const [draft, setDraft] = useState(toDisplay(value, allowEmpty));
   const [focused, setFocused] = useState(false);
+  const typed = useRef(false);
 
   // Resync the draft with the committed value whenever the field is idle (parent recomputed, the
   // stepper committed, or a reservation loaded).
@@ -66,6 +70,8 @@ export default function QuantityField({
   }, [value, focused, allowEmpty]);
 
   const commit = () => {
+    if (!typed.current && !commitUntouched) return;
+    typed.current = false;
     const raw = draft.trim().replace(',', '.');
     if (raw === '') {
       if (allowEmpty) { onCommit(''); return; }
@@ -85,8 +91,13 @@ export default function QuantityField({
 
   const stepBy = (delta) => {
     if (disabled) return;
-    const base = value === '' || value == null ? min : Number(value);
-    onCommit(clamp(base + delta * step, min, max));
+    const typedValue = Number(draft.trim().replace(',', '.'));
+    const fromDraft = focused && typed.current && draft.trim() !== '' && Number.isFinite(typedValue);
+    const base = fromDraft ? typedValue : numericValue;
+    const next = clamp(base + delta * step, min, max);
+    typed.current = false;
+    setDraft(String(next));
+    onCommit(next);
   };
 
   const numericValue = value === '' || value == null ? min : Number(value);
@@ -100,8 +111,8 @@ export default function QuantityField({
       inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
       disabled={disabled}
       value={focused ? draft : toDisplay(value, allowEmpty)}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => { setFocused(true); e.target.select(); }}
+      onChange={(e) => { typed.current = true; setDraft(e.target.value); }}
+      onFocus={(e) => { typed.current = false; setFocused(true); e.target.select(); }}
       onBlur={() => { setFocused(false); commit(); }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }

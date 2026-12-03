@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heure d'arrivée, appli séjour</title>
+<style>
+/* Domaine Solio guest-app tokens (theme.js, styles.css). Local fonts only: the page opens offline. */
+:root{color-scheme:light;--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--action:#9A6318;--ocre:#8A5816;--line:#DCD4C2;--ctl:#857D6B;--chip:#EDE5D4;--ok:#2F6A43;--warn:#6F5112;--warnSoft:#F6EDD7;--bad:#A8433A;--badSoft:#F7E8E5;--d:Marcellus,Georgia,serif;--b:Karla,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--b)}
+main{max-width:1120px;margin:auto;padding:36px 20px 80px}h1,h2,h3{font-family:var(--d);font-weight:400;color:var(--sapin);line-height:1.15;text-wrap:balance}h1{font-size:clamp(30px,5vw,44px);margin:0 0 12px}h2{font-size:27px;margin:52px 0 12px}h3{margin:0;font-size:23px}
+.lead{font-size:18px;color:var(--soft);max-width:720px;margin:0}button{font:inherit;cursor:pointer}:focus-visible{outline:3px solid #b87b2a;outline-offset:2px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;margin-top:26px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px;margin-bottom:14px}.box b.t{display:block;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;min-height:44px;cursor:pointer}.opt input{margin-top:5px;width:17px;height:17px;flex:none;accent-color:var(--action)}
+small{font-size:13px;color:var(--soft)}
+.phone{width:100%;max-width:400px;height:760px;margin:auto;border:9px solid #1d211b;border-radius:42px;overflow:hidden;position:relative;background:var(--paper);box-shadow:0 24px 50px #161c1640}
+.scr{position:absolute;inset:0;overflow:auto;scrollbar-width:none}.hero{height:190px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#161c1622,#161c16b0),linear-gradient(160deg,#a7a879,#4d6040 55%,#1e291c)}.hero b{font:400 29px/1.1 var(--d)}
+.hero em,.ac em{font:700 11px var(--b);letter-spacing:.28em;text-transform:uppercase;color:#E8C286}
+.stay{position:relative;margin:-16px 16px 0;padding:13px 16px;background:var(--card);border:1px solid var(--line);border-radius:4px}.stay small{display:block}
+.ac{margin:14px 16px 0;padding:18px 16px 16px;border-radius:4px;color:#F5F0E6;display:grid;gap:6px;background:linear-gradient(165deg,#161c1633,#161c16c0),linear-gradient(170deg,#c08a52,#5d5140 48%,#27331f)}.ac b{font:400 23px/1.15 var(--d)}.ac p{margin:0;font-size:14px}.ac.n{background:linear-gradient(165deg,#3d4a6b,#12151f)}
+.btn{width:100%;min-height:50px;padding:0 14px;border-radius:2px;border:1px solid transparent;background:var(--action);color:#fff;font:700 13px/1.15 var(--b);letter-spacing:.14em;text-transform:uppercase}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.g{background:transparent;color:var(--sapin);border-color:var(--sapin)}.ac .btn{background:#E8C286;color:#161C16;margin-top:8px}.btn.l{background:none!important;color:#E8C286!important;border-color:#E8C286}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px 16px 30px}.tiles span{padding:18px 12px;background:var(--card);border:1px solid var(--line);border-radius:4px;font-weight:600;font-size:14px}
+.veil{position:absolute;inset:0;background:#161c1680;display:flex;align-items:flex-end;z-index:5}.sheet{width:100%;max-height:92%;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding:20px 20px 24px;display:grid;gap:13px;animation:up .32s cubic-bezier(.32,.72,0,1)}@keyframes up{from{transform:translateY(100%)}}.sheet p{margin:0;font-size:14.5px;color:var(--soft)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-size:20px;flex:none}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:9px}.slot{border:1px solid var(--ctl);border-radius:4px;background:var(--card);color:var(--ink);padding:9px 12px;text-align:left;min-height:58px}.slot b{display:block;font-variant-numeric:tabular-nums}.slot span{font-size:13px;color:var(--soft)}.slot.e span{color:var(--ocre);font-weight:600}.slot[aria-pressed=true]{background:var(--sapin);color:var(--paper);border-color:var(--sapin)}.slot[aria-pressed=true] span{color:var(--paper)}
+.msg{padding:11px 13px!important;border-radius:4px;background:var(--warnSoft);color:var(--warn)!important}.msg.bad{background:var(--badSoft);color:var(--bad)!important}
+.sum{border:1px solid var(--line);border-radius:4px;padding:4px 14px}.sum div{display:flex;justify-content:space-between;gap:12px;padding:9px 0}.sum div+div{border-top:1px solid var(--line)}.sum b{white-space:nowrap}
+.pc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:4px;padding:13px;background:var(--card);color:var(--ink)}.pc i{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ctl);flex:none}.pc[aria-checked=true]{border-color:var(--sapin);box-shadow:inset 0 0 0 1px var(--sapin)}.pc[aria-checked=true] i{border:6px solid var(--sapin)}.pc span small{display:block}
+#push{display:grid;gap:8px}.ps{background:#22271F;color:#F5F0E6;border-radius:14px;padding:11px 14px;font-size:14px}.ps b{display:block}.ps small{color:#c9cbb9}
+.mail{background:#fff;border:1px solid var(--line);border-radius:4px;padding:18px;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}.mail mark{background:#f3e2c2;color:inherit}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}ul{margin:6px 0;padding-left:20px}li{margin:5px 0}fieldset{border:1px solid var(--line);background:var(--card);border-radius:4px;margin:0 0 14px;padding:8px 18px 12px}legend{font-weight:700;padding:0 6px}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:14px;font:14px/1.5 ui-monospace,monospace}
+@media(max-width:900px){.demo,.cols{grid-template-columns:minmax(0,1fr)}.demo .pw{order:-1}.phone{height:700px;border-width:6px;border-radius:32px}main{padding:24px 14px 60px}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+</style></head><body><main>
+<h1>L'heure d'arrivée, dans l'appli séjour</h1>
+<p class="lead">Une carte s'ouvre à J-2 sur l'accueil, reste jusqu'à la validation du sas d'arrivée, annonce le supplément d'une arrivée anticipée et le fait payer comme un achat de la boutique. Chaque changement arrive sur les téléphones.</p>
+<div class="demo"><div>
+<div class="box"><b class="t">Moment</b><div id="moments"></div></div>
+<div class="box"><b class="t">Réglages du logement (ou des logements du séjour)</b><label>Arrivée au plus tard <select id="max" style="min-height:44px;font-size:16px"><option value="1200" selected>20 h</option><option value="1320">22 h</option><option value="1380">23 h</option></select></label><br><small>Champ à créer : GuestFlow n’a pas d’heure maximum aujourd’hui.</small></div><div class="box"><b class="t">Situation</b>
+<label class="opt"><input type="checkbox" id="dep"><span>Un autre séjour part le même jour à 10 h<br><small>Ménage de 4 h : logement libre à 14 h</small></span></label>
+<label class="opt"><input type="checkbox" id="bath"><span>Bain nordique déjà placé à 17 h</span></label><label class="opt"><input type="checkbox" id="heat"><span>Bain déjà en chauffe</span></label><label class="opt"><input type="checkbox" id="busy"><span>Autre réservation du bain à 18 h</span></label><label class="opt"><input type="checkbox" id="multi"><span>Séjour multiple (La Granja et Aventura Lodge)</span></label></div>
+<div class="box"><b class="t">Téléphones de l'équipe</b><div id="push" aria-live="polite"></div></div>
+<small>Séjour et prix d'exemple : arrivée normale 16 h, seuil 10 h, au plus tard 20 h, nuit à 290 €.</small>
+</div><div class="pw"><div class="phone"><div class="scr" id="scr"></div><div id="ov"></div></div></div></div>
+
+<h2>Le mail J-2</h2><div class="cols"><div class="mail">Votre arrivée
+- Le samedi 5 décembre, à partir de 16 h.
+- <mark>Indiquez-nous votre heure d'arrivée dans l'application : sejour.example/s/a1b2c3</mark>
+- Pensez à prendre la caution, demandée à l'arrivée.</div><div class="box"><b class="t">À savoir</b><ul><li>Sans appli séjour sur le logement, la phrase actuelle (répondre au mail) reste.</li><li>Les deux phrases se modifient dans « Textes des emails ».</li><li>Votre modèle actuel n'est modifié que sur cette ligne. Une ligne réécrite à la main n'est pas touchée.</li></ul></div></div>
+
+<h2>Ce qui est proposé</h2><div class="cols"><div class="box"><b class="t">Règles</b><ul>
+<li>L'heure choisie (et le bain déplacé) est écrite dans la fiche : planning, alertes ménage, Google Agenda et historique suivent.</li>
+<li>Le supplément vient du moteur de prix (option « Arrivée anticipée »), jamais recalculé par l'appli.</li>
+<li>Carte : l'heure ne change qu'une fois payée. Note : l'heure change tout de suite, le supplément part au complément d'arrivée.</li>
+<li>Un horaire impossible (départ du jour + ménage) n'est pas proposé.</li>
+<li>Un client en retard peut encore repousser son heure, gratuitement.</li>
+<li>Bain prévu avant l’arrivée : signalé, et déplaçable d’une heure au plus, vers plus tard, si le créneau est libre et le bain pas en chauffe. Une seule heure au total, même en plusieurs fois.</li>
+<li>Bornes : celles réglées sur chaque logement. Le seuil « nuit complète » est la première heure, au prix de la nuit.</li><li>Supplément payé : jamais remboursé. C’est dit avant le paiement.</li><li>Séjours multiples et privatisations : une seule heure, un seul supplément, disponible sur tous les logements choisis.</li></ul></div>
+<div class="box"><b class="t">Non compris</b><ul><li>Notification push sur le téléphone du client : c'est la carte d'accueil, comme le bain.</li><li>Heure de départ.</li><li>Remboursement : GuestFlow ne sait pas en lancer chez Qonto ou Mollie (accès Mollie en lecture seule).</li></ul><b class="t">Risque principal</b>L'heure d'arrivée pilote aussi le portail, la boutique et le verrou de la fiche. Deux protections : une heure tardive ne retarde pas le portail, et tout passe par l'enregistrement de la fiche.</div></div>
+
+<h2>Choix retenus (3 décembre 2026)</h2><form id="q"></form><button class="btn" id="copy" style="max-width:360px">Copier mes choix</button> <span id="copied" aria-live="polite"></span><pre id="out"></pre>
+</main><script>{
+const $=s=>document.querySelector(s),T0=960,eur=n=>n.toFixed(2).replace('.',',')+' €',h=m=>Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
+const MO=[['j3','J-3'],['j2','J-2'],['eve','La veille, 21 h'],['day','Jour J, 16 h 30 (client en retard)'],['done','Sas d’arrivée validé']];
+let st;const reset=()=>{st={mo:'j2',time:T0,said:false,paid:0,due:0,pend:null,bath:1020,mv:null,pick:null,step:null,pay:'card',err:''};pushes=[]};let pushes=[];reset();
+const price=t=>t<T0?Math.round(290*(T0-t)/360*100)/100:0;
+const early=()=>st.mo==='j2'||st.mo==='j3';
+const times=()=>{let a=early()||st.mo==="eve"?600:T0;if($('#dep').checked)a=Math.max(a,840);if(st.mo==='day')a=1020;const r=[];for(let t=a;t<=+$('#max').value;t+=30)r.push(t);return r};
+const extra=t=>Math.max(0,Math.round((price(t)-st.paid-st.due)*100)/100);
+function card(){if(st.mo==='j3'||st.mo==='done')return'';
+ if(st.pend)return`<section class="ac"><em>Arrivée</em><b>Arrivée à ${h(st.pend.t)} en attente de paiement</b><p>${eur(st.pend.x)} · toujours prévue à ${h(st.time)}</p><button class="btn" data-a="resume">Reprendre le paiement</button><button class="btn l" data-a="open">Changer l'heure</button></section>`;
+ return st.said?`<section class="ac"><em>Arrivée</em><b>Arrivée prévue à ${h(st.time)}</b><p>Samedi 5 décembre</p><button class="btn" data-a="open">Changer l'heure</button></section>`
+ :`<section class="ac"><em>Arrivée</em><b>À quelle heure arrivez-vous ?</b><p>Samedi 5 décembre, à partir de ${h(T0)}</p><button class="btn" data-a="open">Indiquer l'heure</button></section>`}
+function draw(){$('#scr').innerHTML=`<div class="hero"><em>${$('#multi').checked?'La Granja et Aventura Lodge':'L’Estiva'}</em><b>Bonjour Claire</b></div><div class="stay"><b>5 – 8 décembre · 2 personnes</b><small>${{j3:'Arrivée dans 3 jours',j2:'Arrivée dans 2 jours',eve:'Arrivée demain',day:'Arrivée aujourd’hui',done:'Jour 1 sur 4'}[st.mo]}</small></div>${card()}<section class="ac n"><em>Bien-être</em><b>${$('#bath').checked?'Vos séances':'1 h offerte à programmer'}</b><p>${$('#bath').checked?'sam. 5 déc. · '+h(st.bath)+' – '+h(st.bath+60):'En journée, ou en soirée avec 20 € de supplément'}</p></section><div class="tiles"><span>Portail</span><span>Wi-Fi</span><span>Boutique</span><span>Livret</span></div>`;
+ $('#push').innerHTML=pushes.map(p=>`<div class="ps"><b>Heure d'arrivée · ${$('#multi').checked?'La Granja et Aventura Lodge':'L’Estiva'}</b>${p}<br><small>maintenant</small></div>`).join('')||'<small>Changer l’heure dans le téléphone pour voir la notification.</small>';sheet()}
+function sheet(){const o=$('#ov');if(!st.step){o.innerHTML='';return}const keep=o.querySelector('.sheet')?.scrollTop||0,had=!!o.firstChild;let b='';
+ const x=st.pick!=null?extra(st.pick):0;
+ if(st.step==='times'){const notes=[];if($('#dep').checked)notes.push('Logement disponible à partir de 14 h ce jour-là.');if(st.paid&&st.pick!=null&&price(st.pick)<st.paid)notes.push('Le supplément déjà réglé n’est pas remboursable.');
+ b=`<div class="hd"><h3>Heure d'arrivée</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><p>Samedi 5 décembre. Arrivée comprise à partir de ${h(T0)}.</p>${notes.map(n=>`<p class="msg">${n}</p>`).join('')}<div class="slots">${times().map(t=>`<button class="slot ${price(t)?'e':''}" aria-pressed="${st.pick===t}" data-t="${t}"><b>${h(t)}</b><span>${price(t)?(extra(t)?'+ '+eur(extra(t)):'Supplément déjà compté'):'Compris'}</span></button>`).join('')}</div><p>Après ${h(+$('#max').value)}, appelez-nous.</p>${st.err?`<p class="msg bad">${st.err}</p>`:''}<button class="btn" data-a="go" ${st.pick==null?'disabled':''}>${st.pick==null?'Choisir une heure':x?'Continuer · '+eur(x):'Confirmer '+h(st.pick)}</button>`}
+ if(st.step==='pay')b=`<div class="hd"><h3>Arrivée anticipée</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><p>L'arrivée comprise est à ${h(T0)}. Arriver à ${h(st.pick)} entraîne un supplément.</p><p class="msg">Supplément non remboursable, même en cas d’arrivée plus tardive.</p><div class="sum"><div><span>Heure prévue</span><b>${h(st.time)}</b></div><div><span>Nouvelle heure</span><b>${h(st.pick)}</b></div><div><span>Supplément</span><b>${eur(x)}</b></div></div><div role="radiogroup" aria-label="Paiement" style="display:grid;gap:9px"><button class="pc" role="radio" aria-checked="${st.pay==='card'}" data-p="card"><i></i><span><b>Payer par carte</b><small>Paiement en ligne sécurisé</small></span></button><button class="pc" role="radio" aria-checked="${st.pay==='note'}" data-p="note"><i></i><span><b>À payer à l'arrivée</b><small>Ajouté à la note du séjour</small></span></button></div><button class="btn" data-a="accept">Accepter · ${eur(x)}</button><button class="btn g" data-a="back">Garder ${h(st.time)}</button>`;
+ if(st.step==='bath'){const why=$('#heat').checked?'Le bain est déjà en chauffe : l’heure ne peut plus être changée.':st.bath>1020?'Votre bain a déjà été décalé d’une heure.':st.pick>1080?'Votre bain ne peut être décalé que d’une heure au plus.':$('#busy').checked?'Aucun autre créneau n’est libre à cette heure.':'';
+ b=`<div class="hd"><h3>Votre bain nordique</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><p class="msg">Votre bain est prévu à ${h(st.bath)}, avant votre arrivée à ${h(st.pick)}.</p>${why?`<p class="msg bad">${why}</p>`:`<p>Nouvelle heure de bain</p><div class="slots"><button class="slot" data-m="1080" aria-pressed="${st.mv===1080}"><b>18 h – 19 h</b><span>Compris</span></button></div>`}<button class="btn" data-a="mvok" ${!why&&!st.mv?'disabled':''}>${why?'Garder le bain à '+h(st.bath)+' et confirmer '+h(st.pick):'Confirmer les deux'}</button><button class="btn g" data-a="back">Revenir</button>`}
+ if(st.step==='bank')b=`<h3>Page de paiement</h3><p>${eur(st.pend.x)} pour une arrivée à ${h(st.pend.t)} (simulation).</p><button class="btn" data-a="paid">Payer ${eur(st.pend.x)}</button><button class="btn g" data-a="quit">Quitter sans payer</button>`;
+ o.innerHTML=`<div class="veil"><div class="sheet" role="dialog" aria-modal="true" ${had?'style="animation:none"':''}>${b}</div></div>`;o.querySelector('.sheet').scrollTop=keep}
+function apply(t,txt){const old=st.time,first=!st.said;st.time=t;st.said=true;st.step=null;st.pend=null;if(old!==t||first)pushes.unshift(`Claire Morel · sam. 5 déc. · ${old===t?'confirmée à '+h(t):h(old)+' → '+h(t)}${txt||''}`)}
+$('.phone').addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;const a=k.dataset.a;
+ if(k.dataset.t){st.pick=+k.dataset.t;st.err=''}if(k.dataset.p)st.pay=k.dataset.p;
+ if(a==='open'){st.step='times';st.pick=times().includes(st.time)?st.time:null;st.err=''}
+ if(k.dataset.m)st.mv=+k.dataset.m;if(a==='mvok'){const b0=st.bath;if(st.mv)st.bath=st.mv;st.due=0;apply(st.pick,st.mv?'<br>Bain '+h(b0)+' → '+h(st.bath):'<br>Bain à '+h(b0)+' non déplacé')}if(a==='close'||a==='quit')st.step=null;if(a==='back')st.step=null;if(a==='resume')st.step='bank';
+ if(a==='go'){if($('#bath').checked&&st.pick>st.bath){st.step='bath';st.mv=null}else if(extra(st.pick))st.step='pay';else{st.due=Math.max(0,Math.round((price(st.pick)-st.paid)*100)/100);apply(st.pick)}}
+ if(a==='accept'){const x=extra(st.pick);if(st.pay==='note'){st.due+=x;apply(st.pick,'<br>Supplément '+eur(x)+' · sur la note')}else{st.pend={t:st.pick,x};st.step='bank'}}
+ if(a==='paid'){const p=st.pend;st.paid+=p.x;apply(p.t,'<br>Supplément '+eur(p.x)+' · payé')}draw()});
+$('#moments').innerHTML=MO.map(([v,l])=>`<label class="opt"><input type="radio" name="mo" value="${v}" ${v==='j2'?'checked':''}><span>${l}</span></label>`).join('');
+$('#moments').onchange=e=>{st.mo=e.target.value;st.step=null;draw()};['dep','bath','heat','busy','multi','max'].forEach(i=>$('#'+i).onchange=()=>{st.step=null;st.bath=1020;draw()});
+const Q=[['« Arrivée au plus tard » au départ, modifiable par logement',['20 h','22 h','Pas de limite (23 h 30)']],
+['Bain impossible à décaler assez',['Heure d’arrivée acceptée après avertissement, bain inchangé','Heure refusée, le client vous contacte']],
+['Supplément mis sur la note (pas payé), puis arrivée plus tardive',['Retiré jusqu’à la veille, dû à partir du jour d’arrivée','Toujours retiré','Toujours dû']],
+['Bouton « Changer une séance » de la carte du bain',['Même décalage d’une heure au plus','Contacts, comme aujourd’hui']],
+['Bain décalé en tarif soirée',['Supplément soirée demandé','Décalage offert']]];
+$('#q').innerHTML=Q.map(([t,o],i)=>`<fieldset><legend>${i+1}. ${t}</legend>${o.map((l,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${l}" ${j?'':'checked'}><span>${l}${j?'':' <small>(retenu)</small>'}</span></label>`).join('')}</fieldset>`).join('')+'<label>Remarque<br><textarea id="rem" rows="3" style="width:100%;font:16px/1.4 var(--b);padding:10px;margin-bottom:12px;border:1px solid var(--ctl)"></textarea></label>';
+const out=()=>{const r=$('#rem').value.trim();$('#out').textContent='Heure d’arrivée appli séjour\n'+Q.map(([t],i)=>`${i+1}. ${t} → ${$(`[name=q${i}]:checked`).value}`).join('\n')+(r?'\nRemarque : '+r:'')};
+$('#q').oninput=out;$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#out').textContent);$('#copied').textContent='Copié'}catch{const s=getSelection();s.selectAllChildren($('#out'));$('#copied').textContent=document.execCommand('copy')?'Copié':'Texte sélectionné, à copier'}};
+out();draw();
+}</script></body></html>

@@ -191,6 +191,12 @@ test('END-TO-END: Adrien\'s prod scenario produces the exact expected dropOff fo
       singleBeds: 9, doubleBeds: 8, babyBeds: 1,
       largeTowels: 19, mediumTowels: 0, smallTowels: 19, bathMats: 0, bathrobes: 0, incomplete: [],
     },
+    // The computed quantity is the drop-off itself (no manual line); the mats are untracked here.
+    dropOffComputed: {
+      singleBeds: 9, doubleBeds: 8, babyBeds: 1,
+      largeTowels: 19, mediumTowels: 0, smallTowels: 19, bathMats: 0, bathrobes: 0,
+    },
+    editableTypes: ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels'],
     // No prior week of data → pickUp is all zero.
     pickUp: {
       singleBeds: 0, doubleBeds: 0, babyBeds: 0,

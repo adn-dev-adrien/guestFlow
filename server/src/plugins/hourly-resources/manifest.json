@@ -17,12 +17,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.56.0",
   "changelog": {
     "1.20.0": [
       "Les peignoirs que les séances remettent (le nombre saisi pour un logé, les personnes d’un client extérieur) sont déclarés à la blanchisserie, qui les compte une seule fois.",
       "Le prix des peignoirs d’une séance saisie dans un séjour est celui du logement du séjour.",
-      "Demande le SDK 2.54.0 de GuestFlow."
+      "Demande le SDK 2.56.0 de GuestFlow."
     ],
     "1.19.0": [
       "La séance hors séjour a une fiche pleine page : elle présente la séance, le client, les participants, les options, la finance et les notes comme la fiche d’un séjour, avec un résumé tarifaire à droite.",
@@ -53,6 +53,10 @@
       "Une séance facturée peut être terminée : le départ s’enregistre seul, sans nouvelle ligne ni paiement ; les lignes ajoutées au départ peuvent maintenant être enregistrées avant l’envoi du lien de paiement, sans terminer le départ.",
       "« En fin de séance » se reprend depuis le sas d’arrivée : une séance rouverte avec son complément reporté démarre sur ce choix, et un autre choix le ramène à l’arrivée.",
       "Dans la fiche, « Marquer payé » de chaque ligne propose ce qui est dû jusqu’à ce complément compris, l’argent se rangeant dans l’ordre séance, arrivée, fin de séance, même après un changement de participants ou de créneau ; l’aperçu d’une séance déjà arrivée range chaque option dans son complément.",
+      "Demande le SDK 2.53.0 de GuestFlow."
+    ],
+    "1.19.1": [
+      "Une séance que le client décale d’une heure au plus dans l’application ne se prend plus pour sa propre voisine : le planning la lit déplacée.",
       "Demande le SDK 2.53.0 de GuestFlow."
     ],
     "1.18.0": [

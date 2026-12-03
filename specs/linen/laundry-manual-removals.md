@@ -9,6 +9,9 @@
 | **Related PR** | (link once opened) |
 | **Extends** | [manual-laundry-additions.md](manual-laundry-additions.md), [linen-inventory-shortage-tracking.md](linen-inventory-shortage-tracking.md), [weekly-bed-linen-tracking.md](weekly-bed-linen-tracking.md) |
 
+
+> **Superseded in part (2026-12-03).** The dialog and `PUT /api/laundry/manual-additions/:date` described below are gone: the operator now edits the quantity of each item on the Planning card and the server derives this signed line ([laundry-inline-quantities.md](laundry-inline-quantities.md)). The line itself (table, signs, window sums, projection) is unchanged.
+
 ---
 
 ## 1. Context

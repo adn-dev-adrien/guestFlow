@@ -411,7 +411,7 @@ function createContext(id, {
       if (record.dayArrivals) throw new Error(`${prefix} dayArrivals is already declared`);
       record.dayArrivals = list;
     },
-    // SDK 2.54.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId, reservationId }] — `reservationId` names the stay of a hosted session (null for an outside customer's) — the pieces of a per-person equipment article (the bathrobe) that the plugin's
+    // SDK 2.56.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId, reservationId }] — `reservationId` names the stay of a hosted session (null for an outside customer's) — the pieces of a per-person equipment article (the bathrobe) that the plugin's
     // live sessions hand out on each day of `[from, to]` (inclusive), whoever the customer is. Synchronous, reads the plugin's own tables; the laundry reads it and names no resource.
     equipmentHandouts(list) {
       if (typeof list !== 'function') throw new Error(`${prefix} equipmentHandouts needs a function`);

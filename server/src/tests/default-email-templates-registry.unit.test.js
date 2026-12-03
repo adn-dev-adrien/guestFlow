@@ -115,7 +115,7 @@ test('arrival_reminder_1d is the sequence J-2 (stableKey kept legacy): arrival t
   assert.equal(def.sendMode, 'manual', 'ships manual — only its own mode lets it leave alone');
   assert.ok(!def.body.includes('demain'), 'J-2 copy must not say « demain »');
   assert.ok(!/domainesolio|Solio|Satillieu/i.test(def.body), 'neutral copy (plugins-phase-p rule 13)');
-  assert.ok(def.body.includes('vers quelle heure vous pensez arriver'), 'arrival time asked');
+  assert.ok(def.body.includes('{{arrivalTimeParagraph}}') && def.body.includes('{{arrivalTimeAppParagraph}}'), 'arrival time asked (in the app, or by reply)');
   assert.ok(!def.body.includes('nordique'), 'the nordic bath is not repeated in the J-2');
   assert.ok(!def.body.includes('rendu au départ'), 'the caution cheque is never said to be returned');
   assert.ok(def.body.includes('{{cleaningParagraph}}'), 'cleaning paragraph composed per property');

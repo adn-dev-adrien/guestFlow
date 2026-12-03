@@ -280,10 +280,22 @@ function load(input) {
   const equipmentSessions = Array.from(optionsById.values()).some((option) => Number(option.countsAsBathrobe || 0) === 1)
     ? sessionEquipment.sessionUnitsOf(db, Number(bookingId) > 0 ? Number(bookingId) : null, input.selectedResources)
     : null;
+  // specs/guest-app/guest-app-arrival-time.md rule 16 — every quote of a stored stay (save, preview, replay, readers) reads the hour an early surcharge
+  // was paid or became due for; a caller that names none (or `null`: nothing due) is believed.
+  let earlyArrivalDueTime = input.earlyArrivalDueTime;
+  if (earlyArrivalDueTime === undefined) {
+    earlyArrivalDueTime = null;
+    if (Number(bookingId) > 0) {
+      try {
+        earlyArrivalDueTime = (db.prepare('SELECT earlyArrivalDueTime FROM reservations WHERE id = ?').get(Number(bookingId)) || {}).earlyArrivalDueTime || null;
+      } catch { earlyArrivalDueTime = null; }
+    }
+  }
 
   return {
     ...input,
     equipmentSessions,
+    earlyArrivalDueTime,
     ...(composedOptions ? {
       selectedOptions: composedOptions.selectedOptions,
       optionsByProperty: composedOptions.optionsByProperty,

@@ -31,9 +31,11 @@ function buildDemoPricing({ db, sale }) {
           VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, 0, 0, 0, 0, 0, 1, 0, 'reservation', ?, ?, ?, 0, 0, 0, 0, 0, ?, 1, ?)
         `).run(stay.propertyId, clientId, stay.startDate, stay.endDate, stay.adults, stay.platform, started ? 1 : 0,
           stay.checkInTime || '15:00', stay.checkOutTime || '11:00', stay.startDate, `DEMO-${Date.now()}`).lastInsertRowid);
-        const nights = db().prepare("INSERT INTO reservation_nights (reservationId, date, seasonLabel, pricingMode, price) VALUES (?, ?, 'Base', 'night', 0)");
+        // The lodging's own night rate, so a surcharge proportional to it (an early arrival) is shown as it would cost; 0 where the lodging has no tariff.
+        const rate = db().prepare('SELECT pricePerNight FROM pricing_rules WHERE propertyId = ? ORDER BY id LIMIT 1').get(stay.propertyId);
+        const nights = db().prepare("INSERT INTO reservation_nights (reservationId, date, seasonLabel, pricingMode, price) VALUES (?, ?, 'Base', 'night', ?)");
         for (let day = Date.parse(`${stay.startDate}T00:00:00Z`); day < Date.parse(`${stay.endDate}T00:00:00Z`); day += 86400000) {
-          nights.run(reservationId, new Date(day).toISOString().slice(0, 10));
+          nights.run(reservationId, new Date(day).toISOString().slice(0, 10), rate ? Number(rate.pricePerNight) || 0 : 0);
         }
         result = fn(reservationId);
         throw ROLLBACK;
@@ -49,6 +51,8 @@ function buildDemoPricing({ db, sale }) {
     quote: (stay, requests, options) => onTransientStay(stay, options.now, (id) => sale().quote(id, requests, options)),
     /** Where a sale taken now is collected for the demo stay: `arrival` | `departure` | `closed`. */
     collectionOf: (stay, at) => onTransientStay(stay, at, (id) => sale().collectionOf(id, at)),
+    /** Arrival-time rule 31 — any read or quote of the core on the transient copy of the demo stay (`run(reservationId)`), rolled back. */
+    onStay: (stay, at, run) => onTransientStay(stay, at, run),
   };
 }
 

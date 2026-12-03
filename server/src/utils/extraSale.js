@@ -806,6 +806,11 @@ const arrivalOpenAt = atMoment(arrivalOpenAtAt);
 
 module.exports = {
   __test: { withInstallmentRest },
+  // The sale machinery `utils/arrivalTimeChange.js` writes its own gesture with (guest-app-arrival-time rules 13-15): the card settlement, the base restated, the
+  // arrival routing and the free line — shared, never copied.
+  __sale: {
+    settleCard, restatedBase, withArrivalRouting, withCustomLine, grownLines, lineFactsOf, dryRunFor, departureCollected, arrivalClosedRefusal, stayStarted, complementPinnedRefusal,
+  },
   quote, sell, changeLine, removeLine, restateStay, collectionOf, saleDetailOf, arrivalComplementDetailOf, departureSalesOf, paidSalesOf, parseRequests, unmarkArrival,
   arrivalOpenAt,
 };

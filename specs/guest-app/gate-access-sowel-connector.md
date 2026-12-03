@@ -68,7 +68,7 @@ a key could not be made or when Sowel stopped asking.
    when they moved more than 7 days ahead: changing the dates of a stay already created simply lists
    it again with its new dates, and Sowel moves the key. Otherwise a key would keep opening on the
    old dates.
-4. **The window**: `startsAt` = arrival date + the reservation's `checkInTime` **− 3 h**; `endsAt` =
+4. **The window**: `startsAt` = arrival date + **the earlier of** the reservation's `checkInTime` and the lodging's `defaultCheckIn` **− 3 h** _(amended 2026-12-03, `specs/guest-app/guest-app-arrival-time.md` rule 20: a late hour announced by the guest never opens the gate or the shop later)_; `endsAt` =
    departure date + `checkOutTime` **+ 2 h**. Check-in and check-out are read on the **Europe/Paris
    wall clock**; the two margins are real durations applied to those instants, so a DST night never
    stretches them; the result is sent as UTC ISO (core `utils/stayWindow.js`, formerly `gateWindow.js`).

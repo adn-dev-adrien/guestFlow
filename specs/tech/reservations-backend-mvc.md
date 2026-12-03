@@ -190,7 +190,7 @@ rules — just a clean, testable structure that future slices (and Bloc 5) build
    | `POST /properties/:id/pricing`, `PUT …/pricing/:ruleId`, `POST …/pricing/assign-dates` | each `dateRanges` start / end | **unchecked** (assign: regex) | real day in the window, unless one of the stored rule's dates |
    | `POST /tariff-recipes/journal` (manual entry) | `occurredAt` | real day | + in the window |
    | `GET /email-sequence/simulation`, `GET /emails/pending?today=` | `from`, `to`; `today` | regex + `Date.parse` (`02-30` passed), 400 days; `today` unchecked | real days in the window (`INVALID_RANGE` with `message`; `today` 400) |
-   | linen 1.2.2: `POST /laundry/skips`, `PUT /laundry/manual-additions/:date`, `PUT /laundry/extra-trips/:date` | `date` | real day | + in the window unless stored (`DATE_OUTSIDE_WINDOW`) |
+   | linen 1.2.2: `POST /laundry/skips`, `PUT /laundry/manual-additions/:date` (since replaced by `PUT /laundry/drop-off/:date`, linen 1.3.0, same window), `PUT /laundry/extra-trips/:date` | `date` | real day | + in the window unless stored (`DATE_OUTSIDE_WINDOW`) |
    | school-holidays 1.0.5: `POST /school-holidays`, `PUT /school-holidays/:id` | the six zone dates | **unchecked** (only order) | real days in the window unless kept |
    | hourly-resources 1.3.4: `POST /resource-bookings`, `PUT …/:id`, `POST …/preview` | `date` | **unchecked** | real day in the window unless the booking's stored day |
    | online-payment 1.5.2: `PUT /plugins/online-payment/settings` *(added 2026-11-03, audit R20-P1)* | `reconciliationStartDate` | regex (`2027-02-30`, `0002-10-31`, `9999-12-31` passed) | empty, or a real day in the window unless the stored value (`specs/accounting/qonto-bank-reconciliation.md` rule 48) |

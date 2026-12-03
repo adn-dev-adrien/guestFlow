@@ -8,13 +8,13 @@
  *     like reservation linen (clean → laundry → clean).
  *   - negative = linen the operator washes HIMSELF, withdrawn from the trip: it leaves « À apporter »,
  *     never returns in « À récupérer », and the engine puts it straight back in the clean stock
- *     (specs/laundry-manual-removals.md).
+ *     (specs/linen/laundry-manual-removals.md).
  *
- * Spec: specs/manual-laundry-additions.md §4.1 + §5, specs/laundry-manual-removals.md §4.1.
+ * Spec: specs/linen/manual-laundry-additions.md §4.1 + §5, specs/linen/laundry-manual-removals.md §4.1.
  */
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-// `bathMats` joined on 2026-10-18 (specs/laundry-bath-mat.md rule 13): the card counts the mats, so the
+// `bathMats` joined on 2026-10-18 (specs/linen/laundry-bath-mat.md rule 13): the card counts the mats, so the
 // manual line can add or withdraw them too.
 const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats', 'bathrobes'];
 
@@ -28,7 +28,7 @@ function zeros() {
   return Object.fromEntries(TYPES.map((t) => [t, 0]));
 }
 
-// A SIGNED integer (specs/laundry-manual-removals.md §3 rules 1-2): positive = extra linen to wash on
+// A SIGNED integer (specs/linen/laundry-manual-removals.md §3 rules 1-2): positive = extra linen to wash on
 // this trip, negative = linen the operator washes himself, withdrawn from the trip. Rounding is the
 // only authoritative normalisation left — the clamping that matters (never deposit a negative pile,
 // never wash more than what is dirty) belongs to the summary and to the inventory engine, which are
@@ -96,8 +96,25 @@ function createModel(database) {
     },
 
     /**
+     * Overlay `partial` (only the types it names) on the stored line of `date`, in one transaction, so two
+     * operators changing different types never overwrite each other (specs/linen/laundry-inline-quantities.md
+     * rule 5). All-zero afterwards → the row is deleted. Returns the stored counts.
+     */
+    merge: database.transaction((date, partial) => {
+      assertIsoDate(date);
+      const merged = rowToCounts(getStmt.get(date));
+      for (const t of TYPES) if (partial && t in partial) merged[t] = clampCount(partial[t]);
+      if (TYPES.every((t) => merged[t] === 0)) {
+        deleteStmt.run(date);
+        return zeros();
+      }
+      upsertStmt.run({ tripDate: date, ...merged });
+      return merged;
+    }),
+
+    /**
      * Idempotent delete of the manual line of `date`. Used when an extra laundry trip is removed
-     * (specs/laundry-extra-trip.md §3.1 rule 6) so no manual line survives on a date that is no
+     * (specs/linen/laundry-extra-trip.md §3.1 rule 6) so no manual line survives on a date that is no
      * longer a trip. Returns true if a row was removed.
      */
     remove(date) {

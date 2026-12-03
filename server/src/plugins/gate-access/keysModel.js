@@ -9,11 +9,19 @@
  * A factory: the plugin builds it on `ctx.db`, tests on an in-memory database.
  */
 
-const { roles } = require('../sdk');
+const sdk = require('../sdk');
+
+const { roles } = sdk;
 
 const { ADMIN } = roles;
 
 function createGateKeysModel(db) {
+  // Rule 9 of the arrival hour — a composed stay opens its gate window at the event's earliest default check-in, not at its lead property's.
+  const withEventClock = (row) => {
+    if (!row || row.id == null) return row;
+    const composed = sdk.coreModule('arrivalTimeChange').defaultCheckInOf(row.id, db);
+    return composed ? { ...row, defaultCheckIn: composed } : row;
+  };
   const clean = (value) => (value === undefined || value === null || value === '' ? null : String(value));
   const cleanId = (value) => {
     const id = Number(value);
@@ -135,7 +143,7 @@ function createGateKeysModel(db) {
     activeStaysAround(fromYmd, toYmd) {
       return db.prepare(`
         SELECT r.id, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
-               r.propertyId, p.name AS propertyName, c.firstName AS clientFirstName,
+               r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName,
                g.action AS resultAction, g.ok AS resultOk
         FROM reservations r
         LEFT JOIN properties p ON p.id = r.propertyId
@@ -145,7 +153,7 @@ function createGateKeysModel(db) {
           AND r.endDate >= ?
           AND (r.startDate <= ? OR g.reservationId IS NOT NULL)
         ORDER BY r.startDate, r.id
-      `).all(String(fromYmd), String(toYmd));
+      `).all(String(fromYmd), String(toYmd)).map(withEventClock);
     },
 
     /**
@@ -156,7 +164,7 @@ function createGateKeysModel(db) {
     resultsWithoutLiveStay() {
       return db.prepare(`
         SELECT g.*, r.id AS rowId, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
-               r.propertyId AS livePropertyId, p.name AS propertyName, c.firstName AS clientFirstName
+               r.propertyId AS livePropertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM gate_key_results g
         LEFT JOIN reservations r ON r.id = g.reservationId
         LEFT JOIN properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
@@ -168,14 +176,15 @@ function createGateKeysModel(db) {
 
     /** What the label of a reservation is built from, when it still exists. */
     stayFor(reservationId) {
-      return db.prepare(`
+      const row = db.prepare(`
         SELECT r.id, r.kind, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
-               r.propertyId, p.name AS propertyName, c.firstName AS clientFirstName
+               r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM reservations r
         LEFT JOIN properties p ON p.id = r.propertyId
         LEFT JOIN clients c ON c.id = r.clientId
         WHERE r.id = ?
-      `).get(Number(reservationId)) || null;
+      `).get(Number(reservationId));
+      return withEventClock(row) || null;
     },
   };
 }

@@ -86,7 +86,7 @@ function emptyRecord(id) {
     newBookings: null,
     // specs/resources/outside-booking-fiche-page.md rule 21 (SDK 2.53.0) — `({ date, reception }) => [item]`: what arrives on a day besides the stays, merged into the home's « Arrivées du jour ».
     dayArrivals: null,
-    // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.54.0) — `({ from, to }) => [{ date, units, optionId }]`: the pieces of per-person equipment the plugin's sessions hand out each day.
+    // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — `({ from, to }) => [{ date, units, optionId }]`: the pieces of per-person equipment the plugin's sessions hand out each day.
     equipmentHandouts: null,
     // specs/guest-app/guest-app-home-automation.md §4.1 (SDK 2.28.0) — what the house sends (declared by the Sowel connector)
     // and which of it the lodgings use (declared by the guest app).

@@ -115,6 +115,13 @@ const CATALOGUE = Object.freeze([
   { key: 'accessParagraph', email: MAILS.J2, label: 'Arrivée — accès', tokens: ['access', 'code'], flags: [],
     fr: '{{#if access}}- {{access}}\n{{/if}}{{#if code}}- Code de la boîte à clés : {{code}}{{/if}}',
     en: '{{#if access}}- {{access}}\n{{/if}}{{#if code}}- Key box code: {{code}}{{/if}}' },
+  // specs/guest-app/guest-app-arrival-time.md rules 27-28 — how the guests tell their arrival hour: through the app when their stay has a link of it, else by replying.
+  { key: 'arrivalTimeParagraph', email: MAILS.J2, label: 'Arrivée — heure, par réponse', tokens: [], flags: [],
+    fr: '- Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail suffit.',
+    en: '- Could you tell us roughly when you expect to arrive? A simple reply to this email is enough.' },
+  { key: 'arrivalTimeAppParagraph', email: MAILS.J2, label: 'Arrivée — heure, dans l\'application', tokens: ['stayAppUrl'], flags: [],
+    fr: '- Indiquez-nous votre heure d\'arrivée dans l\'application : {{stayAppUrl}}',
+    en: '- Please tell us your arrival time in the app: {{stayAppUrl}}' },
   { key: 'wifiParagraph', email: MAILS.J2, label: 'Arrivée — Wi-Fi', tokens: ['wifiName', 'wifiPassword'], flags: [],
     fr: '- Wi-Fi : {{wifiName}}{{#if wifiPassword}}, mot de passe : {{wifiPassword}}{{/if}}',
     en: '- Wi-Fi: {{wifiName}}{{#if wifiPassword}}, password: {{wifiPassword}}{{/if}}' },

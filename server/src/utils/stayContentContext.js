@@ -190,7 +190,7 @@ function mapLinkOf(address, mapUrl) {
   return a ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}` : '';
 }
 
-function buildStayContent({ reservation, client, property, options = [], facts = {}, settings = {}, lang = 'fr', sequence = {}, gateAccess = false }) {
+function buildStayContent({ reservation, client, property, options = [], facts = {}, settings = {}, lang = 'fr', sequence = {}, gateAccess = false, stayAppUrl = '' }) {
   const L = lang === 'en' ? 'en' : 'fr';
   const en = L === 'en';
   const r = reservation || {};
@@ -354,6 +354,11 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const wifiPassword = safe(arrival.wifiPassword).trim();
   const arrivalWifiParagraph = wifiName || wifiPassword ? trimEnd(say('wifiParagraph', { wifiName, wifiPassword })) : '';
 
+  // How the guests tell their arrival hour (specs/guest-app/guest-app-arrival-time.md rules 27-28): in the app when the stay has a link of it, else by replying. Never both.
+  const appUrl = safe(stayAppUrl).trim();
+  const arrivalTimeAppParagraph = appUrl ? trimEnd(say('arrivalTimeAppParagraph', { stayAppUrl: appUrl })) : '';
+  const arrivalTimeParagraph = appUrl ? '' : trimEnd(say('arrivalTimeParagraph'));
+
   // --- J+1
   const googleReviewUrl = safe(settings.googleReviewUrl).trim();
   // Where the platform's guests leave a review, as the operator wrote it in Paramètres › Plateformes,
@@ -414,6 +419,8 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       propertyAddress: address,
       accessParagraph,
       arrivalWifiParagraph,
+      arrivalTimeParagraph,
+      arrivalTimeAppParagraph,
       complementLine,
       bookedOptionsParagraph,
       coffeeParagraph,
@@ -445,6 +452,8 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       hasAddressParagraph: Boolean(addressParagraph),
       hasAccessParagraph: Boolean(accessParagraph),
       hasArrivalWifiParagraph: Boolean(arrivalWifiParagraph),
+      hasArrivalTimeParagraph: Boolean(arrivalTimeParagraph),
+      hasArrivalTimeAppParagraph: Boolean(arrivalTimeAppParagraph),
       hasComplementLine: Boolean(complementLine),
       hasBookedOptionsParagraph: Boolean(bookedOptionsParagraph),
       hasCoffeeParagraph: Boolean(coffeeParagraph),

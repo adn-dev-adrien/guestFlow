@@ -63,7 +63,7 @@ function validatePoolSeason(body, errors, existing) {
 // specs/hosting/hosting-h2-account-security.md rule 68 — a multipart form sends strings, the JSON API may send numbers; anything
 // else stops here, before a validator reads it or the model stores it. A time is HH:MM or empty, a stored one exempt.
 const TEXT_KEYS = ['name', 'nameArticle', 'photo', 'touristTaxMode', 'extraGuestPriceUnit', 'poolSeasonMode', 'poolSeasonStart', 'poolSeasonEnd'];
-const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut'];
+const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut', 'latestCheckIn'];
 // Settings-input-guards rule 64 (audit R42-INJ-L1) — the e-mail facts are judged here too, before the first write: the
 // hook as the e-mail hooks route judges it, a switch or a yes/no answer as one of its values (`options`: the options
 // decide). They were judged by nobody and stored « [object Object] », or threw after the logement was already saved.
@@ -125,6 +125,15 @@ function validatePropertyInput(body = {}, existing = null) {
   const pick = (key) => (has(body, key) ? body[key] : existing && existing[key]);
   // A stored number sent back unchanged is not re-judged (specs/settings/settings-input-guards.md rule 51).
   const unchanged = (key) => Boolean(existing) && asNumber(body[key]) === asNumber(existing[key]);
+
+  // specs/guest-app/guest-app-arrival-time.md rule 6 — the latest arrival never precedes the default arrival. A stored value sent back
+  // unchanged is not re-judged, and a latest arrival the save does not send is never refused: the model lifts it to the new default arrival.
+  const latest = pick('latestCheckIn');
+  const from = pick('defaultCheckIn') || '15:00';
+  const latestTouched = has(body, 'latestCheckIn') && !(existing && body.latestCheckIn === existing.latestCheckIn);
+  if (latestTouched && !isBlank(latest) && isClockTime(latest) && isClockTime(from) && latest < from) {
+    errors.latestCheckIn = 'Pas avant l\'heure d\'arrivée.';
+  }
 
   if (has(body, 'name') && !String(body.name || '').trim()) errors.name = 'Le nom est obligatoire.';
 

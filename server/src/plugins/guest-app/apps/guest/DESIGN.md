@@ -18,3 +18,6 @@ decision lives in the code.
 - **Layouts** (rule 51) — tab bar under 900 px; rail, two-pane booklet and shop, centred dialogs from 900 px; content
   capped at 1200 px from 1200 px.
 - **Look source** — `src/styles.css`, ported from the validated review boards v5 (folded into `specs/guest-app/guest-app.md`).
+- **Arrival hour** (specs/guest-app/guest-app-arrival-time.md) — the home card wears the bath card's form (`.bathcard.arrivalcard`) on a dawn ground
+  (`#c08a52 → #27331f`, darker in the night register); its sheet reuses `.slots` / `.slot` (an early hour reads `.slot.early`), `PaymentChoice`,
+  `TermsAcceptance` and the `.sum` summary. No new component of the design system: one dawn ground, one summary box.

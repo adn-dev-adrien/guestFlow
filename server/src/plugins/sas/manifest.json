@@ -11,12 +11,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.56.0",
   "changelog": {
     "1.14.0": [
       "Le sas d’arrivée propose les peignoirs comme le linge de toilette : un interrupteur, un nombre ajustable (adultes et adolescents par défaut), « Offrir » et le récapitulatif habituels.",
       "Le nombre de personnes du linge de toilette se règle aussi au sas ; sans nombre, le résultat est celui d’aujourd’hui.",
-      "Demande le SDK 2.54.0 de GuestFlow."
+      "Demande le SDK 2.56.0 de GuestFlow."
     ],
     "1.13.0": [
       "Le sas d’arrivée d’un séjour propose « Envoyer un lien de paiement » à côté de « CB / Chèque », « Payé en liquide » et « Pas maintenant », sur la page « Séjour à régler » et sur le récapitulatif : le lien est créé sans mail, copiable, et le mail ne part qu’au clic sur « Envoyer par e-mail ».",

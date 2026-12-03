@@ -1,12 +1,14 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
     "Intégrations › Application clients",
     "La notification push « Commandes clients »",
+    "La notification push « Heures d’arrivée »",
+    "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
     "La page « Commandes clients » et ses cartes du planning",
     "L’API publique de l’application clients",
     "L’étape « Mon séjour » du sas d’arrivée",
@@ -18,11 +20,11 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.56.0",
   "changelog": {
-    "1.10.0": [
+    "1.11.0": [
       "La boutique annonce, pour le linge de toilette et les peignoirs, le nombre ajustable (défaut, minimum, maximum) ; la fiche de l’article s’ouvre sur ce nombre avec − / +, et la quantité commandée est ce nombre.",
-      "Demande le SDK 2.54.0 de GuestFlow."
+      "Demande le SDK 2.56.0 de GuestFlow."
     ],
     "1.9.4": [
       "Aucun changement visible : l’application clients et le Studio prennent les mises à jour de leurs dépendances (MUI, lucide-react, react-router, Vite, Vitest).",
@@ -196,6 +198,14 @@
     "1.9.3": [
       "Domotique : la phrase en bas de page sur la transmission des mesures disparaît.",
       "Demande le SDK 2.44.0 de GuestFlow."
+    ],
+    "1.10.0": [
+      "L’appli s’ouvre toujours 3 h avant l’heure d’arrivée du logement : une heure plus tardive annoncée par le voyageur ne retarde plus l’ouverture.",
+      "Le voyageur indique et change son heure d’arrivée dans l’appli à partir de deux jours avant : une carte sur l’accueil, les heures proposées selon les réglages du logement, le supplément d’une arrivée anticipée annoncé avant d’accepter, réglé par carte ou sur la note, jamais remboursé en cas d’arrivée plus tardive.",
+      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Heures d’arrivée », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
+      "Un bain placé avant l’arrivée peut être décalé d’une heure au plus, plus tard seulement, d’après le planning ; « Changer une séance » ouvre le même décalage, supplément de soirée compris. Un bain déjà en chauffe reste à son heure, l’heure est acceptée et la notification le dit.",
+      "Une commande de type « heure d’arrivée » paie par carte comme une commande de la boutique : écrite à l’encaissement, ou à rembourser si l’heure n’est plus possible. La démo la joue sans rien écrire.",
+      "Demande le SDK 2.55.0 de GuestFlow."
     ]
   }
 }

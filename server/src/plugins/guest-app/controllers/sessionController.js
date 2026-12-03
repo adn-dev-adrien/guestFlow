@@ -54,7 +54,7 @@ const DEFAULT_APP_NAME = 'Domaine Solio';
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
-  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], homeReady = () => false, publishedPlaces = () => 0,
+  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
 }) {
   function factsOf(lodging) {
     return {
@@ -259,6 +259,7 @@ function buildSessionController({
       gatePreparing: gateState === 'preparing',
       lang,
     }) : null;
+    const arrival = arrivalCard(req.guest, at, lang);
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {
       ...base,
@@ -274,6 +275,7 @@ function buildSessionController({
       ...(suggestion ? { suggestion } : {}),
       ...(highlight ? { highlight } : {}),
       ...(bath.length ? { bath } : {}),
+      ...(arrival ? { arrivalTime: arrival } : {}),
     });
   }
 

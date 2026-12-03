@@ -971,6 +971,19 @@ Optional: a plugin that declares nothing reads « Actif ».
     module `standaloneSale` also gains `setLineTotal(saleId, lineId, { totalCents, confirmRefund, version })` (a stored line's total moved, its catalogue figure kept) and `amendPayment(saleId, paymentId, { tenders,
     shortfall, paidAt, version, actor })` (a counter payment corrected and re-filed), and `paymentsOf` rows carry `shortfallCents` / `shortfallKind`.
     > Test: `server/src/plugins/hourly-resources/tests/outside-booking-fiche-page.day-arrivals.unit.test.js`.
+63. **`api.setLaundryDropOff(date, counts)` — the laundry quantity typed on the Planning card** (SDK **2.54.0**, 2026-12-03, Adrien;
+    `specs/linen/laundry-inline-quantities.md` §4.3). The client `api` the SDK exports gains `setLaundryDropOff`, the `PUT /api/laundry/drop-off/:date`
+    that turns the totals the operator types into the signed manual line of the trip. The `linen` plugin 1.3.0 calls it, so it asks for `^2.54.0`; the
+    published 1.2.6 package, which brings its own `PUT /api/laundry/manual-additions/:date`, keeps working through `setLaundryManualAddition`, kept in
+    the client `api`.
+    > Test: `server/src/plugins/linen/tests/laundry-drop-off.unit.test.js`, `client/src/plugins/linen/__tests__/PlanningLaundryCard.inline-quantities.test.jsx`.
+
+64. **`coreModule('arrivalTimeChange')` — the guest's change of arrival hour** (SDK **2.55.0**, 2026-12-03, Adrien; `specs/guest-app/guest-app-arrival-time.md` rules 5-18). `times(reservationId, now)` lists the hours the lodging allows
+    (`{ time, state: 'included' | 'early', surchargeCents }`, judged by `reservationsModel.validateAvailability` and, for a composed stay, the composition's own judge); `quote(reservationId, { time, sessionMoves?, requests?, now })`
+    prices the change on the stored stay and writes nothing; `apply(reservationId, { time, sessionMoves?, requests?, payment: 'none' | 'note' | 'card', paid?, acceptedTotalCents?, now, history?, within? })` writes the hour, the early-arrival
+    line (arrival complement) and the moved sessions in one transaction through the fiche's own save, a card payment settled by `extraSale`'s own settlement. The hour is `reservations.checkInTime`; `reservations.earlyArrivalDueTime` keeps a
+    paid or due surcharge billed under a later hour. Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED`, `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`, `ARRIVAL_CLOSED`.
+    > Tests: `server/src/tests/guest-arrival-time-{price,card,times,session-moves,window}.unit.test.js`, `server/src/plugins/domain-privatization/tests/guest-arrival-time-composed.unit.test.js`.
 
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins

@@ -1204,6 +1204,13 @@
   "complementBuckets": [
     "splitComplementBuckets"
   ],
+  "arrivalTimeChange": [
+    "apply",
+    "defaultCheckInOf",
+    "quote",
+    "stayName",
+    "times"
+    ],
   "equipmentHandouts": [
     "list"
   ],

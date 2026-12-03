@@ -494,7 +494,14 @@
       }
     },
     {
-      "version": "2.54.0",
+      "version": "2.55.0",
+      "modules": [
+        "arrivalTimeChange"
+      ],
+      "names": {}
+    },
+    {
+      "version": "2.56.0",
       "modules": [
         "equipmentHandouts",
         "siteOptionLines"

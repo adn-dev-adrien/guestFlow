@@ -62,7 +62,7 @@ const externalPayment = require('./steps/externalPayment');
  *     arrivalPaymentTip, complementDeferredToCheckout, complementCollected, quoteKind, validUntil,
  *     devisPromise, cancellationInsurancePriceOverride, channel, isDirectBooking, persons, discountTarget,
  *     discountFixedAmount, lineFacts, refundedNoteCredit, refundedStayCredit,
- *     complementClaims, refundedComplementCredit, complementCreditPhantom, composedStay (a plugin's composed stay, or null: domain-privatization rule 13), optionsByProperty, defaultOfferedByProperty, stayWide
+ *     complementClaims, refundedComplementCredit, complementCreditPhantom, composedStay (a plugin's composed stay, or null: domain-privatization rule 13), optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime (the hour an early surcharge is due for: guest-app-arrival-time rule 16)
  * clock: clock
  * nights: baseAccommodationPrice, changeover, freshUnpricedNights, maxNightsBreached, maxNightsRules,
  *     mergedNightly, minNightsBreached, minNightsRules, nightlyBreakdown, nights, requiredMaxNights,

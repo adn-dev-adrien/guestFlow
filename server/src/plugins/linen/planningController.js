@@ -1,7 +1,7 @@
 /**
- * Planning endpoint of the laundry (specs/weekly-bed-linen-tracking.md, specs/linen-laundry-days.md,
- * specs/linen-inventory-shortage-tracking.md), served at its core URL under /api/planning by the
- * `linen` plugin (specs/plugins-phase-2-hosts.md rule 4).
+ * Planning endpoint of the laundry (specs/linen/weekly-bed-linen-tracking.md, specs/linen/linen-laundry-days.md,
+ * specs/linen/linen-inventory-shortage-tracking.md), served at its core URL under /api/planning by the
+ * `linen` plugin (specs/plugins/plugins-phase-2-hosts.md rule 4).
  *
  * `settingsModel.read()` returns the linen settings (`settings.js`), shaped like the former
  * app_settings row.
@@ -21,10 +21,10 @@ function buildController({
   laundryExtraTripsModel: injectedLaundryExtraTripsModel,
   today = () => sdk.coreModule('reservationHelpers').getTodayIsoDate(),
 }) {
-  // « Disponible après ce dépôt » (specs/linen-inventory-shortage-tracking.md §3.5): the clean stock at
+  // « Disponible après ce dépôt » (specs/linen/linen-inventory-shortage-tracking.md §3.5): the clean stock at
   // the end of each laundry day, for the TRACKED types only (stock > 0) — an untracked type with demand
   // (bath mats at stock 0) would surface a misleading negative figure. From today to the horizon;
-  // nothing is projected for the past (specs/linen-laundry-days.md rule 13).
+  // nothing is projected for the past (specs/linen/linen-laundry-days.md rule 13).
   const inventoryByDate = (from, to, schedule) => {
     const now = today();
     if (to < now) return {};
@@ -47,18 +47,22 @@ function buildController({
     return byDate;
   };
 
-  // Bath mats only draw a card when they are tracked (stock > 0): a type at stock 0 is not tracked
-  // (specs/laundry-bath-mat.md §3 rule 7), and a day with nothing but mats is not worth a card.
-  const total = (side, matsTracked) => BLOCK_KEYS
-    .filter((k) => k !== 'bathMats' || matsTracked)
-    .reduce((sum, k) => sum + (Number(side[k]) || 0), 0);
+  // Bath mats and bathrobes only draw a card when they are tracked (stock > 0): a type at stock 0 is not tracked
+  // (specs/linen/laundry-bath-mat.md §3 rule 7), and a day with nothing but such a type is not worth a card.
+  const OPTIONAL_STOCK = { bathMats: 'towelStockBathMat', bathrobes: 'towelStockBathrobe' };
+  const total = (side, isTracked, absolute = false) => BLOCK_KEYS
+    .filter(isTracked)
+    .reduce((sum, k) => sum + (absolute ? Math.abs(Number(side[k]) || 0) : (Number(side[k]) || 0)), 0);
 
-  // specs/linen-laundry-days.md rule 13 — the server decides which dates carry a card: an extra trip
+  // specs/linen/linen-laundry-days.md rule 13 — the server decides which dates carry a card: an extra trip
   // (the operator's own decision), a skipped trip (so it can be reverted), a day with linen on either
   // side, a stay declaring linen without a quantity yet, or batches still at the laundry.
-  const isDrawn = (entry, isSkipped, matsTracked) => entry.kind === 'extra'
+  // A trip whose own manual line is non-zero stays drawn even with both blocks at 0, so the operator who
+  // lowers the last figure keeps the card and the way back (specs/linen/laundry-inline-quantities.md rule 9).
+  const isDrawn = (entry, isSkipped, isTracked, manualLine) => entry.kind === 'extra'
     || isSkipped
-    || total(entry.dropOff, matsTracked) + total(entry.pickUp, matsTracked) > 0
+    || total(manualLine || {}, isTracked, true) > 0
+    || total(entry.dropOff, isTracked) + total(entry.pickUp, isTracked) > 0
     || entry.dropOff.incomplete.length > 0
     || entry.stillAtLaundry.length > 0;
 
@@ -66,11 +70,13 @@ function buildController({
     /**
      * GET /api/planning/laundry/days?from=YYYY-MM-DD&to=YYYY-MM-DD
      *
-     * The laundry cards of the Planning for a window, past or future (specs/linen-laundry-days.md §3.2
+     * The laundry cards of the Planning for a window, past or future (specs/linen/linen-laundry-days.md §3.2
      * rule 13): `{ days: { 'YYYY-MM-DD': card } }` holding only the dates to draw. A card is ready to
      * render — kind, skip flag, drop-off (with the stays that still lack a quantity), pick-up (with the
      * drop dates it comes from), what still waits at the laundry, the projected stock after the drop,
-     * the manual line and the extra trip of the date. Both bounds are required and bounded
+     * the manual line and the extra trip of the date, plus what the operator may edit: `dropOffComputed`
+     * (the drop-off without the card's own manual line, floored at 0 — « prévu ») and `editableTypes` (the
+     * linen types the card lists, the bath mats only when they are tracked). Both bounds are required and bounded
      * (`checkPlanningRange`): the ledger runs ~10 queries per card and the reception can reach this.
      *
      * The ledger walks the trip sequence — every non-skipped regular laundry day of the schedule in
@@ -101,19 +107,22 @@ function buildController({
         ...ledger.extraDates.filter((d) => d >= from && d <= to),
       ])).sort();
       const projection = inventoryByDate(from, to, schedule);
-      const matsTracked = Number(injectedSettingsModel.read().towelStockBathMat || 0) > 0;
+      const stock = injectedSettingsModel.read();
+      const isTracked = (k) => !(k in OPTIONAL_STOCK) || Number(stock[OPTIONAL_STOCK[k]] || 0) > 0;
 
       const days = {};
       for (const date of tripDates) {
         const entry = ledger.entryFor(date);
         if (!entry) continue;
         const isSkipped = entry.kind === 'regular' && skippedDates.has(date);
-        if (!isDrawn(entry, isSkipped, matsTracked)) continue;
+        if (!isDrawn(entry, isSkipped, isTracked, manualLines[date])) continue;
         const trip = entry.kind === 'extra' ? extraTrips.find((t) => t.date === date) : null;
         days[date] = {
           kind: entry.kind,
           isSkipped,
           dropOff: entry.dropOff,
+          dropOffComputed: isSkipped ? null : ledger.computedDropOff(date, manualLines[date]),
+          editableTypes: BLOCK_KEYS.filter(isTracked),
           pickUp: entry.pickUp,
           stillAtLaundry: entry.stillAtLaundry,
           inventoryAfter: projection[date] || null,

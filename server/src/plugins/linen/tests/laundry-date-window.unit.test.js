@@ -9,7 +9,7 @@ const skipsModelFactory = require('../skipsModel');
 const skipsControllerFactory = require('../skipsController');
 const extraTripsModelFactory = require('../extraTripsModel');
 const manualAdditionsModelFactory = require('../manualAdditionsModel');
-const manualAdditionsControllerFactory = require('../manualAdditionsController');
+const dropOffControllerFactory = require('../dropOffController');
 const extraTripsControllerFactory = require('../extraTripsController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
 const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../utils/stayDates');
@@ -69,7 +69,9 @@ function fresh() {
   return {
     db, trips, manual, skips,
     skipsCtrl: skipsControllerFactory.create(skips),
-    manualCtrl: manualAdditionsControllerFactory.create(manual),
+    dropOffCtrl: dropOffControllerFactory.create({
+      manualAdditionsModel: manual, scheduleModel: fakeScheduleModel(LAUNDRY_DAY), extraTripsModel: trips, skipsModel: skips, laundryModel: {},
+    }),
     tripsCtrl: extraTripsControllerFactory.create({
       extraTripsModel: trips, manualAdditionsModel: manual, scheduleModel: fakeScheduleModel(LAUNDRY_DAY),
       laundryModel: {}, skipsModel: skips,
@@ -106,25 +108,19 @@ test('a skip is added from today − 5 years to today + 5 years, refused one day
   assert.equal(removed.statusCode, 200);
 });
 
-test('a manual addition is set from today − 5 years to today + 5 years, refused outside; a stored one is edited', () => {
-  const { manualCtrl, manual, db } = fresh();
+test('a drop-off quantity is set from today − 5 years to today + 5 years, refused outside; a stored line is edited', () => {
+  const { dropOffCtrl, manual, db } = fresh();
+  const put = (date) => { const r = res(); dropOffCtrl.set({ params: { date }, body: { counts: { singleBeds: 2 } } }, r); return r; };
   for (const [date, error] of [[before, PAST_HORIZON_MESSAGE], [after, HORIZON_MESSAGE]]) {
-    const r = res();
-    manualCtrl.setAddition({ params: { date }, body: { singleBeds: 2 } }, r);
+    const r = put(date);
     assert.equal(r.statusCode, 400);
     assert.deepEqual(r.body, refusal(error));
   }
   assert.deepEqual(manual.listAll(), {});
-  for (const date of [S, H]) {
-    const r = res();
-    manualCtrl.setAddition({ params: { date }, body: { singleBeds: 2 } }, r);
-    assert.equal(r.statusCode, 200, JSON.stringify(r.body));
-  }
+  // Inside the window the date is judged next: none of these days is a laundry trip, so 409, never 400.
+  for (const date of [S, H]) assert.equal(put(date).statusCode, 409);
   db.prepare('INSERT INTO laundry_trip_manual_additions (tripDate, singleBeds) VALUES (?, 1)').run(before);
-  const edited = res();
-  manualCtrl.setAddition({ params: { date: before }, body: { singleBeds: 3 } }, edited);
-  assert.equal(edited.statusCode, 200);
-  assert.equal(manual.listAll()[before].singleBeds, 3);
+  assert.equal(put(before).statusCode, 409, 'a stored date is not refused for its day');
 });
 
 test('an extra trip is set from today − 5 years to today + 5 years, refused outside; a stored one is edited', () => {

@@ -112,6 +112,12 @@ export const api = {
   orders: () => request('GET', '/orders'),
   orderById: (id) => request('GET', `/orders/${encodeURIComponent(id)}`),
   abandon: (id) => request('POST', `/orders/${encodeURIComponent(id)}/abandon`),
+  // specs/guest-app/guest-app-arrival-time.md §4.3 — the arrival hour: the hours offered, the quote, the save (Idempotency-Key), and the later-only shift of a bath session.
+  arrivalTime: () => request('GET', '/arrival-time'),
+  quoteArrival: (body) => request('POST', '/arrival-time/quote', { body }),
+  saveArrival: (body, { key } = {}) => request('POST', '/arrival-time', { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
+  shifts: (resourceId, query) => request('GET', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { query }),
+  saveShift: (resourceId, body, { key } = {}) => request('POST', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   // specs/guest-app/guest-app-local-amenities.md §4.3 — the « Pratique » places, cached by the service worker.
   places: () => request('GET', '/places'),
   // specs/guest-app/guest-app-home-automation.md §4.3 — the « Domotique » page, a light tap, and that tap's state.

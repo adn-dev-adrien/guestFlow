@@ -5,6 +5,7 @@
  *
  * Contract:
  *   timeToDecimalHour(time, fallback)               « 15:30 » → 15.5
+ *   earlierTime(time, other)                        the earlier of two `HH:MM` (rule 16 of guest-app-arrival-time: the hour an early surcharge was paid for)
  *   computeAutoTimedOptionContext({ option, checkInTime, checkOutTime, defaultCheckIn, defaultCheckOut, nightlyBreakdown,
  *                                   lateCheckoutNextNightPrice }) → the option line, or null when no option is due
  *   getLateCheckoutNextNightReferencePrice({ rules, endDate, stayNights }) → the night price a late check-out is read against
@@ -21,6 +22,15 @@ function timeToDecimalHour(timeStr, fallback = 0) {
   if (!time) return Number(fallback || 0);
   const [hours, minutes] = time.split(':').map(Number);
   return hours + minutes / 60;
+}
+
+// The earlier of two stay hours (`HH:MM`); the first when the second is absent or unreadable. specs/guest-app/guest-app-arrival-time.md rule 16.
+function earlierTime(time, other) {
+  const a = readableTime(time);
+  const b = readableTime(other);
+  if (!b) return time;
+  if (!a) return b;
+  return b < a ? b : a;
 }
 
 function computeAutoTimedOptionContext({
@@ -107,4 +117,4 @@ function getLateCheckoutNextNightReferencePrice({ rules, endDate, stayNights }) 
   return roundMoney(extraNightPrice);
 }
 
-module.exports = { timeToDecimalHour, computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice };
+module.exports = { earlierTime, timeToDecimalHour, computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice };
