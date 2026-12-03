@@ -46,6 +46,24 @@ function createEquipmentHandouts(db) {
         if (optionId) out.push({ date: row.date, units: Math.floor(Number(row.people)), optionId, reservationId: null });
       }
     }
+    // Rule 19 — a unit of the equipment article sold alone on a visit (a line of the visit's sale, the equipment line the people already cover left out) is handed out on the visit's date.
+    if (bookings.has('saleRef') && columns('standalone_sale_lines').size > 0) {
+      const sold = db.prepare(`
+        SELECT rb.date AS date, l.articleRef AS ref, l.quantity AS quantity
+          FROM resource_bookings rb
+          JOIN standalone_sales s ON 'standalone:' || s.id = rb.saleRef
+          JOIN standalone_sale_lines l ON l.saleId = s.id
+         WHERE rb.reservationId IS NULL AND rb.date >= ? AND rb.date <= ? ${bookings.has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
+           AND s.status <> 'cancelled' AND s.cancelledAt IS NULL AND l.cancelledAt IS NULL
+           AND (l.fulfilmentRef IS NULL OR l.fulfilmentRef NOT LIKE '%:equipment')
+           AND l.articleRef IN (SELECT DISTINCT equipmentArticleRef FROM resources WHERE equipmentArticleRef LIKE 'option:%')
+      `).all(from, to);
+      for (const row of sold) {
+        const optionId = optionOf(row.ref);
+        const units = Math.floor(Number(row.quantity));
+        if (optionId && units > 0) out.push({ date: row.date, units, optionId, reservationId: null });
+      }
+    }
     return out;
   }
 
