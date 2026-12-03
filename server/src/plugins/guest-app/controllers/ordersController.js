@@ -28,6 +28,7 @@ const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
 const labels = require('../orderLabels');
 const { outOfStockOf } = require('../stock');
+const { isArrivalOrder } = require('../models/ordersModel');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const { hoursLabel: minutesLabel } = sdk.coreModule('publicCatalogProjection');
@@ -139,7 +140,7 @@ const sessionsHours = (sessions) => sessions.reduce((sum, s) => sum + Math.max(0
 function buildOrdersController({
   db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now,
   stock, alertStock = () => {}, fulfilment = () => ({ mode: 'delivery', place: null }), translator = null,
-  demoPricing = null, demoOrders = () => null,
+  demoPricing = null, demoOrders = () => null, arrivalTime = () => null,
 }) {
   /**
    * Rule 61 — the article's title in the request's language, as the shop shows it: the quote's labels and the
@@ -814,7 +815,8 @@ function buildOrdersController({
       ...(order.status === 'awaiting_payment' && order.paymentUrl && order.heldUntil && Date.parse(order.heldUntil) > now().getTime()
         ? { paymentUrl: order.paymentUrl } : {}),
       // Rule 35 — an abandoned order's lines go back in the cart.
-      ...(order.status === 'abandoned' ? { cartLines: order.lines.map(cartLineOf) } : {}),
+      // An abandoned arrival hour has no cart: the sheet offers the hour again.
+      ...(order.status === 'abandoned' && !isArrivalOrder(order) ? { cartLines: order.lines.map(cartLineOf) } : {}),
     };
   }
 
@@ -954,6 +956,7 @@ function buildOrdersController({
     const paidCents = Math.round(Number(amountCents) || 0);
     let outcome = null;
     let moved = [];
+    let arrivalNotice = null;
     db().transaction(() => {
       db().prepare('UPDATE guest_orders SET heldUntil = NULL WHERE id = ?').run(order.id);
       const conflict = (reason = 'créneau ou article plus disponible, commande non honorée') => {
@@ -966,6 +969,19 @@ function buildOrdersController({
       // the payment is a conflict, shown « Payée · à rembourser » and pushed to the staff.
       if (order.status === 'cancelled') return conflict('commande annulée avant le paiement, commande non honorée');
       // Rule 37quater — an unpaid order held nothing: the payment finds what is left at that moment.
+      // specs/guest-app/guest-app-arrival-time.md rule 15 — an arrival hour paid by card is judged and written again by the stay's own hour change.
+      if (isArrivalOrder(order)) {
+        if (!stay || stay.kind !== 'reservation') return conflict();
+        const settled = arrivalTime().paid(order, {
+          at, paidCents, paidDate, paidAt, providerPaymentId,
+        });
+        if (settled.conflict) return conflict(settled.conflict);
+        arrivalNotice = settled.notify;
+        outcome = settled.overpaidCents > 0
+          ? partlyOwed('guest-order-paid', settled.overpaidCents, `heure d’arrivée facturée ${labels.priceLabel((paidCents - settled.overpaidCents) / 100)} au lieu de ${labels.priceLabel(paidCents / 100)}`)
+          : { effect: 'guest-order-paid' };
+        return null;
+      }
       if (!stay || stay.kind !== 'reservation' || !sessionsStillFree(order, stay, at) || !unitsStillLeft(order, at)) return conflict();
       const delivery = deliveryAfterPayment(order, stay, at);
       const written = sale().sell(order.reservationId, saleLinesOf(order).flatMap(requestsOf), {
@@ -991,6 +1007,8 @@ function buildOrdersController({
     alertStock(moved);
     const after = orders().findById(order.id);
     if (after.status === 'paid_conflict') notifyStaff(after, { conflict: true });
+    // Rule 25 — the arrival hour's push leaves once the payment is committed, never before.
+    if (arrivalNotice) arrivalNotice();
     return outcome;
   }
 
@@ -1010,7 +1028,7 @@ function buildOrdersController({
   }
 
   return {
-    quote, create, termsText: guarded(termsText), list, read: guarded(read), abandon: guarded(abandon), paid, expireDue, orderView, orderSold,
+    quote, create, termsText: guarded(termsText), list, read: guarded(read), abandon: guarded(abandon), paid, expireDue, orderView, orderSold, replay,
   };
 }
 

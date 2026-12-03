@@ -12,6 +12,12 @@
 
 const READY_MS = 60 * 60 * 1000;
 
+// specs/guest-app/guest-app-arrival-time.md rule 15 — a card payment of an arrival hour rides on a `guest_orders` row of one line `{ kind: 'arrivalTime' }`: it sold no
+// article, so no consumption, stock, delivery, planning card, arrival-SAS list or staff list reads it.
+const ARRIVAL_KIND = 'arrivalTime';
+const NOT_ARRIVAL = (column = 'linesJson') => `${column} NOT LIKE '%"kind":"${ARRIVAL_KIND}"%'`;
+const isArrivalOrder = (order) => Boolean(order) && Array.isArray(order.lines) && order.lines.some((line) => line && line.kind === ARRIVAL_KIND);
+
 // Rule 35 — an order awaiting its card payment stands for nothing: only the orders on the fiche count.
 const STANDING = Object.freeze(['confirmed', 'paid', 'delivered']);
 // Rule 38 — what the staff prepares: an order on the fiche, not yet delivered.
@@ -32,7 +38,8 @@ function createOrdersModel(db) {
   function linesOf(reservationId, statuses) {
     return db.prepare(`SELECT linesJson FROM guest_orders WHERE reservationId = ? AND status IN (${statuses.map(() => '?').join(', ')})`)
       .all(Number(reservationId), ...statuses)
-      .flatMap((row) => parseLines(row.linesJson));
+      .flatMap((row) => parseLines(row.linesJson))
+      .filter((line) => !(line && line.kind === ARRIVAL_KIND));
   }
 
   const findById = (id) => toOrder(db.prepare('SELECT * FROM guest_orders WHERE id = ?').get(Number(id)));
@@ -76,7 +83,7 @@ function createOrdersModel(db) {
      * or paid by card (read-only), standing and not cancelled; oldest first.
      */
     atArrivalFor(reservationId) {
-      return db.prepare("SELECT * FROM guest_orders WHERE reservationId = ? AND collectAt = 'arrival' AND status IN ('confirmed', 'paid', 'delivered') ORDER BY id")
+      return db.prepare(`SELECT * FROM guest_orders WHERE reservationId = ? AND collectAt = 'arrival' AND status IN ('confirmed', 'paid', 'delivered') AND ${NOT_ARRIVAL()} ORDER BY id`)
         .all(Number(reservationId)).map(toOrder);
     },
 
@@ -169,6 +176,7 @@ function createOrdersModel(db) {
       const params = [];
       // Rule 35 — an order never paid is no order for the staff: unpaid, expired, abandoned, or cancelled before any payment.
       where.push("o.status NOT IN ('awaiting_payment', 'expired', 'abandoned')");
+      where.push(NOT_ARRIVAL('o.linesJson'));
       where.push("NOT (o.status = 'cancelled' AND o.payment = 'card' AND o.paidAt IS NULL)");
       if (!all) {
         where.push(`o.status IN (${TO_PREPARE.map(() => '?').join(', ')})`);
@@ -196,7 +204,7 @@ function createOrdersModel(db) {
       // Rule 72 — a cancelled stay's orders leave the planning.
       return db.prepare(`
         SELECT o.* FROM guest_orders o JOIN reservations r ON r.id = o.reservationId
-         WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND r.kind = 'reservation'
+         WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND r.kind = 'reservation' AND ${NOT_ARRIVAL('o.linesJson')}
          ORDER BY o.deliverAt, o.id
       `).all(fromIso, toIso).map(toOrder);
     },
@@ -246,3 +254,5 @@ function createOrdersModel(db) {
 }
 
 module.exports = createOrdersModel;
+module.exports.ARRIVAL_KIND = ARRIVAL_KIND;
+module.exports.isArrivalOrder = isArrivalOrder;

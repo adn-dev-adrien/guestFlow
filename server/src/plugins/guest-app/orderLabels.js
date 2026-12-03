@@ -236,8 +236,16 @@ function promiseOf(order, { lodging, now, lang = 'fr' }) {
   return { promise, extraPromises, movedNotice: standing && order.deliverMoved && order.deliverAt ? T.later : null };
 }
 
+/** specs/guest-app/guest-app-arrival-time.md rule 15 — the line of an arrival-hour payment: « Arrivée à 14 h », its moved bath after it. */
+function arrivalLineLabel(line, lang = 'fr') {
+  const head = `${lang === 'en' ? 'Arrival at' : 'Arrivée à'} ${timeLabel(line.time, lang)}`;
+  const moved = (line.bathShifts || []).map((s) => `${lang === 'en' ? 'bath' : 'bain'} ${timeLabel(s.start, lang)} → ${timeLabel(s.to, lang)}`);
+  return [head, ...moved].join(' · ');
+}
+
 /** A line as a guest or the staff reads it: « 2 × Cidre », « Bain nordique · ven. 9 oct., 20 h – 21 h ». */
 function lineLabel(line, lang = 'fr') {
+  if (line.kind === 'arrivalTime') return arrivalLineLabel(line, lang);
   if (line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length) {
     return `${line.title} · ${line.sessions.map((s) => sessionLabel(s, lang)).join(' ; ')}`;
   }
@@ -259,6 +267,7 @@ function pushText(order, { lodging, firstName, now = new Date() }) {
   const prepared = order.lines.filter((l) => l.kind === 'option').map((l) => `${l.quantity} × ${l.title}`);
   const others = order.lines.filter((l) => l.kind !== 'option').map((line) => {
     if (line.kind === 'breakfast') return `${line.title} (${textOf('fr').breakfast((line.mornings || []).length, timeLabel(line.time))})`;
+    if (line.kind === 'arrivalTime') return arrivalLineLabel(line);
     if (Array.isArray(line.sessions) && line.sessions.length) {
       return `${hoursLabel(line.sessions)} ${String(line.title).toLowerCase()} ${dayLabel(line.sessions[0].date)} ${timeLabel(line.sessions[0].start)}`;
     }
@@ -273,6 +282,7 @@ function pushText(order, { lodging, firstName, now = new Date() }) {
 
 /** Rule 71 — one article line of an order as the arrival SAS reads it: « 2 × 6,00 € » (the quantity and the unit price). */
 function unitLabel(line, lang = 'fr') {
+  if (line.kind === 'arrivalTime') return arrivalLineLabel(line, lang);
   if (line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length) return line.sessions.map((s) => sessionLabel(s, lang)).join(' ; ');
   if (line.kind === 'breakfast') return textOf(lang).breakfast((line.mornings || []).length, timeLabel(line.time, lang));
   const price = Number(line.unitPrice);

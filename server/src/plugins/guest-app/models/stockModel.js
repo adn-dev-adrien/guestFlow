@@ -57,7 +57,7 @@ function createStockModel(db) {
     // Rule 74 — an order taken before the arrival holds its units until the arrival day, when the sweep counts the line.
     db.prepare(`
       SELECT o.linesJson FROM guest_orders o JOIN reservations r ON r.id = o.reservationId
-       WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ?
+       WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ? AND o.linesJson NOT LIKE '%"kind":"arrivalTime"%'
     `).all(parisDate(at)).forEach(add);
     return held;
   }

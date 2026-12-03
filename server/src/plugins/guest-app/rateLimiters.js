@@ -69,6 +69,16 @@ function createGuestLimiters() {
       legacyHeaders: false,
       message: tooMany('tooManyRequests'),
     }),
+    // specs/guest-app/guest-app-arrival-time.md — the saves of the arrival hour and of a bath shift: 20 an hour per stay, a refused one is free.
+    arrivalTime: rateLimit({
+      keyGenerator: stayKey,
+      windowMs: Number(process.env.GUEST_ARRIVAL_TIME_RATELIMIT_WINDOW_MS) || ONE_HOUR,
+      max: Number(process.env.GUEST_ARRIVAL_TIME_RATELIMIT_MAX) || 20,
+      standardHeaders: true,
+      legacyHeaders: false,
+      skipFailedRequests: true,
+      message: tooMany('tooManyArrival'),
+    }),
     cardOrder: rateLimit({
       keyGenerator: stayKey,
       skip: (req) => !(req.body && req.body.payment === 'card'),
