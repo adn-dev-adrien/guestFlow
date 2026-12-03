@@ -82,6 +82,7 @@ function toUpdateBody(reservation, autoEnabledOptionIds = new Set()) {
       ...(Array.isArray(o.cardOccurrences) && o.cardOccurrences.length ? { cardOccurrences: o.cardOccurrences } : {}),
       ...(o.cardPersons != null ? { cardPersons: Number(o.cardPersons) } : {}),
       ...(o.cardNights != null ? { cardNights: Number(o.cardNights) } : {}),
+      ...(o.countFollowsParty != null ? { countFollowsParty: Number(o.countFollowsParty) === 1 ? 1 : 0 } : {}),
     })),
     customOptions: lines.filter((o) => o.isCustom).map((o, index) => ({
       customKey: String(o.customOptionId || `custom_${index + 1}`),

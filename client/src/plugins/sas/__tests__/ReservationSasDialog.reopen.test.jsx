@@ -35,7 +35,7 @@ const returnedCaution = (over = {}) => sasPayload({
 async function walkToKeys() {
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByText(/serviettes et les draps sont-ils tous là/);
+  await screen.findByText(/serviettes, les peignoirs et les draps sont-ils tous là/);
   clickBtn('Oui');
   await screen.findByText(/Clés du logement récupérées/);
   clickBtn('Oui');

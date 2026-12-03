@@ -91,8 +91,8 @@ export default function ShopPage() {
     if (item.scheduling === 'hourly') { navigate(`/boutique/bain/${item.id}`); return; }
     if (item.kind === 'breakfast') { setSheet(entry); return; }
     const inCart = cart.lines.find((l) => lineKey(l) === keyOf(item));
-    if (inCart && inCart.quantity >= maxFor(item)) { setSheet(entry); return; }
-    cart.add({ kind: item.kind, id: item.id, quantity: 1 }, cartInfo(item));
+    if (inCart && (item.count || inCart.quantity >= maxFor(item))) { setSheet(entry); return; }
+    cart.add({ kind: item.kind, id: item.id, quantity: item.count ? Math.min(item.count.default, maxFor(item)) : 1 }, cartInfo(item));
   };
   const goCat = (name) => {
     setActiveCat(name);
@@ -164,7 +164,7 @@ export default function ShopPage() {
         inCart={sheet ? ((cart.lines.find((l) => lineKey(l) === keyOf(sheet.item)) || {}).quantity || 0) : 0}
         open={Boolean(sheet) && sheet.item.kind !== 'breakfast'}
         onClose={() => setSheet(null)}
-        onAdd={(quantity) => { cart.add({ kind: sheet.item.kind, id: sheet.item.id, quantity }, cartInfo(sheet.item)); setSheet(null); }}
+        onAdd={(quantity) => { cart[sheet.item.count ? 'replace' : 'add']({ kind: sheet.item.kind, id: sheet.item.id, quantity }, cartInfo(sheet.item)); setSheet(null); }}
       />
       <BreakfastSheet
         item={sheet && sheet.item.kind === 'breakfast' ? sheet.item : null}

@@ -74,7 +74,7 @@ test('beds AND towels render side-by-side with their own labels', () => {
   }} />);
   // Adrien's prod numbers pinned through the formatter — any wording change breaks here.
   expect(screen.getByText('Draps')).toBeInTheDocument();
-  expect(screen.getByText('Serviettes')).toBeInTheDocument();
+  expect(screen.getByText('Serviettes et peignoirs')).toBeInTheDocument();
   expect([line('Double'), line('Simple'), line('Bébé')]).toEqual(['Double8', 'Simple9', 'Bébé1']);
   expect([line('Grande'), line('Petite')]).toEqual(['Grande19', 'Petite19']);
 });

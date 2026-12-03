@@ -33,7 +33,7 @@ const { MAX_TURNAROUND_DAYS, REPLAY_DAYS } = require('./laundrySchedule');
 const BLOCK_KEYS = Object.freeze([
   'singleBeds', 'doubleBeds', 'babyBeds',
   'largeTowels', 'mediumTowels', 'smallTowels',
-  'bathMats',
+  'bathMats', 'bathrobes',
 ]);
 
 function emptyBlock() {
@@ -51,6 +51,8 @@ const floorBlock = (raw) => Object.fromEntries(BLOCK_KEYS.map((k) => [k, Math.ma
  * definition of « what a window holds ».
  */
 function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
+  // The bathrobes are read once for the whole request, not once per window.
+  const bathrobeScope = typeof laundryModel.bathrobeScope === 'function' ? laundryModel.bathrobeScope() : null;
   // The window sum, reservations + signed manual lines, NOT floored: the one expression of « what a
   // window holds » that the card (floored below) and the quantity derivation
   // (specs/linen/laundry-inline-quantities.md rule 4) both read.
@@ -59,6 +61,7 @@ function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
       ...laundryModel.dropOffForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathroomForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathMatForWindow(startExclusive, endInclusive),
+      ...laundryModel.dropOffBathrobeForWindow(startExclusive, endInclusive, bathrobeScope),
     };
     const manual = laundryManualAdditionsModel.sumForWindow(startExclusive, endInclusive);
     for (const k of Object.keys(manual)) block[k] = (Number(block[k]) || 0) + Number(manual[k] || 0);

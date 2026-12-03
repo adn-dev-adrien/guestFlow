@@ -15,7 +15,7 @@ const DDL = `
     tripDate TEXT PRIMARY KEY NOT NULL CHECK (length(tripDate) = 10),
     singleBeds INTEGER NOT NULL DEFAULT 0, doubleBeds INTEGER NOT NULL DEFAULT 0, babyBeds INTEGER NOT NULL DEFAULT 0,
     largeTowels INTEGER NOT NULL DEFAULT 0, mediumTowels INTEGER NOT NULL DEFAULT 0, smallTowels INTEGER NOT NULL DEFAULT 0,
-    bathMats INTEGER NOT NULL DEFAULT 0, updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
+    bathMats INTEGER NOT NULL DEFAULT 0, bathrobes INTEGER NOT NULL DEFAULT 0, updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
 const TRIP = addDaysToIsoDate(todayIso(), -30);
@@ -37,6 +37,7 @@ function fresh({ stays = [], skipped = [], extra = [] } = {}) {
     dropOffForWindow: (s, e) => ({ singleBeds: inWindow(s, e, 'singleBeds'), doubleBeds: inWindow(s, e, 'doubleBeds'), babyBeds: 0 }),
     dropOffBathroomForWindow: (s, e) => ({ largeTowels: inWindow(s, e, 'largeTowels'), mediumTowels: 0, smallTowels: 0 }),
     dropOffBathMatForWindow: () => ({ bathMats: 0 }),
+    dropOffBathrobeForWindow: () => ({ bathrobes: 0 }),
   };
   const ctrl = dropOffController.create({
     manualAdditionsModel: manual,

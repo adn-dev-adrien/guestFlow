@@ -98,6 +98,15 @@ function applyQuoteToForm(prev, quote, opts = {}) {
         // Rules 18, 19, 23 — the nights work like the people, the figure a drifted line bills comes from
         // the quote, and the typed-against reference is form-local (the engine knows nothing about it).
         ...typedCountFromEcho('cardNights', line, prevLine),
+        // specs/linen/bathrobe-stay-option.md rules 4, 5, 7bis — the bathrobe's count is the server's: its default, bounds and
+        // the part the bath sessions hold come back with the line; whether it follows the party is the server's reading too.
+        ...(line.stayCount != null ? {
+          countFollowsParty: Number(line.countFollowsParty) === 1 ? 1 : 0,
+          stayCount: Number(line.stayCount),
+          sessionsCount: Number(line.sessionsCount || 0),
+          countDefault: Number(line.countDefault),
+          countMax: Number(line.countMax),
+        } : {}),
         ...(line.servedPersons != null ? { servedPersons: Number(line.servedPersons) } : {}),
         ...(line.servedNights != null ? { servedNights: Number(line.servedNights) } : {}),
         ...(prevLine && prevLine.typedAtParty != null ? { typedAtParty: prevLine.typedAtParty } : {}),

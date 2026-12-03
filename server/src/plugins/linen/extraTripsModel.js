@@ -10,11 +10,11 @@
  *
  * `create(db)` builds it on a database (same pattern as `skipsModel`).
  *
- * Spec: specs/laundry-extra-trip.md §3.1 + §5.
+ * Spec: specs/linen/laundry-extra-trip.md §3.1 + §5.
  */
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats'];
+const TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats', 'bathrobes'];
 
 function assertIsoDate(date) {
   if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {

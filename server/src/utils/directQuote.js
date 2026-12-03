@@ -10,6 +10,7 @@
 // mergePropertyDefaultsIntoPayload, isPerPersonCardOption }. The website-booking plugin binds them to
 // the modules it already reaches through the SDK; `buildEngineQuote` below is bound to the core's own.
 const { computeValidUntil, readQuoteValidityDays } = require('./devisValidity');
+const { engineOptionLine } = require('./siteOptionLines');
 
 function createDirectQuote({
   db, calculateReservationQuote, getTodayIsoDate, optionsModel, propertyOptionDefaultsModel,
@@ -35,6 +36,7 @@ function createDirectQuote({
     // is already selected, so honouring the payload would let a visitor set the quantity — and the
     // price — of a supplement they don't get to choose. Same filter as `devisModel.computeQuote`, so
     // the live quote and the devis the request creates agree (specs/options/baby-bed-supplement.md §3.5 rule 18).
+    const siteOptions = optionsModel.listForProperty(Number(input.propertyId));
     const engineManagedAutoIds = new Set(
       optionsModel.listForProperty(Number(input.propertyId))
         .filter((o) => o.autoOptionType && Number(o.autoEnabled || 0) === 1)
@@ -44,7 +46,7 @@ function createDirectQuote({
       {
         selectedOptions: input.options
           .filter((o) => !engineManagedAutoIds.has(Number(o.optionId)))
-          .map((o) => ({ optionId: o.optionId, quantity: o.quantity })),
+          .map((o) => engineOptionLine(o, siteOptions.find((x) => Number(x.id) === Number(o.optionId)))),
         offeredOptionIds: [],
       },
       Number(input.propertyId),

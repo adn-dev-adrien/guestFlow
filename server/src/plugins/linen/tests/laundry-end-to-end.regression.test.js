@@ -189,18 +189,18 @@ test('END-TO-END: Adrien\'s prod scenario produces the exact expected dropOff fo
     // Towels: 12×1 + 3×0.6667 + 8×0.625 = 12 + 2 + 5 = 19 ; medium=0 (default), small mirrors large.
     dropOff: {
       singleBeds: 9, doubleBeds: 8, babyBeds: 1,
-      largeTowels: 19, mediumTowels: 0, smallTowels: 19, bathMats: 0, incomplete: [],
+      largeTowels: 19, mediumTowels: 0, smallTowels: 19, bathMats: 0, bathrobes: 0, incomplete: [],
     },
     // The computed quantity is the drop-off itself (no manual line); the mats are untracked here.
     dropOffComputed: {
       singleBeds: 9, doubleBeds: 8, babyBeds: 1,
-      largeTowels: 19, mediumTowels: 0, smallTowels: 19, bathMats: 0,
+      largeTowels: 19, mediumTowels: 0, smallTowels: 19, bathMats: 0, bathrobes: 0,
     },
     editableTypes: ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels'],
     // No prior week of data → pickUp is all zero.
     pickUp: {
       singleBeds: 0, doubleBeds: 0, babyBeds: 0,
-      largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0,
+      largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0,
       fromTrips: [],
     },
     stillAtLaundry: [],
@@ -230,7 +230,7 @@ test('END-TO-END: linenIncludesBaby = 0 on the option hides baby beds in the pay
   callDays(controller, '2026-06-09', '2026-06-09', res);
   assert.deepEqual(res.body.laundryDays[0].dropOff, {
     singleBeds: 2, doubleBeds: 1, babyBeds: 0, // 5 baby beds NOT counted
-    largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, incomplete: [],
+    largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0, incomplete: [],
   });
 });
 
@@ -248,7 +248,7 @@ test('END-TO-END: towelMediumPerPerson = 2 ADDS a medium counter all the way to 
   callDays(controller, '2026-06-09', '2026-06-09', res);
   assert.deepEqual(res.body.laundryDays[0].dropOff, {
     singleBeds: 0, doubleBeds: 0, babyBeds: 0,
-    largeTowels: 4, mediumTowels: 8, smallTowels: 4, bathMats: 0, incomplete: [],
+    largeTowels: 4, mediumTowels: 8, smallTowels: 4, bathMats: 0, bathrobes: 0, incomplete: [],
   });
 });
 
@@ -378,7 +378,7 @@ test('END-TO-END: explicit reservation_options row STILL wins over the property 
   callDays(controller, '2026-06-09', '2026-06-09', res);
   assert.deepEqual(res.body.laundryDays[0].dropOff, {
     singleBeds: 2, doubleBeds: 1, babyBeds: 0, // baby suppressed by the explicit row
-    largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, incomplete: [],
+    largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0, incomplete: [],
   });
 });
 
@@ -421,11 +421,11 @@ test('END-TO-END: skipping a laundry day defers BOTH drop-off and pick-up to the
 
   // The skipped card emits zeros — the client masks it with the "Voyage non réalisé" caption.
   assert.deepEqual(byDate['2026-06-02'].dropOff, {
-    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0,
+    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0,
     incomplete: [],
   });
   assert.deepEqual(counts(byDate['2026-06-02'].pickUp), {
-    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0,
+    singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0,
   });
 
   // The next non-skipped card (2026-06-09) ABSORBS rA + rB into À apporter — this is the
@@ -439,7 +439,7 @@ test('END-TO-END: skipping a laundry day defers BOTH drop-off and pick-up to the
     largeTowels: 3 + 2,
     mediumTowels: 0,
     smallTowels: 3 + 2,
-    bathMats: 0,
+    bathMats: 0, bathrobes: 0,
     incomplete: [],
   });
 });
@@ -450,7 +450,7 @@ test('END-TO-END: an extra trip on Thursday between two Tuesdays — summary led
   const { simulateInventory } = require('../linenInventory');
   const { db, controller } = makeStack({
     schedule: constantSchedule(2),
-    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 9, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 } }],
+    extraTrips: [{ date: '2026-06-04', pickUpAll: false, pickUp: { singleBeds: 1, doubleBeds: 9, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 } }], // date-literal-ok: nothing compares it with today
   });
   const { bedId } = seedSeeds(db);
 
@@ -475,14 +475,14 @@ test('END-TO-END: an extra trip on Thursday between two Tuesdays — summary led
   // Thursday: drops B (2 doubles), takes back 1 single (declared) + 1 double (9 declared, 1 there).
   const thu = byDate['2026-06-04'];
   assert.equal(thu.extraTrip.pickUpAll, false);
-  assert.deepEqual(thu.dropOff, { singleBeds: 0, doubleBeds: 2, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, incomplete: [] });
-  assert.deepEqual(counts(thu.pickUp), { singleBeds: 1, doubleBeds: 1, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 });
-  assert.deepEqual(thu.leftAtLaundry, { singleBeds: 1, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 });
+  assert.deepEqual(thu.dropOff, { singleBeds: 0, doubleBeds: 2, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0, incomplete: [] });
+  assert.deepEqual(counts(thu.pickUp), { singleBeds: 1, doubleBeds: 1, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 });
+  assert.deepEqual(thu.leftAtLaundry, { singleBeds: 1, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 });
 
   // Tuesday 06-09: drops only C (since the Thursday), takes back the remainder (1 single) + B (2 doubles).
   const tue = byDate['2026-06-09'];
-  assert.deepEqual(tue.dropOff, { singleBeds: 1, doubleBeds: 0, babyBeds: 1, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, incomplete: [] });
-  assert.deepEqual(counts(tue.pickUp), { singleBeds: 1, doubleBeds: 2, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0 });
+  assert.deepEqual(tue.dropOff, { singleBeds: 1, doubleBeds: 0, babyBeds: 1, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0, incomplete: [] });
+  assert.deepEqual(counts(tue.pickUp), { singleBeds: 1, doubleBeds: 2, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0 });
 
   // The inventory engine, fed the same rows, tells the same story day by day.
   const reservations = db.prepare('SELECT id, kind, propertyId, startDate, endDate, singleBeds, doubleBeds, babyBeds, adults, teens, children FROM reservations').all();

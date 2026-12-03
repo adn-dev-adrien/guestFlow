@@ -23,6 +23,10 @@ const MESSAGES = Object.freeze({
   choice: 'Choix invalide',
   time: 'Heure invalide',
   freeUnitsNeedPrice: 'Prix requis : unités offertes ici (0 € accepté)',
+  bathrobeTaken: (title) => `« ${title} » est déjà le peignoir : un seul article peut l’être.`,
+  bathrobeSystem: 'Cet article a déjà un rôle système : il ne peut pas être le peignoir.',
+  bathrobePerUnit: 'Le peignoir se vend à l’unité : prix par séjour.',
+  bathrobePlanning: 'Le peignoir ne s’affiche pas sur le planning.',
 });
 
 // A negative base price used to be refused with its own 400; the code now rides on the `price` detail.
@@ -32,7 +36,7 @@ const TOWEL_COUNTS = ['towelLargePerPerson', 'towelMediumPerPerson', 'towelSmall
 
 // The closed values of an option (specs/options/options-resources-ux.md rule 32): what the editors offer and the seeds write.
 const PRICE_TYPES = ['per_stay', 'per_person', 'per_night', 'per_person_per_night', 'per_participant_progressive', 'percent_of_stay', 'free'];
-const AUTO_TYPES = ['breakfast', 'cleaning', 'bed_linen', 'bathroom_linen', 'bath_mat', 'baby_bed', 'early_check_in', 'late_check_out'];
+const AUTO_TYPES = ['breakfast', 'cleaning', 'bed_linen', 'bathroom_linen', 'bath_mat', 'bathrobe', 'baby_bed', 'early_check_in', 'late_check_out'];
 const PRICING_MODES = ['fixed', 'proportional'];
 const notSent = (value) => value === undefined || value === null || value === '';
 
@@ -64,15 +68,39 @@ function priceProblem(raw, { percent = false, stored } = {}) {
 }
 
 /**
+ * specs/linen/bathrobe-stay-option.md rule 1 — the switch « Peignoir »: one article at most, an article sold per unit (its price
+ * does not read the stay), with no other system role. Returns the detail on `countsAsBathrobe`, or null.
+ */
+function bathrobeSwitchProblem(body, stored, bathrobeHolder) {
+  const detail = (message) => ({ field: 'countsAsBathrobe', message });
+  const asked = body.countsAsBathrobe !== undefined && body.countsAsBathrobe !== null;
+  // A save that does not send the switch keeps it as stored: what it changes of the article is judged all the same.
+  const on = asked ? Boolean(body.countsAsBathrobe) : Boolean(stored?.countsAsBathrobe);
+  if (!on) return null;
+  if (asked) {
+    if (bathrobeHolder) return detail(MESSAGES.bathrobeTaken(bathrobeHolder.title));
+    const type = body.autoOptionType === undefined ? stored?.autoOptionType : body.autoOptionType;
+    if (type && type !== 'bathrobe') return detail(MESSAGES.bathrobeSystem);
+  }
+  const priceType = body.priceType === undefined ? stored?.priceType : body.priceType;
+  if ((asked || body.priceType !== undefined) && priceType && priceType !== 'per_stay') return detail(MESSAGES.bathrobePerUnit);
+  const planning = body.showsPlanningCard === undefined ? stored?.showsPlanningCard : body.showsPlanningCard;
+  if ((asked || body.showsPlanningCard !== undefined) && planning) return detail(MESSAGES.bathrobePlanning);
+  return null;
+}
+
+/**
  * @param {object} payload
  * @param {{ knownPropertyIds?: number[], stored?: object, storedFreeUnits?: object }} [context]  the ids of the properties
  *   that exist: any property id the payload names (scope, prices, defaults, bath mats) must be one of them — an unknown
  *   one would otherwise reach a foreign key and answer 500. `stored` is the option being edited, `storedFreeUnits` the
  *   free units its rows hold ({ [propertyId]: n }).
  */
-function validateOptionPayload(payload, { knownPropertyIds, stored, storedFreeUnits = {} } = {}) {
+function validateOptionPayload(payload, { knownPropertyIds, stored, storedFreeUnits = {}, bathrobeHolder = null } = {}) {
   const body = payload || {};
   const details = [];
+  const bathrobeProblem = bathrobeSwitchProblem(body, stored, bathrobeHolder);
+  if (bathrobeProblem) details.push(bathrobeProblem);
   const known = knownPropertyIds ? new Set(knownPropertyIds.map(Number)) : null;
   const unknown = (pid) => !/^[1-9]\d*$/.test(String(pid)) || (known !== null && !known.has(Number(pid)));
   if (body.propertyIds !== undefined && body.propertyIds !== null && !Array.isArray(body.propertyIds)) {

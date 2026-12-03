@@ -47,6 +47,7 @@
     "getBabyBedAvailability",
     "getBasic",
     "getBathLinenOfferForReservation",
+    "getBathrobeOfferForReservation",
     "getByIdWithDetails",
     "getCleaningPriceForProperty",
     "getForArchiveCheck",
@@ -1209,5 +1210,12 @@
     "quote",
     "stayName",
     "times"
+    ],
+  "equipmentHandouts": [
+    "list"
+  ],
+  "siteOptionLines": [
+    "engineOptionLine",
+    "optionCounts"
   ]
 }

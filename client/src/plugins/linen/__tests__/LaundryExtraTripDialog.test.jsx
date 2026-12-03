@@ -11,7 +11,7 @@ import LaundryExtraTripDialog from '../LaundryExtraTripDialog';
 // preview is a server call (mocked here); the dialog only renders it and sends back the choice.
 
 const BLOCK = (over = {}) => ({
-  singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, ...over,
+  singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0, bathMats: 0, bathrobes: 0, ...over,
 });
 
 beforeEach(() => {

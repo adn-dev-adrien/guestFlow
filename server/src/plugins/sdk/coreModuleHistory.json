@@ -499,6 +499,18 @@
         "arrivalTimeChange"
       ],
       "names": {}
+    },
+    {
+      "version": "2.56.0",
+      "modules": [
+        "equipmentHandouts",
+        "siteOptionLines"
+      ],
+      "names": {
+        "reservationsModel": [
+          "getBathrobeOfferForReservation"
+        ]
+      }
     }
   ]
 }

@@ -259,6 +259,9 @@ final class GF_Blocks
                 // Stepper buttons, read by screen readers with the line they count (rule 15).
                 'stepAdd'         => __('Ajouter : %s', 'guestflow-booking'),
                 'stepRemove'      => __('Retirer : %s', 'guestflow-booking'),
+                // specs/linen/bathrobe-stay-option.md rules 6-7 — the count of an option taken for some of the party.
+                'countBathrobes'  => __('Nombre de peignoirs', 'guestflow-booking'),
+                'countPersons'    => __('Nombre de personnes servies', 'guestflow-booking'),
                 // No CGV published while GuestFlow requires them (rule 21).
                 'bookingClosed'   => __('Réservation en ligne fermée pour le moment.', 'guestflow-booking'),
                 // A failed payment leaves the request recorded (rule 16).

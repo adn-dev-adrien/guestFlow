@@ -451,6 +451,7 @@ function createModel(database) {
       // reason as the moments — dropping it would re-bill the whole party on every recompute.
       ...(o.cardPersons !== undefined ? { cardPersons: o.cardPersons } : {}),
       ...(o.cardNights !== undefined ? { cardNights: o.cardNights } : {}),
+      ...(o.countFollowsParty !== undefined ? { countFollowsParty: o.countFollowsParty } : {}),
       inComplement: routing(o.inComplement),
     })).filter((line) => !isEngineManagedAuto(line.optionId));
     // Rule 94 (loop t15 S15-3) — a repeated free label is numbered on the devis as on a stay (« Ménage (2) »), so the devis, its PDF and the
@@ -567,7 +568,7 @@ function createModel(database) {
       selectedOptions: catalogLines.map((line) => ({
         optionId: Number(line.optionId), quantity: Number(line.quantity || 1),
         unitPrice: line.unitPrice != null ? Number(line.unitPrice) : undefined,
-        cardOccurrences: line.cardOccurrences, cardPersons: line.cardPersons, cardNights: line.cardNights,
+        cardOccurrences: line.cardOccurrences, cardPersons: line.cardPersons, cardNights: line.cardNights, countFollowsParty: line.countFollowsParty,
         inComplement: line.inComplement,
       })),
       customOptions: lines.filter((line) => line.isCustom).map((line) => ({

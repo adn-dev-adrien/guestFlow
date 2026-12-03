@@ -143,6 +143,7 @@ function lineInputRefusal(body, storedCounts = {}, storedRow = null) {
   for (const field of LINE_LISTS) {
     for (const line of body[field] || []) {
       if (numberRefused(line.quantity)) return { ...INVALID_QUANTITY, field: 'quantity' };
+      if (field !== 'resources' && sent(line.stayCount) && numberRefused(line.stayCount)) return { ...INVALID_QUANTITY, field: 'stayCount' };
       for (const amount of LINE_AMOUNTS) {
         if (numberRefused(line[amount])) return { ...INVALID_AMOUNT, field: amount };
       }

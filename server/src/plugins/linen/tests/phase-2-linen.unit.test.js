@@ -28,7 +28,7 @@ const LAUNDRY_TABLES = ['laundry_trip_skips', 'laundry_trip_manual_additions', '
 const SCHEDULE_TABLE = 'laundry_schedule_versions';
 const SETTING_KEYS = [
   'laundryWeekday', 'bedLinenStockSingle', 'bedLinenStockDouble', 'bedLinenStockBaby',
-  'towelStockLarge', 'towelStockMedium', 'towelStockSmall', 'towelStockBathMat',
+  'towelStockLarge', 'towelStockMedium', 'towelStockSmall', 'towelStockBathMat', 'towelStockBathrobe',
 ];
 
 function freshDb() {

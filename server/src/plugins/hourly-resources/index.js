@@ -40,6 +40,7 @@ const { CHANNEL: ONLINE_SALES_CHANNEL, CHANNEL_LABEL: ONLINE_SALES_LABEL } = req
 const { createLineMarksModel } = require('./lineMarksModel');
 const { createFicheModel } = require('./ficheModel');
 const { createDayArrivals } = require('./dayArrivals');
+const { createEquipmentHandouts } = require('./equipmentHandouts');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { SETTINGS, standaloneVatRateOf, outsideVatRateOf } = require('./settings');
@@ -99,6 +100,8 @@ function register(ctx) {
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));
   // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
   ctx.newBookings((window) => createNewBookings(ctx.db).list(window));
+  // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — the bathrobes (any per-person equipment) the live sessions hand out, for the laundry.
+  ctx.equipmentHandouts((window) => createEquipmentHandouts(ctx.db).list(window));
   // The outside-visit spec rule 37 — the resources sold by the hour are the contexts of the generic « Options proposées » lists (kind `resource`); the lists
   // themselves are the core's `suggested_articles` rows, never a setting of this plugin. Site-outside-resource-booking rule 35 — a list is shown on the site while the resource is offered there.
   ctx.suggestionContexts({

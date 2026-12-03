@@ -1,5 +1,5 @@
 /**
- * Booking wizard frontend (build-free, plain ES) — unified widget (specs/wp-booking-widget-redesign.md).
+ * Booking wizard frontend (build-free, plain ES) — unified widget (specs/site/wp-booking-widget-redesign.md).
  * Embeds the availability calendar (the ONLY way to pick dates — the date fields are read-only),
  * stepper controls for the party and every quantity, and one uniform list of options + resources.
  * Loads property detail + options + resources, shows a LIVE quote (computed server-side via the
@@ -16,7 +16,7 @@
   // Month and weekday names come from the locale the SERVER resolved for this page, not from a
   // list frozen in French. They were the last French left in an otherwise English drawer: every
   // label here already goes through GF.t(), and the runtime already publishes GF.locale — only
-  // the calendar's own headings had been missed (specs/site-english-version.md rule 43).
+  // the calendar's own headings had been missed (specs/site/site-english-version.md rule 43).
   //
   // Built once, from a week that really starts on a Monday (2024-01-01 was one), so the order
   // matches the grid below rather than the locale's own first day.
@@ -57,7 +57,7 @@
     try { return new URLSearchParams(window.location.search).get(name); } catch (e) { return null; }
   }
 
-  // GuestFlow specs/google-vacation-rentals-feed.md rule 19 — the landing link Google builds carries
+  // GuestFlow specs/site/google-vacation-rentals-feed.md rule 19 — the landing link Google builds carries
   // the stay: ?checkin=DD/MM/YYYY&checkout=DD/MM/YYYY&guests=N. A malformed, impossible or past value
   // is ignored silently and the block opens empty, as without the link.
   function frDateParam(name) {
@@ -80,7 +80,7 @@
     var propertyId = parseInt(container.dataset.propertyId, 10) || 0;
     var showOptions = container.dataset.showOptions !== '0';
     var payOnline = container.dataset.payOnline === '1';
-    // « Proposer aussi une demande sans paiement » (specs/booking-drawer-friction.md rule 1) only means
+    // « Proposer aussi une demande sans paiement » (specs/site/booking-drawer-friction.md rule 1) only means
     // something next to an online payment: a request-only block already sends nothing but a request.
     var offerRequest = payOnline && container.dataset.offerRequest === '1';
 
@@ -104,7 +104,7 @@
       GF.api('GET', '/properties/' + propertyId),
       showOptions ? GF.api('GET', '/properties/' + propertyId + '/options') : Promise.resolve({ status: 200, body: { data: { ungrouped: [], groups: [] } } }),
       showOptions ? GF.api('GET', '/properties/' + propertyId + '/resources') : Promise.resolve({ status: 200, body: { data: [] } }),
-      // The CGV version the guest will accept (specs/terms-acceptance-record.md rule 10). Absent when
+      // The CGV version the guest will accept (specs/reservations/terms-acceptance-record.md rule 10). Absent when
       // nothing is published: GuestFlow then refuses the request itself, with its own message.
       GF.api('GET', '/terms'),
     ]).then(function (r) {
@@ -114,7 +114,7 @@
         return;
       }
       // No CGV published while GuestFlow requires them: every request would be refused at the end,
-      // so the form is not offered at all (specs/wordpress-plugin.md rule 21).
+      // so the form is not offered at all (specs/site/wordpress-plugin.md rule 21).
       var termsError = r[3].body && r[3].body.error;
       if (termsError && termsError.code === 'TERMS_NOT_CONFIGURED' && termsError.details && termsError.details[0]
         && termsError.details[0].bookingClosed === true) {
@@ -163,7 +163,7 @@
       }
     }
 
-    // A reload of the return page must not count the payment twice (specs/site-traffic-analytics.md rule 10).
+    // A reload of the return page must not count the payment twice (specs/site/site-traffic-analytics.md rule 10).
     function trackPaidOnce(d) {
       try {
         var key = 'gf_paid_' + devisId;
@@ -210,7 +210,7 @@
     var f = {}; // field refs
     var debounceTimer = null;
     var lastQuote = null;
-    // Funnel events (specs/site-traffic-analytics.md rule 10) fire once per step change: the quote
+    // Funnel events (specs/site/site-traffic-analytics.md rule 10) fire once per step change: the quote
     // recomputes on every stepper click, the funnel must not count those.
     var lodging = GF.slug(detail.name);
     var tracked = {};
@@ -227,8 +227,8 @@
       checkInTime: detail.defaultCheckIn || '16:00',
       checkOutTime: detail.defaultCheckOut || '10:00',
       adults: 2, teens: 0, children: 0, babies: 0, babyBeds: 0,
-      opt: {}, res: {},
-      // Cancellation insurance (specs/cancellation-insurance.md §3.4): null = not answered yet.
+      opt: {}, res: {}, cnt: {},
+      // Cancellation insurance (specs/payments/cancellation-insurance.md §3.4): null = not answered yet.
       // Never pre-set — the visitor must choose, and the submit stays locked until they do.
       insurance: null,
     };
@@ -252,15 +252,15 @@
 
     // Hide ONLY the time-derived auto-options (arrival/departure are driven by the date/time
     // fields, not a quantity). Paid add-ons (bed/bathroom linen, breakfast, …) stay selectable.
-    // See specs/wordpress-plugin.md.
-    // `baby_bed` joins them (specs/baby-bed-supplement.md §3.5 rule 18): the cot supplement is
+    // See specs/site/wordpress-plugin.md.
+    // `baby_bed` joins them (specs/options/baby-bed-supplement.md §3.5 rule 18): the cot supplement is
     // derived from the baby-beds stepper below, so offering it as a tickable line would let the
     // visitor order it twice.
     var HIDDEN_AUTO = { early_check_in: 1, late_check_out: 1, baby_bed: 1 };
     function selectable(list) {
       return (list || []).filter(function (o) { return !HIDDEN_AUTO[o.autoOptionType]; });
     }
-    // The options payload is grouped server-side (specs/option-categories.md §4.4):
+    // The options payload is grouped server-side (specs/options/option-categories.md §4.4):
     // `{ ungrouped, groups: [{ category, options }] }`. Tolerate a bare array so a stale proxy
     // cache from before the change still renders (everything then lands in the flat list).
     var pickable = selectable(Array.isArray(options) ? options : (options && options.ungrouped));
@@ -268,7 +268,7 @@
       .map(function (g) { return { category: g.category, options: selectable(g.options) }; })
       .filter(function (g) { return g.options.length > 0; });
     // The insurance travels in its own key, already excluded from ungrouped/groups server-side
-    // (specs/cancellation-insurance.md §3.3 rule 18). Absent (unconfigured, or a stale proxy cache
+    // (specs/payments/cancellation-insurance.md §3.3 rule 18). Absent (unconfigured, or a stale proxy cache
     // from before the change) → no block and no mandatory question, the funnel behaves as before.
     var insurance = (!Array.isArray(options) && options && options.cancellationInsurance) || null;
     // Which categories the visitor has unfolded. Collapsed by default (rule 15).
@@ -280,7 +280,7 @@
     var blocked = {};
     var loadedTo = null; // ISO date up to which blockedDates are known
     // Per bookable arrival, its minimum stay and earliest departure; per free night, its price — both
-    // computed by GuestFlow (specs/booking-drawer-friction.md rules 10 + 13). `hasWindows` stays false
+    // computed by GuestFlow (specs/site/booking-drawer-friction.md rules 10 + 13). `hasWindows` stays false
     // against a GuestFlow older than that: the calendar then behaves exactly as before.
     var arrivals = {};
     var nightPrices = {};
@@ -295,7 +295,7 @@
     function rangeHasBlocked(a, b) { var c = a; while (c < b) { if (isBlocked(c)) return true; c = addDaysIso(c, 1); } return false; }
 
     // The first bookable arrival on or after each window the server was asked about
-    // (`nextAvailableDate`, specs/wp-booking-widget-redesign.md rule 30): [{ from, next }], `next`
+    // (`nextAvailableDate`, specs/site/wp-booking-widget-redesign.md rule 30): [{ from, next }], `next`
     // null when there is none within a year. A GuestFlow older than the field answers without it:
     // nothing is recorded, and the calendar simply shows no way out, as before.
     var nextReplies = [];
@@ -530,7 +530,7 @@
         var past = ds < today || Boolean(horizonUntil && ds > horizonUntil);
         var taken = !past && isBlocked(ds);
         // With the server's windows, a date that can neither start a stay nor end the current one
-        // is closed like a taken night (specs/booking-drawer-friction.md rule 10, first edge case).
+        // is closed like a taken night (specs/site/booking-drawer-friction.md rule 10, first edge case).
         var asDeparture = state.start && ds > state.start && !rangeHasBlocked(state.start, ds);
         if (!past && !taken && hasWindows && !asDeparture && ds !== state.start && !arrivalOf(ds)) taken = true;
         var disabled = past || taken;
@@ -567,7 +567,7 @@
     function onPick(ds, btn) {
       if (state.start && ds === state.start) { clearDates(); return; }
       // A departure under the minimum is refused where it is tapped, and the earliest valid one is
-      // named (specs/booking-drawer-friction.md rule 11) — the visitor no longer learns the rule from
+      // named (specs/site/booking-drawer-friction.md rule 11) — the visitor no longer learns the rule from
       // a refused quote.
       if (isShortDeparture(ds)) {
         if (btn) { btn.classList.remove('gf-shake'); void btn.offsetWidth; btn.classList.add('gf-shake'); }
@@ -624,7 +624,7 @@
     }, '✕', GF.el('span', {}, GF.t('clearDatesShort')));
 
     // The dates, then the two times on a row of their own: sharing one row, « Heure de départ »
-    // wrapped alone onto a second line (specs/wp-booking-widget-redesign.md rule 32).
+    // wrapped alone onto a second line (specs/site/wp-booking-widget-redesign.md rule 32).
     var datesRow = GF.el('div', { class: 'gf-row' },
       field(GF.t('startDate'), f.startDisplay),
       field(GF.t('endDate'), f.endDisplay),
@@ -640,14 +640,16 @@
     function stepper(get, set, min, max, name) {
       var val = GF.el('span', { class: 'gf-step-val' }, String(get()));
       function ceiling() { return (typeof max === 'function') ? max() : (max == null ? 99 : max); }
+      function floor() { return (typeof min === 'function') ? min() : min; }
       // Repaint WITHOUT asking for a new quote: the quote itself is what tells us the number moved
       // (a cap lowered it), and re-quoting from here would loop.
       function repaint() {
         val.textContent = String(get());
         inc.disabled = get() >= ceiling();
+        if (typeof min === 'function') dec.disabled = get() <= floor();
       }
       function apply(v) { set(v); repaint(); scheduleQuote(); }
-      var dec = GF.el('button', { type: 'button', class: 'gf-step-btn', 'aria-label': GF.t('stepRemove', name || ''), onClick: function () { apply(Math.max(min, get() - 1)); } }, '−');
+      var dec = GF.el('button', { type: 'button', class: 'gf-step-btn', 'aria-label': GF.t('stepRemove', name || ''), onClick: function () { apply(Math.max(floor(), get() - 1)); } }, '−');
       var inc = GF.el('button', {
         type: 'button', class: 'gf-step-btn', 'aria-label': GF.t('stepAdd', name || ''),
         onClick: function () { apply(Math.min(ceiling(), get() + 1)); },
@@ -678,7 +680,7 @@
 
     // ---- Voyageurs (spec §3.6) ----
     // The cot supplement's unit price, straight from the catalogue the API serves — the plugin never
-    // hardcodes an amount (specs/baby-bed-supplement.md §3.5 rule 17). 0 / absent = this logement
+    // hardcodes an amount (specs/options/baby-bed-supplement.md §3.5 rule 17). 0 / absent = this logement
     // does not charge for cots, and the row keeps its « selon disponibilité » wording.
     var babyBedPrice = (function () {
       var all = Array.isArray(options) ? options : [].concat(
@@ -706,10 +708,10 @@
     }
 
     // Capacity — ONE total for everyone over 2, babies apart (GuestFlow
-    // specs/property-capacity-single-total.md §3 rule 13). Capping the steppers here is what stops a
+    // specs/reservations/property-capacity-single-total.md §3 rule 13). Capping the steppers here is what stops a
     // visitor composing an occupancy the API would reject with 409 OVER_CAPACITY at submit time.
     // The server never advertises 0 any more (it falls back to the included guests, then 2 —
-    // specs/site-extra-guest-line.md rule 6); `|| 2` only covers an older server, with the same floor.
+    // specs/site/site-extra-guest-line.md rule 6); `|| 2` only covers an older server, with the same floor.
     var maxGuests = Number(detail.maxGuests || detail.maxAdults || 0) || 2;
     var maxBabies = Number(detail.maxBabies || 0);
     // The widget opens on 2 adults — a 1-guest property would start over capacity.
@@ -725,7 +727,7 @@
     var capacityNote = GF.t('capacity') + ' : ' + maxGuests + ' ' + GF.t('guestsUnit')
       + (maxBabies ? ' · ' + maxBabies + ' ' + GF.t('babiesUnit') : '');
     // The base price covers a number of guests; every one beyond pays a supplement the live summary
-    // prices (specs/site-extra-guest-line.md rule 4). No amount here: it depends on season and tiers.
+    // prices (specs/site/site-extra-guest-line.md rule 4). No amount here: it depends on season and tiers.
     var includedGuests = Number(detail.basePriceIncludedGuests || 0);
     var includedNote = (includedGuests > 0 && maxGuests > includedGuests)
       ? GF.t('includedGuestsNote', includedGuests)
@@ -745,9 +747,28 @@
     );
 
     // Per-option server caps and the nodes that render them. Filled by each quote, read by the
-    // steppers: a cap is a stay's property, not the catalogue's (specs/site-meal-portions.md).
+    // steppers: a cap is a stay's property, not the catalogue's (specs/site/site-meal-portions.md).
     var optionCaps = {};
     var optionNodes = {};
+    // `optionCounts` of the last quote, by option: absent against an older GuestFlow, and then no count shows.
+    var optionCounts = {};
+    var optionTitles = {};
+
+    function paintCount(id) {
+      var node = optionNodes[id];
+      var info = optionCounts[id];
+      if (!node) return;
+      var shown = Boolean(info) && info.selected != null && (state.opt[id] || 0) > 0;
+      node.countRow.style.display = shown ? '' : 'none';
+      if (!shown) return;
+      node.countLabel.textContent = GF.t(info.kind === 'bathrobes' ? 'countBathrobes' : 'countPersons');
+      // Told apart from the row's own − / + for a screen reader.
+      var name = (optionTitles[id] || '') + ' — ' + node.countLabel.textContent;
+      var btns = node.countStep.querySelectorAll('.gf-step-btn');
+      btns[0].setAttribute('aria-label', GF.t('stepRemove', name));
+      btns[1].setAttribute('aria-label', GF.t('stepAdd', name));
+      node.countStep.gfRepaint();
+    }
 
     // ---- Options & suppléments — ONE uniform list (spec §3.7-14) ----
     var supplementsList = GF.el('div', { class: 'gf-lines' });
@@ -780,23 +801,43 @@
       // No « à planifier » note on options — it belongs to host-scheduled resources only (spec §3.9).
       // The cap of a per-person card option (« 12 petits déjeuners au maximum ») is the server's to
       // decide and arrives with each quote, so it is read at click time from `optionCaps`
-      // (specs/site-meal-portions.md rules 7-8).
+      // (specs/site/site-meal-portions.md rules 7-8).
       var max = function () {
         var server = optionCaps[o.id];
         if (progressive) return Math.max(1, persons());
+        // Taken or not: the count the quote announces says how many (specs/linen/bathrobe-stay-option.md rules 6-7).
+        if (optionCounts[o.id]) return 1;
         return server == null ? 99 : server;
       };
       // Where that cap explains itself, once the stay has dates and guests.
       var hint = GF.el('div', { class: 'gf-line-note', style: 'display:none' }, '');
       extras.push(hint);
+      // The count of bath linen (people served) and of the bathrobe, with the bounds each quote announces.
+      // Untouched = nothing is sent and the server follows the party.
+      optionTitles[o.id] = o.title || '';
+      var countLabel = GF.el('span', { class: 'gf-count-label' }, '');
+      var countStep = stepper(
+        function () { return state.cnt[o.id] !== undefined ? state.cnt[o.id] : (optionCounts[o.id] ? optionCounts[o.id].selected : 1); },
+        function (v) { state.cnt[o.id] = v; },
+        function () { return optionCounts[o.id] ? optionCounts[o.id].min : 1; },
+        function () { return optionCounts[o.id] ? optionCounts[o.id].max : 99; },
+        o.title || ''
+      );
+      var countRow = GF.el('div', { class: 'gf-line-count', style: 'display:none' }, countLabel, countStep);
+      extras.push(countRow);
       var step = stepper(
         function () { return state.opt[o.id]; },
-        function (v) { state.opt[o.id] = v; if (onChange) onChange(); },
+        function (v) {
+          state.opt[o.id] = v;
+          if (!v) delete state.cnt[o.id];
+          paintCount(o.id);
+          if (onChange) onChange();
+        },
         0,
         max,
         o.title || ''
       );
-      optionNodes[o.id] = { step: step, hint: hint, onChange: onChange };
+      optionNodes[o.id] = { step: step, hint: hint, onChange: onChange, countRow: countRow, countLabel: countLabel, countStep: countStep };
       return line(
         GF.el('span', {}, titleGroup),
         o.quantityLabel || null,
@@ -806,7 +847,7 @@
       );
     }
 
-    // A collapsible category (specs/option-categories.md §3 rules 15-16). Options the visitor has
+    // A collapsible category (specs/options/option-categories.md §3 rules 15-16). Options the visitor has
     // already picked render ABOVE the fold and stay visible when the section is closed — a folded
     // section must never hide a charge.
     function renderGroup(group) {
@@ -956,7 +997,7 @@
     var summary = GF.el('div', { class: 'gf-summary', 'aria-live': 'polite' });
     var warn = GF.el('div', { 'aria-live': 'polite' });
 
-    // ---- « Bon cadeau » (GuestFlow specs/gift-vouchers.md rules 36-38) ----
+    // ---- « Bon cadeau » (GuestFlow specs/gift-vouchers/gift-vouchers.md rules 36-38) ----
     // A means of payment beside the card, offered only while the quote says a GuestFlow plugin takes one
     // (`payment.prepaidKinds`). The code is normalised and its check character verified here, so a mistyped
     // code never costs a call; GuestFlow re-checks it and prices what it is worth — the amounts shown are its.
@@ -1037,11 +1078,11 @@
     f.lastName = GF.el('input', { type: 'text', autocomplete: 'family-name', enterkeyhint: 'next', maxlength: '100' });
     f.email = GF.el('input', { type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', enterkeyhint: 'next', maxlength: '254' });
     f.phone = GF.el('input', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', enterkeyhint: 'next', maxlength: '40' });
-    // GuestFlow refuses a message over 2 000 characters (specs/public-request-abuse-and-grouping.md rule 22).
+    // GuestFlow refuses a message over 2 000 characters (specs/site/public-request-abuse-and-grouping.md rule 22).
     f.message = GF.el('textarea', { rows: '3', maxlength: '2000' });
     f.hp = GF.el('input', { type: 'text', tabindex: '-1', autocomplete: 'off' });
 
-    // Refused on the field (specs/wordpress-plugin.md rule 28): each required input has its own line
+    // Refused on the field (specs/site/wordpress-plugin.md rule 28): each required input has its own line
     // under it, filled by the local presence/format check or by the server's `details[].message`.
     var CONTACT = ['firstName', 'lastName', 'email', 'phone'];
     var fieldBox = {};
@@ -1090,7 +1131,7 @@
       GF.el('div', { class: 'gf-hp', 'aria-hidden': 'true' }, GF.el('label', {}, GF.t('honeypot'), f.hp))
     );
 
-    // CGV acceptance (specs/terms-acceptance-record.md rules 10-13): never pre-ticked; the version
+    // CGV acceptance (specs/reservations/terms-acceptance-record.md rules 10-13): never pre-ticked; the version
     // travels with the request and GuestFlow records it. Rebuilt when GuestFlow answers that a newer
     // version was published meanwhile.
     var terms = termsData ? { version: termsData.version } : null;
@@ -1114,7 +1155,7 @@
     paintCgv();
 
     // Online payment is asked for by the block, and possible only while GuestFlow has a payment provider
-    // connected (specs/public-online-payment.md rule 12): until then the button sends a plain request
+    // connected (specs/site/public-online-payment.md rule 12): until then the button sends a plain request
     // rather than a devis the payment would fail on. A GuestFlow older than the flag keeps the block's
     // choice.
     function paysNow() {
@@ -1124,7 +1165,7 @@
       if (!paysNow()) return GF.t('sendRequest');
       return payLabel(lastQuote);
     }
-    // With two actions the primary says what is paid now (specs/booking-drawer-friction.md rule 2):
+    // With two actions the primary says what is paid now (specs/site/booking-drawer-friction.md rule 2):
     // « Payer 642,80 € », or the acompte.
     function payLabel(q) {
       var prepaid = q && q.payment && q.payment.prepaid && !q.payment.prepaid.refused ? q.payment.prepaid : null;
@@ -1165,7 +1206,7 @@
       syncBar();
     }
 
-    // ---- Sticky bar (specs/wp-booking-widget-redesign.md rule 32) ----
+    // ---- Sticky bar (specs/site/wp-booking-widget-redesign.md rule 32) ----
     // The server's total and one button that follows the step: pick the dates, reach the contact
     // form, send. Shown by CSS only below 900 px of block width, and only while it is a direct child
     // of the block (the Solio drawer has a bar of its own).
@@ -1213,10 +1254,10 @@
     var form = GF.el('div', { class: 'gf-booking' },
       GF.el('h3', { class: 'gf-booking-name' }, detail.name || ''),
       // The party decides the price and the capacity, so it is asked before the dates
-      // (specs/booking-drawer-friction.md rule 7).
+      // (specs/site/booking-drawer-friction.md rule 7).
       guestsBox, calBox, datesRow, timesRow, supplementsBox, insuranceBox, summary, voucherBox, warn, contact, cgvBox, altHint, f.submit, f.submitAlt, feedback, barAnchor, bar
     );
-    // Every direct child is an engine element (specs/wordpress-plugin.md rule 29): it carries the
+    // Every direct child is an engine element (specs/site/wordpress-plugin.md rule 29): it carries the
     // colour tokens wherever the Solio drawer moves it, and the stylesheet never reaches the site's
     // own `gf-*` elements.
     Array.prototype.forEach.call(form.children, function (child) { child.classList.add('gf-engine'); });
@@ -1270,7 +1311,11 @@
     function gatherStay() {
       var opts = [];
       Object.keys(state.opt).forEach(function (id) {
-        if (state.opt[id] > 0) opts.push({ optionId: parseInt(id, 10), quantity: state.opt[id] });
+        if (state.opt[id] > 0) {
+          var line = { optionId: parseInt(id, 10), quantity: state.opt[id] };
+          if (state.cnt[id] !== undefined && optionCounts[id]) line.persons = state.cnt[id];
+          opts.push(line);
+        }
       });
       // « Oui » = one insurance line. The server prices it; the site never computes an amount.
       if (insurance && state.insurance === true) {
@@ -1358,7 +1403,7 @@
           return;
         }
         // Taken nights the calendar did not show — a link's dates, or a stay booked since the page
-        // loaded (specs/wordpress-plugin.md rule 36): refused in the calendar like a minimum-stay
+        // loaded (specs/site/wordpress-plugin.md rule 36): refused in the calendar like a minimum-stay
         // breach, so a host gating its « Suivant » on the calendar's refusal stops there too, and no
         // price is shown for a stay that cannot be sold. The calendar reloads its nights from GuestFlow.
         if (q.available === false) {
@@ -1379,16 +1424,36 @@
       });
     }
 
-    // What the server priced and what it allows (specs/site-meal-portions.md rules 3 + 8). The
+    // What the server priced and what it allows (specs/site/site-meal-portions.md rules 3 + 8). The
     // quantity comes back lowered when the stay can't serve what was asked — the drawer follows it
     // rather than showing a number the price no longer matches.
     function applyOptionLimits(q) {
       (q.options || []).forEach(function (o) {
         var node = optionNodes[o.optionId];
-        if (!node || state.opt[o.optionId] === o.quantity) return;
+        // On a counted option the quote's quantity is the count, not the « taken » flag.
+        if (!node || optionCounts[o.optionId] || state.opt[o.optionId] === o.quantity) return;
         state.opt[o.optionId] = o.quantity;
         node.step.gfRepaint();
         if (node.onChange) node.onChange();
+      });
+      var announcedBefore = optionCounts;
+      optionCounts = {};
+      var raised = false;
+      (q.optionCounts || []).forEach(function (c) {
+        optionCounts[c.optionId] = c;
+        // A stepper raised before the quote announced the count is the « taken » toggle from now on: its quantity is 1, the count is the count's own.
+        var node = optionNodes[c.optionId];
+        if (!announcedBefore[c.optionId] && node && state.opt[c.optionId] > 1) {
+          state.opt[c.optionId] = 1;
+          node.step.gfRepaint();
+          raised = true;
+        }
+      });
+      if (raised) scheduleQuote();
+      Object.keys(state.cnt).forEach(function (id) {
+        var c = optionCounts[id];
+        if (!c || c.selected == null) delete state.cnt[id];
+        else if (state.cnt[id] !== c.selected) state.cnt[id] = c.selected;
       });
       optionCaps = {};
       (q.optionLimits || []).forEach(function (l) { optionCaps[l.optionId] = l.maxQuantity; });
@@ -1398,6 +1463,7 @@
         node.hint.textContent = limit ? limit.hint : '';
         node.hint.style.display = limit ? 'block' : 'none';
         node.step.gfRepaint();
+        paintCount(id);
       });
     }
 
@@ -1474,7 +1540,7 @@
     //
     // `gf:refused` (bubbling, cancelable, detail { field, element }) tells a host that re-homes the
     // engine's children — the Solio drawer and its two screens — which requirement refused, so it
-    // can show the screen that holds it (specs/wordpress-plugin.md rule 28). `field` is `insurance`,
+    // can show the screen that holds it (specs/site/wordpress-plugin.md rule 28). `field` is `insurance`,
     // `firstName` | `lastName` | `email` | `phone`, `terms` or `feedback`. A host that calls
     // `preventDefault()` brings the field into view and focuses it itself; otherwise the engine does.
     function reveal(node, focusTarget, field) {
@@ -1491,12 +1557,12 @@
       if (node && node.scrollIntoView) node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
 
-    // Every requirement refuses the same way (specs/wordpress-plugin.md rule 28): marked where it
+    // Every requirement refuses the same way (specs/site/wordpress-plugin.md rule 28): marked where it
     // sits, all at once, and the first one in reading order is brought into view with the focus.
     // Refused ON CLICK rather than by greying the button out: a disabled button never says why.
     function refuseMissing() {
       var firstProblem = null;
-      // The insurance answer is mandatory (specs/cancellation-insurance.md §3.4 rule 23).
+      // The insurance answer is mandatory (specs/payments/cancellation-insurance.md §3.4 rule 23).
       insuranceNotice.innerHTML = '';
       if (insurance && state.insurance === null) {
         insuranceNotice.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('insuranceRequired')));
@@ -1538,7 +1604,7 @@
       return true;
     }
 
-    // ── Proof of work (GuestFlow specs/public-request-abuse-and-grouping.md rules 1-5, 29) ──────────
+    // ── Proof of work (GuestFlow specs/site/public-request-abuse-and-grouping.md rules 1-5, 29) ──────────
     // A challenge is fetched once the contact form is in view (armProof) and solved in a Web Worker
     // while the guest fills it in. A challenge is spent by one request, so a fresh one is prepared after every send.
     // GuestFlow refuses a request sent less than 3 s after its challenge was issued, and one older than
@@ -1625,7 +1691,7 @@
       // Only a payment uses the voucher: a request sent without paying holds nothing.
       if (mode !== 'request' && paysNow() && voucherPrepaid()) body.prepaid = voucherPrepaid();
       // The quote this drawer already created: only its token lets GuestFlow answer with that quote's
-      // id and payment link (specs/public-request-abuse-and-grouping.md rule 20).
+      // id and payment link (specs/site/public-request-abuse-and-grouping.md rule 20).
       if (pendingRequest && pendingRequest.token) body.publicToken = pendingRequest.token;
       var paying = mode !== 'request' && paysNow();
       // The stay alone decides a retry (rule 27): a corrected message or phone keeps the same devis.
@@ -1635,7 +1701,7 @@
         startPayment(pendingRequest.requestId, pendingRequest.token);
         return;
       }
-      // Where the visit came from (specs/site-traffic-analytics.md rule 14). Optional: without it the
+      // Where the visit came from (specs/site/site-traffic-analytics.md rule 14). Optional: without it the
       // request reads « Origine inconnue », it is never refused.
       var attribution = GF.attribution();
       if (attribution) body.attribution = attribution;

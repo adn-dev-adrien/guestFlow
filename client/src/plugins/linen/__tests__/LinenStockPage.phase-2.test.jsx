@@ -48,6 +48,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 15: the stock page loads and s
     towelStockMedium: 10,
     towelStockSmall: 12,
     towelStockBathMat: 3,
+    towelStockBathrobe: 0,
   }));
   expect(api.saveLaundrySchedule).not.toHaveBeenCalled();
   expect(api.getSettings).not.toHaveBeenCalled();

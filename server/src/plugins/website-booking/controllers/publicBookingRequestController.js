@@ -28,6 +28,12 @@ const { stayTimesRefused } = sdk.coreModule('blockedDates');
 const { buildEngineQuote, checkOptionApplicability, checkResourceApplicability } = require('./publicQuoteController');
 const { stayRuleBreach, hasUnpricedNights } = require('../publicProjections');
 const optionsModel = sdk.coreModule('optionsModel');
+const { engineOptionLine } = sdk.coreModule('siteOptionLines');
+// The engine's lines of the visitor's option lines: the count of the bath linen and the bathrobe rides along (specs/linen/bathrobe-stay-option.md rules 6-7).
+const siteLines = (propertyId, lines) => {
+  const catalogue = optionsModel.listForProperty(Number(propertyId));
+  return lines.map((o) => engineOptionLine(o, catalogue.find((x) => Number(x.id) === Number(o.optionId))));
+};
 const { isPerPersonCardOption, portionCap, portionWording } = sdk.coreModule('mealPortions');
 const { ok, fail, failT, langOf, langStated } = sdk.coreModule('publicHttp');
 const { labels } = sdk.coreModule('publicLabels');
@@ -316,7 +322,7 @@ function create(req, res) {
       // makes them visible in the operator's Couchage section (the "Lit bébé" resource is filtered
       // out of the supplements list). specs/site/site-booking-notifications.md §3 rule 16.
       babyBeds: v.value.babyBeds,
-      selectedOptions: v.value.options.map((o) => ({ optionId: o.optionId, quantity: o.quantity })),
+      selectedOptions: siteLines(v.value.propertyId, v.value.options),
       selectedResources: (v.value.resources || []).map((r) => ({ resourceId: r.resourceId, quantity: r.quantity })),
       platform: 'direct',
       // Public/site devis: planning-card options are billed by quantity + left unscheduled for the
@@ -484,7 +490,7 @@ function updateSameStay(req, res, {
         babyBeds: value.babyBeds,
         checkInTime: value.checkInTime,
         checkOutTime: value.checkOutTime,
-        selectedOptions: value.options.map((o) => ({ optionId: o.optionId, quantity: o.quantity })),
+        selectedOptions: siteLines(value.propertyId, value.options),
         selectedResources: (value.resources || []).map((r) => ({ resourceId: r.resourceId, quantity: r.quantity })),
         planningCardAsQuantity: true,
       }, { note: appendsLeft ? note : '' });

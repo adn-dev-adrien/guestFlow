@@ -1,7 +1,7 @@
 /**
  * SettingsBillableAmountsSection — « Facturables au SAS » form (Options & ressources, third tab).
- * specs/extinguisher-seal-and-repair-amounts.md; presentational since the phase-3 sweep
- * (specs/ds-sweep-settings.md §3.1 rule 1): BillableAmountsTab owns load/save/dirty/guard and the
+ * specs/options/extinguisher-seal-and-repair-amounts.md; presentational since the phase-3 sweep
+ * (specs/design-system/ds-sweep-settings.md §3.1 rule 1): BillableAmountsTab owns load/save/dirty/guard and the
  * canonical bar-level « Enregistrer » — this section only renders the two editable lists.
  *
  * Props:
@@ -66,7 +66,7 @@ export default function SettingsBillableAmountsSection({ linen, setLinen, repair
           </FormHelperText>
           {renderLinenRows('bed', 'Éléments de linge de lit')}
           <Divider />
-          {renderLinenRows('towel', 'Serviettes')}
+          {renderLinenRows('towel', 'Serviettes et peignoirs')}
 
           <Divider />
 

@@ -131,6 +131,25 @@ function createOptionsModel(database) {
       database.prepare('UPDATE options SET isCancellationInsurance = 0 WHERE id = ?').run(optionId);
     }
   }
+  // THE bathrobe (specs/linen/bathrobe-stay-option.md rule 1): `autoOptionType = 'bathrobe'` follows the switch.
+  // Exclusivity is refused by the controller before any write; this only keeps the two columns in step.
+  const HAS_OPTION_BATHROBE = (() => {
+    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'countsAsBathrobe'); }
+    catch { return false; }
+  })();
+  function persistBathrobe(optionId, payload) {
+    if (!HAS_OPTION_BATHROBE) return;
+    if (payload.countsAsBathrobe !== undefined) {
+      database.prepare('UPDATE options SET countsAsBathrobe = ? WHERE id = ?').run(payload.countsAsBathrobe ? 1 : 0, optionId);
+    }
+    database.prepare("UPDATE options SET autoOptionType = 'bathrobe' WHERE id = ? AND countsAsBathrobe = 1").run(optionId);
+    database.prepare("UPDATE options SET autoOptionType = NULL WHERE id = ? AND countsAsBathrobe = 0 AND autoOptionType = 'bathrobe'").run(optionId);
+  }
+  // The other article that already is the bathrobe, or null (the refusal of a second one).
+  function bathrobeHolder(exceptId = null) {
+    if (!HAS_OPTION_BATHROBE) return null;
+    return database.prepare('SELECT id, title FROM options WHERE countsAsBathrobe = 1 AND id != ? ORDER BY id LIMIT 1').get(exceptId == null ? -1 : Number(exceptId)) || null;
+  }
   // Option-driven planning cards (specs/options/option-planning-card.md §3.1). Persisted via a dedicated
   // guarded write so the big INSERT/UPDATE stays untouched; absent in minimal test schemas → no-op.
   const HAS_OPTION_PLANNING_CARD = (() => {
@@ -382,6 +401,8 @@ function createOptionsModel(database) {
       return found;
     },
 
+    bathrobeHolder,
+
     create(rawPayload = {}) {
       const payload = scopePayload(rawPayload);
       const insertOption = database.prepare(`
@@ -432,6 +453,7 @@ function createOptionsModel(database) {
         persistAlwaysVisible(id, payload);
         persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
+        persistBathrobe(id, payload);
         return id;
       })();
       return { id: optionId };
@@ -485,6 +507,7 @@ function createOptionsModel(database) {
         persistAlwaysVisible(id, payload);
         persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
+        persistBathrobe(id, payload);
       })();
       return { ok: true };
     },

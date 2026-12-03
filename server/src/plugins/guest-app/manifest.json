@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -20,15 +20,18 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.55.0",
+  "sdk": "^2.56.0",
   "changelog": {
+    "1.11.0": [
+      "La boutique annonce, pour le linge de toilette et les peignoirs, le nombre ajustable (défaut, minimum, maximum) ; la fiche de l’article s’ouvre sur ce nombre avec − / +, et la quantité commandée est ce nombre.",
+      "Demande le SDK 2.56.0 de GuestFlow."
+    ],
     "1.9.4": [
       "Aucun changement visible : l’application clients et le Studio prennent les mises à jour de leurs dépendances (MUI, lucide-react, react-router, Vite, Vitest).",
       "Demande le SDK 2.44.0 de GuestFlow."
     ],
     "1.9.2": [
-      "Aucun changement visible : les titres repliables suivent la nouvelle échelle de titres de GuestFlow.",
-      "Demande le SDK 2.44.0 de GuestFlow."
+      "Suit la règle commune des titres et des notes de cases de l’application (aucun changement visible dans l’appli séjour). Toujours compatible avec le SDK 2.44."
     ],
     "1.0.0": [
       "Première version : réglages par logement, code QR de chaque logement (livret seul), lien « Mon séjour » propre à chaque séjour (sas d’arrivée, e-mails, fiche), sessions de séjour, page d’accueil, catalogue de la boutique, créneaux des ressources à l’heure lus dans le planning, horaires du service et heures de livraison, livret d’accueil par logement (pages partagées, publication, recherche, photos), suggestion Soliomap, affiche du code QR, commandes du séjour (sur la note, à 0 € ou par carte, inscrites sur la fiche), commandes clients côté équipe, stock par article (épuisé, alertes), commandes livrées ou à retirer, portail du séjour, Studio lu en direct depuis GuestFlow, manifeste d’installation et service de l’application clients et du Studio, l’application clients « Mon séjour » (téléphone, tablette, ordinateur, hors ligne pour le livret), le Studio du livret et, dans GuestFlow, la section « Application clients » des options et ressources, la page « Commandes clients », la carte du planning et le lien « Mon séjour » de la fiche.",
@@ -191,9 +194,6 @@
     "1.9.1": [
       "« Changer une séance » : quand le bain ne peut plus être déplacé, la phrase s’affiche juste au-dessus de la séance touchée, et non en haut de la page où elle restait hors de l’écran sur un téléphone ; elle disparaît quand la séance change.",
       "Demande le SDK 2.42.0 de GuestFlow."
-    ],
-    "1.9.2": [
-      "Suit la règle commune des titres et des notes de cases de l’application (aucun changement visible dans l’appli séjour). Toujours compatible avec le SDK 2.44."
     ],
     "1.9.3": [
       "Domotique : la phrase en bas de page sur la transmission des mesures disparaît.",

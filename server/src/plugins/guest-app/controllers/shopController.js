@@ -166,7 +166,7 @@ function deliveryLinesError(body) {
 
 function buildShopController({
   items, stayLines, orders, serviceHours, stock, scheduler, translator, now, orderCollection,
-  fulfilment = () => ({ mode: 'delivery', place: null }), demoPricing = null,
+  fulfilment = () => ({ mode: 'delivery', place: null }), demoPricing = null, capacityOf = () => 0,
 }) {
   /** Rule 67 — where the core collects an order of this stay: the shop's and the orders' one reading. A demo stay is read on its transient copy. */
   const collectionOf = (stay) => (stay.demo ? demoPricing.collectionOf(stay, now()) : orderCollection(stay.id, now()));
@@ -190,11 +190,11 @@ function buildShopController({
 
   /** Rule 24 — the core projection for the stay's lodging, plus the guest app's own fields. */
   // Rule 21 of specs/resources/per-person-equipment.md — the equipment a bath session may carry, with its unit price read from the engine (never computed in the app).
-  function equipmentFieldOf(row, lang) {
+  function equipmentFieldOf(row, lang, stay) {
     const offer = sdk.core.resourceBookingOffer();
     if (!row.equipmentArticleRef || !offer || typeof offer.equipmentFor !== 'function') return {};
     const owed = offer.equipmentFor({
-      resourceId: row.id, count: 1, customer: 'hosted',
+      resourceId: row.id, count: 1, customer: 'hosted', propertyId: stay ? stay.propertyId : null,
     });
     if (!owed.ok || !owed.line) return {};
     const limits = offer.limits({ resourceId: row.id });
@@ -203,6 +203,30 @@ function buildShopController({
         label: owed.label, max: limits.ok ? limits.maxPeople : 20, unitLabel: priceLabel(owed.line.unitCents / 100, lang),
       },
     };
+  }
+
+  /**
+   * specs/linen/bathrobe-stay-option.md rules 6-7 — the count a guest may adjust on the bath linen (people served, the party by default) and on the bathrobe (units, adults + teens
+   * by default): `{ kind, default, min, max }`, said by the server. The order's `quantity` is that count; sent none, the server's default.
+   */
+  function countOf(kind, row, stay) {
+    if (kind !== 'option' || !stay) return null;
+    const isRobe = Number(row.countsAsBathrobe || 0) === 1;
+    if (!isRobe && !(row.autoOptionType === 'bathroom_linen' && row.priceType === 'per_person')) return null;
+    const party = (Number(stay.adults) || 0) + (Number(stay.teens) || 0) + (Number(stay.children) || 0);
+    const capacity = capacityOf(stay.propertyId);
+    return {
+      kind: isRobe ? 'bathrobes' : 'persons',
+      default: isRobe ? Math.max(1, (Number(stay.adults) || 0) + (Number(stay.teens) || 0)) : Math.max(1, party),
+      min: 1,
+      max: Math.max(1, party, capacity),
+    };
+  }
+
+  /** The most units one order may hold of a sold item: its count's own maximum when it has a count, else its `maxQuantity`. */
+  function quantityBoundOf(sold, stay) {
+    const count = countOf(sold.kind, sold.row, stay);
+    return count ? count.max : Number(sold.item.maxQuantity);
   }
 
   function itemView(sold, context) {
@@ -231,8 +255,9 @@ function buildShopController({
       ...(sold.includedLeft !== null ? { includedLeft: sold.includedLeft } : {}),
       ...(freeLabel ? { freeLeftLabel: freeLabel } : {}),
       maxQuantity: Number(item.maxQuantity),
+      ...(countOf(kind, row, context.stay) ? { count: countOf(kind, row, context.stay) } : {}),
       needsStaff: kind !== 'resource' && Number(item.needsStaff) === 1,
-      ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang) } : {}),
+      ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang, context.stay) } : {}),
       ...(unavailable ? { unavailableReason: unavailable } : {}),
       ...(stockView ? { stock: stockView } : {}),
       ...(kind === BREAKFAST ? breakfastFields(sold, context) : {}),
@@ -582,7 +607,7 @@ function buildShopController({
   }
 
   return {
-    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
+    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, quantityBoundOf, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
   };
 }
 

@@ -1,5 +1,5 @@
 /**
- * `guest_app_items` — the sell switch and its presentation (specs/guest-app.md rules 22, 39), and the
+ * `guest_app_items` — the sell switch and its presentation (specs/guest-app/guest-app.md rules 22, 39), and the
  * lodging's catalogue as the pricing engine reads it (rule 24). A catalogue row without a plugin row is
  * not sold: the defaults are the table's.
  *
@@ -17,7 +17,7 @@ const DEFAULTS = Object.freeze({
 const COLUMNS = Object.keys(DEFAULTS);
 
 const CATALOGUE = Object.freeze({
-  option: 'SELECT id, title, priceType, category, archivedAt, autoOptionType, isCancellationInsurance, displayToClient, showsPlanningCard FROM options',
+  option: 'SELECT id, title, priceType, category, archivedAt, autoOptionType, countsAsBathrobe, isCancellationInsurance, displayToClient, showsPlanningCard FROM options',
   resource: 'SELECT id, name AS title, priceType FROM resources',
 });
 

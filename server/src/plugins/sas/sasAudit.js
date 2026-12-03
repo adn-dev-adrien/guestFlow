@@ -3,7 +3,7 @@ const { roundMoneyOrZero } = sdk.coreModule('money');
 /**
  * Arrival / departure SAS → « Historique des modifications » of the reservation.
  *
- * specs/arrival-departure-sas.md §3.7. Everything the SAS records (caution, upsells, linen elements,
+ * specs/sas/arrival-departure-sas.md §3.7. Everything the SAS records (caution, upsells, linen elements,
  * breakfast, complements, extinguisher, handover note) used to land in the DB with no trace in the
  * fiche's history, so a « who changed this? » question had no answer for the very moments where the
  * most money changes hands.
@@ -22,6 +22,7 @@ const SAS_FIELD_LABELS = {
   cautionReturned: 'Caution restituée',
   cleaningOption: 'Ménage',
   bathLinenOption: 'Linge de toilette',
+  bathrobeOption: 'Peignoirs',
   soldOptions: 'Prestations vendues au check-in',
   depositPaid: 'Acompte encaissé',
   balancePaid: 'Solde encaissé',
@@ -47,7 +48,7 @@ const money = (amount) => {
 };
 
 const yesNo = (v) => (Number(v) === 1 || v === true ? 'oui' : 'non');
-// specs/collect-stay-payment-at-check-in.md §3.3 rule 16 — the stay collected at the door: the
+// specs/sas/collect-stay-payment-at-check-in.md §3.3 rule 16 — the stay collected at the door: the
 // history must say WHERE the money went, so the caisse interne is spelled out rather than implied.
 const paidText = (paid, cash) => {
   if (!(Number(paid) === 1 || paid === true)) return 'non';
@@ -75,7 +76,7 @@ function breakfastText(row) {
 
 // Line items billed by the SAS, as « Serviette de bain ×2 (16 €) ». Accepts the end-of-stay detail
 // array or the SAS-origin custom rows; both carry `{ label|description, amount, qty }`.
-// specs/sas-offer-complement-lines.md §3.5 — an offered line reads « Ménage ×1 (offert) »: the history
+// specs/sas/sas-offer-complement-lines.md §3.5 — an offered line reads « Ménage ×1 (offert) »: the history
 // is where the operator later checks what was given away, so the gesture must be spelled out.
 function itemsText(lines) {
   const list = (lines || [])
@@ -83,7 +84,7 @@ function itemsText(lines) {
       const label = String((l && (l.label ?? l.description)) || '').trim();
       const qty = Number(l && l.qty) > 1 ? ` ×${Number(l.qty)}` : '';
       // How the quantity was reached, when it is not obvious — « 1 × 2 pers. servies » for a card
-      // option sold to part of the table only (specs/card-option-served-persons.md §3.3 rule 15).
+      // option sold to part of the table only (specs/options/card-option-served-persons.md §3.3 rule 15).
       const detail = (l && typeof l.detail === 'string' && l.detail.trim()) ? ` — ${l.detail.trim()}` : '';
       const value = Number(l && l.offered) === 1 ? 'offert' : money(l && l.amount);
       return label ? `${label}${qty}${detail} (${value})` : '';
@@ -104,7 +105,8 @@ function buildSasSnapshot(row, extras = {}) {
     cautionReturned: yesNo(r.cautionReturned),
     cleaningOption: takenOrNot(extras.cleaningPresent),
     bathLinenOption: takenOrNot(extras.bathLinenPresent),
-    // specs/sas-breakfast-and-catering-upsell.md §3.5 — the prestations the check-in sold (petit
+    bathrobeOption: takenOrNot(extras.bathrobePresent),
+    // specs/sas/sas-breakfast-and-catering-upsell.md §3.5 — the prestations the check-in sold (petit
     // déjeuner, restauration), so the fiche history says what was added and for how much.
     soldOptions: itemsText(extras.soldOptionLines),
     depositPaid: paidText(r.depositPaid, r.depositPaidCash),

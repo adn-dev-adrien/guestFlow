@@ -268,7 +268,7 @@ function createContext(id, {
     //   (the operator's notice would leave before the commit) and returns `announce()` for the caller to run once its outermost transaction has committed (SDK 2.35.0);
     //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0);
     //   bookingsIn({ from, to, fromTime?, toTime? }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] (with `fromTime` / `toTime`, HH:MM, only those overlapping check-in on `from` → check-out on `to`) — an optional member (SDK 2.41.0);
-    //   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? }) → `{ ok: true, units, label, line }` | `{ ok: false, code, message }`: the equipment per person a party owes and its priced fulfilled line (specs/resources/per-person-equipment.md rules 5-7), an optional member (SDK 2.44.0);
+    //   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → `{ ok: true, units, label, line }` | `{ ok: false, code, message }`: the equipment per person a party owes and its priced fulfilled line (specs/resources/per-person-equipment.md rules 5-7), an optional member (SDK 2.44.0);
     //   `limits` also answers `equipment: { label, included } | null`, and `bookOutside` takes the equipment as a fulfilment `{ role: 'equipment', ... }` (a prepaid cover names `role: 'equipment'` too).
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {
@@ -410,6 +410,13 @@ function createContext(id, {
       if (typeof list !== 'function') throw new Error(`${prefix} dayArrivals needs a function`);
       if (record.dayArrivals) throw new Error(`${prefix} dayArrivals is already declared`);
       record.dayArrivals = list;
+    },
+    // SDK 2.56.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId, reservationId }] — `reservationId` names the stay of a hosted session (null for an outside customer's) — the pieces of a per-person equipment article (the bathrobe) that the plugin's
+    // live sessions hand out on each day of `[from, to]` (inclusive), whoever the customer is. Synchronous, reads the plugin's own tables; the laundry reads it and names no resource.
+    equipmentHandouts(list) {
+      if (typeof list !== 'function') throw new Error(`${prefix} equipmentHandouts needs a function`);
+      if (record.equipmentHandouts) throw new Error(`${prefix} equipmentHandouts is already declared`);
+      record.equipmentHandouts = list;
     },
     // SDK 2.28.0 (specs/guest-app/guest-app-home-automation.md §4.1) — the house's data as the Sowel connector stores it, and the
     // light commands it relays. One per instance; read as `ctx.core.homeData()`.

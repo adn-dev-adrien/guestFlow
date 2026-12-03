@@ -2,8 +2,8 @@ const sdk = require('../sdk');
 const { roundMoneyStrict } = sdk.coreModule('money');
 /**
  * What the SAS counts and sells, judged before planning so the preview and the commit answer alike:
- * refused, never clamped (specs/sas-departure-recap-server-side.md rule 29,
- * specs/sas-breakfast-and-catering-upsell.md rule 16). Same reading of a number as the fiche's guard,
+ * refused, never clamped (specs/sas/sas-departure-recap-server-side.md rule 29,
+ * specs/sas/sas-breakfast-and-catering-upsell.md rule 16). Same reading of a number as the fiche's guard,
  * `utils/lineInputBounds.js`. Each function returns the refusal's message, or null.
  */
 
@@ -74,7 +74,18 @@ function soldOptionsMessage(sales, priceTypeOf, storedLines) {
   return null;
 }
 
-// The breakfast composition is stored as sent, rounded (specs/sas-departure-recap-server-side.md rule 30).
+// specs/linen/bathrobe-stay-option.md rules 4, 6 — the count of the two linen upsells (people served, bathrobes): a whole number from 1, or refused.
+// Null, absent and '' still mean « not sent » (the server's default); a number above the capacity is clamped by the offer.
+const UPSELL_COUNT_FIELDS = ['bathLinenPersons', 'bathrobeCount'];
+function upsellCountsMessage(body) {
+  const bad = UPSELL_COUNT_FIELDS.some((field) => {
+    const count = readNumber(body?.[field]);
+    return count !== undefined && !(Number.isSafeInteger(count) && count >= 1 && count <= MAX_COUNT);
+  });
+  return bad ? PERSONS_MESSAGE : null;
+}
+
+// The breakfast composition is stored as sent, rounded (specs/sas/sas-departure-recap-server-side.md rule 30).
 function breakfastCountsMessage(body, stored) {
   const bad = BREAKFAST_COUNTS.some((field) => {
     const count = readNumber(body?.[field]);
@@ -84,7 +95,7 @@ function breakfastCountsMessage(body, stored) {
   return bad ? BREAKFAST_MESSAGE : null;
 }
 
-// A billable price (specs/settings-input-guards.md rule 54). A row with no label is dropped by the save, so it
+// A billable price (specs/settings/settings-input-guards.md rule 54). A row with no label is dropped by the save, so it
 // is not judged; a price already stored passes when sent back, the rows having no identity across a replace-all.
 function billablePriceMessage(items, storedRows) {
   const kept = new Set((storedRows || []).map((row) => Number(row.price)));
@@ -96,4 +107,6 @@ function billablePriceMessage(items, storedRows) {
   return bad ? PRICE_MESSAGE : null;
 }
 
-module.exports = { wholePiecesMessage, soldOptionsMessage, breakfastCountsMessage, billablePriceMessage };
+module.exports = {
+  wholePiecesMessage, soldOptionsMessage, breakfastCountsMessage, billablePriceMessage, upsellCountsMessage,
+};

@@ -23,7 +23,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { useToast } from './DialogProvider';
 
 const EMPTY_MENTION = { section: 'extras', optionIds: [], priceSource: 'min', priceOptionId: null, offerFr: '', offerEn: '', bookedFr: '', bookedEn: '' };
-const TYPED_LABELS = { babyBed: 'Lit bébé', towels: 'Serviettes de toilette' };
+const TYPED_LABELS = { babyBed: 'Lit bébé', towels: 'Serviettes de toilette', bathrobes: 'Peignoirs' };
 // specs/emails/guest-email-texts-made-simple.md rule 10 — a proposal reads « ⟦Prix⟧ », as in its editor.
 const MENTION_DICT = buildDictionary(MENTION_TOKENS, MENTION_FLAGS);
 
@@ -74,7 +74,7 @@ export default function EmailMentionsPanel({ onChanged }) {
 
   const confirmationItems = useMemo(() => {
     const known = [...confirmationOrder];
-    for (const item of ['babyBed', 'towels', ...mentions.map((m) => `mention:${m.id}`)]) if (!known.includes(item)) known.push(item);
+    for (const item of ['babyBed', 'towels', 'bathrobes', ...mentions.map((m) => `mention:${m.id}`)]) if (!known.includes(item)) known.push(item);
     return known;
   }, [confirmationOrder, mentions]);
   const confirmationLabel = (item) => {

@@ -27,7 +27,7 @@ const { notDepartureCharge } = require('../../utils/departureChargeLines');
 // The two card-option columns, kept out of the SELECT on a schema that predates them.
 function cardColumns(db) {
   const present = new Set(db.prepare('PRAGMA table_info(reservation_options)').all().map((c) => c.name));
-  return ['cardOccurrences', 'cardPersons', 'cardNights'].filter((name) => present.has(name));
+  return ['cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty'].filter((name) => present.has(name));
 }
 
 // Rule 85: the stored line's own identity rides with it, so two sales of one article are two lines for the engine. Kept out of the

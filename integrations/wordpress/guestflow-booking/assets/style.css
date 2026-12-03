@@ -187,6 +187,7 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-line-note { font-size: .82rem; color: var(--gfb-warn); background: var(--gfb-warn-soft); border-radius: 6px; padding: .3rem .5rem; margin-top: .35rem; }
 /* What the stay gets for free on this line — green, so it never reads as a warning like gf-line-note. */
 .gf-line-free { font-size: .82rem; font-weight: 600; color: var(--gfb-ok); background: var(--gfb-ok-soft); border-radius: 6px; padding: .3rem .5rem; margin-top: .35rem; }
+.gf-line-count { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .4rem; font-size: .9rem; color: var(--gfb-muted); }
 .gf-line-desc { font-size: .85rem; color: var(--gfb-muted); margin-top: .3rem; }
 .gf-info-btn { border: none; background: none; cursor: pointer; color: var(--gfb-fill); font-size: 1rem; line-height: 1; min-width: 32px; min-height: 32px; padding: 0; }
 

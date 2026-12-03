@@ -11,6 +11,7 @@ const path = require('node:path');
 const RANK = {
   money: -1, // below every unit: storedLines (rank 0) rounds through it
   storedLines: 0,
+  bathrobeCount: -0.4, // the stay's bathrobe count (bathrobe-stay-option rules 4-5): imports nothing
   lineKeys: -0.5, // the names of the stored lines (rule 85): imports nothing
   nights: 1,
   stayClock: 1,

@@ -45,7 +45,7 @@ const externalPayment = require('./steps/externalPayment');
  * @typedef {object} QuoteContext
  * The flat context the `stayQuote` steps pass along: `input` is the engine input as the loader completed it, each step adds
  * the keys it provides (a key is provided once and never rewritten), listed here by step.
- * loadStay: property, vatRegime, vatRate, rules, optionsById, resourcesById, defaultOfferedOptionIds,
+ * loadStay: equipmentSessions, property, vatRegime, vatRate, rules, optionsById, resourcesById, defaultOfferedOptionIds,
  *     settings, families, billableBabyBeds, paymentLedger, startDate, endDate, checkInTime, checkOutTime, adults,
  *     children, teens, babies, babyBeds, bookingId, discountPercent, customPrice, selectedOptions,
  *     customOptions, selectedResources, depositPaid, balancePaid, complementPaid, depositAmount, balanceAmount,

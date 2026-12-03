@@ -1,7 +1,7 @@
 {
   "id": "linen",
   "name": "Linge et blanchisserie",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Stock de linge, tournées de blanchisserie, lits à préparer.",
   "icon": "laundry",
   "surfaces": [
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.54.0",
+  "sdk": "^2.56.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -77,6 +77,12 @@
     "1.3.0": [
       "La carte de blanchisserie du planning liste le linge à apporter, une ligne par type, et se modifie sur place : un crayon affiche « − n + » à chaque ligne, la quantité s’enregistre seule. Demande le SDK 2.54.0 de GuestFlow.",
       "Une ligne modifiée dit la quantité prévue et se remet au calcul d’un geste. Demande le SDK 2.54.0 de GuestFlow."
+    ],
+    "1.4.0": [
+      "Le peignoir est le huitième type de linge : « À apporter », « À récupérer », « Encore à la blanchisserie », le stock, les ajouts et retraits manuels, les trajets supplémentaires, les trajets non faits et l’alerte de manque le comptent.",
+      "Un séjour compte ses peignoirs au départ ; chaque séance de bain compte les siens le jour même, une seule fois.",
+      "Réglages › Linge : un stock « Peignoirs » (0 = non suivi).",
+      "Demande le SDK 2.56.0 de GuestFlow."
     ]
   }
 }
