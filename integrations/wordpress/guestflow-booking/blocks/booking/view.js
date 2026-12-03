@@ -227,7 +227,7 @@
       checkInTime: detail.defaultCheckIn || '16:00',
       checkOutTime: detail.defaultCheckOut || '10:00',
       adults: 2, teens: 0, children: 0, babies: 0, babyBeds: 0,
-      opt: {}, res: {},
+      opt: {}, res: {}, cnt: {},
       // Cancellation insurance (specs/cancellation-insurance.md §3.4): null = not answered yet.
       // Never pre-set — the visitor must choose, and the submit stays locked until they do.
       insurance: null,
@@ -640,14 +640,16 @@
     function stepper(get, set, min, max, name) {
       var val = GF.el('span', { class: 'gf-step-val' }, String(get()));
       function ceiling() { return (typeof max === 'function') ? max() : (max == null ? 99 : max); }
+      function floor() { return (typeof min === 'function') ? min() : min; }
       // Repaint WITHOUT asking for a new quote: the quote itself is what tells us the number moved
       // (a cap lowered it), and re-quoting from here would loop.
       function repaint() {
         val.textContent = String(get());
         inc.disabled = get() >= ceiling();
+        if (typeof min === 'function') dec.disabled = get() <= floor();
       }
       function apply(v) { set(v); repaint(); scheduleQuote(); }
-      var dec = GF.el('button', { type: 'button', class: 'gf-step-btn', 'aria-label': GF.t('stepRemove', name || ''), onClick: function () { apply(Math.max(min, get() - 1)); } }, '−');
+      var dec = GF.el('button', { type: 'button', class: 'gf-step-btn', 'aria-label': GF.t('stepRemove', name || ''), onClick: function () { apply(Math.max(floor(), get() - 1)); } }, '−');
       var inc = GF.el('button', {
         type: 'button', class: 'gf-step-btn', 'aria-label': GF.t('stepAdd', name || ''),
         onClick: function () { apply(Math.min(ceiling(), get() + 1)); },
@@ -748,6 +750,25 @@
     // steppers: a cap is a stay's property, not the catalogue's (specs/site-meal-portions.md).
     var optionCaps = {};
     var optionNodes = {};
+    // `optionCounts` of the last quote, by option: absent against an older GuestFlow, and then no count shows.
+    var optionCounts = {};
+    var optionTitles = {};
+
+    function paintCount(id) {
+      var node = optionNodes[id];
+      var info = optionCounts[id];
+      if (!node) return;
+      var shown = Boolean(info) && info.selected != null && (state.opt[id] || 0) > 0;
+      node.countRow.style.display = shown ? '' : 'none';
+      if (!shown) return;
+      node.countLabel.textContent = GF.t(info.kind === 'bathrobes' ? 'countBathrobes' : 'countPersons');
+      // Told apart from the row's own − / + for a screen reader.
+      var name = (optionTitles[id] || '') + ' — ' + node.countLabel.textContent;
+      var btns = node.countStep.querySelectorAll('.gf-step-btn');
+      btns[0].setAttribute('aria-label', GF.t('stepRemove', name));
+      btns[1].setAttribute('aria-label', GF.t('stepAdd', name));
+      node.countStep.gfRepaint();
+    }
 
     // ---- Options & suppléments — ONE uniform list (spec §3.7-14) ----
     var supplementsList = GF.el('div', { class: 'gf-lines' });
@@ -784,19 +805,39 @@
       var max = function () {
         var server = optionCaps[o.id];
         if (progressive) return Math.max(1, persons());
+        // Taken or not: the count the quote announces says how many (specs/linen/bathrobe-stay-option.md rules 6-7).
+        if (optionCounts[o.id]) return 1;
         return server == null ? 99 : server;
       };
       // Where that cap explains itself, once the stay has dates and guests.
       var hint = GF.el('div', { class: 'gf-line-note', style: 'display:none' }, '');
       extras.push(hint);
+      // The count of bath linen (people served) and of the bathrobe, with the bounds each quote announces.
+      // Untouched = nothing is sent and the server follows the party.
+      optionTitles[o.id] = o.title || '';
+      var countLabel = GF.el('span', { class: 'gf-count-label' }, '');
+      var countStep = stepper(
+        function () { return state.cnt[o.id] !== undefined ? state.cnt[o.id] : (optionCounts[o.id] ? optionCounts[o.id].selected : 1); },
+        function (v) { state.cnt[o.id] = v; },
+        function () { return optionCounts[o.id] ? optionCounts[o.id].min : 1; },
+        function () { return optionCounts[o.id] ? optionCounts[o.id].max : 99; },
+        o.title || ''
+      );
+      var countRow = GF.el('div', { class: 'gf-line-count', style: 'display:none' }, countLabel, countStep);
+      extras.push(countRow);
       var step = stepper(
         function () { return state.opt[o.id]; },
-        function (v) { state.opt[o.id] = v; if (onChange) onChange(); },
+        function (v) {
+          state.opt[o.id] = v;
+          if (!v) delete state.cnt[o.id];
+          paintCount(o.id);
+          if (onChange) onChange();
+        },
         0,
         max,
         o.title || ''
       );
-      optionNodes[o.id] = { step: step, hint: hint, onChange: onChange };
+      optionNodes[o.id] = { step: step, hint: hint, onChange: onChange, countRow: countRow, countLabel: countLabel, countStep: countStep };
       return line(
         GF.el('span', {}, titleGroup),
         o.quantityLabel || null,
@@ -1270,7 +1311,11 @@
     function gatherStay() {
       var opts = [];
       Object.keys(state.opt).forEach(function (id) {
-        if (state.opt[id] > 0) opts.push({ optionId: parseInt(id, 10), quantity: state.opt[id] });
+        if (state.opt[id] > 0) {
+          var line = { optionId: parseInt(id, 10), quantity: state.opt[id] };
+          if (state.cnt[id] !== undefined && optionCounts[id]) line.persons = state.cnt[id];
+          opts.push(line);
+        }
       });
       // « Oui » = one insurance line. The server prices it; the site never computes an amount.
       if (insurance && state.insurance === true) {
@@ -1385,10 +1430,18 @@
     function applyOptionLimits(q) {
       (q.options || []).forEach(function (o) {
         var node = optionNodes[o.optionId];
-        if (!node || state.opt[o.optionId] === o.quantity) return;
+        // On a counted option the quote's quantity is the count, not the « taken » flag.
+        if (!node || optionCounts[o.optionId] || state.opt[o.optionId] === o.quantity) return;
         state.opt[o.optionId] = o.quantity;
         node.step.gfRepaint();
         if (node.onChange) node.onChange();
+      });
+      optionCounts = {};
+      (q.optionCounts || []).forEach(function (c) { optionCounts[c.optionId] = c; });
+      Object.keys(state.cnt).forEach(function (id) {
+        var c = optionCounts[id];
+        if (!c || c.selected == null) delete state.cnt[id];
+        else if (state.cnt[id] !== c.selected) state.cnt[id] = c.selected;
       });
       optionCaps = {};
       (q.optionLimits || []).forEach(function (l) { optionCaps[l.optionId] = l.maxQuantity; });
@@ -1398,6 +1451,7 @@
         node.hint.textContent = limit ? limit.hint : '';
         node.hint.style.display = limit ? 'block' : 'none';
         node.step.gfRepaint();
+        paintCount(id);
       });
     }
 

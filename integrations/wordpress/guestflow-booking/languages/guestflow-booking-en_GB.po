@@ -1569,3 +1569,11 @@ msgstr "The message did not go through. Try again, or write to us at %s."
 #: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
 msgid "Le message n’est pas parti. Réessayez plus tard."
 msgstr "The message did not go through. Try again later."
+
+#: specs/linen/bathrobe-stay-option.md rules 6-7
+msgid "Nombre de peignoirs"
+msgstr "Number of bathrobes"
+
+#: specs/linen/bathrobe-stay-option.md rules 6-7
+msgid "Nombre de personnes servies"
+msgstr "Number of people served"
