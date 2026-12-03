@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved — server side implemented 2026-12-03 (lots 1-5, 7); the app (lot 6) follows |
+| **Status** | Implemented 2026-12-03 (server lots 1-5, 7; guest app lot 6) |
 | **Branch** | `feature/guest-app-arrival-time` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -172,9 +172,26 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 
 ### 4.2 Client side
 
-Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `components/ArrivalTimeCard.jsx` (C, specific), `components/ArrivalTimeSheet.jsx`
-(C, specific, on `BottomSheet`, `SlotGrid`'s classes, `PaymentChoice`, `TermsAcceptance`), `pages/HomePage.jsx`, `pages/OrdersPages.jsx`,
-`services/api.js`, `i18n` (T). Admin client (`client/src/`): `components/property/PropertyStayTab.jsx` + `pages/PropertyDetail.jsx`: « Arrivée au plus tard ».
+Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
+
+| File | T/C | Responsibility |
+|---|---|---|
+| `components/ArrivalTimeCard.jsx` | C, specific | The home card (say / said / pending), in the bath card's form on a dawn ground; renders `/me.arrivalTime` as sent |
+| `components/ArrivalTimeSheet.jsx` | C, specific | `BottomSheet`: the hours on the `.slots` grid, then the bath step, then the surcharge step (`PaymentChoice`, `TermsAcceptance`, non-refundable notice), with a way back; every refusal of §4.3 |
+| `components/BathShiftSheet.jsx` | C, specific | `BathShiftPicker` (shared by the arrival sheet's bath step) and the « Changer une séance » sheet: session, then later start, then payment when an evening difference is owed |
+| `components/LodgingContacts.jsx` | C, generic | The lodging's contacts (`ContactBlock` with `tel:` built), for every « appelez-nous »; also the home's contacts sheet |
+| `pages/HomePage.jsx` | T | The card right under the stay card; « Changer une séance » keeps `move-check`, then opens the shift sheet |
+| `components/OrderCard.jsx`, `pages/OrdersPages.jsx` | T | An `arrivalTime` order reads « Arrivée à 14 h », « Heure d'arrivée enregistrée », « Abandonner ce paiement » (home, never the cart) |
+| `services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | The five calls, the chrome words, `.arrivalcard` / `.sum` / `.shiftbox` / `.slot.early` |
+
+Admin client (`client/src/`): `components/property/PropertyStayTab.jsx` + `pages/PropertyDetail.jsx`: « Arrivée au plus tard ».
+
+**Implementation notes, guest app (2026-12-03).**
+- The sheet quotes (`POST /arrival-time/quote`) on « Continuer » and decides its next step from the answer alone: `bath` → bath step; a total or `termsRequired` → surcharge step; otherwise the hour is saved at once. The stay's own hour is chosen when the sheet opens, so confirming a planned hour is one tap.
+- Idempotency: one `Idempotency-Key` per request body (a lost answer keeps it, a changed body gets a new one); a double tap sends once (an in-flight guard, the button disabled).
+- « Changer une séance » has no quote: the shift targets carry their own `supplement` and `supplementLabel` (server change: `GET /shop/resources/:id/shifts` no longer strips them) and the terms text answers its `versionId` (`GET /terms/:activity`), so a refused `TERMS_NOT_ACCEPTED` can be ticked and sent again. The payment step reads `/shop` (`canPayCard`, `canPayNote`, `noteLabel`).
+- `returnPath` is not sent: the card link always returns on `/commande/:id`.
+- Tests (Vitest): `ArrivalTimeCard.states`, `ArrivalTimeSheet.times`, `.surcharge`, `.bath`, `.refusals`, `BathShiftSheet.change-session`, `OrderPage.arrival-order`; `HomePage.change-session-lock` and `BathPlanCard.states` follow the new behaviour.
 
 ### 4.3 API contract
 
@@ -228,7 +245,7 @@ sheet; ≥ 900 px: centred dialog (`BottomSheet`). 44 px targets, reduced motion
 
 Server: `guest-arrival-time-card` (rules 1-4), `-times` (5-8), `-composed` (9, multi and privatization), `-bath-shift` (32-40, ±1 h cumulative, lock, neighbours), `-conflicts` (edges), `-price` (11-18, direct and platform),
 `-card-payment` (15), `-routes`, `-readers`, `-late-guest` (rules 8, 21, extras baseline stored), `-window` (19-22, gate window, DST), `-push` (23-26), `j2-arrival-time-line` (27-29), `-demo` (31).
-Guest app (Vitest): `ArrivalTimeCard.states`, `ArrivalTimeSheet.times`, `.surcharge`, `.refusals`. Admin E2E: suite must stay green.
+Guest app (Vitest): `ArrivalTimeCard.states`, `ArrivalTimeSheet.times`, `.surcharge`, `.bath`, `.refusals`, `BathShiftSheet.change-session`, `OrderPage.arrival-order`. Admin E2E: suite must stay green.
 Manual: 390 px and 1280 px, card payment on a test link, push received on a phone.
 
 ## 8. Out of scope
