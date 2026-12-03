@@ -40,3 +40,15 @@ test('cancelled: nothing more is sent, the typed note stays', async () => {
   expect(apiMock.updateResourceBooking).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('Notes')).toHaveValue('modifié');
 });
+
+test('« Enregistrer et quitter » refused then confirmed still leaves afterwards', async () => {
+  apiMock.updateResourceBooking.mockRejectedValueOnce(locked());
+  renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/resource-planning')}`);
+  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'modifié' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Enregistrer et quitter/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Déplacer quand même' }));
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/resource-planning'));
+});

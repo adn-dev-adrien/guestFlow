@@ -46,10 +46,24 @@ test('the refused recap asks once; « Annuler » leaves the refusal and sends no
   await toRecap();
   api.previewArrivalSas.mockRejectedValueOnce(locked());
   clickBtn('Offrir');
-  expect(await screen.findByRole('button', { name: 'Déplacer quand même' })).toBeInTheDocument();
+  await screen.findByRole('button', { name: 'Annuler' });
   const calls = api.previewArrivalSas.mock.calls.length;
   fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Déplacer quand même' })).toBeNull());
   expect(api.previewArrivalSas.mock.calls.length).toBe(calls);
   expect(screen.getByText('Le bain est déjà en chauffe : confirmer pour le déplacer.')).toBeInTheDocument();
+});
+
+test('after « Annuler », « Déplacer quand même » on the refusal asks again, as often as needed', async () => {
+  await toRecap();
+  api.previewArrivalSas.mockRejectedValueOnce(Object.assign(locked(), { session: { resourceId: 5, date: '2099-07-07', start: '18:00' } }));
+  clickBtn('Offrir');
+  fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull());
+  api.previewArrivalSas.mockClear();
+  fireEvent.click(await screen.findByRole('button', { name: 'Déplacer quand même' }));
+  await screen.findByRole('button', { name: 'Annuler' });
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull());
+  expect(screen.getByRole('button', { name: 'Déplacer quand même' })).toBeInTheDocument();
 });

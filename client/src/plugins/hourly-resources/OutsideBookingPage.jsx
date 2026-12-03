@@ -69,6 +69,7 @@ function FicheScreen({
   // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is moved only after « Déplacer quand même ».
   const [heatingAsk, setHeatingAsk] = useState(false);
   const confirmHeatingRef = useRef(false);
+  const heatingAfterRef = useRef(null);
   const [arrivalOpen, setArrivalOpen] = useState(false);
   const [departureOpen, setDepartureOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -167,6 +168,7 @@ function FicheScreen({
     } catch (err) {
       // A paid line lowered: the booking is written, the sale waits for the operator's word on the refund — the draft stays as typed.
       if (err && err.code === 'SESSION_MOVE_LOCKED' && !confirmHeatingRef.current) {
+        heatingAfterRef.current = afterAction || null;
         setHeatingAsk(true);
         return false;
       }
@@ -406,7 +408,7 @@ function FicheScreen({
       <ConfirmDialog
         open={heatingAsk}
         onClose={() => setHeatingAsk(false)}
-        onConfirm={() => { confirmHeatingRef.current = true; setHeatingAsk(false); save(); }}
+        onConfirm={() => { confirmHeatingRef.current = true; setHeatingAsk(false); save(heatingAfterRef.current || undefined); }}
         title="Le bain est déjà en chauffe"
         message="Le déplacer quand même ?"
         confirmLabel="Déplacer quand même"
