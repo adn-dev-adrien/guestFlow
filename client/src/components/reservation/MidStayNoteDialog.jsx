@@ -6,6 +6,7 @@ import {
 import { useTheme } from '@mui/material/styles';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import QuantityField from '../QuantityField';
+import TypedCountField from './TypedCountField';
 import { useReservationForm } from './ReservationFormContext';
 import api from '../../api';
 import { typedCountKind, typedCountValue, isBathrobeOption, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
@@ -52,7 +53,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const {
     form, propertyOptions, propertyOptionGroups, setOptionEnabled, setOptionQuantity,
-    quantityPersons, quantityNights, setOptionTypedCount, setOptionStayCount, pricingQuote, pricingQuotePending, editingReservationId,
+    quantityPersons, quantityNights, setOptionTypedCount, setOptionStayCount, setOptionFollowsParty, pricingQuote, pricingQuotePending, editingReservationId,
     captureOptionsState, restoreOptionsState, arrivalLines, maxGuestsAllowed,
   } = useReservationForm();
 
@@ -252,6 +253,24 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                               >
                                 {selected ? 'Ajouté ✓' : 'Ajouter'}
                               </Button>
+                            ) : bathrobe ? (
+                              // Same field as the fiche's row: a typed count the party left behind is flagged, « Revenir à N » puts the default back.
+                              <TypedCountField
+                                label="Peignoirs"
+                                value={displayed}
+                                min={floor}
+                                max={ceiling}
+                                onCommit={(v) => {
+                                  const next = Number(v) || 0;
+                                  if (!selected && next > 0) setOptionEnabled(Number(opt.id), true);
+                                  setOptionStayCount(Number(opt.id), next);
+                                }}
+                                alert={(pricingQuote?.typedCountAlerts || []).find((a) => a.optionId === Number(opt.id) && a.kind === 'persons') || null}
+                                onApply={() => setOptionFollowsParty(Number(opt.id))}
+                                defaultValue={selected?.countDefault}
+                                onReset={() => setOptionFollowsParty(Number(opt.id))}
+                                sx={{ width: { xs: '100%', sm: 180 } }}
+                              />
                             ) : (
                               <QuantityField
                                 value={displayed}
@@ -259,10 +278,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                                 max={ceiling}
                                 onCommit={(v) => {
                                   const next = Number(v) || 0;
-                                  if (bathrobe) {
-                                    if (!selected && next > 0) setOptionEnabled(Number(opt.id), true);
-                                    setOptionStayCount(Number(opt.id), next);
-                                  } else if (next <= 0) {
+                                  if (next <= 0) {
                                     setOptionEnabled(Number(opt.id), false);
                                   } else if (typedKind) {
                                     // The switch's way in first: it applies the property's offered default.
