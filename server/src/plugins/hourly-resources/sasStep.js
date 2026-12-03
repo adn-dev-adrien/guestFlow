@@ -37,7 +37,8 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
     // stale by the time it commits: everything is re-checked and a conflict aborts the whole commit.
     validate(reservation, payload) {
       // Resource-ignition-task rule 9 — a session being lit, or lit, is not moved from the SAS either.
-      const locked = scheduling().lockedMove({ reservation, blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload), now: now() });
+      // Guest-bath-session-move rule 8 — the warning is answered by the confirmed commit (`confirmHeatingMove: true`).
+      const locked = moveLock().confirmedMove(payload) ? null : scheduling().lockedMove({ reservation, blocks: blocksOf(payload), resourceIds: resourceIdsOf(payload), now: now() });
       if (locked) return { ok: false, status: 409, body: { error: moveLock().CODE, message: moveLock().MESSAGE, session: locked } };
       const verdict = verdictFor(reservation, payload);
       if (!verdict.ok) return { ok: false, status: 409, body: { error: 'SLOT_CONFLICT', block: verdict.block, reason: verdict.reason } };
@@ -148,6 +149,13 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
           };
         });
         sessions.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start).localeCompare(String(b.start)));
+      }
+      // Rule 8 — a moved session keeps its « Démarrer » tick on the same day and loses it on another.
+      moveLock().settleTicks([...byResource].map(([resourceId, sessions]) => ({ resourceId, sessions })), {
+        storedOf: (resourceId) => db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?').all(Number(reservation.id), resourceId)
+          .flatMap((row) => { try { const list = JSON.parse(row.sessions || '[]'); return Array.isArray(list) ? list.filter((s) => s && s.date) : []; } catch { return []; } }),
+      });
+      for (const [resourceId, sessions] of byResource) {
         writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);
         if (emptyOthers) emptyOthers.run(Number(reservation.id), resourceId, Number(reservation.id), resourceId);
       }

@@ -355,7 +355,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       storedDate = existing.date;
       storedTimes = existing;
       frozenVat = frozenVatOf(existing);
-      const locked = moveLockRefusal({ existing, resource, date, startTime });
+      const locked = moveLockRefusal({ existing, resource, date, startTime, confirmed: moveLockConfirmed(draft) });
       if (locked) return locked;
       const draftPriced = { date, startTime, endTime, propertyId: propertyId || null, reservationId: existing.reservationId, offeredMinutes: Number(offeredMinutes) || 0 };
       if (!pricedMovedFrom(existing, draftPriced)) stored = existing;
@@ -585,10 +585,13 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
-  // Resource-ignition-task rule 9 — a session whose ignition time has passed, or whose « Démarrer » is ticked, keeps its day and its start: the save refuses
-  // the move, and so does the preview of it.
-  function moveLockRefusal({ existing, resource, date, startTime }) {
+  // Resource-ignition-task rule 9, warned by guest-bath-session-move rule 8 — a session whose ignition time has passed, or whose « Démarrer » is ticked, is not moved
+  // before the operator confirms: the save answers 409 SESSION_MOVE_LOCKED (and so does the preview), the confirmed one (`confirmHeatingMove: true`) passes.
+  const moveLockConfirmed = (body) => sdk.coreModule('sessionMoveLock').confirmedMove(body);
+
+  function moveLockRefusal({ existing, resource, date, startTime, confirmed = false }) {
     const moveLock = sdk.coreModule('sessionMoveLock');
+    if (confirmed) return null;
     const startMoved = String(date) !== String(existing.date) || formatTimeShort(startTime) !== formatTimeShort(existing.startTime);
     if (!startMoved || !moveLock.isLocked({
       date: existing.date, start: existing.startTime, ignited: Boolean(existing.ignitionDoneAt), heatUpMinutes: resource.heatUpMinutes, now: now(),
@@ -618,7 +621,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
 
     const resource = getResourceForBooking(existing.resourceId);
     if (!resource) return { error: 'Ressource non trouvée', status: 404 };
-    const locked = moveLockRefusal({ existing, resource, date: newDate, startTime: newStart });
+    const locked = moveLockRefusal({ existing, resource, date: newDate, startTime: newStart, confirmed: moveLockConfirmed(payload) });
     if (locked) return locked;
 
     const nextPropertyId = propertyId !== undefined ? propertyId : existing.propertyId;
@@ -666,7 +669,12 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
         .run(clientId || (passage ? passage.id : null), saleId);
     };
     const write = () => { writeRow(); followClient(); };
-    const writeRow = () => database.prepare(
+    // Rule 8 — the « Démarrer » tick follows the day: kept on the same day, cleared on another.
+    const clearTick = () => {
+      if (existing.ignitionDoneAt && String(newDate) !== String(existing.date)) database.prepare('UPDATE resource_bookings SET ignitionDoneAt = NULL WHERE id = ?').run(id);
+    };
+    const writeRow = () => { writeRowSql(); clearTick(); };
+    const writeRowSql = () => database.prepare(
       "UPDATE resource_bookings SET reservationId=?,clientId=?,clientName=?,clientPhone=?,propertyId=?,date=?,startTime=?,endTime=?,notes=?,totalPrice=?,offeredMinutes=?,billingStreet=?,billingPostcode=?,billingCity=?,freeHourAtDayRate=?,engineRated=?,updatedAt=datetime('now') WHERE id=?"
     ).run(
       reservationId !== undefined ? (reservationId || null) : existing.reservationId,

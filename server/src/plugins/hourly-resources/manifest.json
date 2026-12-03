@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.19.1",
+  "version": "1.20.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.53.0",
+  "sdk": "^2.56.0",
   "changelog": {
+    "1.20.0": [
+      "Le créneau d’un bain que le client déplace dans l’application est lu sans la séance elle-même ; un bain déjà en chauffe n’est pas réchauffé dans le jugement du planning.",
+      "Prévenu, jamais refusé : déplacer une séance qui chauffe ou qui est allumée (fiche du séjour, sas d’arrivée, séance hors séjour) demande d’abord une confirmation « Déplacer quand même ». La coche « Démarrer » reste le même jour et s’efface sur un autre jour.",
+      "Demande le SDK 2.56.0 de GuestFlow."
+    ],
     "1.19.0": [
       "La séance hors séjour a une fiche pleine page : elle présente la séance, le client, les participants, les options, la finance et les notes comme la fiche d’un séjour, avec un résumé tarifaire à droite.",
       "Les options de la séance sont celles proposées sur le site, dans leur ordre : activées, elles deviennent des lignes de la vente de la séance, avec leur quantité et « Offrir ».",
