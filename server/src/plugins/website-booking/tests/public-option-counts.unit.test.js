@@ -4,7 +4,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01'; // date-literal-ok: nothing compares it with today
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');
@@ -13,7 +13,7 @@ const { validateStayInput } = require('../publicInputValidation');
 
 const pid = Number(db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid);
 db.prepare('INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, \'An\', 100, ?, 1)')
-  .run(pid, JSON.stringify([{ startDate: '2027-01-01', endDate: '2027-12-31' }]));
+  .run(pid, JSON.stringify([{ startDate: '2027-01-01', endDate: '2027-12-31' }])); // date-literal-ok: nothing compares it with today
 const LINEN = Number(db.prepare("SELECT id FROM options WHERE autoOptionType = 'bathroom_linen'").get().id);
 db.prepare("UPDATE options SET price = 8, priceType = 'per_person' WHERE id = ?").run(LINEN);
 db.prepare('INSERT OR IGNORE INTO property_options (propertyId, optionId) VALUES (?, ?)').run(pid, LINEN);
@@ -21,15 +21,15 @@ const ROBE = Number(db.prepare("INSERT INTO options (title, priceType, price, co
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)').run(pid, ROBE);
 
 const res = () => ({ statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
-const stay = { propertyId: pid, startDate: '2027-07-03', endDate: '2027-07-05', adults: 2, teens: 1, children: 2 };
+const stay = { propertyId: pid, startDate: '2027-07-03', endDate: '2027-07-05', adults: 2, teens: 1, children: 2 }; // date-literal-ok: nothing compares it with today
 const quote = async (options) => { const r = res(); await quoteCtl.quote({ body: { ...stay, options }, headers: {}, query: {} }, r); assert.equal(r.statusCode, 200); return r.body.data; };
 const line = (data, optionId) => data.options.find((o) => o.optionId === optionId);
 
 test('validation: `persons` is a whole number from 1; absent it is not on the line', () => {
-  const ok = validateStayInput({ ...stay, options: [{ optionId: LINEN, quantity: 1, persons: 3 }, { optionId: ROBE, quantity: 1 }] }, { todayIso: '2027-01-01' });
+  const ok = validateStayInput({ ...stay, options: [{ optionId: LINEN, quantity: 1, persons: 3 }, { optionId: ROBE, quantity: 1 }] }, { todayIso: '2027-01-01' }); // date-literal-ok: nothing compares it with today
   assert.deepEqual(ok.value.options, [{ optionId: LINEN, quantity: 1, persons: 3 }, { optionId: ROBE, quantity: 1 }]);
   for (const bad of [0, -1, 1.5, 'x', 1000]) {
-    const refused = validateStayInput({ ...stay, options: [{ optionId: LINEN, quantity: 1, persons: bad }] }, { todayIso: '2027-01-01' });
+    const refused = validateStayInput({ ...stay, options: [{ optionId: LINEN, quantity: 1, persons: bad }] }, { todayIso: '2027-01-01' }); // date-literal-ok: nothing compares it with today
     assert.equal(refused.ok, false, `persons ${bad}`);
     assert.equal(refused.errors[0].field, 'options[0].persons');
   }
