@@ -2,6 +2,7 @@
 
 const HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 const { DEFAULT_ESTATE, estateError, positionText } = require('./places');
+const { nameError, placeIdError, positionError } = require('./comeToEstate');
 
 const DEFAULT_SOLIOMAP_URL = 'https://map.domainesolio.com';
 const FULFILMENTS = Object.freeze(['delivery', 'pickup']);
@@ -60,6 +61,10 @@ const DECLARED = Object.freeze([
   { key: 'fulfilment', default: 'delivery', validate: (v) => (v === null || FULFILMENTS.includes(v) ? null : 'Choisir « Livrées au logement » ou « À retirer ».') },
   // specs/guest-app/guest-app-local-amenities.md rule 12 — where the estate is: its marker on the « Pratique » map and the 15 km check of a place.
   { key: 'estatePosition', default: positionText(DEFAULT_ESTATE), validate: estateError },
+  // specs/guest-app/guest-app-come-to-estate.md rule 8 — the route's destination; none set, no card.
+  { key: 'arrivalName', validate: nameError },
+  { key: 'arrivalPosition', validate: positionError },
+  { key: 'arrivalGooglePlaceId', validate: placeIdError },
   { key: 'pickupPlace', validate: (v) => (v === null || String(v).length <= MAX_PICKUP_PLACE ? null : `Le lieu de retrait fait au plus ${MAX_PICKUP_PLACE} caractères.`) },
 ]);
 

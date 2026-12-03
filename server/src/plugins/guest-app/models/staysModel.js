@@ -34,6 +34,12 @@ function createStaysModel(db) {
       return db.prepare('SELECT arrivalSasDoneAt FROM reservations WHERE id = ?').get(Number(id)) || null;
     },
 
+    /** specs/guest-app/guest-app-come-to-estate.md rules 3-4 — the stay's arrival marks: the SAS stamp (SQLite UTC text) and the check-in box. */
+    arrivalMarks(id) {
+      const row = db.prepare('SELECT arrivalSasDoneAt, checkInDone FROM reservations WHERE id = ?').get(Number(id));
+      return row ? { arrivalSasDoneAt: row.arrivalSasDoneAt || null, checkInDone: Number(row.checkInDone || 0) === 1 } : null;
+    },
+
     /**
      * Rule 76 — where the stay's arrival complement stands, from its stored markers alone (no amount enters the
      * plugin; `SELECT *` because a minimal schema may predate a marker): `collected` (paid, in cash or not), `deferred` to the departure, else `open`.

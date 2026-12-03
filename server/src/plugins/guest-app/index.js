@@ -11,6 +11,7 @@ const createLodgingsModel = require('./models/lodgingsModel');
 const createSessionsModel = require('./models/sessionsModel');
 const createStaysModel = require('./models/staysModel');
 const createOrdersModel = require('./models/ordersModel');
+const comeToEstate = require('./comeToEstate');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
@@ -185,6 +186,19 @@ function buildGuestApi({
     return { shop: true, bath };
   }
 
+  /** specs/guest-app/guest-app-come-to-estate.md — `/me`'s « Venir au domaine » card, or null: a live stay in its window, a destination set; a demo shows it before the arrival. */
+  const estateCardOf = (guest, at, lang) => {
+    const { stay } = guest;
+    if (!stay || !['stay', 'preArrival'].includes(guest.mode)) return null;
+    const destination = comeToEstate.destinationOf((key) => settingsStore().get(key));
+    if (!destination) return null;
+    if (stay.demo) return guest.mode === 'preArrival' ? comeToEstate.cardView(destination, lang) : null;
+    if (stay.kind !== 'reservation') return null;
+    const marks = stays().arrivalMarks(stay.id);
+    if (!marks || !comeToEstate.cardShows({ startDate: stay.startDate, at, ...marks })) return null;
+    return comeToEstate.cardView(destination, lang);
+  };
+
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,
   });
@@ -193,6 +207,7 @@ function buildGuestApi({
     lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, appName, soliomapEmbed, demoLinks,
     bathCards: shop.bathCards,
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
+    estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
