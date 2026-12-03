@@ -7,6 +7,6 @@
  * MAJOR bump; adding one is a MINOR bump; a fix that changes no entry point is a PATCH.
  */
 
-const SDK_VERSION = '2.55.0';
+const SDK_VERSION = '2.56.0';
 
 module.exports = { SDK_VERSION };

@@ -506,19 +506,25 @@ function refuseSessionConflict(res, resources, reservationId = null, { judgeStor
   return false;
 }
 
-// specs/resources/resource-ignition-task.md rule 9 — a stay's bath session cannot be moved once its ignition time has passed or its « Démarrer »
-// is ticked (409 `SESSION_MOVE_LOCKED`). The stored sessions and their ticks are the database's, never the posted ones. Answers and returns false.
-function refuseLockedSessionMove(res, resources, reservationId, now = stayClockModel.gestureNow()) {
+// specs/resources/resource-ignition-task.md rule 9 — a stay's bath session is not moved once its ignition time has passed or its « Démarrer »
+// is ticked unless the operator confirms it (409 `SESSION_MOVE_LOCKED` first). The stored sessions and their ticks are the database's, never the posted ones. Answers and returns false.
+function refuseLockedSessionMove(res, resources, reservationId, now = stayClockModel.gestureNow(), { confirmed = false } = {}) {
+  const storedOf = (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId, resourceId });
   const moved = sessionMoveLock.firstLockedMoveOfLines(resources, {
-    storedOf: (resourceId) => resourceOtherUsesModel.storedSessions({ reservationId, resourceId }),
+    storedOf,
     heatUpOf: (resourceId) => {
       try { return (db.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
     },
     now,
   });
-  if (!moved) return true;
-  res.status(409).json(sessionMoveLock.refusalBody(moved));
-  return false;
+  // specs/guest-app/guest-bath-session-move.md rule 8 — the warning is answered by the confirmed save (`confirmHeatingMove: true`): it passes, and the
+  // tick of the moved session follows its day.
+  if (moved && !confirmed) {
+    res.status(409).json(sessionMoveLock.refusalBody(moved));
+    return false;
+  }
+  if (reservationId) sessionMoveLock.settleTicks(resources, { storedOf });
+  return true;
 }
 
 // specs/payments/reservation-refunds.md rule 34 — a save that brings the stay below what the guest already paid
@@ -2793,7 +2799,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (statementOptions.refusal) return res.status(400).json({ error: statementOptions.refusal.message, field: statementOptions.refusal.field, code: 'PLATFORM_OPTIONS_UNSETTLED' });
   if (!gateInsurance(res, engineInput, Number(id))) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources, Number(id))) return;
-  if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id))) return;
+  if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id), undefined, { confirmed: sessionMoveLock.confirmedMove(req.body) })) return;
   req.body.options = engineInput.selectedOptions;
   let quote = calculateReservationQuote(engineInput);
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): same as the preview.

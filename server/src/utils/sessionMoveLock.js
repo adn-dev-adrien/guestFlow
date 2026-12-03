@@ -6,6 +6,10 @@
  * It applies to a stay's sessions (`reservation_resources.sessions`) and to the bookings made outside a stay (`resource_bookings`) alike, on
  * every path that moves one. Removing or cancelling a session is not a move.
  *
+ * Since specs/guest-app/guest-bath-session-move.md rule 8 the lock WARNS the staff instead of refusing for good: the refusal is the first answer,
+ * and the save repeated with `confirmHeatingMove: true` passes (`confirmedMove`). The moved session keeps its « Démarrer » tick on the same day and
+ * loses it on another (`settleTicks`).
+ *
  * Pure: the instant, the stored sessions and the heat-up are arguments. The Paris wall clock is the one the sessions are written in.
  */
 
@@ -33,6 +37,17 @@ function isLocked({ date, start, ignited = false, heatUpMinutes = 0, now = new D
   return Number.isFinite(ignition) && absoluteMinutes(paris.slice(0, 10), paris.slice(11, 16)) >= ignition;
 }
 
+/** True once the session's start has passed (guest-bath-session-move rule 4: a started session is not moved by a guest). */
+function hasStarted({ date, start, now = new Date() }) {
+  const paris = toParisIso(now);
+  if (!paris) return false;
+  const at = absoluteMinutes(date, start);
+  return Number.isFinite(at) && absoluteMinutes(paris.slice(0, 10), paris.slice(11, 16)) >= at;
+}
+
+/** The flag of a confirmed move: a boolean `true` only (rule 8), whatever a body carries. */
+const confirmedMove = (body) => Boolean(body) && body.confirmHeatingMove === true;
+
 const keyOf = (s) => `${dayOf(s && s.date)}|${formatTimeShort(s && s.start)}`;
 
 /**
@@ -58,6 +73,52 @@ function firstLockedMove({ stored = [], next = [], heatUpMinutes = 0, now = new 
 }
 
 /**
+ * The stored sessions a save moves, paired with the sessions it brings: `[{ from, to }]`. A moved session goes to a session of the same day first
+ * (the nearest start), then to any left; pairs stop when either side runs out.
+ */
+function movedPairs({ stored = [], next = [] }) {
+  const left = new Map();
+  next.forEach((s) => left.set(keyOf(s), [...(left.get(keyOf(s)) || []), s]));
+  const removed = [];
+  stored.forEach((s) => {
+    const kept = left.get(keyOf(s)) || [];
+    if (kept.length > 0) kept.pop();
+    else removed.push(s);
+  });
+  const added = [...left.values()].flat();
+  const pairs = [];
+  removed.slice().sort((a, b) => keyOf(a).localeCompare(keyOf(b))).forEach((from) => {
+    if (!added.length) return;
+    const sameDay = added.filter((s) => dayOf(s.date) === dayOf(from.date));
+    const pool = sameDay.length ? sameDay : added;
+    const distance = (s) => Math.abs(absoluteMinutes(s.date, s.start) - absoluteMinutes(from.date, from.start));
+    const to = pool.reduce((best, s) => (distance(s) < distance(best) ? s : best), pool[0]);
+    added.splice(added.indexOf(to), 1);
+    pairs.push({ from, to });
+  });
+  return pairs;
+}
+
+/**
+ * Rule 8 — the tick of a session that moves: kept on the same day, cleared on another. Only the STORED tick decides: `lines` (`[{ resourceId, sessions }]`)
+ * are mutated in place. `storedOf(resourceId)` → the stored sessions.
+ */
+function settleTicks(lines, { storedOf }) {
+  const byResource = new Map();
+  (Array.isArray(lines) ? lines : []).forEach((line) => {
+    const id = Number(line && line.resourceId);
+    if (id && Array.isArray(line.sessions)) byResource.set(id, [...(byResource.get(id) || []), ...line.sessions]);
+  });
+  byResource.forEach((next, id) => {
+    movedPairs({ stored: storedOf(id) || [], next }).forEach(({ from, to }) => {
+      if (!from.ignitionDone) return;
+      if (dayOf(from.date) === dayOf(to.date)) to.ignitionDone = true;
+      else delete to.ignitionDone;
+    });
+  });
+}
+
+/**
  * The fiche's save, resource by resource: `resources` are the lines posted (`[{ resourceId, sessions }]`), `storedOf(resourceId)` the sessions of
  * every line the stay holds on it, `heatUpOf(resourceId)` its heat-up. Returns `{ resourceId, date, start }` of the first locked session moved, or null.
  */
@@ -79,5 +140,5 @@ function firstLockedMoveOfLines(resources, { storedOf, heatUpOf, now = new Date(
 const refusalBody = (moved) => ({ error: MESSAGE, code: CODE, ...(moved ? { session: moved } : {}) });
 
 module.exports = {
-  CODE, MESSAGE, isLocked, firstLockedMove, firstLockedMoveOfLines, refusalBody,
+  CODE, MESSAGE, isLocked, hasStarted, confirmedMove, movedPairs, settleTicks, firstLockedMove, firstLockedMoveOfLines, refusalBody,
 };

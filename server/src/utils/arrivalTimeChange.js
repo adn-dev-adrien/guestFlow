@@ -12,7 +12,10 @@
  *        → { status: 200, changed, time, totalCents, collectAt, settledCents, overpaidCents, dueTime } | { status, body }
  *        `payment`: `none` (nothing to pay: a surcharge is then refused, 409 `PAYMENT_REQUIRED`), `note` (the surcharge joins the arrival complement), `card`
  *        (needs `paid` = { amountCents, paidDate?, reference?, ref?, source? }, the money received: settled through `extraSale`'s own card settlement).
- *        `sessionMoves`: [{ resourceId, date, start, to }] — the stay's stored session moves to `to`, same duration and attributes, in the same save.
+ *        `sessionMoves`: [{ resourceId, date, start, to, toDate?, heating?, eveningDeltaCents?, eveningNeedCents? }] — the stay's stored session moves to `to` (on `toDate`, the same day when absent),
+ *        same duration and attributes, in the same save (specs/guest-app/guest-bath-session-move.md). `heating: true` — set by the caller that judged rule 2 of that spec, never read from a request —
+ *        lifts the move lock for it alone. The evening money follows `eveningDeltaCents` (what the new hours owe in the evening band beyond the old ones, signed) and `eveningNeedCents`
+ *        (what the resource's sessions owe in all before the moves): see `eveningAdjust`. Quote and apply answer `eveningLoweredCents` / `eveningKeptCents` when a move lowers it.
  *        `requests`: extra lines in `extraSale`'s request format (the evening difference of a moved bath), priced and written in the same transaction.
  *        Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED` (`totalCents` of today), `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`,
  *        `ARRIVAL_CLOSED`, and the save's own (`SESSION_MOVE_LOCKED`, a taken slot).
@@ -41,12 +44,17 @@ const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
 const extraSalesModel = () => require('../models/extraSalesModel');
+const eveningLabelOf = (resourceId) => {
+  const row = database().prepare('SELECT name FROM resources WHERE id = ?').get(Number(resourceId));
+  return `${row && row.name ? row.name : 'Bain'} — supplément soirée`;
+};
 const staySeams = () => require('./staySeams');
 const { composes } = require('./stayComposers');
 
 const ROLLBACK = Symbol('arrival-time-rollback');
 const STEP_MINUTES = 30;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EARLY = 'early_check_in';
 const DEFAULT_LATEST = '17:00';
 const DEFAULT_THRESHOLD = '10:00';
@@ -177,28 +185,135 @@ function dueTimeAfter(facts, time, { paid, today }) {
   return cardPaid || earlyLineCollected(row, line) || dayReached(row.startDate, today) ? billed : stored;
 }
 
-// Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included).
+// Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included). Another day clears its « Démarrer » tick (guest-bath-session-move rule 8).
 function withSessionMoves(body, moves) {
   let resources = body.resources;
   for (const move of moves) {
     const start = String(move && move.start);
     const to = String(move && move.to);
-    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(to)) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de séance invalide.') };
+    const toDate = move && move.toDate ? String(move.toDate) : String(move && move.date);
+    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(to) || !DAY_PATTERN.test(toDate)) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de séance invalide.') };
     let found = false;
     resources = resources.map((line) => {
       if (Number(line.resourceId) !== Number(move.resourceId) || !Array.isArray(line.sessions)) return line;
-      return {
-        ...line,
-        sessions: line.sessions.map((session) => {
-          if (found || session.date !== move.date || session.start !== start) return session;
-          found = true;
-          return { ...session, start: to, end: timeOf(minutesOf(to) + minutesOf(session.end) - minutesOf(session.start)) };
-        }),
-      };
+      const sessions = line.sessions.map((session) => {
+        if (found || session.date !== move.date || session.start !== start) return session;
+        found = true;
+        const { ignitionDone, ...kept } = session;
+        return {
+          ...kept,
+          ...(ignitionDone && toDate === move.date ? { ignitionDone } : {}),
+          date: toDate,
+          start: to,
+          end: timeOf(minutesOf(to) + minutesOf(session.end) - minutesOf(session.start)),
+        };
+      });
+      return { ...line, sessions: sessions.sort((a, b) => `${a.date}T${a.start}`.localeCompare(`${b.date}T${b.start}`)) };
     });
     if (!found) return { error: refuse(409, 'SESSION_NOT_FOUND', 'Séance introuvable sur ce séjour.') };
   }
-  return { body: { ...body, resources } };
+  const heating = moves.some((move) => move && move.heating === true);
+  return { body: { ...body, resources, ...(heating ? { confirmHeatingMove: true } : {}) } };
+}
+
+/**
+ * The evening money of the moves (guest-bath-session-move rules 10-11). The evening supplement of a bath is custom lines of the stay named by their stable key
+ * `evening:resource:<id>`; a move changes what the sessions owe in the evening band by `eveningDeltaCents`, from `eveningNeedCents` (the resource's whole need before the moves).
+ *   - dearer: owes what the new need exceeds both what the lines bill and the old need (so a supplement collected earlier and no longer needed is not asked twice);
+ *   - cheaper: the lines not yet collected go down to the new need, never below what is collected; what is collected is kept, never refunded nor credited.
+ * An offered line stays offered: nothing is owed nor lowered on a bath whose supplement was offered.
+ * → `{ body, requests, loweredCents, keptCents }`: `requests` are the new lines, in `extraSale`'s request format. `eveningStep` is one move's arithmetic (pure), shared with the
+ * guest app's sheet, which words it before anything is written.
+ */
+function eveningStep({
+  billed, collected, need, delta, offered = false,
+}) {
+  const none = { oweCents: 0, lowerCents: 0, keptCents: 0 };
+  if (offered || !delta) return none;
+  const next = need + delta;
+  if (delta > 0) return { ...none, oweCents: Math.max(0, next - Math.max(billed, need)) };
+  const lowerCents = billed - Math.max(collected, Math.min(billed, next));
+  return { ...none, lowerCents, keptCents: Math.max(0, Math.min(-delta - lowerCents, collected)) };
+}
+
+/** What the stay's evening supplement lines of a resource hold: `{ billedCents, collectedCents, offered }` (the lines not offered count). */
+function eveningState(id, resourceId) {
+  const db = database();
+  const hasRef = db.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'fulfilmentRef');
+  const stay = reservations().getRow(Number(id));
+  const lines = hasRef && stay ? db.prepare('SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ? ORDER BY lineId').all(Number(id), `evening:resource:${Number(resourceId)}`)
+    .map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean) : [];
+  const live = lines.filter((line) => !line.offered);
+  const collectedOf = (line) => line.settledCents > 0 || line.paidCents > 0 || earlyLineCollected(stay, line.row);
+  return {
+    billedCents: live.reduce((sum, line) => sum + line.totalCents, 0),
+    collectedCents: live.filter(collectedOf).reduce((sum, line) => sum + line.totalCents, 0),
+    offered: lines.some((line) => line.offered),
+  };
+}
+
+/** The evening money of the moves, applied to the PUT body: see `eveningStep`. */
+function eveningAdjust(id, body, moves, labelOf) {
+  const plan = { body, requests: [], loweredCents: 0, keptCents: 0 };
+  const asked = moves.filter((move) => Number.isFinite(Number(move.eveningDeltaCents)) && Number(move.eveningDeltaCents) !== 0);
+  if (!asked.length) return plan;
+  const db = database();
+  const hasRef = db.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'fulfilmentRef');
+  const byResource = new Map();
+  asked.forEach((move) => byResource.set(Number(move.resourceId), [...(byResource.get(Number(move.resourceId)) || []), move]));
+  const newAmounts = new Map();
+  for (const [resourceId, list] of byResource) {
+    const ref = `evening:resource:${resourceId}`;
+    const rows = hasRef ? db.prepare('SELECT lineId, id FROM reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ? ORDER BY lineId').all(Number(id), ref) : [];
+    const stay = reservations().getRow(id);
+    const lines = rows.map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean)
+      .map((line) => ({
+        line, amount: line.totalCents, collected: line.settledCents > 0 || line.paidCents > 0 || earlyLineCollected(stay, line.row), offered: line.offered,
+      }));
+    const offered = lines.some((entry) => entry.offered);
+    const live = lines.filter((entry) => !entry.offered);
+    let need = Number(list[0].eveningNeedCents) || 0;
+    const billed = () => live.reduce((sum, entry) => sum + entry.amount, 0);
+    const collected = () => live.filter((entry) => entry.collected).reduce((sum, entry) => sum + entry.amount, 0);
+    for (const move of list) {
+      const delta = Number(move.eveningDeltaCents);
+      const step = eveningStep({
+        billed: billed(), collected: collected(), need, delta, offered,
+      });
+      if (step.oweCents > 0) {
+        const request = {
+          articleRef: 'custom', label: labelOf(resourceId), amount: step.oweCents / 100, quantity: 1, fulfilmentRef: ref,
+        };
+        plan.requests.push(request);
+        live.push({ pseudo: request, amount: step.oweCents, collected: false });
+      }
+      let cut = step.lowerCents;
+      for (let i = live.length - 1; i >= 0 && cut > 0; i -= 1) {
+        if (live[i].collected) continue;
+        const take = Math.min(live[i].amount, cut);
+        live[i].amount -= take;
+        cut -= take;
+      }
+      plan.loweredCents += step.lowerCents;
+      plan.keptCents += step.keptCents;
+      const next = need + delta;
+      need = next;
+    }
+    live.forEach((entry) => {
+      if (entry.pseudo) entry.pseudo.amount = entry.amount / 100;
+      else if (entry.amount !== entry.line.totalCents) newAmounts.set(Number(entry.line.row.id), entry.amount);
+    });
+  }
+  plan.requests = plan.requests.filter((request) => request.amount > 0);
+  if (newAmounts.size) {
+    plan.body = {
+      ...body,
+      customOptions: (body.customOptions || [])
+        .filter((c) => newAmounts.get(Number(c.customOptionId)) !== 0)
+        .map((c) => (newAmounts.has(Number(c.customOptionId)) ? { ...c, amount: newAmounts.get(Number(c.customOptionId)) / 100 } : c)),
+    };
+  }
+  return plan;
 }
 
 // The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement, or the departure's once the stay's extras are carved out).
@@ -244,7 +359,8 @@ function priced(id, {
   const moved = withSessionMoves(stored, sessionMoves);
   if (moved.error) return { error: moved.error };
   const where = extraSale.collectionOf(id, now);
-  const asked = withRequests(moved.body, requests, where);
+  const evening = eveningAdjust(id, moved.body, sessionMoves, eveningLabelOf);
+  const asked = withRequests(evening.body, [...requests, ...evening.requests], where);
   if (asked.error) return { error: asked.error };
 
   const { today } = localNow(now);
@@ -263,7 +379,7 @@ function priced(id, {
   const finalOf = (stay) => toCents(stay && stay.finalPrice);
   const totalCents = write ? null : finalOf(written.row) - finalOf(row);
   return {
-    facts, base, written, totalCents, dueTime, body, lines: asked.lines, where,
+    facts, base, written, totalCents, dueTime, body, lines: asked.lines, where, evening,
   };
 }
 
@@ -280,6 +396,7 @@ function quoteAt(reservationId, {
         const complement = collectionRefusal(id, result.totalCents, { time, checkInTime: result.facts.row.checkInTime, now });
         outcome = complement || {
           status: 200, totalCents: result.totalCents, collectAt: result.where, dueTime: result.dueTime, changed: time !== result.facts.row.checkInTime,
+          eveningLoweredCents: result.evening.loweredCents, eveningKeptCents: result.evening.keptCents,
         };
       }
       throw ROLLBACK;
@@ -378,6 +495,8 @@ function applyAt(reservationId, {
         collectAt: result.where,
         dueTime: after.earlyArrivalDueTime || null,
         ...(ref ? { orderRef: ref } : {}),
+        eveningLoweredCents: result.evening.loweredCents,
+        eveningKeptCents: result.evening.keptCents,
         ...money,
       };
       if (typeof within === 'function') within(outcome);
@@ -406,5 +525,5 @@ const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName, defaultCheckInOf,
+  times, quote, apply, stayName, defaultCheckInOf, eveningState, eveningStep,
 };

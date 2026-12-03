@@ -499,6 +499,22 @@
         "arrivalTimeChange"
       ],
       "names": {}
+    },
+    {
+      "version": "2.56.0",
+      "modules": [],
+      "names": {
+        "sessionMoveLock": [
+          "hasStarted",
+          "confirmedMove",
+          "movedPairs",
+          "settleTicks"
+        ],
+        "arrivalTimeChange": [
+          "eveningState",
+          "eveningStep"
+        ]
+      }
     }
   ]
 }
