@@ -22,7 +22,9 @@
  * it and `checkInTime`, so a later hour never removes a surcharge that is collected (rule 16).
  * Money is integer cents; nothing here names a platform.
  */
-const { storedBody, mergeOrderLines, optionRows } = require('./stayOrderLines');
+const {
+  storedBody, mergeOrderLines, optionRows, remainderByKey, deltaOf,
+} = require('./stayOrderLines');
 const { toCents } = require('./pricing/money');
 const { settledByKey } = require('./pricing/storedLines');
 const { parseNotes } = require('./midStayExtras');
@@ -187,8 +189,8 @@ function withSessionMoves(body, moves) {
   return { body: { ...body, resources } };
 }
 
-// The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement).
-function withRequests(body, requests) {
+// The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement, or the departure's once the stay's extras are carved out).
+function withRequests(body, requests, where = 'arrival') {
   if (!requests.length) return { body, lines: [] };
   const parsed = extraSale.parseRequests(requests);
   if (parsed.error) return { error: parsed.error };
@@ -199,7 +201,7 @@ function withRequests(body, requests) {
   for (const line of parsed.lines) {
     next = line.kind === 'custom' ? withCustomLine(next, line) : mergeOrderLines(next, [line], rows, (table) => nextLineId(db, table));
   }
-  return { body: withArrivalRouting(next), lines: parsed.lines };
+  return { body: where === 'arrival' ? withArrivalRouting(next) : next, lines: parsed.lines };
 }
 
 /**
@@ -229,7 +231,8 @@ function priced(id, {
   if (base.refused) return { error: base.refused };
   const moved = withSessionMoves(stored, sessionMoves);
   if (moved.error) return { error: moved.error };
-  const asked = withRequests(moved.body, requests);
+  const where = extraSale.collectionOf(id, now);
+  const asked = withRequests(moved.body, requests, where);
   if (asked.error) return { error: asked.error };
 
   const { today } = localNow(now);
@@ -248,7 +251,7 @@ function priced(id, {
   const finalOf = (stay) => toCents(stay && stay.finalPrice);
   const totalCents = write ? null : finalOf(written.row) - finalOf(row);
   return {
-    facts, base, written, totalCents, dueTime, body, lines: asked.lines,
+    facts, base, written, totalCents, dueTime, body, lines: asked.lines, where,
   };
 }
 
@@ -262,9 +265,9 @@ function quoteAt(reservationId, {
       const result = priced(id, { time, sessionMoves, requests, now });
       if (result.error) outcome = result.error;
       else {
-        const complement = collectionRefusal(id, result.totalCents, now);
+        const complement = collectionRefusal(id, result.totalCents, { time, checkInTime: result.facts.row.checkInTime, now });
         outcome = complement || {
-          status: 200, totalCents: result.totalCents, collectAt: 'arrival', dueTime: result.dueTime, changed: time !== result.facts.row.checkInTime,
+          status: 200, totalCents: result.totalCents, collectAt: result.where, dueTime: result.dueTime, changed: time !== result.facts.row.checkInTime,
         };
       }
       throw ROLLBACK;
@@ -275,12 +278,13 @@ function quoteAt(reservationId, {
   return outcome;
 }
 
-// A surcharge needs the arrival complement: a hand-typed one has nowhere to take it (rule 17), and a stay whose extras are already carved out to the departure refuses it.
-function collectionRefusal(id, totalCents, now) {
+// Where the money of the change is collected: a surcharge of the hour needs the arrival complement (a hand-typed one has nowhere to take it, rule 17), while the
+// evening difference of a bath moved alone follows `extraSale.collectionOf` — the arrival complement, the departure's once the extras are carved out, nothing once closed.
+function collectionRefusal(id, totalCents, { time, checkInTime, now }) {
   if (!(totalCents > 0)) return null;
-  const pinned = extraSale.__sale.complementPinnedRefusal(id);
-  if (pinned) return pinned;
-  if (extraSale.collectionOf(id, now) !== 'arrival') return refuse(409, 'ARRIVAL_CLOSED', 'Arrivée déjà validée ou complément d’arrivée encaissé.');
+  const where = extraSale.collectionOf(id, now);
+  if (where === 'closed' || (where === 'departure' && time < checkInTime)) return refuse(409, 'ARRIVAL_CLOSED', 'Arrivée déjà validée ou complément d’arrivée encaissé.');
+  if (where === 'arrival') return extraSale.__sale.complementPinnedRefusal(id);
   return null;
 }
 
@@ -322,7 +326,7 @@ function applyAt(reservationId, {
       if (acceptedTotalCents != null && Number(acceptedTotalCents) !== total) fail(refuse(409, 'PRICE_CHANGED', 'Prix modifié.', { totalCents: total }));
       if (payment === 'card' && total > Number(paid.amountCents || 0)) fail(refuse(409, 'PRICE_ROSE', 'Le prix a augmenté avant le paiement.', { totalCents: total }));
       if (payment === 'none' && total > 0) fail(refuse(409, 'PAYMENT_REQUIRED', 'Cette heure demande un paiement.', { totalCents: total }));
-      const refusal = collectionRefusal(id, total, now);
+      const refusal = collectionRefusal(id, total, { time, checkInTime: before.checkInTime, now });
       if (refusal) fail(refusal);
 
       const lineIdsBefore = extraSalesModel().lineIds(id);
@@ -333,7 +337,7 @@ function applyAt(reservationId, {
       if (result.error) fail(result.error);
       const ref = typeof orderRef === 'function' ? orderRef() : orderRef;
       const added = extraSalesModel().stampNewLines(id, lineIdsBefore, {
-        source: 'shop', collectAt: 'arrival', soldAt: now.toISOString(), orderRef: ref,
+        source: 'shop', collectAt: result.where, soldAt: now.toISOString(), orderRef: ref,
       });
       extraSalesModel().stampCustomQuantities(id, added, result.lines.filter((line) => line.kind === 'custom'));
       reservations().addHistoryEntry(id, 'update', [(typeof history === 'function' ? history() : history) || {
@@ -341,8 +345,15 @@ function applyAt(reservationId, {
       }]);
       let money = { settledCents: 0, overpaidCents: 0 };
       if (cardPaid) {
+        const started = result.where === 'departure';
         money = sale.settleCard(id, added, {
-          ...paid, source: paid.source || 'shop', ref: paid.ref || ref, started: false, now, byKey: null, grown: sale.grownLines(factsBefore, sale.lineFactsOf(id)),
+          ...paid,
+          source: paid.source || 'shop',
+          ref: paid.ref || ref,
+          started,
+          now,
+          byKey: started ? deltaOf(remainderByKey(result.base.row), remainderByKey(reservations().getRow(id))).byKey : null,
+          grown: started ? [] : sale.grownLines(factsBefore, sale.lineFactsOf(id)),
         });
         if (money.error) fail(money.error);
       }
@@ -352,7 +363,7 @@ function applyAt(reservationId, {
         changed: true,
         time,
         totalCents: toCents(after.finalPrice) - toCents(before.finalPrice),
-        collectAt: 'arrival',
+        collectAt: result.where,
         dueTime: after.earlyArrivalDueTime || null,
         ...(ref ? { orderRef: ref } : {}),
         ...money,

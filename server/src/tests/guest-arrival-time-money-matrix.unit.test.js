@@ -24,7 +24,7 @@ const STATES = {
   'balance paid': (id) => db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-12-01' WHERE id = ?").run(id),
   'complement collected': (id) => db.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = '2026-12-01' WHERE id = ?").run(id),
 };
-const BUCKETS = [['depositAmount', 'depositPaid'], ['balanceAmount', 'balancePaid'], ['complementAmount', 'complementPaid']];
+const BUCKETS = [['depositAmount', 'depositPaid'], ['balanceAmount', 'balancePaid'], ['complementAmount', 'complementPaid'], ['endOfStayComplementAmount', 'endOfStayComplementPaid']];
 const sumOf = (r) => BUCKETS.reduce((total, [amount]) => total + toCents(r[amount]), 0);
 const unpaidOf = (r) => BUCKETS.reduce((total, [amount, paid]) => total + (Number(r[paid] || 0) === 1 ? 0 : toCents(r[amount])), 0);
 const stateOf = (id) => JSON.stringify({ r: { ...row(id), updatedAt: null }, l: db.prepare('SELECT * FROM reservation_options WHERE reservationId = ? ORDER BY lineId').all(id) });

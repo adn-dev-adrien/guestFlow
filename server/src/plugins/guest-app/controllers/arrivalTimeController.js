@@ -51,6 +51,7 @@ const CORE_REFUSALS = Object.freeze({
   ARRIVAL_DONE: [409, 'ARRIVAL_DONE', 'arrivalDone'],
   ARRIVAL_PASSED: [409, 'ARRIVAL_DONE', 'arrivalDone'],
   ARRIVAL_CLOSED: [409, 'ARRIVAL_CLOSED', 'arrivalClosed'],
+  MID_STAY_EXTRAS_CLOSED: [409, 'ARRIVAL_CLOSED', 'arrivalClosed'],
   TIME_UNAVAILABLE: [409, 'TIME_UNAVAILABLE', 'arrivalTimeGone'],
   PRICE_CHANGED: [409, 'PRICE_CHANGED', 'priceChanged'],
   PRICE_ROSE: [409, 'PRICE_CHANGED', 'arrivalPriceRose'],
