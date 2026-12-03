@@ -87,8 +87,52 @@ function PlaceRow({ place, onEdit, onDelete, onPublish }) {
   );
 }
 
+const ARRIVAL_FIELDS = Object.freeze([
+  { key: 'arrivalName', label: 'Nom', help: 'Le nom du lieu, tel qu’il apparaît dans la navigation.' },
+  { key: 'arrivalPosition', label: 'Position', help: 'Latitude et longitude, ou un lien Google Maps qui les contient.' },
+  { key: 'arrivalGooglePlaceId', label: 'Identifiant Google (facultatif)', help: 'L’identifiant de la fiche Google du lieu, commençant par ChIJ.' },
+]);
+
+function ArrivalDestination({ settings, onSaved }) {
+  const stored = Object.fromEntries(ARRIVAL_FIELDS.map(({ key }) => [key, settings[key] || '']));
+  const [values, setValues] = useState(stored);
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const dirty = ARRIVAL_FIELDS.some(({ key }) => values[key] !== stored[key]);
+  const save = async () => {
+    setBusy(true);
+    setErrors({});
+    try {
+      await api.saveSettings(values);
+      onSaved();
+    } catch (e) {
+      setErrors({ [e.field || ARRIVAL_FIELDS[0].key]: e.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section id="arrival" title="Venir au domaine" description="L’itinéraire proposé aux voyageurs dès deux jours avant l’arrivée. Sans nom ni position, rien n’est proposé.">
+      <Box sx={{ display: 'grid', gap: 2 }}>
+        {ARRIVAL_FIELDS.map(({ key, label, help }) => (
+          <TextField
+            key={key}
+            label={label}
+            value={values[key]}
+            onChange={(e) => setValues({ ...values, [key]: e.target.value })}
+            error={Boolean(errors[key])}
+            helperText={errors[key] || help}
+          />
+        ))}
+        <Button variant="outlined" onClick={save} disabled={busy || !dirty} sx={{ minHeight: 56, justifySelf: { sm: 'start' } }}>Enregistrer</Button>
+      </Box>
+    </Section>
+  );
+}
+
 export default function PlacesPage() {
   const list = useLoad(() => api.places(), []);
+  const arrival = useLoad(() => api.settings(), []);
   const [editing, setEditing] = useState(undefined);
   const [removing, setRemoving] = useState(null);
   const [error, setError] = useState(null);
@@ -147,6 +191,7 @@ export default function PlacesPage() {
       {error ? <ErrorAlert message={error} /> : null}
       {notice ? <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert> : null}
       <EstatePosition key={estate.position} estate={estate} onSaved={() => { setNotice('Position enregistrée.'); list.reload(); }} />
+      {arrival.data ? <ArrivalDestination key={JSON.stringify([arrival.data.arrivalName, arrival.data.arrivalPosition, arrival.data.arrivalGooglePlaceId])} settings={arrival.data} onSaved={() => { setNotice('Destination enregistrée.'); arrival.reload(); }} /> : null}
       <Section
         id="places"
         title="Lieux autour du domaine"
