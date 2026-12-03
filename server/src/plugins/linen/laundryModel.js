@@ -310,8 +310,13 @@ function buildModel(database) {
      * The bathrobes that reach the laundry on `(startExclusiveIso, endInclusiveIso]`: the stays' leaving then and the sessions of the day before
      * (bathrobe-stay-option rules 13, 17-19). Returns `{ bathrobes }`.
      */
-    dropOffBathrobeForWindow(startExclusiveIso, endInclusiveIso) {
-      return bathrobeUnits.dropOffForWindow(String(startExclusiveIso), String(endInclusiveIso));
+    dropOffBathrobeForWindow(startExclusiveIso, endInclusiveIso, scope = null) {
+      return bathrobeUnits.dropOffForWindow(String(startExclusiveIso), String(endInclusiveIso), scope);
+    },
+
+    /** One reading of the bathrobes for a request that asks many windows (`dropOffBathrobeForWindow`'s third argument). */
+    bathrobeScope() {
+      return bathrobeUnits.scope();
     },
 
     /**

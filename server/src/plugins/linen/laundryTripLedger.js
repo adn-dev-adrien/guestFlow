@@ -48,12 +48,14 @@ function emptyBlock() {
  * definition of « what a window holds ».
  */
 function makeBlockBuilders({ laundryModel, laundryManualAdditionsModel }) {
+  // The bathrobes are read once for the whole request, not once per window.
+  const bathrobeScope = typeof laundryModel.bathrobeScope === 'function' ? laundryModel.bathrobeScope() : null;
   const buildBlock = (startExclusive, endInclusive) => {
     const block = {
       ...laundryModel.dropOffForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathroomForWindow(startExclusive, endInclusive),
       ...laundryModel.dropOffBathMatForWindow(startExclusive, endInclusive),
-      ...laundryModel.dropOffBathrobeForWindow(startExclusive, endInclusive),
+      ...laundryModel.dropOffBathrobeForWindow(startExclusive, endInclusive, bathrobeScope),
     };
     const manual = laundryManualAdditionsModel.sumForWindow(startExclusive, endInclusive);
     // specs/laundry-manual-removals.md §3 rule 3 — the manual line is SIGNED: a negative value is

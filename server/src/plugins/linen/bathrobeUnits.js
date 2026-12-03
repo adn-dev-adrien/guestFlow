@@ -73,24 +73,37 @@ function createBathrobeUnits(database) {
           JOIN property_option_defaults pod ON pod.propertyId = res.propertyId
           JOIN options o ON o.id = pod.optionId
          WHERE o.countsAsBathrobe = 1 AND COALESCE(o.displayToClient, 1) = 0 AND res.kind = 'reservation'
-           AND NOT EXISTS (SELECT 1 FROM reservation_options ro WHERE ro.reservationId = res.id AND ro.optionId = o.id)
       `).all();
-      for (const row of defaults) out.set(Number(row.reservationId), { endDate: row.endDate, units: Math.max(1, Number(row.adults) + Number(row.teens)) });
+      // The default stands unless the rows hold stay bathrobes of their own: a row that only holds the sessions' units is no stay bathrobe.
+      for (const row of defaults.filter((d) => !out.has(Number(d.reservationId)))) out.set(Number(row.reservationId), { endDate: row.endDate, units: Math.max(1, Number(row.adults) + Number(row.teens)) });
     }
     return out;
   }
 
+  /**
+   * One reading of the handouts and of the stays' units for a whole request: the ledger asks for many windows, and each would otherwise read them all again.
+   * Pass the scope to `dropOffForWindow`; without one, each call reads afresh.
+   */
+  function scope() {
+    let given = null;
+    let stay = null;
+    return {
+      handouts: () => { if (given === null) given = handouts(); return given; },
+      stayUnits() { if (stay === null) stay = stayUnits(this.handouts()); return stay; },
+    };
+  }
+
   /** The stay's bathrobes that leave on `(startExclusive, endInclusive]`, plus the sessions' that reach the laundry in it. */
-  function dropOffForWindow(startExclusive, endInclusive) {
-    const given = handouts();
+  function dropOffForWindow(startExclusive, endInclusive, memo = null) {
+    const given = memo ? memo.handouts() : handouts();
     let stay = 0;
-    for (const { endDate, units } of stayUnits(given).values()) if (endDate > startExclusive && endDate <= endInclusive) stay += units;
+    for (const { endDate, units } of (memo ? memo.stayUnits() : stayUnits(given)).values()) if (endDate > startExclusive && endDate <= endInclusive) stay += units;
     // A session on day d is dirty at the end of d: the day it joins a window is d + 1.
     const sessions = given.filter((h) => addDays(h.date, 1) > startExclusive && addDays(h.date, 1) <= endInclusive).reduce((sum, h) => sum + h.units, 0);
     return { bathrobes: stay + sessions };
   }
 
-  return { stayUnits, handouts, dropOffForWindow };
+  return { stayUnits, handouts, dropOffForWindow, scope };
 }
 
 module.exports = { createBathrobeUnits, addDays };
