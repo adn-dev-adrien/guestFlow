@@ -231,7 +231,7 @@ function ArrivalFlow({ onClose, onDone }) {
 
   if (step === 'pay' && quote) {
     const owes = quote.total > 0;
-    const moved = sessions.filter((s) => picks[s.key]).map((s) => ({ key: s.key, label: s.label, to: (targetOf(s, picks[s.key]) || {}).label }));
+    const moved = sessions.filter((s) => picks[s.key]).map((s) => ({ key: s.key, label: s.label, to: [picks[s.key].date !== s.date ? ((s.days || []).find((d) => d.date === picks[s.key].date) || {}).label : null, (targetOf(s, picks[s.key]) || {}).label].filter(Boolean).join(', ') }));
     return (
       <>
         {header}

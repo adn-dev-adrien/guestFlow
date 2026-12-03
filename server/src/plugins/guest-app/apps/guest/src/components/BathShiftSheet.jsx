@@ -37,7 +37,7 @@ function SessionPicker({ session, pick, onPick }) {
   const t = useT();
   const days = session.days || [];
   const [day, setDay] = useState(null);
-  const shown = (pick && pick.date) || day || (days.find((d) => d.available) || days[0] || {}).date;
+  const shown = day || (pick && pick.date) || (days.find((d) => d.available) || days[0] || {}).date;
   const chosen = targetOf(session, pick);
   return (
     <section className="shiftbox" aria-label={session.label}>
@@ -110,8 +110,8 @@ function ShiftFlow({ card, onClose, onDone }) {
   const refuse = (err) => {
     setError(err);
     if (err.code === 'PRICE_CHANGED' && err.details) { setOwed({ total: err.details.total, totalLabel: err.details.totalLabel }); setStep('pay'); return; }
-    if (['SLOT_TAKEN', 'SLOT_UNAVAILABLE', 'SESSION_MOVE_LOCKED'].includes(err.code)) { setPick(null); setStep('pick'); found.reload(); onDone(); return; }
-    if (err.code === 'SESSION_NOT_FOUND') { setChosen(null); setPick(null); setStep('pick'); onDone(); return; }
+    if (['SLOT_TAKEN', 'SLOT_UNAVAILABLE', 'SESSION_MOVE_LOCKED'].includes(err.code)) { setPick(null); setOwed(null); setStep('pick'); found.reload(); onDone(); return; }
+    if (err.code === 'SESSION_NOT_FOUND') { setChosen(null); setPick(null); setOwed(null); setStep('pick'); onDone(); return; }
     if (err.code === 'CARD_UNAVAILABLE') { setShop((s) => (s ? { ...s, canPayCard: false } : s)); setPayment('note'); return; }
     if (err.code === 'TERMS_NOT_ACCEPTED' || err.code === 'TERMS_OUTDATED') {
       setTicked(new Set());
@@ -168,7 +168,7 @@ function ShiftFlow({ card, onClose, onDone }) {
         <>
           <p>{t('shift.pickSession')}</p>
           <div className="shiftlist">
-            {sessions.map((s) => <button key={`${s.date}${s.start}`} type="button" className="slot" onClick={() => { setChosen(s); setPick(null); setError(null); }}><b>{s.label}</b></button>)}
+            {sessions.map((s) => <button key={`${s.date}${s.start}`} type="button" className="slot" onClick={() => { setChosen(s); setPick(null); setOwed(null); setError(null); }}><b>{s.label}</b></button>)}
           </div>
         </>
       ) : null}
@@ -177,13 +177,13 @@ function ShiftFlow({ card, onClose, onDone }) {
           <p>{t('shift.intro')}</p>
           {found.error && !found.data ? <Banner tone="bad" role="alert">{messageOf(t, found.error)}</Banner> : null}
           {!found.data && !found.error ? <p className="hint">{t('common.loading')}</p> : null}
-          <BathShiftPicker sessions={view} picks={picks} onPick={(key, chosenSlot) => { setPick(chosenSlot); setError(null); }} />
+          <BathShiftPicker sessions={view} picks={picks} onPick={(key, chosenSlot) => { setPick(chosenSlot); setOwed(null); setError(null); }} />
           {found.data && !found.data.movable ? <button type="button" className="btn text" onClick={() => setContacts(true)}>{t('arrival.callUs')}</button> : null}
           {why ? <p className="hint bad">{why}</p> : null}
           <button type="button" className="btn block" disabled={!target || busy || Boolean(why)} aria-busy={busy} onClick={() => (supplement > 0 || terms.length ? setStep('pay') : submit())}>
             {target && supplement > 0 ? t('shift.continue') : t('shift.confirm')}
           </button>
-          {sessions.length > 1 ? <button type="button" className="btn ghost block" onClick={() => { setChosen(null); setPick(null); setError(null); }}>{t('arrival.back')}</button> : null}
+          {sessions.length > 1 ? <button type="button" className="btn ghost block" onClick={() => { setChosen(null); setPick(null); setOwed(null); setError(null); }}>{t('arrival.back')}</button> : null}
         </>
       ) : null}
       {step === 'pay' && target ? (

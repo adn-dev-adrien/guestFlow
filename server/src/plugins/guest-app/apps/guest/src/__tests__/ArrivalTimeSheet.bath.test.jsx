@@ -77,6 +77,28 @@ describe('arrival sheet — the bath before the arrival', () => {
     expect(screen.getByText('19 h – 20 h')).toBeInTheDocument();
   });
 
+  it('the surcharge step names the day of a shift to another day', async () => {
+    const other = {
+      ...BATH_SESSION,
+      days: [{
+        date: '2099-07-07', label: 'dim. 7 juil.', available: true, slots: [{
+          start: '19:00', end: '20:00', label: '19 h – 20 h', state: 'evening', band: 'evening', priceLabel: '+ 20 € soirée', supplement: 20,
+        }],
+      }],
+    };
+    stubApi(routes({ ...BATH_QUOTE, bath: { sessions: [other] } }, {
+      'POST /arrival-time/quote': (body) => (body.bathShifts
+        ? {
+          ...BATH_QUOTE, total: 20, totalLabel: '20 €', canCard: true, canNote: true, bath: { sessions: [other] }, nonRefundableNotice: null,
+        } : { ...BATH_QUOTE, bath: { sessions: [other] } }),
+    }));
+    await openSheet();
+    await toBath();
+    fireEvent.click(screen.getByRole('button', { name: /^19 h – 20 h/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer les deux' }));
+    expect(await screen.findByText('dim. 7 juil., 19 h – 20 h')).toBeInTheDocument();
+  });
+
   it('the way back from the bath step returns to the hours', async () => {
     stubApi(routes(BATH_QUOTE));
     await openSheet();

@@ -73,4 +73,32 @@ describe('« Changer une séance » — the free move', () => {
     expect(await screen.findByText('La séance a commencé : elle ne peut plus être déplacée.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeDisabled();
   });
+
+  it('a day chip chosen after a pick still opens that day', async () => {
+    stubApi(routes(FREE));
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: /^16 h – 17 h/ }));
+    fireEvent.click(screen.getByRole('button', { name: /mer\./ }));
+    expect(await screen.findByRole('button', { name: /^10 h – 11 h/ })).toBeInTheDocument();
+  });
+
+  it('a price the server corrected does not survive the pick it was meant for', async () => {
+    const post = vi.fn()
+      .mockReturnValueOnce({ status: 409, error: { code: 'PRICE_CHANGED', message: 'x', details: { total: 30, totalLabel: '30 €' } } })
+      .mockReturnValueOnce({ status: 409, error: { code: 'SLOT_TAKEN', message: 'Créneau pris' } })
+      .mockReturnValue({ time: '16:00' });
+    const { calls } = stubApi({ ...routes(FREE), 'POST /shop/resources/5/shifts': post });
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: /^16 h – 17 h/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
+    expect(await screen.findByText('30 €')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Accepter et/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: /Accepter et/ }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/shop/resources/5/shifts')).toHaveLength(2));
+    fireEvent.click(await screen.findByRole('button', { name: /^16 h – 17 h/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmer' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/shop/resources/5/shifts')).toHaveLength(3));
+    expect(calls.filter((c) => c.method === 'POST' && c.path === '/shop/resources/5/shifts')[2].body.acceptedTotal).toBe(0);
+  });
 });
