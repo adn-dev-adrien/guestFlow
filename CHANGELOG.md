@@ -12,12 +12,14 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 - Appli séjour : Portail et Domotique apparaissent verrouillés avant leur ouverture, puis marqués « Nouveau » le jour même.
 - Appli séjour : la Domotique s'ouvre à 12 h le jour d'arrivée, ou dès la clôture du séjour qui part.
 - Appli séjour : flèche de retour sur chaque écran, Portail et Domotique dans la barre d'onglets, remerciement après le séjour.
+- Site : les bons cadeaux du bain nordique s'affichent avant le bon séjour (connecteur WordPress 1.32.0).
 
 ### Added
 - **Guest app — what the guest has and what is coming** (spec `guest-app-feedback-4-14.md`, 2026-12-04). The guest's own bath session appears in the calendar (« Votre séance », day « Réservé », « Déplacer »), which opens on today; Portail and Domotique are shown locked before they open, with the opening time in a toast, and carry « Nouveau » on the day they open; every screen has a back arrow that returns to the previous screen; the tab bar offers Portail and Domotique; after the stay the home thanks the guest above a still copy of the home. Plugin guest-app 1.14.0, gate-access 1.5.1.
 
 ### Changed
 - **Guest app wording and photos** (spec `guest-app-feedback-4-14.md`). « À quelle heure pensez-vous arriver ? » replaces « À quelle heure arrivez-vous ? »; the « À faire pendant votre séjour » card shows the Soliomap activity's first photo; Domotique opens at 12:00 on the arrival day, or when the lodging's departing stay closes.
+- **Gift vouchers on the site**: the nordic bath vouchers are listed before the stay voucher, both in the offer list and in the « Votre cadeau » switcher (WordPress connector 1.32.0).
 
 ### Fixed
 - Dashboard: today's stay arrivals show again on the home. Since 4.13.0 every reservation row was mistaken for an outside bath session and left out of « Arrivées du jour » (departures were not affected).
