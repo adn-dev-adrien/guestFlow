@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Désinstaller un plugin</title>
+<style>
+/* VOICE work : une page de décision courte, la maquette d'abord
+   IDEA l'écran Paramètres › Plugins tel qu'il sera, qu'on manipule pour trancher
+   PICTURE la liste des plugins, son menu ⋯, la fenêtre de confirmation et le message de fin
+   COLOUR blanc, encre, bleu primaire MUI, rouge pour l'action destructive
+   TYPE système (Roboto/SF), comme l'appli
+   LAYOUT maquette à gauche, décisions à droite ; sur téléphone : maquette puis décisions */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#121417);--card:light-dark(#fff,#1d2025);--ink:light-dark(#1d2129,#e8eaee);--soft:light-dark(#5f6672,#a3a9b4);--line:light-dark(#dfe2e7,#30343b);--blue:light-dark(#1565c0,#90caf9);--red:light-dark(#c62828,#ef9a9a);--redBg:light-dark(#fdecea,#3a1f1f);--warn:light-dark(#a15c00,#ffcc80);--ok:light-dark(#2e7d32,#a5d6a7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 .3em;text-wrap:balance}
+h2{font-size:20px;margin:0 0 .5em}
+p{margin:.3em 0 .8em;max-width:70ch}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.phone{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;min-height:560px}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.tabs{display:flex;gap:4px;padding:0 10px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:15px;background:none;border:0;border-bottom:2px solid transparent;padding:12px 10px;min-height:44px;color:var(--soft);cursor:pointer}
+.tab[aria-selected=true]{color:var(--blue);border-color:var(--blue);font-weight:600}
+.list{padding:12px;display:grid;gap:10px}
+.pc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pc .ic{width:36px;height:36px;border-radius:8px;background:color-mix(in srgb,var(--blue) 14%,transparent);display:grid;place-items:center;font-weight:700;color:var(--blue);flex:none}
+.pc .tx{flex:1 1 180px}
+.pc .nm{font-weight:600}
+.pc .ds{font-size:14px;color:var(--soft)}
+.badge{font-size:12.5px;border-radius:10px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.badge.on{color:var(--ok)}.badge.off{color:var(--soft)}
+.acts{display:flex;gap:8px;align-items:center;margin-left:auto}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--card)}
+.btn.out{border-color:var(--blue);color:var(--blue)}
+.btn.dan{background:var(--red);border-color:var(--red);color:var(--card)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.more{width:44px;padding:0;font-size:20px;line-height:1}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.menu{position:absolute;z-index:6;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:230px;max-width:300px;padding:6px 0}
+.mi{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;padding:10px 16px;min-height:44px;color:var(--red);cursor:pointer}
+.mi:hover:not(:disabled){background:var(--redBg)}
+.mi:disabled{color:var(--soft);cursor:not-allowed}
+.mi small{display:block;color:var(--warn);font-size:13px}
+.fold{flex-basis:100%;border-top:1px dashed var(--line);padding-top:10px;font-size:14px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);display:grid;place-items:center;z-index:4;padding:16px}
+.dlg{background:var(--card);border-radius:10px;padding:20px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.dlg h3{margin:0 0 8px;font-size:19px}
+.dlg label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.dlg input[type=checkbox]{width:20px;height:20px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.warnl{color:var(--warn);font-weight:600;font-size:14px}
+.final{color:var(--red);font-weight:600;font-size:14px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:6px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;width:min(92%,420px);z-index:5;font-size:15px}
+.toast .btn{color:light-dark(#90caf9,#1565c0);border:0;min-height:40px}
+.hint{font-size:13px;color:var(--soft);padding:0 12px 12px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.q legend{font-weight:700;padding:0;margin-bottom:6px}
+.q fieldset{border:0;margin:0;padding:0}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;min-height:44px;cursor:pointer}
+.q input{margin-top:4px;width:18px;height:18px;flex:none}
+.q small{display:block;color:var(--soft)}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace;margin:8px 0 0}
+ul{padding-left:1.2em}
+@media(prefers-reduced-motion:no-preference){.toast{animation:up .25s ease-out}@keyframes up{from{transform:translate(-50%,12px);opacity:0}}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Désinstaller un plugin depuis le menu ⋯, sans avoir à ouvrir sa fiche</h1>
+<p class="lead">Aujourd'hui, ça marche, mais le bouton est caché : il n'apparaît qu'en dépliant la fiche, le menu ⋯ ne propose que « Désactiver », et rien ne confirme la désinstallation. Proposition : « Désinstaller… » dans le ⋯ de chaque plugin installé, une fenêtre de confirmation qui dit ce qui s'arrête, et un message à la fin. Essaie sur la maquette ci-dessous.</p>
+
+<div class="grid">
+<div>
+<div class="phone" id="ph">
+<div class="bar">Plugins</div>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" id="t-inst" aria-selected="true">Installés (<span id="n-inst">3</span>)</button>
+<button class="tab" role="tab" id="t-av" aria-selected="false">Disponibles (<span id="n-av">16</span>)</button>
+</div>
+<div class="list" id="list"></div>
+<p class="hint">Maquette : trois plugins d'exemple. « Vacances scolaires » est utilisé par un autre plugin, la désinstallation est donc refusée.</p>
+<div id="layer"></div>
+</div>
+</div>
+
+<div>
+<h2>Ce qui change</h2>
+<ul>
+<li><strong>Menu ⋯ sur chaque plugin installé</strong>, actif ou inactif (aujourd'hui seulement sur les actifs). Il contient « Désactiver… » (si actif) et « Désinstaller… ».</li>
+<li><strong>Une fenêtre de confirmation</strong> : nom du plugin, ce qui s'arrête s'il est actif, « Effacer aussi ses données » avec ce qui sera effacé, et le rouge « C'est définitif » quand la case est cochée.</li>
+<li><strong>Un refus se voit avant le clic</strong> : l'entrée est grisée et dit pourquoi (« Utilisé par … : à désinstaller d'abord »).</li>
+<li><strong>À la fin</strong> : « Neat désinstallé. Il reste disponible dans Disponibles. » avec un bouton « Voir ».</li>
+<li>Rien ne change côté serveur : même route, mêmes refus, mêmes données gardées ou effacées.</li>
+</ul>
+
+<h2 style="margin-top:22px">À trancher</h2>
+<div class="q"><fieldset><legend>1. La fiche dépliée garde-t-elle son bouton « Désinstaller » ?</legend>
+<label><input type="radio" name="q1" value="Oui, il ouvre la même fenêtre que le menu ⋯" checked><span>Oui, il ouvre la même fenêtre (recommandé)<small>Deux chemins, un seul comportement ; rien ne disparaît pour qui le connaît.</small></span></label>
+<label><input type="radio" name="q1" value="Non, seulement le menu ⋯"><span>Non, seulement le menu ⋯<small>Une seule place, fiche plus courte.</small></span></label>
+</fieldset></div>
+<div class="q"><fieldset><legend>2. Comment confirmer ?</legend>
+<label><input type="radio" name="q2" value="Fenêtre de confirmation" checked><span>Fenêtre de confirmation (recommandé)<small>Comme « Désactiver… » : on lit ce qui s'arrête avant de valider.</small></span></label>
+<label><input type="radio" name="q2" value="Double clic sur le bouton, comme aujourd'hui"><span>Double clic sur le bouton, comme aujourd'hui<small>Le libellé devient « Confirmer la désinstallation ».</small></span></label>
+</fieldset></div>
+<div class="q"><fieldset><legend>3. Après la désinstallation</legend>
+<label><input type="radio" name="q3" value="Message + bouton Voir (onglet Disponibles)" checked><span>Message + bouton « Voir » (recommandé)<small>Le bouton ouvre l'onglet Disponibles sur ce plugin.</small></span></label>
+<label><input type="radio" name="q3" value="Message seul"><span>Message seul</span></label>
+</fieldset></div>
+<button class="btn pri" id="copy" type="button">Copier mes choix</button> <span id="copied" class="lead" aria-live="polite"></span>
+<pre id="sum"></pre>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const P=[
+ {id:'gcal',ic:'G',nm:'Google Agenda',ds:'Synchronise les réservations avec un agenda Google.',st:'on',stop:'La synchronisation avec Google Agenda s’arrête.',data:'les liens agenda des réservations'},
+ {id:'neat',ic:'N',nm:'Neat',ds:'Assurance annulation proposée en option.',st:'off',stop:null,data:'les souscriptions et le cache de prix (vides)'},
+ {id:'hol',ic:'V',nm:'Vacances scolaires',ds:'Zones et dates des vacances scolaires.',st:'on',stop:'Les vacances scolaires disparaissent des tarifs.',data:'les calendriers téléchargés',blocked:'Utilisé par Recettes tarifaires : à désinstaller d’abord.'}
+];
+const $=id=>document.getElementById(id);
+const list=$('list'),layer=$('layer'),ph=$('ph');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tab='inst',open=null,removed=[],toastT=null;
+const opt=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const render=()=>{
+ const inst=P.filter(p=>!removed.includes(p.id));
+ $('n-inst').textContent=inst.length;$('n-av').textContent=16+removed.length;
+ $('t-inst').setAttribute('aria-selected',String(tab==='inst'));$('t-av').setAttribute('aria-selected',String(tab==='av'));
+ const rows=tab==='inst'?inst:P.filter(p=>removed.includes(p.id));
+ if(!rows.length){list.innerHTML=`<p class="lead" style="padding:8px">${tab==='inst'?'Aucun plugin installé.':'Désinstalle un plugin pour le voir ici.'}</p>`;return;}
+ const fold=opt('q1').startsWith('Oui');
+ list.innerHTML=rows.map(p=>{
+  if(tab==='av')return `<div class="pc" id="c-${p.id}"><div class="ic">${p.ic}</div><div class="tx"><div class="nm">${esc(p.nm)}</div><div class="ds">${esc(p.ds)}</div></div><div class="acts"><button class="btn pri" data-reinst="${p.id}">Installer</button></div></div>`;
+  const main=p.st==='on'?'<button class="btn out">Réglages</button>':'<button class="btn pri">Activer</button>';
+  const fd=open===p.id?`<div class="fold">Ce qu'il ajoute : ${esc(p.ds)}<br>${fold?`<button class="btn" style="margin-top:8px;color:var(--red);border-color:var(--red)" data-un="${p.id}" ${p.blocked?'disabled':''}>Désinstaller…</button>${p.blocked?`<div class="warnl">${esc(p.blocked)}</div>`:''}`:'<span class="lead">La désinstallation se fait depuis le menu ⋯.</span>'}</div>`:'';
+  return `<div class="pc"><div class="ic">${p.ic}</div><div class="tx" data-open="${p.id}" style="cursor:pointer"><div class="nm">${esc(p.nm)} <span class="badge ${p.st}">${p.st==='on'?'Actif':'Inactif'}</span></div><div class="ds">${esc(p.ds)}</div></div><div class="acts">${main}<button class="btn more" aria-label="Plus d'actions : ${esc(p.nm)}" data-menu="${p.id}">⋯</button></div>${fd}</div>`;
+ }).join('');
+};
+const closeLayer=()=>{layer.innerHTML='';};
+const menu=(p,btn)=>{
+ const r=btn.getBoundingClientRect(),pr=ph.getBoundingClientRect();
+ const left=Math.max(8,Math.min(r.right-pr.left-240,pr.width-248));
+ layer.innerHTML=`<div class="scrim" style="background:transparent" data-close="1"></div><div class="menu" role="menu" style="top:${r.bottom-pr.top+4}px;left:${left}px">${p.st==='on'?`<button class="mi" role="menuitem" ${p.blocked?'disabled':''}>Désactiver…${p.blocked?`<small>${esc(p.blocked)}</small>`:''}</button>`:''}<button class="mi" role="menuitem" data-un="${p.id}" ${p.blocked?'disabled':''}>Désinstaller…${p.blocked?`<small>${esc(p.blocked)}</small>`:''}</button></div>`;
+};
+const confirmUn=p=>{
+ if(opt('q2').startsWith('Double')){
+  layer.innerHTML='';open=p.id;render();
+  const b=document.querySelector(`.fold [data-un="${p.id}"]`);
+  if(b){b.textContent='Confirmer la désinstallation';b.className='btn dan';b.removeAttribute('data-un');b.dataset.go=p.id;b.style.marginTop='8px';}
+  else{layer.innerHTML=`<div class="scrim" data-close="1"><div class="dlg"><p>Avec ce choix, le menu ⋯ ouvre la fiche sur le bouton de confirmation. Coche « Oui » à la question 1 pour le voir.</p><div class="row"><button class="btn" data-close="1">Fermer</button></div></div></div>`;}
+  return;
+ }
+ layer.innerHTML=`<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt">Désinstaller ${esc(p.nm)} ?</h3><p>${p.stop?esc(p.stop)+' ':''}Il retourne dans Disponibles ; le réinstaller remet ses réglages.</p><label><input type="checkbox" id="er"> Effacer aussi ses données</label><p id="erl" class="lead" style="font-size:14px">Données conservées.</p><div class="row"><button class="btn" data-close="1">Garder</button><button class="btn dan" data-go="${p.id}" id="go">Désinstaller</button></div></div></div>`;
+ $('er').addEventListener('change',e=>{$('erl').className=e.target.checked?'final':'lead';$('erl').textContent=e.target.checked?`Seront effacés : ${p.data}. C’est définitif.`:'Données conservées.';$('go').textContent=e.target.checked?'Désinstaller et effacer':'Désinstaller';});
+ $('go').focus();
+};
+const done=id=>{
+ const p=P.find(x=>x.id===id);removed.push(id);open=null;layer.innerHTML='';render();
+ const withSee=opt('q3').startsWith('Message +');
+ layer.innerHTML=`<div class="toast" role="status">${esc(p.nm)} désinstallé. Il reste disponible dans Disponibles.${withSee?'<button class="btn" data-see="1">Voir</button>':''}</div>`;
+ clearTimeout(toastT);toastT=setTimeout(()=>{const t=layer.querySelector('.toast');if(t)t.remove();},6000);
+};
+ph.addEventListener('click',e=>{
+ const t=e.target.closest('button,[data-open],[data-close]');if(!t)return;
+ if(t.id==='t-inst'){tab='inst';render();return;}
+ if(t.id==='t-av'){tab='av';render();return;}
+ if(t.dataset.close){closeLayer();return;}
+ if(t.dataset.menu){menu(P.find(p=>p.id===t.dataset.menu),t);return;}
+ if(t.dataset.un){confirmUn(P.find(p=>p.id===t.dataset.un));return;}
+ if(t.dataset.go){done(t.dataset.go);return;}
+ if(t.dataset.see){tab='av';layer.innerHTML='';render();return;}
+ if(t.dataset.reinst){removed=removed.filter(x=>x!==t.dataset.reinst);render();return;}
+ if(t.dataset.open){open=open===t.dataset.open?null:t.dataset.open;render();}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLayer();});
+const sum=()=>{$('sum').textContent=`Désinstaller un plugin — mes choix\n1. Bouton dans la fiche : ${opt('q1')}\n2. Confirmation : ${opt('q2')}\n3. Après : ${opt('q3')}`;};
+document.querySelectorAll('.q input').forEach(i=>i.addEventListener('change',()=>{sum();render();}));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('sum').textContent);$('copied').textContent='Copié, colle-le dans le dialogue.';}catch(e){$('copied').textContent='Copie refusée : sélectionne le texte.';}});
+sum();render();
+}
+</script>
+</body>
+</html>
