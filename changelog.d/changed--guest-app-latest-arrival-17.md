@@ -1,1 +1,0 @@
-- « Arrivée au plus tard » of a lodging defaults to 17:00 (schema, form, new lodgings); a lodging whose default arrival is later gets its default arrival.
