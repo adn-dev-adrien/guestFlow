@@ -90,6 +90,7 @@ is pushed every order.
    phase reuses its session; two devices have two sessions on the same stay.
 5. **Visitor mode.** The lodging's booklet, Soliomap and the wifi; « Bienvenue à La Granja » without any personal
    data; no gate, no shop, no orders. A visitor session (`reservationId` NULL) lasts 24 h.
+   _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rules 8, 9c-9d: once the stay window has closed the home thanks the guest — « Merci pour votre séjour au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. », « Le livret reste disponible. » — on a card above a still, blurred, inert copy of the home with one action « Ouvrir le livret » and no tab bar; the arrival-day sentence « … le portail et la boutique s'ouvriront à … » of the pre-arrival home is gone.)_
 6. **Fallback, from anywhere: name + reservation number — a platform's number only.** `/retrouver` asks the last name
    and the reservation number (`reservations.reservationNumber`, which carries the platform's number for OTA stays
    filled by the intake skills) and opens the same session as the stay link would (pre-arrival or stay), from **J-7
@@ -136,6 +137,7 @@ is pushed every order.
     lodging's modules (rule 11bis), in the order configured for that lodging (default: Portail · Wifi ·
     Boutique · Bain nordique · Soliomap · Livret). A module that is off for the lodging is not rendered (no
     greyed tile).
+    _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rules 6-9a: before the stay window a stay-only module whose prerequisites hold — Portail, Domotique — is drawn **locked** in its place (dimmed icon, a padlock; a tap says when it opens), and a tile that opened today carries « Nouveau » until tapped or until the end of the day. Each such tile has its own opening instant: the gate's Sowel key start, Domotique 12:00 or the close of a same-day departure of the lodging, otherwise the window start.)_
     _(Amended 2026-11-26 by specs/guest-app/guest-app-local-amenities.md rules 19-23: beyond six tiles, one endless
     row swiped with the finger under 900 px, one line from 900 px.)_
 11. **Contextual highlight.** One card under the tiles, chosen by the server among: « Le portail est
@@ -156,7 +158,7 @@ is pushed every order.
     contacts → at least one contact). The `bath` module is a shortcut tile only: the slot list, the quote and the orders belong to `shop`; `shop` off hides the bath tile too. A visitor has no `gate`, `shop`, `bath` or `orders`; a pre-arrival session
     keeps `shop` but has no `gate`, `bath` or `orders` (rules 5, 6). By default the six modules of rule 10 and
     `orders` are on, `contacts` off; `orders` feeds the tab of rule 51 and the home's « Commandes en cours » row,
-    never a tile, so the home keeps rule 10's six. Every endpoint of an
+    never a tile, so the home keeps rule 10's six. _(2026-12-04, specs/guest-app/guest-app-feedback-4-14.md rule 9a: `home` is usable from its own opening instant even in a pre-arrival session; a locked module has no endpoint, no tab and no route.)_ Every endpoint of an
     **off** module answers 404 `MODULE_OFF` for that lodging's sessions — hiding is enforced server-side,
     not only in the UI. The app's tab bar / rail follows the same list (no « Boutique » tab in a lodging
     without shop). _(Amended 2026-11-26 by specs/guest-app/guest-app-local-amenities.md rule 1: a tenth module `places` — tile « Pratique », EN « Essentials » —
@@ -209,6 +211,7 @@ is pushed every order.
     real `endsOn`), the drive time (« 8 min en voiture », Soliomap's own estimate), the name, the category and
     opens that event on Soliomap (rule 15). No such event, Soliomap unreachable, a visitor session or the
     `soliomap` module off → no card. The guest sees no ranking, no list: one idea, never a carousel.
+    _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rule 14: the card shows the event's first photo, `photos[0]` made absolute on Soliomap's address, when it is a `/photos/…` path; without one the drawn ground stays.)_
 
 ### 3.E Welcome booklet
 
@@ -571,7 +574,8 @@ is pushed every order.
 
 ### 3.J App shell, install, look & feel
 
-51. **One codebase, three layouts.** Mobile: bottom tab bar (Accueil · Livret · Boutique · Commandes) +
+51. **One codebase, three layouts.** Mobile: bottom tab bar (Accueil · Portail · Domotique · Livret · Boutique · Commandes — each only when its module is
+    usable now, six at most, labels at 10 px when six; _amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rules 10-12, which also give every screen but the home a back arrow to the previous screen of the app_) +
     floating cart bar. Tablet (≥ 900 px): navigation rail + two-pane booklet (index | page) and shop (catalogue
     | cart). Desktop (≥ 1200 px): same, content max 1200 px, hero wider.
 52. **Installable PWA.** Manifest (`GET /public/v1/guest/manifest.webmanifest`: name from the studio, theme fir-green

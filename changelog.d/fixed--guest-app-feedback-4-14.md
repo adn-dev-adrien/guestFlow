@@ -1,0 +1,1 @@
+- **Guest app Pratique map** (spec `guest-app-feedback-4-14.md`). A station that offers charging beside fuel now shows the charging glyph instead of the fuel pump.

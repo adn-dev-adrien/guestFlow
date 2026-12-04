@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved (2026-12-04) |
+| **Status** | Implemented (2026-12-04) |
 | **Date** | 2026-12-04 |
 | **Amends** | `guest-app.md` rules 5, 10–11bis, 15bis, 51 · `guest-app-bath-home-scheduling.md` rules 9–11 · `guest-app-local-amenities.md` rule 10 · `guest-app-arrival-time.md` rule 3 · `resources/outside-booking-fiche-page.md` rule 21 |
 | **Summary for review** | `docs/specs/2026-12-04-guest-app-feedback.html` |
@@ -189,3 +189,12 @@ None. Resolved 2026-12-04 in the review page and the dialogue: A from J-7 · B �
 C « Nouveau » pill + ocre border · D previous screen, else parent · E up to six tabs · F `PlugZap`, mixed stations
 too · Domotique opens at noon or after the departing stay closes · the whole app keeps closing at check-out + 2 h ·
 farewell wording as rule 9c.
+
+## 10. Implementation progress
+
+All rules are built; rule 1 (dashboard) ships in its own PR (#1200).
+
+- **Server** — `tileOpenings.js` (rule 9a, pure), `modules.js` (`tileEntries`, locked state), `homeHighlight.lockedMessage` (rule 7), `sessionController` (tiles carry `locked`, `lockedMessage`, `opensAt`, `newUntil`; `openingLine` removed; `/me.opensAt` stays, it is the end of the pre-arrival phase), `gate.keyStartOf` + `gate-access/emailContext.js` (the key's `startsAt`, read through the e-mail context the plugin already declares), `staysModel.departingOn`, `bathPlan.ownByDay` / `openingDay` and `shopController` (`own`, `openOn`), `places.js`, `soliomapFeed.pickSuggestion`, `appHosting.guestCsp({ imageOrigin })`, `arrivalTime.js`.
+- **Guest app** — `SlotGrid` (own sessions, « Réservé »), `useOwnSessionMove` (rule 4), `QuickTile` (locked, new), `device.tappedTiles`, `EndedHome`, `AppBar` + `useInAppHistory` (rules 10-11), `AppShell.tabsOf` (rule 12), `PlugZap` glyph, i18n.
+- **Decisions made while building** — (a) `GET …/blocks` lists the days holding an own session even with no start left, and always the opening day when some block exists; (b) the Portail key start earlier than the window start opens the gate with the window (a pre-arrival session cannot reach the gate sooner); (c) in a stay session only Domotique waits for its instant, the gate keeps « Accès en préparation » (rule 13 of the app's spec); (d) the farewell's still picture is drawn from what a visitor session holds (hero, lodging name, the visitor's tiles), never from the stay; (e) the Domotique tab key is `nav.smartHome` (`nav.home` already reads « Accueil »); (f) a demo session's Portail tab opens the keypad sheet on the home.
+- **Tests** — server: `guest-app-feedback-4-14.unit.test.js` (21), `guest-app-feedback-4-14.bath-own.unit.test.js` (3); client: `SlotGrid.own-sessions`, `HomePage.locked-tiles`, `HomePage.new-tiles`, `HomePage.ended`, `AppShell.stay-tabs`, `AppBar.back-history`; `Dashboard.stay-arrivals` is the dashboard PR's.
