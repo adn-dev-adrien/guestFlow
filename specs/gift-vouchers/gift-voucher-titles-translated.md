@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/gift-voucher-titles-english` |
 | **Created** | 2026-12-04 |
 | **Author** | Adrien |
