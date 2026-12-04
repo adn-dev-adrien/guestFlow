@@ -55,7 +55,8 @@ export default function ArrivalPendingAlert({ attention }) {
               sx={{ color: 'inherit', textDecoration: 'none', minHeight: 44, display: 'flex', alignItems: 'center', overflowWrap: 'anywhere' }}
             >
               <strong>{`Résa ${line.reservationNumber || line.reservationId}${line.client ? ` · ${line.client}` : ''}`}</strong>
-              {` — ${line.text}`}
+              {/* A flex row drops a leading space: the one before the dash is non-breaking. */}
+              {`\u00a0— ${line.text}`}
             </Typography>
             <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
               {line.actions.map((action) => (

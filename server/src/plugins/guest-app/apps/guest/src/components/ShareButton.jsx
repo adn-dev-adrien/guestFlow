@@ -9,6 +9,7 @@ import { useState } from 'react';
 import BottomSheet from './BottomSheet';
 import { copyText } from '../utils/format';
 import { useToast } from './Toast';
+import { createPortal } from 'react-dom';
 import { useT } from '../i18n';
 
 function ShareGlyph() {
@@ -42,12 +43,16 @@ export default function ShareButton({ url, text, title }) {
   return (
     <>
       <button type="button" className="share" aria-label={t('share.label')} onClick={tap}><ShareGlyph /></button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} label={t('share.label')}>
-        <h3>{t('share.title')}</h3>
-        <p className="sharelink">{url}</p>
-        <button type="button" className="btn block" onClick={copy}>{t('share.copy')}</button>
-        <p className="hint">{t('share.hint')}</p>
-      </BottomSheet>
+      {/* The icon sits in the photo's header, its own stacking context: the sheet is drawn at the shell's level, above the tab bar. */}
+      {createPortal(
+        <BottomSheet open={open} onClose={() => setOpen(false)} label={t('share.label')}>
+          <h3>{t('share.title')}</h3>
+          <p className="sharelink">{url}</p>
+          <button type="button" className="btn block" onClick={copy}>{t('share.copy')}</button>
+          <p className="hint">{t('share.hint')}</p>
+        </BottomSheet>,
+        (typeof document !== 'undefined' && document.querySelector('.shell')) || document.body,
+      )}
     </>
   );
 }
