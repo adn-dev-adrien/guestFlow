@@ -35,8 +35,8 @@ test('rule 70: the J-7 paragraph sits just before « Une question » / « Any qu
   assert.throws(() => withStayAppParagraph({ body: 'Bonjour', bodyEn: 'Hello' }, EMAILS[0]), /ajoutez le paragraphe à la main|Ajoutez le paragraphe à la main/);
 });
 
-// specs/sas/arrival-sas-rework.md rule 18 amends them: three short lines under `hasStayApp` — what the app does, the link, « Partagez-la avec tout votre groupe. ».
-test('rule 70 (amended by arrival-sas-rework rule 18): three short lines — what the app does, the link, the group; no app name', async () => {
+// The J-7 paragraph is now three short lines under `hasStayApp` (the rework's rule 18, which amends the guest app's rule 70): what the app does, the link, the group.
+test('rule 70 (amended 2026-12-04): three short lines — what the app does, the link, the group; no app name', async () => {
   const { next } = await withParagraph();
   const fr = render(next.body, ctxOf(true, true));
   assert.match(fr, new RegExp(`Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone\\.\\n${URL_OF_STAY.replace(/[.]/g, '\\.')}\\nPartagez-la avec tout votre groupe\\.`));
