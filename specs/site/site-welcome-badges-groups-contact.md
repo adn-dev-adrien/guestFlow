@@ -114,9 +114,11 @@ copy of it.
 > **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 8. **Size and layout.** Medallion 240 px on desktop, three in a row; on a phone (≤ 600 px) one per row,
    260 px. The section uses the existing tokens of `gf-site-style.php` (Marcellus headings, Karla body,
-   `--gf-card` background, `--gf-line` borders); no new colour. The section is full width (`.alignfull`, its
-   content centred on 960 px): inside the theme's 645 px column the three medallions overflowed the
-   background frame to the right and were off-centre (fixed 2026-12-04, solio-site #15).
+   `--gf-card` background, `--gf-line` borders); no new colour. The section takes the layout of the lodgings
+   block above it (2026-12-04, solio-site #15 then #16): a `.gf-section` (1 140 px column, heading on the
+   page background) with each medallion and its list in its own card, like a `.gf-door` (`--gf-card`
+   background, `--gf-line` border, 4 px radius, equal heights). Inside the theme's 645 px constrained
+   column the medallions overflowed their frame; a full-width band was tried and judged too heavy.
 > **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 9. The section is rendered server-side by a shortcode (`[solio_accueil_badges]`) placed in the page: the
    whole of it is in the HTML sent by the server, readable without JavaScript.
