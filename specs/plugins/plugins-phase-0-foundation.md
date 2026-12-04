@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Parent study** | [`docs/rapports/plugins-inventory.md`](../../docs/rapports/plugins-inventory.md) — decisions D1–D6, phasing §12 |
-| **Summary for review** | [`docs/specs/2026-09-28-plugins-phase-0-foundation.html`](../../docs/specs/2026-09-28-plugins-phase-0-foundation.html) |
+| **Summary for review** | [`docs/specs/2026-09-28-plugins-phase-0-foundation.html`](../../docs/specs/2026-09-28-plugins-phase-0-foundation.html) · rule 33: [`docs/specs/2026-12-04-plugin-uninstall-visible.html`](../../docs/specs/2026-12-04-plugin-uninstall-visible.html) |
 
 > **Reviewed 2026-11-26 (spec reorganization).** Rules 1–2: catalogue now 18 plugins, described by manifests; rules 26–27 already retired by `specs/plugins/integrations-tab-per-plugin.md`. Still governs: plugin states, install/activate/deactivate/uninstall refusals, what hides when inactive, the Plugins page, the bare-install E2E.
 
@@ -71,7 +71,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
 
 4. **Install** an available plugin → it becomes installed **and active** in one click.
 5. **Deactivate** keeps every piece of its data and its settings (Q1). **Activate** brings it back as it was.
-6. **Uninstall** is behind a two-click confirmation. In phase 0 it **keeps the data** too: the plugin
+6. **Uninstall** is behind a confirmation (a dialog since rule 33). In phase 0 it **keeps the data** too: the plugin
    returns to « Disponibles » and a reinstall finds everything back. The dialog says so. The choice to
    erase data (Q1) arrives with phase 1, when plugins own their tables.
 7. **Money never moves.** Toggling a plugin never changes a price, a payment, a balance or an accounting
@@ -178,7 +178,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
     other tabbed page — a search field, one card per plugin: icon, name, one-line
     description, status (Actif / Inactif), the action (Activer / Désactiver on installed, Installer on
     available). A click on the card opens its detail: what it adds, and « Désinstaller » behind a
-    two-click confirmation.
+    confirmation dialog (rule 33).
 23. A refusal (rule 8) shows under the card, in red, with the way out.
 24. Empty states: « Aucun plugin installé. Tout ce qui est facultatif est dans Disponibles. » and « Tous
     les plugins sont installés. »
@@ -290,6 +290,30 @@ rules bring it back as its own focused run, and record what that run found.
     flows on the name's line (it dropped onto its own line when the name and the button filled the
     row) and the status badge wraps (« Actif · identifiant partenaire manquant » was cut).
 
+33. **« Désinstaller… » sits in the ⋯ menu of every installed plugin, and says when it is done**
+    (Adrien, 2026-12-04: « je pense qu'il faudrait que je puisse désinstaller un plugin » — the
+    action existed, but only inside the unfolded card, so it went unseen). Amends rules 6, 22 and 25;
+    the server is unchanged (same route, same refusals of rule 8, same erasure of phase 1 rules 21–24).
+    - The ⋯ menu shows on **every installed card** — active, inactive, failed or incompatible — not
+      only on active ones. It holds « Désactiver… » (active plugins only, rule 25) then
+      **« Désinstaller… »** (red).
+    - A refusal (`actions.uninstall.blockedBy`, or the plugin's `blocker`) disables the item and is
+      printed under it, as for « Désactiver… ».
+    - « Désinstaller… » opens a confirmation dialog (`ConfirmDialog`, full screen on `xs`):
+      « Désinstaller Google Agenda ? — Ce qu'il ajoute s'arrête. Il retourne dans Disponibles ; ses
+      réglages et ses données sont gardés, le réinstaller remet tout en place. » « Ce qu'il ajoute
+      s'arrête. » — the generic sentence of the « Désactiver » dialog (rule 25); the server gives no
+      per-plugin wording — is shown for an active plugin only. With « Effacer aussi ses données »
+      ticked, the second sentence becomes « Il retourne dans Disponibles. » (rule 6: the dialog
+      always says what happens to the data). Cancelling resets the checkbox. For an erasable plugin, the dialog carries the « Effacer aussi ses
+      données » checkbox and the erase warnings of phase 1 rule 22 / phase 3b rule 18; checked, it
+      reads « Seront effacés : … C'est définitif. » in red and the button becomes « Désinstaller et
+      effacer ». Buttons: [Garder] [Désinstaller].
+    - The unfolded card keeps its « Désinstaller » button, which opens the same dialog (Q-33a); the
+      two-click arming on the button goes away (Q-33b).
+    - On success, a toast (`useToast().showSuccess`): « Neat désinstallé. Il reste disponible dans
+      Disponibles. » with a « Voir » action that opens the Disponibles tab on that plugin (Q-33c).
+
 ## 4. Architecture
 
 > Fat backend, thin frontend: the server owns the catalogue, the states, the refusal rules and the list
@@ -328,7 +352,8 @@ rules bring it back as its own focused run, and record what that run found.
 | `constants/` | `settingsMenu.js` | T | New « Plugins » entry; `visibleSettingsMenu(isVisible)` drops hidden entries and the dividers left without a family (Intégrations uses `ROUTE_PLUGINS` any-of) |
 | `hooks/` | `usePlugins.js` | C | `usePlugin(id)` → boolean, from `useAuth().user.enabledPlugins` |
 | `components/` | `PluginGate.jsx` | C | Renders its children only when the plugin is active |
-| `components/` | `PluginCard.jsx` | C | One plugin card (status, action, detail, two-click uninstall, refusal) |
+| `components/` | `PluginCard.jsx` | C | One plugin card (status, action, detail, ⋯ menu with uninstall dialog, refusal) |
+| `components/` | `DialogProvider.jsx` | M | `showSuccess(message, { label, onClick })`: a toast with an action button (rule 33) |
 | `pages/` | `PluginsPage.jsx` | C | The page (rules 21–24); rule 25: « À configurer (n) » filter, navigation to a card's settings place, back arrow to the Paramètres summary |
 | `components/` | `PluginCard.jsx` | T | Rule 25: the server's state label, « Configurer » / « Réglages », « Désactiver » in ⋯ with a confirmation |
 | `pages/` | `settings/IntegrationsSettingsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
@@ -443,7 +468,7 @@ dialog: the uninstall confirmation is inline.
   `visibleSettingsMenu` drops entries and orphan dividers.
 - `components/__tests__/PluginGate.test.jsx` (3): children, nothing (never mounted), fallback.
 - `pages/__tests__/PluginsPage.test.jsx` (7): default tab, install from « Disponibles », deactivate +
-  auth refresh, refusal under the card, two-click uninstall, search + empty state, empty tab.
+  auth refresh, refusal under the card, uninstall through its dialog, search + empty state, empty tab.
 - `components/reservation/__tests__/ExtrasSection.hourly-plugin-inactive.test.jsx` (2): without the
   plugin a per-hour resource is not offered, one already sold stays listed without the sessions picker.
 - The 31 existing suites that render a gated component mock `usePlugin` to « every plugin active » —
@@ -459,10 +484,19 @@ dialog: the uninstall confirmation is inline.
   confirmation).
 - E2E `plugins-page.spec.js` deactivates through ⋯ and the confirmation.
 
-### E2E — `e2e/specs/plugins/plugins-page.spec.js` (5 tests)
+### Rule 33 (2026-12-04)
+- Client `PluginCard.uninstall-menu.test.jsx`: the ⋯ menu shows on an inactive card; « Désinstaller… »
+  opens the dialog; the « what stops » sentence only for an active plugin; the erase checkbox and its
+  red line; a refusal disables the item and prints why; confirming calls `onAction('uninstall', …)`
+  with `purge` only when checked.
+- Client `PluginsPage.uninstall-toast.test.jsx` (3 tests): the toast after success, « Voir » opens Disponibles on that plugin and clears a search that would hide it, no toast on a refusal. `PluginCard.uninstall-menu.test.jsx` has 10 tests (incl. the checkbox reset after « Garder »); the erasure, erase-warning, plan and page tests moved from the two-click arming to the dialog.
+- E2E `plugins-page.spec.js`: uninstall from the unfolded card through the dialog, then from ⋯ with « Garder », the dialog, the toast and « Voir ».
+- Manual: 1280 px and 390 px (dialog full screen on the phone).
+
+### E2E — `e2e/specs/plugins/plugins-page.spec.js` (11 tests as of rule 33)
 - `seed-e2e.js` installs the 12 plugins active, so every existing spec keeps the Solio configuration.
 - The spec: 12 installed on the seeded DB; deactivating Google Agenda removes its Intégrations section
-  and its API answers 404 `PLUGIN_INACTIVE`, activating brings both back; two-click uninstall → «
+  and its API answers 404 `PLUGIN_INACTIVE`, activating brings both back; uninstall through its dialog → «
   Disponibles » → install back active; SAS deactivation refused by the seeded reception account; the
   Plugins entry in the submenu.
 - **Changed from the approved plan:** the suite is not run a second time with every plugin off. The
@@ -483,7 +517,7 @@ dialog: the uninstall confirmation is inline.
   on the home page without mounting (so without any call); Options & ressources has 2 tabs, Vacances &
   fermetures shows the closures without tabs.
 - Plugins page: installing Linge adds « Linge » to the menu without a reload; SAS deactivation refused.
-- Mobile 375 px: Plugins page without horizontal scroll, detail and two-click uninstall in place.
+- Mobile 375 px: Plugins page without horizontal scroll, detail and uninstall dialog (full screen) in place.
 
 **Integrated review of inte/plugins (2026-10-19)** — rule 26: `hooks/__tests__/useAnchorScroll.settle.test.jsx` (waits for the anchor, measured
 margin, put back on a layout change, stops 800 ms after the last change and at 8 s, stops on a user
@@ -504,6 +538,14 @@ Météo-France: the anchor is in the viewport below the bars, at 390 and 1280 px
 - Per-plugin settings storage: settings stay in `app_settings` until phase 1.
 
 ## 9. Open questions
+
+- Q-33a (2026-12-04): does the unfolded card keep its « Désinstaller » button, opening the same dialog
+  as the ⋯ menu?
+  - A (2026-12-04, Adrien): **yes**, same dialog as the ⋯ menu.
+- Q-33b (2026-12-04): confirmation through a dialog or the current two-click arming?
+  - A (2026-12-04, Adrien): **a confirmation dialog**.
+- Q-33c (2026-12-04): after the uninstall, a toast with « Voir » or a toast alone?
+  - A (2026-12-04, Adrien): **toast + « Voir »**, which opens the Disponibles tab.
 
 - Q: In phase 0, should uninstall exist at all, since it keeps the data like deactivate?
   - A (2026-09-28): **yes**. The page has its final shape from the start, and « Disponibles » is where a

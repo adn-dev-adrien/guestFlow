@@ -1,7 +1,8 @@
 // specs/plugins/plugins-phase-1-sdk.md rules 4 and 21-22 — uninstalling a plugin module can erase its data;
-// the other plugins always keep theirs; a module that failed to start says so.
+// the other plugins always keep theirs; a module that failed to start says so. Since
+// specs/plugins/plugins-phase-0-foundation.md rule 33 the choice lives in the uninstall dialog.
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -21,23 +22,21 @@ function renderCard(p, onAction = vi.fn()) {
   return onAction;
 }
 
-test('rule 21: unticked, the uninstall keeps the data and says so', async () => {
+test('rule 21: unticked, the uninstall keeps the data', async () => {
   const onAction = renderCard(plugin());
   await userEvent.click(screen.getByText('Vacances scolaires'));
-  expect(screen.getByRole('checkbox', { name: 'Effacer aussi ses données' })).not.toBeChecked();
-  expect(screen.getByText(/^Données conservées\.$/)).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: 'Désinstaller' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Confirmer la désinstallation' }));
+  expect(screen.getByRole('checkbox', { name: 'Effacer aussi ses données' })).not.toBeChecked();
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Désinstaller' }));
   expect(onAction).toHaveBeenCalledWith('uninstall', undefined);
 });
 
-test('rule 21: ticked, the card lists what goes, says it is final, and erases on the second click', async () => {
+test('rule 21: ticked, the dialog lists what goes, says it is final, and erases on confirm', async () => {
   const onAction = renderCard(plugin());
   await userEvent.click(screen.getByText('Vacances scolaires'));
+  await userEvent.click(screen.getByRole('button', { name: 'Désinstaller' }));
   await userEvent.click(screen.getByRole('checkbox', { name: 'Effacer aussi ses données' }));
   expect(screen.getByText('Seront effacés : 34 périodes de vacances · l’état de synchronisation. C’est définitif.')).toBeTruthy();
-  expect(screen.queryByText(/^Données conservées\.$/)).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Désinstaller' }));
   expect(onAction).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Désinstaller et effacer' }));
   expect(onAction).toHaveBeenCalledWith('uninstall', { purge: true });
@@ -46,8 +45,9 @@ test('rule 21: ticked, the card lists what goes, says it is final, and erases on
 test('rule 22: a plugin still in the core offers no erasure', async () => {
   renderCard(plugin({ id: 'linen', name: 'Linge', hasModule: false, erasable: false, data: [] }));
   await userEvent.click(screen.getByText('Linge'));
+  await userEvent.click(screen.getByRole('button', { name: 'Désinstaller' }));
+  expect(screen.getByRole('dialog')).toBeTruthy();
   expect(screen.queryByRole('checkbox')).toBeNull();
-  expect(screen.getByText(/^Données conservées\.$/)).toBeTruthy();
 });
 
 test('rule 4: a module that failed to start shows « Erreur », and offers no « Activer »', () => {

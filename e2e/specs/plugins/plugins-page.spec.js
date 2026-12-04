@@ -50,17 +50,39 @@ test('deactivating Google Agenda removes its section and its API, activating bri
   expect((await request.get('/api/google-calendar/status')).status()).toBe(200);
 });
 
-test('uninstall takes two clicks, moves the plugin to « Disponibles », and it installs back active', async ({ page }) => {
+// specs/plugins/plugins-phase-0-foundation.md rule 33 — « Désinstaller » goes through one dialog, from the unfolded card
+// or from ⋯, and the page says it is done.
+test('uninstall asks in a dialog, moves the plugin to « Disponibles », and it installs back active', async ({ page }) => {
   await page.goto('/parametres/plugins');
   await googleCard(page).getByText(GOOGLE).click();
   await googleCard(page).getByRole('button', { name: 'Désinstaller' }).click();
-  await expect(googleCard(page).getByText(/^Données conservées\.$/)).toBeVisible();
-  await googleCard(page).getByRole('button', { name: 'Confirmer la désinstallation' }).click();
+  const dialog = page.getByRole('dialog', { name: `Désinstaller ${GOOGLE} ?` });
+  await expect(dialog.getByText('Il retourne dans Disponibles ; ses réglages et ses données sont gardés, le réinstaller remet tout en place.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Désinstaller' }).click();
 
+  await expect(page.getByText(`${GOOGLE} désinstallé. Il reste disponible dans Disponibles.`)).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Installés (18)' })).toBeVisible();
   await page.getByRole('tab', { name: 'Disponibles (1)' }).click();
   await googleCard(page).getByRole('button', { name: 'Installer' }).click();
 
+  await expect(page.getByRole('tab', { name: 'Installés (19)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(googleCard(page).getByText(GOOGLE_STATE, { exact: true })).toBeVisible();
+});
+
+test('uninstalling from the ⋯ menu shows a toast whose « Voir » opens Disponibles', async ({ page }) => {
+  await page.goto('/parametres/plugins');
+  await googleCard(page).getByRole('button', { name: /Plus d’actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Garder' }).click();
+  await expect(page.getByRole('tab', { name: 'Installés (19)' })).toBeVisible();
+
+  await googleCard(page).getByRole('button', { name: /Plus d’actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Désinstaller' }).click();
+  await page.getByRole('button', { name: 'Voir' }).click();
+
+  await expect(page.getByRole('tab', { name: 'Disponibles (1)' })).toHaveAttribute('aria-selected', 'true');
+  await googleCard(page).getByRole('button', { name: 'Installer' }).click();
   await expect(page.getByRole('tab', { name: 'Installés (19)' })).toHaveAttribute('aria-selected', 'true');
   await expect(googleCard(page).getByText(GOOGLE_STATE, { exact: true })).toBeVisible();
 });
@@ -136,11 +158,12 @@ test('uninstalling Météo with « Effacer aussi ses données » erases its key;
 
   await page.goto('/parametres/plugins');
   const weather = page.locator('.MuiCard-root').filter({ has: page.getByRole('heading', { name: /^Vigilance Météo-France/ }) });
-  await weather.getByRole('heading', { name: /^Vigilance Météo-France/ }).click();
-  await weather.getByRole('checkbox', { name: 'Effacer aussi ses données' }).check();
-  await expect(weather.getByText('Seront effacés : la clé Météo-France. C’est définitif.')).toBeVisible();
-  await weather.getByRole('button', { name: 'Désinstaller' }).click();
-  await weather.getByRole('button', { name: 'Désinstaller et effacer' }).click();
+  await weather.getByRole('button', { name: /Plus d’actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox', { name: 'Effacer aussi ses données' }).check();
+  await expect(dialog.getByText('Seront effacés : la clé Météo-France. C’est définitif.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Désinstaller et effacer' }).click();
 
   await page.getByRole('tab', { name: /^Disponibles/ }).click();
   await weather.getByRole('button', { name: 'Installer' }).click();

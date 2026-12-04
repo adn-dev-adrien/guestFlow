@@ -26,8 +26,9 @@
  *   onOpenUpdate () => void  the « Mise à jour x.y.z » chip: opens the update dialog (rule 20)
  *   onOpenSettings (path) => void  the « Configurer » / « Réglages » button: opens the place the
  *             server names in `plugin.setup` ({ needed, label, path, action }) —
- *             specs/plugins/plugins-phase-0-foundation.md rule 25. « Désactiver » lives in the ⋯ menu, with
- *             a confirmation; when the server refuses it (`blocker`) the menu item says why.
+ *             specs/plugins/plugins-phase-0-foundation.md rule 25. « Désactiver » and « Désinstaller »
+ *             live in the ⋯ menu of every installed card, each with a confirmation dialog; when the server refuses one
+ *             (`blocker`, `actions.uninstall.blockedBy`) the menu item says why — specs/plugins/plugins-phase-0-foundation.md rule 33.
  */
 import React, { useState } from 'react';
 import {
@@ -79,7 +80,7 @@ export default function PluginCard({
   const [open, setOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [confirmOff, setConfirmOff] = useState(false);
-  const [armed, setArmed] = useState(false);
+  const [confirmUninstall, setConfirmUninstall] = useState(false);
   const [erase, setErase] = useState(false);
   const [confirmRequirements, setConfirmRequirements] = useState(false);
   const [confirmRollback, setConfirmRollback] = useState(false);
@@ -117,7 +118,6 @@ export default function PluginCard({
     : { action: 'activate', label: 'Activer', variant: 'contained' };
 
   const act = (action, options) => {
-    setArmed(false);
     setErase(false);
     onAction(action, options);
   };
@@ -126,7 +126,7 @@ export default function PluginCard({
     <Card variant="outlined" sx={{ height: '100%' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ p: 1.5, alignItems: { sm: 'center' } }}>
         <CardActionArea
-          onClick={() => { setOpen((v) => !v); setArmed(false); }}
+          onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           sx={{ flex: 1, minWidth: 0, borderRadius: 1, p: 0.5, display: 'flex', gap: 1.5, alignItems: 'center', justifyContent: 'flex-start' }}
         >
@@ -214,9 +214,9 @@ export default function PluginCard({
             {`Installer la version ${plugin.incompatible.compatibleVersion}`}
           </Button>
         )}
-        {!outOfPlan && active && (
+        {installed && (
           <Stack direction="row" spacing={1} sx={{ flex: 'none', alignItems: 'center', justifyContent: 'flex-end', width: { xs: '100%', sm: 'auto' } }}>
-            {setup.action && setup.path && (
+            {!outOfPlan && active && setup.action && setup.path && (
               <Button
                 variant={setup.needed ? 'contained' : 'outlined'}
                 onClick={() => onOpenSettings(setup.path)}
@@ -236,14 +236,27 @@ export default function PluginCard({
               <MoreHorizIcon />
             </IconButton>
             <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+              {!outOfPlan && active && (
+                <MenuItem
+                  disabled={blocked}
+                  onClick={() => { setMenuAnchor(null); setConfirmOff(true); }}
+                  sx={{ minHeight: 44, color: 'error.main', whiteSpace: 'normal', maxWidth: 320 }}
+                >
+                  <ListItemText
+                    primary="Désactiver…"
+                    secondary={blocked ? deactivateBlockedBy : null}
+                    slotProps={{ secondary: { sx: { color: 'warning.dark', opacity: 1 } } }}
+                  />
+                </MenuItem>
+              )}
               <MenuItem
-                disabled={blocked}
-                onClick={() => { setMenuAnchor(null); setConfirmOff(true); }}
+                disabled={Boolean(uninstallBlockedBy)}
+                onClick={() => { setMenuAnchor(null); setConfirmUninstall(true); }}
                 sx={{ minHeight: 44, color: 'error.main', whiteSpace: 'normal', maxWidth: 320 }}
               >
                 <ListItemText
-                  primary="Désactiver…"
-                  secondary={blocked ? deactivateBlockedBy : null}
+                  primary="Désinstaller…"
+                  secondary={uninstallBlockedBy}
                   slotProps={{ secondary: { sx: { color: 'warning.dark', opacity: 1 } } }}
                 />
               </MenuItem>
@@ -287,6 +300,36 @@ export default function PluginCard({
         title={deactivateConfirm ? deactivateConfirm.title : `Désactiver ${plugin.name} ?`}
         message={deactivateConfirm ? deactivateConfirm.message : 'Ce qu’il ajoute s’arrête. Ses réglages et ses données sont gardés : le réactiver remet tout en place.'}
         confirmLabel={deactivateConfirm ? deactivateConfirm.label : 'Désactiver'}
+        cancelLabel="Garder"
+        confirmColor="error"
+      />
+      <ConfirmDialog
+        open={confirmUninstall}
+        onClose={() => { setConfirmUninstall(false); setErase(false); }}
+        onConfirm={() => { setConfirmUninstall(false); act('uninstall', erase ? { purge: true } : undefined); }}
+        title={`Désinstaller ${plugin.name} ?`}
+        message={`${active ? 'Ce qu’il ajoute s’arrête. ' : ''}${erase ? 'Il retourne dans Disponibles.' : 'Il retourne dans Disponibles ; ses réglages et ses données sont gardés, le réinstaller remet tout en place.'}`}
+        details={plugin.erasable ? (
+          <>
+            {eraseWarnings.map((line) => (
+              <Stack key={line.label} direction="row" spacing={1} sx={{ alignItems: 'flex-start', mb: 1, color: 'warning.dark' }}>
+                <WarningAmberIcon fontSize="small" sx={{ mt: '2px' }} />
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{line.label}</Typography>
+              </Stack>
+            ))}
+            <FormControlLabel
+              sx={{ display: 'flex', minHeight: 44 }}
+              control={<Checkbox checked={erase} onChange={(e) => setErase(e.target.checked)} />}
+              label="Effacer aussi ses données"
+            />
+            {erase && (
+              <Typography variant="body2" color="error" sx={{ fontWeight: 600 }}>
+                {eraseLines ? `Seront effacés : ${eraseLines}. ` : ''}C’est définitif.
+              </Typography>
+            )}
+          </>
+        ) : null}
+        confirmLabel={erase ? 'Désinstaller et effacer' : 'Désinstaller'}
         cancelLabel="Garder"
         confirmColor="error"
       />
@@ -345,35 +388,14 @@ export default function PluginCard({
           )}
           {installed && (
             <>
-              {/* A plugin module can take its data with it (rules 21-22); the others always keep it. */}
-              {plugin.erasable && eraseWarnings.map((line) => (
-                <Stack key={line.label} direction="row" spacing={1} sx={{ alignItems: 'flex-start', mb: 1, color: 'warning.dark' }}>
-                  <WarningAmberIcon fontSize="small" sx={{ mt: '2px' }} />
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{line.label}</Typography>
-                </Stack>
-              ))}
-              {plugin.erasable && (
-                <FormControlLabel
-                  sx={{ display: 'flex', minHeight: 44, mb: 0.5 }}
-                  control={<Checkbox checked={erase} onChange={(e) => { setErase(e.target.checked); setArmed(false); }} />}
-                  label="Effacer aussi ses données"
-                />
-              )}
-              {erase ? (
-                <Typography variant="body2" color="error" sx={{ mb: 1.5, fontWeight: 600 }}>
-                  {eraseLines ? `Seront effacés : ${eraseLines}. ` : ''}C’est définitif.
-                </Typography>
-              ) : (
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Données conservées.</Typography>
-              )}
               <Button
                 color="error"
-                variant={armed ? 'contained' : 'outlined'}
+                variant="outlined"
                 disabled={busy || Boolean(uninstallBlockedBy)}
-                onClick={() => (armed ? act('uninstall', erase ? { purge: true } : undefined) : setArmed(true))}
+                onClick={() => setConfirmUninstall(true)}
                 sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}
               >
-                {!armed ? 'Désinstaller' : erase ? 'Désinstaller et effacer' : 'Confirmer la désinstallation'}
+                Désinstaller
               </Button>
               {uninstallBlockedBy && (
                 <Typography variant="body2" color="warning.dark" sx={{ mt: 0.5 }}>{uninstallBlockedBy}</Typography>
