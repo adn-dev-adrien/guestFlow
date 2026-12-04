@@ -38,8 +38,8 @@ const VISIT = {
   arrivalSasDone: false, cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 6000 },
 };
 const STAY = {
-  // date-literal-ok: the day is the mocked server `today`, not the clock
   // A reservation row carries its own `kind` (the reservation/devis discriminator), as the server sends it.
+  // date-literal-ok: the day is the mocked server `today`, not the clock
   id: 5, kind: 'reservation', startDate: '2026-11-06', endDate: '2026-11-09', checkInTime: '16:00', propertyName: 'La Granja', firstName: 'Camille', lastName: 'Durand',
   doubleBeds: 1, singleBeds: 0, babyBeds: 0, options: [], resources: [],
 };
