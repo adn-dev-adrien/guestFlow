@@ -90,10 +90,10 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     badge like a phone notification. Order: caution, then complement. A notice with detail (complement) opens a sheet; the
     caution notice has no detail.
 13. Notices are computed by the server in `/me` (`notices: [{ kind, text, amount?, detail? }]`), from rules 4 and 7.
-13bis. When the arrival SAS is committed with a pending caution or complement, one web push is sent to the guest's
-    subscribed devices (`specs/guest-app/pwa-push-notifications.md`) with the same words as the notice (Q3, 2026-12-04).
-    No reminder push afterwards.
-> **Sans test** — *Not implemented in this change (2026-12-04):* the guest app keeps no push subscription of its own (the web push of `specs/guest-app/pwa-push-notifications.md` is the staff's), so there is no guest device to push to; the notices of rule 12 show on the next opening of the app. To be specified with a guest-side push subscription.
+13bis. **No push to the guest** (revised 2026-12-04, after Q3): the guest app has no push subscription of its own (the web
+    push of `specs/guest-app/pwa-push-notifications.md` is the staff's). Adrien chose the in-app notices of rule 12 only;
+    they show at every opening of the app, which the guest has in hand at the SAS.
+> **Sans test** — a decision not to build: nothing to test.
 
 ### G. « Ma note » page (ex « Mes commandes »)
 
@@ -327,7 +327,7 @@ None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
 
 ## 10. Implementation progress (2026-12-04)
 
-Implemented: rules 1-12, 13, 14-16, 18-25, 26-38. Not implemented, said plainly: rule 13bis (the guest app has no push subscription of its own to push to) and rule 17 (the Sowel repository, done separately).
+Implemented: rules 1-12, 13, 14-16, 18-25, 26-38. Rule 13bis is a decision not to push (2026-12-04); rule 17 lives in the Sowel repository (PR #4, merged 2026-12-04).
 
 Decisions taken where the spec was silent:
 
