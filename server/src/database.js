@@ -2703,6 +2703,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   if (rewritten) console.log('[migration:j7-bath-line] the J-7 reminder no longer says « offerte »');
 }
 
+// One-shot (specs/sas/arrival-sas-rework.md rule 18): the stored J-7 that still carries the long stay-app paragraph gets the three short lines in its place.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'j7_stay_app_line_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runJ7StayAppLineMigration } = require('./utils/migrateJ7StayAppLine');
+    const rewritten = db.transaction(() => {
+      const count = runJ7StayAppLineMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:j7-stay-app-line] ${rewritten} template(s) rewritten`);
+  }
+}
+
 // One-shot (specs/guest-app/guest-app-arrival-time.md rule 29): a stored J-2 holding the former « répondez à ce mail » sentence exactly gets the app's block in its place.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'j2_arrival_time_line_v1';
