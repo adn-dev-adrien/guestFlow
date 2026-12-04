@@ -1,0 +1,1 @@
+- Guest app breakfast: milk is one of the drinks (with coffee, tea and hot chocolate), one drink per person in all, as the arrival SAS counts it (spec `specs/sas/arrival-sas-rework.md` rule 26).

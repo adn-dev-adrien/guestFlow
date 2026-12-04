@@ -2,8 +2,8 @@
  * BreakfastSheet — the breakfast (rule 27bis; specs/sas/arrival-sas-rework.md rule 26), in two steps.
  *   1. « Combien de petits déjeuners ? » — a count from 1 to the party, with the mornings and the hour (a morning where that hour is not a
  *      delivery time says so);
- *   2. the composition, with that count N as a HARD ceiling per group — « Boisson chaude » (café, thé, chocolat chaud), « Viennoiserie ou
- *      céréales », « Lait »: the « + » of a group is disabled once the group reaches N. The bread is the server's (N × ½ baguette), shown as a
+ *   2. the composition, with that count N as a HARD ceiling per group — « Boisson » (café, thé, chocolat chaud, lait), « Viennoiserie ou
+ *      céréales »: the « + » of a group is disabled once the group reaches N. The bread is the server's (N × ½ baguette), shown as a
  *      line. Lowering N lowers every group above it. An optional note. The server's total, « par personne et par matin ».
  *
  * The hours offered are the delivery times the server gives for this item (rule 41).

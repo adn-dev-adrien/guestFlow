@@ -4,9 +4,9 @@
  */
 
 export const GROUPS = [
-  { key: 'drinks', label: 'bk.hot', items: ['coffee', 'tea', 'chocolate'] },
+  // Milk is one of the drinks, one per person with the others, as the arrival SAS counts it (amended 2026-12-05).
+  { key: 'drinks', label: 'bk.drinks', items: ['coffee', 'tea', 'chocolate', 'milk'] },
   { key: 'food', label: 'bk.food', items: ['pastries', 'cereals'] },
-  { key: 'milk', label: 'bk.milk', items: ['milk'] },
 ];
 
 export const usedIn = (comp, group) => group.items.reduce((sum, key) => sum + (Number(comp[key]) || 0), 0);
