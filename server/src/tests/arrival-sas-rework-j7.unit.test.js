@@ -46,3 +46,20 @@ test('no J-7 template, nothing to do', () => {
   db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, body TEXT, bodyEn TEXT, updatedAt TEXT)');
   assert.equal(runJ7StayAppLineMigration(db), 0);
 });
+
+// The live J-7 wording (captured in docs/specs/2026-11-27-guest-email-branding-resume.html): « Rien » opens the sentence.
+const LIVE_FR = 'Bonjour {{firstName}},\n\n{{#if hasStayApp}}Votre séjour, déjà dans votre poche : nous avons préparé pour vous une petite application de séjour. Rien à installer, elle s\'ouvre depuis ce lien :\n{{stayAppUrl}}\n\nVous y trouverez :\n{{/if}}{{#if hasStayAppBath}}- votre séance de bain nordique, à réserver dès maintenant ;\n{{/if}}{{#if hasStayApp}}- l\'ouverture du portail, qui ne sera active que pendant votre séjour ;\n- le livret d\'accueil ;\n- et quelques autres surprises, que nous vous laissons découvrir.\n\n{{/if}}Une question ? Répondez simplement à ce mail.\n';
+
+test('rule 18 — the live wording, « Rien à installer » capitalised, is replaced too', () => {
+  const db = new Database(':memory:');
+  db.exec("CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, body TEXT, bodyEn TEXT, updatedAt TEXT)");
+  db.prepare("INSERT INTO email_templates (stableKey, body, bodyEn, updatedAt) VALUES ('arrival_reminder_7d', ?, NULL, 'x')").run(LIVE_FR);
+  runJ7StayAppLineMigration(db);
+  const { body } = db.prepare('SELECT body FROM email_templates').get();
+  assert.ok(body.includes('Partagez-la avec tout votre groupe.'));
+  assert.ok(!body.includes('Rien à installer'));
+  assert.ok(!body.includes('quelques autres surprises'));
+  assert.ok(body.startsWith('Bonjour {{firstName}},'));
+  assert.ok(body.includes('Une question ? Répondez simplement à ce mail.'));
+});
+

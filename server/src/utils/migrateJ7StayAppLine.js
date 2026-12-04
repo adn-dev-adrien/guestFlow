@@ -18,8 +18,10 @@ const MARKERS = {
 function swap(text, lang, block) {
   if (typeof text !== 'string') return text;
   const [first, last] = MARKERS[lang];
-  const at = text.indexOf(first);
-  const end = text.indexOf(last);
+  // The live wording opens a sentence with it (« Rien à installer, elle s'ouvre… »): the markers are matched whatever their case.
+  const lower = text.toLowerCase();
+  const at = lower.length === text.length ? lower.indexOf(first) : -1;
+  const end = lower.length === text.length ? lower.indexOf(last) : -1;
   if (at < 0 || end < at || !text.includes('{{stayAppUrl}}')) return text;
   const start = text.lastIndexOf('{{#if hasStayApp}}', at);
   const close = text.indexOf('{{/if}}', end);
