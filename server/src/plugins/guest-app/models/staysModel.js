@@ -64,6 +64,17 @@ function createStaysModel(db) {
       return row ? roundMoney(row.complementAmount) : 0;
     },
 
+    /**
+     * specs/guest-app/guest-app-feedback-4-14.md rule 9a — the other live stays of the lodging that leave on `endDate`: the one whose
+     * window still holds the house's devices at noon of that arrival day.
+     */
+    departingOn(propertyId, endDate, exceptId) {
+      return db.prepare(`
+        SELECT ${COLUMNS} FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        WHERE r.propertyId = ? AND r.endDate = ? AND r.id != ? AND r.kind = 'reservation' ORDER BY r.id
+      `).all(Number(propertyId), String(endDate), Number(exceptId)).map(withEventClock);
+    },
+
     /** Rule 6 — every live reservation carrying the number: two stays may share one, the name tells them apart. */
     byReservationNumber(number) {
       return db.prepare(`

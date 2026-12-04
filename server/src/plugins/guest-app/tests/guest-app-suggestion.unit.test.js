@@ -28,6 +28,7 @@ test('rule 15bis: the nearest event of the days left, with its date, drive time 
     dateLabel: 'sam. 7 nov.',
     driveLabel: '8 min en voiture',
     url: `${URL}/#theatre-chiche-t-es-pas-cap`,
+    imageUrl: `${URL}/photos/theatre-chiche-t-es-pas-cap/1.jpg`, // rule 14 of guest-app-feedback-4-14: the first photo, absolute on Soliomap
   });
 });
 

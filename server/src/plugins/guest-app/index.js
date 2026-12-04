@@ -100,7 +100,7 @@ function buildGuestApi({
   appName = () => null, soliomapEmbed = () => false, guestHost = () => null, uploadsDir = coreUploadsDir, maxOrderTotal = () => 500,
   soliomapFeed = createSoliomapFeed({ url: soliomapUrl, now }),
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
-  settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, httpsEnabled, publicUrl = () => '',
+  settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
   homeData = coreHomeData,
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
@@ -212,6 +212,7 @@ function buildGuestApi({
     homeReady: home.ready,
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
+    ...(readGateStart ? { readGateStart } : {}),
   });
   const arrivalOrders = buildArrivalOrdersController({
     db, orders, stays, stayLines, shop, stock, alertStock, sale, now,
@@ -329,6 +330,7 @@ function register(ctx) {
       geolocation: true,
       csp: () => hosting.guestCsp({
         frameOrigin: hosting.soliomapFrameOrigin({ soliomapUrl: ctx.settings.get('soliomapUrl'), soliomapEmbed: ctx.settings.get('soliomapEmbed') }),
+        imageOrigin: hosting.soliomapImageOrigin({ soliomapUrl: ctx.settings.get('soliomapUrl') }),
       }),
     }),
   });

@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-local-amenities.md rule 10 — a fuel place that sells only electric charging is drawn as a charging
-// station: the server says so with `glyph: 'charging'`; any place selling petrol or diesel keeps the pump.
+// station: the server says so with `glyph: 'charging'`. Amended by guest-app-feedback-4-14 rule 13 (its own test file): a place selling fuel AND charging has it too.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -18,8 +18,8 @@ test(`${SPEC} rule 10: a place whose only energy is charging carries the chargin
   assert.equal(viewOf(stored(['recharge'])).glyph, 'charging');
 });
 
-test(`${SPEC} rule 10: any place selling petrol or diesel keeps the pump, charging or not`, () => {
-  for (const energies of [['essence'], ['gazole'], ['essence', 'gazole'], ['gazole', 'recharge'], ['essence', 'gazole', 'recharge']]) {
+test(`${SPEC} rule 10: a place selling only petrol or diesel keeps the pump`, () => {
+  for (const energies of [['essence'], ['gazole'], ['essence', 'gazole']]) {
     assert.equal('glyph' in viewOf(stored(energies)), false, energies.join('+'));
   }
 });

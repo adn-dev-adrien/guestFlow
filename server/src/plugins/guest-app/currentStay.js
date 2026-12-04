@@ -38,7 +38,7 @@ function preArrivalOpensAt(stay) {
 }
 
 /**
- * Rule 5 — on the arrival day, before the window opens: when the gate and the shop open. Null on any other
+ * Rule 5 — on the arrival day, before the window opens: when the session's phase ends (the app reads it again then). Null on any other
  * day or once the window is open.
  */
 function openingToday(stay, window, now) {

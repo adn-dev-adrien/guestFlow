@@ -58,13 +58,25 @@ function statusLine(stay, window, now, lang = 'fr') {
   return words.day(1 - untilStart, daysBetween(end, start) + 1);
 }
 
-/** Rule 5 — what a guest who scanned before the window opened reads. */
-function openingLine(opening, lang = 'fr') {
-  const checkIn = timeLabel(opening.checkInAt, lang);
-  const opens = timeLabel(opening.opensAt, lang);
-  return lang === 'en'
-    ? `Your stay starts today at ${checkIn} — the gate and the shop open at ${opens}.`
-    : `Votre séjour commence aujourd’hui à ${checkIn} — le portail et la boutique s’ouvriront à ${opens}.`;
+const PARIS_DAY = Object.freeze({ fr: 'fr-FR', en: 'en-GB' });
+
+/** « samedi 6 décembre » / « Saturday 6 December » — the Europe/Paris day of an instant. */
+function dayName(instant, lang = 'fr') {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat(PARIS_DAY[lang] || PARIS_DAY.fr, {
+    timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long',
+  }).formatToParts(instant).map((p) => [p.type, p.value]));
+  return `${parts.weekday} ${parts.day} ${parts.month}`;
+}
+
+/**
+ * Rule 7 of specs/guest-app/guest-app-feedback-4-14.md — the toast of a locked tile: when it opens, in the guest's words. Pure, with
+ * the instant as an argument. Replaces the arrival-day sentence of rule 5 of the app's spec (rule 8).
+ */
+function lockedMessage(opensAt, now, lang = 'fr') {
+  const time = timeLabel(opensAt, lang);
+  const today = parisDate(opensAt) === parisDate(now);
+  if (lang === 'en') return `Almost there: available ${today ? 'today' : `on ${dayName(opensAt, lang)}`} from ${time}.`;
+  return `Encore un peu de patience : disponible ${today ? "aujourd'hui" : dayName(opensAt, lang)} dès ${time}.`;
 }
 
 const welcomeLine = (name, lang = 'fr') => (lang === 'en' ? `Welcome to ${name}` : `Bienvenue à ${name}`);
@@ -116,5 +128,5 @@ function chooseHighlight({
 }
 
 module.exports = {
-  chooseHighlight, clockLabel, openingLine, statusLine, timeLabel, welcomeLine,
+  chooseHighlight, clockLabel, lockedMessage, statusLine, timeLabel, welcomeLine,
 };

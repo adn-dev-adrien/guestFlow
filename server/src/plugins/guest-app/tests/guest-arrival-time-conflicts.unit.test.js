@@ -88,7 +88,7 @@ test('a guest who reads English gets English words: the hours, the notice, the c
     assert.match(quote.body.data.nonRefundableNotice, /non-refundable/);
     assert.equal(quote.body.data.noteLabel, 'Pay on arrival');
     const me = await ctx.call('GET', `${URL}/me?lang=en`);
-    assert.equal(me.body.data.arrivalTime.title, 'What time are you arriving?');
+    assert.equal(me.body.data.arrivalTime.title, 'What time do you expect to arrive?');
     const bad = await ctx.call('POST', `${URL}/arrival-time?lang=en`, { time: '99:99' });
     assert.equal(bad.status, 400);
   } finally { await ctx.close(); }

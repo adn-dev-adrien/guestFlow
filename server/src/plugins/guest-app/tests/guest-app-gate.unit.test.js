@@ -65,7 +65,11 @@ withGate('rule 13: outside the window there is no URL — a pre-arrival or a vis
   ctx.clock.now = paris('2099-07-02', '12:00');
   await openLink(ctx);
   assert.deepEqual((await ctx.call('GET', '/public/v1/guest/gate')).body.data, { state: 'outside' });
-  assert.equal(await gateTile(ctx.call), undefined, 'no tile before the window');
+  // Amended by guest-app-feedback-4-14 rules 6-7: before the window the tile exists, locked, and carries no URL.
+  const locked = await gateTile(ctx.call);
+  assert.equal(locked.locked, true);
+  assert.equal(locked.url, undefined);
+  assert.equal(locked.state, undefined);
   const code = ctx.db.prepare('SELECT lodgingCode FROM guest_app_lodgings WHERE propertyId = 1').get().lodgingCode;
   await ctx.call('POST', '/public/v1/guest/sessions', { lodgingCode: code });
   assert.deepEqual((await ctx.call('GET', '/public/v1/guest/gate')).body.data, { state: 'outside' });

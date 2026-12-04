@@ -30,14 +30,15 @@ function distDirOf(name, candidates = [
 }
 
 /** The guest app's policy: itself only; the Soliomap frame only while « Intégrer dans l'app » is on (rule 15). */
-function guestCsp({ frameOrigin = null } = {}) {
+function guestCsp({ frameOrigin = null, imageOrigin = null } = {}) {
   return [
     "default-src 'self'",
     "script-src 'self'",
     // MUI / emotion inject their styles at run time.
     "style-src 'self' 'unsafe-inline'",
     // specs/guest-app/guest-app-local-amenities.md rule 2 — the « Pratique » map's tiles; images only, no script, no connection.
-    "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    // specs/guest-app/guest-app-feedback-4-14.md rule 14 — the suggestion card's photo comes from Soliomap's own address.
+    `img-src 'self' data: blob: https://tile.openstreetmap.org${imageOrigin ? ` ${imageOrigin}` : ''}`,
     "font-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",
@@ -67,6 +68,11 @@ function soliomapFrameOrigin({ soliomapUrl, soliomapEmbed }) {
   } catch {
     return null;
   }
+}
+
+/** Rule 14 of guest-app-feedback-4-14 — the Soliomap origin the suggestion's photo is drawn from (whatever the embed switch says), or null. */
+function soliomapImageOrigin({ soliomapUrl }) {
+  return soliomapFrameOrigin({ soliomapUrl, soliomapEmbed: true });
 }
 
 const page = (title, text) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;margin:3rem auto;max-width:28rem;padding:0 1rem;color:#22271F;background:#F5F0E6"><h1 style="font-weight:400">${title}</h1><p>${text}</p></body></html>`;
@@ -149,5 +155,5 @@ function adminOnly(handler, { loginPath = '/login', revalidate = coreRevalidate 
 }
 
 module.exports = {
-  adminOnly, distDirOf, guestCsp, soliomapFrameOrigin, staticApp, studioCsp,
+  adminOnly, distDirOf, guestCsp, soliomapFrameOrigin, soliomapImageOrigin, staticApp, studioCsp,
 };

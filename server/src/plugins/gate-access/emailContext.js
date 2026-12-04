@@ -15,7 +15,12 @@ const FLAGS = [{ name: 'hasGateAccess', label: 'Si accès portail' }];
 function gateEmailContext(invitation) {
   const code = invitation && invitation.code ? String(invitation.code) : '';
   const url = invitation && invitation.url ? String(invitation.url) : '';
-  return { tokens: { gateAccessCode: code, gateAccessUrl: url }, flags: { hasGateAccess: Boolean(code || url) } };
+  // `keyStartsAt` is no token: the guest app reads it (specs/guest-app/guest-app-feedback-4-14.md rule 9a) to say when the gate tile opens.
+  return {
+    tokens: { gateAccessCode: code, gateAccessUrl: url },
+    flags: { hasGateAccess: Boolean(code || url) },
+    keyStartsAt: invitation && invitation.startsAt ? String(invitation.startsAt) : null,
+  };
 }
 
 module.exports = { TOKENS, FLAGS, gateEmailContext };

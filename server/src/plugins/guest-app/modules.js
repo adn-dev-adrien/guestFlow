@@ -80,19 +80,60 @@ function readModules(stored) {
 // slots, quote and orders are the shop's.
 const SHORTCUT_OF = Object.freeze({ bath: 'shop' });
 
-/** Rule 11bis — on for the lodging, its prerequisite holds and the session's mode has it. */
-function shownModules(stored, facts, mode, lang = 'fr') {
-  const shown = readModules(stored).filter(({ key, on }) => {
-    if (!on) return false;
-    if (MODES_OF[key] && !MODES_OF[key].includes(mode)) return false;
-    return !PREREQUISITES[key] || PREREQUISITES[key](facts);
+const { TIMED_KEYS } = require('./tileOpenings');
+
+/**
+ * specs/guest-app/guest-app-feedback-4-14.md rules 6, 9a — every module the lodging has on and whose prerequisite holds, in order,
+ * `open` or `locked` for this session. `openings`: `{ now, at: { gate, home } }` (the instants of `tileOpenings`), or null.
+ *
+ * A module that owns an opening instant (`TIMED_KEYS`) is `locked` in a pre-arrival session until it, and `open` from it even
+ * where its mode list leaves the pre-arrival out (Domotique); in a stay session only Domotique waits for its instant (the gate
+ * keeps rule 13's own « Accès en préparation »). Every other module follows `MODES_OF` as before.
+ */
+function classifiedModules(stored, facts, mode, openings = null) {
+  return readModules(stored).flatMap(({ key, on }) => {
+    if (!on || (PREREQUISITES[key] && !PREREQUISITES[key](facts))) return [];
+    const at = openings && TIMED_KEYS.includes(key) ? openings.at[key] : null;
+    if (at && (mode === 'preArrival' || (mode === 'stay' && key === 'home'))) {
+      if (openings.now >= at) return key === 'gate' ? [] : [{ key, state: 'open', opensAt: at }];
+      return [{ key, state: 'locked', opensAt: at }];
+    }
+    if (MODES_OF[key] && !MODES_OF[key].includes(mode)) return [];
+    return [{ key, state: 'open', ...(at ? { opensAt: at } : {}) }];
   });
-  const keys = new Set(shown.map((m) => m.key));
-  return shown
+}
+
+const withLabel = (entry, order, lang) => {
+  const { label } = MODULES.find((m) => m.key === entry.key);
+  return { ...entry, label: label[lang] || label.fr, order };
+};
+
+/** Rule 11bis — on for the lodging, its prerequisite holds and the session's mode has it (and, rule 9a, its own opening instant is reached). */
+function shownModules(stored, facts, mode, lang = 'fr', openings = null) {
+  const open = classifiedModules(stored, facts, mode, openings).filter((m) => m.state === 'open');
+  const keys = new Set(open.map((m) => m.key));
+  return open
     .filter(({ key }) => !SHORTCUT_OF[key] || keys.has(SHORTCUT_OF[key]))
-    .map(({ key }, order) => {
-      const { label } = MODULES.find((m) => m.key === key);
-      return { key, label: label[lang] || label.fr, order };
+    .map((entry, order) => {
+      const { opensAt: _opensAt, state: _state, ...rest } = withLabel(entry, order, lang);
+      return rest;
+    });
+}
+
+/**
+ * Rules 6, 9 — the home's tiles: the open ones as `shownModules` gives them, plus the locked ones in their place, each timed tile
+ * carrying its `opensAt` (a `Date`) and the locked ones `locked: true`. The order is the lodging's.
+ */
+function tileEntries(stored, facts, mode, lang = 'fr', openings = null) {
+  const all = classifiedModules(stored, facts, mode, openings);
+  const open = new Set(all.filter((m) => m.state === 'open').map((m) => m.key));
+  return all
+    .filter(({ key }) => !NOT_A_TILE.has(key) && (!SHORTCUT_OF[key] || open.has(SHORTCUT_OF[key])))
+    .map((entry, order) => {
+      const { label } = withLabel(entry, order, lang);
+      return {
+        key: entry.key, label, order, ...(entry.opensAt ? { opensAt: entry.opensAt } : {}), ...(entry.state === 'locked' ? { locked: true } : {}),
+      };
     });
 }
 
@@ -109,4 +150,6 @@ function modulesInputError(input) {
   return null;
 }
 
-module.exports = { MODULE_KEYS, defaultModules, modulesInputError, readModules, shownModules, tilesOf };
+module.exports = {
+  MODULE_KEYS, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
+};

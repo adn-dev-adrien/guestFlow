@@ -217,7 +217,7 @@ const PLACES_SQL = `
   CREATE INDEX IF NOT EXISTS idx_guest_app_places_published ON guest_app_places(published, category);
 `;
 
-// specs/guest-app/guest-app-arrival-time.md §5 — the guest's answer to « À quelle heure arrivez-vous ? » (it stores its `startDate`: moved dates void it)
+// specs/guest-app/guest-app-arrival-time.md §5 — the guest's answer to « À quelle heure pensez-vous arriver ? » (it stores its `startDate`: moved dates void it)
 // and the shifts of a bath session (rule 33: at most one hour from its first stored start, so two moves never add up).
 const ARRIVAL_TIME_SQL = `
   CREATE TABLE IF NOT EXISTS guest_arrival_times (

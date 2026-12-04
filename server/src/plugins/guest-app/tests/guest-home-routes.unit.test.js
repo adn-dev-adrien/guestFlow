@@ -77,7 +77,8 @@ test('rule 17 — before the arrival there is no page', async (t) => {
   await openStay(ctx.call, ctx.db, addStay(ctx.db, { startDate: '2099-07-10', endDate: '2099-07-12' }));
   const me = await ctx.call('GET', '/public/v1/guest/me');
   assert.equal(me.body.data.mode, 'preArrival');
-  assert.ok(!tileKeys(me).includes('home'));
+  // Amended by guest-app-feedback-4-14 rule 6: from J-7 the tile is drawn locked; the page itself stays closed until its instant.
+  assert.equal(me.body.data.tiles.find((t) => t.key === 'home').locked, true);
   assert.equal((await ctx.call('GET', '/public/v1/guest/home')).status, 404);
 });
 

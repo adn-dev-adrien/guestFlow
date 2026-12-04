@@ -34,6 +34,22 @@ function keyUrlOf(reservationId) {
   return url ? String(url) : null;
 }
 
+/** specs/guest-app/guest-app-feedback-4-14.md rule 9a — when the stay's key starts, as the house holds it (ISO), or null while there is no key. */
+function keyStartOf(reservationId) {
+  if (!gateLive()) return null;
+  const record = registry.get(GATE_PLUGIN);
+  return (record ? record.emailProviders : [])
+    .map((provider) => {
+      try {
+        const context = provider.build(reservationId);
+        return context ? context.keyStartsAt : null;
+      } catch {
+        return null;
+      }
+    })
+    .find(Boolean) || null;
+}
+
 const STATE_LABELS = Object.freeze({ fr: { preparing: 'Accès en préparation' }, en: { preparing: 'Access being prepared' } });
 
 /** Rule 13 — `{ state, url? }` for a session; the URL only for a stay session. */
@@ -47,5 +63,5 @@ function gateState({ mode, reservationId, demo = false }, readUrl = keyUrlOf) {
 const stateLabel = (state, lang = 'fr') => ((STATE_LABELS[lang] || STATE_LABELS.fr)[state] || null);
 
 module.exports = {
-  GATE_PLUGIN, gateLive, gateState, keyUrlOf, stateLabel,
+  GATE_PLUGIN, gateLive, gateState, keyStartOf, keyUrlOf, stateLabel,
 };

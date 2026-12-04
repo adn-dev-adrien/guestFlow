@@ -70,6 +70,20 @@ function stayDays({ mode, stay, now }) {
 }
 
 /**
+ * Rule 14 of guest-app-feedback-4-14 — the activity's first photo, made absolute on Soliomap's address. Only a path Soliomap serves
+ * itself (`/photos/…`) is taken: anything else (another host, a protocol-relative address) draws no photo.
+ */
+function photoUrl(activity, soliomapUrl) {
+  const [first] = Array.isArray(activity.photos) ? activity.photos : [];
+  if (typeof first !== 'string' || !first.startsWith('/photos/') || first.startsWith('//')) return null;
+  try {
+    return `${new URL(String(soliomapUrl)).origin}${first}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The suggestion of a session, or null: a stay or pre-arrival session only; among the events overlapping the
  * days left whose `visibleFrom` is reached, the nearest by car, then the soonest.
  */
@@ -84,6 +98,7 @@ function pickSuggestion(activities, { mode, stay, now, lang = 'fr', soliomapUrl 
   const [best] = candidates.sort((a, b) => driveOf(a) - driveOf(b)
     || a.startsOn.localeCompare(b.startsOn)
     || a.id.localeCompare(b.id));
+  const photo = photoUrl(best, soliomapUrl);
   return {
     id: best.id,
     name: best.name,
@@ -92,6 +107,7 @@ function pickSuggestion(activities, { mode, stay, now, lang = 'fr', soliomapUrl 
     dateLabel: dateLabel(best, lang),
     driveLabel: driveLabel(best.driveMinutes, lang),
     url: `${String(soliomapUrl).replace(/\/+$/, '')}/#${encodeURIComponent(best.id)}`,
+    ...(photo ? { imageUrl: photo } : {}),
   };
 }
 
