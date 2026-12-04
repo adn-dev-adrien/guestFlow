@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.51.0",
+  "sdk": "^2.58.0",
   "changelog": {
+    "1.16.0": [
+      "Les noms des bons cadeaux (Réglages → Système → Traductions, type « Bon cadeau · nom ») se traduisent dans le fichier de traductions : la page anglaise du site les affiche en anglais, en français tant qu’aucune traduction n’est saisie.",
+      "Demande le SDK 2.58.0 de GuestFlow."
+    ],
     "1.15.0": [
       "Un bon annulé dont le remboursement est fait peut être supprimé de la liste (« Supprimer le bon »). Sa vente, son avoir et son historique restent en comptabilité.",
       "Les bons terminés (épuisés, expirés, annulés) sont masqués par défaut ; l’interrupteur « Afficher les terminés » les remet dans la liste.",

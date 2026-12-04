@@ -72,6 +72,12 @@ function forLang(lang, model = require('../models/translationsModel')) {
       return get(optionKey(id, 'description'));
     },
 
+    /** A label of a plugin, by its catalogue key: the translation, or the French — never empty (specs/plugins/plugins-phase-1-sdk.md rule 67). */
+    label(entryKey, french) {
+      if (source) return french;
+      return get(entryKey) || french;
+    },
+
     resourceName(id, french) {
       if (source) return french;
       return get(resourceKey(id)) || french;

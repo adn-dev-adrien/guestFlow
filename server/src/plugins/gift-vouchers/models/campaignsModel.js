@@ -54,6 +54,8 @@ function createCampaignsModel(db, { now = () => new Date() } = {}) {
 
   /** The campaigns of the operator's list: one-shots are bound to their voucher and never listed (rule 46). */
   const list = () => db.prepare('SELECT * FROM gift_voucher_campaigns WHERE oneShot = 0 ORDER BY id').all().map(present);
+  /** `{ id, title }` of every campaign of the list (one-shots excluded, any state) — what the translation catalogue collects. */
+  const titles = () => db.prepare('SELECT id, title FROM gift_voucher_campaigns WHERE oneShot = 0 ORDER BY id').all();
   const onSale = () => list().filter((c) => c.state === 'on_sale');
 
   /** The campaign a voucher sold by hand with no campaign named belongs to: the first lodging one (rule 3). */
@@ -93,7 +95,7 @@ function createCampaignsModel(db, { now = () => new Date() } = {}) {
   }
 
   return {
-    find, findBySlug, list, onSale, firstLodging, insert, update, duplicate, lockSlug,
+    find, findBySlug, list, titles, onSale, firstLodging, insert, update, duplicate, lockSlug,
   };
 }
 

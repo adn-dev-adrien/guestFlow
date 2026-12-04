@@ -10,7 +10,7 @@
 const { todayIso: localTodayIso } = require('../utils/localDate');
 const db = require('../database');
 const translationsModel = require('../models/translationsModel');
-const { collectSources } = require('../utils/translationCollector');
+const { collectAll, pluginKinds } = require('../utils/translationCollector');
 const { applyDefaultTranslations } = require('../utils/translationCatalogueMigration');
 const translationCsv = require('../utils/translationCsv');
 
@@ -19,7 +19,8 @@ const translationCsv = require('../utils/translationCsv');
  * they created five minutes ago. Idempotent and cheap: one pass over ~60 short labels.
  */
 function refresh() {
-  translationsModel.collect(collectSources(db));
+  const { sources, keep } = collectAll(db);
+  translationsModel.collect(sources, { keep });
   applyDefaultTranslations(translationsModel);
 }
 
@@ -32,7 +33,7 @@ function getSummary(req, res) {
 function exportCsv(req, res) {
   refresh();
   const languages = translationsModel.languagesInUse();
-  const csv = translationCsv.serialise(translationsModel.listEntries(), languages);
+  const csv = translationCsv.serialise(translationsModel.listEntries(), languages, pluginKinds());
   const day = localTodayIso();
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="traductions-${day}.csv"`);

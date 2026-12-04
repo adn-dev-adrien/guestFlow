@@ -14,6 +14,7 @@ const createMovementsModel = require('./models/movementsModel');
 const createChecksModel = require('./models/checksModel');
 const { createIssuance } = require('./issuance');
 const createCampaignsModel = require('./models/campaignsModel');
+const translationKeys = require('./translationKeys');
 const { createCatalogueView } = require('./catalogueView');
 const { createOfferService } = require('./offerService');
 const { createSiteVisual } = require('./siteVisual');
@@ -243,6 +244,12 @@ function register(ctx) {
   ctx.migrations([...MIGRATIONS]);
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Bons cadeaux : vérifications suspendues' });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });
+  // specs/gift-vouchers/gift-voucher-titles-translated.md rule 6 — the campaign names, translated in the core's catalogue file.
+  ctx.translationSource({
+    kind: translationKeys.KIND,
+    label: translationKeys.KIND_LABEL,
+    collect: () => createCampaignsModel(ctx.db).titles().map((c) => ({ key: translationKeys.campaignTitleKey(c.id), text: c.title })),
+  });
 
   const encryption = sdk.coreModule('encryption');
   const settingsModel = () => sdk.coreModule('settingsModel');

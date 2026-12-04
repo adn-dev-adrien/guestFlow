@@ -31,6 +31,9 @@ const PUSH_CHANNEL_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 const WEB_APP_PATH = /^\/[a-z0-9][a-z0-9-]*$/;
 const RESERVED_WEB_PATHS = Object.freeze(['/api', '/public', '/uploads', '/plugin-assets', '/login', '/assets']);
 
+// The core's own catalogue prefixes (option:, resource:, category:): a plugin of that id would collide with them.
+const CORE_TRANSLATION_PREFIXES = Object.freeze(['option', 'resource', 'category']);
+
 function createContext(id, {
   db, settingsModel, dataDir = null, mailService = null, houseSettings = null, mailLog = null, templates = null,
 } = {}) {
@@ -576,6 +579,20 @@ function createContext(id, {
         throw new Error(`${prefix} the push channel "${key}" is already declared${shared === true ? ' with another label or not shared' : ''}`);
       }
       record.pushChannels.push({ key, label, shared: shared === true });
+    },
+    // SDK 2.58.0 (specs/plugins/plugins-phase-1-sdk.md rule 67): short labels of the plugin's own tables that the
+    // translation catalogue collects, live or not. `kind` starts with `<pluginId>.`, `label` is the French « Type » of the CSV, and
+    // `collect()` returns `[{ key, text }]` synchronously — each key starts with `<pluginId>:` (rule 2) and is spelled by the plugin
+    // from the provenance of the text (never the text itself), so a renamed label keeps its translation.
+    translationSource({ kind, label, collect } = {}) {
+      if (CORE_TRANSLATION_PREFIXES.includes(record.id)) throw new Error(`${prefix} "${record.id}" is a core catalogue prefix: no translation source`);
+      if (typeof kind !== 'string' || !kind.startsWith(`${record.id}.`) || kind.length === record.id.length + 1) {
+        throw new Error(`${prefix} a translation source kind must start with "${record.id}."`);
+      }
+      if (!label || typeof label !== 'string') throw new Error(`${prefix} translation source "${kind}" needs a label`);
+      if (typeof collect !== 'function') throw new Error(`${prefix} translation source "${kind}" needs a collect function`);
+      if (record.translationSources.some((s) => s.kind === kind)) throw new Error(`${prefix} the translation source "${kind}" is already declared`);
+      record.translationSources.push({ kind, label, collect });
     },
     // (rows) → rows: decorates the rows of the home's « Échéances » card while the plugin is live — a row may
     // gain a `bank` line or be dropped (specs/accounting/reconciliation-assisted-matching.md rule 22). At most one per plugin.

@@ -68,10 +68,16 @@ const FORMULA_REMEDY = 'Remettre le texte avec une apostrophe devant, puis réim
 const ENCODING_MESSAGE = 'Fichier mal encodé : l’enregistrer en « CSV UTF-8 ».';
 const badlyEncoded = (text) => String(text || '').includes('\uFFFD');
 
-function compareRows(a, b) {
-  const ka = KIND_ORDER.indexOf(a.kind);
-  const kb = KIND_ORDER.indexOf(b.kind);
-  if (ka !== kb) return (ka === -1 ? KIND_ORDER.length : ka) - (kb === -1 ? KIND_ORDER.length : kb);
+function compareRows(order) {
+  return (a, b) => {
+    const ka = order.indexOf(a.kind);
+    const kb = order.indexOf(b.kind);
+    if (ka !== kb) return (ka === -1 ? order.length : ka) - (kb === -1 ? order.length : kb);
+    return compareWithinKind(a, b);
+  };
+}
+
+function compareWithinKind(a, b) {
   const bySource = String(a.sourceText || '').localeCompare(String(b.sourceText || ''), 'fr', { sensitivity: 'base' });
   return bySource !== 0 ? bySource : String(a.entryKey).localeCompare(String(b.entryKey));
 }
@@ -81,22 +87,25 @@ function compareRows(a, b) {
  *
  * @param {Array<{entryKey,kind,sourceText,values:Object<string,{text,sourceAtTime}>}>} entries
  * @param {string[]} languages  e.g. ['en','de'] — the order of the language columns
+ * @param {Array<{kind,label}>} [pluginKinds]  the kinds plugins declared, in registration order: sorted after the core kinds, with their French label (rule 5)
  * @returns {string} CSV text, `,`-separated, with a BOM so Excel opens it as UTF-8
  */
-function serialise(entries, languages) {
+function serialise(entries, languages, pluginKinds = []) {
+  const labels = { ...KIND_LABELS, ...Object.fromEntries(pluginKinds.map((k) => [k.kind, k.label])) };
+  const order = [...KIND_ORDER, ...pluginKinds.map((k) => k.kind)];
   const sep = ',';
   const langs = (languages || []).filter((l) => l && l !== 'fr');
   const header = [COL_KEY, COL_WHERE, COL_SOURCE, ...langs.map(headerFor), COL_REVIEW];
   const lines = [header.map((h) => cell(h, sep)).join(sep)];
 
-  for (const entry of [...(entries || [])].sort(compareRows)) {
+  for (const entry of [...(entries || [])].sort(compareRows(order))) {
     const values = entry.values || {};
     // Rule 5 — « à revérifier » is computed, never stored: the French moved since a translation was
     // written. Recomputing it here is what keeps the file and the database from ever disagreeing.
     const needsReview = langs.some((l) => values[l] && values[l].text && values[l].sourceAtTime !== entry.sourceText);
     const row = [
       entry.entryKey,
-      KIND_LABELS[entry.kind] || entry.kind,
+      labels[entry.kind] || entry.kind,
       entry.sourceText,
       ...langs.map((l) => (values[l] ? values[l].text : '')),
       needsReview ? 'oui' : '',

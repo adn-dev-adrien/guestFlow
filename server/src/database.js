@@ -2933,10 +2933,11 @@ db.exec(`
 // is one pass over ~60 short labels. The export and the summary refresh again before they answer, so
 // the file the operator downloads is current even for an option created minutes ago.
 try {
-  const { collectSources } = require('./utils/translationCollector');
+  const { collectSources, isCoreKey } = require('./utils/translationCollector');
   const { applyDefaultTranslations } = require('./utils/translationCatalogueMigration');
   const catalogue = require('./models/translationsModel').create(db);
-  catalogue.collect(collectSources(db));
+  // Plugins are not registered yet at this point: what they declared is theirs to refresh, never to remove here.
+  catalogue.collect(collectSources(db), { keep: (entryKey) => !isCoreKey(entryKey) });
   applyDefaultTranslations(catalogue);
 } catch (err) {
   // A catalogue that could not be refreshed must not stop the server: every label still has its
