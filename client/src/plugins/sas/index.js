@@ -13,6 +13,8 @@ export default {
     // The gate code handed out at arrival, in Paramètres › Établissement, and the word that finds it
     // there (specs/platform-settings-relay-and-review.md rule 11).
     'settings.etablissement': [{ key: 'portal-code', order: 10, Component: lazy(() => import('./SettingsPortalCodeField')) }],
+    // specs/sas/arrival-sas-rework.md rule 38 — « En attente » on the home.
+    'dashboard.alerts': [{ key: 'arrival-pending', order: 20, Component: lazy(() => import('./ArrivalPendingAlert')) }],
     'settings.keywords': [{ key: 'portal-code', path: '/settings/etablissement', keywords: ['Code portail'] }],
   },
 };

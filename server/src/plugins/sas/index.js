@@ -38,7 +38,16 @@ function register(ctx) {
     { method: 'POST', re: /^\/reservations\/\d+\/sas\/departure$/ },
     { method: 'POST', re: /^\/reservations\/\d+\/sas\/arrival\/preview$/ },
     { method: 'POST', re: /^\/reservations\/\d+\/sas\/departure\/preview$/ },
+    // Rule 38 — the home's « En attente »: the reception sees and settles the caution lines only (the handlers hold the line).
+    { method: 'GET', re: /^\/sas\/pending$/ },
+    { method: 'POST', re: /^\/reservations\/\d+\/pending\/settle$/ },
   ]);
+
+  // specs/sas/arrival-sas-rework.md rule 38 — « En attente » on the home: the stays with a pending caution or complement, and the actions that settle them.
+  const pending = (name) => (req, res) => require('./pendingController')[name](req, res);
+  ctx.route('get', '/api/sas/pending', pending('list'));
+  ctx.route('post', '/api/reservations/:id/pending/settle', pending('settle'));
+  ctx.attention({ key: 'arrival-pending', rank: 33, handler: pending('list'), summarize: (payload) => require('./pendingController').summarize(payload) });
 
   // Gap 3 — the « Facturables au SAS » prices answer only while the plugin is live.
   ctx.route('get', '/api/settings/linen-items', billables('getLinenItems'));

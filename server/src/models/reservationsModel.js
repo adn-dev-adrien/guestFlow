@@ -2628,6 +2628,23 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     },
 
     /**
+     * specs/sas/arrival-sas-rework.md rule 38 — « Reçue » / « Pas de caution » from the home, the same writes as the SAS caution page: the live property
+     * caution is frozen into the stay at receipt, a waiver only while no caution is held. → true when the marker moved.
+     */
+    settleCaution(reservationId, { received = false, waived = false } = {}) {
+      const today = localTodayIso();
+      if (received) {
+        return database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
+          .run(today, reservationId).changes > 0;
+      }
+      if (waived) {
+        return database.prepare("UPDATE reservations SET cautionWaived = 1, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0 AND COALESCE(cautionWaived, 0) = 0")
+          .run(reservationId).changes > 0;
+      }
+      return false;
+    },
+
+    /**
      * specs/sas/arrival-sas-rework.md rules 32, 38 — the arrival complement alone collected (« CB / Chèque », « Liquide », or the guest's card link): the
      * complement bucket of `settleArrivalBuckets`, without the acompte, the solde or the end-of-stay complement that one settles with it.
      * → true when the complement was flipped now, false when there was nothing to collect.
