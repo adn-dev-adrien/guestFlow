@@ -31,6 +31,24 @@ operator installs it from Réglages → Système et mises à jour. Never SSH int
 
 ---
 
+## Before step 0 — Make sure this is master's copy of the skill
+
+This file is loaded from whatever branch the main checkout has out, and that is often an old feature
+branch another session is working on. Its copy of the skill can be weeks behind master's, and a
+release run from it misses every rule added since (on 2026-12-04, v4.15.0 was cut from such a copy: it
+bumped no lockfile and the PR's CI went red on rule 58). Compare first:
+
+```bash
+git fetch origin
+git diff --quiet HEAD origin/master -- .claude/skills/guestflow-release/ \
+  || git show origin/master:.claude/skills/guestflow-release/SKILL.md
+```
+
+If the second command prints anything, the copy you were given is stale: **read master's copy it
+printed and follow that one**, not this one. Say so in one line.
+
+---
+
 ## Step 0 — Take the release queue
 
 Every development session that merges a change appends to an **ephemeral queue** in this project's
@@ -113,8 +131,19 @@ git status --porcelain
 but list them in the final report so they are not forgotten.
 
 Watch for a parallel session: this repository is often open in more than one Claude session, and a
-`git checkout` here yanks the branch out from under the other one. If the tree is on a feature
-branch with uncommitted work, that is someone else's session — stop and ask before switching.
+`git checkout` here yanks the branch out from under the other one. If the main checkout is on a
+feature branch, or holds tracked changes, it is someone else's session: **do not switch it and do not
+ask** — run the whole release in a dedicated worktree instead (the user chose this on 2026-12-04):
+
+```bash
+git fetch origin
+git worktree add -b release/vX.Y.Z ../worktrees/gf-release-X-Y-Z origin/master
+cd ../worktrees/gf-release-X-Y-Z
+npm ci && (cd server && npm ci) && (cd client && npm ci)
+```
+
+Every later step then runs in that worktree (step 5's `git checkout -b` is already done), and step 10
+removes it. The other session's dev server may hold ports 3000/4000: the E2E rule below still applies.
 
 Then run everything the release workflow will run, because a red suite discovered by CI *after* the
 tag costs a forced re-tag:
@@ -272,6 +301,30 @@ Any other PR — including a fix you had to make to unblock this release — fol
 its own PR, its own green CI, then its own squash-merge (authorised 2026-11-27). Never fold it into the
 release PR.
 
+**Catch a change that reached master during the release.** Other sessions keep merging while the
+release PR waits for its CI. A squash merge takes their commits along without a conflict, and their
+`changelog.d/` fragments with them, unfolded — the tag then fails `verify` (v4.15.0, 2026-12-04: #1203
+landed mid-release and forced a fix PR and a re-pointed tag). Before merging, list the fragments that
+arrived on master after the release branch was cut:
+
+```bash
+git fetch origin
+BASE="$(git merge-base origin/master origin/release/vX.Y.Z)"
+comm -13 <(git ls-tree --name-only "$BASE" changelog.d/ | sort) \
+         <(git ls-tree --name-only origin/master changelog.d/ | sort)                # must print nothing
+```
+
+If it prints fragments, bring them into the release PR before merging it — never after the tag:
+
+1. `git merge origin/master` on the release branch (an ordinary merge commit; never rebase or force-push).
+2. Re-settle the version against the whole lot (step 1): a late `added--`/`changed--` turns a planned Z
+   into a Y. If the digit changes, redo steps 3–5 under the new number.
+3. Fold each late fragment by hand into the `## [X.Y.Z]` section (English bullet, right category),
+   `git rm` it, and give it a digest line if it changes something for the operator (6 lines max).
+4. Re-run `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` and `--check-digest X.Y.Z`; a
+   late change to the WordPress connector means step 4's connector check applies again.
+5. Commit, push, wait for the PR's CI, then start this step again from the top.
+
 **Re-read the checks immediately before merging.** A green result from step 5 is a memory, not a
 fact: a check can be re-run, a branch can be updated, a required check can be added. Ask again.
 
@@ -299,6 +352,8 @@ If the PR is already `CLOSED` when you get here, the user declined the release: 
 git checkout master && git pull
 git log -1 --oneline                          # must be the release commit
 node -p "require('./package.json').version"   # must be X.Y.Z
+find changelog.d -name '*.md' ! -iname 'readme.md'      # must print nothing
+node scripts/build-changelog.mjs --check-digest X.Y.Z   # must pass
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
@@ -308,6 +363,11 @@ ancestors of master and `git branch --merged` lies (CLAUDE.md §5.5). The versio
 master is the proof.
 
 Tag the commit **on master**, never the branch-side commit.
+
+The `find` and `--check-digest` lines are the `verify` job's own refusals, run before the tag rather
+than after it. If either fails, something reached master between the step 6 check and the merge: fold
+it through an ordinary PR (green CI, squash-merge, CLAUDE.md §5.1), then tag that commit. Never tag a
+commit `verify` would refuse — a re-pointed tag is a force-push.
 
 > **CHECK**: `git ls-remote --tags origin | grep vX.Y.Z` returns the tag.
 
@@ -409,7 +469,9 @@ at step 2.
 git checkout master && git pull
 ```
 
-The release branch is deleted by GitHub on merge. Restart the dev server if step 2 stopped one.
+The release branch is deleted by GitHub on merge. Restart the dev server if step 2 stopped one. If the
+release ran in a worktree, remove it (`git worktree remove <path> && git worktree prune`) from the main
+checkout, without switching that checkout's branch.
 
 ---
 
@@ -419,7 +481,7 @@ Only these. Everything else you decide and report.
 
 | Situation | Why it is not yours to decide |
 |---|---|
-| Tracked modifications in the working tree | They are someone's unfinished work — possibly another session's |
+| A worktree cannot be created for the release (step 2) and the main checkout is busy | Its tracked changes are someone's unfinished work — possibly another session's |
 | A suite is red at step 2 | A release is not the moment to debug; the user chooses to fix or defer |
 | The fragments contradict the version rule | A behaviour change hiding in a `fixed--` lot is a judgement call |
 | The lot breaks or drops a `/public/v1/**` endpoint, an iCal feed or the plugin contract | That is a major, and a major is never derived |
