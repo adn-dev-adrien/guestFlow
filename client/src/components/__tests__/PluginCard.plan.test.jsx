@@ -2,7 +2,7 @@
 // shows the plan that does and cannot be installed; one installed before a downgrade reads as off,
 // keeps its data and can still be uninstalled.
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -37,7 +37,7 @@ test('rule 12: installed but outside the plan — off, data kept, no Activer, D�
   expect(screen.queryByRole('button', { name: /Activer|Désactiver|Installer/ })).toBeNull();
   await userEvent.click(screen.getByText('Assurance annulation Neat'));
   await userEvent.click(screen.getByRole('button', { name: 'Désinstaller' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Confirmer la désinstallation' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Désinstaller' }));
   expect(onAction).toHaveBeenCalledWith('uninstall', undefined);
 });
 

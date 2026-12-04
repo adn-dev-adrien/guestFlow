@@ -1,5 +1,5 @@
 // specs/plugins/plugins-phase-0-foundation.md rules 4-6, 14 and 21-24 — the Plugins page: tabs, search,
-// actions, two-click uninstall, refusal under the card, auth refresh after each change.
+// actions, uninstall through its dialog, refusal under the card, auth refresh after each change.
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -107,7 +107,7 @@ describe('PluginsPage', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  test('uninstall takes two clicks and says the data is kept', async () => {
+  test('uninstall goes through a confirmation dialog', async () => {
     api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'inactive')]);
     api.uninstallPlugin.mockResolvedValue({});
     renderPage();
@@ -115,8 +115,7 @@ describe('PluginsPage', () => {
     expect(screen.getByText('Surface de Linge et blanchisserie')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Désinstaller' }));
     expect(api.uninstallPlugin).not.toHaveBeenCalled();
-    expect(screen.getByText(/^Données conservées\.$/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmer la désinstallation' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Désinstaller' }));
     expect(api.uninstallPlugin).toHaveBeenCalledWith('linen');
   });
 

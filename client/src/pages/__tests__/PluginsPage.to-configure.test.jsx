@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
+import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../api', () => ({
   __esModule: true,
@@ -38,10 +39,12 @@ function draw() {
   render(
     <ThemeProvider theme={theme}>
       <MemoryRouter initialEntries={['/parametres/plugins']}>
-        <Routes>
-          <Route path="/parametres/plugins" element={<PluginsPage />} />
-          <Route path="*" element={<Where />} />
-        </Routes>
+        <DialogProvider>
+          <Routes>
+            <Route path="/parametres/plugins" element={<PluginsPage />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </DialogProvider>
       </MemoryRouter>
     </ThemeProvider>,
   );
