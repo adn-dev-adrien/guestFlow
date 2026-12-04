@@ -1,0 +1,1 @@
+- Dashboard: today's stay arrivals show again on the home. Since 4.13.0 every reservation row was mistaken for an outside bath session and left out of « Arrivées du jour » (departures were not affected).
