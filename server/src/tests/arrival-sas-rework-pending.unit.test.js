@@ -48,7 +48,7 @@ test('rules 12-13 — notices: caution first, then the complement with its detai
   assert.equal(notices[0].text, 'Pensez à nous remettre votre caution');
   assert.equal(notices[0].detail, undefined, 'the caution notice has no detail');
   assert.equal(notices[1].text, 'Il vous reste un complément à régler de 123 €');
-  assert.deepEqual(notices[1].detail, { lines: [{ label: 'A', quantity: 1, amount: 123 }], total: 123 });
+  assert.deepEqual(notices[1].detail, { lines: [{ label: 'A', quantity: 1, amount: 123, amountLabel: '123 €' }], total: 123, totalLabel: '123 €' });
   assert.deepEqual(noticesOf({ caution: null, complement: null }), []);
   assert.deepEqual(noticesOf(null), []);
   assert.match(noticesOf(pending, 'en')[1].text, /€123/);

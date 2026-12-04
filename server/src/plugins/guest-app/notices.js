@@ -28,7 +28,11 @@ function noticesOf(pending, lang = 'fr') {
       kind: 'complement',
       text: words.complement(emailAmount(pending.complement.amount, lang)),
       amount: pending.complement.amount,
-      detail: { lines: pending.complement.lines, total: pending.complement.amount },
+      detail: {
+        lines: pending.complement.lines.map((l) => ({ ...l, amountLabel: emailAmount(l.amount, lang) })),
+        total: pending.complement.amount,
+        totalLabel: emailAmount(pending.complement.amount, lang),
+      },
     });
   }
   return notices;

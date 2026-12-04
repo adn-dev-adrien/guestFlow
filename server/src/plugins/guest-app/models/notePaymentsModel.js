@@ -14,6 +14,8 @@ function createNotePaymentsModel(db) {
       return toRow(db.prepare('SELECT * FROM guest_note_payments WHERE id = ?').get(Number(info.lastInsertRowid)));
     },
     findById: (id) => toRow(db.prepare('SELECT * FROM guest_note_payments WHERE id = ?').get(Number(id))),
+    /** The stay's links still awaiting their payment. */
+    openFor: (reservationId) => db.prepare("SELECT * FROM guest_note_payments WHERE reservationId = ? AND status = 'open' AND paymentLinkId IS NOT NULL").all(Number(reservationId)).map(toRow),
     setLink(id, linkId, url) {
       db.prepare('UPDATE guest_note_payments SET paymentLinkId = ?, paymentUrl = ? WHERE id = ?').run(Number(linkId), String(url), Number(id));
     },

@@ -54,6 +54,7 @@ const { createDemoOrders } = require('./demoOrders');
 const { createDemoCommands } = require('./demoCommands');
 const { buildDemoPricing } = require('./demoPricing');
 const stayAppEmail = require('./emailContext');
+const { stayLinkUrl } = require('./qrPoster');
 
 const id = 'guest-app';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -221,6 +222,7 @@ function buildGuestApi({
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
     pending,
+    shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
     ...(readGateStart ? { readGateStart } : {}),

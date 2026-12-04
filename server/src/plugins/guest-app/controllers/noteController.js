@@ -93,10 +93,20 @@ function buildNoteController({
     };
   }
 
+  // The return from the card page: an open link is read at the provider (every 10 s at most) so the page shows the payment without waiting for the poll.
+  const refreshedAt = new Map();
+  const REFRESH_MS = 10 * 1000;
+
   /** `GET /note`. */
-  function read(req, res) {
+  async function read(req, res) {
     const { stay } = req.guest;
     if (stay.demo) return publicHttp.ok(res, { due: { lines: [], total: 0, totalLabel: money(0, 'fr') }, paid: { lines: [], total: 0, totalLabel: money(0, 'fr') }, departure: { lines: [], total: 0, totalLabel: money(0, 'fr') }, payable: null });
+    const at = now().getTime();
+    for (const open of notePayments().openFor(stay.id)) {
+      if (at - (refreshedAt.get(open.paymentLinkId) || -Infinity) < REFRESH_MS) continue;
+      refreshedAt.set(open.paymentLinkId, at);
+      try { await payments().refreshBasketLink(open.paymentLinkId); } catch { /* the poll reads it later */ }
+    }
     return publicHttp.ok(res, noteOf(stay.id, languageOf(req, stay)));
   }
 

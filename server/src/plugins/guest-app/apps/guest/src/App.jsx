@@ -19,7 +19,8 @@ import ShopPage from './pages/ShopPage';
 import CartPage from './pages/CartPage';
 import SlotPickerPage from './pages/SlotPickerPage';
 import BathPlanPage from './pages/BathPlanPage';
-import { OrderPage, OrdersPage } from './pages/OrdersPages';
+import { OrderPage } from './pages/OrdersPages';
+import NotePage from './pages/NotePage';
 import LookupPage from './pages/LookupPage';
 import SoliomapPage from './pages/SoliomapPage';
 import HomeAutomationPage from './pages/HomeAutomationPage';
@@ -65,7 +66,7 @@ function Screens() {
       <Route path="/boutique/bain/:id" element={<Guard module="shop"><SlotPickerPage /></Guard>} />
       <Route path="/bain/programmer/:id" element={<Guard module="shop"><BathPlanPage /></Guard>} />
       <Route path="/panier" element={<Guard module="shop"><CartPage /></Guard>} />
-      <Route path="/commandes" element={<Guard module="orders"><OrdersPage /></Guard>} />
+      <Route path="/commandes" element={<Guard module="orders"><NotePage /></Guard>} />
       <Route path="/commandes/:id" element={<OrderPage />} />
       <Route path="/commande/:id" element={<OrderPage />} />
       <Route path="/activites" element={<Guard module="soliomap"><SoliomapPage /></Guard>} />

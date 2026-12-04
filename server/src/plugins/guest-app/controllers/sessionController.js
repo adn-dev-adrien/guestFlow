@@ -57,7 +57,7 @@ function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
   appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
-  pending = () => null,
+  pending = () => null, shareUrl = () => null,
 }) {
   function factsOf(lodging) {
     return {
@@ -306,6 +306,8 @@ function buildSessionController({
         departure: toParisIso(window.checkOut),
         partySize: ['adults', 'teens', 'children', 'babies'].reduce((sum, key) => sum + Number(stay[key] || 0), 0),
         statusLine: statusLine(stay, window, at, lang),
+        // specs/sas/arrival-sas-rework.md rule 16 — the stay's own link, which the header's share icon passes on.
+        ...(!req.guest.demo && stay.kind === 'reservation' && shareUrl(stay.id) ? { shareUrl: shareUrl(stay.id) } : {}),
       },
       ...(opening ? { opensAt: opening.opensAt.toISOString() } : {}),
       ...(suggestion ? { suggestion } : {}),

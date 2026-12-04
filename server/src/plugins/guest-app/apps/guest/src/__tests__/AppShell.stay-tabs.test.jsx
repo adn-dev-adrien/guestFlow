@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-feedback-4-14.md rule 12 — the tab bar and the rail: Accueil · Portail · Domotique · Livret · Boutique · Commandes, each only when
+// specs/guest-app/guest-app-feedback-4-14.md rule 12 — the tab bar and the rail: Accueil · Portail · Domotique · Livret · Boutique · Ma note, each only when
 // its module is usable now (Portail: gate `active` or `demo`; Domotique: open, never locked), six at most with 10 px labels, Portail opening the gate like its tile.
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -39,7 +39,7 @@ describe('the tab bar of a stay', () => {
     stubApi(routes());
     renderApp('/');
     await screen.findByRole('heading', { name: 'Bonjour Marie' });
-    expect(labels()).toEqual(['Accueil', 'Portail', 'Domotique', 'Livret', 'Boutique', 'Commandes']);
+    expect(labels()).toEqual(['Accueil', 'Portail', 'Domotique', 'Livret', 'Boutique', 'Ma note']);
     expect(document.querySelector('.tabbar')).toHaveClass('six');
   });
 
@@ -47,7 +47,7 @@ describe('the tab bar of a stay', () => {
     stubApi(routes({ tiles: TILES.map((t) => (t.key === 'home' ? { ...t, locked: true, opensAt: '2099-07-06T10:00:00.000Z', lockedMessage: 'x' } : t.key === 'gate' ? { ...t, state: 'preparing', url: undefined } : t)) }, { modules: LODGING.modules }));
     renderApp('/');
     await screen.findByRole('heading', { name: 'Bonjour Marie' });
-    expect(labels()).toEqual(['Accueil', 'Livret', 'Boutique', 'Commandes']);
+    expect(labels()).toEqual(['Accueil', 'Livret', 'Boutique', 'Ma note']);
     expect(document.querySelector('.tabbar')).not.toHaveClass('six');
   });
 

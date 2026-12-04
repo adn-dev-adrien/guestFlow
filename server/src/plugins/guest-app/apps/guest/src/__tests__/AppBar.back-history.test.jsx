@@ -60,6 +60,6 @@ describe('the back arrow', () => {
     const user = userEvent.setup();
     await screen.findByRole('heading', { name: /commande/i });
     await user.click(await back());
-    expect(await screen.findByRole('heading', { name: /commandes/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /ma note/i })).toBeInTheDocument();
   });
 });
