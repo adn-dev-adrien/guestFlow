@@ -75,6 +75,7 @@ withStay('rules 31-35 — the link bills the payable amount; once paid the compl
   const row = stayRow(stayId);
   assert.equal(row.complementPaid, 1);
   assert.equal(row.complementPaidCash, 0);
+  assert.equal(Number(row.complementPaidAtArrival || 0), 0, 'paid online, not at the desk: a re-opened SAS may not take it back');
   assert.equal(pendingOfStay(stayId).complement, null);
   const note = (await call('GET', '/public/v1/guest/note')).body.data;
   assert.equal(note.payable, null);

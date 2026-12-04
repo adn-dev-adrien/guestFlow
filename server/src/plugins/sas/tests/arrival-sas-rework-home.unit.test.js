@@ -91,3 +91,14 @@ test('rule 38 — invalid input is refused; a stay whose departure SAS is done i
   db.prepare("UPDATE reservations SET departureSasDoneAt = datetime('now') WHERE id = ?").run(id);
   assert.deepEqual(linesOf(id), []);
 });
+
+// Review 2026-12-04 — defer-arrival-complement-to-checkout rule 23 applies to the home too: never deferred over an end-of-stay complement already collected.
+test('rule 38 — « En fin de séjour » is refused once the end-of-stay complement is collected; the line stays', () => {
+  const id = pendingStay();
+  db.prepare('UPDATE reservations SET endOfStayComplementPaid = 1 WHERE id = ?').run(id);
+  const out = settle(id, { item: 'complement', mode: 'end' });
+  assert.equal(out.statusCode, 409);
+  assert.equal(out.body.code, 'DEFERRAL_END_OF_STAY_SETTLED');
+  assert.equal(Number(rowOf(id).complementDeferredToCheckout || 0), 0);
+  assert.equal(linesOf(id).some((l) => l.item === 'complement'), true);
+});

@@ -2569,7 +2569,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
             database.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = ?, complementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
               .run(date, cash, reservationId);
             try {
-              database.prepare('UPDATE reservations SET complementPaidAtArrival = 1 WHERE id = ?').run(reservationId);
+              database.prepare('UPDATE reservations SET complementPaidAtArrival = ? WHERE id = ?').run(door ? 1 : 0, reservationId);
             } catch { /* no marker column on a minimal schema */ }
             // Collecting the arrival complement CLOSES it: what is sold afterwards goes to the
             // end-of-stay complement instead of drifting between échéances (same rule as the fiche's
@@ -2649,7 +2649,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
      * complement bucket of `settleArrivalBuckets`, without the acompte, the solde or the end-of-stay complement that one settles with it.
      * → true when the complement was flipped now, false when there was nothing to collect.
      */
-    settleArrivalComplement(reservationId, { mode, date } = {}) {
+    // `door`: the arrival SAS collected it at the desk (a re-open may take it back). An online payment or the home's « En attente » action is no
+    // SAS gesture: the marker is cleared, like a complement flipped from the fiche (review 2026-12-04, defer-arrival-complement-to-checkout rule 21).
+    settleArrivalComplement(reservationId, { mode, date, door = false } = {}) {
       const run = database.transaction(() => {
         const row = model.getRow(reservationId);
         if (!row || Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return false;
@@ -2658,7 +2660,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         database.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = ?, complementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
           .run(date, cash, reservationId);
         try {
-          database.prepare('UPDATE reservations SET complementPaidAtArrival = 1 WHERE id = ?').run(reservationId);
+          database.prepare('UPDATE reservations SET complementPaidAtArrival = ? WHERE id = ?').run(door ? 1 : 0, reservationId);
         } catch { /* no marker column on a minimal schema */ }
         model.captureArrivalExtrasBaseline(reservationId);
         persistComplementDeferred(reservationId, false);

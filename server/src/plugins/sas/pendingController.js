@@ -59,7 +59,13 @@ function settle(req, res) {
   if (!row || row.kind !== 'reservation') return res.status(404).json({ error: 'Réservation introuvable.', code: 'RESERVATION_NOT_FOUND' });
   if (!pendingOf(row)[item]) return res.status(409).json({ error: 'Rien en attente sur ce séjour.', code: 'NOTHING_PENDING' });
   if (item === 'caution') reservationsModel.settleCaution(id, { received: mode === 'received', waived: mode === 'waived' });
-  else if (mode === 'end') reservationsModel.setComplementDeferredToCheckout(id, true);
+  else if (mode === 'end') {
+    // defer-arrival-complement-to-checkout rule 23 — never deferred over an end-of-stay complement already collected (same refusal as the SAS and the fiche).
+    if (Number(row.endOfStayComplementPaid || 0) === 1 || Number(row.endOfStayComplementPaidCash || 0) === 1) {
+      return res.status(409).json({ error: 'Complément de fin de séjour déjà encaissé.', code: 'DEFERRAL_END_OF_STAY_SETTLED' });
+    }
+    reservationsModel.setComplementDeferredToCheckout(id, true);
+  }
   else reservationsModel.settleArrivalComplement(id, { mode, date: todayIso() });
   return res.json({ ok: true, items: listPending({ receptionOnly: isReceptionOnly(req.user) }) });
 }

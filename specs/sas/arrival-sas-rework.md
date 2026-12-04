@@ -217,7 +217,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 
 ### O. Pending items on the GuestFlow home
 
-38. A home attention subject **« En attente »** (severity `warning`, `AttentionCard`) lists every stay in progress with a
+38. A home attention subject **« En attente »** (severity `todo` — the home's name for a warning row, `dashboardAttention.js` `ROW_SEVERITY` — `AttentionCard`) lists every stay in progress with a
     pending caution or arrival complement (rules 4, 7), one line each: « Résa 1287 · Martin — Caution 500 € » /
     « Complément 123 € ». Actions on the line, without opening the fiche:
     - caution: « Reçue » · « Pas de caution »;
