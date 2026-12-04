@@ -127,4 +127,4 @@ restricted access to the stay app (the move and its notification included); it g
 
 None. Resolved 2026-12-03: heating → later, 1 h at most; another day allowed; collected kept, note lowered; stays first; the staff moves anything, warned.
 
-> _Amended 2026-12-04 (arrival SAS rework):_ Planned in `specs/sas/arrival-sas-rework.md` (rules 22-25): the SAS reusing this spec's slots, prices and move rules. Not built yet.
+> _Amended 2026-12-04 (arrival SAS rework):_ Reused whole by the arrival SAS (`specs/sas/arrival-sas-rework.md` rules 22-25): the operator's `/api/guest-app/reservations/:id/bath/shifts` and `bath/move[/quote]` call this spec's `shiftsOf`, quote and apply (rules 1-4, 10-12), adding the slots that cannot be chosen (greyed, with their reason), a first session for a bath not placed yet, and the history author « SAS d'arrivée ». The scheduler provider now exposes `eveningNeed` / `eveningLines` (rules 10-11 were inert through the registered provider).

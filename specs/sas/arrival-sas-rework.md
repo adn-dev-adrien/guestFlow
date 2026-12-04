@@ -142,7 +142,6 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 22. When the stay includes the bath (sold or offered), the SAS shows a « Bain nordique » page:
     - **booked**: day and time of each session in large type, persons, and a « Changer » button per session;
     - **not booked**: a reminder « Bain nordique non planifié » with « Planifier » and « Plus tard ».
-> **Sans test** — *Not implemented in this change (2026-12-04):* see the note under rule 25.
 
 23. « Changer » / « Planifier » opens the planning **inside the SAS page** (no new window, no route change). It is the
     guest app's bath planning, reused whole (`specs/guest-app/guest-bath-session-move.md`): the same days and slots
@@ -153,14 +152,11 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     Confirming writes the session at once through the same server path (`arrivalTime` quote + move, operator flag) and
     the page goes back to the « booked » view; a supplement becomes a line of the arrival complement (it shows in the
     SAS recap), or stays offered when the operator offers it there (`OfferableLine`).
-> **Sans test** — *Not implemented in this change (2026-12-04):* see the note under rule 25.
 
 24. The slot and the price are checked again by the server when written (`409` taken meanwhile, `PRICE_CHANGED`): the
     grid refreshes and the new price is shown before a second confirm.
-> **Sans test** — *Not implemented in this change (2026-12-04):* see the note under rule 25.
 
 25. This page replaces the current `resourceScheduling` « Planifier » step for the property arrival SAS.
-> **Sans test** — *Not implemented in this change (2026-12-04):* the bath page of the SAS (rules 22-25) is left for a follow-up. The current `resourceScheduling` « Planifier » step stays; the operator-flagged bath move, the guest app's slots and prices inside the SAS, and the re-check on write are still to be built on `controllers/arrivalTimeController.js` (`shiftsOf`, `saveChange`).
 
 ### M. Breakfast ordered in Mon séjour = breakfast entered in the SAS
 
@@ -245,7 +241,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | plugin `guest-app` | `controllers/ordersAdminController.js` + `models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
 | plugin `guest-app` | `controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
 | plugin `guest-app` | `emailContext.js` + `utils/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
-| plugin `hourly-resources` | `sasStep.js` / `controller.js` | T | Admin read of the guest app's shifts (slots + prices) for a reservation; the write goes through the bath-move path |
+| plugin `hourly-resources` | `sasStep.js` / `index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
 | plugin `gate-access` | `index.js` | T | No more `reservation.cards` contribution |
 | plugin `guest-app` | `controllers/ordersController.js` + `sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |
 | `utils/` | `utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
@@ -256,7 +252,8 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | `utils/` | `dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
 | plugin `online-payment` | reconciliation expected receipts | T | A mid-stay note settled through a link is one receipt (rule 37) |
 | `utils/` | `notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
-| plugin `guest-app` | `controllers/arrivalTimeController.js` | T | Operator-flagged bath move reused by the SAS page (rule 23) |
+| plugin `guest-app` | `controllers/arrivalTimeController.js` + `routes/admin.js` | T | `slotDays` (the free-regime slots, shared by the guest's `shiftsOf` and the operator's reads), `adminShifts` / `adminQuote` / `adminMove` (rules 22-25); the reception is judged on its arrival-day window |
+| `utils/` | `utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -270,7 +267,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | plugin `guest-app` | `StayAppQrDialog.jsx` | C | QR dialog opened from the fiche bar (specific: Mon séjour link) |
 | plugin `guest-app` | `StayLinkCard.jsx` | removed | Rule 19 |
 | plugin `gate-access` | `GateAccessCard.jsx` | removed | Rule 20 |
-| plugin `hourly-resources` | `SasBathPage.jsx` | C | Booked / not booked views + inline `SlotPickerGrid` (replaces `SasSchedulingStep` in arrival) |
+| plugin `hourly-resources` | `SasBathPage.jsx` + `DayStrip.jsx` + `sasBath.js` | C | Booked / not booked views + inline day strip and slot grid (replaces `SasSchedulingStep` / `SasResourceSchedulingPage`, deleted) |
 | pages | `ReservationPage.jsx` | T | Bar icon via a plugin slot (`reservation.barActions`) |
 
 Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `components/BreakfastSheet.jsx` (T — composition, rule 26), `components/NoticeList.jsx` (C), `components/ComplementSheet.jsx`
@@ -290,8 +287,8 @@ Components consumed: `SlotPickerGrid`, `SasAnswerButtons`, `ConfirmDialog`, `For
 | POST | `/public/v1/guest/note/pay` | — | `{ paymentUrl }` | Rules 31-34 |
 | POST | `/public/v1/guest/orders` | breakfast line `+ composition {coffee, tea, chocolate, milk, pastries, cereals, note}` | as today | Rules 26-27 |
 | POST | `/api/guest-app/orders/:id/cancel` | — | `{ order, refunded: false }` | Rule 11 |
-| GET | `/api/reservations/:id/bath/shifts?resourceId=&date=&start=` | — | the guest app's `shifts` payload (days, slots, price labels) | Rule 23 |
-| POST | `/api/reservations/:id/bath/move[/quote]` | `{ resourceId, date, start, to, toDate }` | quote / session, `409`, `PRICE_CHANGED` | Rules 23-24 |
+| GET | `/api/guest-app/reservations/:id/bath/shifts?resourceId=&date=&start=` | — | the guest app's `shifts` payload (days, slots, `priceLabel`, `pickLabel`; also the slots that cannot be chosen, `unavailable` + `reasonLabel`). Without `date`/`start`: the slots of a first session (`mode: 'plan'`) | Rule 23 |
+| POST | `/api/guest-app/reservations/:id/bath/move[/quote]` | `{ resourceId, date, start, to, toDate, acceptedTotal? }` (a first session: `resourceId, to, toDate` only) | quote `{ total, totalLabel, supplementNotice, bathNotice }` / `{ ok }`; `409` `SLOT_UNAVAILABLE`, `PRICE_CHANGED` (+ the fresh price) | Rules 23-24 |
 | GET | `/api/dashboard/attention` | — | `+ subject « En attente »` | Rule 38 |
 | POST | `/api/reservations/:id/pending/settle` | `{ item: 'caution'\|'complement', mode: 'received'\|'waived'\|'card'\|'cash'\|'end' }` | updated pending list | Rule 38 |
 
@@ -330,7 +327,7 @@ None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
 
 ## 10. Implementation progress (2026-12-04)
 
-Implemented: rules 1-12, 13, 14-16, 18-21, 26-38. Not implemented, said plainly: rule 13bis (the guest app has no push subscription of its own to push to), rule 17 (the Sowel repository, done separately) and rules 22-25 (the bath page of the SAS, left for a follow-up).
+Implemented: rules 1-12, 13, 14-16, 18-25, 26-38. Not implemented, said plainly: rule 13bis (the guest app has no push subscription of its own to push to) and rule 17 (the Sowel repository, done separately).
 
 Decisions taken where the spec was silent:
 
@@ -344,3 +341,12 @@ Decisions taken where the spec was silent:
 - **Reconciliation.** The existing basket receipt already makes one receipt per paid link; the complement row it flipped (same day) is skipped so it is not expected twice.
 - **Mockup location.** `docs/specs/2026-12-04-arrival-sas-rework.html` (only Markdown lives under `specs/`).
 
+**Bath page (rules 22-25), built 2026-12-04**
+
+- **Same engine, a reservation id.** The operator routes live in the guest app's admin router (`/api/guest-app/reservations/:id/bath/…`, the precedent of the SAS « Mon séjour » and orders steps), not under `/api/reservations`: they call the guest's own `shiftsOf`, `change().quote` and `change().apply` with the evening port, so slots, prices and the move rules are not copied. The reception is allowed on the arrival day of a SAS not committed yet, like the orders step.
+- **No freer rules for the operator.** A heating session moves later by one hour at most and a started one does not move, as in the guest app; the operator list only adds the greyed slots (`state: 'unavailable'`, reason « Réservé » / « Chauffe » / « Fermé » / « Passé » / « Indisponible »).
+- **Writing.** The supplement is the evening difference the core's service writes as a line `evening:resource:<id>` of the arrival complement (offerable there like any line); a move to a cheaper band lowers only what is not collected. The SAS commit reads that line as already charged, so it bills no second evening. History author: « SAS d'arrivée ». No push to the team (the operator is the team).
+- **First session.** A bath sold or offered with hours left (`quantity` − placed) is planned one slot at a time (the resource's slot length, shortened to the hours left), through the same slots and prices; `sessionAdds` writes it on the resource's first line.
+- **The page sends no payload at the SAS commit** (no `payloadOf`), so `pluginSteps.resourceScheduling` is never sent from the property arrival SAS: the commit hook's `write` does not run and the stored sessions stay. The old picker and its tests are removed. Consequence: the per-person equipment count typed on a session (`per-person-equipment.md` rule 19) is no longer entered in the arrival SAS; it stays in the fiche's session picker.
+- **Found on the way.** The hourly plugin's scheduler provider did not expose `eveningNeed` / `eveningLines`, so every moved session was priced at nothing through the registered provider; fixed in `hourly-resources/index.js`.
+- **Test.** `server/src/plugins/guest-app/tests/arrival-sas-rework-bath.unit.test.js` (9) and `client/src/plugins/hourly-resources/__tests__/SasBathPage.arrival-sas-rework.test.jsx` (11).
