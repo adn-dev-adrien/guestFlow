@@ -6,7 +6,7 @@
  *
  * Props: `days` ([{ date, label, available, reasonLabel, openingBands, own?, slots:[{ start, end, state, band, priceLabel }] }]), `day` (selected date),
  * `onDay(date)`, `selected` (Set of `date|start|end`), `onToggle(slot, date)`, `refusedKey` (optional `date|start|end` of a tap just
- * refused: that slot shakes, specs/guest-app-bath-home-scheduling.md rule 11), `onOwn(own, day)` (optional: the guest's own session, below).
+ * refused: that slot shakes, specs/guest-app/guest-app-bath-home-scheduling.md rule 11), `onOwn(own, day)` (optional: the guest's own session, below).
  * A day chip holding a selected slot carries a dot.
  *
  * specs/guest-app/guest-app-feedback-4-14.md rules 2-4 — `own` ([{ id, start, end, label, movable }]) is the guest's own sessions of the day, drawn first as a
