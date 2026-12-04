@@ -34,12 +34,13 @@ import api from '../../api';
 import Dashboard from '../Dashboard';
 
 const VISIT = {
-  kind: 'visit', cardKey: 'visit-12', id: 12, time: '18:00', endTime: '19:00', resourceName: 'Bain nordique', displayName: 'Claire Martin', party: '2 pers. · Hors séjour',
+  kind: 'visit', pluginId: 'hourly-resources', cardKey: 'visit-12', id: 12, time: '18:00', endTime: '19:00', resourceName: 'Bain nordique', displayName: 'Claire Martin', party: '2 pers. · Hors séjour',
   arrivalSasDone: false, cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 6000 },
 };
 const STAY = {
   // date-literal-ok: the day is the mocked server `today`, not the clock
-  id: 5, startDate: '2026-11-06', endDate: '2026-11-09', checkInTime: '16:00', propertyName: 'La Granja', firstName: 'Camille', lastName: 'Durand',
+  // A reservation row carries its own `kind` (the reservation/devis discriminator), as the server sends it.
+  id: 5, kind: 'reservation', startDate: '2026-11-06', endDate: '2026-11-09', checkInTime: '16:00', propertyName: 'La Granja', firstName: 'Camille', lastName: 'Durand',
   doubleBeds: 1, singleBeds: 0, babyBeds: 0, options: [], resources: [],
 };
 // date-literal-ok: the day is the mocked server `today`, not the clock
@@ -111,4 +112,11 @@ test('rule 21 — with the plugin off, a visit item is not drawn (nothing else c
   renderPage();
   expect(await screen.findByText(/Durand/)).toBeInTheDocument();
   expect(screen.queryByText('Claire Martin')).toBeNull();
+});
+
+test('rule 21 — a stay arrival is drawn as a stay although its row carries `kind: \'reservation\'`', async () => {
+  api.getPlanningToday.mockResolvedValue(lists([STAY]));
+  renderPage();
+  fireEvent.click((await screen.findByText(/Durand/)).closest('tr'));
+  expect(navigateSpy).toHaveBeenCalledWith(expect.stringContaining('/reservations/5'));
 });

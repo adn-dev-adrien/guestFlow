@@ -142,7 +142,7 @@ export default function Dashboard() {
   const openReservation = (r) => navigate(withFrom(`/reservations/${r.id}`, '/'));
   // Reception has no reservation sheet — a row tap jumps to the Planning with the matching SAS open.
   const openArrival = (r) => {
-    if (r.kind) return; // a plugin's item opens itself (its row or card owns the click)
+    if (r.pluginId) return; // a plugin's item opens itself (its row or card owns the click)
     if (!receptionMode) openReservation(r);
     else if (sasOn) navigate(`/planning?sas=arrival&reservationId=${r.id}`);
   };
@@ -181,6 +181,8 @@ export default function Dashboard() {
     </TableRow>
   );
 
+  // A plugin's item is told by its `pluginId` (set by server/src/utils/dayArrivals.js), never by `kind`: every
+  // reservation carries `kind: 'reservation'` too (specs/resources/outside-booking-fiche-page.md rule 21).
   const pluginArrival = (r, part) => {
     const kind = arrivalKinds.find((c) => c.kind === r.kind);
     if (!kind) return null;
@@ -193,7 +195,7 @@ export default function Dashboard() {
   };
 
   const renderArrivalRow = (r) => {
-    if (r.kind) return pluginArrival(r, 'Row');
+    if (r.pluginId) return pluginArrival(r, 'Row');
     const cautionOk = Number(r.cautionAmount || 0) <= 0 || !!r.cautionReceived;
     return (
       <TableRow
@@ -232,7 +234,7 @@ export default function Dashboard() {
 
   // The -m/+p box paints the status tint edge-to-edge inside ResponsiveTable's padded card.
   const renderArrivalCard = (r) => {
-    if (r.kind) return pluginArrival(r, 'Card');
+    if (r.pluginId) return pluginArrival(r, 'Card');
     const cautionOk = Number(r.cautionAmount || 0) <= 0 || !!r.cautionReceived;
     return (
       <Box sx={(t) => ({ m: -1.5, p: 1.5, ...statusBgSx(t, r.checkInDone, r.checkInReady) })}>
