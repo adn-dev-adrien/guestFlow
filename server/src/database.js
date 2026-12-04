@@ -2714,6 +2714,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// One-shot (specs/guest-app/guest-app-arrival-time.md rule 29bis): a J-2 rewritten by hand keeps its own hour sentence for a stay without the app.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'j2_custom_arrival_time_line_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runJ2CustomArrivalTimeLineMigration } = require('./utils/migrateJ2CustomArrivalTimeLine');
+    const rewritten = db.transaction(() => {
+      const count = runJ2CustomArrivalTimeLineMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:j2-custom-arrival-time-line] ${rewritten} template(s) rewritten`);
+  }
+}
+
 // One-shot (specs/guest-app/guest-app-come-to-estate.md rule 16): a stored J-2 gets the route line under its address. Marked, so a block the operator deletes later is not put back.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'j2_route_line_v1';

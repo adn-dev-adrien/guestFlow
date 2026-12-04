@@ -129,6 +129,10 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 28. Both sentences are editable paragraphs of the « Textes des emails » page (`arrivalTimeParagraph`, `arrivalTimeAppParagraph`).
 29. **Migration**: a stored J-2 template holding the former line exactly gets the new block in its place, once, FR and EN; any other
     character of it is untouched. A template whose line was rewritten by hand is left alone.
+29bis. **A J-2 rewritten by hand** (no app block, the former line absent): its one « - » line asking for the hour (« vers quelle heure »,
+    « when you expect to arrive ») is kept word for word for a stay without the app and replaced by the app's sentence for a stay with it, once
+    (`j2_custom_arrival_time_line_v1`), FR and EN independently. Two such lines, or none: left alone. Emptying « Arrivée — heure, par réponse » on
+    the texts page also hides the kept line (Adrien, 2026-12-04: the operator's own J-2 asked « …et nous serons là pour vous recevoir. »).
 30. A J-2 already prepared or sent is not rewritten.
 
 ### 3.G Demo

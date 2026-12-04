@@ -1,0 +1,1 @@
+- The J-2 e-mail rewritten by hand asks for the arrival hour in the guest app when the stay has its link, and keeps the operator's own sentence otherwise (one-shot `j2_custom_arrival_time_line_v1`).
