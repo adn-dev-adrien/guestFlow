@@ -71,8 +71,9 @@ copy of it.
 
 ### B. The medallions on the home page
 
-5. A new section sits **right after « Deux refuges »** on the home page (FR page 51 and its EN
-   counterpart): eyebrow « Comme vous venez », heading « À moto, à vélo, en famille ou en tribu », then three
+5. A new section sits **right after the two lodgings block** (« Plusieurs façons de vivre le Domaine ») on the
+   home page (FR page 51 and its EN counterpart): heading « À moto, à vélo, en famille ou en tribu », with no
+   eyebrow (« Comme vous venez » removed at Adrien's request, 2026-12-04), then three
    medallions, in this order:
 
    | Title (h3) | Image |
@@ -113,7 +114,9 @@ copy of it.
 > **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 8. **Size and layout.** Medallion 240 px on desktop, three in a row; on a phone (≤ 600 px) one per row,
    260 px. The section uses the existing tokens of `gf-site-style.php` (Marcellus headings, Karla body,
-   `--gf-card` background, `--gf-line` borders); no new colour.
+   `--gf-card` background, `--gf-line` borders); no new colour. The section is full width (`.alignfull`, its
+   content centred on 960 px): inside the theme's 645 px column the three medallions overflowed the
+   background frame to the right and were off-centre (fixed 2026-12-04, solio-site #15).
 > **Sans test** — code du dépôt `solio-site`, couvert par son `tests/welcome-badges-groups-contact.test.js` et vérifié en exécutant le PHP ; contenu des pages posé par le script de déploiement et mesuré en ligne.
 9. The section is rendered server-side by a shortcode (`[solio_accueil_badges]`) placed in the page: the
    whole of it is in the HTML sent by the server, readable without JavaScript.
@@ -371,7 +374,7 @@ New table only; nothing existing is touched.
 
 ### 6.1 Site
 
-As the validated mock-up: medallions section after « Deux refuges » (rules 5–10), home FAQ at the bottom
+As the validated mock-up: medallions section after the two lodgings block (rules 5–10), home FAQ at the bottom
 (11), Le Domaine button (17), Réserver line (18), footer entry (19), contact section (20–27).
 
 **Responsive:** medallions 3 per row ≥ 900 px, one per row ≤ 600 px (260 px), two-plus-one is avoided
@@ -386,7 +389,7 @@ No screen changes (rule 32).
 
 ### 6.3 English copy
 
-- Section: eyebrow « However you come », heading « By motorbike, by bike, with family or with the whole
+- Section (no eyebrow since 2026-12-04): heading « By motorbike, by bike, with family or with the whole
   tribe ». « Motorbike & bike » — « A secure shed for bikes and motorbikes » · « Tools for small repairs:
   spanners, compressor… » · « The roads of green Ardèche from the estate » · « A quiet estate to unwind
   after the ride ». « Children & babies » — « A welcome for babies (cot, high chair, equipment) » ·
