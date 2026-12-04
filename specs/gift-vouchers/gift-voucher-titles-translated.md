@@ -70,6 +70,8 @@ other label — by giving plugins a way to declare their own translatable labels
    under the stars », « Bon cadeau » → « Gift voucher ». The operator can correct them in the CSV like any
    other row.
 
+   > **Sans test** — a one-off data import done in production after the release is installed; nothing in the code to run.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

@@ -25,7 +25,7 @@ function declare(id, collect, kind = `${id}.thing.name`) {
 
 test.afterEach(() => { registry.all().filter((r) => r.id.startsWith('tp-')).forEach((r) => registry.discard(r.id)); });
 
-test('rule 1 — a source declares a kind of its own plugin, a French label and a synchronous collect; anything else is refused', () => {
+test('specs/plugins/plugins-phase-1-sdk.md rule 67 / rule 1 — a source declares a kind of its own plugin, a French label and a synchronous collect; anything else is refused', () => {
   const ctx = ctxOf('tp-a');
   assert.throws(() => ctx.translationSource({ kind: 'other.thing', label: 'x', collect: () => [] }), /must start with "tp-a\."/);
   assert.throws(() => ctx.translationSource({ kind: 'tp-a.', label: 'x', collect: () => [] }), /must start with/);
