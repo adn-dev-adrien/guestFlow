@@ -47,6 +47,7 @@ const PLUGIN_ROUTES = {
     'POST /api/guest-app/lodgings/:propertyId/home/preview',
     'POST /api/guest-app/lodgings/:propertyId/regenerate-qr',
     'POST /api/guest-app/orders/:id/amend',
+    'POST /api/guest-app/orders/:id/cancel',
     'POST /api/guest-app/orders/:id/delivered',
     'POST /api/guest-app/places',
     'POST /api/guest-app/reservations/:id/stay-link/regenerate',
@@ -61,6 +62,7 @@ const PLUGIN_ROUTES = {
     'POST /public/v1/guest/arrival-time',
     'POST /public/v1/guest/arrival-time/quote',
     'POST /public/v1/guest/home/lights/:lightId',
+    'POST /public/v1/guest/note/pay',
     'POST /public/v1/guest/orders',
     'POST /public/v1/guest/orders/:id/abandon',
     'POST /public/v1/guest/orders/quote',
@@ -152,6 +154,7 @@ const PLUGIN_ROUTES = {
     'PUT /api/payments/qonto/credentials',
   ],
   'sas': [
+    'POST /api/reservations/:id/pending/settle',
     'POST /api/reservations/:id/sas/arrival',
     'POST /api/reservations/:id/sas/arrival/preview',
     'POST /api/reservations/:id/sas/departure',

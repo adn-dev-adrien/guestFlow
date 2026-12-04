@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   db, rowOf, NO_ACOMPTE, S, forced, fiche, pay,
-} = require('./moneyLedgerFixture');
-const model = require('../models/reservationsModel');
-const { pendingOf, cautionPending, complementPending } = require('../utils/pendingStayItems');
-const { noticesOf } = require('../plugins/guest-app/notices');
+} = require('../../../tests/moneyLedgerFixture');
+const model = require('../../../models/reservationsModel');
+const { pendingOf, cautionPending, complementPending } = require('../../../utils/pendingStayItems');
+const { noticesOf } = require('../notices');
 
 const SAS_DONE = { arrivalSasDoneAt: '2026-01-01 10:00:00' }; // date-literal-ok: a stored stamp nothing compares with today
 

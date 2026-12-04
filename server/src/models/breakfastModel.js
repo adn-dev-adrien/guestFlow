@@ -193,6 +193,8 @@ function buildModel(database) {
 
   // Single-reservation variant of `stmt` (no date window) — drives the breakfast SAS page.
   // INNER JOIN on the eligibility sub-query: no row ⇒ breakfast not applicable to this reservation.
+  // The column is new (arrival-sas-rework rule 27): a minimal test schema may predate it.
+  const composedAtSelect = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'breakfastComposedAt') ? 'res.breakfastComposedAt' : 'NULL';
   const forReservationStmt = database.prepare(`
     SELECT
       res.id AS reservationId,
@@ -206,7 +208,7 @@ function buildModel(database) {
       res.breakfastCereals AS cereals,
       res.breakfastBread AS bread,
       res.arrivalSasDoneAt AS arrivalSasDoneAt,
-      res.breakfastComposedAt AS composedAt,
+      ${composedAtSelect} AS composedAt,
       res.breakfastNote AS note,
       sub.qtySum AS qtySum,
       sub.cardDriven AS cardDriven,

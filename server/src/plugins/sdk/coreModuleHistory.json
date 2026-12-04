@@ -527,6 +527,25 @@
           "eveningStep"
         ]
       }
+    },
+    {
+      "version": "2.59.0",
+      "modules": [
+        "pendingStayItems",
+        "stayNoteSettlement",
+        "breakfastComposition"
+      ],
+      "names": {
+        "reservationsModel": [
+          "arrivalComplementDetailOf",
+          "settleArrivalComplement",
+          "settleCaution",
+          "writeBreakfastComposition"
+        ],
+        "dateFr": [
+          "formatDateNumeric"
+        ]
+      }
     }
   ]
 }

@@ -121,6 +121,7 @@ const EXEMPT = {
   ],
   'Judged by its own suite: sas-quantity-bounds and sas-flag-input-shape, push-subscribe-validation, plugin-settings-input-shape.': [
     'POST /api/push/subscribe',
+    'POST /api/reservations/:id/pending/settle',
     'POST /api/reservations/:id/sas/arrival',
     'POST /api/reservations/:id/sas/arrival/preview',
     'POST /api/reservations/:id/sas/departure',
@@ -129,6 +130,7 @@ const EXEMPT = {
   ],
   'Judged by its own suites: guest-app-input-shape (public guest routes, generic 404 by design; service hours, delivery times; the studio\'s pages, blocks and photos), guest-app-lodging-config, guest-app-items, guest-app-service-hours, guest-app-booklet, guest-app-block-validation, guest-app-media, guest-app-qr, guest-app-stay-links, guest-app-shop-quote (the order and quote input shapes), guest-app-order-card, guest-app-orders-admin, guest-app-arrival-orders (the amend input shape), guest-app-studio-lodgings and guest-app-fulfilment (the studio settings, judged together; « Synchroniser », which reads no body), guest-app-local-amenities (the places of « Pratique »: one French message per refused field), guest-app-demo-mode (the demo link, the switch of a demo session: a lodging and a moment, refused with a code).': [
     'POST /api/guest-app/orders/:id/amend',
+    'POST /api/guest-app/orders/:id/cancel',
     'POST /api/guest-app/orders/:id/delivered',
     'DELETE /api/guest-app/places/:id',
     'DELETE /api/guest-app/studio/blocks/:id',
@@ -147,6 +149,7 @@ const EXEMPT = {
     'POST /api/guest-app/studio/soliomap/sync',
     'POST /public/v1/guest/arrival-time',
     'POST /public/v1/guest/arrival-time/quote',
+    'POST /public/v1/guest/note/pay',
     'POST /public/v1/guest/orders',
     'POST /public/v1/guest/orders/:id/abandon',
     'POST /public/v1/guest/orders/quote',

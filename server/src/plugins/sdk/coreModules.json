@@ -24,6 +24,7 @@
     "addKeysToArrivalExtrasBaseline",
     "adjustMidStayNote",
     "applyEndOfStayAdjustment",
+    "arrivalComplementDetailOf",
     "buildArrivalComplementDetail",
     "buildArrivalSeed",
     "buildDepartureSeed",
@@ -101,6 +102,8 @@
     "setArrivalPaymentAdjustment",
     "setComplementDeferredToCheckout",
     "settleArrivalBuckets",
+    "settleArrivalComplement",
+    "settleCaution",
     "settleMidStayNote",
     "snoozePaymentAlert",
     "stampArrivalNotified",
@@ -111,7 +114,8 @@
     "syncMidStayComplement",
     "updatePaymentField",
     "updateReservation",
-    "validateAvailability"
+    "validateAvailability",
+    "writeBreakfastComposition"
   ],
   "linenItemsModel": [
     "buildModel",
@@ -783,6 +787,7 @@
     "EN_MONTHS",
     "FR_MONTHS",
     "formatDateLong",
+    "formatDateNumeric",
     "formatTimeShort"
   ],
   "reservationLedger": [
@@ -1216,12 +1221,31 @@
     "quote",
     "stayName",
     "times"
-    ],
+  ],
   "equipmentHandouts": [
     "list"
   ],
   "siteOptionLines": [
     "engineOptionLine",
     "optionCounts"
+  ],
+  "pendingStayItems": [
+    "cautionPending",
+    "complementPending",
+    "pendingOf"
+  ],
+  "stayNoteSettlement": [
+    "payableOf",
+    "settle",
+    "toCents"
+  ],
+  "breakfastComposition": [
+    "COUNTS",
+    "GROUPS",
+    "NOTE_MAX",
+    "breadFor",
+    "compositionError",
+    "defaultsFor",
+    "readComposition"
   ]
 }

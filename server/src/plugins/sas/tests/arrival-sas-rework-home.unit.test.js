@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   db, rowOf, NO_ACOMPTE, S, forced, fiche, pay,
-} = require('./moneyLedgerFixture');
-const model = require('../models/reservationsModel');
-const controller = require('../plugins/sas/pendingController');
+} = require('../../../tests/moneyLedgerFixture');
+const model = require('../../../models/reservationsModel');
+const controller = require('../pendingController');
 
 function reply() {
   const out = { statusCode: 200, body: null };
