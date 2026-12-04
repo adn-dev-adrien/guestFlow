@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -233,6 +233,10 @@
     ],
     "1.12.0": [
       "Rapprochement bancaire : confirmer le versement des paiements par carte du jour retient quels paiements de séances hors séjour il a couverts ; « Défaire » les libère. Les propositions ne changent pas.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.12.1": [
+      "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }

@@ -1,7 +1,7 @@
 {
   "id": "weather-alerts",
   "name": "Vigilance Météo-France",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Prévient le voyageur d’une alerte météo à l’arrivée.",
   "icon": "thunderstorm",
   "surfaces": [
@@ -48,6 +48,10 @@
     ],
     "1.3.2": [
       "Compatible avec GuestFlow 4 (SDK 2.0)."
+    ],
+    "1.3.3": [
+      "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
+      "Demande le SDK 2.0.0 de GuestFlow."
     ]
   }
 }
