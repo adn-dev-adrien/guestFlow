@@ -39,7 +39,7 @@ describe('BreakfastSheet — the hour (rules 27bis, 41)', () => {
     expect(await screen.findByText('9 h 30')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(/pas à/)).toBeNull());
     expect(screen.getByRole('button', { name: 'mar. 7 juil.' })).toHaveAttribute('aria-pressed', 'true');
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Ajouter/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuer' })).toBeEnabled());
   });
 
   it('a morning where the hour is not a delivery time says so, in English too', async () => {

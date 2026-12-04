@@ -37,6 +37,7 @@ const { isRealIsoDay } = sdk.coreModule('stayDates');
 const { toParisIso, wallClockToDate } = sdk.coreModule('stayWindow');
 const paymentProviders = sdk.coreModule('paymentProviders');
 const { notHonoured, partlyOwed } = sdk.coreModule('basketRefundOutcome');
+const breakfastComposition = sdk.coreModule('breakfastComposition');
 const termsModel = sdk.coreModule('termsModel');
 const termsActivities = sdk.coreModule('termsActivities');
 const { requireAccepted } = sdk.coreModule('termsAcceptance');
@@ -68,6 +69,8 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SLOT_REASONS = new Set(['taken', 'past', 'outside', 'heating', 'staff', 'closed', 'duration']);
 
 const invalid = (key, params) => refusal(400, 'INVALID_INPUT', key, params);
+// specs/sas/arrival-sas-rework.md rule 26 — a group above the number of breakfasts ordered is refused, whatever the app's stepper allowed.
+const compositionRefused = () => refusal(422, 'BREAKFAST_COMPOSITION_INVALID', 'breakfastComposition');
 const limit = (key, params) => refusal(400, 'ORDER_LIMIT', key, params);
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -90,11 +93,12 @@ function sessionError(s) {
 function lineError(line) {
   if (!isObject(line) || !KINDS.includes(line.kind) || !positiveInt(line.id)) return invalid('invalidLine');
   if (line.kind === 'breakfast') {
-    if (Object.keys(line).some((k) => !['kind', 'id', 'mornings', 'time', 'persons'].includes(k))) return invalid('invalidLine');
+    if (Object.keys(line).some((k) => !['kind', 'id', 'mornings', 'time', 'persons', 'composition'].includes(k))) return invalid('invalidLine');
     if (!Array.isArray(line.mornings) || !line.mornings.length || line.mornings.length > MAX_MORNINGS
       || line.mornings.some((d) => !isRealIsoDay(d)) || new Set(line.mornings).size !== line.mornings.length) return invalid('invalidMornings');
     if (!HHMM.test(String(line.time))) return invalid('invalidTime');
     if (!positiveInt(line.persons) || line.persons > 50) return invalid('invalidPersons');
+    if (line.composition !== undefined && breakfastComposition.compositionError(breakfastComposition.readComposition(line.composition), line.persons)) return compositionRefused();
     return null;
   }
   if (Object.keys(line).some((k) => !['kind', 'id', 'quantity', 'sessions'].includes(k))) return invalid('invalidLine');
@@ -196,6 +200,7 @@ function buildOrdersController({
         const off = mornings.filter((d) => !fits(d));
         return {
           ...base, asked, item, mornings: mornings.filter(fits), time: asked.time, persons: asked.persons,
+          ...(asked.composition ? { composition: breakfastComposition.readComposition(asked.composition) } : {}),
           ...(off.length ? { unavailableMornings: off.map((date) => ({ date, reason: T.morningUnavailable })) } : {}),
           ...(off.length === mornings.length ? { unavailable: true, unavailableReason: T.morningUnavailable } : {}),
         };
@@ -249,6 +254,18 @@ function buildOrdersController({
       if (deliverAtValid) deliverAt = new Date(ms).toISOString();
     }
     return { lines: judged, needsDelivery, leadMinutes, deliverAt, deliverAtValid };
+  }
+
+  /**
+   * Rules 27-28 — the composition of a breakfast sold is written like the arrival SAS writes it (hour, counts, bread, `breakfastComposedAt`), one per stay: the
+   * last breakfast line of the order replaces the previous composition.
+   */
+  function writeComposition(stayId, lines) {
+    const line = [...lines].reverse().find((l) => l.kind === 'breakfast' && l.composition);
+    if (!line) return;
+    sdk.coreModule('reservationsModel').writeBreakfastComposition(stayId, {
+      time: line.time, ...line.composition, bread: breakfastComposition.breadFor(line.persons),
+    });
   }
 
   /** The lines the engine prices and the fiche receives: the available part of each judged line. */
@@ -422,7 +439,7 @@ function buildOrdersController({
       title: line.shownTitle || line.title,
       ...(line.quantity !== undefined ? { quantity: line.quantity } : {}),
       ...(line.sessions ? { sessions: line.sessions.map((s) => ({ ...s, label: labels.sessionLabel(s, lang) })) } : {}),
-      ...(line.kind === 'breakfast' ? { mornings: line.mornings, time: line.time, persons: line.persons } : {}),
+      ...(line.kind === 'breakfast' ? { mornings: line.mornings, time: line.time, persons: line.persons, ...(line.composition ? { composition: line.composition } : {}) } : {}),
       ...(line.unavailableMornings ? { unavailableMornings: line.unavailableMornings } : {}),
       unitPrice: line.item ? Number(line.item.included ? 0 : line.item.row.price || 0) : 0,
       total,
@@ -731,6 +748,7 @@ function buildOrdersController({
           within: (result) => {
             orders().setCollectAt(order.id, result.collectAt);
             moved = countStock(stay.id, at);
+            writeComposition(stay.id, lines);
           },
         });
       } catch (err) {
@@ -822,7 +840,7 @@ function buildOrdersController({
   }
 
   function cartLineOf(line) {
-    if (line.kind === 'breakfast') return { kind: 'breakfast', id: line.id, mornings: line.mornings, time: line.time, persons: line.persons };
+    if (line.kind === 'breakfast') return { kind: 'breakfast', id: line.id, mornings: line.mornings, time: line.time, persons: line.persons, ...(line.composition ? { composition: line.composition } : {}) };
     if (line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length) {
       return { kind: 'resource', id: line.id, sessions: line.sessions.map(({ date, start, end, equipment }) => ({ date, start, end, ...(equipment ? { equipment } : {}) })) };
     }
@@ -1032,6 +1050,7 @@ function buildOrdersController({
         },
         within: (result) => {
           orders().setCollectAt(order.id, result.collectAt);
+          writeComposition(order.reservationId, order.lines);
           orders().markPaid(order.id, { now: at, paidAt, deliverAt: delivery.deliverAt, deliverMoved: delivery.moved });
           moved = countStock(order.reservationId, at);
           outcome = result.overpaidCents > 0

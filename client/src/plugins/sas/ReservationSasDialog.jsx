@@ -1205,7 +1205,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               <CountStepper icon={<BaguetteIcon color="action" />} label="Pain (baguette)" value={Number(breakfastFood.bread)} onChange={(v) => setBreakfastFood((f) => ({ ...f, bread: v }))} step={0.5} />
             </Stack>
             <Typography variant="caption" sx={{ color: breakfastFoodMismatch ? 'warning.main' : 'text.secondary', fontWeight: breakfastFoodMismatch ? 700 : 400 }}>
-              {breakfastFoodTotal} à manger pour {breakfastPersons} personne{breakfastPersons > 1 ? 's' : ''}
+              {breakfastFoodTotal} viennoiseries ou céréales pour {breakfastPersons} personne{breakfastPersons > 1 ? 's' : ''}
             </Typography>
             <TextField
               label="Note petit déjeuner (optionnel)"

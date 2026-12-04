@@ -1,7 +1,10 @@
 /**
- * BreakfastSheet — the breakfast (rule 27bis): the mornings left in the stay, one hour for all of them (a
- * morning where that hour is not a delivery time says so), the number of people up to the party, and the
- * server's total « par personne et par matin ». Where the stay includes it, it only sets mornings and hour.
+ * BreakfastSheet — the breakfast (rule 27bis; specs/sas/arrival-sas-rework.md rule 26), in two steps.
+ *   1. « Combien de petits déjeuners ? » — a count from 1 to the party, with the mornings and the hour (a morning where that hour is not a
+ *      delivery time says so);
+ *   2. the composition, with that count N as a HARD ceiling per group — « Boisson chaude » (café, thé, chocolat chaud), « Viennoiserie ou
+ *      céréales », « Lait »: the « + » of a group is disabled once the group reaches N. The bread is the server's (N × ½ baguette), shown as a
+ *      line. Lowering N lowers every group above it. An optional note. The server's total, « par personne et par matin ».
  *
  * The hours offered are the delivery times the server gives for this item (rule 41).
  *
@@ -11,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import BottomSheet from './BottomSheet';
 import Photo from './Photo';
 import QuantityStepper from './QuantityStepper';
+import { GROUPS, clampComposition, defaultComposition, usedIn } from '../utils/breakfastComposition';
 import Banner from './Banner';
 import { PriceLine } from './ProductCard';
 import { useLineQuote } from '../hooks/useLineQuote';
@@ -39,12 +43,17 @@ export default function BreakfastSheet({ item, partySize, readOnly, open, onClos
   const [time, setTime] = useState(null);
   const [persons, setPersons] = useState(1);
   const [delivery, setDelivery] = useState(null);
+  const [stage, setStage] = useState(1);
+  const [comp, setComp] = useState(defaultComposition(1));
 
   useEffect(() => {
     if (!open || !item) return;
     setMornings(initial ? initial.mornings : (item.mornings || []).map((m) => m.date));
     setTime(initial ? initial.time : item.defaultTime);
-    setPersons(initial ? initial.persons : Math.max(1, Math.min(partySize || 1, item.maxQuantity || partySize || 1)));
+    const count = initial ? initial.persons : Math.max(1, Math.min(partySize || 1, item.maxQuantity || partySize || 1));
+    setPersons(count);
+    setStage(1);
+    setComp(initial && initial.composition ? { ...defaultComposition(count), ...initial.composition } : defaultComposition(count));
     if (!readOnly && item.needsStaff) api.deliverySlots([{ kind: 'breakfast', id: item.id }]).then(setDelivery).catch(() => setDelivery(null));
   }, [open, item, initial, partySize, readOnly]);
 
@@ -61,10 +70,18 @@ export default function BreakfastSheet({ item, partySize, readOnly, open, onClos
   }, [hours, time]);
   const fits = (date) => !staffTimes || (byMorning.get(date) || new Set()).has(time);
   const chosen = mornings.filter(fits);
-  const line = item && chosen.length && time ? { kind: 'breakfast', id: item.id, mornings: chosen, time, persons } : null;
+  const line = item && chosen.length && time ? {
+    kind: 'breakfast', id: item.id, mornings: chosen, time, persons, ...(stage === 2 ? { composition: comp } : {}),
+  } : null;
   const { quote } = useLineQuote(line, open && !readOnly && Boolean(line));
   if (!item) return null;
   const maxPersons = Math.max(1, partySize || 1);
+  // Lowering N lowers every group above it; raising it never invents a count, except the viennoiseries which follow N while they were at it.
+  const changeCount = (next) => {
+    setPersons(next);
+    setComp((cur) => clampComposition(cur, next, persons));
+  };
+  const step = (key, value) => setComp((cur) => ({ ...cur, [key]: value }));
   const toggle = (date) => setMornings((cur) => (cur.includes(date) ? cur.filter((d) => d !== date) : [...cur, date]));
 
   return (
@@ -101,13 +118,46 @@ export default function BreakfastSheet({ item, partySize, readOnly, open, onClos
               <b className="fig">{clockLabel(hours[0], lang)}</b>
             </div>
           ) : null}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <span>{t('bk.persons')}</span>
-            <QuantityStepper value={persons} max={maxPersons} onChange={setPersons} label={t('bk.persons')} />
-          </div>
-          <button type="button" className="btn block" disabled={!line} onClick={() => onAdd(line)}>
-            {!line ? t('bk.pickOne') : quote ? t('shop.addTotal', { total: quote.totalLabel }) : t('shop.add')}
-          </button>
+          {stage === 1 ? (
+            <>
+              <div className="dgroup">
+                <small>{t('bk.count')}</small>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                  <span>{t('bk.partyOf', { n: maxPersons })}</span>
+                  <QuantityStepper value={persons} max={maxPersons} onChange={changeCount} label={t('bk.count')} />
+                </div>
+              </div>
+              <button type="button" className="btn block" disabled={!line} onClick={() => setStage(2)}>
+                {!line ? t('bk.pickOne') : t('bk.continue')}
+              </button>
+            </>
+          ) : (
+            <>
+              <p style={{ margin: 0 }}><b>{t(persons > 1 ? 'bk.countMany' : 'bk.countOne', { n: persons })}</b></p>
+              {GROUPS.map((group) => (
+                <div key={group.key} className="dgroup" role="group" aria-label={t(group.label)}>
+                  <small>{t(group.label)} <span className="fig" style={{ float: 'right' }}>{usedIn(comp, group)} / {persons}</span></small>
+                  {group.items.map((key) => (
+                    <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                      <span>{t(`bk.${key}`)}</span>
+                      <QuantityStepper value={comp[key]} min={0} max={comp[key] + (persons - usedIn(comp, group))} onChange={(v) => step(key, v)} label={t(`bk.${key}`)} />
+                    </div>
+                  ))}
+                </div>
+              ))}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <span>{t('bk.bread')}</span>
+                <b className="fig">{t(persons > 2 ? 'bk.breadMany' : 'bk.breadOne', { n: new Intl.NumberFormat(lang).format(persons / 2) })}</b>
+              </div>
+              <div className="field">
+                <input aria-label={t('bk.note')} placeholder={t('bk.note')} maxLength={280} value={comp.note || ''} onChange={(e) => step('note', e.target.value)} />
+              </div>
+              <button type="button" className="btn block" disabled={!line} onClick={() => onAdd(line)}>
+                {quote ? t('shop.addTotal', { total: quote.totalLabel }) : t('shop.add')}
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => setStage(1)}>{t('bk.editCount')}</button>
+            </>
+          )}
         </>
       ) : null}
     </BottomSheet>

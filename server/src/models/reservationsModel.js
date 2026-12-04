@@ -2608,6 +2608,26 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     },
 
     /**
+     * specs/sas/arrival-sas-rework.md rules 27-28 — the composition the guest entered in Mon séjour, written exactly as the arrival SAS commit does
+     * (the hour on the stay AND on the breakfast occurrences, the counts, the bread) and stamped `breakfastComposedAt` so the SAS defaults no longer
+     * overwrite it. One per stay: a later order replaces it.
+     */
+    writeBreakfastComposition(reservationId, {
+      time, coffee, tea, chocolate, milk, pastries, cereals, bread, note,
+    }) {
+      const whole = (v) => Math.max(0, Math.round(Number(v) || 0));
+      const half = (v) => Math.max(0, Math.round((Number(v) || 0) * 2) / 2);
+      database.transaction(() => {
+        persistBreakfastTime(reservationId, { breakfastTime: time });
+        database.prepare(`UPDATE reservations SET
+            breakfastCoffee = ?, breakfastTea = ?, breakfastChocolate = ?, breakfastMilk = ?,
+            breakfastPastries = ?, breakfastCereals = ?, breakfastBread = ?, breakfastNote = ?,
+            breakfastComposedAt = datetime('now'), updatedAt = datetime('now') WHERE id = ?`)
+          .run(whole(coffee), whole(tea), whole(chocolate), whole(milk), whole(pastries), whole(cereals), half(bread), (note && String(note).trim()) || null, reservationId);
+      })();
+    },
+
+    /**
      * specs/sas/arrival-sas-rework.md rules 32, 38 — the arrival complement alone collected (« CB / Chèque », « Liquide », or the guest's card link): the
      * complement bucket of `settleArrivalBuckets`, without the acompte, the solde or the end-of-stay complement that one settles with it.
      * → true when the complement was flipped now, false when there was nothing to collect.
