@@ -21,6 +21,19 @@ const moveLock = () => sdk.coreModule('sessionMoveLock');
 const equipment = () => sdk.coreModule('sessionEquipment');
 const personsOf = (reservation) => Math.max(0, (Number(reservation.adults) || 0) + (Number(reservation.children) || 0));
 
+const minutesOf = (time) => { const [h, m] = String(time).split(':').map(Number); return h * 60 + m; };
+/** « 17:00 » → « 17 h », « 17:30 » → « 17 h 30 ». */
+const startLabelOf = (time) => { const [h, m] = String(time).split(':'); return Number(m) ? `${Number(h)} h ${m}` : `${Number(h)} h`; };
+/** The session's length: « 45 min », « 1 h », « 1 h 30 ». */
+function durationLabelOf(start, end) {
+  const total = Math.max(0, minutesOf(end) - minutesOf(start));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+}
+const personsLabelOf = (n) => (n > 0 ? `${n} personne${n > 1 ? 's' : ''}` : '');
+
 function createSasStep({ db, scheduling, reservations, now = () => new Date() }) {
   // Per-person equipment rule 19: what the stay's managed equipment held before this commit's `write`, for the `after` that moves the line by the difference.
   const managedBefore = new Map();
@@ -28,13 +41,18 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
   const data = (reservationId) => {
     const reservation = reservations.getByIdWithDetails(reservationId);
     if (!reservation) return NO_STEP;
-    const payload = scheduling().getSchedulingPayload(reservation);
-    // Arrival-sas-rework rule 22 — what the « Bain nordique » page names of each session (its day, said by the server) and the party beside it.
+    const payload = scheduling().getSchedulingPayload(reservation, { withDays: false });
+    // Arrival-sas-rework rule 22 — what the « Bain nordique » page names of each session (its day, hour and length, said by the server) and the party beside it.
+    const persons = personsOf(reservation);
     return {
       ...payload,
-      persons: personsOf(reservation),
+      persons,
+      personsLabel: personsLabelOf(persons),
       resources: payload.resources.map((resource) => ({
-        ...resource, sessions: resource.sessions.map((session) => ({ ...session, dayLabel: weekdayLabel(session.date) })),
+        ...resource,
+        sessions: resource.sessions.map((session) => ({
+          ...session, dayLabel: weekdayLabel(session.date), startLabel: startLabelOf(session.start), durationLabel: durationLabelOf(session.start, session.end),
+        })),
       })),
     };
   };

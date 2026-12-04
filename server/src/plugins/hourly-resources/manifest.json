@@ -21,7 +21,8 @@
   "changelog": {
     "1.22.0": [
       "Le sas d’arrivée d’un séjour qui comprend le bain a une page « Bain nordique » : la séance prévue en grand (jour, heure, personnes) avec « Changer », ou le rappel « Bain nordique non planifié » avec « Planifier » et « Plus tard ». Le planning s’ouvre dans la page, avec les créneaux, les prix et les règles de l’application du séjour ; un créneau indisponible est grisé avec sa raison.",
-      "Un supplément de soirée est annoncé avant la confirmation, puis ajouté au complément d’arrivée ; si le créneau est pris ou le prix a changé entre-temps, la page le dit et affiche le nouveau prix. La séance est écrite à la confirmation, jamais à la validation du sas.",
+      "Un supplément de soirée est annoncé avant la confirmation, puis ajouté au complément d’arrivée (ou à la note de fin de séjour une fois celui-ci encaissé) ; si le créneau est pris ou le prix a changé entre-temps, la page le dit et affiche le nouveau prix. La séance est écrite à la confirmation, jamais à la validation du sas.",
+      "Une séance qui chauffe ou qui a commencé se déplace après un avertissement (« Déplacer quand même »). Un bain de plusieurs heures non planifié se place en une seule séance, jugée en entier. Les libellés de la page (jour, heure, durée, personnes) viennent du serveur.",
       "Les séances déplacées dans l’application du séjour sont de nouveau chiffrées : le prix de la tranche du soir était lu à zéro faute d’être transmis à l’application.",
       "Demande le SDK 2.57.0 de GuestFlow."
     ],

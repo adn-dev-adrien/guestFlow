@@ -6,9 +6,6 @@ import {
 } from '@mui/material';
 import { api } from '../sdk';
 import DayStrip from './DayStrip';
-import {
-  durationLabel, hourLabel, personsLabel,
-} from './sasBath';
 
 /**
  * SasBathPage — the « Bain nordique » page of the property arrival SAS (specs/sas/arrival-sas-rework.md rules 22-25).
@@ -18,8 +15,10 @@ import {
  * (`/api/guest-app/reservations/:id/bath/shifts`), every slot saying what it adds (« Soirée · +10 € », « Inclus ») or why it cannot be chosen. It derives nothing:
  * the server classifies the slots, quotes the supplement before the confirmation and judges slot and price again on write (409 `SLOT_UNAVAILABLE`, `PRICE_CHANGED`).
  * Confirming writes the session at once; the SAS data is read again (`onRefresh`) so the recap shows the supplement, and the page goes back to its booked view.
+ * A session that heats or has started is moved after the server's warning (409 `SESSION_HEATING` / `SESSION_STARTED`, its words in `warning`): « Déplacer quand même » asks again
+ * with `force: true`, which lifts that refusal only. Every label (day, hour, length, party) is the server's.
  *
- * Props: `data` (`pluginData['hourly-resources']` of the SAS: `{ resources: [{ resourceId, name, hoursRemaining, sessions: [{ date, dayLabel, start, end }] }], persons }`),
+ * Props: `data` (`pluginData['hourly-resources']` of the SAS: `{ resources: [{ resourceId, name, hoursRemaining, sessions: [{ date, dayLabel, start, startLabel, durationLabel, end }] }], persons, personsLabel }`),
  * `reservationId`, `onRefresh`.
  */
 
@@ -40,7 +39,8 @@ const TEXT = {
   slotGone: 'Ce créneau n’est plus disponible.',
   writeFailed: 'Enregistrement impossible.',
   unavailable: (slot) => `${slot.label} indisponible : ${String(slot.reasonLabel).toLowerCase()}.`,
-  confirm: (day, slot) => `Confirmer ${day} · ${hourLabel(slot.start)}`,
+  confirm: (day, slot) => `Confirmer ${day} · ${slot.startLabel}`,
+  moveAnyway: 'Déplacer quand même',
 };
 
 const figure = { fontVariantNumeric: 'tabular-nums' };
@@ -64,7 +64,7 @@ function SlotGrid({ slots, selected, onPick }) {
               ...(slot.unavailable ? { bgcolor: 'action.hover', color: 'text.disabled', borderColor: 'divider', cursor: 'not-allowed' } : {}),
             }}
           >
-            <Typography component="span" variant="body2" sx={{ fontWeight: 600, ...figure }}>{slot.label.split(' – ')[0]}</Typography>
+            <Typography component="span" variant="body2" sx={{ fontWeight: 600, ...figure }}>{slot.startLabel}</Typography>
             <Typography component="span" variant="caption" sx={{ fontSize: 11, opacity: 0.85 }}>{slot.pickLabel}</Typography>
           </Button>
         );
@@ -81,6 +81,8 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
   const [quote, setQuote] = useState(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
+  const [forced, setForced] = useState(false);
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
 
@@ -103,8 +105,30 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
 
   useEffect(() => { load(); }, [load]);
 
+  const isWarning = (e) => e.code === 'SESSION_HEATING' || e.code === 'SESSION_STARTED';
+
+  const ask = async (slot, date, force) => {
+    setQuote(null);
+    seq.current += 1;
+    const mine = seq.current;
+    try {
+      const answer = await call('move/quote', { method: 'POST', body: { ...target(slot, date), ...(force ? { force: true } : {}) } });
+      if (mine === seq.current) setQuote(answer);
+    } catch (e) {
+      if (mine !== seq.current) return;
+      if (isWarning(e)) {
+        setWarning(e.warning || e.message || '');
+        return;
+      }
+      setPick(null);
+      setError(e.message || TEXT.writeFailed);
+    }
+  };
+
   const choose = async (slot) => {
     setError('');
+    setWarning('');
+    setForced(false);
     if (slot.unavailable) {
       setPick(null);
       setQuote(null);
@@ -113,17 +137,13 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
     }
     setNotice('');
     setPick({ date: activeDate, slot });
-    setQuote(null);
-    seq.current += 1;
-    const mine = seq.current;
-    try {
-      const answer = await call('move/quote', { method: 'POST', body: target(slot, activeDate) });
-      if (mine === seq.current) setQuote(answer);
-    } catch (e) {
-      if (mine !== seq.current) return;
-      setPick(null);
-      setError(e.message || TEXT.writeFailed);
-    }
+    await ask(slot, activeDate, false);
+  };
+
+  const moveAnyway = async () => {
+    setWarning('');
+    setForced(true);
+    await ask(pick.slot, pick.date, true);
   };
 
   const confirm = async () => {
@@ -131,10 +151,14 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
     setBusy(true);
     setError('');
     try {
-      await call('move', { method: 'POST', body: { ...target(pick.slot, pick.date), acceptedTotal: quote.total } });
+      await call('move', { method: 'POST', body: { ...target(pick.slot, pick.date), acceptedTotal: quote.total, ...(forced ? { force: true } : {}) } });
       await onDone();
     } catch (e) {
-      if (e.code === 'PRICE_CHANGED') {
+      if (isWarning(e)) {
+        setQuote(null);
+        setForced(false);
+        setWarning(e.warning || e.message || '');
+      } else if (e.code === 'PRICE_CHANGED') {
         setQuote({
           total: e.total, totalLabel: e.totalLabel, supplementNotice: e.supplementNotice, bathNotice: e.bathNotice,
         });
@@ -166,13 +190,16 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
       <DayStrip
         days={plan.days.map((d) => ({ date: d.date, label: d.label, dimmed: !d.available }))}
         activeDate={activeDate}
-        onPick={(date) => { setActiveDate(date); setPick(null); setQuote(null); setNotice(''); setError(''); }}
+        onPick={(date) => { setActiveDate(date); setPick(null); setQuote(null); setNotice(''); setError(''); setWarning(''); setForced(false); }}
       />
       {day && !day.available && day.reasonLabel && <Typography variant="body2" color="text.secondary">{day.reasonLabel}</Typography>}
       {day && <SlotGrid slots={day.slots} selected={pick && pick.date === activeDate ? pick.slot.start : null} onPick={choose} />}
       <Box aria-live="polite">
         {notice && <Alert severity="error" sx={{ mt: 1 }}>{notice}</Alert>}
         {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+        {warning && (
+          <Alert severity="warning" sx={{ mt: 1 }} action={<Button color="inherit" size="small" sx={{ minHeight: 44 }} onClick={moveAnyway}>{TEXT.moveAnyway}</Button>}>{warning}</Alert>
+        )}
         {quote && quote.supplementNotice && <Alert severity="warning" sx={{ mt: 1 }}>{quote.supplementNotice}</Alert>}
         {quote && quote.bathNotice && <Alert severity="info" sx={{ mt: 1 }}>{quote.bathNotice}</Alert>}
       </Box>
@@ -186,15 +213,15 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
   );
 }
 
-function BookedSession({ session, persons, onChange }) {
+function BookedSession({ session, personsLabel, onChange }) {
   return (
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 1.5, sm: 2 } }}>
       <Typography variant="caption" color="text.secondary">{TEXT.planned}</Typography>
       <Typography variant="h5" component="p" sx={{ fontWeight: 600, textTransform: 'capitalize', ...figure }}>
-        {session.dayLabel} · {hourLabel(session.start)}
+        {session.dayLabel} · {session.startLabel}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={figure}>
-        {persons > 0 ? `${personsLabel(persons)} · ` : ''}{durationLabel(session.start, session.end)}
+        {personsLabel ? `${personsLabel} · ` : ''}{session.durationLabel}
       </Typography>
       <Button onClick={onChange} sx={{ mt: 1, minHeight: 44 }} variant="outlined">{TEXT.change}</Button>
     </Box>
@@ -203,7 +230,7 @@ function BookedSession({ session, persons, onChange }) {
 
 export default function SasBathPage({ reservationId, data, onRefresh }) {
   const resources = (data && data.resources) || [];
-  const persons = Number(data && data.persons) || 0;
+  const personsLabel = (data && data.personsLabel) || '';
   const [editing, setEditing] = useState(null);
   const [postponed, setPostponed] = useState({});
   const [saved, setSaved] = useState(false);
@@ -233,7 +260,7 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
               <BookedSession
                 key={`${session.date}|${session.start}`}
                 session={session}
-                persons={persons}
+                personsLabel={personsLabel}
                 onChange={() => { setSaved(false); setEditing({ resourceId: resource.resourceId, session }); }}
               />
             )))}

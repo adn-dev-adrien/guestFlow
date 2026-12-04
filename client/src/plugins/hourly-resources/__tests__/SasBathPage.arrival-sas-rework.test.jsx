@@ -18,7 +18,7 @@ const DAY_1 = inDays(3);
 const DAY_2 = inDays(4);
 
 const slot = (start, over = {}) => ({
-  start, end: `${String(Number(start.slice(0, 2)) + 1).padStart(2, '0')}:00`, label: `${Number(start.slice(0, 2))} h – ${Number(start.slice(0, 2)) + 1} h`, state: 'free', band: 'day', priceLabel: 'Sans supplément', supplement: 0, pickLabel: 'Inclus', ...over,
+  start, startLabel: `${Number(start.slice(0, 2))} h`, end: `${String(Number(start.slice(0, 2)) + 1).padStart(2, '0')}:00`, label: `${Number(start.slice(0, 2))} h – ${Number(start.slice(0, 2)) + 1} h`, state: 'free', band: 'day', priceLabel: 'Sans supplément', supplement: 0, pickLabel: 'Inclus', ...over,
 });
 const SHIFTS = {
   mode: 'move',
@@ -39,8 +39,11 @@ const SHIFTS = {
 };
 const BOOKED = {
   persons: 4,
+  personsLabel: '4 personnes',
   resources: [{
-    resourceId: 3, name: 'Bain nordique', hoursRemaining: 0, sessions: [{ date: DAY_1, dayLabel: 'lun. 7 déc.', start: '18:00', end: '19:00' }],
+    resourceId: 3, name: 'Bain nordique', hoursRemaining: 0, sessions: [{
+      date: DAY_1, dayLabel: 'lun. 7 déc.', start: '18:00', startLabel: '18 h', durationLabel: '1 h', end: '19:00',
+    }],
   }],
 };
 const NOT_BOOKED = { persons: 2, resources: [{ resourceId: 3, name: 'Bain nordique', hoursRemaining: 1, sessions: [] }] };
@@ -120,7 +123,9 @@ test('rule 23 — a dearer slot says its supplement before the confirmation; con
   expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move', {
     method: 'POST', body: { resourceId: 3, date: DAY_1, start: '18:00', to: '20:00', toDate: DAY_1, acceptedTotal: 10 },
   });
-  rerender(<SasBathPage reservationId={9} data={{ ...BOOKED, resources: [{ ...BOOKED.resources[0], sessions: [{ date: DAY_1, dayLabel: 'lun. 7 déc.', start: '20:00', end: '21:00' }] }] }} onRefresh={onRefresh} />);
+  rerender(<SasBathPage reservationId={9} data={{ ...BOOKED, resources: [{ ...BOOKED.resources[0], sessions: [{
+    date: DAY_1, dayLabel: 'lun. 7 déc.', start: '20:00', startLabel: '20 h', durationLabel: '1 h', end: '21:00',
+  }] }] }} onRefresh={onRefresh} />);
   expect(await screen.findByText('Séance enregistrée.')).toBeInTheDocument();
   expect(screen.getByText('lun. 7 déc. · 20 h')).toBeInTheDocument();
 });
@@ -204,4 +209,43 @@ test('rule 23 — the planning of another day: its slots replace the grid, the c
   expect(screen.getByRole('button', { name: /^18 h/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^17 h/ })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^Confirmer/ })).toBeDisabled();
+});
+
+test('rule 23 — a session that heats: the server’s warning first, « Déplacer quand même » asks again with force, and the write carries it', async () => {
+  const onRefresh = vi.fn().mockResolvedValue();
+  const heating = (body) => Promise.reject(Object.assign(new Error('Le bain est déjà en chauffe.'), {
+    status: 409, code: 'SESSION_HEATING', warning: 'Le bain est déjà en chauffe.', body,
+  }));
+  answers({
+    'bath/shifts': SHIFTS,
+    'move/quote': (path, options) => (options.body.force ? Promise.resolve(quote()) : heating()),
+    'bath/move': (path, options) => (options.body.force ? Promise.resolve({ ok: true }) : heating()),
+  });
+  render(<SasBathPage reservationId={9} data={BOOKED} onRefresh={onRefresh} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^20 h/ }));
+  expect(await screen.findByText('Le bain est déjà en chauffe.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Confirmer/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Déplacer quand même' }));
+  await screen.findByText(/ajouté au complément d’arrivée/);
+  expect(screen.queryByRole('button', { name: 'Déplacer quand même' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /^Confirmer/ }));
+  await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+  expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move', {
+    method: 'POST', body: { resourceId: 3, date: DAY_1, start: '18:00', to: '20:00', toDate: DAY_1, acceptedTotal: 10, force: true },
+  });
+});
+
+test('rule 22 — the page says nothing it did not receive: hour, length and party come from the server’s labels', () => {
+  const data = {
+    persons: 3, personsLabel: 'trois convives',
+    resources: [{
+      resourceId: 3, name: 'Bain nordique', hoursRemaining: 0, sessions: [{
+        date: DAY_1, dayLabel: 'lun. 7 déc.', start: '18:00', end: '20:00', startLabel: 'dix-huit heures', durationLabel: 'deux heures',
+      }],
+    }],
+  };
+  render(<SasBathPage reservationId={9} data={data} onRefresh={vi.fn()} />);
+  expect(screen.getByText('lun. 7 déc. · dix-huit heures')).toBeInTheDocument();
+  expect(screen.getByText('trois convives · deux heures')).toBeInTheDocument();
 });

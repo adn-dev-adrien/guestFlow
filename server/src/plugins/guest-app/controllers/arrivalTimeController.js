@@ -238,7 +238,9 @@ function buildArrivalTimeController({
     const regime = bathShift.regimeOf({
       session, heatUpMinutes: row ? row.heatUpMinutes : 0, recorded, now: at,
     });
-    if (regime === 'started') return { ...base, regime, movable: false, reason: 'started', message: W.started, notice: null };
+    if (regime === 'started' && !operator) return { ...base, regime, movable: false, reason: 'started', message: W.started, notice: null };
+    // Arrival-sas-rework rule 23 — the operator may move a session that heats or has started, after the warning of its regime (`force` on the write lifts that refusal only).
+    const warning = operator && regime !== 'free' ? OPERATOR_WORDS.warning[regime] : null;
     const guest = { stay, lodging };
     const placed = sessionsOfResource(stay, resourceId);
     const moved = (placedAt) => placed.map((s) => (s.date === date && s.start === start ? { ...s, ...placedAt } : s));
@@ -272,10 +274,10 @@ function buildArrivalTimeController({
       }, at, lang).days;
     }
     const targets = days.flatMap((day) => day.slots).filter((slot) => !slot.unavailable);
-    if (targets.length) return { ...base, regime, movable: true, reason: null, message: null, notice, days, targets };
+    if (targets.length) return { ...base, regime, movable: true, reason: null, message: null, notice, warning, days, targets };
     const reason = regime === 'heating' ? 'far' : 'none';
     return {
-      ...base, regime, movable: false, reason, message: reason === 'far' ? W.tooFar : W.noneFree, notice, days, targets: [],
+      ...base, regime, movable: false, reason, message: reason === 'far' ? W.tooFar : W.noneFree, notice, warning, days, targets: [],
     };
   }
 
@@ -317,22 +319,26 @@ function buildArrivalTimeController({
    * or a refusal. The evening money is the core's to apply (`arrivalTimeChange.eveningStep`), through `eveningPort`; `heating` is set here, from the judged
    * regime, and never from the request (guest-bath-session-move rule 8).
    */
-  function movesOf(guest, asked, time, at, lang) {
+  function movesOf(guest, asked, time, at, lang, { operator = false, force = false } = {}) {
     const moves = [];
     for (const want of asked) {
-      const found = shiftsOf(guest, { ...want, notBefore: time }, at, lang);
+      const found = shiftsOf(guest, { ...want, notBefore: time, operator }, at, lang);
       if (found.missing) return { refusal: refusal(409, 'SESSION_NOT_FOUND', 'arrivalSessionGone') };
-      if (found.regime === 'started') return { refusal: refusal(409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked') };
+      if (found.regime === 'started' && !operator) return { refusal: refusal(409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked') };
       const toDate = want.toDate || want.date;
       const target = (found.targets || []).find((t) => t.date === toDate && t.start === want.to);
       if (!target) return { refusal: refusal(409, 'SLOT_UNAVAILABLE', 'arrivalNoShift') };
+      // The warning is the first answer and `force` answers it: nothing above (slot, other stays, price) is lifted by it.
+      if (found.warning && !force) {
+        return { refusal: refusal(409, found.regime === 'started' ? 'SESSION_STARTED' : 'SESSION_HEATING', 'arrivalSessionLocked'), details: { warning: found.warning } };
+      }
       moves.push({
         resourceId: Number(want.resourceId),
         date: want.date,
         start: want.start,
         to: want.to,
         ...(toDate !== want.date ? { toDate } : {}),
-        ...(found.regime === 'heating' ? { heating: true } : {}),
+        ...(found.regime !== 'free' ? { heating: true } : {}),
       });
     }
     return { moves, requests: [] };
@@ -837,7 +843,11 @@ function buildArrivalTimeController({
     closed: 'L’arrivée est déjà validée ou le complément d’arrivée encaissé : le bain se règle autrement.',
     allPlaced: 'Toutes les heures du bain sont planifiées.',
     noBath: 'Ce séjour ne comprend pas de bain à planifier.',
-    supplement: (amount) => `Supplément soirée : ${amount}, ajouté au complément d’arrivée.`,
+    supplement: (amount, where) => `Supplément soirée : ${amount}, ajouté ${where === 'departure' ? 'à la note de fin de séjour' : 'au complément d’arrivée'}.`,
+    warning: Object.freeze({
+      heating: 'Le bain est déjà en chauffe.',
+      started: 'La séance a déjà commencé.',
+    }),
   });
 
   // What a slot says on the page: the reason it cannot be chosen, the evening supplement, or that nothing is added (the mockup's « Soirée · +15 € » / « Inclus »).
@@ -845,7 +855,9 @@ function buildArrivalTimeController({
     if (slot.unavailable) return slot.reasonLabel;
     return slot.supplement > 0 ? `Soirée · +${labels.priceLabel(slot.supplement, lang)}` : 'Inclus';
   };
-  const publicDay = (day, lang) => ({ ...day, slots: day.slots.map((slot) => ({ ...publicSlot(slot, lang), pickLabel: pickLabelOf(slot, lang) })) });
+  const publicDay = (day, lang) => ({
+    ...day, slots: day.slots.map((slot) => ({ ...publicSlot(slot, lang), startLabel: labels.timeLabel(slot.start, lang), pickLabel: pickLabelOf(slot, lang) })),
+  });
 
   /** The stay the operator plans, as `shiftsOf` reads a guest's; `{ refused }` when this operator may not plan it. */
   function operatorGuest(req, res) {
@@ -881,14 +893,15 @@ function buildArrivalTimeController({
     if (!held) return { missing: true };
     const left = held.soldMinutes - held.placedMinutes;
     if (left <= 0) return { movable: false, message: OPERATOR_WORDS.allPlaced, days: [], targets: [] };
-    const duration = Math.max(1, Math.min(Number(held.row.slotDuration) || 60, left));
+    // One block of everything left (a 2 h bath is one 2 h session): the engine judges it whole — bands, minimum usage, following hours — and offers the starts where it fits.
+    const duration = left;
     const placed = sessionsOfResource(guest.stay, resourceId);
     const { days } = slotDays(guest, {
       resourceId, duration, nextSessions: (placedAt) => [...placed, placedAt], operator: true,
     }, at, lang);
     const targets = days.flatMap((day) => day.slots).filter((slot) => !slot.unavailable);
     return {
-      movable: targets.length > 0, duration, days, targets, message: targets.length ? null : SHOP_LABELS[lang].bathFull,
+      movable: targets.length > 0, duration, durationLabel: bathShift.durationLabel(duration), days, targets, message: targets.length ? null : SHOP_LABELS[lang].bathFull,
     };
   }
 
@@ -906,18 +919,21 @@ function buildArrivalTimeController({
       }, at, 'fr');
       if (found.missing) return operatorFail(res, 404, 'SESSION_NOT_FOUND', textOf('arrivalSessionGone', 'fr'));
       return res.json({
-        mode: 'move', movable: found.movable, regime: found.regime, message: found.message, notice: found.notice, session: found.session, days: found.days.map((day) => publicDay(day, 'fr')),
+        mode: 'move', movable: found.movable, regime: found.regime, message: found.message, notice: found.notice, warning: found.warning || null, session: found.session, days: found.days.map((day) => publicDay(day, 'fr')),
       });
     }
     const plan = planOf(guest, resourceId, at, 'fr');
     if (plan.missing) return operatorFail(res, 404, 'ITEM_NOT_FOUND', OPERATOR_WORDS.noBath);
     return res.json({
-      mode: 'plan', movable: plan.movable, message: plan.message, days: plan.days.map((day) => publicDay(day, 'fr')),
+      mode: 'plan', movable: plan.movable, message: plan.message, durationLabel: plan.durationLabel || null, days: plan.days.map((day) => publicDay(day, 'fr')),
     });
   });
 
-  function operatorBody(body) {
-    if (!isObject(body) || Object.keys(body).some((k) => !['resourceId', 'date', 'start', 'to', 'toDate', 'acceptedTotal'].includes(k))) return false;
+  function operatorBody(body, { write = false } = {}) {
+    if (!isObject(body) || Object.keys(body).some((k) => !['resourceId', 'date', 'start', 'to', 'toDate', 'acceptedTotal', 'force'].includes(k))) return false;
+    if (body.force !== undefined && body.force !== true) return false;
+    // The write names the price it was shown (rule 24): without it there is nothing to judge again.
+    if (write && !Number.isFinite(body.acceptedTotal)) return false;
     const moving = body.date !== undefined || body.start !== undefined;
     return positiveInt(body.resourceId) && HHMM.test(String(body.to)) && (body.toDate === undefined || DAY.test(String(body.toDate)))
       && (moving ? DAY.test(String(body.date)) && HHMM.test(String(body.start)) : DAY.test(String(body.toDate)))
@@ -929,8 +945,8 @@ function buildArrivalTimeController({
     if (body.date !== undefined) {
       const asked = movesOf(guest, [{
         resourceId: body.resourceId, date: body.date, start: body.start, to: body.to, ...(body.toDate ? { toDate: body.toDate } : {}),
-      }], null, at, 'fr');
-      return asked.refusal ? { refusal: asked.refusal } : { moves: asked.moves, adds: [] };
+      }], null, at, 'fr', { operator: true, force: body.force === true });
+      return asked.refusal ? { refusal: asked.refusal, details: asked.details } : { moves: asked.moves, adds: [] };
     }
     const plan = planOf(guest, body.resourceId, at, 'fr');
     if (plan.missing) return { refusal: refusal(409, 'SESSION_NOT_FOUND', 'arrivalSessionGone') };
@@ -943,22 +959,25 @@ function buildArrivalTimeController({
   function operatorRefusal(res, out) {
     const { status, code, key } = out.refusal;
     const details = out.details || {};
-    const text = code === 'ARRIVAL_CLOSED' ? OPERATOR_WORDS.closed : textOf(key, 'fr');
+    const text = details.warning || (code === 'ARRIVAL_CLOSED' ? OPERATOR_WORDS.closed : textOf(key, 'fr'));
     return operatorFail(res, status, code, text, details);
   }
 
   function operatorPrice(guest, body, at) {
     const changed = operatorChange(guest, body, at);
-    if (changed.refusal) return { refusal: changed.refusal };
+    if (changed.refusal) return { refusal: changed.refusal, details: changed.details };
     const time = arrivals().marks(guest.stay.id).checkInTime;
     const quoted = change().quote(guest.stay.id, {
       time, sessionMoves: changed.moves, sessionAdds: changed.adds, requests: [], now: at, evening: eveningPort(guest.stay),
     });
     if (quoted.status !== 200) return coreRefusal(quoted, 'fr', guest.stay);
     return {
-      ...changed, ...askedOf(quoted), time, eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
+      ...changed, ...askedOf(quoted), time, collectAt: quoted.collectAt, eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
     };
   }
+
+  // Where the line really goes: the arrival complement, or the end-of-stay note once the arrival's is collected (the bucket the core's service chose).
+  const supplementNoticeOf = (total, collectAt) => (total > 0 ? OPERATOR_WORDS.supplement(labels.priceLabel(total, 'fr'), collectAt) : null);
 
   const quoteView = (out) => {
     const notice = out.eveningLoweredCents > 0 ? bathShift.wordsOf('fr').lowered(labels.priceLabel(out.eveningLoweredCents / 100, 'fr'))
@@ -966,7 +985,7 @@ function buildArrivalTimeController({
     return {
       total: out.total,
       totalLabel: labels.priceLabel(out.total, 'fr'),
-      supplementNotice: out.total > 0 ? OPERATOR_WORDS.supplement(labels.priceLabel(out.total, 'fr')) : null,
+      supplementNotice: supplementNoticeOf(out.total, out.collectAt),
       bathNotice: notice,
     };
   };
@@ -979,15 +998,15 @@ function buildArrivalTimeController({
     return out.refusal ? operatorRefusal(res, out) : res.json(quoteView(out));
   });
 
-  const adminMove = guarded((req, res) => {
+  const adminMove = guarded(async (req, res) => {
     const { refused, guest } = operatorGuest(req, res);
     if (refused) return refused;
-    if (!operatorBody(req.body)) return operatorFail(res, 400, 'INVALID_INPUT', OPERATOR_WORDS.invalid);
+    if (!operatorBody(req.body, { write: true })) return operatorFail(res, 400, 'INVALID_INPUT', OPERATOR_WORDS.invalid);
     const at = now();
     const out = operatorPrice(guest, req.body, at);
     if (out.refusal) return operatorRefusal(res, out);
     // The price the operator saw is judged again against today's (rule 24): a change answers the fresh price and writes nothing.
-    if (req.body.acceptedTotal !== undefined && Math.round(req.body.acceptedTotal * 100) !== out.totalCents) {
+    if (Math.round(req.body.acceptedTotal * 100) !== out.totalCents) {
       return operatorFail(res, 409, 'PRICE_CHANGED', textOf('priceChanged', 'fr'), quoteView(out));
     }
     const { stay } = guest;
@@ -1005,8 +1024,14 @@ function buildArrivalTimeController({
     });
     if (result.status !== 200) {
       const refusalOut = coreRefusal(result, 'fr', stay);
+      // The price moved between the quote and the write: the fresh figure comes with its notice, so the second confirmation shows it.
+      if (refusalOut.details && refusalOut.details.total !== undefined) {
+        refusalOut.details = { ...refusalOut.details, supplementNotice: supplementNoticeOf(refusalOut.details.total, out.collectAt), bathNotice: quoteView(out).bathNotice };
+      }
       return operatorRefusal(res, refusalOut);
     }
+    // Rule 15 of guest-bath-session-move — the guest's card payment still waiting on this session cannot be charged afterwards.
+    await withdrawWaiting(stay, at, { bathOnly: true, moves: out.moves });
     return res.json({ ok: true, ...quoteView(out) });
   });
 

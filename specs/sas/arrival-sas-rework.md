@@ -152,6 +152,21 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     Confirming writes the session at once through the same server path (`arrivalTime` quote + move, operator flag) and
     the page goes back to the « booked » view; a supplement becomes a line of the arrival complement (it shows in the
     SAS recap), or stays offered when the operator offers it there (`OfferableLine`).
+    - **The notice says where the line goes** _(2026-12-04)_: « ajouté au complément d'arrivée », or « ajouté à la note de fin de
+      séjour » once the arrival complement is collected (the bucket the core service chose, `collectAt`). The server words it;
+      a `PRICE_CHANGED` refusal carries it too.
+    - **Warned, then moved** _(Adrien, 2026-12-04; restores the old SAS step's « Déplacer quand même », amends guest-bath-session-move
+      rule 4 for the operator)_: the slots offered are the guest app's, but a session of this stay that heats or has started can be
+      moved by the operator. The server refuses first with `409 SESSION_HEATING` / `SESSION_STARTED` and its words (« Le bain est déjà
+      en chauffe. » / « La séance a déjà commencé. »); the page shows them with « Déplacer quand même », and the retry carries
+      `force: true`. `force` lifts that regime refusal only (never slot availability, other stays, or the price re-check). A started
+      session is offered the stay's free slots (the guest never sees it as movable).
+    - **A first session is one block** _(Adrien, 2026-12-04)_: planning a bath not scheduled yet places ONE block of the hours left
+      (2 h left = one 2 h session), judged whole by the engine (price bands, minimum usage, following-hours prices); the starts offered
+      are those where the whole block fits, and the plan answer carries its `durationLabel`.
+    - The operator's move withdraws the guest's waiting card payment on the same session (rule 15 of guest-bath-session-move), and the
+      write requires `acceptedTotal` (`400 INVALID_INPUT` otherwise).
+    - Every label of the page (day, `startLabel`, `durationLabel`, `personsLabel`) is the server's; the client computes none.
 
 24. The slot and the price are checked again by the server when written (`409` taken meanwhile, `PRICE_CHANGED`): the
     grid refreshes and the new price is shown before a second confirm.
@@ -291,7 +306,7 @@ Components consumed: `SlotPickerGrid`, `SasAnswerButtons`, `ConfirmDialog`, `For
 | POST | `/public/v1/guest/orders` | breakfast line `+ composition {coffee, tea, chocolate, milk, pastries, cereals, note}` | as today | Rules 26-27 |
 | POST | `/api/guest-app/orders/:id/cancel` | — | `{ order, refunded: false }` | Rule 11 |
 | GET | `/api/guest-app/reservations/:id/bath/shifts?resourceId=&date=&start=` | — | the guest app's `shifts` payload (days, slots, `priceLabel`, `pickLabel`; also the slots that cannot be chosen, `unavailable` + `reasonLabel`). Without `date`/`start`: the slots of a first session (`mode: 'plan'`) | Rule 23 |
-| POST | `/api/guest-app/reservations/:id/bath/move[/quote]` | `{ resourceId, date, start, to, toDate, acceptedTotal? }` (a first session: `resourceId, to, toDate` only) | quote `{ total, totalLabel, supplementNotice, bathNotice }` / `{ ok }`; `409` `SLOT_UNAVAILABLE`, `PRICE_CHANGED` (+ the fresh price) | Rules 23-24 |
+| POST | `/api/guest-app/reservations/:id/bath/move[/quote]` | `{ resourceId, date, start, to, toDate, force?, acceptedTotal }` (a first session: `resourceId, to, toDate` only; `acceptedTotal` required on `move`) | quote `{ total, totalLabel, supplementNotice, bathNotice }` / `{ ok }`; `409` `SLOT_UNAVAILABLE`, `SESSION_HEATING` / `SESSION_STARTED` (+ `warning`), `PRICE_CHANGED` (+ the fresh price and its notices) | Rules 23-24 |
 | GET | `/api/dashboard/attention` | — | `+ subject « En attente »` | Rule 38 |
 | POST | `/api/reservations/:id/pending/settle` | `{ item: 'caution'\|'complement', mode: 'received'\|'waived'\|'card'\|'cash'\|'end' }` | updated pending list | Rule 38 |
 

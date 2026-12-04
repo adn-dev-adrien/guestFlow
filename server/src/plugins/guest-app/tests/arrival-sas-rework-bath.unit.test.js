@@ -26,11 +26,11 @@ const supplementLines = (id) => db.prepare('SELECT * FROM reservation_custom_opt
 const billedOf = (id) => supplementLines(id).reduce((sum, line) => sum + Number(line.amount), 0);
 
 // A stay arriving in three days, the bath sold with `start` on its first day (none: the hours are sold and not placed).
-async function withStay(start, run, options = {}) {
+async function withStay(start, run, { hours = 1, ...options } = {}) {
   const ctx = await openArrival({ daysAhead: 3, ...options });
   try {
     const session = start ? [{ date: ctx.startDate, start, end: end(start) }] : [];
-    const sold = extraSale.sell(ctx.stayId, [{ articleRef: `resource:${BATH}`, quantity: 1, sessions: session }], { source: 'shop', now: ctx.at });
+    const sold = extraSale.sell(ctx.stayId, [{ articleRef: `resource:${BATH}`, quantity: hours, sessions: session }], { source: 'shop', now: ctx.at });
     assert.equal(sold.status, 200, JSON.stringify(sold.body));
     const admin = (suffix, method = 'GET', body) => ctx.call(method, `/api/guest-app/reservations/${ctx.stayId}/bath/${suffix}`, body);
     await run({ ...ctx, admin });
@@ -59,7 +59,7 @@ test('rule 23 — the operator reads the guest app’s days, slots and prices fo
   assert.ok(off.length > 0 && off.every((slot) => typeof slot.reasonLabel === 'string' && slot.reasonLabel.length > 0), 'a slot out of reach is greyed with its reason');
   assert.equal(guest.body.data.days.flatMap((day) => day.slots).some((slot) => slot.unavailable), false, 'the guest never sees them');
   const refused = await s.admin('move', 'POST', {
-    resourceId: BATH, date: s.startDate, start: '17:00', to: off[0].start, toDate: admin.body.days.find((day) => day.slots.includes(off[0])).date,
+    resourceId: BATH, date: s.startDate, start: '17:00', to: off[0].start, toDate: admin.body.days.find((day) => day.slots.includes(off[0])).date, acceptedTotal: 0,
   });
   assert.deepEqual([refused.status, refused.body.code], [409, 'SLOT_UNAVAILABLE'], 'a greyed slot cannot be chosen');
 }));
@@ -177,4 +177,131 @@ test('rule 22 — the reception plans the bath on the arrival day only, as it am
   const outside = await s.admin(`shifts?resourceId=${BATH}&date=${s.startDate}&start=17:00`);
   assert.equal(outside.status, 403, 'the arrival is three days ahead: outside the reception’s window');
   s.staff.user = null;
+}));
+
+// ---- Review fixes (2026-12-04)
+
+const arrivalNow = (hhmm) => fx.wallClockToDate(fx.addDaysToIsoDate(fx.todayIso(), 3), hhmm);
+
+test('rule 23 — the supplement notice says where the line goes: the arrival complement, or the end-of-stay note once the arrival complement is collected', () => withStay('17:00', async (s) => {
+  const move = { resourceId: BATH, date: s.startDate, start: '17:00', to: '20:00' };
+  assert.match((await s.admin('move/quote', 'POST', move)).body.supplementNotice, /au complément d’arrivée/);
+  db.prepare('UPDATE reservations SET complementPaid = 1 WHERE id = ?').run(s.stayId);
+  const quote = await s.admin('move/quote', 'POST', move);
+  assert.equal(quote.status, 200, JSON.stringify(quote.body));
+  assert.match(quote.body.supplementNotice, /à la note de fin de séjour/);
+  assert.doesNotMatch(quote.body.supplementNotice, /complément d’arrivée/);
+  const done = await s.admin('move', 'POST', { ...move, acceptedTotal: 10 });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.match(done.body.supplementNotice, /à la note de fin de séjour/);
+  assert.equal(supplementLines(s.stayId)[0].inComplement, 0, 'the line really lands on the end-of-stay note');
+}));
+
+test('rule 24 — PRICE_CHANGED coming from the core write carries its notice, so the second confirmation shows it', () => withStay('17:00', async (s) => {
+  const core = require('../../../utils/arrivalTimeChange');
+  const apply = core.apply;
+  core.apply = (id, options) => apply(id, { ...options, acceptedTotalCents: options.acceptedTotalCents + 500 });
+  try {
+    const stale = await s.admin('move', 'POST', {
+      resourceId: BATH, date: s.startDate, start: '17:00', to: '20:00', acceptedTotal: 10,
+    });
+    assert.deepEqual([stale.status, stale.body.code, stale.body.total], [409, 'PRICE_CHANGED', 10]);
+    assert.match(stale.body.supplementNotice, /Supplément soirée : 10\s€, ajouté au complément d’arrivée/);
+  } finally {
+    core.apply = apply;
+  }
+  assert.equal(sessionsOf(s.stayId)[0].start, '17:00');
+}));
+
+test('rule 24 — the write names the price it was shown: acceptedTotal is mandatory (400), the quote needs none', () => withStay('17:00', async (s) => {
+  const move = { resourceId: BATH, date: s.startDate, start: '17:00', to: '20:00' };
+  const missing = await s.admin('move', 'POST', move);
+  assert.deepEqual([missing.status, missing.body.code], [400, 'INVALID_INPUT']);
+  assert.equal(sessionsOf(s.stayId)[0].start, '17:00');
+  assert.equal((await s.admin('move/quote', 'POST', move)).status, 200);
+}));
+
+test('rule 23 — the operator’s move withdraws the guest’s waiting card payment on the same session (rule 15 of guest-bath-session-move)', () => withStay('17:00', async (s) => {
+  const guest = await s.call('POST', GUEST, {
+    date: s.startDate, start: '17:00', to: '20:00', payment: 'card', acceptedTotal: 10,
+  });
+  assert.equal(guest.status, 200, JSON.stringify(guest.body));
+  assert.equal(fx.orderRows(s.stayId).filter((o) => o.status === 'awaiting_payment').length, 1);
+  const done = await s.admin('move', 'POST', {
+    resourceId: BATH, date: s.startDate, start: '17:00', to: '18:00', acceptedTotal: 0,
+  });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.deepEqual(fx.orderRows(s.stayId).map((o) => o.status), ['abandoned'], 'the pending « Payer maintenant » cannot be charged afterwards');
+}, { card: fx.fakeProvider(), guestHost: 'sejour.example.test' }));
+
+test('rule 23 — a session that heats is moved by the operator after the warning: 409 SESSION_HEATING first, then force: true', () => withStay('17:00', async (s) => {
+  const sessions = sessionsOf(s.stayId).map((x) => ({ ...x, ignitionDone: true }));
+  db.prepare('UPDATE reservation_resources SET sessions = ? WHERE reservationId = ?').run(JSON.stringify(sessions), s.stayId);
+  const listed = await s.admin(`shifts?resourceId=${BATH}&date=${s.startDate}&start=17:00`);
+  assert.deepEqual([listed.body.regime, listed.body.warning], ['heating', 'Le bain est déjà en chauffe.']);
+  const move = { resourceId: BATH, date: s.startDate, start: '17:00', to: '18:00', acceptedTotal: 0 };
+  const warned = await s.admin('move', 'POST', move);
+  assert.deepEqual([warned.status, warned.body.code, warned.body.warning, warned.body.error], [409, 'SESSION_HEATING', 'Le bain est déjà en chauffe.', 'Le bain est déjà en chauffe.']);
+  assert.equal(sessionsOf(s.stayId)[0].start, '17:00', 'nothing is written before the confirmation');
+  const forced = await s.admin('move', 'POST', { ...move, force: true });
+  assert.equal(forced.status, 200, JSON.stringify(forced.body));
+  assert.equal(sessionsOf(s.stayId)[0].start, '18:00');
+}));
+
+test('rule 23 — force lifts the regime refusal only: a slot out of reach and a moved price stay refused', () => withStay('17:00', async (s) => {
+  const sessions = sessionsOf(s.stayId).map((x) => ({ ...x, ignitionDone: true }));
+  db.prepare('UPDATE reservation_resources SET sessions = ? WHERE reservationId = ?').run(JSON.stringify(sessions), s.stayId);
+  const far = await s.admin('move', 'POST', {
+    resourceId: BATH, date: s.startDate, start: '17:00', to: '20:00', acceptedTotal: 10, force: true,
+  });
+  assert.deepEqual([far.status, far.body.code], [409, 'SLOT_UNAVAILABLE'], 'a heating session still moves one hour at most');
+  const stale = await s.admin('move', 'POST', {
+    resourceId: BATH, date: s.startDate, start: '17:00', to: '18:00', acceptedTotal: 5, force: true,
+  });
+  assert.deepEqual([stale.status, stale.body.code], [409, 'PRICE_CHANGED']);
+  assert.equal((await s.admin('move', 'POST', {
+    resourceId: BATH, date: s.startDate, start: '17:00', to: '18:00', acceptedTotal: 0, force: 'yes',
+  })).status, 400, 'force is a boolean true only');
+  assert.equal(sessionsOf(s.stayId)[0].start, '17:00');
+}));
+
+test('rule 23 — a session already started is moved after the warning SESSION_STARTED, to the stay’s free slots', () => withStay('17:00', async (s) => {
+  const listed = await s.admin(`shifts?resourceId=${BATH}&date=${s.startDate}&start=17:00`);
+  assert.deepEqual([listed.body.regime, listed.body.movable], ['started', true]);
+  const move = { resourceId: BATH, date: s.startDate, start: '17:00', to: '20:00', acceptedTotal: 10 };
+  const warned = await s.admin('move', 'POST', move);
+  assert.deepEqual([warned.status, warned.body.code, warned.body.warning], [409, 'SESSION_STARTED', 'La séance a déjà commencé.']);
+  const forced = await s.admin('move', 'POST', { ...move, force: true });
+  assert.equal(forced.status, 200, JSON.stringify(forced.body));
+  assert.equal(sessionsOf(s.stayId)[0].start, '20:00');
+}, { now: arrivalNow('17:30') }));
+
+test('rule 23 — the guest’s own list never offers a started session', () => withStay('17:00', async (s) => {
+  const guest = await s.call('GET', `${GUEST}?date=${s.startDate}&start=17:00`);
+  assert.deepEqual([guest.body.data.regime, guest.body.data.movable], ['started', false]);
+}, { now: arrivalNow('17:30') }));
+
+test('rule 23 — a bath of several hours not planned yet is one block of what is left, judged whole', () => withStay(null, async (s) => {
+  const listed = await s.admin(`shifts?resourceId=${BATH}`);
+  assert.equal(listed.body.durationLabel, '2 h');
+  assert.deepEqual([slotAt(listed.body.days, s.startDate, '17:00').end, slotAt(listed.body.days, s.startDate, '17:00').pickLabel], ['19:00', 'Inclus']);
+  assert.match(slotAt(listed.body.days, s.startDate, '19:00').pickLabel, /^Soirée · \+20\s€$/, 'both hours of the block are in the evening band');
+  assert.equal(slotAt(listed.body.days, s.startDate, '21:00').unavailable, true, 'the block does not fit before closing');
+  assert.equal(slotAt(listed.body.days, s.startDate, '20:00').unavailable, undefined, 'the block ends at closing time');
+  const first = { resourceId: BATH, toDate: s.startDate, to: '20:00' };
+  const done = await s.admin('move', 'POST', { ...first, acceptedTotal: 20 });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.deepEqual(sessionsOf(s.stayId).map((x) => [x.date, x.start, x.end]), [[s.startDate, '20:00', '22:00']], 'one 2 h session, not two 1 h ones');
+  assert.equal(billedOf(s.stayId), 20);
+}, { hours: 2 }));
+
+test('rule 22 — the page’s labels are the server’s: hour, length and party of each session', () => withStay('17:00', async (s) => {
+  const step = createSasStep({ db, scheduling: () => require('../../hourly-resources/schedulingModel').create(db), reservations: reservationsModel });
+  const data = step.data(s.stayId);
+  const session = data.resources[0].sessions[0];
+  assert.deepEqual([session.startLabel, session.durationLabel], ['17 h', '1 h']);
+  assert.match(data.personsLabel, /^\d+ personnes?$|^$/);
+  assert.equal('days' in data.resources[0], false, 'the page reads no day grid');
+  const listed = await s.admin(`shifts?resourceId=${BATH}&date=${s.startDate}&start=17:00`);
+  assert.equal(slotAt(listed.body.days, s.startDate, '20:00').startLabel, '20 h');
 }));

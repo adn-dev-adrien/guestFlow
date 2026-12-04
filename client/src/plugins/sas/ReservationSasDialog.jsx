@@ -124,8 +124,6 @@ function stepMeta(key, mode, data) {
 // (409, e.g. a slot taken meanwhile) → its reason + the way back to its step.
 const RECAP_REFUSALS = {
   SLOT_CONFLICT: 'Ce créneau n’est plus libre.',
-  // specs/resources/resource-ignition-task.md rule 9, warned by guest-bath-session-move rule 8 — the phrase shown while the confirmation is awaited or declined.
-  SESSION_MOVE_LOCKED: 'Le bain est déjà en chauffe : confirmer pour le déplacer.',
 };
 // specs/sas/sas-departure-recap-server-side.md rule 29 — the server's ceiling, mirrored on the steppers as a hint.
 const MAX_SAS_COUNT = 999;
@@ -133,7 +131,7 @@ const MAX_SAS_COUNT = 999;
 // count); recall-unpaid-arrival-complement-at-checkout rule 11 and sas-breakfast-and-catering-upsell rule 17 (audit R26 H1:
 // an end-of-stay complement collected elsewhere takes no charge nor sale).
 const saidByTheServer = (error) => error?.error === 'INVALID_QUANTITY' || error?.code === 'END_OF_STAY_ALREADY_COLLECTED';
-function RecapPreviewError({ error, onRetry, onMove, onBack, unavailable = 'Total indisponible : pas de réponse du serveur.' }) {
+function RecapPreviewError({ error, onRetry, onBack, unavailable = 'Total indisponible : pas de réponse du serveur.' }) {
   // Loop t22 UI22-3 — the failure disables the page's money buttons: if one of them held the focus, the way out takes it.
   const action = useRef(null);
   useLayoutEffect(() => {
@@ -155,7 +153,6 @@ function RecapPreviewError({ error, onRetry, onMove, onBack, unavailable = 'Tota
           {refused ? (RECAP_REFUSALS[error?.error] || 'Le récapitulatif est refusé.') : unavailable}
         </Typography>
         <Stack direction="row" spacing={0.5}>
-          {error?.error === 'SESSION_MOVE_LOCKED' && onMove ? <Button size="small" color="inherit" onClick={onMove} sx={{ minHeight: 44 }}>Déplacer quand même</Button> : null}
           <Button ref={action} size="small" color="inherit" onClick={refused ? onBack : onRetry} sx={{ minHeight: 44 }}>
             {refused ? 'Revenir à l’étape' : 'Réessayer'}
           </Button>
@@ -296,11 +293,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // specs/sas/sas-arrival-total-server-side.md rule 22 — the commit went through on a total other than the
   // one the recap showed: say so before closing.
   const [commitWarning, setCommitWarning] = useState(null);
-  // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit moved from the picker: warned once, then confirmed for this SAS.
-  // The confirmation is for the blocks planned when it was given (`heatingMoveSig`): another plan asks again, and a refusal already answered is not asked twice.
-  const [heatingMoveSig, setHeatingMoveSig] = useState(null);
-  const heatingMoveAsked = useRef(null);
-  const schedSigRef = useRef('');
   const setPluginStepValue = (key) => (update) => setPluginStepValues((prev) => ({
     ...prev, [key]: typeof update === 'function' ? update(prev[key]) : update,
   }));
@@ -316,7 +308,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     if (!open || !reservationId) return undefined;
     let cancelled = false;
     setLoading(true); setError(''); setData(null); setStepKey(null);
-    setHeatingMoveSig(null); heatingMoveAsked.current = null;
     setCaution(null); setLinenOk(null); setMissingBed({}); setCleaningAdded(false); setBathLinenAdded(false);
     setBathrobeAdded(false); setBathLinenPersons(null); setBathrobeCount(null);
     setCleaningOk(null); setMissingAsk(null); setMissingDep({}); setKeysReceived(null); setCautionReturned(null); setExtinguisherOk(true); setExtinguisherQty({});
@@ -605,19 +596,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const isOffered = useCallback((key) => Boolean(key) && offered.has(key), [offered]);
   // specs/sas/sas-arrival-total-server-side.md rule 4 — the arrival decisions as ONE draft, the very body
   // the preview prices and the commit sends. Intent only: no amount leaves the dialog.
-  const schedStep = pluginSteps.find((step) => step.key === 'resourceScheduling' && step.payloadOf && activeKeys.includes(step.key));
-  const schedSig = schedStep ? JSON.stringify(schedStep.payloadOf(pluginStepValues[schedStep.key], stepDataFor(schedStep))) : '';
-  schedSigRef.current = schedSig;
-  const heatingMoveConfirmed = heatingMoveSig !== null && heatingMoveSig === schedSig;
   const pluginStepsPayload = useMemo(() => Object.fromEntries(pluginSteps
     .filter((step) => step.payloadOf && activeKeys.includes(step.key))
-    .map((step) => [step.key, {
-      ...step.payloadOf(pluginStepValues[step.key], stepDataFor(step)),
-      // specs/guest-app/guest-bath-session-move.md rule 8 — the scheduling step carries the operator's « Déplacer quand même ».
-      ...(step.key === 'resourceScheduling' && heatingMoveConfirmed ? { confirmHeatingMove: true } : {}),
-    }])),
+    .map((step) => [step.key, step.payloadOf(pluginStepValues[step.key], stepDataFor(step))])),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [pluginSteps, activeKeys, pluginStepValues, pluginStepData, data, heatingMoveConfirmed]);
+  [pluginSteps, activeKeys, pluginStepValues, pluginStepData, data]);
   const arrivalDraft = useMemo(() => (mode === 'arrival' && data ? buildArrivalDraft({
     activeKeys,
     missingBed,
@@ -660,26 +643,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     resetKey: `${open ? 1 : 0}:${reservationId}:${mode}:${dataRevision}`,
   });
   const recap = preview.recap;
-  const askHeatingMove = async () => {
-    const ok = await confirm({
-      title: 'Le bain est déjà en chauffe',
-      message: 'Le déplacer quand même ?',
-      confirmLabel: 'Déplacer quand même',
-      cancelLabel: 'Annuler',
-      confirmColor: 'warning',
-    });
-    if (ok) setHeatingMoveSig(schedSigRef.current);
-    return ok;
-  };
-  useEffect(() => {
-    if (!preview.error || preview.error.error !== 'SESSION_MOVE_LOCKED' || heatingMoveConfirmed) return;
-    const { resourceId, date, start } = preview.error.session || {};
-    const asked = `${resourceId}|${date}|${start}|${schedSig}`;
-    if (heatingMoveAsked.current === asked) return;
-    heatingMoveAsked.current = asked;
-    askHeatingMove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preview.error, heatingMoveConfirmed, schedSig]);
   useEffect(() => { setPlanAsksStay(null); }, [open, reservationId, mode, dataRevision]);
   // Before paint: the steps and the recap's headings follow the plan in the frame the recap lands in (loop t21 UI21-1).
   useLayoutEffect(() => {
@@ -777,10 +740,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       if (e?.code === 'LINE_OWED' && Array.isArray(e.owedKeys) && e.owedKeys.length > 0) {
         const owed = e.owedKeys;
         setOffered((prev) => new Set([...prev, ...owed]));
-      }
-      if ((e?.error === 'SESSION_MOVE_LOCKED' || e?.code === 'SESSION_MOVE_LOCKED') && !heatingMoveConfirmed && body?.pluginSteps?.resourceScheduling) {
-        if (!(await askHeatingMove())) return { cancelled: true };
-        return send({ ...body, pluginSteps: { ...body.pluginSteps, resourceScheduling: { ...body.pluginSteps.resourceScheduling, confirmHeatingMove: true } } });
       }
       if (e?.code !== 'OVERPAID' || e.overpaymentTtc === undefined) throw e;
       const amount = formatCurrency(Number(e.overpaymentTtc) || 0);
@@ -940,7 +899,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   function renderDepartureRecap() {
     if (!recap) {
       return preview.error
-        ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+        ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
         : <LoadingState />;
     }
     const failed = preview.failed;
@@ -1003,7 +962,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         </Box>
         <Box sx={{ position: 'relative' }}>
           {failed ? (
-            <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+            <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
           ) : recap.grandTotal > 0 && (
             <>
               <Divider sx={{ mb: 1 }} />
@@ -1310,7 +1269,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               />
             )}
             {preview.error && (
-              <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} unavailable="Montant indisponible" />
+              <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
             )}
           </Stack>
         );
@@ -1370,7 +1329,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 </Typography>
                 {/* Loop t22 UI22-3 — a failed preview says so, with its way out, instead of « — » for ever. */}
                 {preview.error && (
-                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} unavailable="Montant indisponible" />
+                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
                 )}
               </>
             )}
@@ -1388,7 +1347,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           const stayStep = stayApplies;
           if (!recap) {
             return preview.error
-              ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+              ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
               : <LoadingState />;
           }
           const failed = preview.failed;
@@ -1482,7 +1441,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                   to come, so the badge stays away. */}
               <Box sx={{ position: 'relative' }}>
                 {failed ? (
-                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
                 ) : recap.nothingToCollect && total <= 0 && stayDue <= 0 && caution !== 'reporte' ? (
                   <Box><StatusBadge status="success" label="Rien à percevoir" icon={<CheckIcon sx={{ fontSize: 16 }} />} /></Box>
                 ) : (total > 0 || !stayStep) && (
