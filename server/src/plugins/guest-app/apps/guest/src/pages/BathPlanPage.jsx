@@ -217,11 +217,15 @@ export default function BathPlanPage() {
   if (mode === 'suite') {
     if (blocks.error) body = <ErrorAlert error={blocks.error} onRetry={blocks.reload} />;
     else if (!blocks.data) body = <Skeleton lines={3} label={t('common.loading')} />;
-    else if (!blocks.data.days.length) {
+    else if (!blocks.data.anyStart) {
+      // specs/guest-app/guest-app-feedback-4-14.md rule 2 — with no block left anywhere, the guest's own sessions still show.
       body = (
-        <EmptyState icon="bath" title={t('bathPlan.noBlock', { n: target })}>
-          <button type="button" className="btn ghost" onClick={() => setMode('spread')}>{t('bathPlan.spreadInstead')}</button>
-        </EmptyState>
+        <>
+          {blocks.data.days.length ? <Blocks days={blocks.data.days} day={day || blocks.data.days[0].date} hours={target} onDay={setDay} onOwn={move.onOwn} picked={null} onPick={() => {}} /> : null}
+          <EmptyState icon="bath" title={t('bathPlan.noBlock', { n: target })}>
+            <button type="button" className="btn ghost" onClick={() => setMode('spread')}>{t('bathPlan.spreadInstead')}</button>
+          </EmptyState>
+        </>
       );
     } else body = <Blocks days={blocks.data.days} day={day || blocks.data.openOn} hours={target} onDay={setDay} onOwn={move.onOwn} picked={block} onPick={(s) => { setError(null); setBlock(block && sameSession(block, s) ? null : s); }} />;
   } else if (slots.error) body = <ErrorAlert error={slots.error} onRetry={slots.reload} />;

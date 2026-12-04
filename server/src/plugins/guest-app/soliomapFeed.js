@@ -77,7 +77,9 @@ function photoUrl(activity, soliomapUrl) {
   const [first] = Array.isArray(activity.photos) ? activity.photos : [];
   if (typeof first !== 'string' || !first.startsWith('/photos/') || first.startsWith('//')) return null;
   try {
-    return `${new URL(String(soliomapUrl)).origin}${first}`;
+    const base = new URL(String(soliomapUrl));
+    // The guest CSP admits the Soliomap origin over https only (appHosting.soliomapImageOrigin).
+    return base.protocol === 'https:' ? `${base.origin}${first}` : null;
   } catch {
     return null;
   }

@@ -41,6 +41,19 @@ describe('the back arrow', () => {
     expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
   });
 
+  it('rule 11: a booklet page opened from the home goes back to the home, not to the booklet index', async () => {
+    stubApi(baseRoutes({
+      'GET /booklet': { version: 1, pages: [{ slug: 'wifi', title: 'Le wifi', cover: null }] },
+      'GET /booklet/pages/wifi': { slug: 'wifi', title: 'Le wifi', cover: null, blocks: [] },
+    }));
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Le wifi/ }));
+    await screen.findByRole('heading', { name: 'Le wifi' });
+    await user.click(await back());
+    expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
+  });
+
   it('rule 11: a deep screen opened directly steps up to its parent first', async () => {
     stubApi(baseRoutes({ 'GET /orders/7': { id: 7, status: 'confirmed', lines: [], promise: null } }));
     renderApp('/commandes/7');

@@ -43,7 +43,9 @@ screen, and the stay's two daily tools in the tab bar.
 ### 3.B Bath page — the guest's own sessions
 
 2. Every day of the bath grid lists the guest's own sessions for that day alongside the free slots, marked
-   « Votre séance ». They come from the server with the slots, not from a second read on the client.
+   « Votre séance ». They come from the server with the slots, not from a second read on the client. In « À la suite »
+   mode, when no day has N free hours in a row any more, the days holding an own session are still listed above the
+   « Aucun jour n'a N h libres » message (`anyStart: false`).
 3. A day chip on which the guest has a session carries a mark (ocre dot) and the word « Réservé » under the date.
 4. Tapping one's own session opens the same move sheet as the home bath card
    (`guest-bath-session-move.md`); when the session can no longer be moved, the slot is drawn but not tappable.
@@ -106,7 +108,8 @@ screen, and the stay's two daily tools in the tab bar.
 ### 3.F Suggestion card
 
 14. The « À faire pendant votre séjour » card shows the first photo of the Soliomap activity
-    (`photos[0]`, made absolute on the Soliomap address). Without a photo, the current drawn ground stays.
+    (`photos[0]`, made absolute on the Soliomap address, over https only, as the guest CSP admits). Without a photo,
+    or with an http Soliomap address, the current drawn ground stays.
 
 ### 3.G Wording
 
@@ -151,7 +154,8 @@ No new generic component: the locked and new states are variants of `QuickTile`;
 
 ### 4.3 API contract
 
-- `GET …/shop/resources/:id/slots` and `…/blocks`: each day gains `own: [{ id, start, end, label, movable }]`.
+- `GET …/shop/resources/:id/slots` and `…/blocks`: each day gains `own: [{ id, start, end, label, movable }]`;
+  `…/blocks` also answers `anyStart` (false when no day has a block left).
 - `GET /api/guest/me`: `tiles[]` gain optional `locked: true`, `lockedMessage: string`, `newUntil: ISO`;
   `openingLine` is removed (the client stops reading it in the same change).
 - `me.suggestion` gains optional `imageUrl`.

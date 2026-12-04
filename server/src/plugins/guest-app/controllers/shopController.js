@@ -600,7 +600,7 @@ function buildShopController({
     const listed = days.map((day) => ({
       date: day.date, label: morningLabel(day.date, lang), starts: offered.has(day.date) ? offered.get(day.date).starts : [], own: own[day.date] || [],
     })).filter((day) => day.starts.length || day.own.length || (day.date === openOn && judged.length));
-    return publicHttp.ok(res, { open: true, hours, openOn, days: judged.length ? listed : [] });
+    return publicHttp.ok(res, { open: true, hours, openOn, days: listed, anyStart: judged.length > 0 });
   }
 
   /**

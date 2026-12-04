@@ -47,3 +47,14 @@ withBath(`${SPEC} rule 5: the calendar opens on today when today is a day of the
 withBath(`${SPEC} rule 5: before the stay it opens on the stay's first day`, async ({ call }) => {
   assert.equal((await slotsOf(call)).openOn, isoPlus(5));
 }, { start: 5, end: 9 });
+
+withBath(`${SPEC} rule 2: in « à la suite » mode with no block left anywhere, the day holding the guest's session still comes back`, async ({ call }) => {
+  // One session mid-day on every full day of the stay (the arrival day opens at 16:00 and the departure day closes in the
+  // morning, both shorter than 12 h): no day keeps 12 free hours in a row.
+  const sessions = [6, 7, 8].map((d) => ({ date: isoPlus(d), start: '14:00', end: '15:00' }));
+  const placed = await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'resource', id: BATH, sessions }], payment: 'note' });
+  assert.equal(placed.status, 200, JSON.stringify(placed.body));
+  const data = (await call('GET', `/public/v1/guest/shop/resources/${BATH}/blocks?hours=12`)).body.data;
+  assert.equal(data.anyStart, false);
+  assert.equal(data.days.find((d) => d.date === isoPlus(6)).own.length, 1);
+}, { start: 5, end: 9 });

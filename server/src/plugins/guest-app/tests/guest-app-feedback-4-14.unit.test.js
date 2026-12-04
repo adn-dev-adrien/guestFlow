@@ -251,6 +251,10 @@ test(`${SPEC} rule 14: the card carries the first photo of the activity, absolut
   assert.equal(card.imageUrl, 'https://map.example.test/photos/fete-1.jpg');
 });
 
+test(`${SPEC} rule 14: a Soliomap address over http gives no photo, as the guest CSP admits https only`, () => {
+  assert.equal(suggestionOf(ACTIVITY(['/photos/fete-1.jpg']), 'http://map.example.test/').imageUrl ?? null, null);
+});
+
 test(`${SPEC} rule 14: without a usable photo the card has no image (the drawn ground stays)`, () => {
   assert.equal('imageUrl' in suggestionOf(ACTIVITY()), false);
   assert.equal('imageUrl' in suggestionOf(ACTIVITY([])), false);
