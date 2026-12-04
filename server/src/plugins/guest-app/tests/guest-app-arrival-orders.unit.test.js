@@ -65,7 +65,7 @@ withStay('rule 71: each order is a group — number, delivery, status, paid flag
   const unpaid = (await place(call, [{ kind: 'option', id: CIDER, quantity: 2 }, { kind: 'option', id: JUICE, quantity: 1 }])).body.data.orderId;
   const paid = await payCard(call, card, [{ kind: 'option', id: CIDER, quantity: 1 }]);
   const data = api.ordersAtArrival(stayId);
-  assert.deepEqual(data.orders.map((o) => [o.id, o.paid, o.editable, o.statusLabel]), [[unpaid, false, true, 'À régler à l’arrivée'], [paid, true, false, 'Payée par carte']]);
+  assert.deepEqual(data.orders.map((o) => [o.id, o.paid, o.editable, o.statusLabel]), [[unpaid, false, true, 'À régler'], [paid, true, false, 'Payée']]);
   const first = data.orders[0];
   assert.equal(first.totalLabel, euros(16));
   assert.deepEqual(first.lines[0], {

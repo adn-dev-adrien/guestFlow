@@ -11,17 +11,11 @@
 
 // Pages only an answer opens.
 const OPENED_BY_AN_ANSWER = new Set([
-  'linenItems', 'missingItems', 'extinguisherItems', 'breakfastMornings', 'cateringItems',
+  'linenItems', 'missingItems', 'extinguisherItems',
 ]);
 
-function isOpenedByAnswer(key, index, keys) {
-  if (OPENED_BY_AN_ANSWER.has(key)) return true;
-  // The composition of a breakfast sold at the door follows its sale; a booked breakfast is a question.
-  if (key === 'breakfast') {
-    const sale = keys.indexOf('breakfastSale');
-    return sale >= 0 && sale < index;
-  }
-  return false;
+function isOpenedByAnswer(key) {
+  return OPENED_BY_AN_ANSWER.has(key);
 }
 
 /**
@@ -36,7 +30,7 @@ export default function stepNumbering(keys, key) {
   let number = 0;
   let total = 0;
   list.forEach((k, i) => {
-    if (isOpenedByAnswer(k, i, list)) return;
+    if (isOpenedByAnswer(k)) return;
     total += 1;
     if (i <= index) number += 1;
   });

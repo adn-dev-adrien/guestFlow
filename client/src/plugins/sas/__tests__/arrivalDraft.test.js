@@ -20,23 +20,8 @@ test('rules 6-7 — linen by item, kept lines by row, each with its gesture; no 
   expect(JSON.stringify(draft)).not.toMatch(/amount|price|total/i);
 });
 
-test('rule 4 — a page that did not run leaves its field undefined (tri-state), the sales included', () => {
+test('rule 4 — a page that did not run leaves its field undefined (tri-state)', () => {
   const draft = buildArrivalDraft({ activeKeys: ['intro', 'recap'], cleaningAdded: true, bathLinenAdded: true });
   expect(draft.cleaningAdded).toBeUndefined();
   expect(draft.bathLinenAdded).toBeUndefined();
-  expect(draft.soldOptions).toBeUndefined();
-});
-
-test('rule 4 — the sale steps send moments for a card option, units otherwise', () => {
-  const draft = buildArrivalDraft({
-    activeKeys: ['breakfastSale', 'cateringAsk', 'recap'],
-    soldSelections: [
-      { offer: { optionId: 6 }, occurrences: [{ date: '2026-07-11', time: '09:00' }], persons: 2, units: 2 },
-      { offer: { optionId: 27 }, occurrences: null, persons: null, units: 1 },
-    ],
-  });
-  expect(draft.soldOptions).toEqual([
-    { optionId: 6, occurrences: [{ date: '2026-07-11', time: '09:00' }], persons: 2 },
-    { optionId: 27, units: 1 },
-  ]);
 });

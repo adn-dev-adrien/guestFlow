@@ -72,23 +72,3 @@ test('rule 29 — a missing piece stops at 999', async () => {
   fireEvent.change(input, { target: { value: '5000' } });
   await waitFor(() => expect(screen.getByText('Serviette').closest('.MuiStack-root').querySelector('input').value).toBe('999'));
 });
-
-test('rule 29 — the catering units stepper stops at 999', async () => {
-  api.getReservationSas.mockResolvedValue(sasPayload({
-    reservation: { cautionReceived: 1, adults: 2 },
-    cleaning: { included: true, price: 80 },
-    sasSales: salesPayload({ catering: { available: true, options: [BOARD_OFFER] } }),
-  }));
-  api.previewArrivalSas.mockImplementation(previewLikeTheServer(api));
-  renderDialog({ mode: 'arrival' });
-  await screen.findByText('Commencer');
-  clickBtn('Commencer');
-  await screen.findByText(/souhaite-t-il de la restauration/);
-  clickBtn('Oui, proposer');
-  await screen.findByText('Planche S');
-  fireEvent.click(screen.getByRole('switch', { name: 'Planche S' }));
-  const row = () => screen.getByText(/^Quantité — /).closest('.MuiStack-root').parentElement;
-  await waitFor(() => expect(row().querySelector('input').value).toBe('1'));
-  fireEvent.change(row().querySelector('input'), { target: { value: '5000' } });
-  await waitFor(() => expect(row().querySelector('input').value).toBe('999'));
-});

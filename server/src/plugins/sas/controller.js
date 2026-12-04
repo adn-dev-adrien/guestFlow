@@ -316,6 +316,8 @@ const quantityRefusal = (message) => (message ? { status: 400, body: { error: 'I
 
 // specs/resources/per-person-equipment.md rule 20 — what a plugin's step sells at arrival (`soldOptions` of its commit hook) is an ordinary SAS sale, merged with the dialog's own
 // (the plugin's first: it speaks for its article). A plugin speaking while the sale steps never ran must not drop what this SAS sold before: those rows are re-sent as intent.
+// specs/sas/arrival-sas-rework.md rule 21 — the dialog itself no longer sends `soldOptions` (the breakfast and the catering are ordered in Mon séjour); the
+// handling stays for the plugins' sales and for a stored sale re-sent as intent.
 function soldOptionsOf(body, plugins, reservation) {
   const own = Array.isArray(body.soldOptions) ? body.soldOptions : undefined;
   if (plugins.soldOptions === undefined) return own;
@@ -511,7 +513,6 @@ function getSas(req, res) {
     // breakfast (its candidate mornings, bounded by the nights of the stay) and the « Restauration »
     // catalogue of the property, prices already resolved per property. Arrival only — nothing is sold
     // at check-out. An option the operator booked on the fiche is absent (its step is closed).
-    sasSales: saleOffersFor(reservation, { isDeparture }),
     // Rule 32 — what the stay sold for its departure, apart from the total the arrival collects (reception sees no money).
     staySales: isReceptionOnly(req.user) ? null : (isDeparture ? extraSale.paidSalesOf(reservation.id) : extraSale.departureSalesOf(reservation.id)),
     // specs/sas/sas-departure-recap-server-side.md rule 12 — what the stored detail says the operator

@@ -262,7 +262,7 @@ function buildGuestApi({
         booklet, media, lodgings, resolver, uploadsDir, now,
       }),
       stayLinks: links,
-      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend },
+      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
       home, places,
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -357,6 +357,8 @@ function register(ctx) {
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/delivered$/ },
     // Rule 87 — the arrival SAS changes an unpaid order; the reception only on its arrival day (judged by the handler).
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/amend$/ },
+    // specs/sas/arrival-sas-rework.md rule 11 — and cancels one from the SAS recap, on the same terms.
+    { method: 'POST', re: /^\/guest-app\/orders\/\d+\/cancel$/ },
     { method: 'GET', re: /^\/guest-app\/planning\/order-cards$/ },
     // Rule 37quater — the reservation editor's « Stock : épuisé » warning.
     { method: 'GET', re: /^\/guest-app\/stock$/ },

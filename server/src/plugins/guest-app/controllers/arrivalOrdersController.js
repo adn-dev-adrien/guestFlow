@@ -23,9 +23,9 @@ const { roundMoney: round2 } = sdk.coreModule('money');
 const ORDER_SALE_SOURCE = 'shop';
 
 const WORDS = Object.freeze({
-  paidByCard: 'Payée par carte',
+  paidByCard: 'Payée',
   free: 'Offert',
-  dueOnArrival: 'À régler à l’arrivée',
+  dueOnArrival: 'À régler',
   notEditable: 'Commande non modifiable.',
   supplementWhole: 'Supplément soirée : retirer le bain entier, ou modifier sur la fiche.',
   paidReadOnly: 'Commande payée par carte : non modifiable ici.',
@@ -35,6 +35,7 @@ const WORDS = Object.freeze({
   maxQuantity: (max, title) => `${max} au plus pour « ${title} ».`,
   offered: 'offerte',
   summary: (count, toCollect, paid) => `${count} commande${count > 1 ? 's' : ''}${toCollect ? ` · ${toCollect} à percevoir` : ''}${paid ? ` · ${paid} payés par carte` : ''}`,
+  cardNoRefund: 'Payée par carte : pas de remboursement.',
   recapNote: (amount) => `Commandes Mon séjour : ${amount} (dans le complément d’arrivée)`,
 });
 
@@ -44,6 +45,9 @@ const fail = (res, status, code, error, extra = {}) => res.status(status).json({
 const KEY_PREFIX = Object.freeze({ resource: 'res', breakfast: 'brk' });
 const lineKeyOf = (line) => `${KEY_PREFIX[line.kind] || 'opt'}:${Number(line.id)}`;
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+// « 2 × Petit déjeuner » for an article sold by the unit, the bare title for a bath (its hours are the delivery).
+const summaryOf = (line) => (line.kind === 'option' ? `${Number(line.quantity)} × ${line.title}` : line.title);
 
 function buildArrivalOrdersController({
   db, orders, stays, stayLines, shop, stock, alertStock, sale, now,
@@ -124,6 +128,10 @@ function buildArrivalOrdersController({
       deliveryLabel: order.deliverAt ? labels.momentLabel(order.deliverAt) : null,
       statusLabel: paid ? WORDS.paidByCard : (order.payment === 'none' ? WORDS.free : WORDS.dueOnArrival),
       paid,
+      // specs/sas/arrival-sas-rework.md rule 10 — the items in one comma-separated line; an offered line is not listed.
+      itemsLabel: order.lines.filter((l) => Number(l.total) > 0).map(summaryOf).join(', '),
+      cancellable: true,
+      cancelWarning: paid ? WORDS.cardNoRefund : null,
       editable: editable && unpaid(order),
       totalLabel: labels.priceLabel(order.total),
       lines: order.lines.map((line) => lineView(order, line, { editable: editable && unpaid(order), sold, stocks, stored: rows, stay })),
@@ -136,7 +144,8 @@ function buildArrivalOrdersController({
    * (Σ of the unpaid snapshots above what the arrival complement now asks).
    */
   function dataFor(reservationId) {
-    const list = orders().atArrivalFor(reservationId);
+    // Rule 9 — only what the guest ordered and still owes or paid: a 0 € order (an offered bath, a gift) is not listed.
+    const list = orders().atArrivalFor(reservationId).filter((order) => Number(order.total) > 0);
     if (!list.length) return null;
     if (stays().arrivalComplementState(reservationId) === 'collected') return null;
     const stay = stays().byId(reservationId);
@@ -332,7 +341,52 @@ function buildArrivalOrdersController({
     });
   }
 
-  return { dataFor, amend };
+  /**
+   * `POST /api/guest-app/orders/:id/cancel` — specs/sas/arrival-sas-rework.md rule 11. The operator cancels any standing order. On the note: its lines leave the
+   * fiche, so the amount leaves the complement it was in. Paid by card: cancelled for the kitchen only, NO refund, and the sale stays in the books (the lines stay).
+   */
+  function cancel(req, res) {
+    const id = /^\d+$/.test(String(req.params.id)) ? Number(req.params.id) : NaN;
+    const order = Number.isInteger(id) ? orders().findById(id) : null;
+    if (!order) return fail(res, 404, 'ORDER_NOT_FOUND', 'Commande introuvable.');
+    const stay = stays().byId(order.reservationId);
+    if (isReceptionOnly(req.user)) {
+      const row = stay ? stays().arrivalRow(order.reservationId) : null;
+      if (!stay || sasLockReason({ stay, side: 'arrival', doneAt: row && row.arrivalSasDoneAt, now: now() })) return fail(res, 403, 'FORBIDDEN', WORDS.outsideScope);
+    }
+    if (!['confirmed', 'paid', 'delivered'].includes(order.status)) return fail(res, 409, 'ORDER_NOT_EDITABLE', WORDS.notEditable);
+    const card = order.payment === 'card';
+    const at = now();
+    let cancelled = null;
+    let refused = null;
+    const REFUSED = Symbol('cancel-refused');
+    try {
+      db().transaction(() => {
+        if (!card) {
+          for (const stored of stayLines().orderLines(order.reservationId).filter((l) => l.orderId === Number(order.id))) {
+            const removed = sale().removeLine(order.reservationId, stored.ref, { now: at, actor: who(req) || null });
+            if (removed.status !== 200) { refused = removed; throw REFUSED; }
+          }
+        }
+        const text = `Commande client #${order.id} annulée${card ? ' (payée par carte, sans remboursement)' : ''}${who(req) ? ` (${who(req)})` : ''}`;
+        db().prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(
+          order.reservationId, 'update', JSON.stringify([{ field: 'guestOrderCancelled', label: 'Commande client annulée', from: null, to: text }]),
+        );
+        cancelled = orders().cancelByOperator(order.id, { now: at });
+        if (!cancelled) throw new Error('guest order not cancellable');
+      })();
+    } catch (err) {
+      if (err !== REFUSED) throw err;
+    }
+    if (refused) {
+      const body = refused.body || {};
+      return fail(res, refused.status || 409, body.code || 'ORDER_NOT_EDITABLE', body.error || WORDS.notEditable);
+    }
+    alertStock(stock().reconcile(order.reservationId, parisDate(at)));
+    return res.json({ order: { id: cancelled.id, status: cancelled.status, cancelReason: cancelled.cancelReason }, refunded: false, ordersAtArrival: dataFor(order.reservationId) });
+  }
+
+  return { dataFor, amend, cancel };
 }
 
 module.exports = { buildArrivalOrdersController };

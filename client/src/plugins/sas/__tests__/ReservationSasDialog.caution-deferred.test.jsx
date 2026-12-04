@@ -1,6 +1,6 @@
 // specs/sas/arrival-departure-sas.md rule 12 (2026-10-27 spec review) — the arrival recap states the
-// caution either way: « perçue » after « Caution perçue », « non perçue : reportée au départ » after
-// « Reporter au départ ». The deferred case used to show nothing.
+// caution either way: « perçue » after « Caution perçue », « en attente » after
+// « En attente ». The deferred case used to show nothing.
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
@@ -32,9 +32,9 @@ test('a caution deferred is said on the recap', async () => {
   await screen.findByText('Commencer');
   clickBtn('Commencer');
   await screen.findByText(/Caution à percevoir/);
-  clickBtn('Reporter au départ');
+  clickBtn('En attente');
   await screen.findByText('Récapitulatif — complément à percevoir');
-  expect(screen.getByText('Caution non perçue : reportée au départ.')).toBeInTheDocument();
+  expect(screen.getByText('Caution en attente.')).toBeInTheDocument();
   expect(screen.queryByText('Caution marquée comme perçue.')).toBeNull();
 });
 
@@ -47,5 +47,5 @@ test('a caution collected keeps its own line, never the deferred one', async () 
   clickBtn('Caution perçue');
   await screen.findByText('Récapitulatif — complément à percevoir');
   expect(screen.getByText('Caution marquée comme perçue.')).toBeInTheDocument();
-  expect(screen.queryByText(/reportée au départ/)).toBeNull();
+  expect(screen.queryByText(/en attente/)).toBeNull();
 });

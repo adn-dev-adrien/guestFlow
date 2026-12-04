@@ -36,14 +36,12 @@ const amend = (call, id, body) => call('POST', `/api/guest-app/orders/${id}/amen
 const slots = async (call) => (await call('GET', `/public/v1/guest/shop/resources/${BATH}/slots`)).body.data;
 const freeHour = () => [{ kind: 'resource', id: BATH, sessions: [{ date: isoPlus(6), start: '12:00', end: '13:00' }] }];
 
-withStay('rule 103 (LOW 6): the free bath hour reads « Offert », is editable and removable, and removing it frees the slot', {}, async ({ stayId, call, api }) => {
+// specs/sas/arrival-sas-rework.md rule 9 — a 0 € order is no longer listed by the SAS; it is still withdrawn through the amend path (and by the operator's cancel).
+withStay('rule 103 (LOW 6) + arrival-sas-rework rule 9: the free bath hour is not listed, and removing it still frees the slot', {}, async ({ stayId, call, api }) => {
   const placed = await place(call, freeHour(), 'none');
   assert.equal(placed.status, 200, JSON.stringify(placed.body));
-  const [order] = api.ordersAtArrival(stayId).orders;
-  assert.equal(order.statusLabel, 'Offert');
-  assert.deepEqual([order.paid, order.editable], [false, true]);
-  assert.equal(order.lines[0].removable, true);
-  assert.equal(api.ordersAtArrival(stayId).toCollect, 0);
+  assert.equal(api.ordersAtArrival(stayId), null);
+  const [order] = db.prepare("SELECT id FROM guest_orders WHERE reservationId = ?").all(stayId);
   const taken = (await slots(call)).days.find((d) => d.date === isoPlus(6)).slots.some((s) => s.start === '12:00');
   assert.equal(taken, false, 'the slot is held by the order');
   const removed = await amend(call, order.id, { removeOrder: true });
@@ -53,10 +51,10 @@ withStay('rule 103 (LOW 6): the free bath hour reads « Offert », is editable a
   assert.equal(free, true, 'the slot is free again');
 }, { skip: !hasHourly });
 
-withStay('rule 103: a priced order on the note still reads « À régler à l’arrivée » and is editable', {}, async ({ stayId, call, api }) => {
+withStay('rule 103: a priced order on the note reads « À régler » and is editable', {}, async ({ stayId, call, api }) => {
   await place(call, [{ kind: 'option', id: CIDER, quantity: 3 }]);
   const [order] = api.ordersAtArrival(stayId).orders;
-  assert.equal(order.statusLabel, 'À régler à l’arrivée');
+  assert.equal(order.statusLabel, 'À régler');
   assert.equal(order.editable, true);
 });
 

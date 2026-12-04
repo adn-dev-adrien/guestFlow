@@ -101,6 +101,16 @@ function createOrdersModel(db) {
     },
 
     /**
+     * specs/sas/arrival-sas-rework.md rule 11 — the operator withdraws any standing order, before or during the stay (`cancelReason = 'operator'`).
+     * → the order cancelled, or null when it had moved on.
+     */
+    cancelByOperator(id, { now }) {
+      return move(id, STANDING, 'cancelled', {
+        cancelledAt: now.toISOString(), cancelReason: 'operator', heldUntil: null, closedAt: now.toISOString(),
+      });
+    },
+
+    /**
      * Rule 87 — an unpaid order changed at the arrival SAS: its snapshot and total rewritten, its amendment journaled; an
      * order left with no line is `cancelled` (`cancelReason = 'sas'`). Only an order still on the note and standing moves.
      */

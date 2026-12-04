@@ -75,7 +75,6 @@ test('arrival SAS: full flow — caution Fait, linen Pas OK reveals the priced i
     // specs/sas/sas-offer-complement-lines.md §4.3 — every item carries its geste-commercial flag.
     linenItems: [{ itemId: 1, qty: 1, offered: false }],
     keptLines: [],
-    soldOptions: undefined,
     cleaningAdded: true,
     bathLinenAdded: undefined,      // step not shown (no offer in this fixture)
     offered: [],
@@ -88,6 +87,7 @@ test('arrival SAS: full flow — caution Fait, linen Pas OK reveals the priced i
     // ticked in this flow, so the complement stays unsettled (→ recalled at checkout).
     complementSettled: false,
     complementPaidCash: false,
+    complementPending: false,
     // specs/sas/collect-stay-payment-at-check-in.md §3.3 rule 13 — the stay step never ran on this
     // fixture (nothing owed), so the acompte / solde are left strictly untouched.
     stayPaid: undefined,

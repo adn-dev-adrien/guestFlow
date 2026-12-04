@@ -31,6 +31,8 @@ const guestAppApi = {
   getOrders: (status = 'todo') => call(`/orders?status=${encodeURIComponent(status)}`),
   // Rule 87 — an unpaid order of the arrival SAS changed: `{ lines, removeSessions, removeMornings, removeOrder }`.
   amendOrder: (id, body) => call(`/orders/${id}/amend`, { method: 'POST', body }),
+  // specs/sas/arrival-sas-rework.md rule 11 — the operator cancels any standing order; a card one without refund.
+  cancelOrder: (id) => call(`/orders/${id}/cancel`, { method: 'POST' }),
   markDelivered: (id) => call(`/orders/${id}/delivered`, { method: 'POST' }),
   getOrderCards: (from, to) => call(`/planning/order-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
 };

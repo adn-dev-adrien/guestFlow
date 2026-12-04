@@ -10,7 +10,6 @@
  *   cleaningAdded, bathLinenAdded, bathrobeAdded — the upsell answers
  *   linenShown        — which articles the « linenOffers » page offered (`bathLinen`, `bathrobe`): an answer exists only for a shown one
  *   bathLinenPersons, bathrobeCount — the counts the operator typed (null = the server's own)
- *   soldSelections    — what the sale steps sell: [{ offer, occurrences, persons, units }]
  *   offered           — Set of offer keys (« Offrir »)
  *   pluginSteps       — the commit payload of the plugin steps that ran
  */
@@ -21,7 +20,7 @@ const UPSELLS = ['cleaning', 'bathLinen', 'bathrobe'];
 export default function buildArrivalDraft({
   activeKeys = [], missingBed = {}, keptLines = [], cleaningAdded, bathLinenAdded, bathrobeAdded,
   linenShown = [], bathLinenPersons = null, bathrobeCount = null,
-  soldSelections = [], offered = new Set(), pluginSteps = {},
+  offered = new Set(), pluginSteps = {},
 }) {
   const ran = (key) => activeKeys.includes(key);
   // The towels page is one page for two articles: a step that did not run, or an article it did not offer, has no answer.
@@ -38,14 +37,6 @@ export default function buildArrivalDraft({
     bathrobeAdded: asked('bathrobe') ? Boolean(bathrobeAdded) : undefined,
     ...(asked('bathLinen') && bathLinenAdded && bathLinenPersons != null ? { bathLinenPersons: Number(bathLinenPersons) } : {}),
     ...(asked('bathrobe') && bathrobeAdded && bathrobeCount != null ? { bathrobeCount: Number(bathrobeCount) } : {}),
-    // The array is the WHOLE selection; `undefined` = neither sale step ran.
-    soldOptions: (ran('breakfastSale') || ran('cateringAsk'))
-      ? soldSelections.map((s) => (s.occurrences
-        ? { optionId: s.offer.optionId, occurrences: s.occurrences, persons: s.persons }
-        : (s.persons != null
-          ? { optionId: s.offer.optionId, persons: s.persons }
-          : { optionId: s.offer.optionId, units: s.units })))
-      : undefined,
     // One « Offrir » input (specs/pricing/pricing-components.md rule 14): the two upsells, then the authoritative offered set of the
     // pre-existing complement lines (absent from it = billed).
     offered: [

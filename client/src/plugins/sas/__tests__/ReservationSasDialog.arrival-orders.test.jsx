@@ -1,6 +1,6 @@
 // specs/guest-app/guest-app.md rules 71, 87 (audit of the J-7 branch, items 3-5) — the « Commandes Mon séjour » page of the arrival SAS, hosted
-// by the real dialog: the recap recalls the orders' line the server words, an amendment makes the dialog read the SAS data again
-// (the page and the recap never keep the pre-amendment payload), and a page whose last order was removed hands over to the recap.
+// by the real dialog: the recap recalls the orders' line the server words, a cancellation (specs/sas/arrival-sas-rework.md rule 11) makes the dialog read the SAS data again
+// (the page and the recap never keep the old payload), and a page whose last order was cancelled hands over to the recap.
 //
 // One file per subject (CLAUDE.md §9). Fixtures used by more than one subject live in ./sasFixtures.
 import { screen, waitFor, fireEvent, within } from '@testing-library/react';
@@ -21,16 +21,15 @@ vi.mock('../../../api', () => ({
     getReservationWeatherAlerts: vi.fn(() => Promise.resolve({ configured: false, resolved: false, department: null, alerts: [] })),
   },
 }));
-vi.mock('../../guest-app/guestAppApi', () => ({ default: { amendOrder: vi.fn() } }));
+vi.mock('../../guest-app/guestAppApi', () => ({ default: { cancelOrder: vi.fn() } }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.previewArrivalSas.mockImplementation(previewLikeTheServer(api));
 });
 
-const line = { key: 'opt:1', label: 'Cidre fermier', quantity: 2, unitLabel: '2 × 6 €', amountLabel: '12 €', editable: true, removable: true, maxQuantity: 5 };
 const order = {
-  id: 7, number: 7, deliveryLabel: 'ven. 13 nov., 18 h', statusLabel: 'À régler à l’arrivée', paid: false, editable: true, totalLabel: '12 €', lines: [line],
+  id: 7, deliveryLabel: 'ven. 13 nov., 18 h', itemsLabel: '2 × Cidre fermier', statusLabel: 'À régler', paid: false, totalLabel: '12 €', cancellable: true, cancelWarning: null,
 };
 const ORDERS = {
   orders: [order], summaryLabel: '1 commande · 12 € à percevoir', toCollect: 12, toCollectLabel: '12 €', paid: 0, paidLabel: null, recapNote: 'Commandes Mon séjour : 12 € (dans le complément d’arrivée)', changed: false,
@@ -44,7 +43,7 @@ const payload = (ordersAtArrival) => sasPayload({
 async function openOrdersPage() {
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  return screen.findByRole('button', { name: /1 commande · 12 € à percevoir/ });
+  return screen.findByText('2 × Cidre fermier');
 }
 
 test('rule 71 (item 4): the recap recalls « Commandes Mon séjour : 12 € (dans le complément d\'arrivée) » in the server\'s words', async () => {
@@ -56,52 +55,32 @@ test('rule 71 (item 4): the recap recalls « Commandes Mon séjour : 12 € (dan
   expect(await screen.findByText('Commandes Mon séjour : 12 € (dans le complément d’arrivée)')).toBeTruthy();
 });
 
-test('rule 87 (item 3): an amendment reads the SAS data again — the page shows the fresh payload and the next visit never the old one', async () => {
-  const lowered = { ...ORDERS, orders: [{ ...order, totalLabel: '6 €', lines: [{ ...line, quantity: 1, amountLabel: '6 €', unitLabel: '1 × 6 €' }] }], summaryLabel: '1 commande · 6 € à percevoir', toCollect: 6, toCollectLabel: '6 €', recapNote: 'Commandes Mon séjour : 6 € (dans le complément d’arrivée)' };
-  api.getReservationSas.mockResolvedValueOnce(payload(ORDERS)).mockResolvedValue(payload(lowered));
-  guestAppApi.amendOrder.mockResolvedValue({ ordersAtArrival: lowered });
+test('rule 9 — the list is always open, with no fold to tap', async () => {
+  api.getReservationSas.mockResolvedValue(payload(ORDERS));
   renderDialog({ mode: 'arrival' });
   await openOrdersPage();
-  clickBtn('Suivant');
-  await screen.findByText(/Récapitulatif —/);
-  await waitFor(() => expect(api.previewArrivalSas).toHaveBeenCalled());
-  const askedBefore = api.previewArrivalSas.mock.calls.length;
-  clickBtn('Précédent');
-  await screen.findByRole('button', { name: /1 commande · 12 € à percevoir/ });
-  fireEvent.click(screen.getByRole('button', { name: 'Moins de Cidre fermier' }));
-  await waitFor(() => expect(api.getReservationSas).toHaveBeenCalledTimes(2));
-  expect(guestAppApi.amendOrder).toHaveBeenCalledWith(7, { lines: [{ key: 'opt:1', quantity: 1 }] });
-  await screen.findByRole('button', { name: /1 commande · 6 € à percevoir/ });
-  clickBtn('Suivant');
-  await screen.findByText(/Récapitulatif —/);
-  expect(await screen.findByText('Commandes Mon séjour : 6 € (dans le complément d’arrivée)')).toBeTruthy();
-  await waitFor(() => expect(api.previewArrivalSas.mock.calls.length).toBeGreaterThan(askedBefore));
-  clickBtn('Précédent');
-  const toggle = await screen.findByRole('button', { name: /1 commande · 6 € à percevoir/ });
-  expect(within(toggle.closest('div').parentElement).getAllByText('6 €').length).toBeGreaterThan(0);
-  expect(screen.queryByText('2 × 6 €')).toBeNull();
+  expect(screen.queryByRole('button', { name: /1 commande/ })).toBeNull();
 });
 
-test('rule 87 (items 3, 5): the last order removed — no stale page, the dialog hands over to the recap, which recalls nothing', async () => {
+test('rule 11 — the last order cancelled: no stale page, the dialog hands over to the recap, which recalls nothing', async () => {
   api.getReservationSas.mockResolvedValueOnce(payload(ORDERS)).mockResolvedValue(payload(null));
-  guestAppApi.amendOrder.mockResolvedValue({ ordersAtArrival: null });
+  guestAppApi.cancelOrder.mockResolvedValue({ ordersAtArrival: null });
   renderDialog({ mode: 'arrival' });
   await openOrdersPage();
-  fireEvent.click(screen.getByRole('button', { name: 'Retirer la commande' }));
-  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Retirer la commande' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Annuler' }));
   await screen.findByText(/Récapitulatif —/);
   expect(screen.queryByText(/Commandes Mon séjour :/)).toBeNull();
 });
 
-test('rule 87 (item 4 of the third pass): a failed reload after an amendment says so and keeps the step usable', async () => {
-  const lowered = { ...ORDERS, orders: [{ ...order, totalLabel: '6 €', lines: [{ ...line, quantity: 1, amountLabel: '6 €', unitLabel: '1 × 6 €' }] }], summaryLabel: '1 commande · 6 € à percevoir', toCollect: 6, toCollectLabel: '6 €' };
-  api.getReservationSas.mockResolvedValueOnce(payload(ORDERS)).mockRejectedValue(new Error('réseau'));
-  guestAppApi.amendOrder.mockResolvedValue({ ordersAtArrival: lowered });
+test('rule 11 — a failed reload after a cancellation says so and keeps the step usable', async () => {
+  const other = { ...ORDERS, orders: [order, { ...order, id: 9, itemsLabel: '1 × Pain' }] };
+  api.getReservationSas.mockResolvedValueOnce(payload(other)).mockRejectedValue(new Error('réseau'));
+  guestAppApi.cancelOrder.mockResolvedValue({ ordersAtArrival: ORDERS });
   renderDialog({ mode: 'arrival' });
   await openOrdersPage();
-  fireEvent.click(screen.getByRole('button', { name: 'Moins de Cidre fermier' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Annuler' })[1]);
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Annuler' }));
   expect(await screen.findByText(/Données du sas non rechargées/)).toBeTruthy();
-  expect(screen.getByRole('button', { name: /1 commande · 6 € à percevoir/ })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Plus de Cidre fermier' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Suivant' })).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Suivant' })).toBeTruthy());
 });

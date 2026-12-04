@@ -42,10 +42,10 @@ test('a caution deferred to the departure is not asked again before the recap', 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
   await screen.findByText(/Caution à percevoir/);
-  clickBtn('Reporter au départ');
+  clickBtn('En attente');
   await walkToRecap();
   expect(screen.queryByText(/Caution à percevoir/)).toBeNull();
-  expect(screen.getByText('Caution non perçue : reportée au départ.')).toBeInTheDocument();
+  expect(screen.getByText('Caution en attente.')).toBeInTheDocument();
 });
 
 test('« Non » is a red answer, says no caution is taken, and is sent as the waiver (not as a receipt)', async () => {
