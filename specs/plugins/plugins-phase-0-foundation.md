@@ -490,7 +490,7 @@ dialog: the uninstall confirmation is inline.
 - E2E `plugins-page.spec.js`: uninstall from the unfolded card through the dialog, then from ⋯ with « Garder », the dialog, the toast and « Voir ».
 - Manual: 1280 px and 390 px (dialog full screen on the phone).
 
-### E2E — `e2e/specs/plugins/plugins-page.spec.js` (5 tests)
+### E2E — `e2e/specs/plugins/plugins-page.spec.js` (11 tests as of rule 33)
 - `seed-e2e.js` installs the 12 plugins active, so every existing spec keeps the Solio configuration.
 - The spec: 12 installed on the seeded DB; deactivating Google Agenda removes its Intégrations section
   and its API answers 404 `PLUGIN_INACTIVE`, activating brings both back; uninstall through its dialog → «
