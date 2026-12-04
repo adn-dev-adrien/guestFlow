@@ -193,6 +193,8 @@ function buildModel(database) {
 
   // Single-reservation variant of `stmt` (no date window) — drives the breakfast SAS page.
   // INNER JOIN on the eligibility sub-query: no row ⇒ breakfast not applicable to this reservation.
+  // The column is new (arrival-sas-rework rule 27): a minimal test schema may predate it.
+  const composedAtSelect = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'breakfastComposedAt') ? 'res.breakfastComposedAt' : 'NULL';
   const forReservationStmt = database.prepare(`
     SELECT
       res.id AS reservationId,
@@ -206,6 +208,7 @@ function buildModel(database) {
       res.breakfastCereals AS cereals,
       res.breakfastBread AS bread,
       res.arrivalSasDoneAt AS arrivalSasDoneAt,
+      ${composedAtSelect} AS composedAt,
       res.breakfastNote AS note,
       sub.qtySum AS qtySum,
       sub.cardDriven AS cardDriven,
@@ -297,7 +300,8 @@ function buildModel(database) {
       const firstOcc = parseBreakfastOccurrences(r.breakfastCardOccurrences)[0];
       const time = (firstOcc && firstOcc.time)
         || formatTimeShort(r.reservationBreakfastTime) || resolveOptionDefaultTime();
-      const neverCommitted = !r.arrivalSasDoneAt;
+      // specs/sas/arrival-sas-rework.md rule 27 — a composition the guest entered in the app is not a never-composed stay: its counts stand.
+      const neverCommitted = !r.arrivalSasDoneAt && !r.composedAt;
       return {
         applicable: true,
         persons,

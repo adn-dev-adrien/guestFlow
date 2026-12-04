@@ -490,3 +490,5 @@ every step. No backfill, no loss.
 - **Q3 — note dialog content.** → **Pending lines + catalogue** (not catalogue-only, not
   pending-only): covers both « the guest pays what he just took » and « the guest drops by to pay
   yesterday's extras ».
+
+> _Amended 2026-12-04 (arrival SAS rework):_ A mid-stay note can also be settled by the guest's card link « Régler ma note » (rules 30-35 of `specs/sas/arrival-sas-rework.md`): the register holds a note with `method: 'card'`, `source: 'guestNote'`, the date of payment; the fiche reads it « Payée en ligne ». A sale made after such a payment opens a new amount due (rule 12 above).

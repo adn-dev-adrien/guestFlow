@@ -1,0 +1,370 @@
+# Arrival SAS rework — « En attente », Mon séjour notices, bath page, lighter steps
+
+| Field | Value |
+|---|---|
+| **Status** | Implemented |
+| **Branch** | `feature/arrival-sas-rework` |
+| **Created** | 2026-12-04 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Mockup** | `docs/specs/2026-12-04-arrival-sas-rework.html` |
+
+## 1. Context
+
+The property arrival SAS (`client/src/plugins/sas/ReservationSasDialog.jsx`) has grown one step per feature. Since the
+« Mon séjour » guest app (`specs/guest-app/guest-app.md`) took over breakfast and catering orders, the gate and the bath
+booking, several SAS steps duplicate the app, and a few things the operator needs at the desk are missing:
+
+- the caution and the arrival complement can only be « collected now » or « deferred to check-out » — there is no way to
+  say « the guest will come and settle it during the stay », and nothing reminds the guest;
+- the Mon séjour step carries a validity line (« Le lien vaut jusqu'au … ») and a gate keypad fallback that no longer help;
+- the orders recap lists offered lines (the bath) and opens folded when everything is paid;
+- an order can only be withdrawn in the SAS, and only when unpaid; nothing anywhere else;
+- the bath step (`resourceScheduling`) asks to plan sessions but does not show the booked one first, and its slot list does
+  not come from the engine the guest app uses (`scheduler().slotsForStay`: heat-up, retention, other bookings);
+- the reservation fiche still shows the gate card while the gate now lives in Mon séjour, and the Mon séjour QR sits in a
+  card far down the page;
+- the guest app has no share button, its orders page is named « Mes commandes » and only lists orders;
+- the J-7 email paragraph about the app is long and never says it can be shared with the group;
+- the Sowel gate page (`sowel-plugin-guest-access`) has a text button « Partager l'accès », not the standard share icon.
+
+## 2. Goal
+
+A shorter arrival SAS that settles what can be settled at the desk, marks the rest **En attente**, and lets the guest app
+remind the guest of it; one place to share and find the Mon séjour app; the bath planned in the SAS with the real planning.
+
+## 3. Functional rules
+
+### A. Mon séjour step (SAS)
+
+1. The step title is « QR Code de l'application « Mon Séjour » ». Under the QR, one line says what the app is for:
+   « Commander le petit déjeuner, les repas et les boissons, piloter le portail et la domotique. »
+2. The validity line (« Le lien vaut jusqu'au … ») and the « Secours — code du clavier du portail » line are removed from
+   this step. The « Partager » / « Copier le lien » and « Régénérer le lien » buttons stay; « QR du portail seul » stays.
+
+### B. Caution — « En attente »
+
+3. The caution step offers three answers: « Caution perçue », « En attente », « Non ». « En attente » replaces « Reporter
+   au départ »: the data is the same (`cautionReceived = 0`, `cautionWaived = 0`), the meaning is « the guest brings it
+   during the stay ».
+4. A caution is **pending** when the arrival SAS is done, the caution amount is > 0, and it is neither received nor waived.
+   The server derives it; no new column.
+5. While pending, the guest app home shows the notice « Pensez à nous remettre votre caution » (rule 12). It disappears as
+   soon as the caution is marked received or waived (SAS, fiche).
+
+### C. Arrival complement — « En attente »
+
+6. The arrival complement settlement buttons become: « CB / Chèque », « Payé en liquide », « En attente », « En fin de
+   séjour ». « En attente » = collected during the stay; « En fin de séjour » keeps today's behaviour (merged into the
+   check-out complement, `specs/sas/defer-arrival-complement-to-checkout.md`). The same choice exists on the unified
+   stay + complement settlement.
+7. An arrival complement is **pending** when the arrival SAS is done, the complement is > 0, not paid and not deferred to
+   check-out. The departure SAS keeps recalling it (`specs/sas/recall-unpaid-arrival-complement-at-checkout.md`).
+8. While pending, the guest app home shows « Il vous reste un complément à régler de X € ». A tap opens the detail: one
+   line per item (label, quantity, amount) and the total, built by the server from the arrival complement lines, and a « Payer par carte » button (rule 30).
+
+### D. Orders recap in the SAS
+
+9. The « Commandes Mon séjour » step is **always open** when it appears. It lists only what the guest ordered before
+   arriving: a 0 € order and an offered line (an offered bath, a gift) are not listed. If nothing remains, the step is not
+   shown.
+10. One line per order: delivery day and time, the items in one comma-separated line (« 2 × Petit déjeuner, 1 × Planche
+    apéro »), the amount, and a status word (« Payée » / « À régler »). The order number and timeline are dropped from
+    this view.
+
+### E. Cancelling an order (operator only)
+
+11. Any order can be cancelled by the operator, before or during the stay, from the SAS recap and from the orders page
+    (`GuestOrdersPage`): a « Annuler » action with a confirmation. The guest can never cancel.
+    - An order on the note (`payment = note`) is cancelled and its amount leaves the complement it was in.
+    - An order paid by card is cancelled **without refund**: the confirmation says « Payée par carte : pas de
+      remboursement. » The sale stays in the books as revenue (Q5, 2026-12-04): the order is cancelled for the kitchen,
+      not for the accounts.
+    - A delivered order can be cancelled too (the guest was mistaken after delivery is rare but real); it follows the same
+      two cases.
+    - `cancelReason` gains `'operator'`.
+
+### F. Guest app notices
+
+12. The home shows pending items as **notices**, above the highlight card, one line each, with a small red exclamation
+    badge like a phone notification. Order: caution, then complement. A notice with detail (complement) opens a sheet; the
+    caution notice has no detail.
+13. Notices are computed by the server in `/me` (`notices: [{ kind, text, amount?, detail? }]`), from rules 4 and 7.
+13bis. **No push to the guest** (revised 2026-12-04, after Q3): the guest app has no push subscription of its own (the web
+    push of `specs/guest-app/pwa-push-notifications.md` is the staff's). Adrien chose the in-app notices of rule 12 only;
+    they show at every opening of the app, which the guest has in hand at the SAS.
+> **Sans test** — a decision not to build: nothing to test.
+
+### G. « Ma note » page (ex « Mes commandes »)
+
+14. The orders page is renamed **« Ma note »** (Q4, 2026-12-04). It shows two sections:
+    - **À régler en fin de séjour**: every note order and every pending amount (arrival complement en attente, mid-stay
+      sales on the end-of-stay complement), with the total;
+    - **Déjà réglé**: orders paid by card and complements already collected, with the date.
+    Cancelled orders appear struck through under their section with « Annulée ». All amounts and totals come from the
+    server (`GET /public/v1/guest/note`).
+
+### H. Sharing the app
+
+15. The guest app header gets a share icon (the standard three circles linked by lines, `ShareIcon` shape). On a device with
+    `navigator.share` (phone, tablet), a tap opens the system share sheet with the stay link and a short text
+    (« Notre séjour au Domaine Solio : petit déjeuner, bain, portail… »). Elsewhere (computer), a sheet shows the link, a
+    « Copier le lien » button and one line: « À transmettre par mail au reste du groupe. »
+16. The shared link is the same stay link (same access as the person who shares it).
+17. The Sowel gate page replaces its « Partager l'accès » text button with the same share icon (with `aria-label`
+    « Partager l'accès au portail »); it shares only the gate link. Done in a separate PR on `sowel-plugin-guest-access` (Q7, 2026-12-04).
+> **Sans test** — Done in the separate `sowel-plugin-guest-access` repository (Q7, 2026-12-04), outside this repository.
+
+### I. J-7 email
+
+18. The app paragraph becomes three short lines: what it does (« Petit déjeuner, repas, bain nordique, portail et
+    domotique : tout se règle depuis votre téléphone. »), the link, and « Partagez-la avec tout votre groupe. » The stored
+    wording is migrated like `utils/migrateJ7BathLine.js` (only when it still matches the seeded text, never an operator
+    edit); `specs/emails/guest-email-sequence.md` rules 38-39 are updated.
+
+### J. Reservation fiche
+
+19. The page bar gets a « QR Mon séjour » icon (`QrCode2Icon`, `actionsBefore`). It opens a dialog with the QR, the
+    purpose line (rule 1), « Partager » / « Copier le lien » and « Régénérer le lien ». *The « Lien Mon séjour » card
+    (`StayLinkCard`) is removed from the fiche (Q6, 2026-12-04).
+20. The gate card (`GateAccessCard`, slot `reservation.cards`) is removed from the fiche with all its section. The gate
+    keys still work; the gate settings card in Réglages stays.
+
+### K. Steps removed from the property SAS
+
+21. The breakfast sale (`breakfastSale`, `breakfastMornings`) and catering sale (`cateringAsk`, `cateringItems`) steps
+    are removed from the property arrival SAS: the guest orders them in Mon séjour. The `breakfast` composition step of an already booked breakfast **stays** (Q1,
+    2026-12-04). The server's `sasSales.breakfast` / `sasSales.catering` and their commit
+    branches go with them; the outside-booking SAS is not concerned.
+
+### L. Bath page in the SAS
+
+22. When the stay includes the bath (sold or offered), the SAS shows a « Bain nordique » page:
+    - **booked**: day and time of each session in large type, persons, and a « Changer » button per session;
+    - **not booked**: a reminder « Bain nordique non planifié » with « Planifier » and « Plus tard ».
+
+23. « Changer » / « Planifier » opens the planning **inside the SAS page** (no new window, no route change). It is the
+    guest app's bath planning, reused whole (`specs/guest-app/guest-bath-session-move.md`): the same days and slots
+    (`/shop/resources/:id/shifts` → heat-up, retention, other stays' sessions, outside bookings), **the same prices**
+    (the bath calendar's bands: each slot shows its `priceLabel` / `supplementLabel`, « Soirée · +15 € »), and the same
+    move-and-price rules (that spec's rules 10-12: a dearer band owes the difference; a cheaper one lowers only what is
+    not yet collected, never refunds what is). A slot not bookable is greyed with its reason and cannot be chosen.
+    Confirming writes the session at once through the same server path (`arrivalTime` quote + move, operator flag) and
+    the page goes back to the « booked » view; a supplement becomes a line of the arrival complement (it shows in the
+    SAS recap), or stays offered when the operator offers it there (`OfferableLine`).
+    - **The notice says where the line goes** _(2026-12-04)_: « ajouté au complément d'arrivée », or « ajouté à la note de fin de
+      séjour » once the arrival complement is collected (the bucket the core service chose, `collectAt`). The server words it;
+      a `PRICE_CHANGED` refusal carries it too.
+    - **Warned, then moved** _(Adrien, 2026-12-04; restores the old SAS step's « Déplacer quand même », amends guest-bath-session-move
+      rule 4 for the operator)_: the slots offered are the guest app's, but a session of this stay that heats or has started can be
+      moved by the operator. The server refuses first with `409 SESSION_HEATING` / `SESSION_STARTED` and its words (« Le bain est déjà
+      en chauffe. » / « La séance a déjà commencé. »); the page shows them with « Déplacer quand même », and the retry carries
+      `force: true`. `force` lifts that regime refusal only (never slot availability, other stays, or the price re-check). A started
+      session is offered the stay's free slots (the guest never sees it as movable).
+    - **A first session is one block** _(Adrien, 2026-12-04)_: planning a bath not scheduled yet places ONE block of the hours left
+      (2 h left = one 2 h session), judged whole by the engine (price bands, minimum usage, following-hours prices); the starts offered
+      are those where the whole block fits, and the plan answer carries its `durationLabel`.
+    - The operator's move withdraws the guest's waiting card payment on the same session (rule 15 of guest-bath-session-move), and the
+      write requires `acceptedTotal` (`400 INVALID_INPUT` otherwise).
+    - Every label of the page (day, `startLabel`, `durationLabel`, `personsLabel`) is the server's; the client computes none.
+
+24. The slot and the price are checked again by the server when written (`409` taken meanwhile, `PRICE_CHANGED`): the
+    grid refreshes and the new price is shown before a second confirm.
+
+25. This page replaces the current `resourceScheduling` « Planifier » step for the property arrival SAS.
+
+### M. Breakfast ordered in Mon séjour = breakfast entered in the SAS
+
+26. The guest app breakfast sheet (`BreakfastSheet.jsx`) asks in two steps:
+    1. **« Combien de petits déjeuners ? »** — a count from 1 to the party size (the server's `breakfastPersons`), with
+       the mornings and the hour;
+    2. the composition, with that count **N** as a hard ceiling — the « + » of a group is disabled once the group
+       reaches N, so more than one per person can never be chosen (not merely shown in red):
+       - **« Boisson chaude »**: café, thé, chocolat chaud — N in total at most;
+       - **« Viennoiserie ou céréales »**: N in total at most, viennoiseries preset to N (Q8, 2026-12-04);
+       - **« Lait »**: up to N (Q9, 2026-12-04);
+       - **bread** is not asked: the server computes it, N × ½ baguette (`specs/sas/sas-breakfast-bread-and-push.md`
+         rule 3), and the sheet shows it as a line;
+       - an optional note (« Une précision ? »).
+    Lowering N lowers every group above it to N. The server refuses any group above N (`BREAKFAST_COMPOSITION_INVALID`,
+    422). The SAS step's soft hint « N à manger pour P » is reworded « N viennoiseries ou céréales pour P personnes ».
+27. When the order is sold (note, free, or card once paid), the server writes the composition exactly as the SAS commit
+    does: `reservations.breakfastTime` (+ the occurrences' time, `persistBreakfastTime`), `breakfastCoffee/Tea/Chocolate/
+    Milk/Pastries/Cereals/Bread/Note`. The mornings and persons keep going to the breakfast option's `cardOccurrences` /
+    `cardPersons` (`stayOrderLines.withBreakfast`), so the planning card, the prep popup and the serving-time push show
+    it like a SAS-entered breakfast. A new column `breakfastComposedAt` marks a composition set before the SAS, so the
+    SAS defaults (pastries = persons, bread = persons × ½) no longer overwrite it and the SAS step opens pre-filled.
+28. The composition is one per stay (as in the SAS): a later breakfast order replaces it.
+29. The staff push of a breakfast order names the mornings, the hour and the persons, like a bath booking: « Le Gîte ·
+    Martin — Petit déjeuner 4 pers. sam. 6, dim. 7 à 8 h 30 (sur la note) » (`orderLabels.pushText`, channel
+    `guest-orders`).
+
+### N. Paying « Ma note » from Mon séjour
+
+30. Once the arrival SAS is done, « Ma note » shows a filled « Régler ma note · X € » button when something is due. X is
+    computed by the server: the pending arrival complement (rule 7) + the stay sales not yet settled (the mid-stay
+    remaining of `specs/sas/mid-stay-notes.md` rule 9). A complement deferred « En fin de séjour » stays for the departure
+    (Q10, 2026-12-04); « Ma note » lists it under « Réglé au départ ». The tourist tax follows the complement that carries
+    it (`touristTaxInComplementAmount` is a line of the arrival complement): paid with it when the guest pays a pending
+    complement, at the departure when the complement was deferred. One open link per stay: a new tap withdraws the
+    previous link (review 2026-12-04). The
+    complement notice sheet (rule 8) carries the same button.
+31. The button opens a Qonto basket link for exactly that amount (`basketPayments.basketLink`, as a card order). The
+    server snapshots the lines and keys paid in the link.
+32. When the link is paid (`applyPaidEffect` → the guest-app `paymentBasket`):
+    - the pending arrival complement is marked collected by card (`settleArrivalBuckets` arrival part, date = payment);
+    - the sales part is recorded as a **settled mid-stay note** (card) with the snapshotted lines — the existing register,
+      journal entry and departure SAS « Déjà réglé en séjour » line follow (mid-stay-notes rules 1, 14, 20);
+    - the guest app shows the gold check and the note moves to « Déjà réglé ».
+33. The button is offered all stay long whenever something is due; a sale made after a payment opens a new amount due
+    (mid-stay-notes rule 12) (Q11, 2026-12-04).
+34. A link left unpaid expires like a card order's (30 min); nothing is marked.
+35. **Everything reads as paid at once** — nothing new to maintain, the existing state does it:
+    - the guest app notices (rules 5, 8) disappear, since the complement is collected;
+    - the fiche shows the arrival complement collected (card, date of payment) and the note in « Encaissements en séjour »;
+    - the departure SAS asks nothing for them: the arrival complement is collected (no recall), the note shows on the
+      read-only « Déjà réglé en séjour » line, and the end-of-stay complement keeps only what is left (tax, deferred
+      lines, later sales).
+36. **The operator is told on the phone**: one push on the existing `stay-payments` channel (« Paiements en ligne
+    reçus », `specs/payments/online-payment-notices.md` rules 2-3): « Note réglée en ligne · 179 € », body « Le Gîte ·
+    Martin », link to the fiche. It also counts in the home's « Paiements reçus » subject.
+37. **Bank reconciliation**: the paid link is **one expected receipt** (channel `link`, its gross amount, date of
+    payment), grouping its parts like a « paiement unique » (`specs/accounting/qonto-bank-reconciliation.md` rule 8,
+    amended: a mid-stay note settled **through a link** is a receipt; one settled on the spot still is not). The Qonto
+    credit is matched by the link reference as any other link payment.
+
+### O. Pending items on the GuestFlow home
+
+38. A home attention subject **« En attente »** (severity `todo` — the home's name for a warning row, `dashboardAttention.js` `ROW_SEVERITY` — `AttentionCard`) lists every stay in progress with a
+    pending caution or arrival complement (rules 4, 7), one line each: « Résa 1287 · Martin — Caution 500 € » /
+    « Complément 123 € ». Actions on the line, without opening the fiche:
+    - caution: « Reçue » · « Pas de caution »;
+    - complement: « CB / Chèque » · « Liquide » · « En fin de séjour » — the same server paths as the SAS and the fiche
+      (`settleArrivalBuckets`, the defer of `specs/sas/defer-arrival-complement-to-checkout.md`).
+    A line leaves the subject as soon as it is settled, whatever the path (home, fiche, SAS, online payment). A line opens
+    the fiche on click. The « Accueil » role sees the caution lines only (no amounts of complement, `receptionView`).
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| plugin `sas` | `plugins/sas/controller.js` | T | Drop `sasSales.breakfast/catering` from `getSas` and their commit branches; accept settlement `'pending'` |
+| plugin `sas` | `plugins/sas/arrivalRecap.js` | T | « En attente » settlement in the recap plan (complement unpaid, not deferred) |
+| `utils/` | `utils/pendingStayItems.js` | C | Derives pending caution and pending arrival complement (rules 4, 7) + complement detail lines; unit-tested |
+| plugin `guest-app` | `controllers/meController.js` (or where `/me` lives) | T | Adds `notices` (rule 13) |
+| plugin `guest-app` | `controllers/noteController.js` | C | `GET /public/v1/guest/note`: « À régler » / « Déjà réglé » sections, totals (rule 14) |
+| plugin `guest-app` | `controllers/arrivalOrdersController.js` | T | Hide 0 € orders and offered lines; one-line item summary (rules 9-10) |
+| plugin `guest-app` | `controllers/ordersAdminController.js` + `models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
+| plugin `guest-app` | `controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
+| plugin `guest-app` | `emailContext.js` + `utils/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
+| plugin `hourly-resources` | `sasStep.js` / `index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
+| plugin `gate-access` | `index.js` | T | No more `reservation.cards` contribution |
+| plugin `guest-app` | `controllers/ordersController.js` + `sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |
+| `utils/` | `utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
+| plugin `guest-app` | `orderLabels.js` | T | Push names mornings, hour, persons (rule 29) |
+| plugin `guest-app` | `controllers/noteController.js` + `index.js` `paymentBasket` | T | « Régler ma note » link and its paid effect (rules 30-34) |
+| `models/` | `reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
+| `database.js` | `database.js` | T | `reservations.breakfastComposedAt TEXT` |
+| `utils/` | `dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
+| plugin `online-payment` | reconciliation expected receipts | T | A mid-stay note settled through a link is one receipt (rule 37) |
+| `utils/` | `notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
+| plugin `guest-app` | `controllers/arrivalTimeController.js` + `routes/admin.js` | T | `slotDays` (the free-regime slots, shared by the guest's `shiftsOf` and the operator's reads), `adminShifts` / `adminQuote` / `adminMove` (rules 22-25); the reception is judged on its arrival-day window |
+| `utils/` | `utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| plugin `sas` | `ReservationSasDialog.jsx` | T | Remove breakfast/catering sale steps; caution answers; « En attente » settlement |
+| components | `components/sas/SasSettlementButtons.jsx` | T | `pending` option « En attente » |
+| plugin `guest-app` | `SasStayAppStep.jsx` | T | New title, purpose line, no validity, no keypad fallback |
+| plugin `guest-app` | `SasArrivalOrdersStep.jsx` | T | Always open, condensed lines, « Annuler » |
+| plugin `guest-app` | `GuestOrdersPage.jsx` | T | « Annuler » with confirmation |
+| plugin `guest-app` | `StayAppQrDialog.jsx` | C | QR dialog opened from the fiche bar (specific: Mon séjour link) |
+| plugin `guest-app` | `StayLinkCard.jsx` | removed | Rule 19 |
+| plugin `gate-access` | `GateAccessCard.jsx` | removed | Rule 20 |
+| plugin `hourly-resources` | `SasBathPage.jsx` + `DayStrip.jsx` + `sasBath.js` | C | Booked / not booked views + inline day strip and slot grid (replaces `SasSchedulingStep` / `SasResourceSchedulingPage`, deleted) |
+| pages | `ReservationPage.jsx` | T | Bar icon via a plugin slot (`reservation.barActions`) |
+
+Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `components/BreakfastSheet.jsx` (T — composition, rule 26), `components/NoticeList.jsx` (C), `components/ComplementSheet.jsx`
+(C), `components/ShareButton.jsx` (C — header share icon, native sheet or copy sheet), `pages/NotePage.jsx` (C, replaces
+`OrdersPages.jsx` list; `/commandes/:id` kept), `pages/HomePage.jsx` (T), `i18n/fr.json` + `en.json` (T).
+
+Components consumed: `SlotPickerGrid`, `SasAnswerButtons`, `ConfirmDialog`, `FormDialog`, `PageActionBar`; guest app
+`Sheet`, `Banner`. Created generic: `ShareButton` (guest app; reused by any shareable page).
+
+### 4.3 API contract
+
+| Method | Endpoint | Request | Response | Notes |
+|---|---|---|---|---|
+| POST | `/api/reservations/:id/sas/arrival` | settlement may be `'pending'` | as today | Rules 3, 6 |
+| GET | `/public/v1/guest/me` | — | `+ notices[]` | Rule 13 |
+| GET | `/public/v1/guest/note` | — | `{ due: {lines, total}, paid: {lines, total}, payable }` | Rules 14, 30 |
+| POST | `/public/v1/guest/note/pay` | — | `{ paymentUrl }` | Rules 31-34 |
+| POST | `/public/v1/guest/orders` | breakfast line `+ composition {coffee, tea, chocolate, milk, pastries, cereals, note}` | as today | Rules 26-27 |
+| POST | `/api/guest-app/orders/:id/cancel` | — | `{ order, refunded: false }` | Rule 11 |
+| GET | `/api/guest-app/reservations/:id/bath/shifts?resourceId=&date=&start=` | — | the guest app's `shifts` payload (days, slots, `priceLabel`, `pickLabel`; also the slots that cannot be chosen, `unavailable` + `reasonLabel`). Without `date`/`start`: the slots of a first session (`mode: 'plan'`) | Rule 23 |
+| POST | `/api/guest-app/reservations/:id/bath/move[/quote]` | `{ resourceId, date, start, to, toDate, force?, acceptedTotal }` (a first session: `resourceId, to, toDate` only; `acceptedTotal` required on `move`) | quote `{ total, totalLabel, supplementNotice, bathNotice }` / `{ ok }`; `409` `SLOT_UNAVAILABLE`, `SESSION_HEATING` / `SESSION_STARTED` (+ `warning`), `PRICE_CHANGED` (+ the fresh price and its notices) | Rules 23-24 |
+| GET | `/api/dashboard/attention` | — | `+ subject « En attente »` | Rule 38 |
+| POST | `/api/reservations/:id/pending/settle` | `{ item: 'caution'\|'complement', mode: 'received'\|'waived'\|'card'\|'cash'\|'end' }` | updated pending list | Rule 38 |
+
+## 5. Data model
+
+`reservations.breakfastComposedAt TEXT` (NULL for existing rows: today's SAS defaults keep applying). `guest_orders.cancelReason` accepts `'operator'`. Pending states are derived (rules 4, 7).
+
+## 6. UI / UX
+
+See the mockup. Mobile: the SAS is full-screen on xs; the slot grid scrolls by day inside the page; the guest app share
+sheet follows the bottom-sheet pattern. Texts impersonal and short, no internal mechanics.
+
+## 7. Test plan
+
+- Server unit (`server/src/tests/arrival-sas-rework.unit.test.js`): pending caution / complement derivation; notices;
+  note sections and totals; cancel note order (complement decreases) / card order (no refund, sale kept in the books); bath slot
+  write re-check (409); J-7 migration only on seeded text; breakfast composition limits and write-through (same columns as
+  the SAS, `breakfastComposedAt` respected by SAS defaults); breakfast push wording; « Régler ma note » amount, paid effect
+  (arrival complement collected + settled mid-stay note), a sale after payment reopens an amount due; after an online
+  payment: notices gone, departure SAS asks nothing for the paid parts, one `stay-payments` push, one expected receipt
+  matched by reconciliation; home « En attente » lines and their five actions; SAS bath move priced like the guest app
+  (dearer band → complement line, cheaper → only the uncollected part lowered); breakfast groups capped at N.
+- Client Vitest: `ReservationSasDialog.arrival-sas-rework.test.jsx` (steps removed, « En attente »), guest app
+  `NoticeList`, `ShareButton` (share vs copy), `NotePage`.
+- E2E: arrival SAS with caution and complement « En attente » → guest app shows both notices; bath change in the SAS.
+- Manual at 390 / 900 / 1280.
+
+## 8. Out of scope
+
+Guest-side cancellation; refunds; the departure SAS beyond its existing recall; selling a bath in the SAS when the stay
+has none; the outside-booking SAS.
+
+## 9. Open questions
+
+None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
+
+## 10. Implementation progress (2026-12-04)
+
+Implemented: rules 1-12, 13, 14-16, 18-25, 26-38. Rule 13bis is a decision not to push (2026-12-04); rule 17 lives in the Sowel repository (PR #4, merged 2026-12-04).
+
+Decisions taken where the spec was silent:
+
+- **Complement answer value.** « En attente » is sent as `complementSettled: false` + `complementPending: true` (and `arrivalPaymentMode: 'pending'` on the unified payment); `complementPending` is persisted as « not deferred » — no new column. The default answer stays « En fin de séjour ».
+- **Unified payment.** The unified stay + complement settlement offers « En attente » next to its existing « Plus tard ».
+- **Orders recap.** The amend endpoint (`POST /api/guest-app/orders/:id/amend`) stays for its other callers; the SAS step now offers only « Annuler ». A 0 € order and an offered line are not listed.
+- **Server input of the dialog's own sales.** The dialog no longer sends `soldOptions`; the server keeps accepting the field (plugins' sales and stored sale intents ride the same path) and `getSas` no longer serves `sasSales`.
+- **« Régler ma note ».** The snapshot a link was minted for lives in the guest app table `guest_note_payments`; the money logic (`utils/stayNoteSettlement.js`, SDK 2.59.0) is the core's. The arrival complement is collected through `reservationsModel.settleArrivalComplement` (the complement bucket alone, also used by the home's actions), the sales through `settleMidStayNote`. What the stay no longer asks when the payment lands is owed back (`partlyOwed`).
+- **« Ma note » sections.** « À régler en fin de séjour » lists the fiche's pending complement lines and the mid-stay remainder; an extra « Réglé au départ » section lists the complement deferred to the departure; cancelled orders appear struck through.
+- **Fiche QR.** A new slot `reservation.barActions` (data: `Icon`, `tooltip`, `Dialog`) lets a plugin add an icon to the reservation page bar; the guest app contributes the QR.
+- **Reconciliation.** The existing basket receipt already makes one receipt per paid link; the complement row it flipped (same day) is skipped so it is not expected twice.
+- **Mockup location.** `docs/specs/2026-12-04-arrival-sas-rework.html` (only Markdown lives under `specs/`).
+
+**Bath page (rules 22-25), built 2026-12-04**
+
+- **Same engine, a reservation id.** The operator routes live in the guest app's admin router (`/api/guest-app/reservations/:id/bath/…`, the precedent of the SAS « Mon séjour » and orders steps), not under `/api/reservations`: they call the guest's own `shiftsOf`, `change().quote` and `change().apply` with the evening port, so slots, prices and the move rules are not copied. The reception is allowed on the arrival day of a SAS not committed yet, like the orders step.
+- **No freer rules for the operator.** A heating session moves later by one hour at most and a started one does not move, as in the guest app; the operator list only adds the greyed slots (`state: 'unavailable'`, reason « Réservé » / « Chauffe » / « Fermé » / « Passé » / « Indisponible »).
+- **Writing.** The supplement is the evening difference the core's service writes as a line `evening:resource:<id>` of the arrival complement (offerable there like any line); a move to a cheaper band lowers only what is not collected. The SAS commit reads that line as already charged, so it bills no second evening. History author: « SAS d'arrivée ». No push to the team (the operator is the team).
+- **First session.** A bath sold or offered with hours left (`quantity` − placed) is planned one slot at a time (the resource's slot length, shortened to the hours left), through the same slots and prices; `sessionAdds` writes it on the resource's first line.
+- **The page sends no payload at the SAS commit** (no `payloadOf`), so `pluginSteps.resourceScheduling` is never sent from the property arrival SAS: the commit hook's `write` does not run and the stored sessions stay. The old picker and its tests are removed. Consequence: the per-person equipment count typed on a session (`per-person-equipment.md` rule 19) is no longer entered in the arrival SAS; it stays in the fiche's session picker.
+- **Found on the way.** The hourly plugin's scheduler provider did not expose `eveningNeed` / `eveningLines`, so every moved session was priced at nothing through the registered provider; fixed in `hourly-resources/index.js`.
+- **Test.** `server/src/plugins/guest-app/tests/arrival-sas-rework-bath.unit.test.js` (9) and `client/src/plugins/hourly-resources/__tests__/SasBathPage.arrival-sas-rework.test.jsx` (11).

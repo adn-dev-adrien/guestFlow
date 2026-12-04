@@ -2608,6 +2608,71 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     },
 
     /**
+     * specs/sas/arrival-sas-rework.md rules 27-28 — the composition the guest entered in Mon séjour, written exactly as the arrival SAS commit does
+     * (the hour on the stay AND on the breakfast occurrences, the counts, the bread) and stamped `breakfastComposedAt` so the SAS defaults no longer
+     * overwrite it. One per stay: a later order replaces it.
+     */
+    writeBreakfastComposition(reservationId, {
+      time, coffee, tea, chocolate, milk, pastries, cereals, bread, note,
+    }) {
+      const whole = (v) => Math.max(0, Math.round(Number(v) || 0));
+      const half = (v) => Math.max(0, Math.round((Number(v) || 0) * 2) / 2);
+      database.transaction(() => {
+        persistBreakfastTime(reservationId, { breakfastTime: time });
+        database.prepare(`UPDATE reservations SET
+            breakfastCoffee = ?, breakfastTea = ?, breakfastChocolate = ?, breakfastMilk = ?,
+            breakfastPastries = ?, breakfastCereals = ?, breakfastBread = ?, breakfastNote = ?,
+            breakfastComposedAt = datetime('now'), updatedAt = datetime('now') WHERE id = ?`)
+          .run(whole(coffee), whole(tea), whole(chocolate), whole(milk), whole(pastries), whole(cereals), half(bread), (note && String(note).trim()) || null, reservationId);
+      })();
+    },
+
+    /**
+     * specs/sas/arrival-sas-rework.md rule 38 — « Reçue » / « Pas de caution » from the home, the same writes as the SAS caution page: the live property
+     * caution is frozen into the stay at receipt, a waiver only while no caution is held. → true when the marker moved.
+     */
+    settleCaution(reservationId, { received = false, waived = false } = {}) {
+      const today = localTodayIso();
+      if (received) {
+        return database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
+          .run(today, reservationId).changes > 0;
+      }
+      if (waived) {
+        return database.prepare("UPDATE reservations SET cautionWaived = 1, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0 AND COALESCE(cautionWaived, 0) = 0")
+          .run(reservationId).changes > 0;
+      }
+      return false;
+    },
+
+    /**
+     * specs/sas/arrival-sas-rework.md rules 32, 38 — the arrival complement alone collected (« CB / Chèque », « Liquide », or the guest's card link): the
+     * complement bucket of `settleArrivalBuckets`, without the acompte, the solde or the end-of-stay complement that one settles with it.
+     * → true when the complement was flipped now, false when there was nothing to collect.
+     */
+    // `door`: the arrival SAS collected it at the desk (a re-open may take it back). An online payment or the home's « En attente » action is no
+    // SAS gesture: the marker is cleared, like a complement flipped from the fiche (review 2026-12-04, defer-arrival-complement-to-checkout rule 21).
+    settleArrivalComplement(reservationId, { mode, date, door = false } = {}) {
+      const run = database.transaction(() => {
+        const row = model.getRow(reservationId);
+        if (!row || Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return false;
+        if (!(round2(row.complementAmount) > 0)) return false;
+        const cash = mode === 'cash' ? 1 : 0;
+        database.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = ?, complementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
+          .run(date, cash, reservationId);
+        try {
+          database.prepare('UPDATE reservations SET complementPaidAtArrival = ? WHERE id = ?').run(door ? 1 : 0, reservationId);
+        } catch { /* no marker column on a minimal schema */ }
+        model.captureArrivalExtrasBaseline(reservationId);
+        persistComplementDeferred(reservationId, false);
+        stampComplementPaidSplit(database, reservationId);
+        return true;
+      });
+      const flipped = run();
+      if (flipped) retireSettledLinksOf(database);
+      return flipped;
+    },
+
+    /**
      * The complement's twin of `releaseStayBucket` (specs/payments/single-payment-at-check-in.md rules 8-9):
      * a complement flipped from the fiche is no longer the SAS's, so its ownership marker goes and
      * any single payment that named it is dissolved. Guarded — a minimal test schema has neither
@@ -4285,7 +4350,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       breakfastTime, breakfastCoffee, breakfastTea, breakfastChocolate, breakfastMilk,
       breakfastPastries, breakfastCereals, breakfastBread, breakfastNote,
       departureHandoverNote, extinguisherSealOkAtArrival,
-      complementSettled, complementPaidCash,
+      complementSettled, complementPaidCash, complementPending,
       // specs/payments/single-payment-at-check-in.md §3.2 — the guest handed over ONE payment covering the
       // stay AND the complement. INTENT only: the server records which buckets it actually settled
       // and what they came to, so the group can never claim a collection that did not happen.
@@ -4503,7 +4568,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           } catch {
             // No marker column here: the complement is settled all the same.
           }
-          persistComplementDeferred(reservationId, !complementSettled);
+          // specs/sas/arrival-sas-rework.md rule 6 — « En attente » leaves the complement unpaid without moving it to the check-out.
+          persistComplementDeferred(reservationId, !complementSettled && complementPending !== true);
         }
 
         // specs/sas/collect-stay-payment-at-check-in.md §3.3 rules 13-14 — the stay collected at the door.

@@ -276,7 +276,7 @@ function createModel(database) {
   }
 
   /** The whole « Planifier les ressources » step payload. `applicable: false` → the step is skipped. */
-  function getSchedulingPayload(reservation, { now = new Date() } = {}) {
+  function getSchedulingPayload(reservation, { now = new Date(), withDays = true } = {}) {
     const entries = soldSchedulableResources(reservation);
     const pending = [];
     const resourcesPayload = entries.map((entry) => ({
@@ -295,7 +295,7 @@ function createModel(database) {
       // What the stored hours owe now — the recap's line until the operator moves a block (rule 32).
       supplement: supplementOf(entry, entry.sessions),
       supplementLabel: supplementLabel(entry),
-      days: daysFor({ reservation, entry, pending, now }),
+      ...(withDays ? { days: daysFor({ reservation, entry, pending, now }) } : {}),
     }));
     return {
       applicable: resourcesPayload.some((r) => r.hoursRemaining > 0),

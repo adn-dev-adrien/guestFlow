@@ -146,7 +146,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 8 — the core declares no SAS
   useLive('sas');
   bootRoutes();
   const entries = loader.roleMatchers('reception').filter((m) => m.pluginId === 'sas');
-  assert.deepEqual(entries.map((m) => m.method), ['GET', 'POST', 'POST', 'POST', 'POST']);
+  assert.deepEqual(entries.map((m) => m.method), ['GET', 'POST', 'POST', 'POST', 'POST', 'GET', 'POST']);
   assert.ok(entries[0].re.test('/reservations/42/sas'));
   assert.ok(entries[1].re.test('/reservations/42/sas/arrival'));
   assert.ok(entries[2].re.test('/reservations/42/sas/departure'));
@@ -154,6 +154,9 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 8 — the core declares no SAS
   assert.ok(entries[3].re.test('/reservations/42/sas/arrival/preview'));
   // specs/sas/sas-departure-recap-server-side.md rule 21 — and so is the departure preview.
   assert.ok(entries[4].re.test('/reservations/42/sas/departure/preview'));
+  // The home's « En attente »: the reception reads it and settles a caution (the handlers hold the line on the complement).
+  assert.ok(entries[5].re.test('/sas/pending'));
+  assert.ok(entries[6].re.test('/reservations/42/pending/settle'));
 });
 
 // ---------- rule 11, gap 5 ----------

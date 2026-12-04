@@ -124,3 +124,5 @@ Confirm dialog on « Suivant » when any hint mismatches — message names the m
 ## 9. Open questions
 
 All resolved 2026-07-18 with Adrien (AskUserQuestion): two independent food counters (not an exclusive choice); food gets the same non-blocking coherence hint as drinks (milk joins the drinks sum); bigger time in the SAS only.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ The SAS hint reads « N viennoiseries ou céréales pour P personnes » (rule 26 of `specs/sas/arrival-sas-rework.md`); the guest app caps each group at the number of breakfasts ordered (« Boisson chaude », « Viennoiserie ou céréales », « Lait ») and the server refuses a group above it (422 `BREAKFAST_COMPOSITION_INVALID`).

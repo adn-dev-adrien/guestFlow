@@ -58,14 +58,15 @@ async function openPortalStep(payload) {
 
 const NEEDS = ['guest-app', 'gate-access', 'sas'];
 
-test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): the step becomes « Mon séjour » with the stay link’s QR and the keypad code', async () => {
+test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a) + arrival-sas-rework rules 1-2: the step is « QR Code de l’application « Mon Séjour » » with the QR and its purpose line; no validity line, no keypad fallback', async () => {
   enabled.add('guest-app').add('gate-access');
   await openPortalStep({ portalCode: '4719', pluginData: both });
-  expect(await screen.findByText(/Flashez pour ouvrir Mon séjour/)).toBeTruthy();
+  expect(await screen.findByText('Commander le petit déjeuner, les repas et les boissons, piloter le portail et la domotique.')).toBeTruthy();
   expect(screen.getByAltText('QR du lien Mon séjour').getAttribute('src')).toBe(LINK.qrDataUri);
-  expect(screen.getByText(LINK.validUntilLabel)).toBeTruthy();
-  expect(screen.getByText('Mon séjour')).toBeTruthy();
-  expect(screen.getByText('4719')).toBeTruthy();
+  expect(screen.queryByText(/Le lien vaut jusqu/)).toBeNull();
+  expect(screen.getByText('QR Code de l’application « Mon Séjour »')).toBeTruthy();
+  expect(screen.queryByText('4719')).toBeNull();
+  expect(screen.queryByText(/Secours/)).toBeNull();
   expect(guestAppApi.getStayLink).toHaveBeenCalledWith(1);
   expect(screen.queryByText('4K7M-9QT2')).toBeNull();
 });
@@ -75,13 +76,12 @@ test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): « QR du portail seul » shows 
   await openPortalStep({ portalCode: '4719', pluginData: both });
   fireEvent.click(await screen.findByRole('button', { name: 'QR du portail seul' }));
   expect(await screen.findByText('4K7M-9QT2')).toBeTruthy();
-  expect(screen.getAllByText('4719')).toHaveLength(1);
 });
 
 test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): without a gate key there is no « QR du portail seul »', async () => {
   enabled.add('guest-app').add('gate-access');
   await openPortalStep({ pluginData: { 'guest-app': { available: true } } });
-  expect(await screen.findByText(/Flashez pour ouvrir Mon séjour/)).toBeTruthy();
+  expect(await screen.findByText(/Commander le petit déjeuner/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'QR du portail seul' })).toBeNull();
 });
 

@@ -7,6 +7,9 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
+import NoticeList from '../components/NoticeList';
+import ComplementSheet from '../components/ComplementSheet';
+import ShareButton from '../components/ShareButton';
 import StayCard from '../components/StayCard';
 import QuickTile from '../components/QuickTile';
 import HomeTiles from '../components/HomeTiles';
@@ -255,7 +258,9 @@ export default function HomePage() {
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
   const estateCard = me.comeToEstate && stay ? <ComeToEstateCard card={me.comeToEstate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
-  const left = <>{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
+  const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.
@@ -268,6 +273,7 @@ export default function HomePage() {
         brand={me.appName || 'Domaine Solio'}
         brandSub="Mon séjour"
         eyebrow={lodging.name}
+        share={me.stay && me.stay.shareUrl ? <ShareButton url={me.stay.shareUrl} title="Mon séjour" text={t('share.text')} /> : null}
         title={stay ? (me.guest && me.guest.firstName ? t('home.hello', { name: me.guest.firstName }) : t('home.helloAnon')) : me.welcome}
       />
       {card}
@@ -287,6 +293,7 @@ export default function HomePage() {
         <h3>{t('contacts.title')}</h3>
         <LodgingContacts />
       </BottomSheet>
+      <ComplementSheet notice={complementNotice} open={sheet === 'notice:complement'} onClose={() => setSheet(null)} />
       <ArrivalTimeSheet open={sheet === 'arrival'} onClose={() => setSheet(null)} onDone={reload} />
       <BathShiftSheet open={Boolean(shiftCard)} card={shiftCard} onClose={() => setShiftCard(null)} onDone={reload} />
     </div>

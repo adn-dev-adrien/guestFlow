@@ -29,35 +29,33 @@ test('rule 70: the J-7 paragraph sits just before « Une question » / « Any qu
   const { next, template } = await withParagraph();
   assert.ok(next.body.indexOf('{{stayAppUrl}}') < next.body.indexOf('Une question'));
   assert.ok(next.bodyEn.indexOf('{{stayAppUrl}}') < next.bodyEn.indexOf('Any question'));
-  assert.equal(next.body.replace(/\{\{#if hasStayApp(Bath|ShopOnly)\}\}[\s\S]*?\{\{\/if\}\}/g, ''), template.body, 'nothing else moved');
+  assert.equal(next.body.replace(/\{\{#if hasStayApp\}\}[\s\S]*?\{\{\/if\}\}/g, ''), template.body, 'nothing else moved');
   const { withStayAppParagraph, EMAILS } = await import(SCRIPT);
   assert.equal(withStayAppParagraph({ body: next.body, bodyEn: next.bodyEn }, EMAILS[0]), null, 'a body already holding the link is left alone');
   assert.throws(() => withStayAppParagraph({ body: 'Bonjour', bodyEn: 'Hello' }, EMAILS[0]), /ajoutez le paragraphe à la main|Ajoutez le paragraphe à la main/);
 });
 
-test('rule 70: the stay holds the bath (booked or offered) — one sentence with the bath, then the link; no payment word, no app name', async () => {
+// The J-7 paragraph is now three short lines under `hasStayApp` (the rework's rule 18, which amends the guest app's rule 70): what the app does, the link, the group.
+test('rule 70 (amended 2026-12-04): three short lines — what the app does, the link, the group; no app name', async () => {
   const { next } = await withParagraph();
   const fr = render(next.body, ctxOf(true, true));
-  assert.match(fr, new RegExp(`Vous pouvez déjà commander ce que vous aimeriez trouver à votre arrivée, et programmer votre séance de bain nordique : ${URL_OF_STAY.replace(/[.]/g, '\\.')}`));
+  assert.match(fr, new RegExp(`Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone\\.\\n${URL_OF_STAY.replace(/[.]/g, '\\.')}\\nPartagez-la avec tout votre groupe\\.`));
   const en = render(next.bodyEn, ctxOf(true, true));
-  assert.match(en, /You can already order anything you would like to find on arrival, and book your nordic bath session: https:/);
+  assert.match(en, /Breakfast, meals, nordic bath, gate and home automation: everything is handled from your phone\.\nhttps:\/\/sejour\.example\.test\/s\/abc\nShare it with your whole group\./);
   for (const text of [fr, en]) {
-    assert.doesNotMatch(text, /régl|pay|payer|règlement|bill|note|Mon séjour|\{\{|\}\}/i);
+    assert.doesNotMatch(text, /Mon séjour|\{\{|\}\}/i);
     assert.equal((text.match(/https:/g) || []).length, 1, 'one link');
   }
 });
 
-test('rule 70: no bath to schedule — the bath clause never appears (no dead promise)', async () => {
+test('rule 70: the paragraph does not depend on the bath or the shop any more — the same lines for a stay with or without them', async () => {
   const { next } = await withParagraph();
-  const fr = render(next.body, ctxOf(true, false));
-  assert.match(fr, /Vous pouvez déjà commander ce que vous aimeriez trouver à votre arrivée : https:/);
-  assert.doesNotMatch(fr, /bain/i);
-  assert.doesNotMatch(render(next.bodyEn, ctxOf(true, false)), /bath/i);
+  assert.equal(render(next.body, ctxOf(true, false)), render(next.body, ctxOf(true, true)));
+  assert.equal(render(next.bodyEn, ctxOf(false, false)), render(next.bodyEn, ctxOf(true, true)));
 });
 
-test('rule 70: no shop, or no link of the app\'s own — the paragraph renders nothing at all', async () => {
+test('rule 70: no link of the app\'s own — the paragraph renders nothing at all', async () => {
   const { next, template } = await withParagraph();
-  assert.equal(render(next.body, ctxOf(false, true)), render(template.body, ctxOf(false, true)));
   const gate = stayAppEmailContext({ stayUrl: '', gateUrl: 'https://gate.example.test/k', shop: true, bath: true });
   assert.equal(render(next.body, gate), render(template.body, gate), 'never the gate link under the app\'s words');
 });

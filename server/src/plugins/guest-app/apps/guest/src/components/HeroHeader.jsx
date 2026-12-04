@@ -3,7 +3,7 @@
  * the site's scrim, the brand top-left, language and day / night on a frosted pill top-right, the lodging
  * eyebrow and the greeting in Marcellus.
  *
- * Props: `photo` (url), `brand`, `brandSub`, `eyebrow`, `title`, `children` (under the title).
+ * Props: `photo` (url), `brand`, `brandSub`, `eyebrow`, `title`, `children` (under the title), `share` (a node beside the pill — the share icon).
  */
 import Photo from './Photo';
 import Icon from './Icon';
@@ -22,12 +22,12 @@ export function LanguageDayNight() {
   );
 }
 
-export default function HeroHeader({ photo, brand, brandSub, eyebrow, title, fallback = 'forest', children }) {
+export default function HeroHeader({ photo, brand, brandSub, eyebrow, title, fallback = 'forest', children, share = null }) {
   return (
     <Photo src={photo} scrim fallback={fallback} className="hero">
       <div className="hero-top">
         <span className="brand">{brand}{brandSub ? <small>{brandSub}</small> : null}</span>
-        <LanguageDayNight />
+        <div className="hero-actions">{share}<LanguageDayNight /></div>
       </div>
       <div className="hero-in">
         {eyebrow ? <p className="eb">{eyebrow}</p> : null}

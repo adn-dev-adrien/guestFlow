@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAS d'arrivée repris — maquette</title>
+<style>
+:root{
+  --fir:#2F5D46;--fir-d:#214131;--honey:#C99038;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.12);
+  --ok:#3E7D54;--ok-s:#E6EFE7;--warn:#8F6A1D;--warn-s:#F6EDD7;--err:#A8433A;--err-s:#F7E8E5;--info:#31556E;
+  --g-paper:#F5F0E6;--g-card:#FDFAF3;--g-ink:#22271F;--g-soft:#5C6153;--g-sapin:#2E3B2A;--g-action:#9A6318;--g-line:#DCD4C2;--g-chip:#EDE5D4;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --ease:cubic-bezier(0.2,0,0,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
+h1{font:600 1.6rem/1.2 var(--serif);margin:0 0 4px}
+h2{font:600 1.3rem/1.25 var(--serif);margin:36px 0 10px}
+h3{font:600 1rem/1.35 var(--sans);margin:16px 0 6px}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.grid2>*{min-width:0}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.sum li{margin:3px 0}
+.tag{display:inline-block;font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.btn{font:500 .9rem var(--sans);border-radius:10px;padding:10px 14px;min-height:44px;border:1px solid var(--div);background:#fff;color:var(--ink);cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}
+.btn:hover{background:#f3f0e8}
+.btn:focus-visible,.slot:focus-visible,.gbtn:focus-visible,.notice:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.btn.primary{background:var(--fir);color:#fff;border-color:var(--fir)}
+.btn.primary:hover{background:var(--fir-d)}
+.btn.sel{border-color:var(--fir);background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.btn.text{border:none;background:none;color:var(--fir)}
+.btn.danger{color:var(--err);border-color:rgba(168,67,58,.4)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600}
+.chip.ok{background:var(--ok-s);color:var(--ok)}.chip.warn{background:var(--warn-s);color:var(--warn)}.chip.err{background:var(--err-s);color:var(--err)}
+.num{font-variant-numeric:tabular-nums}
+/* SAS frame */
+.sas{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);overflow:hidden;display:flex;flex-direction:column;min-height:560px}
+.sas-head{padding:12px 16px;border-bottom:1px solid var(--div);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sas-head b{font:600 1.05rem var(--serif)}
+.steps{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--div)}
+.steps button{flex:none;font:500 .78rem var(--sans);border:none;background:none;padding:6px 8px;border-radius:999px;color:var(--muted);cursor:pointer;min-height:32px}
+.steps button.on{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.steps button.gone{text-decoration:line-through;opacity:.55}
+.sas-body{padding:16px;flex:1}
+.sas-body h3.title{font:600 1.2rem/1.25 var(--serif);margin:0 0 10px}
+.sas-foot{padding:12px 16px;border-top:1px solid var(--div);display:flex;justify-content:space-between;gap:8px}
+.qr{width:150px;height:150px;margin:10px auto;display:block;background:#fff}
+.big{font:700 1.6rem var(--sans);font-variant-numeric:tabular-nums}
+.olines{border-top:1px solid var(--div)}
+.oline{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--div)}
+.oline .what{font-size:.88rem;color:var(--muted)}
+.oline.cancel .t{text-decoration:line-through;color:var(--muted)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin:6px 0 10px}
+.slot{min-height:44px;border:1px solid var(--div);border-radius:10px;background:#fff;font:600 .85rem var(--sans);font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}
+.slot.sel{background:var(--fir);color:#fff;border-color:var(--fir)}
+.slot.off{background:#f1eee7;color:#a49f92;cursor:not-allowed;font-weight:500}
+.slot.off small{display:block;font-size:.65rem;font-weight:500}
+.days{display:flex;gap:6px;overflow-x:auto;margin:6px 0}
+.alert{padding:10px 12px;border-radius:10px;font-size:.88rem;margin:8px 0}
+.alert.err{background:var(--err-s);color:var(--err)}.alert.warn{background:var(--warn-s);color:var(--warn)}.alert.ok{background:var(--ok-s);color:var(--ok)}
+.expand{overflow:hidden;transition:opacity .2s var(--ease)}
+/* Guest phone */
+.phone{width:100%;max-width:390px;margin:0 auto;background:var(--g-paper);border:1px solid var(--g-line);border-radius:28px;overflow:hidden;position:relative;min-height:640px;font-family:Karla,var(--sans);color:var(--g-ink)}
+.ghead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--g-sapin);color:#F5F0E6}
+.ghead b{font:400 1.15rem "Marcellus",Georgia,serif;letter-spacing:.02em}
+.gicon{width:44px;height:44px;border:none;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;border-radius:4px}
+.gbody{padding:14px 16px 90px}
+.notice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--g-card);border:1px solid var(--g-line);border-radius:4px;padding:10px 12px;margin-bottom:8px;font:500 .92rem Karla,var(--sans);color:var(--g-ink);cursor:pointer;min-height:44px}
+.notice .bang{flex:none;width:20px;height:20px;border-radius:50%;background:#D93025;color:#fff;font:700 .8rem var(--sans);display:grid;place-items:center}
+.notice .chev{margin-left:auto;color:var(--g-soft)}
+.notice.static{cursor:default}
+.gcard{background:var(--g-card);border:1px solid var(--g-line);border-radius:4px;padding:12px;margin-bottom:10px}
+.eb{font-size:11.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--g-soft)}
+.gtitle{font:400 1.3rem "Marcellus",Georgia,serif;margin:4px 0 8px}
+.gbtn{min-height:44px;border-radius:2px;border:1px solid var(--g-line);background:transparent;padding:10px 14px;font:600 .9rem Karla,var(--sans);cursor:pointer;color:var(--g-ink)}
+.gbtn.fill{background:var(--g-action);color:#fff;border-color:var(--g-action)}
+.tabbar{position:absolute;bottom:0;left:0;right:0;display:flex;background:var(--g-card);border-top:1px solid var(--g-line)}
+.tabbar button{flex:1;min-height:56px;border:none;background:none;font:600 .72rem Karla,var(--sans);color:var(--g-soft);cursor:pointer}
+.tabbar button.on{color:var(--g-action)}
+.sheetwrap{position:absolute;inset:0;background:rgba(20,24,18,.4);display:none;align-items:flex-end}
+.sheetwrap.open{display:flex}
+.sheet{background:var(--g-card);width:100%;border-radius:16px 16px 0 0;padding:16px 16px 22px;animation:up .3s cubic-bezier(.32,.72,0,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.gl{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--g-line);font-size:.92rem}
+.gl.tot{font-weight:700;border-bottom:none}
+.gl.x{text-decoration:line-through;color:var(--g-soft)}
+.os-share{background:#f2f2f7;border-radius:14px 14px 0 0;padding:14px;font-family:-apple-system,var(--sans)}
+.os-apps{display:flex;gap:14px;justify-content:space-around;margin:10px 0}
+.os-apps span{display:flex;flex-direction:column;align-items:center;font-size:.7rem;gap:4px}
+.os-apps i{width:46px;height:46px;border-radius:12px;display:block}
+/* Fiche */
+.bar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--div);border-radius:14px;padding:8px 12px;flex-wrap:wrap}
+.bar .t{font:600 1.2rem var(--serif);flex:1;min-width:140px}
+.ib{width:44px;height:44px;border-radius:10px;border:1px solid var(--div);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ib.info{border-color:var(--info);color:var(--info)}.ib.fill{background:var(--fir);border-color:var(--fir);color:#fff}
+.ib.err{border-color:var(--err);color:var(--err)}
+.dlg{position:fixed;inset:0;background:rgba(39,37,31,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.open{display:flex}
+.dlg .card{max-width:420px;width:100%}
+.mail{background:#fff;border:1px solid var(--div);border-radius:14px;padding:18px;max-width:620px;font-family:Georgia,serif}
+.del{background:var(--err-s);text-decoration:line-through;color:var(--muted)}
+.ins{background:var(--ok-s)}
+fieldset{border:none;margin:0 0 16px;padding:0}
+legend{font-weight:600;margin-bottom:6px}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--div);border-radius:10px;margin:6px 0;background:#fff;cursor:pointer}
+label.opt:has(input:checked){border-color:var(--fir);background:rgba(47,93,70,.06)}
+label.opt small{display:block;color:var(--muted)}
+.rec{color:var(--fir);font-weight:600;font-size:.8rem}
+textarea{width:100%;min-height:150px;font:13px/1.45 ui-monospace,monospace;border-radius:10px;border:1px solid var(--div);padding:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok-s);color:var(--ok);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:10}
+.legend{font-size:.82rem;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">Spec · specs/sas/arrival-sas-rework.md · brouillon du 04/12/2026</span>
+<h1>SAS d'arrivée des logements, repris</h1>
+<p class="muted">Tout ce qui suit se manipule : les choix faits dans le SAS (caution, complément) apparaissent aussitôt dans l'appli Mon séjour.</p>
+
+<h2>Résumé</h2>
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">Constat</h3>
+    <ul class="sum">
+      <li>Caution et complément : « maintenant » ou « au départ », rien pour « pendant le séjour », aucun rappel au client.</li>
+      <li>Le SAS revend petit déjeuner et restauration, que l'appli vend déjà.</li>
+      <li>Le récap des commandes liste l'offert et s'ouvre replié.</li>
+      <li>Le bain se planifie sans voir le créneau réservé, sur un autre calcul que l'appli.</li>
+      <li>Aucune commande annulable hors SAS ; aucun bouton de partage dans l'appli.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Proposé</h3>
+    <ul class="sum">
+      <li><b>En attente</b> pour la caution et le complément → avis dans l'appli (point rouge).</li>
+      <li>SAS allégé : plus de vente petit déjeuner / restauration ; page <b>Bain nordique</b> avec le vrai planning.</li>
+      <li>Récap condensé, ouvert, sans l'offert ; <b>Annuler</b> une commande (opérateur seul).</li>
+      <li>Appli : page « Ma note » (à régler / déjà réglé) réglable par carte, bouton <b>partager</b>.</li>
+      <li>Petit déjeuner dans l'appli : d'abord le nombre, puis la même saisie qu'au SAS, plafonnée (impossible de dépasser 1 par personne) ; push équipe avec jours et heure ; carte planning.</li>
+      <li>Paiement en ligne : avis effacés, fiche à jour, rien redemandé au départ, push « Paiements en ligne reçus », rapprochement bancaire ; accueil GuestFlow « En attente » avec actions.</li>
+      <li>Fiche : icône QR Mon séjour dans la barre ; carte portail retirée. Mail J-7 raccourci.</li>
+    </ul>
+    <h3>Pas fait</h3>
+    <p class="muted">Annulation par le client, remboursement, vente d'un bain dans le SAS, SAS de départ (déjà rappelé), SAS hors séjour.</p>
+    <h3>Risque</h3>
+    <p class="muted">Le lien partagé donne le même accès que celui du client (commander sur la note, ouvrir le portail). Le planning du bain dans le SAS passe sur le moteur de l'appli : un créneau peut différer de l'ancien écran « Planifier ».</p>
+  </div>
+</div>
+
+<h2>1. SAS d'arrivée × appli Mon séjour</h2>
+<div class="grid2">
+  <div>
+    <div class="sas" id="sas">
+      <div class="sas-head"><b>Arrivée · Résa 1287 · Le Gîte</b><span class="muted" id="stepnum"></span></div>
+      <div class="steps" id="steps"></div>
+      <div class="sas-body" id="sasbody"></div>
+      <div class="sas-foot"><button class="btn" id="prev">Précédent</button><button class="btn primary" id="next">Suivant</button></div>
+    </div>
+    <p class="legend">Étapes barrées : retirées par la spec (cliquables pour voir ce qui disparaît).</p>
+  </div>
+  <div>
+    <div class="row" style="justify-content:center;margin-bottom:8px">
+      <span class="muted" style="font-size:.85rem">Appareil du client :</span>
+      <button class="btn sel" id="devPhone">Téléphone</button><button class="btn" id="devPc">Ordinateur</button>
+    </div>
+    <div class="phone" id="phone">
+      <div class="ghead"><b>Mon séjour</b>
+        <button class="gicon" id="shareBtn" aria-label="Partager l'application" title="Partager l'application">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+        </button>
+      </div>
+      <div class="gbody" id="gbody"></div>
+      <div class="tabbar"><button id="tHome" class="on">Accueil</button><button id="tShop">Boutique</button><button id="tNote">Ma note</button><button>Livret</button></div>
+      <div class="sheetwrap" id="sheet"><div class="sheet" id="sheetin"></div></div>
+    </div>
+    <div id="push" style="max-width:390px;margin:0 auto"><p class="legend">Boutique → Petit déjeuner → Commander : la push équipe et la carte planning s'affichent ici.</p></div>
+  </div>
+</div>
+
+<h2>2. Accueil GuestFlow — en attente</h2>
+<div id="dash"></div>
+<p class="legend">Liée au SAS : « En attente » sur la caution ou le complément ajoute une ligne ; l'action la retire partout (appli comprise).</p>
+
+<h2>3. Fiche de réservation</h2>
+<div class="bar">
+  <button class="ib" aria-label="Retour">←</button><span class="t">Résa 1287 · Martin</span>
+  <button class="ib info" id="qrIcon" aria-label="QR Mon séjour" title="QR Mon séjour">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 21h-2v-2h2v2zm-2-7h-2v5h2v-5zm8-2h-2v4h2v-4zm-2-2h-2v2h2v-2zM7 12H5v2h2v-2zm-2-2H3v2h2v-2zm7-5h2V3h-2v2zm-7.5-.5v3h3v-3h-3zM9 9H3V3h6v6zm-4.5 7.5v3h3v-3h-3zM9 21H3v-6h6v6zm7.5-16.5v3h3v-3h-3zM21 9h-6V3h6v6zm-2 10v-3h-4v2h2v3h4v-2h-2zm-2-7h-4v2h4v-2zm-4-2H7v4h2v-2h2v-2h2v0zm1-3h-2v4h2V7zm-2-1V5h2v1h-2z"/></svg>
+  </button>
+  <button class="ib info" aria-label="Télécharger PDF">⎙</button>
+  <button class="ib fill" aria-label="Enregistrer">✓</button><button class="ib" aria-label="Annuler">✕</button>
+  <button class="ib err" aria-label="Supprimer">🗑</button>
+</div>
+<div id="fiche" class="card" style="margin-top:10px"></div>
+<p class="legend">Cliquer l'icône QR (en bleu). Plus bas sur la fiche, la carte « Accès portail » (code, validité, lien) disparaît : le portail est dans Mon séjour.</p>
+
+<h2>4. Mail J-7 — paragraphe Mon séjour</h2>
+<div class="mail" id="mail"></div>
+
+<h2>5. Arbitrages</h2>
+<div class="card" id="qs"></div>
+<textarea id="out" readonly hidden></textarea><button id="copy" hidden></button>
+</main>
+
+<div class="dlg" id="dlg"><div class="card" id="dlgin"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const eur=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const QR='<svg class="qr" viewBox="0 0 29 29" aria-label="QR code"><rect width="29" height="29" fill="#fff"/>'+(()=>{let s='',x=7;for(let i=0;i<29;i++)for(let j=0;j<29;j++){x=(x*1103515245+12345)&0x7fffffff;const f=(i<8&&j<8)||(i<8&&j>20)||(i>20&&j<8);if(f){const a=i>20?i-21:i,b=j>20?j-21:j;if(a==0||a==6||b==0||b==6||(a>1&&a<5&&b>1&&b<5))s+=`<rect x="${j}" y="${i}" width="1" height="1" fill="#27251F"/>`}else if((x>>8)%2)s+=`<rect x="${j}" y="${i}" width="1" height="1" fill="#27251F"/>`}return s})()+'</svg>';
+const PURPOSE='Commander le petit déjeuner, les repas et les boissons, piloter le portail et la domotique.';
+
+const S={
+  step:0,caution:null,settle:null,device:'phone',gpage:'home',
+  orders:[
+    {id:1,when:'Ven. 5 déc. · 8 h 30',items:'2 × Petit déjeuner, 2 × Jus d\'orange',amount:36,pay:'card',st:'ok'},
+    {id:2,when:'Ven. 5 déc. · 19 h',items:'1 × Planche apéro, 2 × Bière locale',amount:31,pay:'note',st:'ok'},
+    {id:3,when:'Sam. 6 déc. · 18 h',items:'Bain nordique 1 h (offert)',amount:0,pay:'none',st:'ok'},
+  ],
+  bath:{booked:true,day:'Sam. 6 déc.',time:'18 h',editing:false,pickDay:1,pick:null,err:null},
+  answers:{}
+};
+const complementLines=()=>{const l=[{t:'Linge de toilette · 4 pers.',a:32},{t:'Ménage de fin de séjour',a:60}];if(S.bath.supp)l.push({t:'Bain nordique · supplément soirée',a:S.bath.supp});S.orders.filter(o=>o.pay==='note'&&o.st==='ok'&&!o.mid).forEach(o=>l.push({t:o.items,a:o.amount}));return l};
+const complementTotal=()=>complementLines().reduce((s,l)=>s+l.a,0);
+
+const STEPS=[
+ {k:'intro',t:'Accueil'},{k:'app',t:'Mon séjour'},{k:'caution',t:'Caution'},{k:'orders',t:'Commandes'},{k:'bath',t:'Bain nordique'},
+ {k:'linen',t:'Linge'},{k:'bfsale',t:'Petit déj. (vente)',gone:1},{k:'cat',t:'Restauration',gone:1},{k:'recap',t:'Récap'}];
+
+function renderSteps(){
+  $('steps').innerHTML=STEPS.map((s,i)=>`<button class="${i===S.step?'on':''} ${s.gone?'gone':''}" data-i="${i}">${s.t}</button>`).join('');
+  $('steps').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.step=+b.dataset.i;render()});
+  const live=STEPS.filter(s=>!s.gone);const cur=STEPS[S.step];
+  $('stepnum').textContent=cur.gone?'retirée':`${live.indexOf(cur)+1} / ${live.length}`;
+}
+function sasBody(){
+  const k=STEPS[S.step].k;
+  if(k==='intro')return `<h3 class="title">Bienvenue</h3><p>Le Gîte · 4 pers. · du 5 au 8 déc.</p><p class="muted">Écran inchangé.</p>`;
+  if(k==='app')return `<h3 class="title">QR Code de l'application « Mon Séjour »</h3>${QR}<p style="text-align:center">${PURPOSE}</p>
+    <div class="row" style="justify-content:center"><button class="btn">Partager</button><button class="btn text">Régénérer le lien</button></div>
+    <div class="alert warn" style="margin-top:12px"><b>Retiré :</b> <span class="del">Le lien vaut jusqu'au 8 déc. à 11 h</span> · <span class="del">Secours — code du clavier du portail : 4821</span></div>`;
+  if(k==='caution'){const c=S.caution;
+    return `<h3 class="title">Caution</h3><p class="big">500,00 €</p><p class="muted">Chèque ou empreinte.</p>
+    <div class="row" style="margin-top:12px">${[['fait','Caution perçue'],['attente','En attente'],['aucune','Non']].map(([v,l])=>`<button class="btn ${c===v?'sel':''}" data-c="${v}">${l}</button>`).join('')}</div>
+    ${c==='attente'?'<div class="alert warn">Rappel affiché dans Mon séjour jusqu\'à réception.</div>':''}
+    <p class="legend" style="margin-top:10px">« En attente » remplace « Reporter au départ ».</p>`;}
+  if(k==='orders'){const vis=S.orders.filter(o=>o.amount>0);
+    return `<h3 class="title">Commandes avant l'arrivée</h3><div class="olines">${vis.map(o=>`
+      <div class="oline ${o.st==='x'?'cancel':''}"><div class="t"><b>${o.when}</b><div class="what">${o.items}</div></div>
+      <div style="text-align:right"><div class="num t">${eur(o.amount)}</div>${o.st==='x'?'<span class="chip err">Annulée</span>':o.pay==='card'?'<span class="chip ok">Payée</span>':'<span class="chip warn">À régler</span>'}
+      ${o.st!=='x'?`<div><button class="btn text danger" style="min-height:36px;padding:4px 0" data-x="${o.id}">Annuler</button></div>`:''}</div></div>`).join('')}</div>
+      <p class="legend">Ouvert d'office. Le bain offert (0 €) n'est pas listé.</p>`;}
+  if(k==='bath')return bathView();
+  if(k==='linen')return `<h3 class="title">Linge de toilette</h3><p class="muted">Écran inchangé.</p>`;
+  if(k==='bfsale')return `<div class="alert err"><b>Écran retiré.</b> « Ajouter le petit déjeuner ? » et le choix des matins : la commande passe par Mon séjour.</div>`;
+  if(k==='cat')return `<div class="alert err"><b>Écran retiré.</b> « Proposer la restauration ? » : la commande passe par Mon séjour.</div>`;
+  if(k==='recap'){const t=complementTotal();
+    return `<h3 class="title">Récap</h3><div class="olines">${complementLines().map(l=>`<div class="oline"><span>${l.t}</span><span class="num">${eur(l.a)}</span></div>`).join('')}
+    <div class="oline"><b>Complément d'arrivée</b><b class="num">${eur(t)}</b></div></div>
+    <h3>Règlement du complément</h3><div class="row">${[['card','CB / Chèque'],['cash','Payé en liquide'],['attente','En attente'],['end','En fin de séjour']].map(([v,l])=>`<button class="btn ${S.settle===v?'sel':''}" data-s="${v}">${l}</button>`).join('')}</div>
+    ${S.settle==='attente'?'<div class="alert warn">Rappel affiché dans Mon séjour jusqu\'au règlement ; rappelé au SAS de départ.</div>':''}
+    ${S.settle==='end'?'<div class="alert ok">Ajouté à la note de fin de séjour (comme aujourd\'hui), sans rappel.</div>':''}`;}
+}
+const DAYS=[{d:'Ven. 5',s:[['17 h','off','Chauffe'],['18 h','off','Chauffe'],['19 h','','',0],['20 h','','',15],['21 h','','',15]]},
+            {d:'Sam. 6',s:[['10 h','','',0],['11 h','off','Réservé'],['17 h','','',0],['18 h','','',0],['19 h','off','Réservé'],['20 h','','',15]]},
+            {d:'Dim. 7',s:[['10 h','','',0],['11 h','','',0],['17 h','off','Fermé'],['18 h','','',0],['19 h','','',0]]}];
+const slotOf=t=>DAYS[S.bath.pickDay].s.find(x=>x[0]===t);
+function bathView(){const b=S.bath;
+  let h=`<h3 class="title">Bain nordique</h3><div class="row" style="margin-bottom:8px"><button class="btn ${b.booked?'sel':''}" data-bk="1">Cas : déjà réservé</button><button class="btn ${!b.booked?'sel':''}" data-bk="0">Cas : pas réservé</button></div>`;
+  if(!b.editing){
+    h+= b.booked?`<div class="card" style="box-shadow:none;border:1px solid var(--div)"><span class="muted">Séance prévue</span><p class="big">${b.day} · ${b.time}</p><p class="muted">4 personnes · 1 h</p><button class="btn" data-edit="1">Changer</button></div>`
+      :`<div class="alert warn"><b>Bain nordique non planifié.</b> Inclus dans le séjour.</div><div class="row"><button class="btn primary" data-edit="1">Planifier</button><button class="btn">Plus tard</button></div>`;
+    return h;}
+  h+=`<div class="days">${DAYS.map((d,i)=>`<button class="btn ${b.pickDay===i?'sel':''}" data-day="${i}">${d.d}</button>`).join('')}</div>
+  <div class="slots">${DAYS[b.pickDay].s.map(([t,o,r,pr])=>`<button class="slot ${o} ${b.pick===t?'sel':''}" data-slot="${t}" data-off="${o?r:''}" ${o?'aria-disabled="true"':''}>${t}<small>${o?r:pr?'Soirée · +'+pr+' €':'Inclus'}</small></button>`).join('')}</div>
+  ${b.err?`<div class="alert err">${b.err}</div>`:''}
+  ${b.pick&&slotOf(b.pick)[3]?`<div class="alert warn">Supplément soirée : ${eur(slotOf(b.pick)[3])}, ajouté au complément d'arrivée.</div>`:''}
+  <p class="legend">Planning et prix de l'appli : chauffe, autres séjours, réservations extérieures, tranches de prix du calendrier du bain.</p>
+  <div class="row"><button class="btn" data-cancel="1">Annuler</button><button class="btn primary" data-ok="1" ${b.pick?'':'disabled'}>Confirmer ${b.pick?DAYS[b.pickDay].d+' · '+b.pick:''}</button></div>`;
+  return h;}
+
+function bindSas(){
+  const body=$('sasbody');
+  body.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.caution=S.caution===b.dataset.c?null:b.dataset.c;render()});
+  body.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.settle=S.settle===b.dataset.s?null:b.dataset.s;render()});
+  body.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const o=S.orders.find(o=>o.id==b.dataset.x);
+    dialog(`<h3 style="margin-top:0">Annuler la commande ?</h3><p>${o.items} · <span class="num">${eur(o.amount)}</span></p>
+    ${o.pay==='card'?'<div class="alert warn">Payée par carte : pas de remboursement.</div>':'<p class="muted">Retirée du complément.</p>'}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Garder</button><button class="btn primary" id="cx">Annuler la commande</button></div>`);
+    $('cx').onclick=()=>{o.st='x';closeDlg();toast('Commande annulée');render()};});
+  body.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{S.bath.booked=b.dataset.bk==='1';S.bath.editing=false;render()});
+  body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{S.bath.editing=true;S.bath.pick=null;S.bath.err=null;render()});
+  body.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{S.bath.pickDay=+b.dataset.day;S.bath.pick=null;S.bath.err=null;render()});
+  body.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{if(b.dataset.off){S.bath.err=`${b.dataset.slot} indisponible : ${b.dataset.off.toLowerCase()==='chauffe'?'bain en chauffe à cette heure':b.dataset.off.toLowerCase()==='réservé'?'créneau déjà réservé':'bain fermé'}.`;S.bath.pick=null}else{S.bath.pick=b.dataset.slot;S.bath.err=null}render()});
+  body.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{S.bath.editing=false;render()});
+  body.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{S.bath.day=DAYS[S.bath.pickDay].d+(S.bath.pickDay==0?' déc.':' déc.');S.bath.day=S.bath.day.replace(' déc.',' déc.');S.bath.time=S.bath.pick;S.bath.supp=slotOf(S.bath.pick)[3]||0;S.bath.booked=true;S.bath.editing=false;toast('Séance enregistrée');render()});
+}
+
+function notices(){const n=[];if(S.caution==='attente')n.push({k:'caution',t:'Pensez à nous remettre votre caution'});
+  if(S.settle==='attente'&&!S.compPaid)n.push({k:'comp',t:`Il vous reste un complément à régler de ${eur(complementTotal())}`});return n}
+const noteName=()=>'Ma note';
+const BF={stage:1,n:4,mornings:['Sam. 6'],time:'8 h 30',coffee:0,tea:0,chocolate:0,milk:0,pastries:4,cereals:0,note:''};
+const PARTY=4,PRICE=14;
+function gHome(){const n=notices();
+  return `${n.length?n.map(x=>`<button class="notice ${x.k==='caution'?'static':''}" data-n="${x.k}"><span class="bang" aria-hidden="true">!</span>${x.t}${x.k==='comp'?'<span class="chev">›</span>':''}</button>`).join(''):'<p class="legend" style="margin:0 0 8px">Aucun avis. Choisir « En attente » dans le SAS (caution ou récap).</p>'}
+   <div class="gcard"><span class="eb">Ce soir</span><div class="gtitle">Bain nordique</div><p style="margin:0">${S.bath.booked?S.bath.day+' · '+S.bath.time:'À planifier'}</p></div>
+   <div class="gcard"><span class="eb">Portail</span><div class="gtitle">Ouvrir le portail</div></div>`}
+function gShop(){return `<div class="gtitle">Boutique</div>
+  <div class="gcard"><span class="eb">Chaque matin</span><div class="gtitle">Petit déjeuner</div><p style="margin:0 0 8px">${eur(PRICE)} par personne et par matin</p><button class="gbtn fill" id="bfOpen" style="width:100%">Commander</button></div>
+  <div class="gcard"><span class="eb">Le soir</span><div class="gtitle">Planche apéro</div></div>`}
+const GROUPS={drinks:['coffee','tea','chocolate'],food:['pastries','cereals'],milk:['milk']};
+const used=g=>GROUPS[g].reduce((s,k)=>s+BF[k],0);
+const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(k));
+const stepper=(k,l)=>{const full=used(groupOf(k))>=BF.n;return `<div class="gl" style="align-items:center"><span>${l}</span><span class="row" style="gap:4px"><button class="gbtn" style="min-width:44px;padding:6px" data-bf="${k}" data-d="-1" aria-label="Moins ${l}" ${BF[k]?'':'disabled'}>−</button><b class="num" style="min-width:22px;text-align:center">${BF[k]}</b><button class="gbtn" style="min-width:44px;padding:6px" data-bf="${k}" data-d="1" aria-label="Plus ${l}" ${full?'disabled title="1 par personne"':''}>+</button></span></div>`};
+const count=g=>`<span style="float:right;color:var(--g-soft);font-size:.85rem" class="num">${used(g)} / ${BF.n}</span>`;
+function bfSheet(){const tot=PRICE*BF.n*BF.mornings.length;
+  if(BF.stage===1)return `<div class="gtitle">Petit déjeuner</div>
+  <span class="eb">Combien de petits déjeuners ?</span>
+  <div class="row" style="justify-content:center;gap:16px;margin:10px 0"><button class="gbtn" style="min-width:52px" data-n="-1" aria-label="Moins" ${BF.n>1?'':'disabled'}>−</button><b class="num" style="font-size:2rem">${BF.n}</b><button class="gbtn" style="min-width:52px" data-n="1" aria-label="Plus" ${BF.n<PARTY?'':'disabled title="Au plus '+PARTY+' : le nombre de personnes du séjour"'}>+</button></div>
+  <p style="text-align:center;margin:0 0 10px;color:var(--g-soft);font-size:.88rem">${PARTY} personnes au séjour</p>
+  <span class="eb">Matins</span><div class="row" style="margin:6px 0">${['Sam. 6','Dim. 7'].map(m=>`<button class="gbtn ${BF.mornings.includes(m)?'fill':''}" data-m="${m}">${m}</button>`).join('')}</div>
+  <span class="eb">Heure</span><div class="row" style="margin:6px 0">${['8 h','8 h 30','9 h','9 h 30'].map(t=>`<button class="gbtn ${BF.time===t?'fill':''}" data-t="${t}">${t}</button>`).join('')}</div>
+  <button class="gbtn fill" style="width:100%;margin-top:12px" id="bfNext" ${BF.mornings.length?'':'disabled'}>Continuer</button>
+  <button class="gbtn" style="width:100%;margin-top:8px" data-close-sheet>Fermer</button>`;
+  return `<div class="gtitle">${BF.n} petit${BF.n>1?'s':''} déjeuner${BF.n>1?'s':''}</div>
+  <p style="margin:0 0 6px;color:var(--g-soft)">${BF.mornings.join(', ')} · ${BF.time}</p>
+  <div style="margin-top:8px"><span class="eb">Boisson chaude</span>${count('drinks')}${stepper('coffee','Café')}${stepper('tea','Thé')}${stepper('chocolate','Chocolat chaud')}</div>
+  <div style="margin-top:12px"><span class="eb">Viennoiserie ou céréales</span>${count('food')}${stepper('pastries','Viennoiserie')}${stepper('cereals','Céréales')}</div>
+  <div style="margin-top:12px">${stepper('milk','Lait')}<div class="gl"><span>Pain</span><span class="num">${(BF.n*0.5).toLocaleString('fr-FR')} baguette${BF.n>2?'s':''}</span></div></div>
+  <input aria-label="Une précision ?" placeholder="Une précision ?" style="width:100%;min-height:44px;margin-top:10px;border:1px solid var(--g-line);padding:8px;font:16px Karla,var(--sans)" value="${BF.note.replace(/"/g,'&quot;')}" id="bfNote">
+  <button class="gbtn fill" style="width:100%;margin-top:12px" id="bfAdd">Commander · ${eur(tot)}</button>
+  <button class="gbtn" style="width:100%;margin-top:8px" id="bfBack">Modifier le nombre</button>`}
+function openBf(){BF.stage=1;openSheet(bfSheet());bindBf()}
+function bindBf(){const w=$('sheetin');
+  w.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{BF.n=Math.max(1,Math.min(PARTY,BF.n+(+b.dataset.n)));
+    Object.keys(GROUPS).forEach(g=>{let over=used(g)-BF.n;[...GROUPS[g]].reverse().forEach(k=>{const c=Math.min(BF[k],Math.max(0,over));BF[k]-=c;over-=c})});BF.pastries=Math.min(BF.n,BF.pastries+Math.max(0,BF.n-used('food')));rebf()});
+  w.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{const k=b.dataset.bf,d=+b.dataset.d;if(d>0&&used(groupOf(k))>=BF.n)return;BF[k]=Math.max(0,BF[k]+d);rebf()});
+  w.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;BF.mornings=BF.mornings.includes(m)?BF.mornings.filter(x=>x!==m):[...BF.mornings,m];rebf()});
+  w.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{BF.time=b.dataset.t;rebf()});
+  const nx=$('bfNext');if(nx)nx.onclick=()=>{BF.stage=2;rebf()};
+  const bk=$('bfBack');if(bk)bk.onclick=()=>{BF.stage=1;rebf()};
+  const no=$('bfNote');if(no)no.oninput=e=>{BF.note=e.target.value};
+  const ad=$('bfAdd');if(ad)ad.onclick=()=>{const days=BF.mornings.map(m=>m.toLowerCase()).join(', ');const amount=PRICE*BF.n*BF.mornings.length;
+    S.orders.push({id:Date.now(),when:BF.mornings.join(', ')+' · '+BF.time,items:`Petit déjeuner ${BF.n} pers. · ${BF.mornings.length} matin${BF.mornings.length>1?'s':''}`,amount,pay:'note',st:'ok',mid:1});
+    const comp=[BF.coffee&&`${BF.coffee} café`,BF.tea&&`${BF.tea} thé`,BF.chocolate&&`${BF.chocolate} chocolat`,BF.milk&&`${BF.milk} lait`,BF.pastries&&`${BF.pastries} viennoiserie${BF.pastries>1?'s':''}`,BF.cereals&&`${BF.cereals} céréales`,`${(BF.n*.5).toLocaleString('fr-FR')} baguette${BF.n>2?'s':''}`].filter(Boolean).join(' · ');
+    const note=BF.note?' · « '+BF.note.replace(/[<>&"]/g,'')+' »':'';
+    pushOut(`<span class="tag">Push équipe</span><p style="margin:4px 0"><b>Commande client</b><br>Le Gîte · Martin — Petit déjeuner ${BF.n} pers. ${days} à ${BF.time} (sur la note)</p>
+      <span class="tag">Carte planning · ${BF.mornings[0].toLowerCase()} ${BF.time}</span><p style="margin:4px 0">${comp}${note}</p><p class="legend" style="margin:0">Même carte et même préparation qu'un petit déjeuner saisi au SAS.</p>`);
+    $('sheet').classList.remove('open');toast('Commande envoyée');S.gpage='note';renderAll()};}
+function rebf(){$('sheetin').innerHTML=bfSheet();bindBf()}
+function pushOut(h){$('push').innerHTML=`<div class="card" style="box-shadow:none;border:1px solid var(--div);margin-top:10px">${h}</div>`}
+function noteParts(){const due=[],paid=[];
+  S.orders.filter(o=>o.amount>0&&(o.pay==='card'||o.mid)).forEach(o=>{const l={t:o.items,a:o.amount,x:o.st==='x'};(o.pay==='card'||o.paidApp?paid:due).push(l)});
+  const C=complementTotal();
+  if(S.settle==='attente'&&!S.compPaid)due.unshift({t:'Complément d\'arrivée',a:C});
+  if(S.settle==='card'||S.settle==='cash'||S.compPaid)paid.push({t:'Complément d\'arrivée',a:C});
+  const later=[];if(S.settle==='end')later.push({t:'Complément d\'arrivée (reporté)',a:C});later.push({t:'Taxe de séjour',a:8.8});
+  if(S.answers.q10==='b'){due.push(...later);later.length=0}
+  return{due,paid,later}}
+function gNote(){const {due,paid,later}=noteParts();
+  const tot=a=>a.filter(l=>!l.x).reduce((s,l)=>s+l.a,0);
+  const list=a=>a.map(l=>`<div class="gl ${l.x?'x':''}"><span>${l.t}${l.x?' · Annulée':''}</span><span class="num">${eur(l.a)}</span></div>`).join('');
+  const t=tot(due);const can=t>0&&(S.answers.q11!=='b'||S.eve);
+  return `<div class="gtitle">${noteName()}</div>
+  <div class="gcard"><span class="eb">À régler</span>${list(due)||'<p style="margin:6px 0;color:var(--g-soft)">Rien à régler.</p>'}<div class="gl tot"><span>Total</span><span class="num">${eur(t)}</span></div>
+   ${can?`<button class="gbtn fill" style="width:100%;margin-top:8px" id="payNote">Régler ma note · ${eur(t)}</button>`:t>0?'<p style="margin:6px 0 0;color:var(--g-soft);font-size:.88rem">Réglable à partir de la veille du départ.</p>':''}</div>
+  ${later.length?`<div class="gcard"><span class="eb">Réglé au départ</span>${list(later)}</div>`:''}
+  <div class="gcard"><span class="eb">Déjà réglé</span>${list(paid)}<div class="gl tot"><span>Total</span><span class="num">${eur(tot(paid))}</span></div></div>
+  ${S.answers.q11==='b'?`<label class="legend" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="eve" ${S.eve?'checked':''}> Simuler : veille du départ</label>`:''}`}
+function payFlow(){const t=noteParts().due.filter(l=>!l.x).reduce((s,l)=>s+l.a,0);
+  openSheet(`<div class="gtitle">Paiement par carte</div><p style="margin:0 0 8px;color:var(--g-soft)">Page de paiement sécurisée (simulée).</p><div class="gl tot"><span>Montant</span><span class="num">${eur(t)}</span></div><button class="gbtn fill" style="width:100%;margin-top:10px" id="doPay">Payer ${eur(t)}</button><button class="gbtn" style="width:100%;margin-top:8px" data-close-sheet>Abandonner</button>`);
+  $('doPay').onclick=()=>{S.orders.forEach(o=>{if(o.mid&&o.st==='ok')o.paidApp=1});if(S.settle==='attente')S.compPaid=1;S.onlinePaid=t;$('sheet').classList.remove('open');toast('Note réglée');pushOut(`<span class="tag">Push équipe · Paiements en ligne reçus</span><p style="margin:4px 0"><b>Note réglée en ligne · ${eur(t)}</b><br>Le Gîte · Martin</p><p class="legend" style="margin:0">Rapprochement : un encaissement attendu de ${eur(t)} (lien Qonto).</p>`);renderAll()}}
+function renderDash(){const rows=[];
+  if(S.caution==='attente')rows.push(`<div class="oline"><div><b>Résa 1287 · Martin</b><div class="what">Caution 500,00 €</div></div><div class="row" style="justify-content:flex-end"><button class="btn text" data-dc="fait">Reçue</button><button class="btn text" data-dc="aucune">Pas de caution</button></div></div>`);
+  if(S.settle==='attente'&&!S.compPaid)rows.push(`<div class="oline"><div><b>Résa 1287 · Martin</b><div class="what">Complément ${eur(complementTotal())}</div></div><div class="row" style="justify-content:flex-end"><button class="btn text" data-ds="card">CB / Chèque</button><button class="btn text" data-ds="cash">Liquide</button><button class="btn text" data-ds="end">En fin de séjour</button></div></div>`);
+  $('dash').innerHTML=`<div class="card" style="border:1px solid var(--div)"><div class="row" style="gap:10px"><span style="width:32px;height:32px;border-radius:10px;background:var(--warn-s);color:var(--warn);display:grid;place-items:center;font-weight:700">!</span><b>En attente</b><span class="chip warn num">${rows.length}</span></div>
+   ${rows.length?`<div class="olines" style="margin-top:8px">${rows.join('')}</div>`:'<p class="muted" style="margin:8px 0 0">Rien en attente.</p>'}</div>`;
+  $('dash').querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{S.caution=b.dataset.dc;toast(b.dataset.dc==='fait'?'Caution reçue':'Sans caution');renderAll()});
+  $('dash').querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{S.settle=b.dataset.ds;toast(b.dataset.ds==='end'?'Reporté en fin de séjour':'Complément encaissé');renderAll()});}
+function renderFiche(){const c=complementTotal();
+  const comp=S.compPaid?`Encaissé · CB en ligne · 04/12`:S.settle==='card'?'Encaissé · CB / chèque':S.settle==='cash'?'Encaissé · liquide':S.settle==='end'?'Reporté en fin de séjour':S.settle==='attente'?'En attente':'—';
+  const mid=S.orders.filter(o=>o.mid&&o.paidApp&&o.st==='ok').reduce((a,o)=>a+o.amount,0);
+  const midDue=S.orders.filter(o=>o.mid&&!o.paidApp&&o.st==='ok').reduce((a,o)=>a+o.amount,0);
+  const endDue=8.8+(S.settle==='end'?c:0)+midDue;
+  $('fiche').innerHTML=`<span class="tag">Fiche · Finance</span>
+   <div class="oline"><span>Caution</span><span>${S.caution==='fait'?'Reçue':S.caution==='aucune'?'Sans caution':S.caution==='attente'?'En attente':'—'}</span></div>
+   <div class="oline"><span>Complément d'arrivée · <span class="num">${eur(c)}</span></span><span>${comp}</span></div>
+   <div class="oline"><span>Encaissements en séjour</span><span class="num">${mid?eur(mid)+' · CB en ligne':'—'}</span></div>
+   <span class="tag" style="display:block;margin-top:10px">SAS de départ</span>
+   <div class="oline"><span>Déjà réglé en séjour</span><span class="num">${mid?eur(mid):'—'}</span></div>
+   <div class="oline"><span>À encaisser au départ</span><b class="num">${eur(endDue)}</b></div>
+   <p class="legend" style="margin:4px 0 0">${S.compPaid?'Le complément payé en ligne n\'est pas redemandé.':'Taxe de séjour 8,80 € incluse.'}</p>`}
+function renderAll(){renderGuest();renderDash();renderFiche()}
+function renderGuest(){
+  $('gbody').innerHTML=S.gpage==='home'?gHome():S.gpage==='shop'?gShop():gNote();
+  $('tNote').textContent=noteName();
+  [['tHome','home'],['tShop','shop'],['tNote','note']].forEach(([id,p])=>$(id).classList.toggle('on',S.gpage===p));
+  const bo=$('bfOpen');if(bo)bo.onclick=openBf;
+  const pn=$('payNote');if(pn)pn.onclick=payFlow;
+  const ev=$('eve');if(ev)ev.onchange=()=>{S.eve=ev.checked;renderGuest()};
+  $('gbody').querySelectorAll('[data-n="comp"]').forEach(b=>b.onclick=()=>{openSheet(`<div class="gtitle">Complément à régler</div>${complementLines().map(l=>`<div class="gl"><span>${l.t}</span><span class="num">${eur(l.a)}</span></div>`).join('')}<div class="gl tot"><span>Total</span><span class="num">${eur(complementTotal())}</span></div>
+     <button class="gbtn fill" style="width:100%;margin-top:10px" id="payComp">Payer par carte</button><button class="gbtn" style="width:100%;margin-top:8px" data-close-sheet>Fermer</button>`);$('payComp').onclick=payFlow});
+}
+function openSheet(h,os){const w=$('sheet');$('sheetin').className=os?'os-share':'sheet';$('sheetin').innerHTML=h;w.classList.add('open');
+  w.onclick=e=>{if(e.target===w||e.target.closest('[data-close-sheet]'))w.classList.remove('open')};}
+$('shareBtn').onclick=()=>{
+  if(S.device==='phone')openSheet(`<div style="display:flex;gap:10px;align-items:center"><div style="width:40px;height:40px;border-radius:8px;background:var(--g-sapin)"></div><div><b style="font-size:.9rem">Mon séjour · Domaine Solio</b><div style="font-size:.75rem;color:#666">solio.adn-dev.fr/s/…</div></div></div>
+   <div class="os-apps"><span><i style="background:#34C759"></i>Messages</span><span><i style="background:#25D366"></i>WhatsApp</span><span><i style="background:#007AFF"></i>Mail</span><span><i style="background:#ccc"></i>Copier</span></div>
+   <p style="font-size:.75rem;color:#666;text-align:center;margin:0">Menu de partage du téléphone (iOS / Android)</p><button class="gbtn" style="width:100%;margin-top:8px" data-close-sheet>Fermer</button>`,true);
+  else openSheet(`<div class="gtitle">Partager l'application</div><p style="margin:0 0 8px">À transmettre par mail au reste du groupe.</p>
+   <div style="border:1px solid var(--g-line);padding:10px;font-size:.85rem;word-break:break-all;background:#fff">https://solio.adn-dev.fr/s/7f3c9a…</div>
+   <button class="gbtn fill" style="width:100%;margin-top:10px" id="cp">Copier le lien</button><button class="gbtn" style="width:100%;margin-top:8px" data-close-sheet>Fermer</button>`);
+  const cp=$('cp');if(cp)cp.onclick=()=>{cp.textContent='Lien copié';};
+};
+$('devPhone').onclick=()=>{S.device='phone';$('devPhone').classList.add('sel');$('devPc').classList.remove('sel')};
+$('devPc').onclick=()=>{S.device='pc';$('devPc').classList.add('sel');$('devPhone').classList.remove('sel')};
+$('tHome').onclick=()=>{S.gpage='home';renderGuest()};$('tShop').onclick=()=>{S.gpage='shop';renderGuest()};$('tNote').onclick=()=>{S.gpage='note';renderGuest()};
+$('prev').onclick=()=>{if(S.step>0){S.step--;render()}};$('next').onclick=()=>{if(S.step<STEPS.length-1){S.step++;render()}};
+
+function dialog(h){$('dlgin').innerHTML=h;$('dlg').classList.add('open');$('dlgin').querySelectorAll('[data-close]').forEach(b=>b.onclick=closeDlg)}
+function closeDlg(){$('dlg').classList.remove('open')}
+$('dlg').onclick=e=>{if(e.target===$('dlg'))closeDlg()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDlg();$('sheet').classList.remove('open')}});
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2500)}
+$('qrIcon').onclick=()=>dialog(`<h3 style="margin-top:0;font:600 1.2rem var(--serif)">QR Code de l'application « Mon Séjour »</h3>${QR}<p style="text-align:center">${PURPOSE}</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn text">Régénérer le lien</button><button class="btn">Copier le lien</button><button class="btn primary" data-close>Fermer</button></div>`);
+
+$('mail').innerHTML=`<p class="muted" style="font-family:var(--sans);font-size:.8rem">Avant</p>
+<p class="del">Votre séjour, déjà dans votre poche. Rien à installer : ouvrez simplement le lien ci-dessous. Vous y trouverez le bain nordique à réserver, la boutique pour le petit déjeuner et les repas, l'ouverture du portail…</p>
+<p class="muted" style="font-family:var(--sans);font-size:.8rem">Après</p>
+<p class="ins">Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone.<br>
+<a href="#" onclick="return false">Ouvrir Mon séjour</a><br>Partagez-la avec tout votre groupe.</p>`;
+
+const DONE=['Q1 : écran de composition du petit déjeuner gardé au SAS, seule la vente disparaît','Q2 → révisé : le client règle sa note depuis l\'appli (CB en ligne)','Q3 : avis dans l\'appli + une push au client au moment du SAS','Q4 : « Ma note »','Q5 : commande CB annulée, montant gardé en recette','Q6 : carte « Lien Mon séjour » supprimée de la fiche','Q7 : icône de partage sur le portail Sowel (PR séparée)','Q8 : viennoiserie ou céréales, 1 par personne en tout','Q9 : lait proposé, au plus 1 par personne','Q10 : taxe de séjour et compléments reportés restent réglés au départ','Q11 : « Régler ma note » tout le séjour'];
+const QS=[];
+function renderQs(){$('qs').innerHTML='<p style="margin-top:0"><b>Tous les arbitrages sont tranchés (04/12) :</b></p><ul class="sum">'+DONE.map(d=>`<li>${d}</li>`).join('')+'</ul>'}
+function out(){
+  $('out').value='Arbitrages (2) — SAS d\'arrivée repris (specs/sas/arrival-sas-rework.md)\n'+QS.map(q=>{const a=S.answers[q.id];const o=q.o.find(x=>x[0]===a);return `${q.t.split(' · ')[0]} : ${o?o[1]:'(pas de réponse)'}`}).join('\n');
+}
+$('copy').onclick=async()=>{out();try{await navigator.clipboard.writeText($('out').value);toast('Résumé copié')}catch{$('out').select();document.execCommand('copy');toast('Résumé copié')}};
+QS.forEach(q=>{const r=q.o.find(x=>x[3]);if(r)S.answers[q.id]=r[0]});
+
+function render(){renderSteps();$('sasbody').innerHTML=sasBody();bindSas();renderAll();
+  $('prev').disabled=S.step===0;$('next').disabled=S.step===STEPS.length-1;}
+renderQs();out();render();
+</script>
+</body>
+</html>

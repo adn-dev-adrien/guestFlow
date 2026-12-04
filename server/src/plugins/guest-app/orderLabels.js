@@ -269,7 +269,11 @@ function pushText(order, { lodging, firstName, now = new Date() }) {
   const when = at ? (isPickup(order) ? ` à retirer ${at}` : ` pour ${at}`) : '';
   const prepared = order.lines.filter((l) => l.kind === 'option').map((l) => `${l.quantity} × ${l.title}`);
   const others = order.lines.filter((l) => l.kind !== 'option').map((line) => {
-    if (line.kind === 'breakfast') return `${line.title} (${textOf('fr').breakfast((line.mornings || []).length, timeLabel(line.time))})`;
+    // specs/sas/arrival-sas-rework.md rule 29 — the mornings, the hour and the persons, like a bath booking: « Petit déjeuner 4 pers. sam. 6, dim. 7 à 8 h 30 ».
+    if (line.kind === 'breakfast') {
+      const days = (line.mornings || []).map((date) => dayLabel(date).split(' ').slice(0, 2).join(' ')).join(', ');
+      return `${line.title}${line.persons ? ` ${line.persons} pers.` : ''} ${days} à ${timeLabel(line.time)}`.replace(/\s+/g, ' ');
+    }
     if (line.kind === 'arrivalTime') return arrivalLineLabel(line);
     if (Array.isArray(line.sessions) && line.sessions.length) {
       return `${hoursLabel(line.sessions)} ${String(line.title).toLowerCase()} ${dayLabel(line.sessions[0].date)} ${timeLabel(line.sessions[0].start)}`;

@@ -359,3 +359,5 @@ all-ON (read returns defaults).
 - New tables/columns are additive idempotent migrations; **no existing column/table is altered**.
 - Full server suite + full client vitest must stay green; the feature ships only with its own tests added
   on top.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ The `stay-payments` channel also announces « Note réglée en ligne · X € » (body « Le Gîte · Martin », link to the fiche) when a guest pays « Régler ma note » (rule 36 of `specs/sas/arrival-sas-rework.md`). A push to the guest's own devices (rule 13bis) is planned there and needs a guest-side subscription first.

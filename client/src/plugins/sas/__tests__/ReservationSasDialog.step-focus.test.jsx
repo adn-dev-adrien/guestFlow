@@ -11,7 +11,7 @@ import { screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react
 import { vi } from 'vitest';
 
 import api from '../../../api';
-import { sasPayload, stayDue, BREAKFAST_OFFER, MEAL_OFFER, salesPayload, renderDialog } from './sasFixtures';
+import { sasPayload, stayDue, renderDialog } from './sasFixtures';
 import { previewLikeTheServer, departurePreviewLikeTheServer } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -31,7 +31,7 @@ const actions = SOURCE.slice(SOURCE.indexOf('function renderActions()'), SOURCE.
 const PAGES = [...new Set([...actions.matchAll(/case '([a-zA-Z]+)':/g)].map((m) => m[1]))].sort();
 
 // The control that moves each walk on, first found wins: the answers that open a conditional page come before the plain ones.
-const FORWARD = ['Continuer', 'Commencer', 'Caution perçue', 'Ajouter le petit déjeuner', 'Oui, proposer', 'Pas OK', 'Rendue', 'Non', 'Oui', 'Non merci', 'Suivant'];
+const FORWARD = ['Continuer', 'Commencer', 'Caution perçue', 'Pas OK', 'Rendue', 'Non', 'Oui', 'Non merci', 'Suivant'];
 
 const ARRIVAL = sasPayload({
   reservation: { cautionAmount: 500, cautionReceived: 0, adults: 2, bedLinenAlert: 1, options: [{ optionId: 9, title: 'Panier', inComplement: 0, offered: 0, totalPrice: 20, unitPrice: 20, quantity: 1, billedUnits: 1 }] },
@@ -39,7 +39,7 @@ const ARRIVAL = sasPayload({
   stayPayment: stayDue(),
   cleaning: { included: false, price: 80 },
   bathLinen: { available: true, unitPrice: 6, priceType: 'per_person', persons: 2, nights: 2, amount: 12, label: 'Linge de toilette' },
-  sasSales: salesPayload({ breakfast: BREAKFAST_OFFER, catering: { available: true, options: [MEAL_OFFER] } }),
+  breakfast: { applicable: true, persons: 2, time: '09:00', coffee: 0, tea: 0, chocolate: 0, milk: 0, pastries: 0, cereals: 0, bread: 0, note: '' },
 });
 const DEPARTURE = sasPayload({
   reservation: { cautionAmount: 500, cautionReceived: 1 },
@@ -98,6 +98,6 @@ test('arrival and departure: every step change, forward and back, puts the focus
   const visited = new Set(await walk('arrival', ARRIVAL));
   cleanup();
   (await walk('departure', DEPARTURE)).forEach((key) => visited.add(key));
-  expect(PAGES.length).toBeGreaterThanOrEqual(20);
+  expect(PAGES.length).toBeGreaterThanOrEqual(16);
   expect(PAGES.filter((key) => !visited.has(key))).toEqual([]);
 });

@@ -842,3 +842,6 @@ Still open:
 - **Q: should the retention window be measured from the end of the previous use, or from the end of its
   turnover?** — A: from the **end of the use** (rule 12). Simpler to explain to an operator, and the
   turnover is short relative to an 8 h window; revisit only if it produces a wrong slot in practice.
+
+> _Amended 2026-12-04 (arrival SAS rework, `specs/sas/arrival-sas-rework.md` rules 22-25):_ the « Planifier » step of §3.4 no longer exists in the property **arrival** SAS: it is replaced by the « Bain nordique » page, which plans through the guest app's slots, prices and move rules and writes the session at confirm time (the commit sends no `resourceScheduling` payload). The picker, its re-open seed (rule 26) and its per-person count (`per-person-equipment.md` rule 19) are gone from that SAS; the server hook and its tests stay as the commit contract. The recap still says « Bain nordique non planifié. » when hours are left.
+

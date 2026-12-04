@@ -1,5 +1,5 @@
 /**
- * The staff's side of the guest orders (specs/guest-app.md rules 41bis, 43, 45): the « Commandes clients » page and the
+ * The staff's side of the guest orders (specs/guest-app/guest-app.md rules 41bis, 43, 45): the « Commandes clients » page and the
  * planning's « Commande client » cards, both ready to render, and « Marquer livrée ». Admin and reception (the
  * reception prepares and delivers).
  *
@@ -102,6 +102,9 @@ function buildOrdersAdminController({ orders, stays, lodgings, now, givenBack = 
       total: order.total,
       totalLabel: labels.priceLabel(order.total),
       canMarkDelivered: standing && !gone,
+      // specs/sas/arrival-sas-rework.md rule 11 — the operator cancels any standing order; a card one is cancelled without refund.
+      canCancel: !gone && ['confirmed', 'paid', 'delivered'].includes(order.status),
+      cancelWarning: order.payment === 'card' && order.paidAt ? 'Payée par carte : pas de remboursement.' : null,
       markLabel: markLabel(order),
     };
   }

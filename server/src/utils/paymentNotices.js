@@ -20,6 +20,8 @@ const BUCKETS = Object.freeze({
   balance: { received: 'Solde reçu', label: 'Solde' },
   full: { received: 'Paiement total reçu', label: 'Paiement total' },
   installment: { received: 'Échéance reçue', label: 'Échéance' },
+  // specs/sas/arrival-sas-rework.md rule 36 — « Régler ma note » is a basket link of type `complement`.
+  complement: { received: 'Note réglée en ligne', label: 'Note' },
 });
 
 const clean = (value) => String(value == null ? '' : value).trim();
@@ -33,7 +35,9 @@ function paymentNotice({ type, amountCents, stay }) {
   const dates = stay.startDate && stay.endDate
     ? `du ${formatDateNumeric(stay.startDate)} au ${formatDateNumeric(stay.endDate)}`
     : '';
-  const sentence = `${[clientNameOf(stay), clean(stay.propertyName), dates].filter(Boolean).join(', ')}.`;
+  const sentence = type === 'complement'
+    ? [clean(stay.propertyName), clientNameOf(stay)].filter(Boolean).join(' · ')
+    : `${[clientNameOf(stay), clean(stay.propertyName), dates].filter(Boolean).join(', ')}.`;
   return {
     channel: CHANNEL,
     title: `${bucket.received} · ${amount}`,

@@ -34,9 +34,11 @@ function noticeOf(database, link) {
 }
 
 function listReceived(database) {
+  const hasBasket = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'basketJson');
+  const noteLinks = hasBasket ? ` OR (type = 'complement' AND basketJson LIKE '%"source":"guestNote"%')` : '';
   const links = database.prepare(`
     SELECT id, reservationId, type, amountCents, paidAt FROM payment_links
-     WHERE status = 'paid' AND type IN (${ANNOUNCED_TYPES.map(() => '?').join(', ')})
+     WHERE status = 'paid' AND (type IN (${ANNOUNCED_TYPES.map(() => '?').join(', ')}) ${noteLinks})
        AND paidAt IS NOT NULL AND datetime(paidAt) > datetime('now', '-24 hours')
      ORDER BY datetime(paidAt) DESC, id DESC`).all(...ANNOUNCED_TYPES);
   return links.flatMap((link) => {

@@ -1,4 +1,4 @@
-// The guest-app plugin's own admin endpoints (`/api/guest-app/**`, specs/guest-app.md §4.3), kept in the plugin and
+// The guest-app plugin's own admin endpoints (`/api/guest-app/**`, specs/guest-app/guest-app.md §4.3), kept in the plugin and
 // reached through the core's generic `api.pluginRequest` (same session, errors and data-changed event).
 import { api } from '../sdk';
 
@@ -31,6 +31,8 @@ const guestAppApi = {
   getOrders: (status = 'todo') => call(`/orders?status=${encodeURIComponent(status)}`),
   // Rule 87 — an unpaid order of the arrival SAS changed: `{ lines, removeSessions, removeMornings, removeOrder }`.
   amendOrder: (id, body) => call(`/orders/${id}/amend`, { method: 'POST', body }),
+  // specs/sas/arrival-sas-rework.md rule 11 — the operator cancels any standing order; a card one without refund.
+  cancelOrder: (id) => call(`/orders/${id}/cancel`, { method: 'POST' }),
   markDelivered: (id) => call(`/orders/${id}/delivered`, { method: 'POST' }),
   getOrderCards: (from, to) => call(`/planning/order-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
 };

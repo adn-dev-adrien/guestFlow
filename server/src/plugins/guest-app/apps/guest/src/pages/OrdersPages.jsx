@@ -1,6 +1,5 @@
 /**
- * « Mes commandes » and one order (rules 35-38, 41ter, §6.6): the current orders first, the past ones folded;
- * the confirmation right after ordering (the gold check drawn once, the server's promise — « Livrée à
+ * One order (rules 35-38, 41ter, §6.6; the list is « Ma note », `NotePage`): the confirmation right after ordering (the gold check drawn once, the server's promise — « Livrée à
  * L'Estiva vers 18 h » / « Prête à 18 h. Lieu de retrait : … »), and the return from Qonto, which polls the
  * order until the payment is confirmed — and, once it has stopped trying, offers « Vérifier à nouveau ».
  */
@@ -8,54 +7,15 @@ import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import AppBar from '../components/AppBar';
 import OrderCard, { isArrivalOrder, isBathOnlyOrder } from '../components/OrderCard';
-import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
 import Skeleton from '../components/Skeleton';
 import { useCart } from '../hooks/useCart';
 import { useSession } from '../hooks/useSession';
-import { useLoad } from '../hooks/useLoad';
 import { useOrderStatus } from '../hooks/useOrderStatus';
 import { api } from '../services/api';
 import { useT } from '../i18n';
 
-const CURRENT = new Set(['confirmed', 'paid', 'awaiting_payment', 'paid_conflict']);
 const STANDING = new Set(['confirmed', 'paid', 'delivered']);
-
-export function OrdersPage() {
-  const t = useT();
-  const navigate = useNavigate();
-  const { lang } = useSession();
-  const list = useLoad(() => api.orders(), [lang]);
-  const orders = (list.data && list.data.orders) || [];
-  const current = orders.filter((o) => CURRENT.has(o.status));
-  const past = orders.filter((o) => !CURRENT.has(o.status));
-  return (
-    <div className="scroll enter">
-      <AppBar title={t('orders.title')} back="/" />
-      <div className="pad">
-        {list.error && !list.data ? <ErrorAlert error={list.error} onRetry={list.reload} /> : null}
-        {!list.data && !list.error ? <Skeleton lines={4} label={t('common.loading')} /> : null}
-        {list.data && !orders.length ? (
-          <EmptyState icon="orders" title={t('orders.none')} text={t('orders.noneText')}>
-            <button type="button" className="btn ghost" onClick={() => navigate('/boutique')}>{t('cart.seeShop')}</button>
-          </EmptyState>
-        ) : null}
-        {current.map((o) => <OrderCard key={o.id} order={o} compact onOpen={() => navigate(`/commandes/${o.id}`)} />)}
-        {past.length ? (
-          <details open={!current.length}>
-            <summary className="lnk" style={{ cursor: 'pointer' }}>{t('orders.past', { n: past.length })}</summary>
-            <div style={{ display: 'grid', gap: 12, marginTop: 10 }}>
-              {past.map((o) => <OrderCard key={o.id} order={o} compact onOpen={() => navigate(`/commandes/${o.id}`)} />)}
-            </div>
-          </details>
-        ) : null}
-        {list.data ? (
-          <p className="hint">{t('orders.noCancel')} <button type="button" className="btn text" style={{ minHeight: 44, padding: 0 }} onClick={() => navigate('/livret')}>{t('orders.contact')}</button></p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 export function OrderPage() {
   const t = useT();

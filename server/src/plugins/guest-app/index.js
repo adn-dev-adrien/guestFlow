@@ -23,6 +23,7 @@ const createMediaModel = require('./models/mediaModel');
 const createStockModel = require('./models/stockModel');
 const createHomeBlocksModel = require('./models/homeBlocksModel');
 const createPlacesModel = require('./models/placesModel');
+const createNotePaymentsModel = require('./models/notePaymentsModel');
 const { alertPush } = require('./stock');
 const mediaFiles = require('./media');
 const { parisDate } = require('./currentStay');
@@ -38,6 +39,7 @@ const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
+const { buildNoteController, NOTE_SOURCE, NOTE_REFUND_LABELS } = require('./controllers/noteController');
 const { buildServiceHoursController } = require('./controllers/serviceHoursController');
 const { buildBookletController, buildBookletResolver } = require('./controllers/bookletController');
 const { buildStudioController } = require('./controllers/studioController');
@@ -52,6 +54,7 @@ const { createDemoOrders } = require('./demoOrders');
 const { createDemoCommands } = require('./demoCommands');
 const { buildDemoPricing } = require('./demoPricing');
 const stayAppEmail = require('./emailContext');
+const { stayLinkUrl } = require('./qrPoster');
 
 const id = 'guest-app';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -95,13 +98,20 @@ const corePublicUrl = () => sdk.coreModule('settingsModel').publicUrl();
 const corePayments = () => sdk.core.payments;
 const corePush = () => sdk.coreModule('pushService');
 
+// specs/sas/arrival-sas-rework.md rules 4, 7 — what the stay still owes the desk, read through the core's one derivation.
+function corePending(stayId) {
+  const reservations = sdk.coreModule('reservationsModel');
+  const row = reservations.getByIdWithDetails(Number(stayId));
+  return row ? sdk.coreModule('pendingStayItems').pendingOf(row, { detailOf: (r) => reservations.arrivalComplementDetailOf(r) }) : null;
+}
+
 function buildGuestApi({
   db, soliomapUrl, now = () => new Date(), limiters, translator = coreTranslator, scheduler = coreScheduler,
   appName = () => null, soliomapEmbed = () => false, guestHost = () => null, uploadsDir = coreUploadsDir, maxOrderTotal = () => 500,
   soliomapFeed = createSoliomapFeed({ url: soliomapUrl, now }),
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
-  homeData = coreHomeData,
+  homeData = coreHomeData, pending = corePending,
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -122,6 +132,7 @@ function buildGuestApi({
   const stock = once(() => createStockModel(db()));
   const homeBlocks = once(() => createHomeBlocksModel(db()));
   const placesModel = once(() => createPlacesModel(db()));
+  const notePayments = once(() => createNotePaymentsModel(db()));
   const fulfilment = () => settings.fulfilmentOf((key) => settingsStore().get(key));
 
   /** Rule 37quater — the low / out pushes a move of the stock made due, each once until the next restock. Best effort. */
@@ -210,6 +221,8 @@ function buildGuestApi({
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
+    pending,
+    shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
     ...(readGateStart ? { readGateStart } : {}),
@@ -224,6 +237,10 @@ function buildGuestApi({
     db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now, stock, alertStock, fulfilment, translator,
     demoPricing, demoOrders, arrivalTime: () => arrivalTime,
   });
+  // specs/sas/arrival-sas-rework.md rules 14, 30-34 — « Ma note » and « Régler ma note »: the card link is the order book's own money path.
+  const note = buildNoteController({
+    db, orders, stays, payments, notePayments, guestHost, now,
+  });
   // The arrival hour of the guest (specs/guest-app/guest-app-arrival-time.md): built after the orders, whose card payment it shares (rule 15).
   const arrivalTime = buildArrivalTimeController({
     db, arrivals, orders, stays, stayLines, lodgings, shop, scheduler, serviceHours, payments, push, maxOrderTotal, guestHost, now, translator,
@@ -237,7 +254,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places,
+      home, places, note,
     }),
     adminRouter: buildAdminRouter({
       lodgings: buildLodgingsController({
@@ -254,8 +271,8 @@ function buildGuestApi({
         booklet, media, lodgings, resolver, uploadsDir, now,
       }),
       stayLinks: links,
-      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend },
-      home, places,
+      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
+      home, places, arrivalTime,
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
     homeSelection: home.selection,
@@ -267,6 +284,7 @@ function buildGuestApi({
     serviceHoursConfigured: () => serviceHours().isConfigured(),
     // Rules 35-36 — the order's side of its paid card link, and the expiry of the unpaid ones.
     orderPaid: orderBook.paid,
+    notePaid: note.paid,
     expireOrders: orderBook.expireDue,
     // Rule 71 — what the arrival SAS names of the stay's app orders. Rule 72 — a stay that is gone cancels its orders. Rules 70, 89 — what the J-7 and J-2 e-mails may promise.
     ordersAtArrival: arrivalOrders.dataFor,
@@ -318,6 +336,12 @@ function register(ctx) {
     paid: api.orderPaid,
     labels: ORDER_REFUND_LABELS,
   });
+  // specs/sas/arrival-sas-rework.md rules 31-35 — a paid « Régler ma note » link collects the pending complement and settles the sales as one note.
+  ctx.paymentBasket({
+    source: NOTE_SOURCE,
+    paid: api.notePaid,
+    labels: NOTE_REFUND_LABELS,
+  });
   ctx.mount('/public/v1/guest', api.publicRouter, { public: true });
   // Plan step 50 — the guest app on its own host, the studio at /studio for an admin (rule 47).
   const guestDist = (() => { let dir = null; return () => { if (!dir) dir = hosting.distDirOf('guest'); return dir; }; })();
@@ -349,6 +373,11 @@ function register(ctx) {
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/delivered$/ },
     // Rule 87 — the arrival SAS changes an unpaid order; the reception only on its arrival day (judged by the handler).
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/amend$/ },
+    // specs/sas/arrival-sas-rework.md rule 11 — and cancels one from the SAS recap, on the same terms.
+    { method: 'POST', re: /^\/guest-app\/orders\/\d+\/cancel$/ },
+    // specs/sas/arrival-sas-rework.md rules 22-25 — and plans the bath from the SAS, on the same day-window terms (judged by the handler).
+    { method: 'GET', re: /^\/guest-app\/reservations\/\d+\/bath\/shifts$/ },
+    { method: 'POST', re: /^\/guest-app\/reservations\/\d+\/bath\/move(\/quote)?$/ },
     { method: 'GET', re: /^\/guest-app\/planning\/order-cards$/ },
     // Rule 37quater — the reservation editor's « Stock : épuisé » warning.
     { method: 'GET', re: /^\/guest-app\/stock$/ },

@@ -419,3 +419,5 @@ nothing overflows horizontally.
   - A (2026-09-27): it stays listed with its new dates (rule 3) — the wire contract says a stay
     whose dates change is « simply listed again with its new dates », and dropping it would leave a
     key open on the old ones.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ The gate card leaves the reservation fiche (rule 20 of `specs/sas/arrival-sas-rework.md`): the gate keys still work and the SAS « Portail » step and the settings card stay. The Sowel page's share icon (rule 17) is done in the `sowel-plugin-guest-access` repository.

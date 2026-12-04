@@ -95,6 +95,14 @@ const WORDS = Object.freeze({
 const wordsOf = (lang) => WORDS[lang] || WORDS.fr;
 const label = (time, lang) => clockLabel(time, lang);
 
+/** A length in minutes as the SAS page says it: « 45 min », « 1 h », « 1 h 30 ». */
+function durationLabel(total) {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+}
+
 module.exports = {
-  MAX_SHIFT_MINUTES, STEP_MINUTES, candidateStarts, clockOf, label, minutesOf, regimeOf, sessionsBeforeArrival, wordsOf,
+  MAX_SHIFT_MINUTES, STEP_MINUTES, candidateStarts, clockOf, durationLabel, label, minutesOf, regimeOf, sessionsBeforeArrival, wordsOf,
 };

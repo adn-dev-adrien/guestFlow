@@ -676,3 +676,5 @@ automatic once the simulation is validated, upcoming stays only (rules 15–17);
 Granja / L'Estiva; J-7 hooks kept; local product prices confirmed (shop prices); November gift =
 planche du terroir; January gift = first-morning breakfast; « à partir de » prices confirmed; lost
 items kept for v1 — then removed on 2026-09-28, rule 33 (gate code awaits PR #547; EV charging, weather, yearly news dropped).
+
+> _Amended 2026-12-04 (arrival SAS rework):_ Rules 38-39 amended (rule 18 of `specs/sas/arrival-sas-rework.md`): the J-7 presents the stay app in three short lines under `hasStayApp` — « Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone. », the link, « Partagez-la avec tout votre groupe. ». The stored long paragraph is rewritten once (`utils/migrateJ7StayAppLine.js`, migration `j7_stay_app_line_v1`) only when it still carries the seeded markers; an operator's own wording is never touched.

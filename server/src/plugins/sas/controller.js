@@ -316,6 +316,8 @@ const quantityRefusal = (message) => (message ? { status: 400, body: { error: 'I
 
 // specs/resources/per-person-equipment.md rule 20 — what a plugin's step sells at arrival (`soldOptions` of its commit hook) is an ordinary SAS sale, merged with the dialog's own
 // (the plugin's first: it speaks for its article). A plugin speaking while the sale steps never ran must not drop what this SAS sold before: those rows are re-sent as intent.
+// specs/sas/arrival-sas-rework.md rule 21 — the dialog itself no longer sends `soldOptions` (the breakfast and the catering are ordered in Mon séjour); the
+// handling stays for the plugins' sales and for a stored sale re-sent as intent.
 function soldOptionsOf(body, plugins, reservation) {
   const own = Array.isArray(body.soldOptions) ? body.soldOptions : undefined;
   if (plugins.soldOptions === undefined) return own;
@@ -511,7 +513,6 @@ function getSas(req, res) {
     // breakfast (its candidate mornings, bounded by the nights of the stay) and the « Restauration »
     // catalogue of the property, prices already resolved per property. Arrival only — nothing is sold
     // at check-out. An option the operator booked on the fiche is absent (its step is closed).
-    sasSales: saleOffersFor(reservation, { isDeparture }),
     // Rule 32 — what the stay sold for its departure, apart from the total the arrival collects (reception sees no money).
     staySales: isReceptionOnly(req.user) ? null : (isDeparture ? extraSale.paidSalesOf(reservation.id) : extraSale.departureSalesOf(reservation.id)),
     // specs/sas/sas-departure-recap-server-side.md rule 12 — what the stored detail says the operator
@@ -704,7 +705,7 @@ function commitArrival(req, res) {
     breakfastTime, breakfastCoffee, breakfastTea, breakfastChocolate, breakfastMilk,
     breakfastPastries, breakfastCereals, breakfastBread, breakfastNote,
     departureHandoverNote, extinguisherSealOkAtArrival,
-    complementSettled, complementPaidCash,
+    complementSettled, complementPaidCash, complementPending,
     stayPaid, stayPaidCash,
     // specs/payments/single-payment-at-check-in.md §3.1 — one gesture for both sides. `arrivalPaymentSplit`
     // true means the operator chose « Régler séparément », and the four fields above are honoured
@@ -751,14 +752,16 @@ function commitArrival(req, res) {
   if (splitArrival && splitArrival.refusal) return res.status(splitArrival.refusal.status).json(splitArrival.refusal.body);
   const requested = splitArrival ? (splitArrival.prepared.allInternal ? 'cash' : 'card') : arrivalPaymentMode;
   const mode = requested === 'defer' ? 'later' : requested;
-  const unifying = unifiable && arrivalPaymentSplit !== true && (mode === 'card' || mode === 'cash' || mode === 'later');
-  const settles = unifying && mode !== 'later';
+  // specs/sas/arrival-sas-rework.md rule 6 — « En attente »: nothing settled, and the complement is NOT deferred to the check-out.
+  const unifying = unifiable && arrivalPaymentSplit !== true && (mode === 'card' || mode === 'cash' || mode === 'later' || mode === 'pending');
+  const settles = unifying && mode !== 'later' && mode !== 'pending';
   const unified = unifying
     ? {
       stayPaid: settles,
       stayPaidCash: mode === 'cash',
       complementSettled: settles,
       complementPaidCash: mode === 'cash',
+      complementPending: mode === 'pending',
       // false (not undefined) on « later »: a re-opened SAS undoing its single payment must DROP the
       // group, not leave the fiche announcing a collection that no longer exists.
       grouped: settles,
@@ -768,6 +771,7 @@ function commitArrival(req, res) {
       stayPaidCash: Boolean(stayPaidCash),
       complementSettled: complementSettled === undefined ? undefined : Boolean(complementSettled),
       complementPaidCash: Boolean(complementPaidCash),
+      complementPending: complementSettled === false && complementPending === true,
       grouped: undefined,
     };
 
@@ -805,6 +809,7 @@ function commitArrival(req, res) {
     // specs/sas/recall-unpaid-arrival-complement-at-checkout.md — explicit « Complément encaissé » confirmation.
     complementSettled: settlement.complementSettled,
     complementPaidCash: settlement.complementPaidCash,
+    complementPending: settlement.complementPending === true,
     // specs/sas/collect-stay-payment-at-check-in.md §3.3 — the séjour settled at the door. Same tri-state
     // contract: undefined = the step never ran → the acompte / solde are left untouched.
     stayPaid: settlement.stayPaid,

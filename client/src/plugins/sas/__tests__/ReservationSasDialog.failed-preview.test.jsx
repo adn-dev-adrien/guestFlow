@@ -11,7 +11,7 @@ import { screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import api from '../../../api';
-import { sasPayload, BREAKFAST_OFFER, MEAL_OFFER, salesPayload, renderDialog, clickBtn } from './sasFixtures';
+import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { recapFor, departureRecapFor } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
@@ -35,7 +35,6 @@ const OFFLINE = () => Promise.reject(Object.assign(new Error('Service indisponib
 const UNAVAILABLE = 'Montant indisponible';
 const TOTAL_UNAVAILABLE = 'Total indisponible : pas de réponse du serveur.';
 
-const SALES = (sales) => sasPayload({ reservation: { cautionReceived: 1, adults: 2 }, cleaning: { included: true, price: 80 }, sasSales: salesPayload(sales) });
 const LINEN_OFFERS = sasPayload({
   reservation: { cautionReceived: 1, adults: 2, teens: 1 },
   cleaning: { included: true, price: null },
@@ -74,21 +73,6 @@ async function departureToExtinguisher(cleaning = 'OK') {
 
 // One row per page: the payload, how to reach the page, what says the failure, the buttons that act on the amount, the figure a fresh answer shows.
 const PAGES = {
-  'arrival:breakfastMornings': {
-    payload: SALES({ breakfast: BREAKFAST_OFFER }),
-    preview: 'previewArrivalSas',
-    answer: (draft) => recapFor(SALES({ breakfast: BREAKFAST_OFFER }), draft),
-    reach: async () => {
-      await begin('arrival');
-      await screen.findByText(/n'a pas pris le petit déjeuner/);
-      clickBtn('Ajouter le petit déjeuner');
-      await screen.findByText('Quels matins ?');
-    },
-    reason: UNAVAILABLE,
-    placeholder: () => expect(screen.getAllByText('—').length).toBeGreaterThan(0),
-    money: [],
-    figure: () => screen.findByText(/4 petits déjeuners — 32,00 €/),
-  },
   'arrival:linenOffers': {
     payload: LINEN_OFFERS,
     preview: 'previewArrivalSas',
@@ -102,21 +86,6 @@ const PAGES = {
     placeholder: () => expect(screen.getByText(/5,00\s€ l’unité/)).toBeInTheDocument(),
     money: [],
     figure: () => screen.findByText('3 × 5,00 € = 15,00 €'),
-  },
-  'arrival:cateringItems': {
-    payload: SALES({ catering: { available: true, options: [MEAL_OFFER] } }),
-    preview: 'previewArrivalSas',
-    answer: (draft) => recapFor(SALES({ catering: { available: true, options: [MEAL_OFFER] } }), draft),
-    reach: async () => {
-      await begin('arrival');
-      await screen.findByText(/souhaite-t-il de la restauration/);
-      clickBtn('Oui, proposer');
-      await screen.findByText(/Total restauration/);
-    },
-    reason: UNAVAILABLE,
-    placeholder: () => expect(screen.getByText(/Total restauration : —/)).toBeInTheDocument(),
-    money: [],
-    figure: () => screen.findByText(/Total restauration : \d/),
   },
   'arrival:recap': {
     payload: RECAP,
@@ -161,7 +130,7 @@ beforeEach(() => {
 });
 
 test('the pages that show the preview\'s money, read from the code, are exactly the table', () => {
-  expect(ENUMERATED.length).toBeGreaterThanOrEqual(5);
+  expect(ENUMERATED.length).toBeGreaterThanOrEqual(4);
   expect(ENUMERATED).toEqual(Object.keys(PAGES).sort());
 });
 

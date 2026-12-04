@@ -159,6 +159,22 @@ const TABLES_SQL = `
 `;
 
 // specs/guest-app/guest-app-home-automation.md §5 — one row per lodging and block kind, in the order the guest sees them.
+// specs/sas/arrival-sas-rework.md rules 31, 34 — « Régler ma note »: what a card link was minted for, so its paid effect settles exactly those lines.
+const NOTE_PAYMENTS_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_note_payments (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservationId INTEGER NOT NULL,
+    amountCents   INTEGER NOT NULL,
+    snapshotJson  TEXT NOT NULL,
+    paymentLinkId INTEGER,
+    paymentUrl    TEXT,
+    status        TEXT NOT NULL DEFAULT 'open',
+    createdAt     TEXT NOT NULL,
+    paidAt        TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_guest_note_payments_reservation ON guest_note_payments(reservationId);
+`;
+
 const HOME_BLOCKS_SQL = `
   CREATE TABLE IF NOT EXISTS guest_home_blocks (
     propertyId  INTEGER NOT NULL,
@@ -363,6 +379,7 @@ const addDemoMode = (db) => {
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'guest_home_blocks_v1', up: (db) => db.exec(HOME_BLOCKS_SQL) },
+  { name: 'guest_note_payments_v1', up: (db) => db.exec(NOTE_PAYMENTS_SQL) },
   { name: 'guest_home_blocks_grid_v1', up: (db) => db.exec(HOME_BLOCKS_GRID_SQL) },
   { name: 'guest_app_orders_collect_at_v2', up: addCollectAt },
   { name: 'guest_app_orders_status_v3', up: rebuildOrdersWithCancelled },

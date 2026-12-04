@@ -14,7 +14,7 @@
 const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { languageOf } = require('../language');
-const { fail: failGuest, refusal } = require('../refusals');
+const { fail: failGuest, refusal, textOf } = require('../refusals');
 const labels = require('../orderLabels');
 const arrivalTime = require('../arrivalTime');
 const bathShift = require('../bathShift');
@@ -29,6 +29,8 @@ const moveLock = sdk.coreModule('sessionMoveLock');
 const termsModel = sdk.coreModule('termsModel');
 const termsActivities = sdk.coreModule('termsActivities');
 const { requireAccepted } = sdk.coreModule('termsAcceptance');
+const { isReceptionOnly } = sdk.coreModule('roles');
+const { sasLockReason } = sdk.coreModule('sasEditWindow');
 const change = () => sdk.coreModule('arrivalTimeChange');
 
 const HOLD_MS = 30 * 60 * 1000;
@@ -42,6 +44,9 @@ const HOURLY_ACTIVITY = 'resource';
 const MAX_SHIFTS = 5;
 const BOOKABLE = new Set(['free', 'evening']);
 const LINE_TITLE = 'Heure d’arrivée';
+const OFF_REASONS = Object.freeze({
+  taken: 'Réservé', staff: 'Réservé', heating: 'Chauffe', closed: 'Fermé', past: 'Passé', other: 'Indisponible',
+});
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const invalid = (key) => refusal(400, 'INVALID_INPUT', key);
@@ -116,7 +121,7 @@ function buildArrivalTimeController({
   // The stay's resource lines with their stored sessions (ignition ticks included), as the fiche holds them.
   const resourceLinesOf = (stay) => (stay.demo ? [] : (stayLines().ofStay(stay.id) || { resourceLines: [] }).resourceLines);
 
-  const resourceRow = (resourceId) => db().prepare('SELECT id, name, heatUpMinutes FROM resources WHERE id = ?').get(Number(resourceId)) || null;
+  const resourceRow = (resourceId) => db().prepare('SELECT id, name, heatUpMinutes, slotDuration FROM resources WHERE id = ?').get(Number(resourceId)) || null;
   const resourceNameOf = (row, lang) => {
     const tr = typeof translator === 'function' ? translator(lang) : null;
     return (tr && typeof tr.resourceName === 'function' && tr.resourceName(Number(row.id), row.name)) || row.name;
@@ -143,34 +148,26 @@ function buildArrivalTimeController({
    * `heating`: later starts only, the same day, one hour at most from the first start of the heating shift, the heat-up not asked again; `started`: none.
    * `notBefore`: the new arrival. `targets` is the flat list of the days' slots, each with its `date`.
    */
-  function shiftsOf({ stay, lodging }, {
-    resourceId, date, start, notBefore = null,
+  /**
+   * The days and priced slots a bath session of `duration` minutes may take (the free regime of `shiftsOf`, and the first session of a stay that has none):
+   * `nextSessions(placedAt)` is what the stay's sessions of the resource would be with that target. `operator` also lists the slots that cannot be chosen,
+   * greyed with their reason (arrival-sas-rework rule 23); the guest's list holds the bookable ones only.
+   */
+  function slotDays({ stay, lodging }, {
+    resourceId, duration, ignoreSessions = [], notBefore = null, nextSessions, operator = false, skip = null, viewOnly = false,
   }, at, lang) {
-    const W = bathShift.wordsOf(lang);
-    const session = sessionsOfResource(stay, resourceId).find((s) => s.date === date && s.start === start);
-    if (!session) return { missing: true };
-    const row = resourceRow(resourceId);
-    const base = { session: { resourceId: Number(resourceId), date, start, end: session.end }, days: [], targets: [] };
-    if (!stay.demo) arrivals().pruneShifts(stay.id, resourceId, sessionsOfResource(stay, resourceId));
-    const recorded = !stay.demo && arrivals().hasShift(stay.id, resourceId, date, start);
-    const regime = bathShift.regimeOf({
-      session, heatUpMinutes: row ? row.heatUpMinutes : 0, recorded, now: at,
-    });
-    if (regime === 'started') return { ...base, regime, movable: false, reason: 'started', message: W.started, notice: null };
     const scheduleOf = shop.scheduleOf(lodging, at);
     const canIgnite = ignitionInHours(scheduleOf);
     const bounded = notBefore ? { ...stay, checkInTime: notBefore } : stay;
-    const ignoreSessions = [{ date, start }];
-    const duration = minutes(session.end) - minutes(start);
     const L = SHOP_LABELS[lang];
+    const W = bathShift.wordsOf(lang);
     const port = eveningPort(stay);
     const placed = sessionsOfResource(stay, resourceId);
     const need = port.need(Number(resourceId), placed);
     const held = stay.demo ? { billedCents: 0, collectedCents: 0 } : change().eveningState(stay.id, resourceId, port);
-
     const view = (target) => {
       const placedAt = { date: target.date, start: target.start, end: target.end };
-      const next = port.need(Number(resourceId), placed.map((s) => (s.date === date && s.start === start ? { ...s, ...placedAt } : s)));
+      const next = port.need(Number(resourceId), nextSessions(placedAt));
       const evening = port.need(Number(resourceId), [placedAt]) > 0;
       const step = change().eveningStep({ billed: held.billedCents, collected: held.collectedCents, need, next });
       const owed = step.oweCents / 100;
@@ -187,11 +184,79 @@ function buildArrivalTimeController({
         ...(noteChangeLabel ? { noteChangeLabel } : {}),
       };
     };
+    if (viewOnly) return { days: [], view };
+    const found = scheduler() && scheduler().slotsForStay({
+      resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, now: at, heatFrom: at, canIgnite, ignoreSessions,
+    });
+    const endOf = (start) => bathShift.clockOf(minutes(start) + duration);
+    const off = (date, slot, reasonLabel) => ({
+      date, start: slot.start, end: endOf(slot.start), label: labels.timeLabel(slot.start, lang), state: 'unavailable', band: 'day', priceLabel: reasonLabel, supplement: 0, unavailable: true, reasonLabel,
+    });
+    const judged = (date, candidate) => {
+      const verdict = scheduler().validateSessions({
+        resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, sessions: [{ date, start: candidate.start, end: candidate.end }],
+        now: at, heatFrom: at, canIgnite, ignoreSessions,
+      });
+      return Boolean(verdict && verdict.ok);
+    };
+    const days = (found ? found.days : []).map((day) => {
+      const fits = (slot) => minutes(slot.start) + duration <= 24 * 60;
+      const own = (slot) => Boolean(skip) && day.date === skip.date && slot.start === skip.start;
+      let slots;
+      if (operator) {
+        slots = day.slots.filter((slot) => !own(slot)).map((slot) => {
+          if (!BOOKABLE.has(slot.state)) return off(day.date, slot, OFF_REASONS[slot.state] || OFF_REASONS.other);
+          if (!fits(slot) || !judged(day.date, { start: slot.start, end: endOf(slot.start) })) return off(day.date, slot, OFF_REASONS.other);
+          return view({ date: day.date, start: slot.start, end: endOf(slot.start) });
+        });
+      } else {
+        // Every open slot is a start; the planning judges the session's whole duration, whatever the grid.
+        slots = day.slots.filter((slot) => BOOKABLE.has(slot.state) && fits(slot) && !own(slot))
+          .map((slot) => ({ start: slot.start, end: endOf(slot.start) }))
+          .filter((candidate) => judged(day.date, candidate))
+          .map((candidate) => view({ date: day.date, ...candidate }));
+      }
+      const open = slots.filter((slot) => !slot.unavailable);
+      const reasonLabel = day.closed || day.slots.every((slot) => ['closed', 'past'].includes(slot.state)) ? L.bathClosed : L.bathFull;
+      return {
+        date: day.date, label: morningLabel(day.date, lang), available: open.length > 0, ...(open.length ? {} : { reasonLabel }), slots,
+      };
+    });
+    return { days, view };
+  }
+
+  function shiftsOf({ stay, lodging }, {
+    resourceId, date, start, notBefore = null, operator = false,
+  }, at, lang) {
+    const W = bathShift.wordsOf(lang);
+    const session = sessionsOfResource(stay, resourceId).find((s) => s.date === date && s.start === start);
+    if (!session) return { missing: true };
+    const row = resourceRow(resourceId);
+    const base = { session: { resourceId: Number(resourceId), date, start, end: session.end }, days: [], targets: [] };
+    if (!stay.demo) arrivals().pruneShifts(stay.id, resourceId, sessionsOfResource(stay, resourceId));
+    const recorded = !stay.demo && arrivals().hasShift(stay.id, resourceId, date, start);
+    const regime = bathShift.regimeOf({
+      session, heatUpMinutes: row ? row.heatUpMinutes : 0, recorded, now: at,
+    });
+    if (regime === 'started' && !operator) return { ...base, regime, movable: false, reason: 'started', message: W.started, notice: null };
+    // Arrival-sas-rework rule 23 — the operator may move a session that heats or has started, after the warning of its regime (`force` on the write lifts that refusal only).
+    const warning = operator && regime !== 'free' ? OPERATOR_WORDS.warning[regime] : null;
+    const guest = { stay, lodging };
+    const placed = sessionsOfResource(stay, resourceId);
+    const moved = (placedAt) => placed.map((s) => (s.date === date && s.start === start ? { ...s, ...placedAt } : s));
 
     let days;
     let notice = null;
     if (regime === 'heating') {
       notice = W.heating;
+      const L = SHOP_LABELS[lang];
+      const scheduleOf = shop.scheduleOf(lodging, at);
+      const canIgnite = ignitionInHours(scheduleOf);
+      const bounded = notBefore ? { ...stay, checkInTime: notBefore } : stay;
+      const ignoreSessions = [{ date, start }];
+      const { view } = slotDays(guest, {
+        resourceId, duration: minutes(session.end) - minutes(start), ignoreSessions, notBefore, nextSessions: moved, viewOnly: true,
+      }, at, lang);
       const candidates = bathShift.candidateStarts({
         originalStart: arrivals().originalStart(stay.id, resourceId, date, start), currentStart: start, end: session.end, notBefore: null,
       });
@@ -204,32 +269,15 @@ function buildArrivalTimeController({
       }).map((candidate) => view({ date, ...candidate }));
       days = [{ date, label: morningLabel(date, lang), available: slots.length > 0, ...(slots.length ? {} : { reasonLabel: L.bathFull }), slots }];
     } else {
-      const found = scheduler() && scheduler().slotsForStay({
-        resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, now: at, heatFrom: at, canIgnite, ignoreSessions,
-      });
-      const open = (found ? found.days : []).map((day) => ({ date: day.date, closed: day.closed, all: day.slots, slots: day.slots.filter((slot) => BOOKABLE.has(slot.state)) }));
-      // Every open slot is a start; the planning judges the session's whole duration, whatever the grid.
-      const startsOf = (day) => day.slots.map((slot) => ({ start: slot.start, end: bathShift.clockOf(minutes(slot.start) + duration) })).filter((c) => minutes(c.start) + duration <= 24 * 60);
-      days = open.map((day) => {
-        const slots = startsOf(day)
-          .filter((candidate) => !(day.date === date && candidate.start === start))
-          .filter((candidate) => {
-            const verdict = scheduler().validateSessions({
-              resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, sessions: [{ date: day.date, start: candidate.start, end: candidate.end }],
-              now: at, heatFrom: at, canIgnite, ignoreSessions,
-            });
-            return Boolean(verdict && verdict.ok);
-          })
-          .map((candidate) => view({ date: day.date, ...candidate }));
-        const reasonLabel = day.closed || day.all.every((slot) => ['closed', 'past'].includes(slot.state)) ? L.bathClosed : L.bathFull;
-        return { date: day.date, label: morningLabel(day.date, lang), available: slots.length > 0, ...(slots.length ? {} : { reasonLabel }), slots };
-      });
+      days = slotDays(guest, {
+        resourceId, duration: minutes(session.end) - minutes(start), ignoreSessions: [{ date, start }], notBefore, nextSessions: moved, operator, skip: { date, start },
+      }, at, lang).days;
     }
-    const targets = days.flatMap((day) => day.slots);
-    if (targets.length) return { ...base, regime, movable: true, reason: null, message: null, notice, days, targets };
+    const targets = days.flatMap((day) => day.slots).filter((slot) => !slot.unavailable);
+    if (targets.length) return { ...base, regime, movable: true, reason: null, message: null, notice, warning, days, targets };
     const reason = regime === 'heating' ? 'far' : 'none';
     return {
-      ...base, regime, movable: false, reason, message: reason === 'far' ? W.tooFar : W.noneFree, notice, days, targets: [],
+      ...base, regime, movable: false, reason, message: reason === 'far' ? W.tooFar : W.noneFree, notice, warning, days, targets: [],
     };
   }
 
@@ -271,22 +319,26 @@ function buildArrivalTimeController({
    * or a refusal. The evening money is the core's to apply (`arrivalTimeChange.eveningStep`), through `eveningPort`; `heating` is set here, from the judged
    * regime, and never from the request (guest-bath-session-move rule 8).
    */
-  function movesOf(guest, asked, time, at, lang) {
+  function movesOf(guest, asked, time, at, lang, { operator = false, force = false } = {}) {
     const moves = [];
     for (const want of asked) {
-      const found = shiftsOf(guest, { ...want, notBefore: time }, at, lang);
+      const found = shiftsOf(guest, { ...want, notBefore: time, operator }, at, lang);
       if (found.missing) return { refusal: refusal(409, 'SESSION_NOT_FOUND', 'arrivalSessionGone') };
-      if (found.regime === 'started') return { refusal: refusal(409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked') };
+      if (found.regime === 'started' && !operator) return { refusal: refusal(409, 'SESSION_MOVE_LOCKED', 'arrivalSessionLocked') };
       const toDate = want.toDate || want.date;
       const target = (found.targets || []).find((t) => t.date === toDate && t.start === want.to);
       if (!target) return { refusal: refusal(409, 'SLOT_UNAVAILABLE', 'arrivalNoShift') };
+      // The warning is the first answer and `force` answers it: nothing above (slot, other stays, price) is lifted by it.
+      if (found.warning && !force) {
+        return { refusal: refusal(409, found.regime === 'started' ? 'SESSION_STARTED' : 'SESSION_HEATING', 'arrivalSessionLocked'), details: { warning: found.warning } };
+      }
       moves.push({
         resourceId: Number(want.resourceId),
         date: want.date,
         start: want.start,
         to: want.to,
         ...(toDate !== want.date ? { toDate } : {}),
-        ...(found.regime === 'heating' ? { heating: true } : {}),
+        ...(found.regime !== 'free' ? { heating: true } : {}),
       });
     }
     return { moves, requests: [] };
@@ -725,6 +777,7 @@ function buildArrivalTimeController({
     supplement: slot.supplement,
     ...(slot.supplement > 0 ? { supplementLabel: labels.priceLabel(slot.supplement, lang) } : {}),
     ...(slot.noteChangeLabel ? { noteChangeLabel: slot.noteChangeLabel } : {}),
+    ...(slot.unavailable ? { unavailable: true, reasonLabel: slot.reasonLabel } : {}),
   });
 
   const shifts = guarded((req, res) => {
@@ -766,6 +819,220 @@ function buildArrivalTimeController({
       ...(req.body.payment !== undefined ? { payment: req.body.payment } : {}),
       ...(req.body.acceptedTerms !== undefined ? { acceptedTerms: req.body.acceptedTerms } : {}),
     }, { windowed: false });
+  });
+
+
+  // ---------------------------------------------------------------------- the operator's side (arrival SAS bath page)
+
+  /**
+   * specs/sas/arrival-sas-rework.md rules 22-25 — the arrival SAS plans the bath through the guest app's own engine: the same days and slots (`shiftsOf`), the same prices, the same move and
+   * price rules, for a reservation id and an operator instead of a guest session. The operator's list also names the slots that cannot be chosen, with their reason. Nothing is re-derived:
+   * a supplement is the evening difference the core's service writes as a line of the arrival complement; a first session (a bath sold or offered and not placed yet) is priced the same way.
+   *
+   *   GET  /api/guest-app/reservations/:id/bath/shifts?resourceId&date&start   a session to move: `{ mode: 'move', movable, regime, message, notice, session, days }`
+   *   GET  /api/guest-app/reservations/:id/bath/shifts?resourceId              the first session: `{ mode: 'plan', movable, message, days }`
+   *   POST /api/guest-app/reservations/:id/bath/move/quote  { resourceId, date?, start?, to, toDate? } → what the write would owe
+   *   POST /api/guest-app/reservations/:id/bath/move        the same + `acceptedTotal` (euros) → 409 `PRICE_CHANGED` (new price) / `SLOT_TAKEN` / `SLOT_UNAVAILABLE`
+   */
+  const OPERATOR_AUTHOR = 'SAS d’arrivée';
+  const operatorFail = (res, status, code, error, extra = {}) => res.status(status).json({ error, code, ...extra });
+  const OPERATOR_WORDS = Object.freeze({
+    invalid: 'Requête invalide.',
+    notFound: 'Séjour introuvable.',
+    outsideScope: 'Cette action n’est pas accessible à la réception hors du jour d’arrivée.',
+    closed: 'L’arrivée est déjà validée ou le complément d’arrivée encaissé : le bain se règle autrement.',
+    allPlaced: 'Toutes les heures du bain sont planifiées.',
+    noBath: 'Ce séjour ne comprend pas de bain à planifier.',
+    supplement: (amount, where) => `Supplément soirée : ${amount}, ajouté ${where === 'departure' ? 'à la note de fin de séjour' : 'au complément d’arrivée'}.`,
+    warning: Object.freeze({
+      heating: 'Le bain est déjà en chauffe.',
+      started: 'La séance a déjà commencé.',
+    }),
+  });
+
+  // What a slot says on the page: the reason it cannot be chosen, the evening supplement, or that nothing is added (the mockup's « Soirée · +15 € » / « Inclus »).
+  const pickLabelOf = (slot, lang) => {
+    if (slot.unavailable) return slot.reasonLabel;
+    return slot.supplement > 0 ? `Soirée · +${labels.priceLabel(slot.supplement, lang)}` : 'Inclus';
+  };
+  const publicDay = (day, lang) => ({
+    ...day, slots: day.slots.map((slot) => ({ ...publicSlot(slot, lang), startLabel: labels.timeLabel(slot.start, lang), pickLabel: pickLabelOf(slot, lang) })),
+  });
+
+  /** The stay the operator plans, as `shiftsOf` reads a guest's; `{ refused }` when this operator may not plan it. */
+  function operatorGuest(req, res) {
+    const id = /^\d+$/.test(String(req.params.id)) ? Number(req.params.id) : NaN;
+    const stay = Number.isInteger(id) ? stays().byId(id) : null;
+    if (!stay || stay.kind !== 'reservation') return { refused: operatorFail(res, 404, 'RESERVATION_NOT_FOUND', OPERATOR_WORDS.notFound) };
+    // Reception: the arrival day of a SAS not committed yet, as the SAS orders step (reception-sas-today-only.md).
+    if (isReceptionOnly(req.user)) {
+      const row = stays().arrivalRow(id);
+      if (sasLockReason({
+        stay, side: 'arrival', doneAt: row && row.arrivalSasDoneAt, now: now(),
+      })) return { refused: operatorFail(res, 403, 'FORBIDDEN', OPERATOR_WORDS.outsideScope) };
+    }
+    return { guest: { stay, lodging: { propertyId: stay.propertyId, ...(lodgings().findEnabled(stay.propertyId) || {}) } } };
+  }
+
+  /** The bath resources of the stay with what is left to place: `{ row, soldMinutes, placedMinutes }`, or null when the stay holds no such line. */
+  function bathLineOf(stay, resourceId) {
+    const lines = resourceLinesOf(stay).filter((line) => Number(line.resourceId) === Number(resourceId));
+    const row = lines.length ? db().prepare("SELECT id, name, heatUpMinutes, slotDuration FROM resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) : null;
+    if (!row) return null;
+    const placed = lines.flatMap((line) => line.sessions || []);
+    return {
+      row,
+      soldMinutes: Math.round(lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0) * 60),
+      placedMinutes: placed.reduce((sum, session) => sum + Math.max(0, minutes(session.end) - minutes(session.start)), 0),
+    };
+  }
+
+  /** Rule 23 — the first session of a bath the stay holds hours of and has not placed: `{ missing }` | `{ movable: false, message }` | `{ movable, duration, days, targets }`. */
+  function planOf(guest, resourceId, at, lang) {
+    const held = bathLineOf(guest.stay, resourceId);
+    if (!held) return { missing: true };
+    const left = held.soldMinutes - held.placedMinutes;
+    if (left <= 0) return { movable: false, message: OPERATOR_WORDS.allPlaced, days: [], targets: [] };
+    // One block of everything left (a 2 h bath is one 2 h session): the engine judges it whole — bands, minimum usage, following hours — and offers the starts where it fits.
+    const duration = left;
+    const placed = sessionsOfResource(guest.stay, resourceId);
+    const { days } = slotDays(guest, {
+      resourceId, duration, nextSessions: (placedAt) => [...placed, placedAt], operator: true,
+    }, at, lang);
+    const targets = days.flatMap((day) => day.slots).filter((slot) => !slot.unavailable);
+    return {
+      movable: targets.length > 0, duration, durationLabel: bathShift.durationLabel(duration), days, targets, message: targets.length ? null : SHOP_LABELS[lang].bathFull,
+    };
+  }
+
+  const adminShifts = guarded((req, res) => {
+    const { refused, guest } = operatorGuest(req, res);
+    if (refused) return refused;
+    const resourceId = /^\d+$/.test(String(req.query.resourceId)) ? Number(req.query.resourceId) : NaN;
+    const { date, start } = req.query;
+    const sessionAsked = date !== undefined || start !== undefined;
+    if (!Number.isInteger(resourceId) || resourceId <= 0 || (sessionAsked && (!DAY.test(String(date)) || !HHMM.test(String(start))))) return operatorFail(res, 400, 'INVALID_INPUT', OPERATOR_WORDS.invalid);
+    const at = now();
+    if (sessionAsked) {
+      const found = shiftsOf(guest, {
+        resourceId, date, start, operator: true,
+      }, at, 'fr');
+      if (found.missing) return operatorFail(res, 404, 'SESSION_NOT_FOUND', textOf('arrivalSessionGone', 'fr'));
+      return res.json({
+        mode: 'move', movable: found.movable, regime: found.regime, message: found.message, notice: found.notice, warning: found.warning || null, session: found.session, days: found.days.map((day) => publicDay(day, 'fr')),
+      });
+    }
+    const plan = planOf(guest, resourceId, at, 'fr');
+    if (plan.missing) return operatorFail(res, 404, 'ITEM_NOT_FOUND', OPERATOR_WORDS.noBath);
+    return res.json({
+      mode: 'plan', movable: plan.movable, message: plan.message, durationLabel: plan.durationLabel || null, days: plan.days.map((day) => publicDay(day, 'fr')),
+    });
+  });
+
+  function operatorBody(body, { write = false } = {}) {
+    if (!isObject(body) || Object.keys(body).some((k) => !['resourceId', 'date', 'start', 'to', 'toDate', 'acceptedTotal', 'force'].includes(k))) return false;
+    if (body.force !== undefined && body.force !== true) return false;
+    // The write names the price it was shown (rule 24): without it there is nothing to judge again.
+    if (write && !Number.isFinite(body.acceptedTotal)) return false;
+    const moving = body.date !== undefined || body.start !== undefined;
+    return positiveInt(body.resourceId) && HHMM.test(String(body.to)) && (body.toDate === undefined || DAY.test(String(body.toDate)))
+      && (moving ? DAY.test(String(body.date)) && HHMM.test(String(body.start)) : DAY.test(String(body.toDate)))
+      && (body.acceptedTotal === undefined || Number.isFinite(body.acceptedTotal));
+  }
+
+  /** The write the SAS asks, judged by the planning: `{ moves, adds }` or `{ refusal }`. A first session is `toDate` + `to`, no `date` / `start`. */
+  function operatorChange(guest, body, at) {
+    if (body.date !== undefined) {
+      const asked = movesOf(guest, [{
+        resourceId: body.resourceId, date: body.date, start: body.start, to: body.to, ...(body.toDate ? { toDate: body.toDate } : {}),
+      }], null, at, 'fr', { operator: true, force: body.force === true });
+      return asked.refusal ? { refusal: asked.refusal, details: asked.details } : { moves: asked.moves, adds: [] };
+    }
+    const plan = planOf(guest, body.resourceId, at, 'fr');
+    if (plan.missing) return { refusal: refusal(409, 'SESSION_NOT_FOUND', 'arrivalSessionGone') };
+    const target = plan.targets.find((slot) => slot.date === body.toDate && slot.start === body.to);
+    if (!target) return { refusal: refusal(409, 'SLOT_UNAVAILABLE', 'arrivalNoShift') };
+    return { moves: [], adds: [{ resourceId: body.resourceId, date: target.date, start: target.start, end: target.end }] };
+  }
+
+  /** The planning's refusal in the operator's words; the price that moved is carried so the grid can show it before a second confirm. */
+  function operatorRefusal(res, out) {
+    const { status, code, key } = out.refusal;
+    const details = out.details || {};
+    const text = details.warning || (code === 'ARRIVAL_CLOSED' ? OPERATOR_WORDS.closed : textOf(key, 'fr'));
+    return operatorFail(res, status, code, text, details);
+  }
+
+  function operatorPrice(guest, body, at) {
+    const changed = operatorChange(guest, body, at);
+    if (changed.refusal) return { refusal: changed.refusal, details: changed.details };
+    const time = arrivals().marks(guest.stay.id).checkInTime;
+    const quoted = change().quote(guest.stay.id, {
+      time, sessionMoves: changed.moves, sessionAdds: changed.adds, requests: [], now: at, evening: eveningPort(guest.stay),
+    });
+    if (quoted.status !== 200) return coreRefusal(quoted, 'fr', guest.stay);
+    return {
+      ...changed, ...askedOf(quoted), time, collectAt: quoted.collectAt, eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
+    };
+  }
+
+  // Where the line really goes: the arrival complement, or the end-of-stay note once the arrival's is collected (the bucket the core's service chose).
+  const supplementNoticeOf = (total, collectAt) => (total > 0 ? OPERATOR_WORDS.supplement(labels.priceLabel(total, 'fr'), collectAt) : null);
+
+  const quoteView = (out) => {
+    const notice = out.eveningLoweredCents > 0 ? bathShift.wordsOf('fr').lowered(labels.priceLabel(out.eveningLoweredCents / 100, 'fr'))
+      : (out.eveningKeptCents > 0 ? bathShift.wordsOf('fr').kept : null);
+    return {
+      total: out.total,
+      totalLabel: labels.priceLabel(out.total, 'fr'),
+      supplementNotice: supplementNoticeOf(out.total, out.collectAt),
+      bathNotice: notice,
+    };
+  };
+
+  const adminQuote = guarded((req, res) => {
+    const { refused, guest } = operatorGuest(req, res);
+    if (refused) return refused;
+    if (!operatorBody(req.body)) return operatorFail(res, 400, 'INVALID_INPUT', OPERATOR_WORDS.invalid);
+    const out = operatorPrice(guest, req.body, now());
+    return out.refusal ? operatorRefusal(res, out) : res.json(quoteView(out));
+  });
+
+  const adminMove = guarded(async (req, res) => {
+    const { refused, guest } = operatorGuest(req, res);
+    if (refused) return refused;
+    if (!operatorBody(req.body, { write: true })) return operatorFail(res, 400, 'INVALID_INPUT', OPERATOR_WORDS.invalid);
+    const at = now();
+    const out = operatorPrice(guest, req.body, at);
+    if (out.refusal) return operatorRefusal(res, out);
+    // The price the operator saw is judged again against today's (rule 24): a change answers the fresh price and writes nothing.
+    if (Math.round(req.body.acceptedTotal * 100) !== out.totalCents) {
+      return operatorFail(res, 409, 'PRICE_CHANGED', textOf('priceChanged', 'fr'), quoteView(out));
+    }
+    const { stay } = guest;
+    const result = change().apply(stay.id, {
+      time: out.time,
+      sessionMoves: out.moves,
+      sessionAdds: out.adds,
+      requests: [],
+      payment: out.total > 0 ? 'note' : 'none',
+      acceptedTotalCents: out.rawCents,
+      now: at,
+      evening: eveningPort(stay),
+      author: OPERATOR_AUTHOR,
+      within: () => out.moves.forEach((move) => arrivals().recordMove(stay.id, move)),
+    });
+    if (result.status !== 200) {
+      const refusalOut = coreRefusal(result, 'fr', stay);
+      // The price moved between the quote and the write: the fresh figure comes with its notice, so the second confirmation shows it.
+      if (refusalOut.details && refusalOut.details.total !== undefined) {
+        refusalOut.details = { ...refusalOut.details, supplementNotice: supplementNoticeOf(refusalOut.details.total, out.collectAt), bathNotice: quoteView(out).bathNotice };
+      }
+      return operatorRefusal(res, refusalOut);
+    }
+    // Rule 15 of guest-bath-session-move — the guest's card payment still waiting on this session cannot be charged afterwards.
+    await withdrawWaiting(stay, at, { bathOnly: true, moves: out.moves });
+    return res.json({ ok: true, ...quoteView(out) });
   });
 
   // ---------------------------------------------------------------------- the paid card link
@@ -840,7 +1107,7 @@ function buildArrivalTimeController({
   }
 
   return {
-    cardOf, read, quote, save, shifts, shift, paid, pendingOf, shiftsOf,
+    cardOf, read, quote, save, shifts, shift, paid, pendingOf, shiftsOf, adminShifts, adminQuote, adminMove,
   };
 }
 

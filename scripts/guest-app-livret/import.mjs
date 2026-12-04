@@ -96,16 +96,15 @@ async function bathItem(propertyId) {
 
 // The reminder e-mails' « Mon séjour » paragraph, placed before the « question » line (J-7, specs/guest-app/guest-app.md rule 70 as amended
 // 2026-11-10: no app name, nothing about paying, two short sentences) or the « call us » line / the sign-off (J-2, 2026-11-09).
-// J-7: two flat blocks (the renderer's conditionals do not nest) — `hasStayAppBath` (orders can be taken and the stay holds the
-// bath or an offered session) and `hasStayAppShopOnly` (orders without the bath), both computed by the server: the sentence never
-// promises what the link does not give. J-2: under `hasStayApp`.
+// J-7 (specs/sas/arrival-sas-rework.md rule 18): three short lines under `hasStayApp` — what the app does, the link, « Partagez-la avec tout votre groupe. ».
+// J-2: under `hasStayApp`.
 const EMAILS = [
   {
     key: 'arrival_reminder_7d',
     label: 'J-7',
     paragraph: {
-      body: '{{#if hasStayAppBath}}Vous pouvez déjà commander ce que vous aimeriez trouver à votre arrivée, et programmer votre séance de bain nordique : {{stayAppUrl}}\n\n{{/if}}{{#if hasStayAppShopOnly}}Vous pouvez déjà commander ce que vous aimeriez trouver à votre arrivée : {{stayAppUrl}}\n\n{{/if}}',
-      bodyEn: '{{#if hasStayAppBath}}You can already order anything you would like to find on arrival, and book your nordic bath session: {{stayAppUrl}}\n\n{{/if}}{{#if hasStayAppShopOnly}}You can already order anything you would like to find on arrival: {{stayAppUrl}}\n\n{{/if}}',
+      body: '{{#if hasStayApp}}Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone.\n{{stayAppUrl}}\nPartagez-la avec tout votre groupe.\n\n{{/if}}',
+      bodyEn: '{{#if hasStayApp}}Breakfast, meals, nordic bath, gate and home automation: everything is handled from your phone.\n{{stayAppUrl}}\nShare it with your whole group.\n\n{{/if}}',
     },
     // At the anchor itself, never at its line start: in the J-7 that line opens with the `{{/if}}` of the previous block.
     anchors: { body: ['Une question'], bodyEn: ['Any question'] },

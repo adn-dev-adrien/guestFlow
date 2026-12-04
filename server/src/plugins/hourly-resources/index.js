@@ -156,6 +156,9 @@ function register(ctx) {
     slotsForStay: (args) => scheduler().slotsForStay(args),
     validateSessions: (args) => scheduler().validateSessions(args),
     orderSupplement: (args) => scheduler().orderSupplement(args),
+    // specs/guest-app/guest-bath-session-move.md rules 10-11 — what sessions owe in the evening and what a stay's lines bill of it: without them a moved session is priced at nothing.
+    eveningNeed: (args) => scheduler().eveningNeed(args),
+    eveningLines: (args) => scheduler().eveningLines(args),
   });
   // Rules 48-49 of the pricing components — the planning's availability, and the booking a sale of an hourly resource takes.
   const slotAvailability = createSlotAvailability(scheduler);

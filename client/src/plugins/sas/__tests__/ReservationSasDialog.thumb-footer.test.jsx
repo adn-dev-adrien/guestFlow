@@ -31,7 +31,7 @@ const footerButtons = () => {
   return within(footer).getAllByRole('button');
 };
 
-test('rules 1-2 — caution: « Reporter au départ » neutral on top, « Caution perçue » filled last', async () => {
+test('rules 1-2 — caution: « En attente » neutral on top, « Caution perçue » filled last', async () => {
   api.getReservationSas.mockResolvedValue(sasPayload({ cleaning: { included: true, price: null } }));
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
@@ -40,7 +40,7 @@ test('rules 1-2 — caution: « Reporter au départ » neutral on top, « Cautio
   const [no, first, last] = footerButtons();
   expect(no).toHaveTextContent('Non');
   expect(no.className).toMatch(/colorError/);
-  expect(first).toHaveTextContent('Reporter au départ');
+  expect(first).toHaveTextContent('En attente');
   expect(last).toHaveTextContent('Caution perçue');
   expect(last.className).toMatch(/MuiButton-contained /);
   expect(last.className).toMatch(/MuiButton-colorPrimary/);
@@ -118,8 +118,8 @@ test('rule 4 — a caution deferred to the departure keeps the badge away', asyn
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
-  await screen.findByRole('button', { name: 'Reporter au départ' });
-  clickBtn('Reporter au départ');
+  await screen.findByRole('button', { name: 'En attente' });
+  clickBtn('En attente');
   // Walk the remaining pages with the primary (last) answer, the deferred caution reminder included.
   for (let i = 0; i < 10 && !screen.queryByRole('button', { name: 'Valider et terminer' }); i += 1) {
     const buttons = footerButtons();

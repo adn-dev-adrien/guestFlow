@@ -1,30 +1,31 @@
 /**
- * SasStayAppStep — the arrival SAS's « Mon séjour » step (specs/guest-app.md rules 1, 9bis a).
+ * SasStayAppStep — the arrival SAS's « Mon séjour » step (specs/guest-app/guest-app.md rules 1, 9bis a; specs/sas/arrival-sas-rework.md rules 1-2).
  *
  * While the guest app is active and the lodging is in it, this step takes the place of the « Portail » step:
- * the QR of the stay's own link (the app opens on the stay: gate, booklet, shop, bath), the gate keypad code,
+ * the QR of the stay's own link (the app opens on the stay: gate, booklet, shop, bath) under one line saying what the app is for,
  * « Partager » for the other guests (the native share sheet, else « Copier le lien »), « Régénérer le lien »
  * (the old link and every session opened from it stop at once), and a discreet « QR du portail seul » that shows
- * today's gate step for a phone with weak coverage. The link, its QR and its validity line come from the server.
+ * today's gate step for a phone with weak coverage. The link and its QR come from the server; no validity line, no keypad fallback.
+ *
+ * `StayAppQr` is the body the fiche's QR dialog (`StayAppQrDialog`) reuses.
  *
  * Props:
  *   reservationId: number
- *   portalCode:    string     — the gate keypad's code (Réglages), '' when there is none
  *   gateStep:      ReactNode  — the gate key's own step (gate-access), null when the stay has no key
  *
- * Contributed to the `sas.portal` slot with `leadsStep` (specs/plugins-phase-1-sdk.md rule 17).
+ * Contributed to the `sas.portal` slot with `leadsStep` (specs/plugins/plugins-phase-1-sdk.md rule 17).
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import ShareIcon from '@mui/icons-material/Share';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
-import { SasKeypadCode as KeypadCode, useAppDialogs } from '../sdk';
+import { useAppDialogs } from '../sdk';
 import guestAppApi from './guestAppApi';
 
 export const STAY_APP_TEXT = {
-  lead: 'Flashez pour ouvrir Mon séjour : le portail, le livret, la boutique et le bain',
-  share: 'Voici « Mon séjour », l’application de notre séjour : le portail, le livret et la boutique.',
+  lead: 'Commander le petit déjeuner, les repas et les boissons, piloter le portail et la domotique.',
+  share: 'Notre séjour au Domaine Solio : petit déjeuner, bain, portail…',
   regenerateTitle: 'Régénérer le lien ?',
   regenerateMessage: 'Le lien actuel cessera de fonctionner tout de suite, sur tous les téléphones qui l’ont ouvert. '
     + 'Il faudra donner le nouveau aux voyageurs.',
@@ -65,7 +66,7 @@ function ShareStayLink({ url }) {
   );
 }
 
-export default function SasStayAppStep({ reservationId, portalCode, gateStep = null }) {
+export function StayAppQr({ reservationId, gateStep = null }) {
   const { confirm } = useAppDialogs();
   const [link, setLink] = useState(null);
   const [error, setError] = useState(false);
@@ -120,7 +121,6 @@ export default function SasStayAppStep({ reservationId, portalCode, gateStep = n
         <Button variant="outlined" onClick={() => load(false)} disabled={busy} sx={{ minHeight: 44 }}>
           {busy ? 'Lecture…' : 'Réessayer'}
         </Button>
-        <KeypadCode portalCode={portalCode} secondary />
         {gateStep}
       </Stack>
     );
@@ -135,9 +135,6 @@ export default function SasStayAppStep({ reservationId, portalCode, gateStep = n
         alt="QR du lien Mon séjour"
         sx={{ width: 220, maxWidth: '100%', minWidth: 180, height: 'auto', display: 'block', bgcolor: '#fff', p: 1, borderRadius: 1 }}
       />
-      {link.validUntilLabel ? (
-        <Typography variant="body2" color="text.secondary">{link.validUntilLabel}</Typography>
-      ) : null}
       {error ? <Alert severity="error" sx={{ width: '100%', textAlign: 'left' }}>Le lien n’a pas pu être régénéré. Réessayer.</Alert> : null}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
         <ShareStayLink url={link.url} />
@@ -145,9 +142,11 @@ export default function SasStayAppStep({ reservationId, portalCode, gateStep = n
           Régénérer le lien
         </Button>
       </Stack>
-      {/* The keypad code stays on the same page as the QR (rule 9bis): one page for every way in. */}
-      <KeypadCode portalCode={portalCode} secondary />
       {gateFallback}
     </Stack>
   );
+}
+
+export default function SasStayAppStep({ reservationId, gateStep = null }) {
+  return <StayAppQr reservationId={reservationId} gateStep={gateStep} />;
 }

@@ -110,6 +110,9 @@ export const api = {
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the text of the terms an activity of the cart asks the guest to accept.
   terms: (activity) => request('GET', `/terms/${encodeURIComponent(activity)}`),
   orders: () => request('GET', '/orders'),
+  // specs/sas/arrival-sas-rework.md rules 14, 30 — « Ma note » and its card payment.
+  note: () => request('GET', '/note'),
+  payNote: () => request('POST', '/note/pay'),
   orderById: (id) => request('GET', `/orders/${encodeURIComponent(id)}`),
   abandon: (id) => request('POST', `/orders/${encodeURIComponent(id)}/abandon`),
   // specs/guest-app/guest-app-arrival-time.md §4.3 — the arrival hour: the hours offered, the quote, the save (Idempotency-Key), and the later-only shift of a bath session.

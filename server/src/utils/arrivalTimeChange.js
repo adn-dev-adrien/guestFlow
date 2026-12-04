@@ -17,6 +17,7 @@
  *        lifts the move lock for it alone. `evening` = `{ need, lines }`, the port on the hourly plugin the evening money is read through (`eveningAdjust`), always on the stay of the
  *        moment. Quote and apply answer `eveningLoweredCents` / `eveningKeptCents` when a move lowers it.
  *        `requests`: extra lines in `extraSale`'s request format (the evening difference of a moved bath), priced and written in the same transaction.
+ *        `sessionAdds`: [{ resourceId, date, start, end }] — a first session placed on a stay that sold the bath and has none (specs/sas/arrival-sas-rework.md rule 23); `author`: the history's author (the guest's « Client — Mon séjour » by default, the operator's SAS otherwise).
  *        Refusals: 409 `ARRIVAL_DONE`, `TIME_UNAVAILABLE`, `PRICE_CHANGED` (`totalCents` of today), `PRICE_ROSE`, `PAYMENT_REQUIRED`, `COMPLEMENT_OVERRIDDEN`,
  *        `ARRIVAL_CLOSED`, and the save's own (`SESSION_MOVE_LOCKED`, a taken slot).
  *
@@ -217,6 +218,23 @@ function withSessionMoves(body, moves) {
   return { body: { ...body, resources } };
 }
 
+// Arrival-sas-rework rule 23 — a first session placed on a stay that sold the bath but has none: it joins the resource's first line, same attributes as a session the fiche's own picker writes.
+function withSessionAdds(body, adds) {
+  let resources = body.resources;
+  for (const add of adds) {
+    const date = String(add && add.date);
+    const start = String(add && add.start);
+    const end = String(add && add.end);
+    if (!DAY_PATTERN.test(date) || !TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de séance invalide.') };
+    const first = resources.find((line) => Number(line.resourceId) === Number(add.resourceId));
+    if (!first) return { error: refuse(409, 'SESSION_NOT_FOUND', 'Ressource introuvable sur ce séjour.') };
+    resources = resources.map((line) => (line === first
+      ? { ...line, sessions: [...(line.sessions || []), { date, start, end }].sort((a, b) => `${a.date}T${a.start}`.localeCompare(`${b.date}T${b.start}`)) }
+      : line));
+  }
+  return { body: { ...body, resources } };
+}
+
 /**
  * The evening money of the moves (guest-bath-session-move rules 10-11), resource by resource. What the stay already bills of it sits in two places: the custom lines
  * named by their stable key (`evening:resource:<id>`, or the arrival SAS's own `evening:<id>`), and the resource lines themselves (a session sold in the evening, the
@@ -351,7 +369,7 @@ function withRequests(body, requests, where = 'arrival') {
  * With `write`, the save is real; otherwise a dry run. → `{ error }` | `{ facts, base, written, totalCents, dueTime, body, lines }`.
  */
 function priced(id, {
-  time, sessionMoves, requests, now, write, paid, evening: port,
+  time, sessionMoves, sessionAdds = [], requests, now, write, paid, evening: port,
 }) {
   const facts = factsOf(id);
   if (!facts) return { error: refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable') };
@@ -371,10 +389,12 @@ function priced(id, {
     ? extraSale.__sale.dryRunFor(id, { ...stored, checkInTime: facts.defaultCheckIn, restatePricing: true }, 'shop')
     : extraSale.__sale.restatedBase(id, 'shop');
   if (base.refused) return { error: base.refused };
-  const moved = withSessionMoves(stored, sessionMoves);
+  const shifted = withSessionMoves(stored, sessionMoves);
+  if (shifted.error) return { error: shifted.error };
+  const moved = withSessionAdds(shifted.body, sessionAdds);
   if (moved.error) return { error: moved.error };
   const where = extraSale.collectionOf(id, now);
-  const evening = eveningAdjust(id, stored, moved.body, sessionMoves, port);
+  const evening = eveningAdjust(id, stored, moved.body, [...sessionMoves, ...sessionAdds], port);
   const asked = withRequests(evening.body, [...requests, ...evening.requests], where);
   if (asked.error) return { error: asked.error };
 
@@ -399,13 +419,13 @@ function priced(id, {
 }
 
 function quoteAt(reservationId, {
-  time, sessionMoves = [], requests = [], now, evening = null,
+  time, sessionMoves = [], sessionAdds = [], requests = [], now, evening = null,
 } = {}) {
   const id = Number(reservationId);
   let outcome = null;
   try {
     database().transaction(() => {
-      const result = priced(id, { time, sessionMoves, requests, now, evening });
+      const result = priced(id, { time, sessionMoves, sessionAdds, requests, now, evening });
       if (result.error) outcome = result.error;
       else {
         const complement = collectionRefusal(id, result.totalCents, { time, checkInTime: result.facts.row.checkInTime, now });
@@ -433,7 +453,7 @@ function collectionRefusal(id, totalCents, { time, checkInTime, now }) {
 }
 
 function applyAt(reservationId, {
-  time, sessionMoves = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null, evening = null,
+  time, sessionMoves = [], sessionAdds = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null, evening = null, author = AUTHOR,
 } = {}) {
   const id = Number(reservationId);
   if (!['none', 'note', 'card'].includes(payment)) return refuse(400, 'PAYMENT_MODE_UNSUPPORTED', 'Mode de paiement inconnu.');
@@ -448,7 +468,7 @@ function applyAt(reservationId, {
       const before = reservations().getRow(id);
       if (!before || before.kind !== 'reservation') fail(refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable'));
       // Nothing to write: the hour is the fiche's already and nothing else is asked.
-      if (time === before.checkInTime && !sessionMoves.length && !requests.length) {
+      if (time === before.checkInTime && !sessionMoves.length && !sessionAdds.length && !requests.length) {
         outcome = {
           status: 200, changed: false, time, totalCents: 0, collectAt: 'arrival', settledCents: 0, overpaidCents: 0, dueTime: before.earlyArrivalDueTime || null,
         };
@@ -459,7 +479,7 @@ function applyAt(reservationId, {
       let dry = null;
       try {
         db.transaction(() => {
-          dry = priced(id, { time, sessionMoves, requests, now, paid: cardPaid, evening });
+          dry = priced(id, { time, sessionMoves, sessionAdds, requests, now, paid: cardPaid, evening });
           throw ROLLBACK;
         })();
       } catch (err) {
@@ -476,7 +496,7 @@ function applyAt(reservationId, {
       const lineIdsBefore = extraSalesModel().lineIds(id);
       const factsBefore = cardPaid ? sale.lineFactsOf(id) : null;
       const result = priced(id, {
-        time, sessionMoves, requests, now, write: true, paid: cardPaid, evening,
+        time, sessionMoves, sessionAdds, requests, now, write: true, paid: cardPaid, evening,
       });
       if (result.error) fail(result.error);
       const ref = typeof orderRef === 'function' ? orderRef() : orderRef;
@@ -487,11 +507,14 @@ function applyAt(reservationId, {
       // Guest-bath-session-move rule 14 — each session moved is named; the hour only when it changed.
       const given = typeof history === 'function' ? history() : history;
       reservations().addHistoryEntry(id, 'update', given ? [given] : [
-        ...(time !== before.checkInTime || !sessionMoves.length ? [{
-          field: 'arrivalTimeBy', label: 'Heure arrivée', from: before.checkInTime, to: `${time} — ${AUTHOR}`,
+        ...(time !== before.checkInTime || (!sessionMoves.length && !sessionAdds.length) ? [{
+          field: 'arrivalTimeBy', label: 'Heure arrivée', from: before.checkInTime, to: `${time} — ${author}`,
         }] : []),
         ...sessionMoves.map((move) => ({
-          field: 'sessionMovedBy', label: 'Séance', from: `${frDate(move.date)} ${move.start}`, to: `${frDate(move.toDate || move.date)} ${move.to} — ${AUTHOR}`,
+          field: 'sessionMovedBy', label: 'Séance', from: `${frDate(move.date)} ${move.start}`, to: `${frDate(move.toDate || move.date)} ${move.to} — ${author}`,
+        })),
+        ...sessionAdds.map((add) => ({
+          field: 'sessionMovedBy', label: 'Séance', from: '', to: `${frDate(add.date)} ${add.start} — ${author}`,
         })),
       ]);
       let money = { settledCents: 0, overpaidCents: 0 };

@@ -28,7 +28,6 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import DialpadIcon from '@mui/icons-material/Dialpad';
 import SavingsIcon from '@mui/icons-material/Savings';
 import RoomServiceIcon from '@mui/icons-material/RoomService';
-import RestaurantIcon from '@mui/icons-material/Restaurant';
 import SasStayPaymentLink from './SasStayPaymentLink';
 import KingBedIcon from '@mui/icons-material/KingBed';
 import CleaningServicesIcon from '@mui/icons-material/CleaningServices';
@@ -45,7 +44,7 @@ import {
   useToast, useAppDialogs, SasKeypadCode, formatCurrency, displayDate, PRICE_TYPE_LABELS,
   sasLockTitle, sasLockMessage, Slot, Contribution, useSlot, WheatIcon, BaguetteIcon, StatusBadge,
   TenderLines, TENDER_TEXTS, tendersForDue, StaySalesSection, useSaleComponentsReady,
-  TimeField, SasAnswerButtons, SasIntroDateRow, SasQtyRow, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SasToggleList, SasToggleRow, SalePaymentLink,
+  TimeField, SasAnswerButtons, SasIntroDateRow, SasQtyRow, SasWizardShell, SasStepBody, SasSettlementButtons, SasRecapFrame, SalePaymentLink,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
 import SasOfferRow from './SasOfferRow';
@@ -98,11 +97,6 @@ function stepMeta(key, mode, data) {
     case 'caution': return { title: 'Caution', Icon: SavingsIcon };
     case 'options': return { title: 'Prestations', Icon: RoomServiceIcon };
     case 'breakfast': return { title: 'Petit déjeuner', Icon: FreeBreakfastIcon };
-    // specs/sas/sas-breakfast-and-catering-upsell.md — the two sale steps at the end of the check-in.
-    case 'breakfastSale':
-    case 'breakfastMornings': return { title: 'Petit déjeuner', Icon: BakeryDiningIcon };
-    case 'cateringAsk':
-    case 'cateringItems': return { title: 'Restauration', Icon: RestaurantIcon };
     case 'linen':
     case 'linenItems': return { title: 'Linge de lit', Icon: KingBedIcon };
     case 'cleaning': return { title: 'Ménage', Icon: CleaningServicesIcon };
@@ -130,8 +124,6 @@ function stepMeta(key, mode, data) {
 // (409, e.g. a slot taken meanwhile) → its reason + the way back to its step.
 const RECAP_REFUSALS = {
   SLOT_CONFLICT: 'Ce créneau n’est plus libre.',
-  // specs/resources/resource-ignition-task.md rule 9, warned by guest-bath-session-move rule 8 — the phrase shown while the confirmation is awaited or declined.
-  SESSION_MOVE_LOCKED: 'Le bain est déjà en chauffe : confirmer pour le déplacer.',
 };
 // specs/sas/sas-departure-recap-server-side.md rule 29 — the server's ceiling, mirrored on the steppers as a hint.
 const MAX_SAS_COUNT = 999;
@@ -139,7 +131,7 @@ const MAX_SAS_COUNT = 999;
 // count); recall-unpaid-arrival-complement-at-checkout rule 11 and sas-breakfast-and-catering-upsell rule 17 (audit R26 H1:
 // an end-of-stay complement collected elsewhere takes no charge nor sale).
 const saidByTheServer = (error) => error?.error === 'INVALID_QUANTITY' || error?.code === 'END_OF_STAY_ALREADY_COLLECTED';
-function RecapPreviewError({ error, onRetry, onMove, onBack, unavailable = 'Total indisponible : pas de réponse du serveur.' }) {
+function RecapPreviewError({ error, onRetry, onBack, unavailable = 'Total indisponible : pas de réponse du serveur.' }) {
   // Loop t22 UI22-3 — the failure disables the page's money buttons: if one of them held the focus, the way out takes it.
   const action = useRef(null);
   useLayoutEffect(() => {
@@ -161,7 +153,6 @@ function RecapPreviewError({ error, onRetry, onMove, onBack, unavailable = 'Tota
           {refused ? (RECAP_REFUSALS[error?.error] || 'Le récapitulatif est refusé.') : unavailable}
         </Typography>
         <Stack direction="row" spacing={0.5}>
-          {error?.error === 'SESSION_MOVE_LOCKED' && onMove ? <Button size="small" color="inherit" onClick={onMove} sx={{ minHeight: 44 }}>Déplacer quand même</Button> : null}
           <Button ref={action} size="small" color="inherit" onClick={refused ? onBack : onRetry} sx={{ minHeight: 44 }}>
             {refused ? 'Revenir à l’étape' : 'Réessayer'}
           </Button>
@@ -217,24 +208,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const [breakfastNote, setBreakfastNote] = useState('');
   const [handoverNote, setHandoverNote] = useState(''); // arrival recap → shown at departure
   const [breakfastWarnOpen, setBreakfastWarnOpen] = useState(false);
-  // specs/sas/sas-breakfast-and-catering-upsell.md — prestations SOLD at the end of the check-in. The
-  // server ships the offer (candidate mornings / moments, per-property prices); these hold the
-  // operator's choice until the single commit, like every other SAS decision.
-  const [breakfastSold, setBreakfastSold] = useState(false);
-  const [breakfastMornings, setBreakfastMornings] = useState([]); // [{ date, time, slot, checked }]
-  const [cateringWanted, setCateringWanted] = useState(null);     // true | false | null
-  const [cateringUnits, setCateringUnits] = useState({});         // { [optionId]: billed units }
-  // specs/options/card-option-served-persons.md §3.3 — covers served on each moment of a card option: the
-  // whole party unless the operator says the children aren't eating.
-  const [breakfastServed, setBreakfastServed] = useState(0);      // 0 until the offer is loaded
-  const autoSeededFoodRef = useRef(null);                         // pre-fill still owned by the wizard
-  const [cateringServed, setCateringServed] = useState({});       // { [optionId]: persons }
-  const [cateringGrids, setCateringGrids] = useState({});         // { [optionId]: [{ date, time, slot, checked }] }
-  // « Le client prend cette prestation » for a CARD option, which sells nothing until a moment is
-  // picked: without it the row carried no control at all next to the switches of the plain options,
-  // and an operator had no way to tell that its hour chips were the way to take it
-  // (specs/sas/sas-breakfast-and-catering-upsell.md §3.2 rule 7bis).
-  const [cateringPicked, setCateringPicked] = useState({});       // { [optionId]: bool }
   // Re-edit (specs/sas/reopen-completed-sas.md): complement lines from a PRIOR commit whose label no
   // longer maps to a priced item (renamed / deleted since) — kept by their row (`customOptionId`),
   // whose stored amount the server reads (specs/sas/sas-arrival-total-server-side.md rule 7), so they're
@@ -320,11 +293,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // specs/sas/sas-arrival-total-server-side.md rule 22 — the commit went through on a total other than the
   // one the recap showed: say so before closing.
   const [commitWarning, setCommitWarning] = useState(null);
-  // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit moved from the picker: warned once, then confirmed for this SAS.
-  // The confirmation is for the blocks planned when it was given (`heatingMoveSig`): another plan asks again, and a refusal already answered is not asked twice.
-  const [heatingMoveSig, setHeatingMoveSig] = useState(null);
-  const heatingMoveAsked = useRef(null);
-  const schedSigRef = useRef('');
   const setPluginStepValue = (key) => (update) => setPluginStepValues((prev) => ({
     ...prev, [key]: typeof update === 'function' ? update(prev[key]) : update,
   }));
@@ -340,12 +308,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     if (!open || !reservationId) return undefined;
     let cancelled = false;
     setLoading(true); setError(''); setData(null); setStepKey(null);
-    setHeatingMoveSig(null); heatingMoveAsked.current = null;
     setCaution(null); setLinenOk(null); setMissingBed({}); setCleaningAdded(false); setBathLinenAdded(false);
     setBathrobeAdded(false); setBathLinenPersons(null); setBathrobeCount(null);
     setCleaningOk(null); setMissingAsk(null); setMissingDep({}); setKeysReceived(null); setCautionReturned(null); setExtinguisherOk(true); setExtinguisherQty({});
     setBreakfast({ coffee: 0, tea: 0, chocolate: 0, milk: 0 }); setBreakfastFood({ pastries: 0, cereals: 0, bread: 0 }); setBreakfastTime(''); setBreakfastNote(''); setHandoverNote(''); setBreakfastWarnOpen(false);
-    setBreakfastSold(false); setBreakfastMornings([]); setCateringWanted(null); setCateringUnits({}); setCateringGrids({}); setCateringPicked({});
     setPreservedArrival([]); setStoredKeys([]);
     setArrivalPayMode('defer'); setDeparturePayMode(null); setSplitSettlement(false); setStayPayMode('defer');
     // specs/payments/mixed-method-payments.md rule 32 (audit R34-C-M1) — the dialog stays mounted between stays: each opening starts
@@ -369,44 +335,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           setBreakfastFood({ pastries: Number(b.pastries) || 0, cereals: Number(b.cereals) || 0, bread: Number(b.bread) || 0 });
           setBreakfastTime(b.time || '');
           setBreakfastNote(b.note || '');
-        }
-        // specs/sas/sas-breakfast-and-catering-upsell.md §3.1-§3.2 — seed the two sale steps from the
-        // server offer. A fresh check-in opens with every morning pre-selected (the natural upsell is
-        // « le petit déjeuner pour tout le séjour ») and nothing pre-selected on the catering (a meal
-        // is picked moment by moment). A SAS that already sold something reopens on its own choice.
-        const sales = d?.sasSales;
-        if (sales?.breakfast?.available) {
-          const sold = sales.breakfast.selected || [];
-          setBreakfastSold(sold.length > 0);
-          setBreakfastServed(Number(sales.breakfast.selectedPersons) || Number(sales.breakfast.defaultPersons) || 0);
-          setBreakfastMornings((sales.breakfast.mornings || []).map((m) => ({
-            ...m,
-            slot: m.slot ?? 0,
-            checked: sold.length === 0 || sold.some((s) => s.date === m.date && String(s.time || '') === String(m.time || '')),
-          })));
-        }
-        if (sales?.catering?.available) {
-          const units = {}; const grids = {}; const served = {}; const picked = {}; let anySold = false;
-          for (const opt of (sales.catering.options || [])) {
-            served[opt.optionId] = Number(opt.selectedPersons) || Number(opt.defaultPersons) || 0;
-            if (opt.showsPlanningCard) {
-              const sold = opt.selectedOccurrences || [];
-              if (sold.length > 0) anySold = true;
-              // The switch reopens on what this SAS sold, so its moments stay visible and undoable.
-              picked[opt.optionId] = sold.length > 0;
-              grids[opt.optionId] = (opt.occurrences || []).map((o) => ({
-                ...o,
-                slot: o.slot ?? 0,
-                checked: sold.some((s) => s.date === o.date && String(s.time || '') === String(o.time || '')),
-              }));
-            } else {
-              const sold = Number(opt.selectedUnits) || 0;
-              if (sold > 0) anySold = true;
-              units[opt.optionId] = sold;
-            }
-          }
-          setCateringUnits(units); setCateringGrids(grids); setCateringServed(served); setCateringPicked(picked);
-          setCateringWanted(anySold ? true : null);
         }
         // specs/sas/sas-offer-complement-lines.md §3.4 rule 13 — the gestes commerciaux already recorded on
         // the reservation reopen as « ✓ Offert », so they stay visible and undoable. Seeded whether or
@@ -446,7 +374,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         // check-in hides the buttons, so the mode comes from the stored flags on the first run too — paid + cash → 'cash',
         // paid → 'card', unpaid → 'defer' (recalled at check-out, the fresh default).
         if (mode === 'arrival') {
-          setArrivalPayMode(Number(res.complementPaid) === 1 ? (Number(res.complementPaidCash) === 1 ? 'cash' : 'card') : 'defer');
+          // specs/sas/arrival-sas-rework.md rule 6 — an unpaid complement of a SAS already done and not deferred is « En attente ».
+          let stored = 'defer';
+          if (Number(res.complementPaid) === 1) stored = Number(res.complementPaidCash) === 1 ? 'cash' : 'card';
+          else if (res.arrivalSasDoneAt && Number(res.complementDeferredToCheckout || 0) !== 1) stored = 'pending';
+          setArrivalPayMode(stored);
         }
         if (!editing) { setOffered(seed); return; }
         const sealToBool = (v) => (v == null ? true : Number(v) === 1);
@@ -561,7 +493,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     // On departure, the caution-RETURN step stays reachable when re-editing a completed SAS
     // (specs/sas/reopen-completed-sas.md §3 rule 3), so a mis-marked return can be corrected.
     const isEditing = mode === 'arrival' ? !!r.arrivalSasDoneAt : !!r.departureSasDoneAt;
-    const sales = data.sasSales || {};
     // Plugin steps (e.g. the weather alert), each only when its data calls for it.
     const shownPluginSteps = pluginSteps.filter((c) => c.isShown(stepDataFor(c)));
     if (mode === 'arrival') {
@@ -583,15 +514,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         data.cleaning?.included ? null : 'cleaning',
         // specs/linen/sas-bath-linen-upsell.md §3.1 — offer bath linen when the guest didn't take it.
         (data.bathLinen?.available || data.bathrobe?.available) ? 'linenOffers' : null,
-        // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — the sale steps close the check-in: the
-        // breakfast (offer → mornings → composition) then the « Restauration » catalogue.
-        sales.breakfast?.available ? 'breakfastSale' : null,
-        (sales.breakfast?.available && breakfastSold) ? 'breakfastMornings' : null,
-        // Composing a breakfast sold in THIS run: a breakfast the guest had already booked keeps its
-        // own page, higher up, so the key can never appear twice.
-        (!data.breakfast?.applicable && sales.breakfast?.available && breakfastSold) ? 'breakfast' : null,
-        sales.catering?.available ? 'cateringAsk' : null,
-        (sales.catering?.available && cateringWanted === true) ? 'cateringItems' : null,
         'recap',
       ].filter(Boolean), shownPluginSteps);
     }
@@ -614,7 +536,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       'recap',
     ].filter(Boolean), shownPluginSteps);
   }, [data, mode, r, linenOk, missingAsk, extinguisherOk, pluginSteps, pluginStepData, sasLock,
-    breakfastSold, cateringWanted, portalLead]);
+    portalLead]);
 
   const goNext = useCallback(() => {
     const i = activeKeys.indexOf(stepKey);
@@ -672,62 +594,13 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // prices anything here (specs/sas/sas-arrival-total-server-side.md rule 15, specs/sas-departure-recap-
   // server-side.md rule 13): the lines and the totals come from the server's preview.
   const isOffered = useCallback((key) => Boolean(key) && offered.has(key), [offered]);
-  // specs/sas/sas-breakfast-and-catering-upsell.md §3.3 — what the two sale steps are selling right now.
-  // `units` are counts (moments × personnes, or the quantity the operator picked): the server prices
-  // them, in the preview and again at commit.
-  const salesOffer = data?.sasSales || null;
-  const salesPersons = Number(salesOffer?.persons || 0);
-  // Covers of one card option: the operator's number, falling back to the party the server announced
-  // (specs/options/card-option-served-persons.md §3.3 rule 11).
-  const servedFor = (offer, picked) => Math.max(1, Number(picked) || Number(offer?.defaultPersons) || salesPersons || 1);
-  const soldSelections = useMemo(() => {
-    if (mode !== 'arrival' || !salesOffer) return [];
-    const out = [];
-    const bf = salesOffer.breakfast;
-    if (bf?.available && breakfastSold) {
-      const occurrences = breakfastMornings.filter((m) => m.checked).map(({ date, time }) => ({ date, time }));
-      if (occurrences.length > 0) {
-        const persons = servedFor(bf, breakfastServed);
-        out.push({ offer: bf, occurrences, persons });
-      }
-    }
-    if (salesOffer.catering?.available && cateringWanted === true) {
-      for (const opt of (salesOffer.catering.options || [])) {
-        if (opt.showsPlanningCard) {
-          const occurrences = (cateringGrids[opt.optionId] || []).filter((o) => o.checked).map(({ date, time }) => ({ date, time }));
-          if (occurrences.length > 0) {
-            const persons = servedFor(opt, cateringServed[opt.optionId]);
-            out.push({ offer: opt, occurrences, persons });
-          }
-        } else {
-          const units = Number(cateringUnits[opt.optionId]) || 0;
-          if (units > 0 && opt.perPerson) {
-            // specs/options/non-card-option-served-persons.md rule 12 — it sells people served, as a card does.
-            const persons = servedFor(opt, cateringServed[opt.optionId]);
-            out.push({ offer: opt, occurrences: null, persons });
-          } else if (units > 0) out.push({ offer: opt, occurrences: null, persons: null, units });
-        }
-      }
-    }
-    return out;
-  }, [mode, salesOffer, salesPersons, breakfastSold, breakfastMornings, breakfastServed,
-    cateringWanted, cateringGrids, cateringUnits, cateringServed]);
-
   // specs/sas/sas-arrival-total-server-side.md rule 4 — the arrival decisions as ONE draft, the very body
   // the preview prices and the commit sends. Intent only: no amount leaves the dialog.
-  const schedStep = pluginSteps.find((step) => step.key === 'resourceScheduling' && step.payloadOf && activeKeys.includes(step.key));
-  const schedSig = schedStep ? JSON.stringify(schedStep.payloadOf(pluginStepValues[schedStep.key], stepDataFor(schedStep))) : '';
-  schedSigRef.current = schedSig;
-  const heatingMoveConfirmed = heatingMoveSig !== null && heatingMoveSig === schedSig;
   const pluginStepsPayload = useMemo(() => Object.fromEntries(pluginSteps
     .filter((step) => step.payloadOf && activeKeys.includes(step.key))
-    .map((step) => [step.key, {
-      ...step.payloadOf(pluginStepValues[step.key], stepDataFor(step)),
-      // specs/guest-app/guest-bath-session-move.md rule 8 — the scheduling step carries the operator's « Déplacer quand même ».
-      ...(step.key === 'resourceScheduling' && heatingMoveConfirmed ? { confirmHeatingMove: true } : {}),
-    }])),
+    .map((step) => [step.key, step.payloadOf(pluginStepValues[step.key], stepDataFor(step))])),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [pluginSteps, activeKeys, pluginStepValues, pluginStepData, data, heatingMoveConfirmed]);
+  [pluginSteps, activeKeys, pluginStepValues, pluginStepData, data]);
   const arrivalDraft = useMemo(() => (mode === 'arrival' && data ? buildArrivalDraft({
     activeKeys,
     missingBed,
@@ -738,11 +611,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     linenShown: [data.bathLinen?.available ? 'bathLinen' : null, data.bathrobe?.available ? 'bathrobe' : null].filter(Boolean),
     bathLinenPersons,
     bathrobeCount,
-    soldSelections,
     offered,
     pluginSteps: pluginStepsPayload,
   }) : null), [mode, data, activeKeys, missingBed, preservedArrival, cleaningAdded, bathLinenAdded,
-    bathrobeAdded, bathLinenPersons, bathrobeCount, soldSelections, offered, pluginStepsPayload]);
+    bathrobeAdded, bathLinenPersons, bathrobeCount, offered, pluginStepsPayload]);
   // specs/sas/sas-departure-recap-server-side.md rule 4 — the check-out decisions as ONE draft too.
   const extinguisherTariffs = useMemo(
     () => (data?.repairAmounts || []).filter((x) => String(x.repairKey || '').startsWith('extinguisher')),
@@ -760,7 +632,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   }) : null), [mode, data, cleaningOk, missingDep, extinguisherOk, extinguisherQty, extinguisherTariffs, storedKeys, offered]);
   // Rule 17 / rule 16 — the pages that show money ask the server; the others leave it alone.
   const previewShown = mode === 'arrival'
-    ? ['recap', 'linenOffers', 'breakfastMornings', 'cateringItems'].includes(stepKey)
+    ? ['recap', 'linenOffers'].includes(stepKey)
     : ['recap', 'extinguisherItems'].includes(stepKey);
   const draft = mode === 'arrival' ? arrivalDraft : departureDraft;
   const preview = useSasRecapPreview({
@@ -771,26 +643,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     resetKey: `${open ? 1 : 0}:${reservationId}:${mode}:${dataRevision}`,
   });
   const recap = preview.recap;
-  const askHeatingMove = async () => {
-    const ok = await confirm({
-      title: 'Le bain est déjà en chauffe',
-      message: 'Le déplacer quand même ?',
-      confirmLabel: 'Déplacer quand même',
-      cancelLabel: 'Annuler',
-      confirmColor: 'warning',
-    });
-    if (ok) setHeatingMoveSig(schedSigRef.current);
-    return ok;
-  };
-  useEffect(() => {
-    if (!preview.error || preview.error.error !== 'SESSION_MOVE_LOCKED' || heatingMoveConfirmed) return;
-    const { resourceId, date, start } = preview.error.session || {};
-    const asked = `${resourceId}|${date}|${start}|${schedSig}`;
-    if (heatingMoveAsked.current === asked) return;
-    heatingMoveAsked.current = asked;
-    askHeatingMove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preview.error, heatingMoveConfirmed, schedSig]);
   useEffect(() => { setPlanAsksStay(null); }, [open, reservationId, mode, dataRevision]);
   // Before paint: the steps and the recap's headings follow the plan in the frame the recap lands in (loop t21 UI21-1).
   useLayoutEffect(() => {
@@ -866,61 +718,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // estimate of ours. « — » until the server answered at all.
   const previewDim = preview.pending ? { opacity: 0.55, transition: 'opacity 150ms ease-out' } : { transition: 'opacity 150ms ease-out' };
   const money = (value) => (value == null ? '—' : formatCurrency(value));
-  // The covers the server priced win over a stale stepper ceiling (breakfast-offer-price-server-side.md
-  // rule 11): when the fresh answer serves another number than the one typed, the stepper follows.
-  const serverBreakfastCovers = preview.fresh ? Number(recap?.sales?.breakfast?.servedPersons) || 0 : 0;
-  const breakfastMomentsSold = preview.fresh ? Number(recap?.sales?.breakfast?.moments) || 0 : 0;
-  const typedBreakfastCovers = servedFor(salesOffer?.breakfast, breakfastServed);
-  useEffect(() => {
-    if (breakfastMomentsSold > 0 && serverBreakfastCovers > 0 && serverBreakfastCovers !== typedBreakfastCovers) {
-      setBreakfastServed(serverBreakfastCovers);
-    }
-  }, [breakfastMomentsSold, serverBreakfastCovers, typedBreakfastCovers]);
-
   // What the steps of other plugins recall on the recap (the hours of a bath on no slot, rule 6).
   const pluginRecapNotes = pluginSteps
     .filter((step) => step.recapNotes && pluginStepValues[step.key] !== undefined)
     .flatMap((step) => step.recapNotes(pluginStepValues[step.key], stepDataFor(step)));
 
-  // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — selling the breakfast seeds the composition the
-  // operator is about to fill in: the option's serving hour and the defaults a never-committed
-  // check-in gets (one viennoiserie per person, half a baguette each). Without it the commit would
-  // store zeros and the kitchen would prepare nothing. An already-filled composition is left alone.
-  // The server hands the rule PER PERSON SERVED (1 viennoiserie, ½ baguette); the number of
-  // breakfasts sold turns it into the pre-fill (specs/options/card-option-served-persons.md §3.4 rule 17).
-  const breakfastFoodFor = useCallback((served) => {
-    const perPerson = data?.sasSales?.breakfast?.compositionPerPerson || {};
-    const forServed = (key) => round2((Number(perPerson[key]) || 0) * Math.max(0, Number(served) || 0));
-    return { pastries: forServed('pastries'), cereals: forServed('cereals'), bread: forServed('bread') };
-  }, [data]);
-  const sellBreakfast = () => {
-    setBreakfastSold(true);
-    const bf = data?.sasSales?.breakfast;
-    if (!bf || data?.breakfast?.applicable) return;
-    const seeded = breakfastFoodFor(servedFor(bf, breakfastServed));
-    setBreakfastFood((f) => {
-      if (f.pastries || f.cereals || f.bread) return f;
-      autoSeededFoodRef.current = seeded;
-      return seeded;
-    });
-    setBreakfastTime((t) => t || String((bf.mornings || [])[0]?.time || ''));
-  };
-  // Lowering the covers on the mornings page must move the pre-fill with it — the operator sets the
-  // number of breakfasts AFTER accepting the sale. Only an untouched pre-fill is re-seeded: as soon as
-  // the operator types their own counts, they own them.
-  useEffect(() => {
-    const bf = data?.sasSales?.breakfast;
-    if (!breakfastSold || !bf || data?.breakfast?.applicable) return;
-    const seeded = autoSeededFoodRef.current;
-    if (!seeded) return;
-    setBreakfastFood((f) => {
-      if (Object.keys(seeded).some((k) => Number(f[k]) !== Number(seeded[k]))) return f;
-      const next = breakfastFoodFor(servedFor(bf, breakfastServed));
-      autoSeededFoodRef.current = next;
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [breakfastServed, breakfastSold, breakfastFoodFor]);
   // Rules 23, 105 (loop t6 S6-4) — a commit that offers a line the guest already paid is judged like the fiche: the server answers 409
   // OVERPAID with what it would owe back; once the operator confirms, the same commit goes again with `forceOverpayment`. « Garder »
   // (loop t7 UI7-2) puts the paid lines the server names (`overpaymentKeys`) back to billed, so the recap and « Valider » agree with it.
@@ -938,10 +740,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       if (e?.code === 'LINE_OWED' && Array.isArray(e.owedKeys) && e.owedKeys.length > 0) {
         const owed = e.owedKeys;
         setOffered((prev) => new Set([...prev, ...owed]));
-      }
-      if ((e?.error === 'SESSION_MOVE_LOCKED' || e?.code === 'SESSION_MOVE_LOCKED') && !heatingMoveConfirmed && body?.pluginSteps?.resourceScheduling) {
-        if (!(await askHeatingMove())) return { cancelled: true };
-        return send({ ...body, pluginSteps: { ...body.pluginSteps, resourceScheduling: { ...body.pluginSteps.resourceScheduling, confirmHeatingMove: true } } });
       }
       if (e?.code !== 'OVERPAID' || e.overpaymentTtc === undefined) throw e;
       const amount = formatCurrency(Number(e.overpaymentTtc) || 0);
@@ -991,6 +789,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           } : {}),
           complementSettled: arrivalPayMode === 'card' || arrivalPayMode === 'cash',
           complementPaidCash: arrivalPayMode === 'cash',
+          complementPending: arrivalPayMode === 'pending',
           // specs/sas/collect-stay-payment-at-check-in.md §3.3 rule 13 — the séjour settled at the door.
           // Tri-state: `undefined` when the step never ran, so a prepaid stay's acompte / solde are
           // left strictly untouched. « Pas maintenant » sends `false`, which also UNDOES a settlement
@@ -1080,15 +879,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   // (soft warnings — specs/sas/sas-breakfast-milk-and-food.md rule 3).
   const breakfastTotal = Number(breakfast.coffee) + Number(breakfast.tea) + Number(breakfast.chocolate) + Number(breakfast.milk);
   const breakfastFoodTotal = Number(breakfastFood.pastries) + Number(breakfastFood.cereals);
-  // The morning head count: the server-resolved one for a booked breakfast, the party of the sale for
-  // one just sold at check-in (the `breakfast` payload block is not applicable yet on that run).
-  // Who the composition is for: the mornings already booked serve the count the server resolved
-  // (which honours `cardPersons` too), a breakfast sold right here serves the covers the operator
-  // picked (specs/options/card-option-served-persons.md §3.4 rules 16-17) — so the coherence warning compares
-  // against the number of breakfasts, never against a table half of which isn't having any.
-  const breakfastPersons = Number(data?.breakfast?.applicable
-    ? data.breakfast.persons
-    : (breakfastSold ? servedFor(salesOffer?.breakfast, breakfastServed) : salesPersons)) || 0;
+  // The morning head count: the server-resolved one for the booked breakfast.
+  const breakfastPersons = Number(data?.breakfast?.persons) || 0;
   const breakfastMismatch = breakfastTotal !== breakfastPersons;
   const breakfastFoodMismatch = breakfastFoodTotal !== breakfastPersons;
   const breakfastAnyMismatch = breakfastMismatch || breakfastFoodMismatch;
@@ -1107,7 +899,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   function renderDepartureRecap() {
     if (!recap) {
       return preview.error
-        ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+        ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
         : <LoadingState />;
     }
     const failed = preview.failed;
@@ -1170,7 +962,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         </Box>
         <Box sx={{ position: 'relative' }}>
           {failed ? (
-            <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+            <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
           ) : recap.grandTotal > 0 && (
             <>
               <Divider sx={{ mb: 1 }} />
@@ -1322,7 +1114,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
             <Typography variant="body1">Caution à percevoir : <strong>{formatCurrency(Number(r.cautionAmount || 0) > 0 ? r.cautionAmount : r.propertyDefaultCautionAmount)}</strong></Typography>
             <Typography variant="body2" color="text.secondary">Encaisser la caution (chèque / empreinte) avant de continuer.</Typography>
             {caution === 'fait' && <Chip label="Marquée comme perçue" color="success" sx={{ alignSelf: 'flex-start' }} />}
-            {caution === 'reporte' && <Chip label="Reportée au départ" color="warning" sx={{ alignSelf: 'flex-start' }} />}
+            {caution === 'reporte' && <Chip label="En attente" color="warning" sx={{ alignSelf: 'flex-start' }} />}
             {caution === 'aucune' && <Chip label="Aucune caution pour ce séjour" color="error" variant="outlined" sx={{ alignSelf: 'flex-start' }} />}
           </Stack>
         );
@@ -1372,7 +1164,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               <CountStepper icon={<BaguetteIcon color="action" />} label="Pain (baguette)" value={Number(breakfastFood.bread)} onChange={(v) => setBreakfastFood((f) => ({ ...f, bread: v }))} step={0.5} />
             </Stack>
             <Typography variant="caption" sx={{ color: breakfastFoodMismatch ? 'warning.main' : 'text.secondary', fontWeight: breakfastFoodMismatch ? 700 : 400 }}>
-              {breakfastFoodTotal} à manger pour {breakfastPersons} personne{breakfastPersons > 1 ? 's' : ''}
+              {breakfastFoodTotal} viennoiseries ou céréales pour {breakfastPersons} personne{breakfastPersons > 1 ? 's' : ''}
             </Typography>
             <TextField
               label="Note petit déjeuner (optionnel)"
@@ -1477,177 +1269,9 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               />
             )}
             {preview.error && (
-              <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} unavailable="Montant indisponible" />
+              <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
             )}
           </Stack>
-        );
-      }
-      case 'breakfastSale': {
-        const bf = salesOffer.breakfast;
-        const { perMorning } = bf;
-        return (
-          <Stack spacing={1.5}>
-            <Typography variant="body1">Le client n'a pas pris le petit déjeuner.</Typography>
-            <Typography variant="body2">
-              Tarif : <strong>{formatCurrency(bf.unitPrice)}</strong> {bf.perPerson ? 'par personne et par matin' : 'par matin'}
-              {perMorning && bf.perPerson ? ` — ${formatCurrency(perMorning.amount)} le matin pour ${perMorning.persons} pers.` : ''}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {bf.mornings.length} matin{bf.mornings.length > 1 ? 's' : ''} possible{bf.mornings.length > 1 ? 's' : ''} sur ce séjour.
-            </Typography>
-            {breakfastSold && <Chip label="Petit déjeuner ajouté" color="info" sx={{ alignSelf: 'flex-start' }} />}
-          </Stack>
-        );
-      }
-      case 'breakfastMornings': {
-        const bf = salesOffer.breakfast;
-        const chosen = breakfastMornings.filter((m) => m.checked).length;
-        const served = servedFor(bf, breakfastServed);
-        const sale = recap && !preview.failed ? recap.sales?.breakfast : null;
-        return (
-          <Stack spacing={1}>
-            <Typography variant="body1" sx={{ fontWeight: 600 }}>Quels matins ?</Typography>
-            <OccurrenceGrid
-              grid={breakfastMornings}
-              onToggle={(date, slot, checked) => setBreakfastMornings((prev) => prev.map((m) => (
-                m.date === date && (m.slot ?? 0) === slot ? { ...m, checked } : m
-              )))}
-              quantityText={(
-                <span style={{ fontVariantNumeric: 'tabular-nums', ...previewDim }}>
-                  Quantité&nbsp;: <strong>{sale ? sale.units : '—'}</strong>
-                  {sale && sale.moments > 0 && bf.perPerson ? ` (${sale.moments} × ${sale.servedPersons} pers. servies)` : ''}
-                </span>
-              )}
-            />
-            {/* specs/options/card-option-served-persons.md §3.3 — tout le monde ne prend pas le petit
-                déjeuner : les enfants souvent pas. */}
-            {bf.perPerson && (
-              <CountStepper
-                icon={<PeopleIcon color="action" />}
-                label="Personnes servies"
-                value={served}
-                min={1}
-                max={Number(bf.maxPersons) || undefined}
-                onChange={setBreakfastServed}
-              />
-            )}
-            <Divider />
-            <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', ...previewDim }}>
-              {sale
-                ? `${sale.units} petit${sale.units > 1 ? 's' : ''} déjeuner${sale.units > 1 ? 's' : ''} — ${money(sale.amount)}`
-                : '—'}
-            </Typography>
-            {preview.error && (
-              <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} unavailable="Montant indisponible" />
-            )}
-            {chosen === 0 && (
-              <Typography variant="body2" color="warning.main">Aucun matin sélectionné — le petit déjeuner ne sera pas ajouté.</Typography>
-            )}
-          </Stack>
-        );
-      }
-      case 'cateringAsk':
-        return (
-          <Stack spacing={1}>
-            <Typography variant="body1">Le client souhaite-t-il de la restauration ?</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Repas, planches apéro… ajoutés au complément à percevoir.
-            </Typography>
-          </Stack>
-        );
-      case 'cateringItems': {
-        const options = salesOffer.catering?.options || [];
-        return (
-          <SasToggleList>
-            {options.map((o) => {
-              const grid = cateringGrids[o.optionId] || [];
-              const chosen = grid.filter((x) => x.checked).length;
-              const picked = Boolean(cateringPicked[o.optionId]);
-              const served = servedFor(o, cateringServed[o.optionId]);
-              const units = o.showsPlanningCard ? chosen : Number(cateringUnits[o.optionId]) || 0;
-              const sale = recap && !preview.failed
-                ? (recap.sales?.catering?.options || []).find((x) => Number(x.optionId) === Number(o.optionId)) : null;
-              const amount = money(sale ? sale.amount : null);
-              return (
-                <SasToggleRow
-                  key={o.optionId}
-                  title={o.title}
-                  caption={`${formatCurrency(o.unitPrice)} ${PRICE_TYPE_LABELS[o.priceType] || ''}`}
-                  // Every row is taken the same way — by its switch (rule 7bis). A plain option gets its default quantity filled in; a card option opens its moments, which is
-                  // what it actually sells, and turning it off clears them.
-                  checked={o.showsPlanningCard ? picked : units > 0}
-                  onChange={(on) => {
-                    if (!o.showsPlanningCard) {
-                      setCateringUnits((prev) => ({ ...prev, [o.optionId]: on ? Number(o.defaultUnits) || 1 : 0 }));
-                      return;
-                    }
-                    setCateringPicked((prev) => ({ ...prev, [o.optionId]: on }));
-                    if (!on) {
-                      setCateringGrids((prev) => ({
-                        ...prev,
-                        [o.optionId]: (prev[o.optionId] || []).map((x) => ({ ...x, checked: false })),
-                      }));
-                    }
-                  }}
-                >
-                  {o.showsPlanningCard ? (picked && (
-                    <>
-                      <OccurrenceGrid
-                        grid={grid}
-                        onToggle={(date, slot, checked) => setCateringGrids((prev) => ({
-                          ...prev,
-                          [o.optionId]: (prev[o.optionId] || []).map((x) => (
-                            x.date === date && (x.slot ?? 0) === slot ? { ...x, checked } : x
-                          )),
-                        }))}
-                        quantityText={chosen > 0 ? (
-                          <span style={{ fontVariantNumeric: 'tabular-nums', ...previewDim }}>
-                            Quantité&nbsp;: <strong>{sale ? sale.units : '—'}</strong>
-                            {sale && sale.moments > 0 && o.perPerson ? ` (${sale.moments} × ${sale.servedPersons} pers. servies)` : ''} = {amount}
-                          </span>
-                        ) : 'Moments servis à choisir'}
-                      />
-                      {/* specs/options/card-option-served-persons.md §3.3 — le nombre de couverts, quand les
-                          enfants ne mangent pas. Affiché dès qu'un moment est coché. */}
-                      {o.perPerson && chosen > 0 && (
-                        <CountStepper
-                          icon={<PeopleIcon color="action" />}
-                          label="Personnes servies"
-                          value={served}
-                          min={1}
-                          max={Number(o.maxPersons) || undefined}
-                          onChange={(v) => setCateringServed((prev) => ({ ...prev, [o.optionId]: v }))}
-                        />
-                      )}
-                    </>
-                  )) : units > 0 && o.perPerson ? (
-                    <CountStepper
-                      icon={<PeopleIcon color="action" />}
-                      label={`Personnes servies — ${amount}`}
-                      value={served}
-                      min={1}
-                      max={Number(o.maxPersons) || undefined}
-                      onChange={(v) => setCateringServed((prev) => ({ ...prev, [o.optionId]: v }))}
-                    />
-                  ) : units > 0 && (
-                    <CountStepper
-                      icon={<RestaurantIcon color="action" />}
-                      label={`Quantité — ${amount}`}
-                      value={units}
-                      max={MAX_SAS_COUNT}
-                      onChange={(v) => setCateringUnits((prev) => ({ ...prev, [o.optionId]: v }))}
-                    />
-                  )}
-                </SasToggleRow>
-              );
-            })}
-            <Typography variant="body2" sx={{ fontWeight: 700, pt: 1, ...previewDim }}>
-              Total restauration : {money(recap && !preview.failed ? recap.sales?.catering?.amount ?? 0 : null)}
-            </Typography>
-            {preview.error && (
-              <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} unavailable="Montant indisponible" />
-            )}
-          </SasToggleList>
         );
       }
       case 'missingAsk':
@@ -1705,7 +1329,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 </Typography>
                 {/* Loop t22 UI22-3 — a failed preview says so, with its way out, instead of « — » for ever. */}
                 {preview.error && (
-                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} unavailable="Montant indisponible" />
+                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} unavailable="Montant indisponible" />
                 )}
               </>
             )}
@@ -1723,7 +1347,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           const stayStep = stayApplies;
           if (!recap) {
             return preview.error
-              ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+              ? <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
               : <LoadingState />;
           }
           const failed = preview.failed;
@@ -1817,7 +1441,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                   to come, so the badge stays away. */}
               <Box sx={{ position: 'relative' }}>
                 {failed ? (
-                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onMove={askHeatingMove} onBack={backToRefusingStep} />
+                  <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
                 ) : recap.nothingToCollect && total <= 0 && stayDue <= 0 && caution !== 'reporte' ? (
                   <Box><StatusBadge status="success" label="Rien à percevoir" icon={<CheckIcon sx={{ fontSize: 16 }} />} /></Box>
                 ) : (total > 0 || !stayStep) && (
@@ -1844,7 +1468,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               )}
               {caution === 'fait' && <Typography variant="body2" color="success.main">Caution marquée comme perçue.</Typography>}
               {/* specs/sas/arrival-departure-sas.md rule 12 — the status shows « non traité » too (2026-10-27). */}
-              {caution === 'reporte' && <Typography variant="body2" color="warning.main">Caution non perçue : reportée au départ.</Typography>}
+              {caution === 'reporte' && <Typography variant="body2" color="warning.main">Caution en attente.</Typography>}
               {caution === 'aucune' && <Typography variant="body2" color="text.secondary">Aucune caution pour ce séjour.</Typography>}
               {pluginRecapNotes.map((note) => (
                 <Typography key={note} variant="body2" color="warning.main">{note}</Typography>
@@ -1856,7 +1480,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                 <>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
                   {!arrivalTenderOpen && (
-                    <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showDefer deferLabel="Plus tard" disabled={settleBlocked} />
+                    <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showPending showDefer deferLabel="Plus tard" disabled={settleBlocked} />
                   )}
                   {/* Loop t24 A24-2 — the lines are typed against the answer's total: after a failed recompute no line keeps the
                       older amount; they come back as the operator left them with the next answer (mixed-method-payments rule 59).
@@ -1882,6 +1506,9 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
                       Rien n'est encaissé : le séjour reste dû et le complément est rappelé au check-out.
                     </Typography>
                   )}
+                  {!arrivalTenderOpen && arrivalPayMode === 'pending' && (
+                    <Typography variant="body2" color="text.secondary">Rien n'est encaissé : le complément reste en attente.</Typography>
+                  )}
                   {!arrivalTenderOpen && arrivalPayMode === 'cash' && (
                     <Typography variant="body2" color="text.secondary">Encaissé en caisse interne (hors comptabilité).</Typography>
                   )}
@@ -1894,7 +1521,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
               ) : total > 0 && Number(r.complementPaid || 0) !== 1 && (
                 <>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du complément</Typography>
-                  <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showDefer disabled={settleBlocked} />
+                  <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showPending showDefer disabled={settleBlocked} />
+                  {arrivalPayMode === 'pending' && (
+                    <Typography variant="body2" color="text.secondary">Complément en attente.</Typography>
+                  )}
                   {arrivalPayMode === 'defer' && (
                     <Typography variant="body2" color="text.secondary">Reporté au check-out (rappelé dans le SAS de départ).</Typography>
                   )}
@@ -1942,7 +1572,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
         return <>{quit}
           <SasAnswerButtons
             goodLabel="Caution perçue" onGood={() => { setCaution('fait'); goNext(); }}
-            badLabel="Reporter au départ" onBad={() => { setCaution('reporte'); goNext(); }}
+            badLabel="En attente" onBad={() => { setCaution('reporte'); goNext(); }}
             noLabel="Non" onNo={() => { setCaution('aucune'); goNext(); }}
           />
         </>;
@@ -1978,23 +1608,6 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           <Button variant="contained" onClick={() => { setCleaningAdded(false); goNext(); }}>Non merci</Button>
         </>;
       case 'linenOffers': return <>{quit}{next('Continuer')}</>;
-      // specs/sas/sas-breakfast-and-catering-upsell.md §3.1 — same neutral upsell shape as the ménage.
-      // « Ajouter » opens the mornings page (navigate explicitly: activeKeys is recomputed after the
-      // setState) and seeds the composition the operator is about to fill in.
-      case 'breakfastSale':
-        return <>{quit}
-          <Button variant="outlined" onClick={() => { sellBreakfast(); setStepKey('breakfastMornings'); }}>Ajouter le petit déjeuner</Button>
-          <Button variant="contained" onClick={() => { setBreakfastSold(false); goPast('breakfastSale', ['breakfastMornings', 'breakfast']); }}>Non merci</Button>
-        </>;
-      case 'breakfastMornings': return <>{quit}{next()}</>;
-      case 'cateringAsk':
-        // « Non merci » sells nothing (the selection is simply never sent), and « Oui » opens the
-        // catalogue page — navigated explicitly, like the other conditional pages.
-        return <>{quit}
-          <Button variant="outlined" onClick={() => { setCateringWanted(true); setStepKey('cateringItems'); }}>Oui, proposer</Button>
-          <Button variant="contained" onClick={() => { setCateringWanted(false); goPast('cateringAsk', ['cateringItems']); }}>Non merci</Button>
-        </>;
-      case 'cateringItems': return <>{quit}{next()}</>;
       case 'missingAsk':
         // Asked the positive way round so « Oui » sits at the same place as on every other yes/no page
         // (2026-10-27 audit: it used to jump sides, « Oui » left here and right on the keys page).

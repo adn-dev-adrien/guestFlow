@@ -763,3 +763,24 @@ div.slot.own{cursor:default}
 .endedhome .byebtn svg{width:16px;height:16px}
 @keyframes byefade{from{opacity:0}}
 @media (prefers-reduced-motion:no-preference){.endedhome .bye{animation:byefade .3s var(--ease-out) both}}
+
+/* specs/sas/arrival-sas-rework.md rules 8, 12, 14, 15 — notices, the share icon, the lines of « Ma note » and of the complement sheet. */
+.notices{display:grid;gap:8px;margin:12px 16px 0}
+.notice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:500 14.5px var(--body);color:var(--ink);min-height:44px}
+.notice.static{cursor:default}
+.notice .ntext{flex:1;min-width:0}
+.notice svg{width:18px;height:18px;color:var(--ink-soft);flex:none}
+.bang{flex:none;width:20px;height:20px;border-radius:50%;background:#D93025;color:#fff;font:700 13px var(--body);display:grid;place-items:center}
+.hero-actions{display:flex;align-items:center;gap:8px}
+.share{border:0;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:999px;background:rgba(20,24,18,.38);color:#F7F2E6;backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%)}
+@media (prefers-reduced-transparency:reduce){.share{background:rgba(20,24,18,.82);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.sharelink{margin:0;padding:10px 12px;background:var(--chip);border-radius:4px;overflow-wrap:anywhere;font-size:13.5px}
+.notesec{display:grid;gap:8px;margin-top:16px}
+.notesec h2{font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin:0}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lines li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lines li small{display:block;color:var(--ink-soft);font-size:12.5px}
+.lines li.cancelled>span{text-decoration:line-through;color:var(--ink-soft)}
+.lines li.cancelled>span small{text-decoration:none}
+.lines li.cancelled .fig{text-decoration:line-through;color:var(--ink-soft)}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 0;font-weight:700}

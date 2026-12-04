@@ -706,3 +706,5 @@ part the server's block holds (0 once settled): a typed total lands whole on the
   keeps recomputing `complementAmount` normally.
 - **Resolved (2026-08-03):** the departure ménage page is **hidden**, not merely non-billable — there is
   nothing for the operator to assess when the host is paid to do the cleaning.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ The recap offers a fourth answer, « En attente » (rule 6 of `specs/sas/arrival-sas-rework.md`): the complement stays unpaid and is NOT deferred (`complementDeferredToCheckout = 0`), the guest settles it during the stay; « En fin de séjour » keeps this spec's behaviour. The derived « pending » state (rule 7) is what the guest app notices and the home's « En attente » subject read.

@@ -1,5 +1,5 @@
 /**
- * GuestOrdersPage — « Commandes clients » (specs/guest-app.md rules 41bis, 45; §6.6): the orders guests placed in
+ * GuestOrdersPage — « Commandes clients » (specs/guest-app/guest-app.md rules 41bis, 45; §6.6): the orders guests placed in
  * « Mon séjour », by delivery time. « À préparer » (default) lists what is on the fiche and not delivered yet;
  * « Toutes » the last 30 days. Each order: when, lodging and guest, its lines, how it is paid, its status, « Voir
  * la fiche » and « Marquer livrée » (« Marquer retirée » in pickup mode — the server's words). Every label comes
@@ -22,7 +22,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import {
-  EmptyState, ErrorAlert, LoadingState, PageActionBar, PageTabs, StatusBadge, useToast, withFrom,
+  ConfirmDialog, EmptyState, ErrorAlert, LoadingState, PageActionBar, PageTabs, StatusBadge, useToast, withFrom,
 } from '../sdk';
 import guestAppApi from './guestAppApi';
 
@@ -38,7 +38,7 @@ const EMPTY = {
 };
 
 function OrderRow({
-  order, highlighted, busy, onMark, rowRef,
+  order, highlighted, busy, onMark, onCancel, rowRef,
 }) {
   return (
     <Card
@@ -115,6 +115,17 @@ function OrderRow({
           >
             Voir la fiche
           </Button>
+          {order.canCancel && (
+            <Button
+              color="error"
+              size="small"
+              disabled={busy}
+              onClick={() => onCancel(order)}
+              sx={{ minHeight: 44, whiteSpace: 'nowrap' }}
+            >
+              Annuler
+            </Button>
+          )}
           {order.canMarkDelivered && (
             <Button
               variant="contained"
@@ -140,6 +151,7 @@ export default function GuestOrdersPage() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
   const [looked, setLooked] = useState(false);
   const rows = useRef(new Map());
   const { showError } = useToast();
@@ -185,6 +197,19 @@ export default function GuestOrdersPage() {
     }
   };
 
+  // specs/sas/arrival-sas-rework.md rule 11 — cancelling is the operator's, behind a confirmation; a card order says it is not refunded.
+  const cancel = async (order) => {
+    setBusyId(order.id);
+    try {
+      await guestAppApi.cancelOrder(order.id);
+      await load(status);
+    } catch (err) {
+      showError(err.message || 'La commande n’a pas pu être annulée.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   let body;
   if (error) body = <ErrorAlert onRetry={() => load(status)} />;
   else if (!orders) body = <LoadingState variant="skeleton" rows={4} />;
@@ -199,6 +224,7 @@ export default function GuestOrdersPage() {
             highlighted={order.id === focusId}
             busy={busyId === order.id}
             onMark={mark}
+            onCancel={setCancelling}
             rowRef={(node) => { if (node) rows.current.set(order.id, node); else rows.current.delete(order.id); }}
           />
         ))}
@@ -216,6 +242,15 @@ export default function GuestOrdersPage() {
         }]}
       />
       <Box sx={{ mt: 2 }}>{body}</Box>
+      <ConfirmDialog
+        open={Boolean(cancelling)}
+        onClose={() => setCancelling(null)}
+        onConfirm={() => { const order = cancelling; setCancelling(null); cancel(order); }}
+        title="Annuler la commande ?"
+        message={cancelling && cancelling.cancelWarning ? `La commande est annulée. ${cancelling.cancelWarning}` : 'La commande est annulée : elle ne sera ni livrée ni facturée.'}
+        confirmLabel="Annuler la commande"
+        cancelLabel="Garder"
+      />
     </Box>
   );
 }
