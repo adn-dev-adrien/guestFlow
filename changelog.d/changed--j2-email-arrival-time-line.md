@@ -1,1 +1,0 @@
-- J-2 e-mail: when the stay has a link of the guest app, the line asks the guests to give their arrival hour in the app instead of replying to the mail; without the app the former sentence stays. Both sentences are editable paragraphs of the « Textes des emails » page (`arrivalTimeAppParagraph`, `arrivalTimeParagraph`).

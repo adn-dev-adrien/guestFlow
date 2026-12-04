@@ -1,1 +1,0 @@
-- `properties.latestCheckIn` (default `'17:00'`) and `reservations.earlyArrivalDueTime` (NULL) are added on startup; no existing value changes.

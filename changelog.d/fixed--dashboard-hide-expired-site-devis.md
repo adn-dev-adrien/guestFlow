@@ -1,1 +1,0 @@
-- Home: the « Demandes de devis depuis le site » subject no longer lists website quotes whose validity date has passed; the quote itself stays in the devis list.

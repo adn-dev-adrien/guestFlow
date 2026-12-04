@@ -1,1 +1,0 @@
-- `j2_arrival_time_line_v1`: a stored J-2 template holding the former « Pouvez-vous nous dire vers quelle heure vous pensez arriver ? … » sentence exactly (French or English) gets the app/reply block in its place, once; a sentence rewritten by hand is left alone. New table `guest_arrival_times` and `guest_bath_shifts` in the guest app plugin.
