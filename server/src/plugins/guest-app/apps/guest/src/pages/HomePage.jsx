@@ -23,22 +23,22 @@ import InstallPrompt from '../components/InstallPrompt';
 import BottomSheet from '../components/BottomSheet';
 import ErrorAlert from '../components/ErrorAlert';
 import WifiBlock from '../components/blocks/WifiBlock';
+import EndedHome, { DEFAULT_HERO } from '../components/EndedHome';
 import { useToast } from '../components/Toast';
 import { useModules, useSession } from '../hooks/useSession';
 import { useActions } from '../hooks/useActions';
 import { useLoad } from '../hooks/useLoad';
 import { useLayout } from '../hooks/useLayout';
 import { api } from '../services/api';
-import { device } from '../services/device';
+import { device, tappedTiles } from '../services/device';
+import { TILE_ICON } from '../constants/tiles';
+import { hasEnded } from '../utils/stayState';
 import { useT } from '../i18n';
 import { copyText, stayDatesLabel } from '../utils/format';
 
-const TILE_ICON = {
-  gate: 'gate', wifi: 'wifi', shop: 'shop', bath: 'bath', soliomap: 'soliomap', places: 'places', booklet: 'booklet', contacts: 'contacts', home: 'smartHome',
-};
 const LIVE_ORDER = new Set(['confirmed', 'paid', 'awaiting_payment']);
 // specs/guest-app/guest-app-local-amenities.md rule 19: the grid of rule 10 holds six tiles.
-export const DEFAULT_HERO = '/img/hero-domaine.jpg';
+export { DEFAULT_HERO };
 
 // A gate read without network is not « Accès en préparation »: the tile says the connection is needed.
 function useGate(enabled, lang) {
@@ -57,6 +57,16 @@ export default function HomePage() {
   const [sheet, setSheet] = useState(null);
   const [refused, setRefused] = useState(null);
   const [shiftCard, setShiftCard] = useState(null);
+  // Rule 9 of guest-app-feedback-4-14 — a tap on a new tile is remembered on the device; the mark also ends with the day the server named, whichever comes first.
+  const [, setTapped] = useState(0);
+  const newUntils = (me.tiles || []).map((tile) => tile.newUntil).filter(Boolean).sort().join(',');
+  useEffect(() => {
+    const waits = newUntils.split(',').filter(Boolean).map((until) => Date.parse(until) - Date.now()).filter((wait) => wait > 0 && wait <= 24 * 3600 * 1000);
+    if (!waits.length) return undefined;
+    const timer = setTimeout(() => setTapped((n) => n + 1), Math.min(...waits) + 500);
+    return () => clearTimeout(timer);
+  }, [newUntils]);
+  const isNewTile = (tile) => Boolean(tile.newUntil) && Date.parse(tile.newUntil) > Date.now() && !tappedTiles.has(tile.key, tile.newUntil);
   // Rule 23 — a refusal is about the session as `/me` showed it: a fresh `/me` (the session ended, the card changed) drops it.
   // Tied to that `/me` rather than reset by an effect, which could run after the refusal and erase it.
   const moveRefusal = refused && refused.me === me ? refused.error : null;
@@ -98,6 +108,14 @@ export default function HomePage() {
     if (asked && !revealEstate) navigate('/', { replace: true, state: null });
   }, [asked, revealEstate, navigate]);
 
+  // The Portail tab of a demo session lands here and opens the same keypad sheet as the tile.
+  const askedGate = Boolean(location.state && location.state.open === 'gate');
+  useEffect(() => {
+    if (!askedGate) return;
+    if (gateState === 'demo') setSheet('gate');
+    navigate('/', { replace: true, state: null });
+  }, [askedGate, gateState, navigate]);
+
   const hl = me.highlight;
   const hlAction = hl && (() => {
     if (hl.module === 'orders') navigate('/commandes');
@@ -109,37 +127,49 @@ export default function HomePage() {
   const live = ((orders.data && orders.data.orders) || []).filter((o) => LIVE_ORDER.has(o.status));
   const latest = live[0];
   const pages = ((booklet.data && booklet.data.pages) || []).slice(0, 6);
-  const ended = me.mode === 'visitor' && (me.demo ? Boolean(me.ended) : device.get('ended'));
+  const ended = hasEnded(me);
 
   const card = stay ? (
     <StayCard
       datesLabel={me.stay.datesLabel || stayDatesLabel(me.stay.arrival, me.stay.departure, lang)}
       partyLabel={me.stay.partySize ? t('home.party', { n: me.stay.partySize }) : null}
-      statusLine={me.openingLine || me.stay.statusLine}
+      statusLine={me.stay.statusLine}
       nights={me.stay.nights || null}
       progressLabel={me.stay.nights ? t('home.nights', me.stay.nights) : undefined}
     />
   ) : (
     <div className="visit">
-      <p>{ended ? t('home.ended') : t('home.visitorText')}</p>
-      {!ended ? <button type="button" className="btn text" style={{ justifySelf: 'start', padding: 0 }} onClick={() => navigate('/retrouver')}>{t('home.findStay')}</button> : null}
+      <p>{t('home.visitorText')}</p>
+      <button type="button" className="btn text" style={{ justifySelf: 'start', padding: 0 }} onClick={() => navigate('/retrouver')}>{t('home.findStay')}</button>
     </div>
   );
 
-  const renderTile = (tile, copyProps = {}) => (
-    <QuickTile
-      key={tile.key}
-      icon={TILE_ICON[tile.key] || 'info'}
-      label={tile.label}
-      external={(tile.key === 'gate' && gateState !== 'demo') || (tile.key === 'soliomap' && !soliomapEmbedded)}
-      disabled={tile.key === 'gate' && (!gateState || gateState === 'offline')}
-      disabledReason={tile.key !== 'gate' ? null
-        : gateState === 'offline' ? t('net.needed')
-          : gateState === 'preparing' ? ((gateInfo && gateInfo.stateLabel) || t('tile.preparing')) : null}
-      onClick={tileAction[tile.key]}
-      {...copyProps}
-    />
-  );
+  // Rules 7, 9 — a locked tile answers its tap with the server's words; a new one is marked until it is tapped once.
+  const renderTile = (tile, copyProps = {}) => {
+    if (tile.locked) {
+      return <QuickTile key={tile.key} icon={TILE_ICON[tile.key] || 'info'} label={tile.label} locked onClick={() => toast(tile.lockedMessage, 'clock')} {...copyProps} />;
+    }
+    const fresh = isNewTile(tile);
+    const act = () => {
+      if (fresh) { tappedTiles.add(tile.key, tile.newUntil); setTapped((n) => n + 1); }
+      tileAction[tile.key]();
+    };
+    return (
+      <QuickTile
+        key={tile.key}
+        icon={TILE_ICON[tile.key] || 'info'}
+        label={tile.label}
+        isNew={fresh}
+        external={(tile.key === 'gate' && gateState !== 'demo') || (tile.key === 'soliomap' && !soliomapEmbedded)}
+        disabled={tile.key === 'gate' && (!gateState || gateState === 'offline')}
+        disabledReason={tile.key !== 'gate' ? null
+          : gateState === 'offline' ? t('net.needed')
+            : gateState === 'preparing' ? ((gateInfo && gateInfo.stateLabel) || t('tile.preparing')) : null}
+        onClick={act}
+        {...copyProps}
+      />
+    );
+  };
   const tilesBlock = <HomeTiles tiles={tiles} renderTile={renderTile} wide={layout.wide} />;
 
   const highlight = hl ? (
@@ -227,6 +257,9 @@ export default function HomePage() {
   const estateCard = me.comeToEstate && stay ? <ComeToEstateCard card={me.comeToEstate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
   const left = <>{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
+
+  // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.
+  if (ended) return <EndedHome lodging={lodging} me={me} onOpenBooklet={has('booklet') ? () => navigate('/livret') : undefined} />;
 
   return (
     <div className="scroll enter">

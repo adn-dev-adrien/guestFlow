@@ -4,9 +4,14 @@
  * (`free`, `evening` with its gold dot; the rate's wording is the server's `priceLabel`); taken, past, heating and staff slots are never
  * drawn — the server does not even send them.
  *
- * Props: `days` ([{ date, label, available, reasonLabel, openingBands, slots:[{ start, end, state, band, priceLabel }] }]), `day` (selected date),
+ * Props: `days` ([{ date, label, available, reasonLabel, openingBands, own?, slots:[{ start, end, state, band, priceLabel }] }]), `day` (selected date),
  * `onDay(date)`, `selected` (Set of `date|start|end`), `onToggle(slot, date)`, `refusedKey` (optional `date|start|end` of a tap just
- * refused: that slot shakes, specs/guest-app-bath-home-scheduling.md rule 11). A day chip holding a selected slot carries a dot.
+ * refused: that slot shakes, specs/guest-app-bath-home-scheduling.md rule 11), `onOwn(own, day)` (optional: the guest's own session, below).
+ * A day chip holding a selected slot carries a dot.
+ *
+ * specs/guest-app/guest-app-feedback-4-14.md rules 2-4 — `own` ([{ id, start, end, label, movable }]) is the guest's own sessions of the day, drawn first as a
+ * full-width « Votre séance » card; a movable one with `onOwn` is a button « Déplacer », any other is drawn and inert. A day holding one says « Réservé »
+ * under its date and stays pickable even with nothing left to book. The chosen `day` is shown as given, even when nothing is bookable (its reason is said).
  */
 import { useLang, useT } from '../i18n';
 import { clockLabel } from '../utils/format';
@@ -21,24 +26,29 @@ function dayParts(label) {
   return [weekday, number];
 }
 
-export default function SlotGrid({ days, day, onDay, selected, onToggle, refusedKey = null }) {
+export default function SlotGrid({
+  days, day, onDay, selected, onToggle, refusedKey = null, onOwn = null,
+}) {
   const t = useT();
   const lang = useLang();
-  const current = days.find((d) => d.date === day && d.available) || days.find((d) => d.available) || days[0];
+  const current = days.find((d) => d.date === day) || days.find((d) => d.available) || days[0];
   return (
     <>
       <div className="daysrow" role="group" aria-label={t('bath.day')}>
         {days.map((d) => {
           const [weekday, number] = dayParts(d.label);
           const holds = [...selected].some((key) => key.startsWith(`${d.date}|`));
+          const booked = (d.own || []).length > 0;
+          const pickable = d.available || booked;
           return (
-            <button key={d.date} type="button" className={`day${holds ? ' has' : ''}`} disabled={!d.available} aria-pressed={current && current.date === d.date} aria-label={d.available ? d.label : `${d.label} · ${d.reasonLabel}`} onClick={() => onDay(d.date)}>
+            <button key={d.date} type="button" className={`day${holds ? ' has' : ''}`} disabled={!pickable} aria-pressed={current && current.date === d.date} aria-label={[pickable ? d.label : `${d.label} · ${d.reasonLabel}`, booked ? t('bath.booked') : null].filter(Boolean).join(' · ')} onClick={() => onDay(d.date)}>
               {weekday}<b>{number}</b>
+              {booked ? <span className="bk">{t('bath.booked')}</span> : null}
             </button>
           );
         })}
       </div>
-      {current && !current.available ? <p className="hint">{current.reasonLabel}</p> : null}
+      {current && !current.available && current.reasonLabel ? <p className="hint">{current.reasonLabel}</p> : null}
       {current && current.openingBands ? (
         <div className="openbar" role="img" aria-label={current.openingBands.filter((b) => b.open).map((b) => `${b.from} – ${b.to}`).join(', ')}>
           {current.openingBands.map((b) => <span key={b.from} className={b.open ? 'on' : 'off'} style={{ flexGrow: Math.max(1, toMinutes(b.to) - toMinutes(b.from)) }} />)}
@@ -46,6 +56,12 @@ export default function SlotGrid({ days, day, onDay, selected, onToggle, refused
       ) : null}
       {current ? (
         <div className="slots">
+          {(current.own || []).map((own) => {
+            const inner = <div><b>{clockLabel(own.start, lang)} – {clockLabel(own.end, lang)}</b><span>{own.label}</span></div>;
+            return own.movable && onOwn
+              ? <button key={own.id} type="button" className="slot own" onClick={() => onOwn(own, current)}>{inner}<span className="mv">{t('bath.move')}</span></button>
+              : <div key={own.id} className="slot own">{inner}</div>;
+          })}
           {current.slots.map((slot) => {
             const key = slotKey(current.date, slot);
             return (

@@ -1,5 +1,5 @@
 /**
- * What a stay link, the fallback lookup or a session opens, at an instant (specs/guest-app.md rules 2, 4-6,
+ * What a stay link, the fallback lookup or a session opens, at an instant (specs/guest-app/guest-app.md rules 2, 4-6,
  * 9). Pure: the rows and the instant come in, nothing reads a database or a clock.
  *
  * A stay row carries `kind`, `propertyId`, `startDate`, `endDate`, `checkInTime`, `checkOutTime`. Cancelling

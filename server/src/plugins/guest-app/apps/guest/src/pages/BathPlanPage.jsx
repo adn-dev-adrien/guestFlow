@@ -24,6 +24,7 @@ import { useCart } from '../hooks/useCart';
 import { useSession } from '../hooks/useSession';
 import { useLoad } from '../hooks/useLoad';
 import { useLineQuote } from '../hooks/useLineQuote';
+import { useOwnSessionMove } from '../hooks/useOwnSessionMove';
 import { useOnline } from '../hooks/useOnline';
 import { api } from '../services/api';
 import { useLang, useT } from '../i18n';
@@ -32,8 +33,13 @@ import { clockLabel } from '../utils/format';
 const sameSession = (a, b) => a.date === b.date && a.start === b.start && a.end === b.end;
 const keyOf = (s) => `${s.date}|${s.start}|${s.end}`;
 
-/** Rule 10 — the starts of one session of N hours, by day: day chips, then one chip per start. */
-function Blocks({ days, day, onDay, picked, onPick }) {
+/**
+ * Rule 10 — the starts of one session of N hours, by day: day chips, then one chip per start. Rules 2-4 of guest-app-feedback-4-14: the guest's own
+ * sessions of the day come first (« Votre séance », « Déplacer » while movable) and the day says « Réservé ».
+ */
+function Blocks({
+  days, day, hours, onDay, picked, onPick, onOwn,
+}) {
   const t = useT();
   const lang = useLang();
   const current = days.find((d) => d.date === day) || days[0];
@@ -42,14 +48,23 @@ function Blocks({ days, day, onDay, picked, onPick }) {
       <div className="daysrow" role="group" aria-label={t('bath.day')}>
         {days.map((d) => {
           const [weekday, number] = String(d.label).split(' ');
+          const booked = (d.own || []).length > 0;
           return (
-            <button key={d.date} type="button" className="day" aria-pressed={current.date === d.date} aria-label={d.label} onClick={() => onDay(d.date)}>
+            <button key={d.date} type="button" className="day" aria-pressed={current.date === d.date} aria-label={booked ? `${d.label} · ${t('bath.booked')}` : d.label} onClick={() => onDay(d.date)}>
               {weekday}<b>{number}</b>
+              {booked ? <span className="bk">{t('bath.booked')}</span> : null}
             </button>
           );
         })}
       </div>
+      {!current.starts.length && !(current.own || []).length ? <p className="hint">{t('bathPlan.noBlockDay', { n: hours })}</p> : null}
       <div className="slots">
+        {(current.own || []).map((own) => {
+          const inner = <div><b>{clockLabel(own.start, lang)} – {clockLabel(own.end, lang)}</b><span>{own.label}</span></div>;
+          return own.movable
+            ? <button key={own.id} type="button" className="slot own" onClick={() => onOwn(own, current)}>{inner}<span className="mv">{t('bath.move')}</span></button>
+            : <div key={own.id} className="slot own">{inner}</div>;
+        })}
         {current.starts.map((b) => {
           const session = { date: current.date, start: b.start, end: b.end };
           return (
@@ -117,6 +132,7 @@ export default function BathPlanPage() {
   const placedHours = sessions.reduce((sum, s) => sum + (Number(s.end.slice(0, 2)) * 60 + Number(s.end.slice(3)) - Number(s.start.slice(0, 2)) * 60 - Number(s.start.slice(3))) / 60, 0);
   const line = card && sessions.length ? { kind: 'resource', id: card.resourceId, sessions } : null;
   const { quote, loading: quoting, error: quoteError, reload: requote } = useLineQuote(line, Boolean(line));
+  const move = useOwnSessionMove(card && card.resourceId, () => { slots.reload(); blocks.reload(); });
   const quoted = quote && quote.lines && quote.lines[0];
   const unavailable = quoted && quoted.sessions ? quoted.sessions.filter((s) => s.unavailable) : [];
   const selected = useMemo(() => new Set(picked.map(keyOf)), [picked]);
@@ -207,7 +223,7 @@ export default function BathPlanPage() {
           <button type="button" className="btn ghost" onClick={() => setMode('spread')}>{t('bathPlan.spreadInstead')}</button>
         </EmptyState>
       );
-    } else body = <Blocks days={blocks.data.days} day={day} onDay={setDay} picked={block} onPick={(s) => { setError(null); setBlock(block && sameSession(block, s) ? null : s); }} />;
+    } else body = <Blocks days={blocks.data.days} day={day || blocks.data.openOn} hours={target} onDay={setDay} onOwn={move.onOwn} picked={block} onPick={(s) => { setError(null); setBlock(block && sameSession(block, s) ? null : s); }} />;
   } else if (slots.error) body = <ErrorAlert error={slots.error} onRetry={slots.reload} />;
   else if (!slots.data) body = <Skeleton lines={3} label={t('common.loading')} />;
   else if (slots.data.open === false) body = <EmptyState icon="bath" title={slots.data.closedReason} />;
@@ -215,7 +231,7 @@ export default function BathPlanPage() {
     const days = slots.data.days || [];
     body = days.length ? (
       <>
-        <SlotGrid days={days} day={day || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} refusedKey={refused ? keyOf(refused) : null} />
+        <SlotGrid days={days} day={day || slots.data.openOn || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} refusedKey={refused ? keyOf(refused) : null} onOwn={move.onOwn} />
         <div className="counter"><span>{t('bathPlan.chosen')}</span><b>{t('bathPlan.count', { n: picked.length, total: target })}</b></div>
         {refused ? (
           <p className="refuse" role="alert">
@@ -246,6 +262,7 @@ export default function BathPlanPage() {
               <p className="hint seg-help">{mode === 'suite' ? t('bathPlan.suiteHelp', { n: target }) : t('bathPlan.spreadHelp', { n: target })}</p>
             </div>
           ) : null}
+          {move.refusal}
           {body}
           <div className="extra">
             <div><b>{t('bathPlan.extra')}</b>{card.priceLine ? <span className="hint">{card.priceLine}</span> : null}</div>
@@ -264,6 +281,7 @@ export default function BathPlanPage() {
           {error ? <Banner tone="bad" role="alert">{error.message || t('err.generic')}</Banner> : null}
         </div>
       </div>
+      {move.sheet}
       <div className="sticky-cta">
         {mode === 'spread' && line && leftToPlace > 0 ? <p className="hint" style={{ margin: '0 0 8px' }}>{t('bathPlan.left', { n: leftToPlace })}</p> : null}
         {ready && termsOpen ? <p className="hint" style={{ margin: '0 0 8px' }}>{t('cart.termsNeeded')}</p> : null}

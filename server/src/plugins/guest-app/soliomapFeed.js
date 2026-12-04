@@ -1,5 +1,5 @@
 /**
- * The one activity suggestion of the home (specs/guest-app.md rule 15bis). Soliomap's `GET /api/activities` is
+ * The one activity suggestion of the home (specs/guest-app/guest-app.md rule 15bis). Soliomap's `GET /api/activities` is
  * read over outbound HTTPS through the core's public-only fetch (the URL is a setting), kept an hour, given 5 s;
  * any failure is « no suggestion », remembered a few minutes so a Soliomap that is down does not slow every home.
  * The choice itself is pure: the feed, the session and the instant come in, one card or null goes out.

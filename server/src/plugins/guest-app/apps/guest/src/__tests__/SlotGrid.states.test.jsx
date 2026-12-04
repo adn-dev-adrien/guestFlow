@@ -31,7 +31,7 @@ describe('SlotGrid', () => {
       { ...DAYS[0], openingBands: [{ from: '00:00', to: '08:00', open: false }, { from: '08:00', to: '22:00', open: true }, { from: '22:00', to: '24:00', open: false }] },
       { date: '2099-07-08', label: 'mer. 8 juil.', available: false, reasonLabel: 'Fermé', slots: [] },
     ];
-    render(<SlotGrid days={days} day="2099-07-08" onDay={onDay} selected={new Set()} onToggle={() => {}} />);
+    render(<SlotGrid days={days} day="2099-07-07" onDay={onDay} selected={new Set()} onToggle={() => {}} />);
     const closed = screen.getByRole('button', { name: 'mer. 8 juil. · Fermé' });
     expect(closed).toBeDisabled();
     expect(screen.getByRole('img', { name: '08:00 – 22:00' })).toBeInTheDocument();

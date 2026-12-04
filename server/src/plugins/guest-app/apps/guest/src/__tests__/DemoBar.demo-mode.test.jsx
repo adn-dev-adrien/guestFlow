@@ -137,7 +137,8 @@ describe('demo orders and gate (rules 12, 17)', () => {
     window.open = (...args) => { opened.push(args); return null; };
     renderApp('/');
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: /Portail/ }));
+    // The Portail tab (rule 12 of guest-app-feedback-4-14) carries the same name as the tile: the tile is the one in the grid.
+    await user.click((await screen.findAllByRole('button', { name: /Portail/ })).find((b) => b.classList.contains('tile')));
     expect(await screen.findByText('Ici, le voyageur ouvre le portail.')).toBeInTheDocument();
     expect(screen.getByLabelText('Code du clavier')).toHaveTextContent('1234');
     expect(screen.getByText('Démo : aucun portail n’est ouvert.')).toBeInTheDocument();

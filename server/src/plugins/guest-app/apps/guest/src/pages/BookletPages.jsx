@@ -68,7 +68,7 @@ function BookletIndex({ index, current, onOpen }) {
   const list = searching ? search.results : index.pages;
   return (
     <div className="scroll enter">
-      <AppBar title={t('booklet.title')} />
+      <AppBar title={t('booklet.title')} back="/" />
       <div className="pad">
         <label className="search">
           <Icon name="search" />
@@ -169,7 +169,7 @@ export default function BookletScreen() {
   if (!index.data) {
     return (
       <div className="scroll enter">
-        <AppBar title={t('booklet.title')} />
+        <AppBar title={t('booklet.title')} back="/" />
         {index.error ? <div className="pad"><ErrorAlert error={index.error} onRetry={index.reload} /></div> : <Skeleton blocks={3} lines={0} label={t('common.loading')} />}
       </div>
     );

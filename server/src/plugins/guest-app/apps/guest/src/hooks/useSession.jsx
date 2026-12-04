@@ -209,15 +209,16 @@ export function SessionProvider({ children }) {
     load();
   }, [load]);
 
-  // Rule 4 — at H-3 the pre-arrival session ends on the server: read again then, the link reopens the stay.
-  const opensAt = state.me && state.me.opensAt;
+  // Rule 4 — at H-3 the pre-arrival session ends on the server: read again then, the link reopens the stay. Rule 9a of
+  // specs/guest-app/guest-app-feedback-4-14.md — the same read at the nearest opening of a locked tile (Domotique opens before the window does).
+  const me = state.me;
+  const openings = [me && me.opensAt, ...((me && me.tiles) || []).filter((tile) => tile.locked).map((tile) => tile.opensAt)].filter(Boolean).sort().join(',');
   useEffect(() => {
-    if (!opensAt) return undefined;
-    const wait = Date.parse(opensAt) - Date.now() + 2000;
-    if (!(wait > 0) || wait > 24 * 3600 * 1000) return undefined;
-    const timer = setTimeout(load, wait);
+    const waits = openings.split(',').filter(Boolean).map((at) => Date.parse(at) - Date.now() + 2000).filter((wait) => wait > 0 && wait <= 24 * 3600 * 1000);
+    if (!waits.length) return undefined;
+    const timer = setTimeout(load, Math.min(...waits));
     return () => clearTimeout(timer);
-  }, [opensAt, load]);
+  }, [openings, load]);
 
   // specs/guest-app/guest-app-come-to-estate.md rule 6 — an installed app resumed from memory reads its session again: the cards of the
   // home come and go with the hour.
@@ -265,7 +266,8 @@ export function useModules() {
   const { lodging, me } = useSession() || {};
   const keys = new Set([
     ...((lodging && lodging.modules) || []).map((m) => m.key),
-    ...((me && me.tiles) || []).map((m) => m.key),
+    // A locked tile (specs/guest-app/guest-app-feedback-4-14.md rule 6) is drawn but its module is not usable yet: no route, no tab.
+    ...((me && me.tiles) || []).filter((m) => !m.locked).map((m) => m.key),
   ]);
   return { has: (key) => keys.has(key), keys };
 }

@@ -14,7 +14,7 @@ describe('home — the arrival card', () => {
   it('to say: the question, the day, « Indiquer l’heure »', async () => {
     stubApi(arrivalRoutes());
     renderApp('/');
-    expect(await screen.findByText('À quelle heure arrivez-vous ?')).toBeInTheDocument();
+    expect(await screen.findByText('À quelle heure pensez-vous arriver ?')).toBeInTheDocument();
     expect(screen.getByText('samedi 5 décembre')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Indiquer l’heure' })).toBeInTheDocument();
   });
@@ -50,7 +50,7 @@ describe('home — the arrival card', () => {
   it('sits right under the stay card and above the bath card', async () => {
     stubApi(arrivalRoutes({ 'GET /me': meWithArrival(CARD_SAY, { bath: meWith([bathCard()]).bath }) }));
     renderApp('/');
-    const arrival = (await screen.findByText('À quelle heure arrivez-vous ?')).closest('section');
+    const arrival = (await screen.findByText('À quelle heure pensez-vous arriver ?')).closest('section');
     const bath = screen.getByText('1 h offerte à programmer').closest('section');
     const stay = screen.getByText('Jour 2 sur 4').closest('section, div');
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

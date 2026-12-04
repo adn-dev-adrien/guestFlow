@@ -12,10 +12,10 @@ import Banknote, { __iconData as banknote } from 'lucide-react/icons/banknote';
 import Beef, { __iconData as beef } from 'lucide-react/icons/beef';
 import Croissant, { __iconData as croissant } from 'lucide-react/icons/croissant';
 import Cross, { __iconData as cross } from 'lucide-react/icons/cross';
-import EvCharger, { __iconData as evCharger } from 'lucide-react/icons/ev-charger';
 import Fuel, { __iconData as fuel } from 'lucide-react/icons/fuel';
 import Mail, { __iconData as mail } from 'lucide-react/icons/mail';
 import Newspaper, { __iconData as newspaper } from 'lucide-react/icons/newspaper';
+import PlugZap, { __iconData as plugZap } from 'lucide-react/icons/plug-zap';
 import ShoppingBasket, { __iconData as shoppingBasket } from 'lucide-react/icons/shopping-basket';
 import Trash, { __iconData as trash } from 'lucide-react/icons/trash';
 
@@ -33,8 +33,8 @@ export const PLACE_STYLE = Object.freeze({
 
 const FALLBACK = Object.freeze({ color: '#4A5560', Glyph: ShoppingBasket, data: shoppingBasket });
 
-/** The glyph the server names for a place of the category (rule 10: charging-only fuel place → `charging`); same colour. */
-const GLYPHS = Object.freeze({ charging: { Glyph: EvCharger, data: evCharger } });
+/** The glyph the server names for a place of the category (rule 10 amended by specs/guest-app/guest-app-feedback-4-14.md rule 13: any fuel place offering charging → `charging`, Lucide `PlugZap`); same colour. */
+const GLYPHS = Object.freeze({ charging: { Glyph: PlugZap, data: plugZap } });
 
 export const styleOf = (category, glyph) => {
   const style = PLACE_STYLE[category] || FALLBACK;

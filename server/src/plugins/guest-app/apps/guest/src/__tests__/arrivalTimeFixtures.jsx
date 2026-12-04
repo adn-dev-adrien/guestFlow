@@ -7,7 +7,7 @@ export const CONTACT = { name: 'Claire Morel', role: 'Accueil', phone: '06 11 22
 const card = (over) => ({
   eyebrow: 'Votre arrivée', detail: 'samedi 5 décembre', time: '16:00', ...over,
 });
-export const CARD_SAY = card({ state: 'say', title: 'À quelle heure arrivez-vous ?', action: { key: 'say', label: 'Indiquer l’heure' } });
+export const CARD_SAY = card({ state: 'say', title: 'À quelle heure pensez-vous arriver ?', action: { key: 'say', label: 'Indiquer l’heure' } });
 export const CARD_SAID = card({ state: 'said', title: 'Arrivée prévue à 18 h', time: '18:00', action: { key: 'change', label: 'Changer l’heure' } });
 export const CARD_PENDING = card({
   state: 'pending', title: 'Arrivée à 14 h en attente de paiement', pending: { orderId: 41, paymentUrl: 'https://pay.example.test/l/arrival' }, action: { key: 'resume', label: 'Reprendre le paiement' },

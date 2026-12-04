@@ -14,7 +14,7 @@ const badge = (place) => {
 
 describe('« Pratique » — the charging station glyph (rule 10)', () => {
   it('the sheet of a charging-only place draws the charging icon', () => {
-    expect(badge({ ...FUEL, glyph: 'charging', energies: [{ key: 'recharge', label: 'Recharge électrique' }] })).toHaveClass('lucide-ev-charger');
+    expect(badge({ ...FUEL, glyph: 'charging', energies: [{ key: 'recharge', label: 'Recharge électrique' }] })).toHaveClass('lucide-plug-zap');
   });
 
   it('a place without the field keeps the pump, charging or not', () => {

@@ -1,5 +1,5 @@
 /**
- * The two server-written lines of the home (specs/guest-app.md rules 5, 10, 11). Pure, with the instant as
+ * The two server-written lines of the home (specs/guest-app/guest-app.md rules 5, 10, 11). Pure, with the instant as
  * an argument.
  */
 
@@ -84,7 +84,7 @@ const welcomeLine = (name, lang = 'fr') => (lang === 'en' ? `Welcome to ${name}`
 const DEPARTURE_PAGE = 'depart';
 
 // Most urgent first. An order waiting on the terrace goes cold, and a guest on arrival day needs the gate. The bath has no highlight of
-// its own: the home's bath card says it (specs/guest-app-bath-home-scheduling.md rule 6).
+// its own: the home's bath card says it (specs/guest-app/guest-app-bath-home-scheduling.md rule 6).
 const HIGHLIGHTS = Object.freeze([
   { key: 'order', module: 'orders', when: (f) => f.orderReady, text: { fr: 'Votre commande est prête', en: 'Your order is ready' } },
   { key: 'gate', module: 'gate', when: (f) => f.isArrivalDay && !f.gatePreparing, text: { fr: 'Le portail est actif', en: 'The gate is active' } },

@@ -1,5 +1,5 @@
 /**
- * The gate key in the guest emails (specs/gate-access-sowel-connector.md §3.5 rule 23): the stored
+ * The gate key in the guest emails (specs/guest-app/gate-access-sowel-connector.md §3.5 rule 23): the stored
  * result the house reported — composing an email never reaches it, and waits for nothing. Empty when
  * there is no usable key; the template's paragraph is then skipped by its flag. A code alone can be
  * dictated; a link alone installs the key (a profile without a code).
