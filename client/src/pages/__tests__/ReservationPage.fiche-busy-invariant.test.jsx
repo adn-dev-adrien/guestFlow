@@ -104,6 +104,7 @@ const BAR_POLICY = {
   'Créer un devis': 'held', // new fiche: carries `form` + `selectedProp` to the devis — mid-switch they disagree (rule 11)
   'Transformer en devis': 'held',
   'Envoyer un email': 'free', // writes no stay (UI15-1 status: kept active)
+  'Action de plugin': 'free', // a plugin's dialog (the « Mon séjour » QR): writes no stay, only the link (arrival-sas-rework rule 19)
   Statut: 'held',
   'Langue du devis': 'free', // a typed field of the devis, kept by the switch's own setForm(prev => …)
   'Télécharger PDF': 'held',
@@ -148,6 +149,7 @@ const OUTSIDE_POLICY = [
   [/onStay=|onDiscard=/, 'leave dialog'],
   [/onSaveAndQuit=/, 'held (saveDisabledReason while saveBlocked)'],
   [/onClose=\{\(\) => setEmailSendOpen|onMoneyChanged=/, 'email dialog (no stay write)'],
+  [/onClose=\{\(\) => setBarDialogKey/, 'plugin bar dialog (no stay write)'],
   [/onClose=\{\(\) => setCancelDialogOpen|onConfirm=\{handleCancelReservation\}/, 'cancel dialog (opener held)'],
   // specs/reservations/manual-price-on-placement-change.md rules 12-13 — sets the draft's manual price or puts its placement back; no stay write.
   [/onConfirm=\{handleManualPriceReviewConfirm\}|onCancel=\{handleManualPriceReviewCancel\}/, 'manual price review (local draft edit)'],

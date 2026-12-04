@@ -51,7 +51,7 @@ import ExtrasSection from '../components/reservation/ExtrasSection';
 import ExtraSalesPanel from '../components/ExtraSalesPanel';
 import FinanceSection from '../components/reservation/FinanceSection';
 import { isLinkAlreadyPaid } from '../constants/paymentLinks';
-import Slot from '../plugins/sdk/Slot';
+import Slot, { Contribution } from '../plugins/sdk/Slot';
 import { useSlot } from '../plugins/sdk/useSlot';
 import useDepartureFromMinNights from '../hooks/useDepartureFromMinNights';
 import useComposedOptionDefaults from '../hooks/useComposedOptionDefaults';
@@ -330,6 +330,9 @@ export default function ReservationPage() {
   // property (`plugin: null`). `seq` tells the plugin's card a new choice was made; the address's `?composition=` is the choice of a link.
   const [compositionChoice, setCompositionChoice] = useState(null);
   const propertyChoices = useSlot('reservation.propertyChoices');
+  // specs/sas/arrival-sas-rework.md rule 19 — icons plugins put in the page bar, each opening a dialog of its own (the stay's « Mon séjour » QR).
+  const barActions = useSlot('reservation.barActions');
+  const [barDialogKey, setBarDialogKey] = useState(null);
   // The last caution the composition wrote (an edited caution is never overwritten).
   const cautionAutoRef = useRef(null);
   const urlComposition = searchParams.get('composition');
@@ -4001,6 +4004,13 @@ export default function ReservationPage() {
           // Focusable while blocked, so Tab reaches the reason in the tooltip.
           ariaDisabled: Boolean(convertToDevisBlockedReason),
         })] : []),
+    ...(!isDevisMode && reservationId
+      ? barActions.map((c) => {
+        const BarIcon = c.Icon;
+        return {
+          icon: <BarIcon />, label: 'Action de plugin', tooltip: c.tooltip, color: 'info', onClick: () => setBarDialogKey(c.key),
+        };
+      }) : []),
     // specs/emails/email-automation.md §6.6 — manual email send on an existing reservation. Disabled
     // when the client has no email; the dialog otherwise surfaces SMTP / template errors clearly.
     ...(!isDevisMode && reservationId
@@ -4342,6 +4352,11 @@ export default function ReservationPage() {
         onCancel={goBackToOrigin}
         actionsAfter={actionBarAfter}
       />
+      {barActions.filter((c) => c.key === barDialogKey).map((c) => (
+        <Contribution key={c.key} pluginId={c.pluginId}>
+          <c.Dialog open reservationId={reservationId} onClose={() => setBarDialogKey(null)} />
+        </Contribution>
+      ))}
 
       {/* specs/reservations/domain-privatization.md rule 24 — a thin strip stuck under the page bar, drawn by the plugin that
           composes the stay (the sleeping counter); nothing is drawn, nor reserved, without one. */}

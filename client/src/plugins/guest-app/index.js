@@ -1,6 +1,7 @@
 // Application clients — client module (specs/guest-app.md §4.2).
 import { lazy } from 'react';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { countOrderTasks } from './planningOrderTasks';
 
 const itemFields = (key) => ({
@@ -25,7 +26,7 @@ export default {
     'sas.portal': [{
       key: 'stay-app',
       order: 5,
-      leadsStep: { title: 'Mon séjour' },
+      leadsStep: { title: 'QR Code de l’application « Mon Séjour »' },
       Component: lazy(() => import('./SasStayAppStep')),
     }],
     // Rule 71 — « Commandes Mon séjour »: the orders the stay took in the app before its arrival, just before the recap.
@@ -39,8 +40,14 @@ export default {
       recapNotes: (value, data) => (data && data.ordersAtArrival && data.ordersAtArrival.recapNote ? [data.ordersAtArrival.recapNote] : []),
       Component: lazy(() => import('./SasArrivalOrdersStep')),
     }],
-    // Rule 9bis (c) — the stay's link on the fiche.
-    'reservation.cards': [{ key: 'stay-link', order: 15, Component: lazy(() => import('./StayLinkCard')) }],
+    // specs/sas/arrival-sas-rework.md rule 19 — the stay's QR is one icon of the fiche's page bar, no longer a card far down the page.
+    'reservation.barActions': [{
+      key: 'stay-app-qr',
+      order: 10,
+      Icon: QrCode2Icon,
+      tooltip: 'QR Mon séjour',
+      Dialog: lazy(() => import('./StayAppQrDialog')),
+    }],
     // Rules 22, 37bis — the « Application clients » section of the option and resource editors, stock included.
     'options.fields': [itemFields('guest-app')],
     'resources.fields': [itemFields('guest-app')],
