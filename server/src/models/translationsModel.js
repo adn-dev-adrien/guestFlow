@@ -36,7 +36,7 @@ function createModel(database) {
    */
   /**
    * `keep(entryKey)` → true protects an entry from the removal pass: a plugin source that failed this time
-   * must not cost its translations (specs/gift-vouchers/gift-voucher-titles-translated.md rule 4).
+   * must not cost its translations (specs/plugins/plugins-phase-1-sdk.md rule 67).
    */
   function collect(sources, { now = new Date(), keep = () => false } = {}) {
     const stamp = now.toISOString();

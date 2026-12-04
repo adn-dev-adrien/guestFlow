@@ -30,7 +30,7 @@ function categoryKey(text) {
 
 const CORE_KEY = /^(option|resource|category):/;
 
-/** A key the core spells itself; anything else belongs to a plugin (specs/gift-vouchers/gift-voucher-titles-translated.md rule 2). */
+/** A key the core spells itself; anything else belongs to a plugin (specs/plugins/plugins-phase-1-sdk.md rule 67). */
 function isCoreKey(entryKey) {
   return CORE_KEY.test(String(entryKey));
 }

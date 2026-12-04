@@ -132,7 +132,7 @@ removed by a failing plugin source.
 - [x] `tests/plugin-translation-sources.unit.test.js` (7 tests) — rules 1–5 and the resolver (rule 7): declaration and prefix refusal, keys,
       a deactivated plugin still collected, a throwing source keeps its entries and translations, plugin
       rows after the core rows in the CSV with their French type.
-- [x] `tests/gift-voucher-titles-translated.unit.test.js` (4 tests) — rules 6–8: one-shot campaigns excluded,
+- [x] `plugins/gift-vouchers/tests/gift-voucher-titles-translated.unit.test.js` (4 tests) — rules 6–8: one-shot campaigns excluded,
       renamed campaign flagged « à revérifier », `/offer?lang=en` English title when translated and French
       otherwise, French answer unchanged, the order status, the PDF/mail title stays French.
 - [x] SDK pin updated for 2.58.0 (`sdk-mail-record`) and the plugin range (`gift-voucher-plugin`).

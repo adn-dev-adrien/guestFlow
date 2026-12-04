@@ -577,7 +577,7 @@ function createContext(id, {
       }
       record.pushChannels.push({ key, label, shared: shared === true });
     },
-    // SDK 2.58.0 (specs/gift-vouchers/gift-voucher-titles-translated.md rule 1): short labels of the plugin's own tables that the
+    // SDK 2.58.0 (specs/plugins/plugins-phase-1-sdk.md rule 67): short labels of the plugin's own tables that the
     // translation catalogue collects, live or not. `kind` starts with `<pluginId>.`, `label` is the French « Type » of the CSV, and
     // `collect()` returns `[{ key, text }]` synchronously — each key starts with `<pluginId>:` (rule 2) and is spelled by the plugin
     // from the provenance of the text (never the text itself), so a renamed label keeps its translation.

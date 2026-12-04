@@ -5,15 +5,15 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { requirePlugins } = require('../plugins/sdk/testing');
+const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
 
-const fx = require('../plugins/gift-vouchers/tests/campaignFixtures');
-const sale = require('../plugins/gift-vouchers/tests/giftVoucherFixtures');
-const campaignRules = require('../plugins/gift-vouchers/campaignRules');
-const { campaignTitleKey, KIND } = require('../plugins/gift-vouchers/translationKeys');
-const translationsModel = require('../models/translationsModel');
+const fx = require('./campaignFixtures');
+const sale = require('./giftVoucherFixtures');
+const campaignRules = require('../campaignRules');
+const { campaignTitleKey, KIND } = require('../translationKeys');
+const translationsModel = require('../../../models/translationsModel');
 
 const ids = fx.seedCatalogue();
 const shop = fx.openShop();

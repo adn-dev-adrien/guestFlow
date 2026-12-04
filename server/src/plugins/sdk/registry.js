@@ -57,7 +57,7 @@ function emptyRecord(id) {
     setupStatus: null,
     // specs/platforms/platform-settings-relay-and-review.md rule 8 — [{ key, label }] push toggles (SDK 2.6.0).
     pushChannels: [],
-    // specs/gift-vouchers/gift-voucher-titles-translated.md rule 1 (SDK 2.58.0) — [{ kind, label, collect }] labels the translation catalogue collects.
+    // specs/plugins/plugins-phase-1-sdk.md rule 67 (SDK 2.58.0) — [{ kind, label, collect }] labels the translation catalogue collects.
     translationSources: [],
     // specs/accounting/reconciliation-assisted-matching.md rule 22 — (rows) → rows, applied to the home's « Échéances » card (SDK 2.9.0).
     paymentDeadlineDecorator: null,
