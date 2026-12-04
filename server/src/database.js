@@ -2330,6 +2330,9 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   if (!rcols.includes('breakfastMilk')) db.exec("ALTER TABLE reservations ADD COLUMN breakfastMilk INTEGER NOT NULL DEFAULT 0");
   if (!rcols.includes('breakfastPastries')) db.exec("ALTER TABLE reservations ADD COLUMN breakfastPastries INTEGER NOT NULL DEFAULT 0");
   if (!rcols.includes('breakfastCereals')) db.exec("ALTER TABLE reservations ADD COLUMN breakfastCereals INTEGER NOT NULL DEFAULT 0");
+  // specs/sas/arrival-sas-rework.md rule 27 — set when the guest app (or the SAS) wrote the composition itself: the SAS defaults
+  // (pastries = persons, bread = persons × ½) then no longer overwrite it. NULL on every row that predates the rework.
+  if (!rcols.includes('breakfastComposedAt')) db.exec("ALTER TABLE reservations ADD COLUMN breakfastComposedAt TEXT");
   // 2026-07-19 — bread in half-baguette steps + serving-time push guard (last notified day)
   // (specs/sas/sas-breakfast-bread-and-push.md rules 2 & 8).
   if (!rcols.includes('breakfastBread')) db.exec("ALTER TABLE reservations ADD COLUMN breakfastBread REAL NOT NULL DEFAULT 0");

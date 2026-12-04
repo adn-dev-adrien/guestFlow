@@ -32,7 +32,7 @@ function sasFlagsRefusal(body, fields, lineFields = []) {
 }
 
 const ARRIVAL_FLAGS = [
-  'cautionReceived', 'cautionWaived', 'stayPaid', 'stayPaidCash', 'complementSettled', 'complementPaidCash', 'arrivalPaymentSplit',
+  'cautionReceived', 'cautionWaived', 'stayPaid', 'stayPaidCash', 'complementSettled', 'complementPaidCash', 'complementPending', 'arrivalPaymentSplit',
   'cleaningAdded', 'bathLinenAdded', 'bathrobeAdded', 'extinguisherSealOkAtArrival',
 ];
 const ARRIVAL_LINES = ['linenItems', 'keptLines'];

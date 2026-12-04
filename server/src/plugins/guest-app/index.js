@@ -95,13 +95,20 @@ const corePublicUrl = () => sdk.coreModule('settingsModel').publicUrl();
 const corePayments = () => sdk.core.payments;
 const corePush = () => sdk.coreModule('pushService');
 
+// specs/sas/arrival-sas-rework.md rules 4, 7 — what the stay still owes the desk, read through the core's one derivation.
+function corePending(stayId) {
+  const reservations = sdk.coreModule('reservationsModel');
+  const row = reservations.getByIdWithDetails(Number(stayId));
+  return row ? sdk.coreModule('pendingStayItems').pendingOf(row, { detailOf: (r) => reservations.arrivalComplementDetailOf(r) }) : null;
+}
+
 function buildGuestApi({
   db, soliomapUrl, now = () => new Date(), limiters, translator = coreTranslator, scheduler = coreScheduler,
   appName = () => null, soliomapEmbed = () => false, guestHost = () => null, uploadsDir = coreUploadsDir, maxOrderTotal = () => 500,
   soliomapFeed = createSoliomapFeed({ url: soliomapUrl, now }),
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
-  homeData = coreHomeData,
+  homeData = coreHomeData, pending = corePending,
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -210,6 +217,7 @@ function buildGuestApi({
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
+    pending,
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
     ...(readGateStart ? { readGateStart } : {}),

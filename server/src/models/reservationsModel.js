@@ -4285,7 +4285,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       breakfastTime, breakfastCoffee, breakfastTea, breakfastChocolate, breakfastMilk,
       breakfastPastries, breakfastCereals, breakfastBread, breakfastNote,
       departureHandoverNote, extinguisherSealOkAtArrival,
-      complementSettled, complementPaidCash,
+      complementSettled, complementPaidCash, complementPending,
       // specs/payments/single-payment-at-check-in.md §3.2 — the guest handed over ONE payment covering the
       // stay AND the complement. INTENT only: the server records which buckets it actually settled
       // and what they came to, so the group can never claim a collection that did not happen.
@@ -4503,7 +4503,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           } catch {
             // No marker column here: the complement is settled all the same.
           }
-          persistComplementDeferred(reservationId, !complementSettled);
+          // specs/sas/arrival-sas-rework.md rule 6 — « En attente » leaves the complement unpaid without moving it to the check-out.
+          persistComplementDeferred(reservationId, !complementSettled && complementPending !== true);
         }
 
         // specs/sas/collect-stay-payment-at-check-in.md §3.3 rules 13-14 — the stay collected at the door.

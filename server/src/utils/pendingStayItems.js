@@ -1,0 +1,37 @@
+/**
+ * What the guest still owes the desk once the arrival SAS is done (specs/sas/arrival-sas-rework.md rules 4, 7, 8).
+ * Derived from the stored markers — no column of its own: the SAS answer « En attente » leaves the markers as they are.
+ *
+ *   caution    pending when the SAS is done, the amount is > 0 and it is neither received nor waived (rule 4)
+ *   complement pending when the SAS is done, the amount is > 0, not collected and not deferred to the check-out (rule 7)
+ *
+ * `pendingOf` takes a stay in the `reservationsModel.getByIdWithDetails` shape; the model gives the itemised detail.
+ */
+
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+function cautionPending(reservation) {
+  if (!reservation || !reservation.arrivalSasDoneAt) return null;
+  if (Number(reservation.cautionReceived || 0) === 1 || Number(reservation.cautionWaived || 0) === 1) return null;
+  const amount = round2(reservation.cautionAmount || 0);
+  return amount > 0 ? { amount } : null;
+}
+
+function complementPending(reservation, { detailOf } = {}) {
+  if (!reservation || !reservation.arrivalSasDoneAt) return null;
+  if (Number(reservation.complementPaid || 0) === 1 || Number(reservation.complementPaidCash || 0) === 1) return null;
+  if (Number(reservation.complementDeferredToCheckout || 0) === 1) return null;
+  const amount = round2(reservation.complementAmount || 0);
+  if (amount <= 0) return null;
+  const detail = detailOf ? detailOf(reservation) : { detail: [] };
+  const lines = (detail.detail || []).filter((l) => Number(l.amount || 0) > 0).map((l) => ({
+    label: l.label, quantity: l.qty == null ? 1 : l.qty, amount: round2(l.amount),
+  }));
+  return { amount, lines };
+}
+
+function pendingOf(reservation, options = {}) {
+  return { caution: cautionPending(reservation), complement: complementPending(reservation, options) };
+}
+
+module.exports = { pendingOf, cautionPending, complementPending };

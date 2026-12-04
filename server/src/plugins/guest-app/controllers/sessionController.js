@@ -16,6 +16,7 @@ const { newUntil, tileOpenings } = require('../tileOpenings');
 const { chooseHighlight, lockedMessage, statusLine, welcomeLine } = require('../homeHighlight');
 const { pickSuggestion } = require('../soliomapFeed');
 const gate = require('../gate');
+const { noticesOf } = require('../notices');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
 const { isNight } = require('../sun');
 
@@ -56,6 +57,7 @@ function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
   appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
+  pending = () => null,
 }) {
   function factsOf(lodging) {
     return {
@@ -291,6 +293,8 @@ function buildSessionController({
       lang,
     }) : null;
     const arrival = arrivalCard(req.guest, at, lang);
+    // specs/sas/arrival-sas-rework.md rule 13 — what the guest still owes the desk; a demo stay owes nothing, a visitor never gets here.
+    const notices = mode === 'stay' && !req.guest.demo && stay.kind === 'reservation' ? noticesOf(pending(stay.id), lang) : [];
     const toEstate = estateCard(req.guest, at, lang);
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {
@@ -307,6 +311,7 @@ function buildSessionController({
       ...(suggestion ? { suggestion } : {}),
       ...(highlight ? { highlight } : {}),
       ...(bath.length ? { bath } : {}),
+      ...(notices.length ? { notices } : {}),
       ...(arrival ? { arrivalTime: arrival } : {}),
       ...(toEstate ? { comeToEstate: toEstate } : {}),
     });
