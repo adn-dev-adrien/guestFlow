@@ -101,7 +101,8 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     - **À régler en fin de séjour**: every note order and every pending amount (arrival complement en attente, mid-stay
       sales on the end-of-stay complement), with the total;
     - **Déjà réglé**: orders paid by card and complements already collected, with the date.
-    Cancelled orders appear struck through under their section with « Annulée ». All amounts and totals come from the
+    Cancelled orders appear struck through under their section with « Annulée ». An offered order (`payment: 'none'`, the bath
+    the stay includes) is never listed in « Ma note », not even under « Commandes » (amended 2026-12-04, after 4.16.0). All amounts and totals come from the
     server (`GET /public/v1/guest/note`).
 
 ### H. Sharing the app
@@ -111,9 +112,12 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     (« Notre séjour au Domaine Solio : petit déjeuner, bain, portail… »). Elsewhere (computer), a sheet shows the link, a
     « Copier le lien » button and one line: « À transmettre par mail au reste du groupe. »
 16. The shared link is the same stay link (same access as the person who shares it).
-17. The Sowel gate page replaces its « Partager l'accès » text button with the same share icon (with `aria-label`
-    « Partager l'accès au portail »); it shares only the gate link. Done in a separate PR on `sowel-plugin-guest-access` (Q7, 2026-12-04).
-> **Sans test** — Done in the separate `sowel-plugin-guest-access` repository (Q7, 2026-12-04), outside this repository.
+17. The Sowel gate page carries the same share icon (three linked circles, label « Partager cet accès »); it shares only the
+    gate link. **Corrected 2026-12-05:** the page guests open (`acces.domainesolio.com`) is the Sowel core's shared-access
+    visitor page (spec 181 of `mchacher/sowel`), not the `sowel-plugin-guest-access` plugin, abandoned since shared access
+    moved into the core and not installed in production. The icon is proposed in `mchacher/sowel#1364` (reviewed and merged
+    by Marc); the plugin change of 2026-12-04 (#4, v1.5.1) reaches no guest.
+> **Sans test** — Lives in the Sowel core repository (`mchacher/sowel#1364`), outside this repository.
 
 ### I. J-7 email
 

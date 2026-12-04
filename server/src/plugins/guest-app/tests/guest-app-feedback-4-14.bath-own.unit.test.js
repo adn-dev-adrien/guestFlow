@@ -40,8 +40,11 @@ withBath(`${SPEC} rules 2, 3: a placed session comes back on its day, « Votre s
   assert.deepEqual(own(isoPlus(7)), []);
 }, { start: 5, end: 9 });
 
+// The server's « today » is Paris's; the machine's (UTC on CI) is another day between midnight and 1 h, Paris time.
+const parisToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+
 withBath(`${SPEC} rule 5: the calendar opens on today when today is a day of the stay`, async ({ call }) => {
-  assert.equal((await slotsOf(call)).openOn, isoPlus(0));
+  assert.equal((await slotsOf(call)).openOn, parisToday());
 }, { start: 0, end: 4 });
 
 withBath(`${SPEC} rule 5: before the stay it opens on the stay's first day`, async ({ call }) => {

@@ -2,7 +2,7 @@
  * « Ma note » (specs/sas/arrival-sas-rework.md rules 14, 30-35) — what the stay owes and has paid, from the server: « À régler en fin de séjour »
  * (every pending amount, the total), what is settled at the departure, « Déjà réglé » (card orders, complements and notes already collected, with the
  * date). A cancelled order is struck through under its section. « Régler ma note · X € » opens the card link for exactly `payable`. The orders
- * themselves (delivery, status) stay below, each opening its own page.
+ * themselves (delivery, status) stay below, each opening its own page — never an offered one (the included bath).
  */
 import { useNavigate, useSearchParams } from 'react-router';
 import { useState } from 'react';
@@ -51,7 +51,8 @@ export default function NotePage() {
   const list = useLoad(() => api.orders(), [lang]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const orders = ((list.data && list.data.orders) || []).filter((o) => CURRENT.has(o.status));
+  // An offered order (the bath the stay includes, any 0 € order: `payment: 'none'`) is nothing consumed: it is shown on its own card, never here.
+  const orders = ((list.data && list.data.orders) || []).filter((o) => CURRENT.has(o.status) && o.payment !== 'none');
   const data = note.data;
   const empty = data && !data.due.lines.length && !data.paid.lines.length && !data.departure.lines.length && !orders.length;
 
