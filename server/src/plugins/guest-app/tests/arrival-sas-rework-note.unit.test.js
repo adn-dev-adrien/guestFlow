@@ -134,3 +134,28 @@ test('rules 30, 32, 33 — a mid-stay sale is payable, settled as a card note, a
     await ctx.close();
   }
 });
+
+// Review 2026-12-04 — a paid card order settles its own note (source guestOrder): « Déjà réglé » lists it once, as the order.
+test('rule 14 — a card order paid during the stay is listed once in « Déjà réglé »', async () => {
+  const stayId = seedStay({ start: -1, end: 3 });
+  const card = fakeProvider();
+  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
+  try {
+    const { call } = ctx;
+    reservations.commitArrivalSas(stayId, {});
+    const placed = await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: CIDER, quantity: 2 }], payment: 'card' });
+    assert.equal(placed.status, 200, JSON.stringify(placed.body));
+    const link = db.prepare('SELECT * FROM payment_links WHERE reservationId = ? ORDER BY id DESC').get(stayId);
+    card.pay(link.providerLinkId);
+    await processPaidLink({
+      ...buildPaymentEffectDeps(), link: paymentLinksModel.findById(link.id), paidPayment: { paid: true, paymentId: `pay_${link.providerLinkId}`, paidAt: new Date().toISOString() },
+    });
+    const notes = JSON.parse(stayRow(stayId).midStaySettledNotes || '[]');
+    assert.ok(notes.some((n) => n.source === 'guestOrder'), JSON.stringify(notes));
+    const note = (await call('GET', '/public/v1/guest/note')).body.data;
+    assert.equal(note.paid.total, 12, JSON.stringify(note.paid));
+    assert.equal(note.paid.lines.filter((l) => !l.cancelled).length, 1);
+  } finally {
+    await ctx.close();
+  }
+});

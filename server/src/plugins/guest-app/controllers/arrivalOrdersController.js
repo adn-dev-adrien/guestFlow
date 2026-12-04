@@ -27,6 +27,7 @@ const WORDS = Object.freeze({
   free: 'Offert',
   dueOnArrival: 'À régler',
   notEditable: 'Commande non modifiable.',
+  onTheFiche: 'Petit déjeuner compris dans la ligne du séjour : à retirer sur la fiche.',
   supplementWhole: 'Supplément soirée : retirer le bain entier, ou modifier sur la fiche.',
   paidReadOnly: 'Commande payée par carte : non modifiable ici.',
   invalid: 'Modification invalide.',
@@ -356,6 +357,18 @@ function buildArrivalOrdersController({
     }
     if (!['confirmed', 'paid', 'delivered'].includes(order.status)) return fail(res, 409, 'ORDER_NOT_EDITABLE', WORDS.notEditable);
     const card = order.payment === 'card';
+    // Review 2026-12-04 (rule 11) — an order on the note leaves its complement only through its own stored lines. A priced line that has none (a
+    // breakfast merged into the stay's own line) cannot be taken off from here: cancelling the order would leave its amount billed. The fiche does it.
+    if (!card) {
+      const claimed = stayLines().orderLines(order.reservationId).map((s) => ({ ...s, claimed: false }));
+      const orphan = order.lines.some((line) => {
+        if (!(Number(line.total) > 0)) return false;
+        const own = storedLineOf(order, line, claimed);
+        if (own) own.claimed = true;
+        return !own;
+      });
+      if (orphan) return fail(res, 409, 'ORDER_NOT_EDITABLE', WORDS.onTheFiche);
+    }
     const at = now();
     let cancelled = null;
     let refused = null;

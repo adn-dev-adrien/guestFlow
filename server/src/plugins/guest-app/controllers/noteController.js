@@ -21,6 +21,7 @@ const { formatDateNumeric } = sdk.coreModule('dateFr');
 const { notHonoured, partlyOwed } = sdk.coreModule('basketRefundOutcome');
 
 const NOTE_SOURCE = 'guestNote';
+const { ORDER_SOURCE } = require('./ordersController');
 const NOTE_REFUND_LABELS = Object.freeze({ refundOne: 'Note en ligne à rembourser', refundMany: 'Notes en ligne à rembourser' });
 
 const TEXT = {
@@ -78,7 +79,8 @@ function buildNoteController({
       if (collected && Number(row.complementAmount) > 0) {
         paid.push(lineOf(lang, T.arrivalComplement, Number(row.complementAmount), { dateLabel: row.complementPaidDate ? formatDateNumeric(row.complementPaidDate) : null }));
       }
-      parseList(row.midStaySettledNotes).forEach((n) => {
+      // A paid card order already settled its own note (extraSale.settleCard): it is listed above as the order, never twice.
+      parseList(row.midStaySettledNotes).filter((n) => n.source !== ORDER_SOURCE).forEach((n) => {
         paid.push(lineOf(lang, T.note(n.paidDate ? formatDateNumeric(n.paidDate) : ''), Number(n.total), { dateLabel: n.paidDate ? formatDateNumeric(n.paidDate) : null }));
       });
       if (Number(row.complementDeferredToCheckout || 0) === 1 && !collected && Number(row.complementAmount) > 0) {

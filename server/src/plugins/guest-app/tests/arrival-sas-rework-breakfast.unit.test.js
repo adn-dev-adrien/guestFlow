@@ -102,3 +102,18 @@ test('rule 29 — the staff push names the persons, the mornings and the hour', 
   }, { lodging: 'Le Gîte', firstName: 'Martin' });
   assert.equal(text, 'Le Gîte · Martin — Petit déjeuner 4 pers. sam. 11, dim. 12 à 8 h 30 (sur la note)');
 });
+
+// Review 2026-12-04 (rule 11 of specs/sas/arrival-sas-rework.md) — a breakfast is merged into the stay's own line: the order has no line of its own to take
+// off, so the operator's cancel refuses it (the fiche does it) instead of marking it cancelled while its amount stays billed.
+test('rule 11 — cancelling a note order whose breakfast is merged into the stay line is refused, nothing changes', async () => {
+  await withStay(async ({ stay, call }) => {
+    const placed = await call('POST', ORDERS, order([isoPlus(1)], 2, { coffee: 2, pastries: 2 }));
+    assert.equal(placed.status, 200, JSON.stringify(placed.body));
+    const { orderId } = placed.body.data;
+    const before = Number(row(stay).complementAmount);
+    const out = await call('POST', `/api/guest-app/orders/${orderId}/cancel`);
+    assert.equal(out.status, 409, JSON.stringify(out.body));
+    assert.equal(db.prepare('SELECT status FROM guest_orders WHERE id = ?').get(orderId).status !== 'cancelled', true);
+    assert.equal(Number(row(stay).complementAmount), before);
+  });
+});
