@@ -67,6 +67,7 @@ withStay('rules 31-35 — the link bills the payable amount; once paid the compl
   assert.ok(paying.body.data.paymentUrl);
   const link = db.prepare("SELECT * FROM payment_links WHERE type = 'complement' AND reservationId = ? ORDER BY id DESC").get(stayId);
   assert.equal(link.amountCents, 1200);
+  assert.deepEqual(JSON.parse(link.basketJson).carries, ['complement'], 'rule 37 — the link says it carries the complement');
   card.pay(link.providerLinkId);
   const result = await processPaidLink({
     ...buildPaymentEffectDeps(), link: paymentLinksModel.findById(link.id), paidPayment: { paid: true, paymentId: `pay_${link.providerLinkId}`, paidAt: new Date().toISOString() },

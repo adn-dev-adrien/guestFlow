@@ -133,7 +133,7 @@ function buildNoteController({
         ...snapshot.sales.map((l) => ({ title: l.label, amountCents: settlement().toCents(l.amount) })),
       ];
       const link = await payments().basketLink(stay.id, {
-        source: NOTE_SOURCE, ref: record.id, title: TEXT.fr.title(record.id), lines,
+        source: NOTE_SOURCE, ref: record.id, title: TEXT.fr.title(record.id), lines, carries: snapshot.complement ? ['complement'] : [],
       }, { redirectUrl: host ? `https://${host}/note` : null });
       notePayments().setLink(record.id, link.linkId, link.url);
       return publicHttp.ok(res, { paymentUrl: link.url });

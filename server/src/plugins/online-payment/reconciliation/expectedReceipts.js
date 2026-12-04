@@ -112,9 +112,12 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
   const out = [];
   const isPaid = (r) => String(r.state).startsWith('paid');
   const baskets = basketReceipts(row, links, brief, platform, splitFor);
-  // specs/sas/arrival-sas-rework.md rule 37 — a « Régler ma note » link that collected the arrival complement is ONE receipt, the link's: the
-  // complement row it flipped (same day) is not expected a second time.
-  const noteLinkDays = new Set(links.filter((l) => l.status === 'paid' && l.basketJson && String(l.basketJson).includes('"source":"guestNote"')).map((l) => day(l.paidAt)));
+  // specs/sas/arrival-sas-rework.md rule 37 — a « Régler ma note » link that carried the arrival complement is ONE receipt, the link's: the
+  // complement row it flipped (same day) is not expected a second time. A link of sales only never hides the complement's own receipt.
+  const carriesComplement = (l) => {
+    try { const b = JSON.parse(l.basketJson); return b && b.source === 'guestNote' && Array.isArray(b.carries) && b.carries.includes('complement'); } catch { return false; }
+  };
+  const noteLinkDays = new Set(links.filter((l) => l.status === 'paid' && l.basketJson && carriesComplement(l)).map((l) => day(l.paidAt)));
 
   if (isPlatform) {
     const balance = ledger.rows.find((r) => r.key === 'balance');

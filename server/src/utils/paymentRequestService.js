@@ -157,7 +157,8 @@ async function mintBasketLink(deps, id, basket) {
     provider: provider.id, providerLinkId: link.id, url: link.url, status: link.status,
     createdAt: createdAt.toISOString().replace('T', ' ').slice(0, 19),
     expiresAt: new Date(createdAt.getTime() + BASKET_LINK_MINUTES * 60 * 1000).toISOString(),
-    basket: { source: basket.source, ref: String(basket.ref) },
+    // specs/sas/arrival-sas-rework.md rule 37 — what the basket collects besides its own lines (`['complement']`), read by the bank reconciliation.
+    basket: { source: basket.source, ref: String(basket.ref), ...(Array.isArray(basket.carries) && basket.carries.length ? { carries: basket.carries.map(String) } : {}) },
   });
   return { id: row.id, type: 'complement', amountCents, url: link.url, status: link.status, providerLinkId: link.id, expiresAt: row.expiresAt, reused: false };
 }

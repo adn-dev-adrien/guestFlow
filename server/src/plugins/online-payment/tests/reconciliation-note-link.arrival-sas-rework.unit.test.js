@@ -17,10 +17,10 @@ test.beforeEach(() => {
   db.prepare('DELETE FROM reservations WHERE id >= 100').run();
 });
 
-const noteLink = (reservationId, cents) => db.prepare(`INSERT INTO payment_links
+const noteLink = (reservationId, cents, carries = ['complement']) => db.prepare(`INSERT INTO payment_links
     (reservationId, type, providerLinkId, url, amountCents, currency, status, createdAt, paidAt, basketJson)
     VALUES (?, 'complement', ?, 'https://pay.example.test', ?, 'EUR', 'paid', ?, ?, ?)`)
-  .run(reservationId, `pl_n${reservationId}`, cents, `${dayAt(-2)} 10:00:00`, `${dayAt(-2)}T10:05:00Z`, JSON.stringify({ source: 'guestNote', ref: '3' })).lastInsertRowid;
+  .run(reservationId, `pl_n${reservationId}`, cents, `${dayAt(-2)} 10:00:00`, `${dayAt(-2)}T10:05:00Z`, JSON.stringify({ source: 'guestNote', ref: '3', ...(carries.length ? { carries } : {}) })).lastInsertRowid;
 
 test('rule 37 — the paid link is one receipt for its gross amount; the complement it collected adds none', () => {
   const id = addReservation({
@@ -38,5 +38,14 @@ test('rule 37 — a complement collected another day, or by another path, keeps 
     balanceAmount: 400, finalPrice: 400, balancePaid: 1, balancePaidDate: dayAt(-13), complementAmount: 20, complementPaid: 1, complementPaidDate: dayAt(-9),
   });
   noteLink(id, 1200);
+  assert.ok(of(id).some((r) => r.ledgerKey === 'complement'));
+});
+
+// Review 2026-12-04 — a sales-only note link paid the day the complement was collected at the desk never hides the complement's receipt.
+test('rule 37 — a note link that did not carry the complement leaves the complement its own receipt, even the same day', () => {
+  const id = addReservation({
+    balanceAmount: 400, finalPrice: 400, balancePaid: 1, balancePaidDate: dayAt(-13), complementAmount: 20, complementPaid: 1, complementPaidDate: dayAt(-2),
+  });
+  noteLink(id, 1200, []);
   assert.ok(of(id).some((r) => r.ledgerKey === 'complement'));
 });
