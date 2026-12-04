@@ -578,3 +578,5 @@ Resolved during scoping (2026-06-12):
 
 The note field of the check-in recap sits one step lower under the divider (`mt: 1`): its shrunk label overhangs the
 field's top by half a line, and a focused field draws its label and outline on top of the line or title just above it.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ The caution page answers « Caution perçue », « En attente » (replaces « Reporter au départ »: same data, `cautionReceived = 0` and `cautionWaived = 0`, the guest brings it during the stay) and « Non » (rules 3-5 of `specs/sas/arrival-sas-rework.md`). The Mon séjour step has a new title, a purpose line, no validity line and no keypad fallback (rules 1-2). The breakfast and catering sale steps leave the property arrival SAS (rule 21).

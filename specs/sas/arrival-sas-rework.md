@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/arrival-sas-rework` |
 | **Created** | 2026-12-04 |
 | **Author** | Adrien |
@@ -93,6 +93,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 13bis. When the arrival SAS is committed with a pending caution or complement, one web push is sent to the guest's
     subscribed devices (`specs/guest-app/pwa-push-notifications.md`) with the same words as the notice (Q3, 2026-12-04).
     No reminder push afterwards.
+> **Sans test** — *Not implemented in this change (2026-12-04):* the guest app keeps no push subscription of its own (the web push of `specs/guest-app/pwa-push-notifications.md` is the staff's), so there is no guest device to push to; the notices of rule 12 show on the next opening of the app. To be specified with a guest-side push subscription.
 
 ### G. « Ma note » page (ex « Mes commandes »)
 
@@ -112,6 +113,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 16. The shared link is the same stay link (same access as the person who shares it).
 17. The Sowel gate page replaces its « Partager l'accès » text button with the same share icon (with `aria-label`
     « Partager l'accès au portail »); it shares only the gate link. Done in a separate PR on `sowel-plugin-guest-access` (Q7, 2026-12-04).
+> **Sans test** — Done in the separate `sowel-plugin-guest-access` repository (Q7, 2026-12-04), outside this repository.
 
 ### I. J-7 email
 
@@ -140,6 +142,8 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 22. When the stay includes the bath (sold or offered), the SAS shows a « Bain nordique » page:
     - **booked**: day and time of each session in large type, persons, and a « Changer » button per session;
     - **not booked**: a reminder « Bain nordique non planifié » with « Planifier » and « Plus tard ».
+> **Sans test** — *Not implemented in this change (2026-12-04):* see the note under rule 25.
+
 23. « Changer » / « Planifier » opens the planning **inside the SAS page** (no new window, no route change). It is the
     guest app's bath planning, reused whole (`specs/guest-app/guest-bath-session-move.md`): the same days and slots
     (`/shop/resources/:id/shifts` → heat-up, retention, other stays' sessions, outside bookings), **the same prices**
@@ -149,9 +153,14 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     Confirming writes the session at once through the same server path (`arrivalTime` quote + move, operator flag) and
     the page goes back to the « booked » view; a supplement becomes a line of the arrival complement (it shows in the
     SAS recap), or stays offered when the operator offers it there (`OfferableLine`).
+> **Sans test** — *Not implemented in this change (2026-12-04):* see the note under rule 25.
+
 24. The slot and the price are checked again by the server when written (`409` taken meanwhile, `PRICE_CHANGED`): the
     grid refreshes and the new price is shown before a second confirm.
+> **Sans test** — *Not implemented in this change (2026-12-04):* see the note under rule 25.
+
 25. This page replaces the current `resourceScheduling` « Planifier » step for the property arrival SAS.
+> **Sans test** — *Not implemented in this change (2026-12-04):* the bath page of the SAS (rules 22-25) is left for a follow-up. The current `resourceScheduling` « Planifier » step stays; the operator-flagged bath move, the guest app's slots and prices inside the SAS, and the re-check on write are still to be built on `controllers/arrivalTimeController.js` (`shiftsOf`, `saveChange`).
 
 ### M. Breakfast ordered in Mon séjour = breakfast entered in the SAS
 
@@ -318,3 +327,20 @@ has none; the outside-booking SAS.
 ## 9. Open questions
 
 None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
+
+## 10. Implementation progress (2026-12-04)
+
+Implemented: rules 1-12, 13, 14-16, 18-21, 26-38. Not implemented, said plainly: rule 13bis (the guest app has no push subscription of its own to push to), rule 17 (the Sowel repository, done separately) and rules 22-25 (the bath page of the SAS, left for a follow-up).
+
+Decisions taken where the spec was silent:
+
+- **Complement answer value.** « En attente » is sent as `complementSettled: false` + `complementPending: true` (and `arrivalPaymentMode: 'pending'` on the unified payment); `complementPending` is persisted as « not deferred » — no new column. The default answer stays « En fin de séjour ».
+- **Unified payment.** The unified stay + complement settlement offers « En attente » next to its existing « Plus tard ».
+- **Orders recap.** The amend endpoint (`POST /api/guest-app/orders/:id/amend`) stays for its other callers; the SAS step now offers only « Annuler ». A 0 € order and an offered line are not listed.
+- **Server input of the dialog's own sales.** The dialog no longer sends `soldOptions`; the server keeps accepting the field (plugins' sales and stored sale intents ride the same path) and `getSas` no longer serves `sasSales`.
+- **« Régler ma note ».** The snapshot a link was minted for lives in the guest app table `guest_note_payments`; the money logic (`utils/stayNoteSettlement.js`, SDK 2.59.0) is the core's. The arrival complement is collected through `reservationsModel.settleArrivalComplement` (the complement bucket alone, also used by the home's actions), the sales through `settleMidStayNote`. What the stay no longer asks when the payment lands is owed back (`partlyOwed`).
+- **« Ma note » sections.** « À régler en fin de séjour » lists the fiche's pending complement lines and the mid-stay remainder; an extra « Réglé au départ » section lists the complement deferred to the departure; cancelled orders appear struck through.
+- **Fiche QR.** A new slot `reservation.barActions` (data: `Icon`, `tooltip`, `Dialog`) lets a plugin add an icon to the reservation page bar; the guest app contributes the QR.
+- **Reconciliation.** The existing basket receipt already makes one receipt per paid link; the complement row it flipped (same day) is skipped so it is not expected twice.
+- **Mockup location.** `docs/specs/2026-12-04-arrival-sas-rework.html` (only Markdown lives under `specs/`).
+

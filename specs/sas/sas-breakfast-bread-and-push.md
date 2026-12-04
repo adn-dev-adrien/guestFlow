@@ -136,3 +136,5 @@ No data impact: all defaults are correct for existing rows.
 ## 9. Open questions
 
 Resolved 2026-07-19 with Adrien: lead defaults to 30 min **before** serving time, configurable on the breakfast option's settings (the existing « page des petits déj »).
+
+> _Amended 2026-12-04 (arrival SAS rework):_ Rule 3 (bread = persons × ½) also applies to a breakfast ordered in Mon séjour: the server computes it, the app only shows it (rule 26 of `specs/sas/arrival-sas-rework.md`); the staff push of a breakfast order names the persons, the mornings and the hour (rule 29).

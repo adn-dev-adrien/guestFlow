@@ -2028,3 +2028,5 @@ Adrien's verdicts: phone app, studio, Réglages › Intégrations card, Commande
 
 The whole spec ships in ONE pull request (the user's decision of 2026-11-05): the spec-coverage gate refuses
 code citing a spec that is still Approved, and only a spec moved to Implemented with every rule cited passes it.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ Amended by `specs/sas/arrival-sas-rework.md`: « Mes commandes » becomes « Ma note » (`GET /public/v1/guest/note`, « Régler ma note » by card, `POST /public/v1/guest/note/pay`); `/me` carries `notices[]` and `stay.shareUrl`; the header has a share icon; the breakfast sheet asks in two steps with a hard ceiling per group and the composition rides the order line (`composition`); the SAS orders step is always open, one condensed line per order, and the operator cancels any order (`POST /api/guest-app/orders/:id/cancel`, `cancelReason = 'operator'`, no refund for a card order); the « Lien Mon séjour » card leaves the fiche for a page-bar icon (slot `reservation.barActions`).

@@ -126,3 +126,5 @@ restricted access to the stay app (the move and its notification included); it g
 ## 9. Open questions
 
 None. Resolved 2026-12-03: heating → later, 1 h at most; another day allowed; collected kept, note lowered; stays first; the staff moves anything, warned.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ Planned in `specs/sas/arrival-sas-rework.md` (rules 22-25): the SAS reusing this spec's slots, prices and move rules. Not built yet.

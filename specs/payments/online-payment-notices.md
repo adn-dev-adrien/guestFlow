@@ -173,3 +173,5 @@ None open.
 - The notices are fired after the confirmation and the conflict alert and are never awaited: a slow push or SMTP holds neither the guest's return page nor the webhook. Whether a link closes the balance is read before any await, and the receipt's auto path skips a stay that already has a `sent` row or a send in flight, so two last échéances settled at once mail the guest once.
 - Event-triggered templates are ignored by the daily auto-send pass and by the check that arms it (`anyTemplateAutoSends`), so shipping `balance_received` as `auto` does not arm the 08:00 pass.
 - The e-mail is addressed only through `notifyOperator`'s gates; a payment announced when SMTP or the address is missing is announced by push only.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ A paid « Régler ma note » basket link is announced like a bucket payment: title « Note réglée en ligne · X € », body « <lodging> · <client> », counted in the home's « Paiements reçus » subject (rule 36 of `specs/sas/arrival-sas-rework.md`).

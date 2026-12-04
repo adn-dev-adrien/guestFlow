@@ -210,3 +210,5 @@ mis au jour le second mécanisme (le SAS départ) après la correction du premie
   amount** at validation — the end-of-stay complement (even with no recall) AND the recalled arrival
   complement. This moves the end-of-stay « marquer payé » to the SAS validation moment (was fiche-only); the
   fiche toggle stays available for manual correction.
+
+> _Amended 2026-12-04 (arrival SAS rework):_ A complement answered « En attente » (rule 6 of `specs/sas/arrival-sas-rework.md`) is recalled at the check-out exactly like a deferred one, unless it was collected meanwhile (home, fiche, SAS or the guest's card link): then the departure SAS asks nothing for it (rule 35).
