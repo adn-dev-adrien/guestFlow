@@ -16,6 +16,9 @@
  * à connecter ») and opens its settings place; « À configurer (n) » keeps only those that lack
  * something (the count is the server's `toConfigure`).
  *
+ * specs/plugins/plugins-phase-0-foundation.md rule 33: a successful uninstall says so in a toast whose « Voir »
+ * opens « Disponibles » on that plugin.
+ *
  * Props (tests only): onReload — what « reload » means (default: window.location.reload);
  * pollMs — the restart poll interval; restartTimeoutMs — how long before the wait says it is long.
  */
@@ -31,6 +34,7 @@ import PluginUpdateDialog from '../components/PluginUpdateDialog';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
 import LoadingState from '../components/LoadingState';
+import { useToast } from '../components/DialogProvider';
 import { useAuth } from '../hooks/useAuth';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { BUNDLE_FAILURES } from '../plugins/runtimeModules';
@@ -54,6 +58,7 @@ const startTime = () => api.getRuntimeVersion().then((v) => v.startedAt).catch((
 export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_POLL_MS, restartTimeoutMs = RESTART_TIMEOUT_MS }) {
   const { refresh } = useAuth();
   const navigate = useNavigate();
+  const { showSuccess } = useToast();
   const [toConfigureOnly, setToConfigureOnly] = useState(false);
   const [plugins, setPlugins] = useState(null);
   const [status, setStatus] = useState(null);
@@ -68,6 +73,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const [restarting, setRestarting] = useState(null);
   const [restartLate, setRestartLate] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [scrollToId, setScrollToId] = useState(null);
 
   // specs/design-system/ui-review-2026-10-19-operations.md rule 39: the list a « Rechercher » asked for must not land on the state an
   // action wrote meanwhile.
@@ -113,6 +119,14 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     return () => { stop = true; clearTimeout(first); };
   }, [restarting, restartLate, onReload, pollMs, restartTimeoutMs]);
 
+  // Rule 33 — « Voir » brings the uninstalled plugin's card into view once the Disponibles tab has drawn it.
+  useEffect(() => {
+    if (!scrollToId || tab !== 'available') return;
+    const el = document.getElementById(`plugin-${scrollToId}`);
+    if (el) el.scrollIntoView({ block: 'center' });
+    setScrollToId(null);
+  }, [scrollToId, tab, plugins]);
+
   const handleAction = async (plugin, action, options) => {
     setBusyId(plugin.id);
     setErrors((prev) => ({ ...prev, [plugin.id]: null }));
@@ -128,6 +142,12 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
       if (result && result.reload) { onReload(); return; }
       if (action === 'install') setTab('installed');
       await Promise.all([load(), refresh()]);
+      if (action === 'uninstall') {
+        showSuccess(`${plugin.name} désinstallé. Il reste disponible dans Disponibles.`, {
+          label: 'Voir',
+          onClick: () => { setTab('available'); setQuery(''); setScrollToId(plugin.id); },
+        });
+      }
     } catch (e) {
       const message = e.message || 'L’action a échoué.';
       // A confirmation the server found stale: show the list as it is now, for the next click.
@@ -269,7 +289,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
         ) : (
           <Grid container spacing={1.5}>
             {shown.map((plugin) => (
-              <Grid key={plugin.id} size={{ xs: 12, lg: 6 }}>
+              <Grid key={plugin.id} id={`plugin-${plugin.id}`} size={{ xs: 12, lg: 6 }}>
                 <PluginCard
                   plugin={plugin}
                   busy={busyId === plugin.id || busyId === '*'}

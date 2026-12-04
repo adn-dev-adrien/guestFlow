@@ -12,7 +12,9 @@
  *     openForm(options) → Promise<boolean>   FormDialog (title, content, onSubmit, submitLabel…)
  *
  *   const { showSuccess, showError } = useToast();
- *     showSuccess(message)  bottom-center Snackbar, auto-hide 4 s
+ *     showSuccess(message, action?)  bottom-center Snackbar, auto-hide 4 s; `action` { label, onClick } adds a
+ *                           button inside the toast (the toast then stays 6 s) —
+ *                           specs/plugins/plugins-phase-0-foundation.md rule 33 (« Voir »)
  *     showWarning(message)  idem, 6 s — a recorded action the operator should double-check
  *     showError(message)    idem, 6 s — the ONE post-action feedback channel (no inline Alerts,
  *                           no window.alert, no success modals).
@@ -89,7 +91,7 @@ export default function DialogProvider({ children }) {
   });
 
   // One toast at a time; a new message replaces the current one (key remount restarts the timer).
-  const showSuccess = (message) => setToast({ key: `s-${message}`, severity: 'success', message });
+  const showSuccess = (message, action = null) => setToast({ key: `s-${message}`, severity: 'success', message, action });
   const showError = (message) => setToast({ key: `e-${message}`, severity: 'error', message });
   const showWarning = (message) => setToast({ key: `w-${message}`, severity: 'warning', message });
 
@@ -181,7 +183,7 @@ export default function DialogProvider({ children }) {
         key={toast?.key}
         open={!!toast}
         onClose={closeToast}
-        autoHideDuration={toast?.severity === 'success' ? 4000 : 6000}
+        autoHideDuration={toast?.severity === 'success' && !toast.action ? 4000 : 6000}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         // xs: full-width bar (16px gutters, no centering transform). sm+: rebuild MUI's own
         // bottom-center anchoring — the previous `left: { xs: 16 }` applied to EVERY width
@@ -196,6 +198,11 @@ export default function DialogProvider({ children }) {
         <Alert
           severity={toast?.severity || 'success'}
           onClose={closeToast}
+          action={toast?.action ? (
+            <Button color="inherit" size="small" onClick={() => { toast.action.onClick(); setToast(null); }} sx={{ minHeight: 44, fontWeight: 700 }}>
+              {toast.action.label}
+            </Button>
+          ) : undefined}
           sx={(t) => ({
             width: '100%',
             fontWeight: 600,

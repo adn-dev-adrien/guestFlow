@@ -71,7 +71,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
 
 4. **Install** an available plugin → it becomes installed **and active** in one click.
 5. **Deactivate** keeps every piece of its data and its settings (Q1). **Activate** brings it back as it was.
-6. **Uninstall** is behind a two-click confirmation. In phase 0 it **keeps the data** too: the plugin
+6. **Uninstall** is behind a confirmation (a dialog since rule 33). In phase 0 it **keeps the data** too: the plugin
    returns to « Disponibles » and a reinstall finds everything back. The dialog says so. The choice to
    erase data (Q1) arrives with phase 1, when plugins own their tables.
 7. **Money never moves.** Toggling a plugin never changes a price, a payment, a balance or an accounting
@@ -178,7 +178,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
     other tabbed page — a search field, one card per plugin: icon, name, one-line
     description, status (Actif / Inactif), the action (Activer / Désactiver on installed, Installer on
     available). A click on the card opens its detail: what it adds, and « Désinstaller » behind a
-    two-click confirmation.
+    confirmation dialog (rule 33).
 23. A refusal (rule 8) shows under the card, in red, with the way out.
 24. Empty states: « Aucun plugin installé. Tout ce qui est facultatif est dans Disponibles. » and « Tous
     les plugins sont installés. »
@@ -349,7 +349,8 @@ rules bring it back as its own focused run, and record what that run found.
 | `constants/` | `settingsMenu.js` | T | New « Plugins » entry; `visibleSettingsMenu(isVisible)` drops hidden entries and the dividers left without a family (Intégrations uses `ROUTE_PLUGINS` any-of) |
 | `hooks/` | `usePlugins.js` | C | `usePlugin(id)` → boolean, from `useAuth().user.enabledPlugins` |
 | `components/` | `PluginGate.jsx` | C | Renders its children only when the plugin is active |
-| `components/` | `PluginCard.jsx` | C | One plugin card (status, action, detail, two-click uninstall, refusal) |
+| `components/` | `PluginCard.jsx` | C | One plugin card (status, action, detail, ⋯ menu with uninstall dialog, refusal) |
+| `components/` | `DialogProvider.jsx` | M | `showSuccess(message, { label, onClick })`: a toast with an action button (rule 33) |
 | `pages/` | `PluginsPage.jsx` | C | The page (rules 21–24); rule 25: « À configurer (n) » filter, navigation to a card's settings place, back arrow to the Paramètres summary |
 | `components/` | `PluginCard.jsx` | T | Rule 25: the server's state label, « Configurer » / « Réglages », « Désactiver » in ⋯ with a confirmation |
 | `pages/` | `settings/IntegrationsSettingsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
@@ -464,7 +465,7 @@ dialog: the uninstall confirmation is inline.
   `visibleSettingsMenu` drops entries and orphan dividers.
 - `components/__tests__/PluginGate.test.jsx` (3): children, nothing (never mounted), fallback.
 - `pages/__tests__/PluginsPage.test.jsx` (7): default tab, install from « Disponibles », deactivate +
-  auth refresh, refusal under the card, two-click uninstall, search + empty state, empty tab.
+  auth refresh, refusal under the card, uninstall through its dialog, search + empty state, empty tab.
 - `components/reservation/__tests__/ExtrasSection.hourly-plugin-inactive.test.jsx` (2): without the
   plugin a per-hour resource is not offered, one already sold stays listed without the sessions picker.
 - The 31 existing suites that render a gated component mock `usePlugin` to « every plugin active » —
@@ -485,14 +486,14 @@ dialog: the uninstall confirmation is inline.
   opens the dialog; the « what stops » sentence only for an active plugin; the erase checkbox and its
   red line; a refusal disables the item and prints why; confirming calls `onAction('uninstall', …)`
   with `purge` only when checked.
-- Client `PluginsPage.uninstall-toast.test.jsx`: the toast after success, « Voir » opens Disponibles.
-- E2E `plugins-page.spec.js`: uninstall through ⋯ and the dialog, then the toast.
+- Client `PluginsPage.uninstall-toast.test.jsx` (2 tests): the toast after success, « Voir » opens Disponibles on that plugin, no toast on a refusal. `PluginCard.uninstall-menu.test.jsx` has 9 tests; the erasure, erase-warning, plan and page tests moved from the two-click arming to the dialog.
+- E2E `plugins-page.spec.js`: uninstall from the unfolded card through the dialog, then from ⋯ with « Garder », the dialog, the toast and « Voir ».
 - Manual: 1280 px and 390 px (dialog full screen on the phone).
 
 ### E2E — `e2e/specs/plugins/plugins-page.spec.js` (5 tests)
 - `seed-e2e.js` installs the 12 plugins active, so every existing spec keeps the Solio configuration.
 - The spec: 12 installed on the seeded DB; deactivating Google Agenda removes its Intégrations section
-  and its API answers 404 `PLUGIN_INACTIVE`, activating brings both back; two-click uninstall → «
+  and its API answers 404 `PLUGIN_INACTIVE`, activating brings both back; uninstall through its dialog → «
   Disponibles » → install back active; SAS deactivation refused by the seeded reception account; the
   Plugins entry in the submenu.
 - **Changed from the approved plan:** the suite is not run a second time with every plugin off. The
@@ -513,7 +514,7 @@ dialog: the uninstall confirmation is inline.
   on the home page without mounting (so without any call); Options & ressources has 2 tabs, Vacances &
   fermetures shows the closures without tabs.
 - Plugins page: installing Linge adds « Linge » to the menu without a reload; SAS deactivation refused.
-- Mobile 375 px: Plugins page without horizontal scroll, detail and two-click uninstall in place.
+- Mobile 375 px: Plugins page without horizontal scroll, detail and uninstall dialog (full screen) in place.
 
 **Integrated review of inte/plugins (2026-10-19)** — rule 26: `hooks/__tests__/useAnchorScroll.settle.test.jsx` (waits for the anchor, measured
 margin, put back on a layout change, stops 800 ms after the last change and at 8 s, stops on a user
