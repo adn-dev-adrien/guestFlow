@@ -1,5 +1,5 @@
 /**
- * What the app keeps on the device (specs/guest-app.md rules 4, 9, 32, 52): the stay link to re-exchange when
+ * What the app keeps on the device (specs/guest-app/guest-app.md rules 4, 9, 32, 52): the stay link to re-exchange when
  * a session ends, the lodging poster code for the visitor fallback, the guest's language and day / night
  * choice, the visit count of the install card, the cart (local UI state) and, since specs/guest-app/guest-app-feedback-4-14.md rule 9, the new tiles
  * the guest already tapped.

@@ -114,7 +114,10 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     visit's fiche with `from=/`, as a stay row opens the stay's fiche. _(Q3, decided 2026-12-01.)_
 21. The Accueil knows nothing of the plugin: the visits reach it through a server plugin contribution to the
     planning-today payload (`api.getPlanningToday`, `arrivals[]` items with `kind: 'visit'`), and the row renderer comes
-    from a client plugin slot (`dashboard.arrivals`). With the plugin off, nothing changes. _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rule 1: a row is drawn by a plugin when it carries a `pluginId`, never because it carries a `kind` — every reservation row has `kind = 'reservation'`.)_
+    from a client plugin slot (`dashboard.arrivals`). With the plugin off, nothing changes.
+    The Accueil tells a plugin's item from a stay by its `pluginId` (added by `utils/dayArrivals.js`), never by its
+    `kind`: every reservation row carries `kind: 'reservation'` too, and reading `kind` hid every stay arrival in
+    4.13.0–4.14.0. _(Fixed 2026-12-04.)_
 
 **Unchanged**
 
