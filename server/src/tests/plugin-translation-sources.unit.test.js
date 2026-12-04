@@ -58,7 +58,7 @@ test('rule 2 — a plugin label is keyed by its provenance: a rename keeps the t
   assert.equal(isCoreKey('option:4:title'), true);
 });
 
-test('rule 3 — every registered plugin is collected, live or not; a plugin that is no longer registered loses its entries', () => {
+test('rule 3 — every registered plugin is collected, live or not; a plugin that is no longer registered keeps its entries', () => {
   const db = seedSources(freshDb());
   const model = translationsModel.create(db);
   declare('tp-d', () => rowsOf(['tp-d:thing:1:name', 'Un']));
@@ -67,8 +67,33 @@ test('rule 3 — every registered plugin is collected, live or not; a plugin tha
   run();
   assert.ok(model.listEntries().some((e) => e.entryKey === 'tp-d:thing:1:name'));
   registry.discard('tp-d');
-  assert.equal(run().removed, 1);
-  assert.ok(!model.listEntries().some((e) => e.entryKey === 'tp-d:thing:1:name'));
+  assert.equal(run().removed, 0, 'a missing or incompatible package is not a removed plugin');
+  assert.ok(model.listEntries().some((e) => e.entryKey === 'tp-d:thing:1:name'));
+});
+
+test('rule 4 — a plugin whose registration failed keeps its entries and translations; once it answers in full, a label it no longer yields goes', () => {
+  const db = seedSources(freshDb());
+  const model = translationsModel.create(db);
+  let rows = rowsOf(['tp-g:thing:1:name', 'Un'], ['tp-g:thing:2:name', 'Deux']);
+  declare('tp-g', () => rows);
+  const run = () => { const { sources, keep } = collectAll(db); return model.collect(sources, { keep }); };
+  run();
+  model.applyImport(model.planImport([{ entryKey: 'tp-g:thing:1:name', values: { en: 'One' } }]));
+  registry.markFailed('tp-g', new Error('migration failed'));
+  assert.equal(run().removed, 0);
+  assert.equal(model.listEntries().find((e) => e.entryKey === 'tp-g:thing:1:name').values.en.text, 'One');
+  registry.discard('tp-g');
+  declare('tp-g', () => rows);
+  rows = rowsOf(['tp-g:thing:1:name', 'Un']);
+  assert.equal(run().removed, 1, 'the label the healthy plugin no longer yields');
+  assert.equal(model.listEntries().find((e) => e.entryKey === 'tp-g:thing:1:name').values.en.text, 'One');
+});
+
+test('rule 2 — a plugin whose id is a core prefix (option, resource, category) cannot declare a source', () => {
+  for (const id of ['option', 'resource', 'category']) {
+    assert.throws(() => ctxOf(id).translationSource({ kind: `${id}.x`, label: 'X', collect: () => [] }), /core catalogue prefix/);
+    registry.discard(id);
+  }
 });
 
 test('rule 4 — a source that throws costs no entry and no translation of its plugin, the rest of the collection proceeds, and the error is logged once without the labels', () => {
@@ -76,7 +101,7 @@ test('rule 4 — a source that throws costs no entry and no translation of its p
   const model = translationsModel.create(db);
   let broken = false;
   declare('tp-e', () => { if (broken) throw new Error('no such table'); return rowsOf(['tp-e:thing:1:name', 'Secret label']); });
-  const run = (logger) => { const plugins = collectPluginSources(registry, logger); return model.collect([...collectSources(db), ...plugins.sources], { keep: (k) => plugins.keptPrefixes.some((p) => k.startsWith(p)) }); };
+  const run = (logger) => { const plugins = collectPluginSources(registry, logger); return model.collect([...collectSources(db), ...plugins.sources], { keep: (k) => !isCoreKey(k) && !plugins.answered.has(k.split(':')[0]) }); };
   run(silent);
   model.applyImport(model.planImport([{ entryKey: 'tp-e:thing:1:name', values: { en: 'Kept' } }]));
   broken = true;

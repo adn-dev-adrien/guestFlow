@@ -39,16 +39,18 @@ const reported = new Set();
 
 /**
  * The labels every REGISTERED plugin declared with `ctx.translationSource`, live or not (rule 3). A source that throws, or yields a
- * key outside its plugin's prefix, contributes nothing and is reported in `keptPrefixes`: the model then leaves that plugin's
- * existing entries alone (rule 4). The error is logged once per source, without the labels.
+ * key outside its plugin's prefix, contributes nothing (rule 4); the error is logged once per source, without the labels.
+ * `answered` lists the plugins whose every source answered and whose registration did not fail: only their entries may be
+ * removed by this pass. A failed, incompatible or missing plugin is not in it, so it keeps its entries and translations.
  *
- * @returns {{sources: Array, keptPrefixes: string[]}}
+ * @returns {{sources: Array, answered: Set<string>}}
  */
 function collectPluginSources(registry = require('../plugins/sdk/registry'), logger = console) {
   const sources = [];
-  const keptPrefixes = [];
+  const answered = new Set();
   for (const record of registry.all()) {
     const prefix = `${record.id}:`;
+    let complete = !record.failed;
     for (const declared of record.translationSources || []) {
       try {
         const rows = declared.collect();
@@ -61,16 +63,20 @@ function collectPluginSources(registry = require('../plugins/sdk/registry'), log
         }
         sources.push(...yielded);
       } catch (err) {
-        if (!keptPrefixes.includes(prefix)) keptPrefixes.push(prefix);
+        complete = false;
         if (!reported.has(declared.kind)) {
           reported.add(declared.kind);
           logger.warn(`[translations] source ${declared.kind} unavailable: ${err.message}`);
         }
       }
     }
+    if (complete) answered.add(record.id);
   }
-  return { sources, keptPrefixes };
+  return { sources, answered };
 }
+
+/** The plugin a catalogue key belongs to: what precedes its first colon. */
+const pluginIdOf = (entryKey) => String(entryKey).slice(0, String(entryKey).indexOf(':'));
 
 /** `[{ kind, label }]` of the plugin sources, in registration order — the « Type » column of the file (rule 5). */
 function pluginKinds(registry = require('../plugins/sdk/registry')) {
@@ -85,7 +91,8 @@ function collectAll(database) {
   const plugins = collectPluginSources();
   return {
     sources: [...collectSources(database), ...plugins.sources],
-    keep: (entryKey) => plugins.keptPrefixes.some((p) => entryKey.startsWith(p)),
+    // A plugin entry is removed only when its plugin answered in full and no longer yields it (rule 4).
+    keep: (entryKey) => !isCoreKey(entryKey) && !plugins.answered.has(pluginIdOf(entryKey)),
   };
 }
 

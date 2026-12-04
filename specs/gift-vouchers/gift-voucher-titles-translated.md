@@ -38,14 +38,19 @@ other label — by giving plugins a way to declare their own translatable labels
    - `collect()` — returns `[{ key, text }]`, synchronously, read from the plugin's own tables.
 2. **The catalogue keys a plugin label by its plugin and its provenance**, never by its text:
    `<pluginId>:…` spelled by the plugin (`gift-vouchers:campaign:3:title`), so a renamed campaign keeps its
-   translation and is flagged « à revérifier » (translation-catalogue rule 4). A key outside the
-   plugin's own prefix is refused at declaration.
+   translation and is flagged « à revérifier » (translation-catalogue rule 4). A source that yields a key
+   outside its plugin's prefix is treated as a failing source (rule 4) at collection. A plugin whose id is
+   a core prefix (`option`, `resource`, `category`) cannot declare a source at all.
 3. **Every registered plugin is collected, live or not.** A deactivated plugin keeps its entries and their
-   translations; only a plugin whose code is gone (not registered) loses them, as a deleted option does
-   (translation-catalogue rule 6).
-4. **A source that fails never costs a translation.** If `collect()` throws (tables not installed yet, a
-   broken plugin), that pass keeps every existing entry of that plugin untouched and the rest of the
-   collection proceeds; the error is logged once, without the labels.
+   translations.
+4. **A plugin that did not answer in full never costs a translation.** A plugin entry is removed only when
+   its plugin is registered, did not fail to register, every one of its sources answered, and the entry is
+   no longer yielded (its campaign was deleted). Otherwise — a source that throws (tables not installed
+   yet), a failed registration or migration, a package missing or incompatible with this release (not
+   registered at all), the boot pass that runs before plugins register — every existing entry of that
+   plugin is kept with its translations, and the rest of the collection proceeds; a failing source is
+   logged once, without the labels. (Review of 2026-12-04: the first version removed the entries of a
+   failed or missing plugin. A plugin whose code is truly gone leaves inert rows, harmless in the file.)
 5. **In the file, plugin rows come after the core rows**, grouped by kind, in the order the plugins
    registered; nothing else about the file changes (columns, encoding, import rules).
 
@@ -56,8 +61,10 @@ other label — by giving plugins a way to declare their own translatable labels
    `gift-vouchers.campaign.title`, label `Bon cadeau · nom`.
 7. **Every public answer of `/public/v1/gift-vouchers/**` asked in English names a campaign by its English
    title** when the catalogue has one, and by its French title otherwise (translation-catalogue rule 14:
-   never an empty label, never a key). Concretely: `GET /offer` (each `campaigns[].title`) and the
-   order status `GET /orders/:id` (`voucher.title`, the « Merci » screen).
+   never an empty label, never a key). Concretely: `GET /offer` (each `campaigns[].title`), the
+   amount line of a lodging voucher priced by `POST /offer/price` (its label is the campaign title), and
+   the order status `GET /orders/:id` (`voucher.title`, the « Merci » screen). The content lines of an
+   issued voucher (`contentLines`, frozen in French at the sale like the PDF) are not translated.
    A French answer is unchanged and does not read the catalogue.
 8. **Only the title shown by the site is translated.** The voucher itself — its card back (preview and
    PDF), its e-mail, the back-office, the books — keeps the French title (see §8).
@@ -81,7 +88,7 @@ other label — by giving plugins a way to declare their own translatable labels
 | `plugins/sdk/` | `createContext.js` | T | `ctx.translationSource({ kind, label, collect })`: validates the kind prefix, records it on the plugin's record (rule 1–2). |
 | `plugins/sdk/` | `registry.js` | T | Empty `translationSources: []` on each record. |
 | `plugins/sdk/` | `version.js` | T | SDK 2.57.0 → **2.58.0**. |
-| `utils/` | `translationCollector.js` | T | `collectAll`: after the core sources, asks every registered plugin's sources (rule 3); refuses keys outside the plugin prefix (rule 2); on a throw, reports that plugin's prefix as « kept » (rule 4). `pluginKinds()` for the CSV. |
+| `utils/` | `translationCollector.js` | T | `collectAll`: after the core sources, asks every registered plugin's sources (rule 3); refuses keys outside the plugin prefix (rule 2); `keep` protects every plugin entry whose plugin did not answer in full (rule 4). `pluginKinds()` for the CSV. |
 | `controllers/` | `translationsController.js` | T | Refreshes with `collectAll`, passes `pluginKinds()` to the CSV. |
 | `database.js` | — | T | The boot pass runs before plugins register: it keeps every non-core entry. |
 | `models/` | `translationsModel.js` | T | `collect(sources, { keep })`: never removes an entry for which `keep(entryKey)` is true (rule 4). |
@@ -105,6 +112,7 @@ figures and in the file.
 | Method | Endpoint | Change |
 |---|---|---|
 | GET | `/public/v1/gift-vouchers/offer?lang=en` | `campaigns[].title` English when translated. |
+| POST | `/public/v1/gift-vouchers/offer/price` (`lang: 'en'`) | The `amount` line's `label` (a lodging campaign's title) English when translated. |
 | GET | `/public/v1/gift-vouchers/orders/:id?lang=en` | The campaign title of the voucher, English when translated. |
 | GET | `/api/translations/export` | New rows `gift-vouchers:campaign:<id>:title`, type « Bon cadeau · nom ». |
 
@@ -129,12 +137,12 @@ removed by a failing plugin source.
 ## 7. Test plan
 
 ### Server unit tests
-- [x] `tests/plugin-translation-sources.unit.test.js` (7 tests) — rules 1–5 and the resolver (rule 7): declaration and prefix refusal, keys,
-      a deactivated plugin still collected, a throwing source keeps its entries and translations, plugin
+- [x] `tests/plugin-translation-sources.unit.test.js` (9 tests) — rules 1–5 and the resolver (rule 7): declaration and prefix refusal, core-prefix ids refused, keys,
+      a deactivated or unregistered plugin keeps its entries, a failed registration and a throwing source keep entries and translations, plugin
       rows after the core rows in the CSV with their French type.
-- [x] `plugins/gift-vouchers/tests/gift-voucher-titles-translated.unit.test.js` (4 tests) — rules 6–8: one-shot campaigns excluded,
+- [x] `plugins/gift-vouchers/tests/gift-voucher-titles-translated.unit.test.js` (5 tests) — rules 6–8: one-shot campaigns excluded,
       renamed campaign flagged « à revérifier », `/offer?lang=en` English title when translated and French
-      otherwise, French answer unchanged, the order status, the PDF/mail title stays French.
+      otherwise, French answer unchanged, the amount line of `/offer/price`, the order status, the PDF/mail title stays French.
 - [x] SDK pin updated for 2.58.0 (`sdk-mail-record`) and the plugin range (`gift-voucher-plugin`).
 
 ### Manual verification

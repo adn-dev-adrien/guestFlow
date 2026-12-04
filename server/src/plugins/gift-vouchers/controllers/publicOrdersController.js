@@ -192,8 +192,12 @@ function buildPublicOrdersController({
     if (!isObject(req.body)) throw new Refusal('BODY_INVALID');
     const answered = offerService.price(requestOf(req.body));
     if (!answered.ok) throw new Refusal(answered.code, answered.message);
+    // Rule 7 — the amount line of a lodging voucher is the campaign's title: named like the offer names it.
+    const campaign = langOf(req) === 'en' && typeof req.body.slug === 'string' ? campaigns.findBySlug(req.body.slug) : null;
+    const titled = campaign ? titleOf(req, names('en')) : null;
+    const lines = titled ? answered.lines.map((l) => (l.kind === 'amount' ? { ...l, label: titled(campaign.id, l.label) } : l)) : answered.lines;
     return respond.ok(res, localized({
-      lines: answered.lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
+      lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
     }, req));
   });
 

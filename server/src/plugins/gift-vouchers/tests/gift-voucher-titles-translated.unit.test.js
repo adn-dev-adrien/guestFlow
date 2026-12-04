@@ -91,3 +91,18 @@ test('rule 7 — the order status in English carries the English campaign title;
     await server.close();
   }
 });
+
+test('rule 7 — the amount line of a lodging voucher priced in English carries the English title; in French, the French one', async () => {
+  clearTranslations();
+  const lodging = api.campaigns.firstLodging();
+  translate(lodging, 'Gift voucher');
+  const server = await fx.serve(api);
+  try {
+    const price = async (lang) => (await server.call('POST', '/public/v1/gift-vouchers/offer/price', { slug: lodging.slug, amountCents: 10000, ...lang }, { 'x-test-ip': '10.0.6.4' })).body.data;
+    const amountLabel = (data) => data.lines.find((l) => l.kind === 'amount').label;
+    assert.equal(amountLabel(await price({ lang: 'en' })), 'Gift voucher');
+    assert.equal(amountLabel(await price({})), lodging.title);
+  } finally {
+    await server.close();
+  }
+});

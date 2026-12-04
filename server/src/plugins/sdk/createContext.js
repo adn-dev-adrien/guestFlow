@@ -31,6 +31,9 @@ const PUSH_CHANNEL_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 const WEB_APP_PATH = /^\/[a-z0-9][a-z0-9-]*$/;
 const RESERVED_WEB_PATHS = Object.freeze(['/api', '/public', '/uploads', '/plugin-assets', '/login', '/assets']);
 
+// The core's own catalogue prefixes (option:, resource:, category:): a plugin of that id would collide with them.
+const CORE_TRANSLATION_PREFIXES = Object.freeze(['option', 'resource', 'category']);
+
 function createContext(id, {
   db, settingsModel, dataDir = null, mailService = null, houseSettings = null, mailLog = null, templates = null,
 } = {}) {
@@ -582,6 +585,7 @@ function createContext(id, {
     // `collect()` returns `[{ key, text }]` synchronously — each key starts with `<pluginId>:` (rule 2) and is spelled by the plugin
     // from the provenance of the text (never the text itself), so a renamed label keeps its translation.
     translationSource({ kind, label, collect } = {}) {
+      if (CORE_TRANSLATION_PREFIXES.includes(record.id)) throw new Error(`${prefix} "${record.id}" is a core catalogue prefix: no translation source`);
       if (typeof kind !== 'string' || !kind.startsWith(`${record.id}.`) || kind.length === record.id.length + 1) {
         throw new Error(`${prefix} a translation source kind must start with "${record.id}."`);
       }
