@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -16,6 +16,10 @@ function buildAdminRouter({
   router.get('/lodgings/:propertyId/qr-poster.pdf', lodgings.qrPoster);
   router.get('/reservations/:id/stay-link', stayLinks.read);
   router.post('/reservations/:id/stay-link/regenerate', stayLinks.regenerate);
+  // specs/sas/arrival-sas-rework.md rules 22-25 — the arrival SAS plans the bath through the guest app's own shifts, prices and move rules.
+  router.get('/reservations/:id/bath/shifts', arrivalTime.adminShifts);
+  router.post('/reservations/:id/bath/move/quote', arrivalTime.adminQuote);
+  router.post('/reservations/:id/bath/move', arrivalTime.adminMove);
   router.get('/items', items.list);
   router.get('/items/:kind/:id', items.read);
   router.put('/items/:kind/:id', items.write);

@@ -14,6 +14,7 @@ const sdk = require('../sdk');
 const NO_STEP = { applicable: false, resources: [] };
 const moveLock = () => sdk.coreModule('sessionMoveLock');
 const equipment = () => sdk.coreModule('sessionEquipment');
+const personsOf = (reservation) => Math.max(0, (Number(reservation.adults) || 0) + (Number(reservation.children) || 0));
 
 function createSasStep({ db, scheduling, reservations, now = () => new Date() }) {
   // Per-person equipment rule 19: what the stay's managed equipment held before this commit's `write`, for the `after` that moves the line by the difference.
@@ -21,7 +22,8 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
 
   const data = (reservationId) => {
     const reservation = reservations.getByIdWithDetails(reservationId);
-    return reservation ? scheduling().getSchedulingPayload(reservation) : NO_STEP;
+    // Arrival-sas-rework rule 22 — `persons` is the party the « Bain nordique » page names beside each session.
+    return reservation ? { ...scheduling().getSchedulingPayload(reservation), persons: personsOf(reservation) } : NO_STEP;
   };
 
   const blocksOf = (payload) => (payload && Array.isArray(payload.blocks) ? payload.blocks : []);

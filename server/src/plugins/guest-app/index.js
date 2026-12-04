@@ -272,7 +272,7 @@ function buildGuestApi({
       }),
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places,
+      home, places, arrivalTime,
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
     homeSelection: home.selection,
@@ -375,6 +375,9 @@ function register(ctx) {
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/amend$/ },
     // specs/sas/arrival-sas-rework.md rule 11 — and cancels one from the SAS recap, on the same terms.
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/cancel$/ },
+    // specs/sas/arrival-sas-rework.md rules 22-25 — and plans the bath from the SAS, on the same day-window terms (judged by the handler).
+    { method: 'GET', re: /^\/guest-app\/reservations\/\d+\/bath\/shifts$/ },
+    { method: 'POST', re: /^\/guest-app\/reservations\/\d+\/bath\/move(\/quote)?$/ },
     { method: 'GET', re: /^\/guest-app\/planning\/order-cards$/ },
     // Rule 37quater — the reservation editor's « Stock : épuisé » warning.
     { method: 'GET', re: /^\/guest-app\/stock$/ },
