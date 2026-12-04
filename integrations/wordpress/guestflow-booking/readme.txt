@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.31.0
+Stable tag: 1.32.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.32.0 =
+* Bons cadeaux : les bons du bain nordique passent en premier, le séjour ensuite, dans la liste des offres comme dans le sélecteur « Votre cadeau ».
 
 = 1.31.0 =
 * Peignoirs et linge de toilette : le panneau de réservation propose un nombre — « Nombre de peignoirs » et « Nombre de personnes servies » — avec un − / + borné par GuestFlow (par défaut, minimum et maximum viennent du devis). Un nombre non touché n'est pas envoyé : GuestFlow garde son défaut. Avec un GuestFlow plus ancien, la ligne reste une simple case à cocher.

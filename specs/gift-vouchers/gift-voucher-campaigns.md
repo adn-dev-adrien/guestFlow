@@ -213,7 +213,8 @@ Rules are identities: a rule is never renumbered, new rules are appended
 
 ### 3.C The giver's tunnel
 
-16. The purchase page shows the campaigns on sale, grouped by kind.
+16. The purchase page shows the campaigns on sale, grouped by kind: `resource` (the nordic bath) first, then
+    `lodging` (the stay) — owner decision of 2026-12-04, connector 1.32.0; the stay came first before.
     - Arriving by a campaign's permanent link (rule 9) opens that campaign directly.
     - A `lodging` campaign opens the existing free-amount page, unchanged: amount, ideas, « Prix
       indicatifs, susceptibles d'évoluer. »
@@ -701,7 +702,7 @@ Rules are identities: a rule is never renumbered, new rules are appended
     decision of 2026-11-25, variant « C » of three mock-ups, the others being « A » a styled back link and « B » a breadcrumb).
     - Shown only when more than one campaign is on sale (the condition of the former back link): a `nav`
       named « Votre cadeau » (EN « Your gift ») holding one button per campaign, in the chooser's order
-      (lodging first, then resource), each with the campaign's thumbnail (lazy, rule 62), its title and
+      (resource first, then lodging — rule 16), each with the campaign's thumbnail (lazy, rule 62), its title and
       its price (`money(totalCents)` for a resource campaign) or « Montant au choix » for lodging.
     - The open campaign's card carries `aria-current="true"` (accent border, inset ring, dot, warmer
       background) and does nothing on click; any other card opens its campaign in place through

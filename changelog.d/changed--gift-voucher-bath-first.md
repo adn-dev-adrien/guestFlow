@@ -1,0 +1,1 @@
+- **Bons cadeaux (site)** : les bons du bain nordique s’affichent avant le bon séjour, dans la liste des offres comme dans le sélecteur « Votre cadeau » (connecteur WordPress 1.32.0).
