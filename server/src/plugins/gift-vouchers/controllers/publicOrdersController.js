@@ -11,6 +11,7 @@ const { visitorHashOf } = require('../visitorHash');
 const { statusOf, activityOfCampaign } = require('../offerService');
 const { contentLines } = require('../contentsText');
 const texts = require('../publicTextsEn');
+const { campaignTitleKey } = require('../translationKeys');
 
 const MAX_RETURN_PATH = 200;
 const ORDERS_PER_HOUR = 5;
@@ -75,6 +76,8 @@ function buildPublicOrdersController({
     return stated === 'en' ? 'en' : 'fr';
   };
   // The English catalogue is read only for an English answer (RR2-16): French pays nothing.
+  // Rule 7 of specs/gift-vouchers/gift-voucher-titles-translated.md: a campaign is named by its English title when the catalogue has one, its French one otherwise.
+  const titleOf = (req, resolver) => (campaignId, french) => (langOf(req) === 'en' ? resolver.label(campaignTitleKey(campaignId), french) : french);
   const localized = (data, req) => texts.localize(data, langOf(req), langOf(req) === 'en' ? { names: names('en') } : {});
   // A refusal of this controller has its sentence in both languages; one of the sale service (an offer closed, a price the engine refuses) carries its own, in French.
   const refuse = (req, res, refusalCode, headers = {}, detail = null, field = null, extra = {}) => {
@@ -125,12 +128,14 @@ function buildPublicOrdersController({
   async function read(req, res) {
     const offer = await offerService.offer();
     const back = cardBack ? await cardBack.offer() : null;
+    const titled = titleOf(req, langOf(req) === 'en' ? names('en') : null);
     const offered = offer.campaigns.map((c) => {
       const current = currentTerms(activityOfCampaign(c));
       const stored = campaigns.findBySlug(c.slug);
       const visual = siteVisual ? siteVisual.describe(stored) : null;
       return {
         ...c,
+        title: stored ? titled(stored.id, c.title) : c.title,
         termsVersionId: current ? current.id : null,
         termsVersion: current ? current.version : null,
         visual,
@@ -283,7 +288,7 @@ function buildPublicOrdersController({
       voucher: {
         number: voucher.number,
         kind: rules.contentsOf(voucher).kind,
-        title: campaign ? campaign.title : null,
+        title: campaign ? titleOf(req, langOf(req) === 'en' ? names('en') : null)(campaign.id, campaign.title) : null,
         contentLines: contentLines(voucher),
         brand: brand(),
         amountCents: voucher.amountCents,
