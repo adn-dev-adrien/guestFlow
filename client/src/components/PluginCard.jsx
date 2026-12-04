@@ -308,7 +308,7 @@ export default function PluginCard({
         onClose={() => { setConfirmUninstall(false); setErase(false); }}
         onConfirm={() => { setConfirmUninstall(false); act('uninstall', erase ? { purge: true } : undefined); }}
         title={`Désinstaller ${plugin.name} ?`}
-        message={`${active ? 'Ce qu’il ajoute s’arrête. ' : ''}Il retourne dans Disponibles ; le réinstaller remet ses réglages.`}
+        message={`${active ? 'Ce qu’il ajoute s’arrête. ' : ''}${erase ? 'Il retourne dans Disponibles.' : 'Il retourne dans Disponibles ; ses réglages et ses données sont gardés, le réinstaller remet tout en place.'}`}
         details={plugin.erasable ? (
           <>
             {eraseWarnings.map((line) => (

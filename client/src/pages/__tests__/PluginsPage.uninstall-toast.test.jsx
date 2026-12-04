@@ -74,3 +74,16 @@ test('rule 33: a refused uninstall shows no toast', async () => {
   expect(screen.queryByText(/désinstallé/)).toBeNull();
   expect(screen.queryByRole('button', { name: 'Voir' })).toBeNull();
 });
+
+test('rule 33: « Voir » clears a search that would hide the plugin in Disponibles', async () => {
+  api.getPlugins.mockResolvedValueOnce(INSTALLED).mockResolvedValue(AFTER);
+  api.uninstallPlugin.mockResolvedValue({});
+  renderPage();
+  await userEvent.type(await screen.findByPlaceholderText('Chercher un plugin…'), 'linge');
+  await uninstallLinen();
+  await screen.findByText('Linge et blanchisserie désinstallé. Il reste disponible dans Disponibles.');
+  await userEvent.type(screen.getByPlaceholderText('Chercher un plugin…'), 'zzz');
+  await userEvent.click(screen.getByRole('button', { name: 'Voir' }));
+  expect(screen.getByPlaceholderText('Chercher un plugin…')).toHaveValue('');
+  expect(screen.getByText('Linge et blanchisserie')).toBeInTheDocument();
+});

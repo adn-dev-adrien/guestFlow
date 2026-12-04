@@ -57,7 +57,7 @@ test('uninstall asks in a dialog, moves the plugin to « Disponibles », and it 
   await googleCard(page).getByText(GOOGLE).click();
   await googleCard(page).getByRole('button', { name: 'Désinstaller' }).click();
   const dialog = page.getByRole('dialog', { name: `Désinstaller ${GOOGLE} ?` });
-  await expect(dialog.getByText('Il retourne dans Disponibles ; le réinstaller remet ses réglages.')).toBeVisible();
+  await expect(dialog.getByText('Il retourne dans Disponibles ; ses réglages et ses données sont gardés, le réinstaller remet tout en place.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Désinstaller' }).click();
 
   await expect(page.getByText(`${GOOGLE} désinstallé. Il reste disponible dans Disponibles.`)).toBeVisible();

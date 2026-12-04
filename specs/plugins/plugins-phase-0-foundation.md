@@ -300,9 +300,12 @@ rules bring it back as its own focused run, and record what that run found.
     - A refusal (`actions.uninstall.blockedBy`, or the plugin's `blocker`) disables the item and is
       printed under it, as for « Désactiver… ».
     - « Désinstaller… » opens a confirmation dialog (`ConfirmDialog`, full screen on `xs`):
-      « Désinstaller Google Agenda ? — La synchronisation avec Google Agenda s'arrête. Il retourne
-      dans Disponibles ; le réinstaller remet ses réglages. » The « what stops » sentence is shown for
-      an active plugin only. For an erasable plugin, the dialog carries the « Effacer aussi ses
+      « Désinstaller Google Agenda ? — Ce qu'il ajoute s'arrête. Il retourne dans Disponibles ; ses
+      réglages et ses données sont gardés, le réinstaller remet tout en place. » « Ce qu'il ajoute
+      s'arrête. » — the generic sentence of the « Désactiver » dialog (rule 25); the server gives no
+      per-plugin wording — is shown for an active plugin only. With « Effacer aussi ses données »
+      ticked, the second sentence becomes « Il retourne dans Disponibles. » (rule 6: the dialog
+      always says what happens to the data). Cancelling resets the checkbox. For an erasable plugin, the dialog carries the « Effacer aussi ses
       données » checkbox and the erase warnings of phase 1 rule 22 / phase 3b rule 18; checked, it
       reads « Seront effacés : … C'est définitif. » in red and the button becomes « Désinstaller et
       effacer ». Buttons: [Garder] [Désinstaller].
@@ -486,7 +489,7 @@ dialog: the uninstall confirmation is inline.
   opens the dialog; the « what stops » sentence only for an active plugin; the erase checkbox and its
   red line; a refusal disables the item and prints why; confirming calls `onAction('uninstall', …)`
   with `purge` only when checked.
-- Client `PluginsPage.uninstall-toast.test.jsx` (2 tests): the toast after success, « Voir » opens Disponibles on that plugin, no toast on a refusal. `PluginCard.uninstall-menu.test.jsx` has 9 tests; the erasure, erase-warning, plan and page tests moved from the two-click arming to the dialog.
+- Client `PluginsPage.uninstall-toast.test.jsx` (3 tests): the toast after success, « Voir » opens Disponibles on that plugin and clears a search that would hide it, no toast on a refusal. `PluginCard.uninstall-menu.test.jsx` has 10 tests (incl. the checkbox reset after « Garder »); the erasure, erase-warning, plan and page tests moved from the two-click arming to the dialog.
 - E2E `plugins-page.spec.js`: uninstall from the unfolded card through the dialog, then from ⋯ with « Garder », the dialog, the toast and « Voir ».
 - Manual: 1280 px and 390 px (dialog full screen on the phone).
 

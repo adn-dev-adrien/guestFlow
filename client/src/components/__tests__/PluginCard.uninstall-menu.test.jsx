@@ -1,7 +1,7 @@
 // specs/plugins/plugins-phase-0-foundation.md rule 33 — « Désinstaller… » sits in the ⋯ menu of every installed
 // card and opens one confirmation dialog, also opened by the button of the unfolded card.
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -49,7 +49,7 @@ test('rule 33: « Désinstaller… » opens the dialog; the « what stops » sen
   await openMenu();
   await userEvent.click(screen.getByRole('menuitem', { name: 'Désinstaller…' }));
   const dialog = screen.getByRole('dialog', { name: 'Désinstaller Vacances scolaires ?' });
-  expect(dialog).toHaveTextContent('Ce qu’il ajoute s’arrête. Il retourne dans Disponibles ; le réinstaller remet ses réglages.');
+  expect(dialog).toHaveTextContent('Ce qu’il ajoute s’arrête. Il retourne dans Disponibles ; ses réglages et ses données sont gardés, le réinstaller remet tout en place.');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Garder' }));
   unmount();
 
@@ -57,7 +57,7 @@ test('rule 33: « Désinstaller… » opens the dialog; the « what stops » sen
   await openMenu();
   await userEvent.click(screen.getByRole('menuitem', { name: 'Désinstaller…' }));
   const inactive = screen.getByRole('dialog');
-  expect(inactive).toHaveTextContent('Il retourne dans Disponibles ; le réinstaller remet ses réglages.');
+  expect(inactive).toHaveTextContent('Il retourne dans Disponibles ; ses réglages et ses données sont gardés, le réinstaller remet tout en place.');
   expect(inactive).not.toHaveTextContent('s’arrête');
 });
 
@@ -94,6 +94,7 @@ test('rule 33: a refusal disables the menu item and prints why under it', async 
   const item = screen.getByRole('menuitem', { name: /Désinstaller…/ });
   expect(item).toHaveAttribute('aria-disabled', 'true');
   expect(item).toHaveTextContent('Utilisé par Google Vacation Rentals : à désinstaller d’abord.');
+  await userEvent.click(item, { pointerEventsCheck: 0 });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(onAction).not.toHaveBeenCalled();
 });
@@ -105,4 +106,20 @@ test('rule 33: the button of the unfolded card opens the same dialog, and « Gar
   const dialog = screen.getByRole('dialog', { name: 'Désinstaller Vacances scolaires ?' });
   await userEvent.click(within(dialog).getByRole('button', { name: 'Garder' }));
   expect(onAction).not.toHaveBeenCalled();
+});
+
+test('rule 33: « Garder » after ticking the checkbox resets it — reopened, the dialog keeps the data again', async () => {
+  const onAction = renderCard(plugin());
+  await openMenu();
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Désinstaller…' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: 'Effacer aussi ses données' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Garder' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await openMenu();
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Désinstaller…' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(within(dialog).getByRole('checkbox', { name: 'Effacer aussi ses données' })).not.toBeChecked();
+  expect(within(dialog).getByText(/ses réglages et ses données sont gardés/)).toBeTruthy();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Désinstaller' }));
+  expect(onAction).toHaveBeenCalledWith('uninstall', undefined);
 });
