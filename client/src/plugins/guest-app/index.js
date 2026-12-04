@@ -1,4 +1,4 @@
-// Application clients — client module (specs/guest-app.md §4.2).
+// Application clients — client module (specs/guest-app/guest-app.md §4.2).
 import { lazy } from 'react';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
@@ -21,7 +21,7 @@ export default {
       keywords: ['Application clients', 'Mon séjour', 'Livret', 'QR', 'Studio'],
       Component: lazy(() => import('./SettingsGuestAppSection')),
     }],
-    // specs/guest-app.md rule 9bis (a) — « Mon séjour » takes the SAS « Portail » step over while the SAS data says
+    // specs/guest-app/guest-app.md rule 9bis (a) — « Mon séjour » takes the SAS « Portail » step over while the SAS data says
     // this stay has a link; the gate key's own step becomes its « QR du portail seul ».
     'sas.portal': [{
       key: 'stay-app',
@@ -55,7 +55,7 @@ export default {
     'reservation.optionLine': [{ key: 'stock', appliesTo: () => true, Component: lazy(() => import('./StockLineWarning')) }],
     'reservation.resourceLine': [{ key: 'stock', appliesTo: () => true, Component: lazy(() => import('./StockLineWarning')) }],
     // Rule 45 — « Commandes clients », in the day-to-day group of the side menu. Admin only: the reception role sees
-    // only the dashboard, the planning and its account (specs/reception-role-checkin-only.md); it marks an order
+    // only the dashboard, the planning and its account (specs/sas/reception-role-checkin-only.md); it marks an order
     // delivered from the order's card on the planning.
     routes: [{ path: '/commandes-app', Component: lazy(() => import('./GuestOrdersPage')), roles: ['admin'] }],
     'nav.items': [{ path: '/commandes-app', label: 'Commandes clients', Icon: RoomServiceOutlinedIcon, after: '/planning' }],

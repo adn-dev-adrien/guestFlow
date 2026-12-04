@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -11,8 +11,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.56.0",
+  "sdk": "^2.59.0",
   "changelog": {
+    "1.16.0": [
+      "Caution et complément : la réponse « En attente » (la personne règle pendant le séjour) remplace « Reporter au départ » ; le complément a « CB / Chèque », « Payé en liquide », « En attente » et « En fin de séjour ».",
+      "Les pages « vente du petit déjeuner » et « restauration » quittent le sas d’arrivée : le client les commande dans Mon séjour.",
+      "L’accueil de GuestFlow liste les séjours « En attente » (caution, complément) avec les actions pour les régler sans ouvrir la fiche.",
+      "Demande le SDK 2.59.0 de GuestFlow."
+    ],
     "1.15.0": [
       "Déplacer dans « Planifier » un bain déjà en chauffe ou allumé demande d’abord confirmation (« Déplacer quand même ») au lieu d’être refusé ; la coche « Démarrer » reste sur le même jour.",
       "Demande le SDK 2.56.0 de GuestFlow."

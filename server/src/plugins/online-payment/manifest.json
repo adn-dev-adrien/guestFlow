@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.48.0",
   "changelog": {
+    "1.13.0": [
+      "Le paiement de « Ma note » par le client compte pour un seul encaissement attendu au rapprochement bancaire.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
     "1.0.0": [
       "Première version publiée en paquet."
     ],

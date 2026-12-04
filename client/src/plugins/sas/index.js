@@ -1,4 +1,4 @@
-// Arrivée et départ guidés (SAS) — client module (specs/plugins-phase-2-hosts.md §3.C).
+// Arrivée et départ guidés (SAS) — client module (specs/plugins/plugins-phase-2-hosts.md §3.C).
 import { lazy } from 'react';
 
 export default {
@@ -11,7 +11,7 @@ export default {
       key: 'sas', value: 'sas', label: 'Facturables au SAS', order: 30, Component: lazy(() => import('./BillableAmountsTab')),
     }],
     // The gate code handed out at arrival, in Paramètres › Établissement, and the word that finds it
-    // there (specs/platform-settings-relay-and-review.md rule 11).
+    // there (specs/platforms/platform-settings-relay-and-review.md rule 11).
     'settings.etablissement': [{ key: 'portal-code', order: 10, Component: lazy(() => import('./SettingsPortalCodeField')) }],
     // specs/sas/arrival-sas-rework.md rule 38 — « En attente » on the home.
     'dashboard.alerts': [{ key: 'arrival-pending', order: 20, Component: lazy(() => import('./ArrivalPendingAlert')) }],

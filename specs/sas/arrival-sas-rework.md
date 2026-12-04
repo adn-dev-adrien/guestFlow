@@ -7,7 +7,7 @@
 | **Created** | 2026-12-04 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mockup** | `specs/sas/arrival-sas-rework-maquette.html` |
+| **Mockup** | `docs/specs/2026-12-04-arrival-sas-rework.html` |
 
 ## 1. Context
 

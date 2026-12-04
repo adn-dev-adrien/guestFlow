@@ -1,5 +1,5 @@
 /**
- * Arrivée et départ guidés (SAS) — module per specs/plugins-phase-2-hosts.md §3.C.
+ * Arrivée et départ guidés (SAS) — module per specs/plugins/plugins-phase-2-hosts.md §3.C.
  *
  * The plugin owns the SAS routes, the controller that reads and orchestrates, and the « Facturables »
  * prices. The commit itself — payments at the door, complement lines, caution, settlement — stays in
@@ -12,7 +12,7 @@
 const id = 'sas';
 
 function register(ctx) {
-  // specs/plugins-phase-p-productisation.md rule 16 — « Contrôle de l'extincteur ».
+  // specs/plugins/plugins-phase-p-productisation.md rule 16 — « Contrôle de l'extincteur ».
   require('./settings').bind(ctx);
 
   // Resolved on the first request: the controllers bind core models when they load, and plugins
@@ -21,17 +21,17 @@ function register(ctx) {
   const billables = (name) => (req, res) => require('./billablesController')[name](req, res);
 
   ctx.route('get', '/api/reservations/:id/sas', controller('getSas'));
-  // specs/sas-arrival-total-server-side.md rule 3 — the recap of a draft, written nowhere.
+  // specs/sas/sas-arrival-total-server-side.md rule 3 — the recap of a draft, written nowhere.
   ctx.route('post', '/api/reservations/:id/sas/arrival/preview', controller('previewArrival'));
   ctx.route('post', '/api/reservations/:id/sas/arrival', controller('commitArrival'));
-  // specs/sas-departure-recap-server-side.md rule 3 — same for the check-out.
+  // specs/sas/sas-departure-recap-server-side.md rule 3 — same for the check-out.
   ctx.route('post', '/api/reservations/:id/sas/departure/preview', controller('previewDeparture'));
   ctx.route('post', '/api/reservations/:id/sas/departure', controller('commitDeparture'));
 
-  // The reception role runs the check-in and check-out (specs/reception-role-checkin-only.md §3.6
-  // rule 11). The controller still refuses a SAS outside its day (specs/reception-sas-today-only.md).
-  // The previews are door money, like the read (specs/sas-arrival-total-server-side.md rule 23,
-  // specs/sas-departure-recap-server-side.md rule 21).
+  // The reception role runs the check-in and check-out (specs/sas/reception-role-checkin-only.md §3.6
+  // rule 11). The controller still refuses a SAS outside its day (specs/sas/reception-sas-today-only.md).
+  // The previews are door money, like the read (specs/sas/sas-arrival-total-server-side.md rule 23,
+  // specs/sas/sas-departure-recap-server-side.md rule 21).
   ctx.reception([
     { method: 'GET', re: /^\/reservations\/\d+\/sas$/ },
     { method: 'POST', re: /^\/reservations\/\d+\/sas\/arrival$/ },

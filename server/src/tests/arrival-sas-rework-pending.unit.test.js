@@ -11,7 +11,7 @@ const model = require('../models/reservationsModel');
 const { pendingOf, cautionPending, complementPending } = require('../utils/pendingStayItems');
 const { noticesOf } = require('../plugins/guest-app/notices');
 
-const SAS_DONE = { arrivalSasDoneAt: '2026-01-01 10:00:00' };
+const SAS_DONE = { arrivalSasDoneAt: '2026-01-01 10:00:00' }; // date-literal-ok: a stored stamp nothing compares with today
 
 test('rule 4 — a caution is pending once the SAS is done, the amount > 0, and it is neither received nor waived', () => {
   assert.deepEqual(cautionPending({ ...SAS_DONE, cautionAmount: 500 }), { amount: 500 });
@@ -80,7 +80,7 @@ test('rule 5 — the complement leaves the pending list as soon as it is collect
   const id = stayWithComplement();
   model.commitArrivalSas(id, { complementSettled: false, complementPending: true });
   assert.ok(pendingOf(model.getByIdWithDetails(id)).complement);
-  model.settleArrivalBuckets(id, { mode: 'card', date: '2026-01-02' });
+  model.settleArrivalBuckets(id, { mode: 'card', date: '2026-01-02' }); // date-literal-ok: a payment date nothing compares with today
   assert.equal(pendingOf(model.getByIdWithDetails(id)).complement, null);
 });
 

@@ -1,5 +1,5 @@
 /**
- * The staff's side of the guest orders (specs/guest-app.md rules 41bis, 43, 45): the « Commandes clients » page and the
+ * The staff's side of the guest orders (specs/guest-app/guest-app.md rules 41bis, 43, 45): the « Commandes clients » page and the
  * planning's « Commande client » cards, both ready to render, and « Marquer livrée ». Admin and reception (the
  * reception prepares and delivers).
  *

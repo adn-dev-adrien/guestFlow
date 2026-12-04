@@ -1,4 +1,4 @@
-// The guest-app plugin's own admin endpoints (`/api/guest-app/**`, specs/guest-app.md §4.3), kept in the plugin and
+// The guest-app plugin's own admin endpoints (`/api/guest-app/**`, specs/guest-app/guest-app.md §4.3), kept in the plugin and
 // reached through the core's generic `api.pluginRequest` (same session, errors and data-changed event).
 import { api } from '../sdk';
 

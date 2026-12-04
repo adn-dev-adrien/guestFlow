@@ -54,7 +54,7 @@ test('rule 6 — the default answer keeps today\'s « En fin de séjour »: not 
 });
 
 test('rule 6 — a SAS already done reopens on « En attente » when the complement is unpaid and not deferred', async () => {
-  await openRecap({ arrivalSasDoneAt: '2026-01-01 10:00:00', complementDeferredToCheckout: 0 });
+  await openRecap({ arrivalSasDoneAt: '2026-01-01 10:00:00', complementDeferredToCheckout: 0 }); // date-literal-ok: a stored stamp nothing compares with today
   expect(screen.getByRole('button', { name: 'En attente' }).className).toMatch(/contained/);
 });
 

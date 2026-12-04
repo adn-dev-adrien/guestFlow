@@ -1,5 +1,5 @@
 /**
- * SasStayAppStep — the arrival SAS's « Mon séjour » step (specs/guest-app.md rules 1, 9bis a; specs/sas/arrival-sas-rework.md rules 1-2).
+ * SasStayAppStep — the arrival SAS's « Mon séjour » step (specs/guest-app/guest-app.md rules 1, 9bis a; specs/sas/arrival-sas-rework.md rules 1-2).
  *
  * While the guest app is active and the lodging is in it, this step takes the place of the « Portail » step:
  * the QR of the stay's own link (the app opens on the stay: gate, booklet, shop, bath) under one line saying what the app is for,
@@ -13,7 +13,7 @@
  *   reservationId: number
  *   gateStep:      ReactNode  — the gate key's own step (gate-access), null when the stay has no key
  *
- * Contributed to the `sas.portal` slot with `leadsStep` (specs/plugins-phase-1-sdk.md rule 17).
+ * Contributed to the `sas.portal` slot with `leadsStep` (specs/plugins/plugins-phase-1-sdk.md rule 17).
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Collapse, Stack, Typography } from '@mui/material';

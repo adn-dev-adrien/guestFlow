@@ -36,8 +36,8 @@ const amend = (call, id, body) => call('POST', `/api/guest-app/orders/${id}/amen
 const slots = async (call) => (await call('GET', `/public/v1/guest/shop/resources/${BATH}/slots`)).body.data;
 const freeHour = () => [{ kind: 'resource', id: BATH, sessions: [{ date: isoPlus(6), start: '12:00', end: '13:00' }] }];
 
-// specs/sas/arrival-sas-rework.md rule 9 — a 0 € order is no longer listed by the SAS; it is still withdrawn through the amend path (and by the operator's cancel).
-withStay('rule 103 (LOW 6) + arrival-sas-rework rule 9: the free bath hour is not listed, and removing it still frees the slot', {}, async ({ stayId, call, api }) => {
+// A 0 € order is no longer listed by the arrival SAS (the rework's rule 9, same spec as the cancel); it is still withdrawn through the amend path.
+withStay('rule 103 (LOW 6): the free bath hour is not listed by the SAS any more, and removing it still frees the slot', {}, async ({ stayId, call, api }) => {
   const placed = await place(call, freeHour(), 'none');
   assert.equal(placed.status, 200, JSON.stringify(placed.body));
   assert.equal(api.ordersAtArrival(stayId), null);

@@ -1,11 +1,11 @@
 /**
- * « 3 sur 9 » — the SAS header's step number (specs/ui-review-2026-10-19-operations.md rule 3).
+ * « 3 sur 9 » — the SAS header's step number (specs/design-system/ui-review-2026-10-19-operations.md rule 3).
  *
  * The total counts the QUESTIONS of the run, which the reservation's data decides before the first
  * page. A page that an answer opens (missing linen, missing towels, extinguisher charges, the mornings
  * and the composition of a breakfast sold at the door, the catering catalogue)
  * carries the number of the question that opened it — so the total never grows when an upsell is
- * accepted, the reason the header once dropped its total (specs/review-2026-10-18-reservations.md
+ * accepted, the reason the header once dropped its total (specs/design-system/review-2026-10-18-reservations.md
  * rule 3).
  */
 

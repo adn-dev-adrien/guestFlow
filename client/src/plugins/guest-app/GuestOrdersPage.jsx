@@ -1,5 +1,5 @@
 /**
- * GuestOrdersPage — « Commandes clients » (specs/guest-app.md rules 41bis, 45; §6.6): the orders guests placed in
+ * GuestOrdersPage — « Commandes clients » (specs/guest-app/guest-app.md rules 41bis, 45; §6.6): the orders guests placed in
  * « Mon séjour », by delivery time. « À préparer » (default) lists what is on the fiche and not delivered yet;
  * « Toutes » the last 30 days. Each order: when, lodging and guest, its lines, how it is paid, its status, « Voir
  * la fiche » and « Marquer livrée » (« Marquer retirée » in pickup mode — the server's words). Every label comes
