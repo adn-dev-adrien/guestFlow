@@ -117,6 +117,14 @@ function buildNoteController({
   async function pay(req, res) {
     const { stay } = req.guest;
     if (stay.demo || stay.kind !== 'reservation') return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
+    // One open link per stay (review 2026-12-04): a new tap withdraws the previous link, so two payments of the same note cannot both go through.
+    // A link paid meanwhile is left to its paid effect: nothing new is minted.
+    for (const open of notePayments().openFor(stay.id)) {
+      let status = null;
+      try { status = await payments().withdrawBasketLink(open.paymentLinkId); } catch { status = null; }
+      if (status === 'paid') return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
+      if (status === 'cancelled') notePayments().markFailed(open.id);
+    }
     const due = settlement().payableOf(reservations(), stay.id);
     if (!(due.total > 0)) return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
     if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardUnavailable'));

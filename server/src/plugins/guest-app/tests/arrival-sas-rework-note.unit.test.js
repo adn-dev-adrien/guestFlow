@@ -161,3 +161,15 @@ test('rule 14 — a card order paid during the stay is listed once in « Déjà 
     await ctx.close();
   }
 });
+
+// Review 2026-12-04 — a second tap on « Régler ma note » withdraws the first link: one open link per stay.
+withStay('rule 31 — a new link withdraws the open one; only the last stays payable', async ({ stayId, call }) => {
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  const rows = db.prepare('SELECT status FROM guest_note_payments WHERE reservationId = ? ORDER BY id').all(stayId).map((r) => r.status);
+  assert.deepEqual(rows, ['failed', 'open']);
+  const links = db.prepare("SELECT status FROM payment_links WHERE type = 'complement' AND reservationId = ? ORDER BY id").all(stayId).map((r) => r.status);
+  assert.equal(links[0], 'cancelled');
+});

@@ -33,7 +33,7 @@ function swap(text, lang, block) {
   // Flat blocks follow (`{{#if hasStayAppBath}}…{{/if}}`): they belong to the list and go with it, up to the first blank line outside a block.
   let rest = after;
   for (;;) {
-    const next = /^\s*\{\{#if hasStayApp(?:Bath|Shop|ShopOnly)?\}\}[^]*?\{\{\/if\}\}/.exec(rest);
+    const next = /^\n?\{\{#if hasStayApp(?:Bath|Shop|ShopOnly)?\}\}[^]*?\{\{\/if\}\}/.exec(rest);
     if (!next) break;
     rest = rest.slice(next[0].length);
   }

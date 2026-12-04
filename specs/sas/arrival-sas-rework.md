@@ -188,8 +188,11 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 
 30. Once the arrival SAS is done, « Ma note » shows a filled « Régler ma note · X € » button when something is due. X is
     computed by the server: the pending arrival complement (rule 7) + the stay sales not yet settled (the mid-stay
-    remaining of `specs/sas/mid-stay-notes.md` rule 9). The tourist tax and a complement deferred « En fin de séjour » stay
-    for the departure (Q10, 2026-12-04); « Ma note » lists them under « Réglé au départ ». The
+    remaining of `specs/sas/mid-stay-notes.md` rule 9). A complement deferred « En fin de séjour » stays for the departure
+    (Q10, 2026-12-04); « Ma note » lists it under « Réglé au départ ». The tourist tax follows the complement that carries
+    it (`touristTaxInComplementAmount` is a line of the arrival complement): paid with it when the guest pays a pending
+    complement, at the departure when the complement was deferred. One open link per stay: a new tap withdraws the
+    previous link (review 2026-12-04). The
     complement notice sheet (rule 8) carries the same button.
 31. The button opens a Qonto basket link for exactly that amount (`basketPayments.basketLink`, as a card order). The
     server snapshots the lines and keys paid in the link.
