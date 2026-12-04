@@ -223,7 +223,8 @@ test('M5 — without the shop module, an arrival order is still read and abandon
 
 // specs/guest-app/guest-app-arrival-time.md rule 43
 test('I5 — a bath moved on a started stay with an evening difference is saved: the hour kept, the difference collected at the departure', async () => {
-  await within({ daysAhead: 0 }, async (ctx) => {
+  await within({ daysAhead: 0, now: fx.wallClockToDate(fx.todayIso(), '15:00') }, async (ctx) => {
+    // The stay has started: the API's clock is on the arrival day, not the day before (the fixture's default).
     sellBath(ctx, '18:00', '19:00');
     db.prepare("UPDATE reservations SET checkInDone = 1, arrivalSasDoneAt = '2026-01-01' WHERE id = ?").run(ctx.stayId); // date-literal-ok: a recorded value or a pure function's input, never compared with today
     const listed = await ctx.call('GET', `${URL}/shop/resources/${BATH}/shifts?date=${ctx.startDate}&start=18:00`);
