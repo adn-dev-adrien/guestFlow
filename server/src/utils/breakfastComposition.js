@@ -3,9 +3,8 @@
  * (specs/sas/arrival-sas-rework.md rules 26-28). Pure.
  *
  * With N breakfasts ordered, at most one of each per person, per group:
- *   drinks   café + thé + chocolat chaud  ≤ N
- *   food     viennoiseries + céréales     ≤ N   (viennoiseries preset to N)
- *   milk     lait                         ≤ N
+ *   drinks   café + thé + chocolat chaud + lait  ≤ N   (milk is one of the drinks, as the SAS counts it — amended 2026-12-05)
+ *   food     viennoiseries + céréales            ≤ N   (viennoiseries preset to N)
  * The bread is never asked: N × ½ baguette (specs/sas/sas-breakfast-bread-and-push.md rule 3).
  *
  *   readComposition(raw)            → the counts as whole numbers ≥ 0 and the trimmed note, or null when the shape is not an object of counts
@@ -15,7 +14,7 @@
  */
 
 const COUNTS = Object.freeze(['coffee', 'tea', 'chocolate', 'milk', 'pastries', 'cereals']);
-const GROUPS = Object.freeze({ drinks: ['coffee', 'tea', 'chocolate'], food: ['pastries', 'cereals'], milk: ['milk'] });
+const GROUPS = Object.freeze({ drinks: ['coffee', 'tea', 'chocolate', 'milk'], food: ['pastries', 'cereals'] });
 const NOTE_MAX = 280;
 
 const breadFor = (count) => Math.max(0, Number(count) || 0) * 0.5;
@@ -41,7 +40,7 @@ function compositionError(composition, count) {
   const n = Math.max(0, Number(count) || 0);
   for (const [group, keys] of Object.entries(GROUPS)) {
     if (keys.reduce((sum, key) => sum + composition[key], 0) > n) {
-      return `Au plus ${n} par personne : ${group === 'drinks' ? 'boissons chaudes' : group === 'food' ? 'viennoiseries ou céréales' : 'laits'}.`;
+      return `Au plus ${n} par personne : ${group === 'drinks' ? 'boissons' : 'viennoiseries ou céréales'}.`;
     }
   }
   return null;

@@ -38,12 +38,13 @@ describe('BreakfastSheet — two steps and a hard ceiling', () => {
     // Food starts at 3 / 3: nothing more can be added, céréales included.
     expect(within(group('Viennoiserie ou céréales')).getByText('3 / 3')).toBeInTheDocument();
     within(group('Viennoiserie ou céréales')).getAllByRole('button', { name: 'Plus' }).forEach((b) => expect(b).toBeDisabled());
-    // Hot drinks: 3 coffees fill the group, so tea and chocolate cannot go up.
-    const drinks = group('Boisson chaude');
+    // Drinks (milk among them, amended 2026-12-05): 3 coffees fill the group, so tea, chocolate and milk cannot go up.
+    const drinks = group('Boisson');
     for (let i = 0; i < 3; i += 1) await user.click(within(drinks).getAllByRole('button', { name: 'Plus' })[0]);
     expect(within(drinks).getByText('3 / 3')).toBeInTheDocument();
     within(drinks).getAllByRole('button', { name: 'Plus' }).forEach((b) => expect(b).toBeDisabled());
-    expect(screen.getAllByText('Lait').length).toBeGreaterThan(0);
+    expect(within(drinks).getByText('Lait')).toBeInTheDocument();
+    expect(within(drinks).getAllByRole('button', { name: 'Plus' })).toHaveLength(4);
     expect(screen.getByText('1,5 baguettes')).toBeInTheDocument();
   });
 
@@ -57,7 +58,7 @@ describe('BreakfastSheet — two steps and a hard ceiling', () => {
     await user.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByText('2 petits déjeuners')).toBeInTheDocument();
     expect(within(group('Viennoiserie ou céréales')).getByText('2 / 2')).toBeInTheDocument();
-    await user.click(plus('Boisson chaude'));
+    await user.click(plus('Boisson'));
     await user.type(screen.getByLabelText('Une précision ?'), 'sans gluten');
     await waitFor(() => expect(screen.getByRole('button', { name: /Ajouter · 24 €/ })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: /Ajouter · 24 €/ }));

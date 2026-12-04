@@ -37,12 +37,14 @@ async function withStay(fn, over = { adults: 4 }) {
 }
 
 test('rule 26 — pure limits: one per person per group, bread N × ½, pastries preset to N', () => {
-  const ok = readComposition({ coffee: 2, tea: 1, chocolate: 1, pastries: 3, cereals: 1, milk: 4, note: ' sans gluten ' });
+  const ok = readComposition({ coffee: 2, tea: 1, milk: 1, pastries: 3, cereals: 1, note: ' sans gluten ' });
   assert.equal(compositionError(ok, 4), null);
   assert.equal(ok.note, 'sans gluten');
-  assert.match(compositionError(readComposition({ coffee: 3, tea: 2 }), 4), /boissons chaudes/);
+  assert.match(compositionError(readComposition({ coffee: 3, tea: 2 }), 4), /boissons/);
   assert.match(compositionError(readComposition({ pastries: 3, cereals: 2 }), 4), /viennoiseries ou céréales/);
-  assert.match(compositionError(readComposition({ milk: 5 }), 4), /laits/);
+  // Amended 2026-12-05 — milk is one of the drinks: 3 coffees and 2 milks for 4 is one drink too many.
+  assert.match(compositionError(readComposition({ coffee: 3, milk: 2 }), 4), /boissons/);
+  assert.equal(compositionError(readComposition({ coffee: 3, milk: 1 }), 4), null);
   assert.equal(readComposition({ coffee: -1 }), null);
   assert.equal(readComposition({ coffee: 1.5 }), null);
   assert.equal(readComposition({ bread: 2 }), null, 'bread is never asked');
@@ -62,11 +64,11 @@ test('rule 26 — the server refuses a group above N with 422 BREAKFAST_COMPOSIT
 
 test('rules 27-28 — a sold breakfast writes the composition like the SAS: hour, counts, bread N × ½, breakfastComposedAt; a later order replaces it', async () => {
   await withStay(async ({ stay, call }) => {
-    const res = await call('POST', ORDERS, order([isoPlus(1), isoPlus(2)], 4, { coffee: 2, tea: 1, pastries: 3, cereals: 1, milk: 2, note: 'sans gluten' }));
+    const res = await call('POST', ORDERS, order([isoPlus(1), isoPlus(2)], 4, { coffee: 2, tea: 1, pastries: 3, cereals: 1, milk: 1, note: 'sans gluten' }));
     assert.equal(res.status, 200, JSON.stringify(res.body));
     let r = row(stay);
     assert.deepEqual([r.breakfastCoffee, r.breakfastTea, r.breakfastChocolate, r.breakfastMilk, r.breakfastPastries, r.breakfastCereals, r.breakfastBread, r.breakfastNote],
-      [2, 1, 0, 2, 3, 1, 2, 'sans gluten']);
+      [2, 1, 0, 1, 3, 1, 2, 'sans gluten']);
     assert.equal(r.breakfastTime, '08:30');
     assert.ok(r.breakfastComposedAt);
     const occurrences = JSON.parse(db.prepare('SELECT cardOccurrences FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(stay, BREAKFAST).cardOccurrences);

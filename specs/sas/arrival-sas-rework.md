@@ -184,9 +184,9 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
        the mornings and the hour;
     2. the composition, with that count **N** as a hard ceiling — the « + » of a group is disabled once the group
        reaches N, so more than one per person can never be chosen (not merely shown in red):
-       - **« Boisson chaude »**: café, thé, chocolat chaud — N in total at most;
+       - **« Boisson »**: café, thé, chocolat chaud, lait — N in total at most (milk is one of the drinks, as the arrival
+         SAS counts it: Q9 of 2026-12-04, amended 2026-12-05 at Adrien's request);
        - **« Viennoiserie ou céréales »**: N in total at most, viennoiseries preset to N (Q8, 2026-12-04);
-       - **« Lait »**: up to N (Q9, 2026-12-04);
        - **bread** is not asked: the server computes it, N × ½ baguette (`specs/sas/sas-breakfast-bread-and-push.md`
          rule 3), and the sheet shows it as a line;
        - an optional note (« Une précision ? »).
