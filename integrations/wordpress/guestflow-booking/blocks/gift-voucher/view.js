@@ -118,12 +118,15 @@
     var stage = GF.el('div', { class: 'gf-gv-stage' });
     container.appendChild(stage);
 
+    // Rule 16 — the nordic bath before the stay (owner decision of 2026-12-04), in the chooser and the switcher alike.
+    var KIND_ORDER = [['resource', 'gvKindResource'], ['lodging', 'gvKindLodging']];
+
     // Rule 63 — the switcher heads an open campaign: one compact card per campaign on sale, in the chooser's order.
     function switcher(current) {
       var nav = GF.el('nav', { class: 'gf-gv-switch', 'aria-label': GF.t('gvYourGift') }, GF.el('p', { class: 'gf-gv-switch-label', 'aria-hidden': 'true' }, GF.t('gvYourGift')));
       var row = GF.el('div', { class: 'gf-gv-switch-row' });
-      ['lodging', 'resource'].forEach(function (kind) {
-        campaigns.filter(function (c) { return c.kind === kind; }).forEach(function (c) {
+      KIND_ORDER.forEach(function (group) {
+        campaigns.filter(function (c) { return c.kind === group[0]; }).forEach(function (c) {
           var price = c.kind === 'resource' ? (c.totalCents != null ? fromPrice(c) : '') : GF.t('gvFreeAmount');
           var opt = GF.el('button', { type: 'button', class: 'gf-gv-switch-opt', 'data-slug': c.slug });
           var thumb = front(c, 'gf-gv-switch-thumb', true, null);
@@ -143,7 +146,7 @@
     function chooser() {
       stage.innerHTML = '';
       var root = GF.el('div', { class: 'gf-gv' }, GF.el('h3', { class: 'gf-gv-title' }, GF.t('gvTitle')));
-      [['lodging', 'gvKindLodging'], ['resource', 'gvKindResource']].forEach(function (group) {
+      KIND_ORDER.forEach(function (group) {
         var mine = campaigns.filter(function (c) { return c.kind === group[0]; });
         if (!mine.length) return;
         var list = GF.el('div', { class: 'gf-gv-offers' });
