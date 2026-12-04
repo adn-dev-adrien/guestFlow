@@ -2569,7 +2569,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
             database.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = ?, complementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
               .run(date, cash, reservationId);
             try {
-              database.prepare('UPDATE reservations SET complementPaidAtArrival = ? WHERE id = ?').run(door ? 1 : 0, reservationId);
+              database.prepare('UPDATE reservations SET complementPaidAtArrival = 1 WHERE id = ?').run(reservationId);
             } catch { /* no marker column on a minimal schema */ }
             // Collecting the arrival complement CLOSES it: what is sold afterwards goes to the
             // end-of-stay complement instead of drifting between échéances (same rule as the fiche's

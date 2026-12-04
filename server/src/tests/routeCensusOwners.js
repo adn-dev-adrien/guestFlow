@@ -50,6 +50,8 @@ const PLUGIN_ROUTES = {
     'POST /api/guest-app/orders/:id/cancel',
     'POST /api/guest-app/orders/:id/delivered',
     'POST /api/guest-app/places',
+    'POST /api/guest-app/reservations/:id/bath/move',
+    'POST /api/guest-app/reservations/:id/bath/move/quote',
     'POST /api/guest-app/reservations/:id/stay-link/regenerate',
     'POST /api/guest-app/studio/demo-link/regenerate',
     'POST /api/guest-app/studio/lodgings/:propertyId/pages',
