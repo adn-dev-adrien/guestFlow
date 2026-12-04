@@ -9,7 +9,7 @@ const { requireModule } = require('../middleware/guestSession');
 const { webManifest } = require('../webManifest');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
@@ -53,6 +53,9 @@ function buildPublicRouter({
   const shopOr = (onlyWithout) => (req, res, next) => (controller.shownKeysOf(req).includes('shop') ? next() : onlyWithout(req, res, next));
   const stayGuest = [guestSession.requireSession, guestSession.requireStayGuest];
   router.get('/terms/:activity', limiters.read, ...stayGuest, shopOr(orders.hourlyTermsOnly), orders.termsText);
+  // specs/sas/arrival-sas-rework.md rules 14, 30 — « Ma note » and its card payment, on the orders module.
+  router.get('/note', limiters.read, guestSession.requireSession, requireModule('orders', controller.shownKeysOf), guestSession.requireStayGuest, note.read);
+  router.post('/note/pay', limiters.read, limiters.cardOrder, guestSession.requireSession, requireModule('orders', controller.shownKeysOf), guestSession.requireStayGuest, note.pay);
   router.get('/orders', limiters.read, guestSession.requireSession, requireModule('orders', controller.shownKeysOf), guestSession.requireStayGuest, orders.list);
   // §4.3 — the return page polls the order, and an unpaid one is read at the provider: the core's payment-status budget.
   router.get('/orders/:id', limiters.status, limiters.read, ...stayGuest, shopOr(orders.arrivalOrderOnly), orders.read);

@@ -5,6 +5,7 @@
 process.env.DB_PATH = ':memory:';
 
 const { ORDER_SOURCE, ORDER_REFUND_LABELS } = require('../controllers/ordersController');
+const { NOTE_SOURCE, NOTE_REFUND_LABELS } = require('../controllers/noteController');
 const { applyPluginSchema, optionalPlugin } = require('../../sdk/testing');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
@@ -124,6 +125,7 @@ function livePlugins(api, { card = null } = {}) {
   if (card) registry.ensure('online-payment').paymentProvider = card.provider;
   const own = registry.ensure('guest-app');
   own.paymentBaskets.push({ source: ORDER_SOURCE, paid: api.orderPaid, labels: ORDER_REFUND_LABELS });
+  own.paymentBaskets.push({ source: NOTE_SOURCE, paid: api.notePaid, labels: NOTE_REFUND_LABELS });
   own.handlers.set('extraSale.sold', [api.orderSold]);
   return () => registry.reset();
 }

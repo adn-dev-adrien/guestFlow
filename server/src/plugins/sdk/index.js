@@ -98,6 +98,7 @@ const CORE_MODULES = Object.freeze({
   siteOptionLines: '../../utils/siteOptionLines', // `engineOptionLine`, `optionCounts`: the count a visitor adjusts on the bath linen and the bathrobe (bathrobe-stay-option rules 6-7, SDK 2.56.0)
   equipmentHandouts: '../../utils/equipmentHandouts', // `list({ from, to })`: the per-person equipment the live plugins' sessions hand out (bathrobe-stay-option rule 18, SDK 2.56.0)
   pendingStayItems: '../../utils/pendingStayItems', // `pendingOf`: the caution and the arrival complement the guest still owes after the arrival SAS (arrival-sas-rework rules 4, 7-8, SDK 2.59.0)
+  stayNoteSettlement: '../../utils/stayNoteSettlement', // `payableOf` / `settle`: what « Régler ma note » asks and what its paid card link settles (arrival-sas-rework rules 30-35, SDK 2.59.0)
   arrivalTimeChange: '../../utils/arrivalTimeChange', // `times` / `quote` / `apply`: the guest's change of arrival hour on a stored stay, its early-arrival surcharge included (guest-app-arrival-time rules 5-18, SDK 2.55.0)
   complementBuckets: '../../utils/complementBuckets', // `splitComplementBuckets`: the stay's complements by moment, reused for a session's buckets (outside-booking-fiche-page rules 36, 41, SDK 2.53.0)
   standaloneSale: '../../utils/standaloneSale', // the sale of an article with no stay: quote / sell / offerLine / removeLine / pay / cancel (pricing-components rules 53, 74, SDK 2.32.0)

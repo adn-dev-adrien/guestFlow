@@ -423,7 +423,8 @@ const orphanAlert = (pay, paidAt) => ({ orphan: true, paidAt: paidAt || (pay && 
 // (use case 2) flows; a balance payment is a later top-up, not the initial confirmation.
 const CONFIRMING_TYPES = new Set(['deposit', 'full']);
 // The effects of an ordinary online payment: the bucket was ticked, nothing else needs the operator.
-const ANNOUNCED_EFFECTS = new Set(['converted', 'already-converted', 'deposit-marked', 'balance-marked', 'installment-marked']);
+// specs/sas/arrival-sas-rework.md rule 36 — a guest's « Régler ma note » payment is announced too.
+const ANNOUNCED_EFFECTS = new Set(['converted', 'already-converted', 'deposit-marked', 'balance-marked', 'installment-marked', 'guest-note-paid']);
 const CONFIRMING_EFFECTS = new Set(['converted', 'already-converted', 'deposit-marked', 'balance-marked', 'deposit-booked', 'balance-booked', 'full-booked']);
 
 // specs/payments/payment-link-lifecycle.md rule 70 — the siblings (same stay) of a link that settled their bucket are

@@ -294,7 +294,7 @@ function buildSessionController({
     }) : null;
     const arrival = arrivalCard(req.guest, at, lang);
     // specs/sas/arrival-sas-rework.md rule 13 — what the guest still owes the desk; a demo stay owes nothing, a visitor never gets here.
-    const notices = mode === 'stay' && !req.guest.demo && stay.kind === 'reservation' ? noticesOf(pending(stay.id), lang) : [];
+    const notices = !req.guest.demo && stay.kind === 'reservation' ? noticesOf(pending(stay.id), lang) : [];
     const toEstate = estateCard(req.guest, at, lang);
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {

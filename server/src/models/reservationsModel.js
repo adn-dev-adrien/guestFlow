@@ -2608,6 +2608,32 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     },
 
     /**
+     * specs/sas/arrival-sas-rework.md rules 32, 38 — the arrival complement alone collected (« CB / Chèque », « Liquide », or the guest's card link): the
+     * complement bucket of `settleArrivalBuckets`, without the acompte, the solde or the end-of-stay complement that one settles with it.
+     * → true when the complement was flipped now, false when there was nothing to collect.
+     */
+    settleArrivalComplement(reservationId, { mode, date } = {}) {
+      const run = database.transaction(() => {
+        const row = model.getRow(reservationId);
+        if (!row || Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return false;
+        if (!(round2(row.complementAmount) > 0)) return false;
+        const cash = mode === 'cash' ? 1 : 0;
+        database.prepare("UPDATE reservations SET complementPaid = 1, complementPaidDate = ?, complementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
+          .run(date, cash, reservationId);
+        try {
+          database.prepare('UPDATE reservations SET complementPaidAtArrival = 1 WHERE id = ?').run(reservationId);
+        } catch { /* no marker column on a minimal schema */ }
+        model.captureArrivalExtrasBaseline(reservationId);
+        persistComplementDeferred(reservationId, false);
+        stampComplementPaidSplit(database, reservationId);
+        return true;
+      });
+      const flipped = run();
+      if (flipped) retireSettledLinksOf(database);
+      return flipped;
+    },
+
+    /**
      * The complement's twin of `releaseStayBucket` (specs/payments/single-payment-at-check-in.md rules 8-9):
      * a complement flipped from the fiche is no longer the SAS's, so its ownership marker goes and
      * any single payment that named it is dissolved. Guarded — a minimal test schema has neither

@@ -112,6 +112,9 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
   const out = [];
   const isPaid = (r) => String(r.state).startsWith('paid');
   const baskets = basketReceipts(row, links, brief, platform, splitFor);
+  // specs/sas/arrival-sas-rework.md rule 37 — a « Régler ma note » link that collected the arrival complement is ONE receipt, the link's: the
+  // complement row it flipped (same day) is not expected a second time.
+  const noteLinkDays = new Set(links.filter((l) => l.status === 'paid' && l.basketJson && String(l.basketJson).includes('"source":"guestNote"')).map((l) => day(l.paidAt)));
 
   if (isPlatform) {
     const balance = ledger.rows.find((r) => r.key === 'balance');
@@ -187,6 +190,7 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
     if (splitKinds.has(r.key === 'checkoutComplement' ? 'complement' : r.key) && isPaid(r)) return;
     const paid = isPaid(r);
     if (!(Number(r.amount) > 0)) return;
+    if (r.key === 'complement' && paid && noteLinkDays.has(day(row.complementPaidDate))) return;
     const link = r.detail && r.detail.link && r.detail.link.status === 'paid' ? r.detail.link : null;
     // The complement's link is typed `complement` whichever row the ledger draws it on (arrival, or deferred to the check-out).
     const linkType = r.key === 'checkoutComplement' ? 'complement' : r.key;
