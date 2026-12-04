@@ -4,6 +4,28 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.16.0] - 2026-12-04
+
+### Summary
+- Le SAS d'arrivée s'allège : plus de vente petit déjeuner ni restauration, et une page Bain nordique pour voir ou changer la séance au prix du calendrier.
+- Caution et complément peuvent rester « En attente » : le client voit un rappel dans Mon séjour, et l'accueil liste ce qui reste à régler avec les actions.
+- Dans Mon séjour, « Ma note » remplace « Mes commandes » et le client peut régler sa note par carte ; le paiement est notifié et rapproché.
+- Le petit déjeuner commandé dans l'appli se compose comme au SAS (une boisson et une viennoiserie par personne) ; une commande peut être annulée.
+- Le QR Mon séjour passe dans la barre de la fiche, l'appli se partage d'un geste, et le mail J-7 la présente en trois lignes.
+- Les plugins se désinstallent depuis le menu ⋯, et les noms des bons cadeaux se traduisent.
+
+### Added
+- **Arrival SAS rework** (spec `specs/sas/arrival-sas-rework.md`, 2026-12-04). The caution and the arrival complement can be answered « En attente »: the guest app home then shows a notice (« Pensez à nous remettre votre caution », « Il vous reste un complément à régler de X € » with its detail and a card payment), and the GuestFlow home lists them under « En attente » with the actions that settle them without opening the fiche. « Ma note » replaces « Mes commandes » in the guest app and offers « Régler ma note » by card (the pending complement collected by card, the stay's sales settled as one card note, one `stay-payments` push, one expected bank receipt). The guest app header gets a share icon. The breakfast is ordered in two steps (how many, then the composition, one per person at most) and written like the SAS writes it. The Mon séjour QR moves to an icon of the fiche's page bar; the Mon séjour step loses its validity line and keypad fallback; the orders recap is always open and condensed; the operator can cancel any order (a card order without refund). The J-7 e-mail presents the app in three short lines.
+- **Bain nordique page in the arrival SAS** (rules 22-25). The property arrival SAS has a « Bain nordique » page for stays that include the bath: the booked session in large type with « Changer », or « Bain nordique non planifié » with « Planifier » / « Plus tard ». The planning opens inside the page on the guest app's own slots, prices and move rules (a dearer evening slot adds its supplement to the arrival complement, a cheaper one never refunds what is collected; slot taken or price changed meanwhile is re-checked on write). The supplement notice names where the line really goes (arrival complement, or the end-of-stay note once the arrival's is collected); the write must carry the price it was shown (`acceptedTotal`); the operator's move withdraws the guest's waiting card payment on that session; a session that heats or has started moves after the server's warning (`SESSION_HEATING` / `SESSION_STARTED`, then `force: true`); a bath of several hours not planned yet is placed as one block judged whole. It replaces the old « Planifier » step. A bath session moved in the guest app was priced at nothing because the hourly plugin did not hand its evening pricing to the app: fixed.
+- **Gift voucher titles in the translation catalogue** (spec `gift-voucher-titles-translated.md`, 2026-12-04). Plugins can declare their own translatable labels (SDK 2.58.0, `ctx.translationSource`); the campaign titles of the gift vouchers appear in the translations file (type « Bon cadeau · nom ») and the English offer and order status show the English title when translated. Plugin gift-vouchers 1.16.0.
+
+### Changed
+- **Arrival SAS** — the breakfast and catering sale pages leave the property arrival SAS (the guest orders them in Mon séjour); the caution answer « Reporter au départ » becomes « En attente »; the « Lien Mon séjour » card and the gate card leave the reservation fiche (the QR is one icon of the page bar, the gate lives in Mon séjour); the SAS breakfast hint reads « N viennoiseries ou céréales pour P personnes ». The guest app « Mes commandes » tab is « Ma note ». SDK 2.59.0.
+- **Plugins — « Désinstaller… » is visible** (spec `plugins/plugins-phase-0-foundation.md` rule 33, 2026-12-04). The ⋯ menu now shows on every installed plugin card and holds « Désinstaller… »; both it and the unfolded card's button open one confirmation dialog (with the « Effacer aussi ses données » choice for erasable plugins) instead of the two-click arming, and a toast with a « Voir » action confirms the uninstall.
+
+### Migration
+- **Migration** — `reservations.breakfastComposedAt` (TEXT, NULL on existing rows: the SAS defaults keep applying), the guest app table `guest_note_payments` (the snapshot of a « Régler ma note » link), and a one-shot rewrite of the stored J-7 reminder paragraph when it still carries the seeded long stay-app text (`j7_stay_app_line_v1`; an operator's own wording is never touched). `guest_orders.cancelReason` accepts `operator`.
+
 ## [4.15.0] - 2026-12-04
 
 ### Summary
