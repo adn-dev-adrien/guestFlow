@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -166,6 +166,10 @@
     ],
     "1.12.1": [
       "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre. Demande le SDK 2.48."
+    ],
+    "1.15.1": [
+      "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
+      "Demande le SDK 2.51.0 de GuestFlow."
     ]
   }
 }
