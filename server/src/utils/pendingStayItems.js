@@ -8,7 +8,7 @@
  * `pendingOf` takes a stay in the `reservationsModel.getByIdWithDetails` shape; the model gives the itemised detail.
  */
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const { roundMoneyOrZero: round2 } = require('./pricing/money');
 
 function cautionPending(reservation) {
   if (!reservation || !reservation.arrivalSasDoneAt) return null;

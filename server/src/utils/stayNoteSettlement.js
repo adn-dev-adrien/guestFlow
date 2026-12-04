@@ -13,9 +13,7 @@
 
 const { pendingOf } = require('./pendingStayItems');
 const { storedMidStayLines, extraLineKey, parseNotes } = require('./midStayExtras');
-const { roundMoneyOrZero: round2 } = require('./pricing/money');
-
-const toCents = (amount) => Math.round(round2(amount) * 100);
+const { roundMoneyOrZero: round2, toCents } = require('./pricing/money');
 
 function salesOf(row) {
   if (Number(row.endOfStayComplementPaid || 0) === 1 || Number(row.endOfStayComplementPaidCash || 0) === 1) return [];

@@ -16,6 +16,7 @@ const { fail, refusal } = require('../refusals');
 const publicHttp = sdk.coreModule('publicHttp');
 const paymentProviders = sdk.coreModule('paymentProviders');
 const { emailAmount } = sdk.coreModule('emailMoney');
+const { roundMoney } = sdk.coreModule('money');
 const { formatDateNumeric } = sdk.coreModule('dateFr');
 const { notHonoured, partlyOwed } = sdk.coreModule('basketRefundOutcome');
 
@@ -84,7 +85,7 @@ function buildNoteController({
         departure.push(lineOf(lang, T.arrivalComplement, Number(row.complementAmount)));
       }
     }
-    const sum = (lines) => Math.round(lines.filter((l) => !l.cancelled).reduce((total, l) => total + Number(l.amount), 0) * 100) / 100;
+    const sum = (lines) => roundMoney(lines.filter((l) => !l.cancelled).reduce((total, l) => total + Number(l.amount), 0));
     return {
       due: { lines: due, total: sum(due), totalLabel: money(sum(due), lang) },
       paid: { lines: paid, total: sum(paid), totalLabel: money(sum(paid), lang) },
