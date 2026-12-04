@@ -577,6 +577,19 @@ function createContext(id, {
       }
       record.pushChannels.push({ key, label, shared: shared === true });
     },
+    // SDK 2.58.0 (specs/gift-vouchers/gift-voucher-titles-translated.md rule 1): short labels of the plugin's own tables that the
+    // translation catalogue collects, live or not. `kind` starts with `<pluginId>.`, `label` is the French « Type » of the CSV, and
+    // `collect()` returns `[{ key, text }]` synchronously — each key starts with `<pluginId>:` (rule 2) and is spelled by the plugin
+    // from the provenance of the text (never the text itself), so a renamed label keeps its translation.
+    translationSource({ kind, label, collect } = {}) {
+      if (typeof kind !== 'string' || !kind.startsWith(`${record.id}.`) || kind.length === record.id.length + 1) {
+        throw new Error(`${prefix} a translation source kind must start with "${record.id}."`);
+      }
+      if (!label || typeof label !== 'string') throw new Error(`${prefix} translation source "${kind}" needs a label`);
+      if (typeof collect !== 'function') throw new Error(`${prefix} translation source "${kind}" needs a collect function`);
+      if (record.translationSources.some((s) => s.kind === kind)) throw new Error(`${prefix} the translation source "${kind}" is already declared`);
+      record.translationSources.push({ kind, label, collect });
+    },
     // (rows) → rows: decorates the rows of the home's « Échéances » card while the plugin is live — a row may
     // gain a `bank` line or be dropped (specs/accounting/reconciliation-assisted-matching.md rule 22). At most one per plugin.
     paymentDeadlineDecorator(decorate) {

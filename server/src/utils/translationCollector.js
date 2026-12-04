@@ -28,6 +28,67 @@ function categoryKey(text) {
   return `category:${String(text).trim()}`;
 }
 
+const CORE_KEY = /^(option|resource|category):/;
+
+/** A key the core spells itself; anything else belongs to a plugin (specs/gift-vouchers/gift-voucher-titles-translated.md rule 2). */
+function isCoreKey(entryKey) {
+  return CORE_KEY.test(String(entryKey));
+}
+
+const reported = new Set();
+
+/**
+ * The labels every REGISTERED plugin declared with `ctx.translationSource`, live or not (rule 3). A source that throws, or yields a
+ * key outside its plugin's prefix, contributes nothing and is reported in `keptPrefixes`: the model then leaves that plugin's
+ * existing entries alone (rule 4). The error is logged once per source, without the labels.
+ *
+ * @returns {{sources: Array, keptPrefixes: string[]}}
+ */
+function collectPluginSources(registry = require('../plugins/sdk/registry'), logger = console) {
+  const sources = [];
+  const keptPrefixes = [];
+  for (const record of registry.all()) {
+    const prefix = `${record.id}:`;
+    for (const declared of record.translationSources || []) {
+      try {
+        const rows = declared.collect();
+        const yielded = [];
+        for (const row of rows) {
+          if (!row || typeof row.key !== 'string' || !row.key.startsWith(prefix)) {
+            throw new Error(`a key outside "${prefix}"`);
+          }
+          yielded.push({ entryKey: row.key, kind: declared.kind, sourceId: null, sourceText: row.text });
+        }
+        sources.push(...yielded);
+      } catch (err) {
+        if (!keptPrefixes.includes(prefix)) keptPrefixes.push(prefix);
+        if (!reported.has(declared.kind)) {
+          reported.add(declared.kind);
+          logger.warn(`[translations] source ${declared.kind} unavailable: ${err.message}`);
+        }
+      }
+    }
+  }
+  return { sources, keptPrefixes };
+}
+
+/** `[{ kind, label }]` of the plugin sources, in registration order — the « Type » column of the file (rule 5). */
+function pluginKinds(registry = require('../plugins/sdk/registry')) {
+  return registry.all().flatMap((r) => (r.translationSources || []).map((s) => ({ kind: s.kind, label: s.label })));
+}
+
+/**
+ * Core sources plus every plugin's, with what the model must not remove.
+ * @returns {{sources: Array, keep: (entryKey: string) => boolean}}
+ */
+function collectAll(database) {
+  const plugins = collectPluginSources();
+  return {
+    sources: [...collectSources(database), ...plugins.sources],
+    keep: (entryKey) => plugins.keptPrefixes.some((p) => entryKey.startsWith(p)),
+  };
+}
+
 /**
  * @param {object} database  better-sqlite3 handle
  * @returns {Array<{entryKey,kind,sourceId,sourceText}>} every translatable short label, today
@@ -63,4 +124,4 @@ function collectSources(database) {
   return out;
 }
 
-module.exports = { collectSources, optionKey, resourceKey, categoryKey };
+module.exports = { collectSources, collectPluginSources, collectAll, pluginKinds, isCoreKey, optionKey, resourceKey, categoryKey };

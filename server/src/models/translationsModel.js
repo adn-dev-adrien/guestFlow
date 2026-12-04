@@ -34,7 +34,11 @@ function createModel(database) {
    * lost only when the source row itself is gone (rule 6), and the collector deliberately still
    * yields archived options so archiving never costs a translation.
    */
-  function collect(sources, { now = new Date() } = {}) {
+  /**
+   * `keep(entryKey)` → true protects an entry from the removal pass: a plugin source that failed this time
+   * must not cost its translations (specs/gift-vouchers/gift-voucher-titles-translated.md rule 4).
+   */
+  function collect(sources, { now = new Date(), keep = () => false } = {}) {
     const stamp = now.toISOString();
     const upsert = database.prepare(`
       INSERT INTO translation_entries (entryKey, kind, sourceId, sourceText, seenAt)
@@ -60,7 +64,7 @@ function createModel(database) {
         else if (before.sourceText !== sourceText) result.updated += 1;
       }
       for (const row of database.prepare('SELECT entryKey FROM translation_entries').all()) {
-        if (!seen.has(row.entryKey)) {
+        if (!seen.has(row.entryKey) && !keep(row.entryKey)) {
           database.prepare('DELETE FROM translation_values WHERE entryKey = ?').run(row.entryKey);
           database.prepare('DELETE FROM translation_entries WHERE entryKey = ?').run(row.entryKey);
           result.removed += 1;

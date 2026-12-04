@@ -37,7 +37,7 @@ const facts = {
 };
 
 test('the SDK ships these entry points as a MINOR', () => {
-  assert.equal(SDK_VERSION, '2.57.0');
+  assert.equal(SDK_VERSION, '2.58.0');
   const { ctx } = harness();
   assert.deepEqual(Object.keys(ctx.mail).sort(), ['onResend', 'send', 'sendTemplate']);
 });
