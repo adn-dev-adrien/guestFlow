@@ -251,8 +251,8 @@ function hoursTable(hours, now, lang = 'fr') {
 
 // --- Rule 10 : the charging-station glyph ---------------------------------------------------------------------
 
-/** Rule 10 — a fuel place that sells no petrol nor diesel, only charging, is drawn as a charging station. */
-const isChargingOnly = (place) => place.category === 'carburant' && Array.isArray(place.energies) && place.energies.length > 0 && place.energies.every((e) => e === 'recharge');
+/** Rule 10, amended by specs/guest-app/guest-app-feedback-4-14.md rule 13 — any fuel place that offers charging, alone or beside fuel, is drawn with the charging glyph. */
+const offersCharging = (place) => place.category === 'carburant' && Array.isArray(place.energies) && place.energies.includes('recharge');
 
 // --- Phone ---------------------------------------------------------------------------------------------------
 
@@ -407,7 +407,7 @@ function guestPlace(place, { now, lang }) {
     wasteKind: place.wasteKind ? { key: place.wasteKind, label: WASTE_KINDS[place.wasteKind][lang] || WASTE_KINDS[place.wasteKind].fr } : null,
     accepts: labelled(place.accepts, ACCEPTS, lang),
     energies: labelled(place.energies, ENERGIES, lang),
-    ...(isChargingOnly(place) ? { glyph: 'charging' } : {}),
+    ...(offersCharging(place) ? { glyph: 'charging' } : {}),
     note: noteIn(place, lang) || null,
     phone: place.phone ? phoneText(place.phone) : null,
     telUrl: place.phone ? `tel:${place.phone}` : null,

@@ -11,8 +11,9 @@ const {
   lookupAllowed, openingToday, preArrivalOpensAt, resolveLink, resolveLookup,
 } = require('../currentStay');
 const { nameMatches } = require('../nameMatch');
-const { shownModules, tilesOf } = require('../modules');
-const { chooseHighlight, openingLine, statusLine, welcomeLine } = require('../homeHighlight');
+const { shownModules, tileEntries } = require('../modules');
+const { newUntil, tileOpenings } = require('../tileOpenings');
+const { chooseHighlight, lockedMessage, statusLine, welcomeLine } = require('../homeHighlight');
 const { pickSuggestion } = require('../soliomapFeed');
 const gate = require('../gate');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
@@ -23,7 +24,7 @@ const { COOKIE } = require('../middleware/guestSession');
 const { fail, refusal } = require('../refusals');
 
 const publicHttp = sdk.coreModule('publicHttp');
-const { toParisIso } = sdk.coreModule('stayWindow');
+const { computeWindow, toParisIso } = sdk.coreModule('stayWindow');
 
 const VISITOR_SESSION_MS = 24 * 60 * 60 * 1000;
 const MAX_FIELD = 120;
@@ -52,7 +53,7 @@ async function wifiView(wifi) {
 const DEFAULT_APP_NAME = 'Domaine Solio';
 
 function buildSessionController({
-  lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf,
+  lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
   appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
 }) {
@@ -68,7 +69,37 @@ function buildSessionController({
     };
   }
 
-  const shownFor = (lodging, mode, lang) => shownModules(lodging.modules, factsOf(lodging), mode, lang);
+  /**
+   * specs/guest-app/guest-app-feedback-4-14.md rule 9a — the instants the session's tiles open at, `{ now, at: { gate, home } }`, or null for a
+   * visitor. The gate key's start is the house's; Domotique waits for a same-day departure of the lodging (a demo has no neighbour).
+   */
+  function openingsOf(guest, at) {
+    if (!guest || !guest.stay || !guest.window) return null;
+    const { stay, window } = guest;
+    const departing = guest.demo || typeof stays().departingOn !== 'function' ? [] : stays().departingOn(stay.propertyId, stay.startDate, stay.id);
+    return {
+      now: at,
+      at: tileOpenings({
+        stay,
+        window,
+        gateKeyStartsAt: guest.demo ? null : readGateStart(stay.id),
+        departingWindowEnds: departing.map((row) => computeWindow(row)).filter(Boolean).map((w) => w.end),
+      }),
+    };
+  }
+
+  const shownFor = (lodging, mode, lang, guest = null) => shownModules(lodging.modules, factsOf(lodging), mode, lang, openingsOf(guest, now()));
+
+  /** Rules 6-9 — the tiles of the session: open ones as before, locked ones with the toast's words, timed ones with their instant and their « new » mark. */
+  function tilesFor(guest, lang, at) {
+    const { lodging, mode } = guest;
+    return tileEntries(lodging.modules, factsOf(lodging), mode, lang, openingsOf(guest, at)).map(({ opensAt, locked, ...tile }) => {
+      if (!opensAt) return tile;
+      if (locked) return { ...tile, locked: true, opensAt: opensAt.toISOString(), lockedMessage: lockedMessage(opensAt, at, lang) };
+      const until = newUntil(opensAt, at);
+      return { ...tile, opensAt: opensAt.toISOString(), ...(until ? { newUntil: until.toISOString() } : {}) };
+    });
+  }
 
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
 
@@ -212,11 +243,11 @@ function buildSessionController({
 
   /** Rule 13 — the gate tile says whether the key is ready; its URL only reaches a stay session. */
   function withGate(tiles, guest, lang) {
-    if (!tiles.some((t) => t.key === 'gate')) return { tiles, gateState: null };
+    if (!tiles.some((t) => t.key === 'gate' && !t.locked)) return { tiles, gateState: null };
     const state = gate.gateState({ mode: guest.mode, reservationId: guest.stay && guest.stay.id, demo: Boolean(guest.demo) }, readGateUrl);
     return {
       gateState: state.state,
-      tiles: tiles.map((t) => (t.key !== 'gate' ? t : {
+      tiles: tiles.map((t) => (t.key !== 'gate' || t.locked ? t : {
         ...t,
         state: state.state,
         ...(state.url ? { url: state.url } : {}),
@@ -231,8 +262,8 @@ function buildSessionController({
     const { stay, window, lodging, mode } = req.guest;
     const lang = languageOf(req, stay);
     const at = now();
-    const shown = shownFor(lodging, mode, lang);
-    const { tiles, gateState } = withGate(tilesOf(shown), req.guest, lang);
+    const shown = shownFor(lodging, mode, lang, req.guest);
+    const { tiles, gateState } = withGate(tilesFor(req.guest, lang, at), req.guest, lang);
     // §6.1 — the night register from sunset to sunrise at the estate, the same moment on every device.
     const base = {
       mode, appName: String(appName() || '').trim() || DEFAULT_APP_NAME, lodging: lodgingView(lodging), language: lang, isNight: isNight(at), tiles,
@@ -272,7 +303,7 @@ function buildSessionController({
         partySize: ['adults', 'teens', 'children', 'babies'].reduce((sum, key) => sum + Number(stay[key] || 0), 0),
         statusLine: statusLine(stay, window, at, lang),
       },
-      ...(opening ? { opensAt: opening.opensAt.toISOString(), openingLine: openingLine(opening, lang) } : {}),
+      ...(opening ? { opensAt: opening.opensAt.toISOString() } : {}),
       ...(suggestion ? { suggestion } : {}),
       ...(highlight ? { highlight } : {}),
       ...(bath.length ? { bath } : {}),
@@ -288,7 +319,7 @@ function buildSessionController({
     const shownLodging = guest ? guest.lodging : (isText(code) && lodgings().findEnabledByCode(code));
     if (!shownLodging) return fail(res, refusal(401, 'SESSION_EXPIRED', 'sessionExpired'));
     const lang = languageOf(req, guest && guest.stay);
-    const shown = shownFor(shownLodging, guest ? guest.mode : 'visitor', lang);
+    const shown = shownFor(shownLodging, guest ? guest.mode : 'visitor', lang, guest);
     const has = (key) => shown.some((m) => m.key === key);
     const heroPath = lodgings().mediaPath(shownLodging.heroMediaId);
     return publicHttp.ok(res, {
@@ -328,10 +359,10 @@ function buildSessionController({
   }
 
   /** The keys a lodging shows a session of this mode. */
-  const shownKeys = (shownLodging, mode) => shownFor(shownLodging, mode).map((m) => m.key);
+  const shownKeys = (shownLodging, mode, guest = null) => shownFor(shownLodging, mode, 'fr', guest).map((m) => m.key);
 
   /** The shown keys of the request's session, for `requireModule`. */
-  const shownKeysOf = (req) => shownKeys(req.guest.lodging, req.guest.mode);
+  const shownKeysOf = (req) => shownKeys(req.guest.lodging, req.guest.mode, req.guest);
 
   return {
     createDemoSession, createSession, gateRead, lodging, lookup, me, shownKeys, shownKeysOf, switchDemo,

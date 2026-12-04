@@ -37,7 +37,7 @@ describe('bath scheduling — modes', () => {
   });
 
   it('no block of N hours on any day: says so and offers to spread them', async () => {
-    stubApi(routes([THREE], { 'GET /shop/resources/5/blocks': { open: true, hours: 3, days: [] } }));
+    stubApi(routes([THREE], { 'GET /shop/resources/5/blocks': { open: true, hours: 3, anyStart: false, days: [] } }));
     renderApp('/bain/programmer/5');
     fireEvent.click(await screen.findByRole('button', { name: 'Les répartir sur le séjour' }));
     expect(await screen.findByText('0 sur 3')).toBeInTheDocument();

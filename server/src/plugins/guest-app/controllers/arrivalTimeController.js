@@ -793,7 +793,7 @@ function buildArrivalTimeController({
         && (found.targets || []).some((t) => t.date === (m.toDate || m.date) && t.start === m.to);
     });
     if (!stillOffered) return { conflict: 'heure ou séance plus disponible, heure non enregistrée' };
-    // A bath moved alone is no answer to « À quelle heure arrivez-vous ? » and keeps the fiche's hour as it is at payment, whatever it was at the quote.
+    // A bath moved alone is no answer to « À quelle heure pensez-vous arriver ? » and keeps the fiche's hour as it is at payment, whatever it was at the quote.
     const bathOnly = Boolean(line.bathOnly);
     const windowed = !bathOnly;
     const time = bathOnly ? marks.checkInTime : line.time;

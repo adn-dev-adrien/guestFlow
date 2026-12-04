@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import AppBar from '../components/AppBar';
+import { hasPreviousScreen } from '../hooks/useInAppHistory';
 import PhotoCard from '../components/PhotoCard';
 import Photo from '../components/Photo';
 import Icon from '../components/Icon';
@@ -68,7 +69,7 @@ function BookletIndex({ index, current, onOpen }) {
   const list = searching ? search.results : index.pages;
   return (
     <div className="scroll enter">
-      <AppBar title={t('booklet.title')} />
+      <AppBar title={t('booklet.title')} back="/" />
       <div className="pad">
         <label className="search">
           <Icon name="search" />
@@ -140,7 +141,7 @@ function BookletPageView({ slug, index, inPane }) {
   return (
     <div className="scroll enter" key={slug} ref={scroller} lang={lang}>
       <Photo src={data && data.cover ? data.cover.url : null} sizes={data && data.cover ? data.cover.sizes : null} scrim className="cover">
-        {!inPane ? <button type="button" className="back bk" aria-label={t('common.back')} onClick={() => navigate('/livret')}><Icon name="back" /></button> : null}
+        {!inPane ? <button type="button" className="back bk" aria-label={t('common.back')} onClick={() => (hasPreviousScreen() ? navigate(-1) : navigate('/livret'))}><Icon name="back" /></button> : null}
         <div className="in"><p className="eb">{lodging.name}</p><h1>{data ? data.title : ''}</h1></div>
       </Photo>
       {data ? <BlockList blocks={data.blocks} onNavigate={followTarget} onCopy={onCopy} /> : <Skeleton lines={5} label={t('common.loading')} />}
@@ -169,7 +170,7 @@ export default function BookletScreen() {
   if (!index.data) {
     return (
       <div className="scroll enter">
-        <AppBar title={t('booklet.title')} />
+        <AppBar title={t('booklet.title')} back="/" />
         {index.error ? <div className="pad"><ErrorAlert error={index.error} onRetry={index.reload} /></div> : <Skeleton blocks={3} lines={0} label={t('common.loading')} />}
       </div>
     );

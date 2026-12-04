@@ -22,7 +22,7 @@ describe('home — the « Venir au domaine » card', () => {
     stubApi(arrivalRoutes({ 'GET /me': meWithArrival(CARD_SAY, { comeToEstate: ESTATE, bath: meWith([bathCard()]).bath }) }));
     renderApp('/');
     const estate = (await screen.findByText('Venir au domaine')).closest('section');
-    const arrival = screen.getByText('À quelle heure arrivez-vous ?').closest('section');
+    const arrival = screen.getByText('À quelle heure pensez-vous arriver ?').closest('section');
     const bath = screen.getByText('1 h offerte à programmer').closest('section');
     const stay = screen.getByText('Jour 2 sur 4').closest('section, div');
     expect(follows(stay, arrival)).toBe(true);
@@ -34,7 +34,7 @@ describe('home — the « Venir au domaine » card', () => {
   it('no field in /me, nothing on the home', async () => {
     stubApi(arrivalRoutes({ 'GET /me': meWithArrival(CARD_SAY) }));
     renderApp('/');
-    await screen.findByText('À quelle heure arrivez-vous ?');
+    await screen.findByText('À quelle heure pensez-vous arriver ?');
     expect(screen.queryByText('Venir au domaine')).toBeNull();
   });
 });

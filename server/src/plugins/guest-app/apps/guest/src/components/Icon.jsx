@@ -6,7 +6,7 @@
  */
 import {
   ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Bath, BookOpen, Check, ChevronDown, ChevronRight, Clock, CloudOff, CloudRain, Copy,
-  CreditCard, Droplet, Fence, Gift, House, Info, Lightbulb, LocateFixed, Mail, MapPin, MessageCircle, Minus, Moon, Navigation, Phone, Plus, QrCode,
+  CreditCard, Droplet, Fence, Gift, House, Info, Lightbulb, LocateFixed, Lock, Mail, MapPin, MessageCircle, Minus, Moon, Navigation, Phone, Plus, QrCode,
   ReceiptText, Search, Share, ShoppingBag, Store, Sun, Thermometer, Trash2, TriangleAlert, Wifi, WifiOff, Wind, X, Zap,
 } from 'lucide-react';
 
@@ -23,6 +23,7 @@ export const ICONS = Object.freeze({
   places: Store,
   contacts: Phone,
   ext: ArrowUpRight,
+  lock: Lock,
   sun: Sun,
   moon: Moon,
   back: ArrowLeft,

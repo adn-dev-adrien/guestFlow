@@ -17,6 +17,7 @@ import { lineKey, useCart } from '../hooks/useCart';
 import { useSession } from '../hooks/useSession';
 import { useLoad } from '../hooks/useLoad';
 import { useLineQuote } from '../hooks/useLineQuote';
+import { useOwnSessionMove } from '../hooks/useOwnSessionMove';
 import { useOnline } from '../hooks/useOnline';
 import { api } from '../services/api';
 import { useT } from '../i18n';
@@ -43,6 +44,7 @@ export default function SlotPickerPage() {
   const selected = useMemo(() => new Set(picked.map((s) => `${s.date}|${s.start}|${s.end}`)), [picked]);
   const line = resource && picked.length ? { kind: 'resource', id: resourceId, sessions: picked } : null;
   const { quote } = useLineQuote(line, Boolean(line));
+  const move = useOwnSessionMove(resourceId, () => slots.reload());
 
   if (!online && !shop.data) return <NeedNetwork title={t('bath.title')} back="/boutique" />;
   const bar = <AppBar title={resource ? resource.item.title : t('bath.title')} back="/boutique" />;
@@ -88,7 +90,13 @@ export default function SlotPickerPage() {
           {slots.data.freeLabel ? <div><StatusChip tone={slots.data.freeMinutesLeft > 0 ? 'ok' : 'mut'}>{slots.data.freeLabel}</StatusChip></div> : null}
           {unavailable.map((s) => <p key={`${s.date}${s.start}`} className="hint bad" role="alert">{s.label} · {s.reasonLabel}</p>)}
           {days.length
-            ? <SlotGrid days={days} day={day || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} />
+            ? (
+              <>
+                {move.refusal}
+                {/* Rule 5 of guest-app-feedback-4-14 — the server says which day the calendar opens on. */}
+                <SlotGrid days={days} day={day || slots.data.openOn || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} onOwn={move.onOwn} />
+              </>
+            )
             : <EmptyState icon="bath" title={t('bath.none')} />}
           {equipment && picked.length ? (
             <div className="equipment-counts">
@@ -106,6 +114,7 @@ export default function SlotPickerPage() {
           ) : null}
         </div>
       </div>
+      {move.sheet}
       {picked.length ? (
         <div className="sticky-cta">
           <button type="button" className="btn block" onClick={confirm} disabled={unavailable.length === picked.length}>

@@ -538,7 +538,8 @@ withDemo('rule 12: before the arrival and after the departure there is no gate, 
   gateLive();
   await switchTo(1, 'preArrival');
   const early = (await me(call)).tiles.find((t) => t.key === 'gate');
-  assert.ok(!early || early.state === 'outside', 'no key before the arrival');
+  // Amended by guest-app-feedback-4-14 rule 6: before the arrival the tile is drawn locked, without a key.
+  assert.ok(!early || early.state === 'outside' || early.locked === true, 'no key before the arrival');
   assert.notEqual((await call('GET', `${API}/gate`)).body.data?.state, 'demo');
   await switchTo(1, 'ended');
   assert.notEqual((await call('GET', `${API}/gate`)).body.data?.state, 'demo');

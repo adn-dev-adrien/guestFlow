@@ -48,6 +48,27 @@ function movable({ resourceLines, resourceId, now }) {
   return sessions.length === 0 || sessions.some((s) => !moveLock.hasStarted({ date: s.date, start: s.start, now }));
 }
 
+const OWN_LABEL = Object.freeze({ fr: 'Votre séance', en: 'Your session' });
+
+/**
+ * Rules 2-4 of specs/guest-app/guest-app-feedback-4-14.md — the guest's own sessions of the resource, by day: `{ [YYYY-MM-DD]: [{ id, start, end,
+ * label, movable }] }`. A session that has started cannot move any more (guest-bath-session-move rules 1-4); the sheet judges the rest.
+ * `now` is a `Date`.
+ */
+function ownByDay(resourceLines, resourceId, now, lang = 'fr') {
+  const nowIso = (toParisIso(now) || '').slice(0, 16);
+  const byDay = {};
+  upcomingSessions(resourceLines, resourceId, nowIso).forEach(({ date, start, end }) => {
+    (byDay[date] = byDay[date] || []).push({
+      id: `${date}|${start}|${end}`, start, end, label: OWN_LABEL[lang] || OWN_LABEL.fr, movable: !moveLock.hasStarted({ date, start, now }),
+    });
+  });
+  return byDay;
+}
+
+/** Rule 5 of guest-app-feedback-4-14 — the day the calendar opens on: today when it is a day of the stay, else the stay's first day. */
+const openingDay = (dates, today) => (dates.includes(today) ? today : dates[0] || null);
+
 /** Rule 5 — the card's state, or null when the card does not show (rule 4). */
 function cardState({ ownedMinutes, upcoming, bookable }) {
   if (ownedMinutes > 0) return 'toSchedule';
@@ -198,5 +219,5 @@ function consecutiveBlocks(days, hours) {
 }
 
 module.exports = {
-  cardState, cardView, consecutiveBlocks, movable, ownedOf, upcomingSessions,
+  cardState, cardView, consecutiveBlocks, movable, openingDay, ownByDay, ownedOf, upcomingSessions,
 };

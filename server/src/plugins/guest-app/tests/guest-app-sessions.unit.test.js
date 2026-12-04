@@ -180,7 +180,9 @@ withApi('rule 4: the pre-arrival session ends when the window opens (3 h before 
   const pre = await openStay(call, db, id);
   assert.match(pre.setCookie, /Expires=Mon, 06 Jul 2099 10:00:00 GMT/);
   const me = await call('GET', '/public/v1/guest/me');
-  assert.equal(me.body.data.openingLine, 'Votre séjour commence aujourd’hui à 16 h — le portail et la boutique s’ouvriront à 12 h.');
+  // Rule 8 of guest-app-feedback-4-14: the arrival-day sentence is gone; the session still says when its phase ends.
+  assert.equal(me.body.data.openingLine, undefined);
+  assert.equal(me.body.data.opensAt, paris('2099-07-06', '12:00').toISOString());
   clock.now = paris('2099-07-06', '12:00');
   assert.equal((await call('GET', '/public/v1/guest/me')).status, 401);
   assert.equal((await openStay(call, db, id)).body.data.mode, 'stay');

@@ -72,11 +72,11 @@ export default function ShopPage() {
     setParams({}, { replace: true });
   }, [params, items, setParams]);
 
-  if (!online && !shop.data) return <NeedNetwork title={t('shop.title')} />;
+  if (!online && !shop.data) return <NeedNetwork title={t('shop.title')} back="/" />;
   if (!shop.data) {
     return (
       <div className="scroll enter">
-        <AppBar title={t('shop.title')} />
+        <AppBar title={t('shop.title')} back="/" />
         {shop.error ? <div className="pad"><ErrorAlert error={shop.error} onRetry={shop.reload} /></div> : <Skeleton blocks={2} lines={2} label={t('common.loading')} />}
       </div>
     );
@@ -126,7 +126,7 @@ export default function ShopPage() {
   const main = (
     <div className="scroll enter" ref={scroller}>
       <div className="stickhead">
-        <AppBar title={t('shop.title')} />
+        <AppBar title={t('shop.title')} back="/" />
         {data.categories.length > 1 ? (
           <div className="chips" role="group" aria-label={t('shop.categories')}>
             {data.categories.filter((c) => c.items.some((item) => !bath || item !== bath.item)).map((c) => <button key={c.name} type="button" className="chip" aria-pressed={activeCat === c.name} onClick={() => goCat(c.name)}>{c.name}</button>)}

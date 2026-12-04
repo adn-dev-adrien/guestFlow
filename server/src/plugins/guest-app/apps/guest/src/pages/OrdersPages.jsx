@@ -31,7 +31,7 @@ export function OrdersPage() {
   const past = orders.filter((o) => !CURRENT.has(o.status));
   return (
     <div className="scroll enter">
-      <AppBar title={t('orders.title')} />
+      <AppBar title={t('orders.title')} back="/" />
       <div className="pad">
         {list.error && !list.data ? <ErrorAlert error={list.error} onRetry={list.reload} /> : null}
         {!list.data && !list.error ? <Skeleton lines={4} label={t('common.loading')} /> : null}

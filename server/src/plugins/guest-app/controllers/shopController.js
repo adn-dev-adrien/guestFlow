@@ -437,8 +437,11 @@ function buildShopController({
     const freeLabel = sold.included ? null : freeLeftLabel(sold, L, lang);
     const hoursLeft = includedHoursLeft(extras, resourceId);
     const opening = found.opening || { from: '00:00', to: '24:00' };
+    // Rules 2-5 of specs/guest-app/guest-app-feedback-4-14.md — the guest's own sessions ride on their day, and the server says which day the calendar opens on.
+    const own = bathPlan.ownByDay(extras.resourceLines, resourceId, at, lang);
     return publicHttp.ok(res, {
       open: true,
+      openOn: bathPlan.openingDay(found.days.map((day) => day.date), parisDate(at)),
       // The last day the resource is offered (specs/gift-vouchers/gift-voucher-campaigns.md rule 51): the picker greys out the days after it.
       horizonUntil: found.horizonUntil,
       freeMinutesLeft: sold.freeMinutes ? sold.freeMinutes.left : 0,
@@ -453,6 +456,7 @@ function buildShopController({
             date: day.date,
             label: morningLabel(day.date, lang),
             available: bookable.length > 0,
+            own: own[day.date] || [],
             ...(bookable.length ? {} : { reasonLabel: day.closed || day.slots.every((slot) => ['closed', 'past'].includes(slot.state)) ? L.bathClosed : L.bathFull }),
             openingBands: openingBands(day, opening),
             slots: bookable.map((slot) => ({
@@ -577,6 +581,7 @@ function buildShopController({
     if (!state.open) return publicHttp.ok(res, { open: false, closedReason: L[state.closedReason], days: [] });
     const days = bookableDays(req.guest, resourceId, at);
     if (!days) return fail(res, refusal(404, 'ITEM_NOT_FOUND', 'itemNotFound'));
+    const own = bathPlan.ownByDay(soldFor(req.guest).extras.resourceLines, resourceId, at, lang);
     const canIgnite = ignitionInHours(scheduleOf(lodging, at));
     const judged = bathPlan.consecutiveBlocks(days, hours).map((day) => ({
       date: day.date,
@@ -588,7 +593,14 @@ function buildShopController({
         return Boolean(verdict && verdict.ok);
       }),
     })).filter((day) => day.starts.length);
-    return publicHttp.ok(res, { open: true, hours, days: judged });
+    // Rules 2-3 of specs/guest-app/guest-app-feedback-4-14.md — a day carries the guest's own sessions, and a day that holds one stays in the list even
+    // with no start left to offer: its chip carries the mark. Rule 5 — the server says which day the calendar opens on.
+    const offered = new Map(judged.map((day) => [day.date, day]));
+    const openOn = bathPlan.openingDay(days.map((day) => day.date), parisDate(at));
+    const listed = days.map((day) => ({
+      date: day.date, label: morningLabel(day.date, lang), starts: offered.has(day.date) ? offered.get(day.date).starts : [], own: own[day.date] || [],
+    })).filter((day) => day.starts.length || day.own.length || (day.date === openOn && judged.length));
+    return publicHttp.ok(res, { open: true, hours, openOn, days: listed, anyStart: judged.length > 0 });
   }
 
   /**

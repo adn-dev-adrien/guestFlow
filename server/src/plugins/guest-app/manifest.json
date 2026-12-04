@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,15 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.57.0",
   "changelog": {
+    "1.14.0": [
+      "Votre séance de bain apparaît dans le calendrier (« Votre séance », jour « Réservé »), et un toucher ouvre « Déplacer ». Le calendrier s’ouvre sur aujourd’hui.",
+      "Avant l’arrivée, le Portail et la Domotique sont visibles, verrouillés, avec l’heure d’ouverture. À l’ouverture, une pastille « Nouveau » les signale jusqu’au premier toucher ou à la fin du jour.",
+      "La Domotique s’ouvre à midi le jour d’arrivée, ou à la fermeture du séjour précédent du même logement s’il part ce jour-là ; le Portail à l’ouverture de sa clé.",
+      "Une flèche de retour sur chaque écran, qui revient à l’écran précédent. La barre du bas propose le Portail et la Domotique quand ils sont ouverts.",
+      "Une borne qui propose la recharge porte le pictogramme de recharge ; la carte « À faire pendant votre séjour » montre la photo de l’activité.",
+      "Après le séjour, l’accueil remercie le voyageur et propose le livret. La question d’arrivée devient « À quelle heure pensez-vous arriver ? ».",
+      "Demande le SDK 2.57.0 de GuestFlow."
+    ],
     "1.13.0": [
       "Un bain placé avant le début de sa chauffe se déplace sur n’importe quel créneau libre du séjour, plus tôt, plus tard ou un autre jour ; pendant la chauffe, une heure plus tard au maximum le même jour ; une séance commencée ne bouge plus. « Changer une séance » et l’heure d’arrivée proposent les mêmes créneaux.",
       "Un déplacement vers une tranche plus chère se règle (carte ou note) ; vers une tranche moins chère, le supplément déjà réglé reste acquis, jamais remboursé, et celui qui n’est pas encaissé baisse sur la note. Revenir sur une tranche déjà payée ne coûte rien de plus.",

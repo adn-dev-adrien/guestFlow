@@ -91,6 +91,7 @@ exact amount due (evening supplement, extra hours), computed by the server.
     heure »; when the extra hours are already at their maximum the line stops at « retirez-en une. » (review of
     2026-11-15). Placing fewer than owned is allowed: the rest stays « à programmer », counted as the owned hours less
     the hours placed, because the order places the held hours first and buys only what goes beyond them.
+    _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rules 2-5: each day of the grid and of the blocks carries the guest's own sessions, drawn first as « Votre séance » — « Déplacer » while movable — and the day chip says « Réservé »; the calendar opens on today when it is a day of the stay, else on the stay's first day, the server naming it with `openOn`.)_
 12. Slots are those of `slotsForStay` (only `free` and `evening` states), so the evening ones keep their gold dot and
     « tarif soirée ».
 

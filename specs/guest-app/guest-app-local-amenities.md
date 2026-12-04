@@ -94,7 +94,7 @@ Satillieu, Saint-Romain-d'Ay and Saint-Alban-d'Ay, filters them by kind, and ope
 10. **Categories — closed set, in this order.** `dechets` (Déchets), `boulangerie` (Boulangeries), `pharmacie`
     (Pharmacie), `boucherie` (Boucheries), `epicerie` (Épiceries, supérette included), `tabac` (Tabac-presse),
     `poste` (La Poste), `distributeur` (Distributeur de billets), `carburant` (Carburant et recharge). A new
-    category is a spec change. Each category has its glyph and a colour validated with the dataviz palette
+    category is a spec change. _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rule 13: any `carburant` place whose energies include charging, alone or beside fuel, carries the Lucide `PlugZap` glyph in the marker, the sheet and the list; a fuel-only place keeps `Fuel`, as does the category chip.)_ Each category has its glyph and a colour validated with the dataviz palette
     validator on all pairs, against the day and night map grounds.
     - A `dechets` place has a `wasteKind` — `point` (collection point) or `decheterie` — and a non-empty
       `accepts` list among `om` (ordures ménagères), `emballages`, `verre`, `papier`, `textile`, `vegetaux`,

@@ -26,7 +26,7 @@ function cardShows({
 const WORDS = Object.freeze({
   fr: Object.freeze({
     eyebrow: 'Votre arrivée',
-    sayTitle: 'À quelle heure arrivez-vous ?',
+    sayTitle: 'À quelle heure pensez-vous arriver ?',
     sayAction: 'Indiquer l’heure',
     saidTitle: (time) => `Arrivée prévue à ${time}`,
     saidAction: 'Changer l’heure',
@@ -39,7 +39,7 @@ const WORDS = Object.freeze({
   }),
   en: Object.freeze({
     eyebrow: 'Your arrival',
-    sayTitle: 'What time are you arriving?',
+    sayTitle: 'What time do you expect to arrive?',
     sayAction: 'Set the time',
     saidTitle: (time) => `Arrival planned at ${time}`,
     saidAction: 'Change the time',

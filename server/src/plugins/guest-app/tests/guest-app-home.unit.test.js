@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const sdk = require('../../sdk');
-const { chooseHighlight, openingLine, statusLine, timeLabel, welcomeLine } = require('../homeHighlight');
+const { chooseHighlight, statusLine, timeLabel, welcomeLine } = require('../homeHighlight');
 
 const { computeWindow } = sdk.coreModule('stayWindow');
 
@@ -40,9 +40,7 @@ test('rule 10: times carry their minutes, and English reads as English', () => {
   assert.equal(timeLabel(new Date('2099-07-06T00:00:00+02:00'), 'en'), '12 am');
 });
 
-test('rule 5: a guest who scanned too early is told, in the words of the spec', () => {
-  const w = computeWindow(stay());
-  assert.equal(openingLine({ opensAt: w.start, checkInAt: w.checkIn }), 'Votre séjour commence aujourd’hui à 16 h — le portail et la boutique s’ouvriront à 13 h.');
+test('welcome line, in both languages', () => {
   assert.equal(welcomeLine('La Granja'), 'Bienvenue à La Granja');
   assert.equal(welcomeLine('La Granja', 'en'), 'Welcome to La Granja');
 });

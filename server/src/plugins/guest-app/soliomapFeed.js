@@ -1,5 +1,5 @@
 /**
- * The one activity suggestion of the home (specs/guest-app.md rule 15bis). Soliomap's `GET /api/activities` is
+ * The one activity suggestion of the home (specs/guest-app/guest-app.md rule 15bis). Soliomap's `GET /api/activities` is
  * read over outbound HTTPS through the core's public-only fetch (the URL is a setting), kept an hour, given 5 s;
  * any failure is « no suggestion », remembered a few minutes so a Soliomap that is down does not slow every home.
  * The choice itself is pure: the feed, the session and the instant come in, one card or null goes out.
@@ -70,6 +70,22 @@ function stayDays({ mode, stay, now }) {
 }
 
 /**
+ * Rule 14 of guest-app-feedback-4-14 — the activity's first photo, made absolute on Soliomap's address. Only a path Soliomap serves
+ * itself (`/photos/…`) is taken: anything else (another host, a protocol-relative address) draws no photo.
+ */
+function photoUrl(activity, soliomapUrl) {
+  const [first] = Array.isArray(activity.photos) ? activity.photos : [];
+  if (typeof first !== 'string' || !first.startsWith('/photos/') || first.startsWith('//')) return null;
+  try {
+    const base = new URL(String(soliomapUrl));
+    // The guest CSP admits the Soliomap origin over https only (appHosting.soliomapImageOrigin).
+    return base.protocol === 'https:' ? `${base.origin}${first}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The suggestion of a session, or null: a stay or pre-arrival session only; among the events overlapping the
  * days left whose `visibleFrom` is reached, the nearest by car, then the soonest.
  */
@@ -84,6 +100,7 @@ function pickSuggestion(activities, { mode, stay, now, lang = 'fr', soliomapUrl 
   const [best] = candidates.sort((a, b) => driveOf(a) - driveOf(b)
     || a.startsOn.localeCompare(b.startsOn)
     || a.id.localeCompare(b.id));
+  const photo = photoUrl(best, soliomapUrl);
   return {
     id: best.id,
     name: best.name,
@@ -92,6 +109,7 @@ function pickSuggestion(activities, { mode, stay, now, lang = 'fr', soliomapUrl 
     dateLabel: dateLabel(best, lang),
     driveLabel: driveLabel(best.driveMinutes, lang),
     url: `${String(soliomapUrl).replace(/\/+$/, '')}/#${encodeURIComponent(best.id)}`,
+    ...(photo ? { imageUrl: photo } : {}),
   };
 }
 

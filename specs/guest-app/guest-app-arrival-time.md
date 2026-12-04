@@ -34,7 +34,7 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
    **J-2 00:00** (Europe/Paris), for a `preArrival` or `stay` session of a live stay.
 2. It goes as soon as the arrival SAS is validated: `arrivalSasDoneAt` set, or the check-in box ticked (`checkInDone`), the two
    marks `isArrivalValidated` already reads. An arrival that was never validated drops the card the day after `startDate`.
-3. Two states: **to say** (the guest never answered: « À quelle heure arrivez-vous ? », « Indiquer l'heure ») and **said**
+3. Two states: **to say** (the guest never answered: « À quelle heure pensez-vous arriver ? » — amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rule 15, EN « What time do you expect to arrive? » —, « Indiquer l'heure ») and **said**
    (« Arrivée prévue à 18 h », « Changer l'heure »). The hour shown is always the fiche's: the operator's change shows at once.
    An awaited card payment shows « Arrivée à 14 h en attente de paiement », with « Reprendre le paiement ».
 4. The card is not a module to switch on: it shows wherever the guest app is on for the lodging.

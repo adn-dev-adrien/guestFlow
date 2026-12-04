@@ -1,5 +1,5 @@
 /**
- * What a stay link, the fallback lookup or a session opens, at an instant (specs/guest-app.md rules 2, 4-6,
+ * What a stay link, the fallback lookup or a session opens, at an instant (specs/guest-app/guest-app.md rules 2, 4-6,
  * 9). Pure: the rows and the instant come in, nothing reads a database or a clock.
  *
  * A stay row carries `kind`, `propertyId`, `startDate`, `endDate`, `checkInTime`, `checkOutTime`. Cancelling
@@ -38,7 +38,7 @@ function preArrivalOpensAt(stay) {
 }
 
 /**
- * Rule 5 — on the arrival day, before the window opens: when the gate and the shop open. Null on any other
+ * Rule 5 — on the arrival day, before the window opens: when the session's phase ends (the app reads it again then). Null on any other
  * day or once the window is open.
  */
 function openingToday(stay, window, now) {

@@ -10,6 +10,7 @@ import { LangContext, useT } from './i18n';
 import { SessionProvider, useModules, useSession } from './hooks/useSession';
 import { CartProvider } from './hooks/useCart';
 import { useLayout } from './hooks/useLayout';
+import { InAppHistory } from './hooks/useInAppHistory';
 import { ToastProvider } from './components/Toast';
 import AppShell from './components/AppShell';
 import HomePage from './pages/HomePage';
@@ -111,6 +112,7 @@ function Root() {
       <ThemeProvider theme={theme}>
         <div className={cls} style={vars} lang={session.lang}>
           <ToastProvider>
+            <InAppHistory />
             {bare ? <div className="shell bare"><main className="main"><Screens /></main></div> : (
               <AppShell layout={layout} appName={session.me && session.me.appName}>
                 <Screens key={session.epoch} />

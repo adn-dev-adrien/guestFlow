@@ -39,6 +39,7 @@ export const SLOTS = {
 };
 
 export const BLOCKS = {
+  anyStart: true,
   open: true,
   hours: 2,
   days: [{ date: '2099-07-07', label: 'mar. 7 juil.', starts: [{ start: '16:00', end: '18:00', eveningMinutes: 0 }, { start: '20:00', end: '22:00', eveningMinutes: 120 }] }],
