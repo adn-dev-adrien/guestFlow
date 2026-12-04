@@ -1,11 +1,9 @@
 // Ressources à l'heure — client module (specs/plugins/plugins-phase-3c-hourly-resources.md §3.E): the
 // Calendrier › Ressources page, the hourly block of the resource form, the sessions under a fiche
-// line, the « Planifier » step of the arrival SAS and the timed cards of the planning.
+// line, the « Bain nordique » page of the arrival SAS and the timed cards of the planning.
 import { lazy } from 'react';
 import HotTubIcon from '@mui/icons-material/HotTub';
-import {
-  initialValue, payloadOf, recapNotes,
-} from './sasStep';
+import { isShown as bathShown, recapNotes as bathRecapNotes } from './sasBath';
 import { countResourceTasks } from './planningTasks';
 import { hourlyPriceForm } from './hourlyPriceForm';
 
@@ -52,19 +50,17 @@ export default {
       appliesTo: (resource, { isDevis } = {}) => !isDevis && isPerHour(resource) && Boolean(resource.showsPlanningCard),
       Component: lazy(() => import('./ResourceSessionsPicker')),
     }],
-    // Right after the read-only prestations list (specs/resources/hourly-resource-quantity-and-sas-scheduling.md
-    // §3.4 rule 17), while hours are left to place.
+    // specs/sas/arrival-sas-rework.md rules 22-25 — the « Bain nordique » page, right after the read-only prestations list, whenever the stay includes the bath:
+    // it plans through the guest app's engine and writes at confirm time, so the commit carries nothing for it.
     'sas.arrival.steps': [{
-      key: 'resourceScheduling',
-      title: 'Planifier',
+      key: 'bath',
+      title: 'Bain nordique',
       Icon: HotTubIcon,
       after: 'options',
-      isShown: (data) => Boolean(data && data.applicable),
-      skipLabel: 'Planifier plus tard',
-      initialValue,
-      payloadOf,
-      recapNotes,
-      Component: lazy(() => import('./SasSchedulingStep')),
+      isShown: bathShown,
+      initialValue: () => ({}),
+      recapNotes: bathRecapNotes,
+      Component: lazy(() => import('./SasBathPage')),
     }],
     // specs/planning/calendar-bath-sessions.md — the sessions drawn in the all-logements calendar.
     'calendar.items': [{

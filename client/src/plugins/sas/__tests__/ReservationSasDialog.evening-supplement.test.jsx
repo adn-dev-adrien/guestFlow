@@ -18,7 +18,6 @@ vi.mock('../../../api', () => ({
     commitArrivalSas: vi.fn().mockResolvedValue({ ok: true, complementAmount: 20 }),
     commitDepartureSas: vi.fn().mockResolvedValue({ ok: true }),
     getReservationWeatherAlerts: vi.fn().mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] }),
-    getResourceFreeSlots: vi.fn(),
   },
 }));
 
@@ -86,22 +85,14 @@ test('rule 32: a re-opened SAS shows the supplement once and never sends it back
   expect(arg.pluginSteps).toEqual({}, 'the step did not run: the stored hours stay as they are');
 });
 
-test('rule 26: a re-opened step sends every block, the placed ones included, and the hours left', async () => {
-  api.getResourceFreeSlots.mockResolvedValue({ days: [], supplement: 20 });
+// Amended by specs/sas/arrival-sas-rework.md rule 25: the « Bain nordique » page writes at confirm time, the commit carries nothing for it.
+test('rule 26 (amended): a stay with hours left to place recalls them in the recap and sends no payload for the bath page', async () => {
   api.getReservationSas.mockResolvedValue(reopened({ hoursSold: 3, applicable: true }));
   renderDialog({ mode: 'arrival' });
   await reachRecap();
 
-  expect(screen.getByText('Bain nordique : 1 h non planifiée.')).toBeInTheDocument();
+  expect(screen.getByText('Bain nordique non planifié.')).toBeInTheDocument();
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
-  expect(api.commitArrivalSas.mock.calls[0][1].pluginSteps).toEqual({
-    resourceScheduling: {
-      blocks: [
-        { resourceId: 2, date: '2026-07-10', start: '17:00', end: '18:00' },
-        { resourceId: 2, date: '2026-07-10', start: '20:00', end: '21:00' },
-      ],
-      resourceIds: [2],
-    },
-  });
+  expect(api.commitArrivalSas.mock.calls[0][1].pluginSteps).toEqual({});
 });

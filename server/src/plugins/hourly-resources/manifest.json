@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -10,7 +10,7 @@
     "Le sas d’arrivée d’un client sans séjour",
     "Le sélecteur de séances de la fiche",
     "L’allumage et les séances du planning",
-    "L’étape « créneaux » du sas",
+    "La page « Bain nordique » du sas d’arrivée",
     "Le type de prix « à l’heure »",
     "L’API publique de réservation d’une séance : les activités proposées, les créneaux, le prix, la confirmation et le suivi du paiement",
     "La notification push « Bons cadeaux et séances en ligne »"
@@ -19,6 +19,12 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.57.0",
   "changelog": {
+    "1.22.0": [
+      "Le sas d’arrivée d’un séjour qui comprend le bain a une page « Bain nordique » : la séance prévue en grand (jour, heure, personnes) avec « Changer », ou le rappel « Bain nordique non planifié » avec « Planifier » et « Plus tard ». Le planning s’ouvre dans la page, avec les créneaux, les prix et les règles de l’application du séjour ; un créneau indisponible est grisé avec sa raison.",
+      "Un supplément de soirée est annoncé avant la confirmation, puis ajouté au complément d’arrivée ; si le créneau est pris ou le prix a changé entre-temps, la page le dit et affiche le nouveau prix. La séance est écrite à la confirmation, jamais à la validation du sas.",
+      "Les séances déplacées dans l’application du séjour sont de nouveau chiffrées : le prix de la tranche du soir était lu à zéro faute d’être transmis à l’application.",
+      "Demande le SDK 2.57.0 de GuestFlow."
+    ],
     "1.21.0": [
       "Le créneau d’un bain que le client déplace dans l’application est lu sans la séance elle-même ; un bain déjà en chauffe n’est pas réchauffé dans le jugement du planning.",
       "Prévenu, jamais refusé : déplacer une séance qui chauffe ou qui est allumée (fiche du séjour, sas d’arrivée, séance hors séjour) demande d’abord une confirmation « Déplacer quand même ». La coche « Démarrer » reste le même jour et s’efface sur un autre jour.",

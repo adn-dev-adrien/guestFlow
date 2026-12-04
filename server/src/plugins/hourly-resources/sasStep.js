@@ -7,9 +7,14 @@
  *     evening supplement the placed hours owe;
  *   - `hook`: the commit contract (rule 6). The step sends `{ blocks, resourceIds }`: every block on
  *     the picker and the resources it showed, whose sessions the commit REPLACES.
+ *
+ * Since specs/sas/arrival-sas-rework.md rules 22-25 the property arrival SAS no longer shows that picker: its « Bain nordique » page writes at confirm time through the guest app's
+ * planning (`/api/guest-app/reservations/:id/bath/…`), and the commit sends no payload for this step (the `write` below then never runs; the supplements are read from the stored sessions).
+ * `data` serves that page: the sessions with their day, the hours left to place and `persons`.
  */
 
 const sdk = require('../sdk');
+const { weekdayLabel } = require('./availability');
 
 const NO_STEP = { applicable: false, resources: [] };
 const moveLock = () => sdk.coreModule('sessionMoveLock');
@@ -22,8 +27,16 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
 
   const data = (reservationId) => {
     const reservation = reservations.getByIdWithDetails(reservationId);
-    // Arrival-sas-rework rule 22 — `persons` is the party the « Bain nordique » page names beside each session.
-    return reservation ? { ...scheduling().getSchedulingPayload(reservation), persons: personsOf(reservation) } : NO_STEP;
+    if (!reservation) return NO_STEP;
+    const payload = scheduling().getSchedulingPayload(reservation);
+    // Arrival-sas-rework rule 22 — what the « Bain nordique » page names of each session (its day, said by the server) and the party beside it.
+    return {
+      ...payload,
+      persons: personsOf(reservation),
+      resources: payload.resources.map((resource) => ({
+        ...resource, sessions: resource.sessions.map((session) => ({ ...session, dayLabel: weekdayLabel(session.date) })),
+      })),
+    };
   };
 
   const blocksOf = (payload) => (payload && Array.isArray(payload.blocks) ? payload.blocks : []);
