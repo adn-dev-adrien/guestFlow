@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-heating-control.md §4.1, §4.3, §5 — the house's half of heating: a second command kind, its
-// payload, the migration that keeps existing light commands, the contract the house announces, `guestHeatable` in the
+// payload, the migration that keeps existing light commands, `guestHeatable` in the
 // catalogue and a winter temperature in a series.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -70,21 +70,6 @@ test('§4.3 — GET /commands carries kind, and payload for a heating; a light k
   const [light, heating] = res.body.commands;
   assert.deepEqual([light.kind, light.value, light.payload], ['light', 'on', undefined]);
   assert.deepEqual([heating.kind, heating.payload, heating.value], ['heating', { mode: 'comfort', setpoint: 20.5 }, undefined]);
-});
-
-test('§4.3 — the contract is 1 until the house announces 2 on /ping or /commands; /ping always answers 2', async (t) => {
-  const home = await startHome();
-  t.after(home.close);
-  assert.equal(home.model.channel().contract, 1);
-  const ping = await home.call('GET', '/public/v1/home/ping');
-  assert.equal(ping.body.contract, 2);
-  assert.equal(home.model.channel().contract, 1);
-  await home.call('GET', '/public/v1/home/ping?contract=2');
-  assert.equal(home.model.channel().contract, 2);
-  await home.call('GET', '/public/v1/home/commands?contract=1');
-  assert.equal(home.model.channel().contract, 1);
-  await home.call('GET', '/public/v1/home/commands?contract=9');
-  assert.equal(home.model.channel().contract, 1);
 });
 
 test('§4.1 — a series of a temperature may go below zero; any other series still refuses a negative bucket', async (t) => {

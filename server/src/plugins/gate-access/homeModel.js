@@ -63,7 +63,7 @@ const HOME_TABLES_SQL = `
 
 /**
  * specs/guest-app/guest-app-heating-control.md §5 — a second kind of command (`heating`, its payload stored as JSON),
- * the catalogue's `guestHeatable` and the contract the house announced. Idempotent: existing commands stay lights.
+ * the catalogue's `guestHeatable`. Idempotent: existing commands stay lights.
  */
 function migrateHeating(db) {
   const has = (table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
@@ -73,7 +73,6 @@ function migrateHeating(db) {
   add('home_commands', 'kind', "TEXT NOT NULL DEFAULT 'light'");
   add('home_commands', 'payloadJson', 'TEXT');
   add('home_catalog', 'guestHeatable', 'INTEGER NOT NULL DEFAULT 0');
-  add('home_connector_state', 'houseContract', 'INTEGER');
 }
 
 const HOME_TABLES = Object.freeze(['home_catalog', 'home_readings', 'home_series', 'home_commands', 'home_connector_state']);
@@ -309,11 +308,6 @@ function createHomeModel(db) {
       return commandRow(db.prepare('SELECT * FROM home_commands WHERE id = ?').get(Number(id)));
     },
 
-    /** The contract the house announced on its last call (null while it never did: a contract-1 plugin). */
-    noteContract(contract) {
-      stamp('houseContract', contract);
-    },
-
     channel() {
       const state = db.prepare('SELECT * FROM home_connector_state WHERE id = 1').get() || {};
       const equipments = db.prepare('SELECT COUNT(*) AS n FROM home_catalog WHERE goneAt IS NULL').get().n;
@@ -322,7 +316,6 @@ function createHomeModel(db) {
         lastReadingsAt: state.lastReadingsAt || null,
         lastSeriesAt: state.lastSeriesAt || null,
         lastPollAt: state.lastPollAt || null,
-        contract: state.houseContract || 1,
         equipments,
       };
     },

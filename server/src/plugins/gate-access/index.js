@@ -77,7 +77,7 @@ function register(ctx) {
     name: 'home_tables_v1',
     up: (db) => db.exec(HOME_TABLES_SQL),
   }, {
-    // specs/guest-app/guest-app-heating-control.md §5 — heating orders, `guestHeatable`, the announced contract.
+    // specs/guest-app/guest-app-heating-control.md §5 — heating orders, `guestHeatable`.
     name: 'home_commands_kind_v1',
     up: (db) => { migrateHeating(db); },
   }]);
