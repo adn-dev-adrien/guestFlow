@@ -51,7 +51,7 @@ export default function SetpointStepper({
   };
 
   return (
-    <div className="stepper">
+    <div className="setpoint-stepper">
       <div className="stp">
         <button type="button" aria-label={texts.minus} disabled={disabled || draft <= min} onClick={() => press(-1)}><Icon name="minus" /></button>
         {typing === null ? (
