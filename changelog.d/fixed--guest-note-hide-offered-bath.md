@@ -1,1 +1,0 @@
-- Guest app « Ma note »: the offered nordic bath (an order paid by nobody) no longer shows under « Commandes » (spec `specs/sas/arrival-sas-rework.md` rule 14).
