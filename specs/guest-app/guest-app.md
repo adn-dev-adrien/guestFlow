@@ -469,6 +469,16 @@ is pushed every order.
     the order's lines into the cart as it stands (review 2026-11-09). « Reprendre le paiement » is not offered: the
     order payload carries no payment link (§9).
 
+38bis. **« Commandes en cours » on the home only while something is pending** _(Adrien 2026-12-05)_. Each order of
+    `GET /orders` carries `inProgress`, decided by the server (`orderProgress.js`); the home's row shows the latest
+    order where it is `true` and disappears when none is. An order is in progress while it **waits for its payment**
+    (`awaiting_payment`), or, `confirmed` / `paid`, while one of its lines is **still to hand over**: an article the
+    team prepares (`needsStaff`, rule 39) not yet `delivered`, a breakfast with a morning today or later (Paris
+    calendar). A **booked bath is not**: its card already sits above the row on the home
+    (`specs/guest-app/guest-app-bath-home-scheduling.md`) and nobody ever marks a session delivered; nor is a
+    self-service article, which nobody delivers. An expired, abandoned or to-refund order is not either. « Mes
+    commandes » still lists every order (rule 38).
+
 ### 3.G Service hours — orders that need someone on site
 
 39. **Staff-prepared items.** Each sold item has a plugin flag **« Préparé par l'équipe »** (`needsStaff`)
@@ -1588,7 +1598,7 @@ illustration-free icon + one sentence + one action, `ErrorAlert` with « Réessa
 
 ### 6.6 Screen by screen
 
-- **Home** — hero (46 %), `StayCard`, tiles grid (3 × 2 on phone, 6 in a row on desktop; beyond six, the endless row of guest-app-local-amenities rules 19-23), `MomentCard`, the suggestion card (rule 15bis), « Commandes en cours » row if any, « Le livret » photo strip.
+- **Home** — hero (46 %), `StayCard`, tiles grid (3 × 2 on phone, 6 in a row on desktop; beyond six, the endless row of guest-app-local-amenities rules 19-23), `MomentCard`, the suggestion card (rule 15bis), « Commandes en cours » row while an order is in progress (rule 38bis), « Le livret » photo strip.
 - **Booklet index** — search field (sticky), then `PhotoCard`s in one column (phone) / 2 (tablet) / 3
   (desktop); a shared page is indistinguishable from a lodging one.
 - **Booklet page** — cover photo with title inside, then blocks with 24 px rhythm; « Page suivante » card at
