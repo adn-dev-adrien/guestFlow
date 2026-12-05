@@ -4,6 +4,29 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.18.0] - 2026-12-05
+
+### Summary
+- Mon séjour › Domotique : une fois la maison préchauffée pour le séjour, les voyageurs règlent le chauffage de chaque chambre (17 à 22 °C, ou hors gel).
+- Studio › Domotique : chaque pièce peut recevoir son « Chauffage », choisi parmi les thermostats que Sowel confie aux voyageurs.
+- Fiche réservation, QR « Mon Séjour » : un bouton « Ouvrir » ouvre l’appli du séjour dans un nouvel onglet.
+- Mon séjour : « Commandes en cours » n’apparaît que si une commande attend son paiement ou sa livraison.
+
+### Added
+- **Guests drive the bedroom heating** (spec `guest-app/guest-app-heating-control.md`, 2026-12-05). Once the house pre-heated for the stay, « Domotique » shows the entrusted rooms as tappable tiles; a room page draws the last 10 hours of its temperature behind the current reading, with a Chauffage switch (comfort / frost protection) and a setpoint from 17 to 22 °C by 0.5 °C. The server decides who is pilotable, the states and the curve; orders travel as a second command kind (`heating`) on the Sowel channel, limited to 12 per stay per 10 minutes, and the house checks them again. Studio pairs each room with a heating Sowel entrusts (`guestHeatable`). Plugins: `guest-app` 1.17.0, `gate-access` 1.7.0. It appears once Sowel runs `heater-cap` 1.5.0, `guest-home` 0.3.0 and the `guestflow` plugin 0.6.0.
+- **Reservation page — « Ouvrir » in the « Mon Séjour » QR dialog.** Next to « Partager », it opens the stay's guest app
+  in a new tab, as the guests see it. The arrival SAS step does not get it. « Régénérer le lien » keeps asking first, now
+  pinned by a test on the fiche dialog too (specs/sas/arrival-sas-rework.md rule 19).
+
+### Changed
+- **Guest app — « Commandes en cours » only while something is pending.** The home's row now shows only an order
+  waiting for its payment or for a delivery (a staff-prepared article not yet delivered, a breakfast still to come).
+  A booked nordic bath no longer shows there: its card already sits just above. `GET /orders` gives each order an
+  `inProgress` flag decided by the server (specs/guest-app/guest-app.md rule 38bis).
+
+### Migration
+- **`gate-access` 1.7.0** — migration `home_commands_kind_v1`, additive and idempotent: `home_commands.kind` (`light` by default, so existing commands stay lights) and `payloadJson`, `home_catalog.guestHeatable` (0 by default). Nothing is rewritten.
+
 ## [4.17.0] - 2026-12-05
 
 ### Summary
