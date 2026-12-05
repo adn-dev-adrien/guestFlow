@@ -9,6 +9,7 @@
 const payloads = require('./homePayloads');
 
 const MAX_WAIT_S = 25;
+const CONTRACT = 2;
 
 function invalid(res, parsed) {
   return res.status(400).json({
@@ -20,14 +21,20 @@ function invalid(res, parsed) {
 function buildHomeController({ model, selection, clock = () => new Date() }) {
   const waiters = new Set();
 
+  const noteContract = (req) => {
+    const announced = Number(req.query && req.query.contract);
+    if (Number.isInteger(announced) && announced >= 1 && announced <= CONTRACT) model().noteContract(announced);
+  };
+
   const wake = () => {
     [...waiters].forEach((waiter) => waiter.flush());
   };
 
   return {
-    /** GET /public/v1/home/ping */
-    ping(_req, res) {
-      return res.json({ ok: true, contract: 1, now: clock().toISOString() });
+    /** GET /public/v1/home/ping — `?contract=N` is the house announcing the contract it speaks (heating orders need 2). */
+    ping(req, res) {
+      noteContract(req);
+      return res.json({ ok: true, contract: CONTRACT, now: clock().toISOString() });
     },
 
     /** PUT /public/v1/home/catalog — rules 3-4: stored whole, answered with what the lodgings use. */
@@ -47,18 +54,21 @@ function buildHomeController({ model, selection, clock = () => new Date() }) {
 
     /** POST /public/v1/home/series — rule 5. */
     series(req, res) {
-      const parsed = payloads.parseSeries(req.body);
+      const entries = new Map(model().catalog().map((e) => [e.id, e.readings]));
+      const isTemperature = (equipmentId, alias) => (entries.get(equipmentId) || []).some((r) => r.alias === alias && r.category === 'temperature');
+      const parsed = payloads.parseSeries(req.body, isTemperature);
       if (!parsed.ok) return invalid(res, parsed);
       return res.json(model().storeSeries(parsed.value, selection(), clock()));
     },
 
     /** GET /public/v1/home/commands?wait=25 — rule 8. */
     commands(req, res) {
+      noteContract(req);
       const wait = Math.max(0, Math.min(MAX_WAIT_S, Math.floor(Number(req.query.wait) || 0)));
       const answer = (list) => res.json({
-        commands: list.map((c) => ({
-          id: c.id, propertyId: c.propertyId, equipmentId: c.equipmentId, value: c.value, issuedAt: c.issuedAt,
-        })),
+        commands: list.map((c) => (c.kind === 'heating'
+          ? { id: c.id, kind: 'heating', propertyId: c.propertyId, equipmentId: c.equipmentId, payload: c.payload, issuedAt: c.issuedAt }
+          : { id: c.id, kind: 'light', propertyId: c.propertyId, equipmentId: c.equipmentId, value: c.value, issuedAt: c.issuedAt })),
       });
       const now = model().collect(clock());
       if (now.length || wait === 0) return answer(now);

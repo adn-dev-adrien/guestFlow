@@ -34,6 +34,8 @@ function parseCatalog(body) {
     if (!CATALOG_TYPES.includes(e.type)) return fail(`${at}.type`, 'Type non décrit.');
     if (e.guestSwitchable !== undefined && typeof e.guestSwitchable !== 'boolean') return fail(`${at}.guestSwitchable`, 'Booléen attendu.');
     if (e.guestSwitchable && !LIGHT_TYPES.includes(e.type)) return fail(`${at}.guestSwitchable`, 'Seule une lumière peut être confiée aux voyageurs.');
+    if (e.guestHeatable !== undefined && typeof e.guestHeatable !== 'boolean') return fail(`${at}.guestHeatable`, 'Booléen attendu.');
+    if (e.guestHeatable && e.type !== 'sensor') return fail(`${at}.guestHeatable`, 'Seul un thermostat voyageur peut être confié aux voyageurs.');
     if (!Array.isArray(e.readings) || e.readings.length > 40) return fail(`${at}.readings`, 'Liste de mesures invalide.');
     for (let j = 0; j < e.readings.length; j += 1) {
       const r = e.readings[j];
@@ -51,6 +53,7 @@ function parseCatalog(body) {
       zonePath: e.zonePath.trim(),
       type: e.type,
       guestSwitchable: Boolean(e.guestSwitchable),
+      guestHeatable: Boolean(e.guestHeatable),
       readings: e.readings.map((r) => ({ alias: r.alias, category: r.category, unit: r.unit == null ? null : r.unit })),
     })),
   };
@@ -80,7 +83,8 @@ function parseReadings(body) {
   };
 }
 
-function parseSeries(body) {
+/** `isTemperature(equipmentId, alias)` says whether the catalogue files that pair under the `temperature` category: only then may a bucket be negative. */
+function parseSeries(body, isTemperature = () => false) {
   const list = body && body.series;
   if (!Array.isArray(list) || list.length > 200) return fail('series', 'Liste de séries invalide.');
   for (let i = 0; i < list.length; i += 1) {
@@ -92,7 +96,9 @@ function parseSeries(body) {
     for (let j = 0; j < s.buckets.length; j += 1) {
       const b = s.buckets[j];
       if (!b || !isIso(b.time)) return fail(`${at}.buckets.${j}.time`, 'Date invalide.');
-      if (typeof b.value !== 'number' || !Number.isFinite(b.value) || b.value < 0) return fail(`${at}.buckets.${j}.value`, 'Valeur positive attendue.');
+      if (typeof b.value !== 'number' || !Number.isFinite(b.value) || (b.value < 0 && !isTemperature(s.equipmentId, s.alias))) {
+        return fail(`${at}.buckets.${j}.value`, 'Valeur positive attendue.');
+      }
     }
   }
   return {

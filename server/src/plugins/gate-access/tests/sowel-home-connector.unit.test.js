@@ -10,7 +10,7 @@ test('a signed ping passes and its answer is signed', async (t) => {
   t.after(home.close);
   const res = await home.call('GET', '/public/v1/home/ping');
   assert.equal(res.status, 200);
-  assert.equal(res.body.contract, 1);
+  assert.equal(res.body.contract, 2);
   assert.equal(res.signatureOk, true);
 });
 

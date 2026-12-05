@@ -77,7 +77,7 @@ test('rule 8 — the long poll answers at once when a guest taps, signed, with t
   const res = await poll;
   assert.equal(res.status, 200);
   assert.equal(res.signatureOk, true);
-  assert.deepEqual(res.body.commands.map((c) => Object.keys(c).sort()), [['equipmentId', 'id', 'issuedAt', 'propertyId', 'value']]);
+  assert.deepEqual(res.body.commands.map((c) => Object.keys(c).sort()), [['equipmentId', 'id', 'issuedAt', 'kind', 'propertyId', 'value']]);
   assert.equal(res.body.commands[0].id, queued.id);
   assert.equal(home.controller.waiting(), 0);
 

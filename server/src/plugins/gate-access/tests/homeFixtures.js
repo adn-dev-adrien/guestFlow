@@ -6,7 +6,7 @@ const http = require('http');
 const express = require('express');
 const Database = require('better-sqlite3');
 
-const { createHomeModel, HOME_TABLES_SQL } = require('../homeModel');
+const { createHomeModel, migrateHeating, HOME_TABLES_SQL } = require('../homeModel');
 const { buildHomeController } = require('../homeController');
 const { buildHomeRouter } = require('../homeRoutes');
 const { buildRequireGateConnector, canonicalString } = require('../requireConnector');
@@ -19,6 +19,7 @@ const ENV = Object.freeze({ GATE_API_KEY: KEY, GATE_SIGNING_SECRET: SECRET });
 function freshHome() {
   const db = new Database(':memory:');
   db.exec(HOME_TABLES_SQL);
+  migrateHeating(db);
   return { db, model: createHomeModel(db) };
 }
 

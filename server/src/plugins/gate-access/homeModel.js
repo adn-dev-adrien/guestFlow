@@ -61,6 +61,21 @@ const HOME_TABLES_SQL = `
   );
 `;
 
+/**
+ * specs/guest-app/guest-app-heating-control.md §5 — a second kind of command (`heating`, its payload stored as JSON),
+ * the catalogue's `guestHeatable` and the contract the house announced. Idempotent: existing commands stay lights.
+ */
+function migrateHeating(db) {
+  const has = (table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  const add = (table, column, definition) => {
+    if (!has(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  };
+  add('home_commands', 'kind', "TEXT NOT NULL DEFAULT 'light'");
+  add('home_commands', 'payloadJson', 'TEXT');
+  add('home_catalog', 'guestHeatable', 'INTEGER NOT NULL DEFAULT 0');
+  add('home_connector_state', 'houseContract', 'INTEGER');
+}
+
 const HOME_TABLES = Object.freeze(['home_catalog', 'home_readings', 'home_series', 'home_commands', 'home_connector_state']);
 
 const parse = (json, fallback) => {
@@ -80,6 +95,7 @@ function createHomeModel(db) {
     zonePath: r.zonePath,
     type: r.type,
     guestSwitchable: Boolean(r.guestSwitchable),
+    guestHeatable: Boolean(r.guestHeatable),
     readings: parse(r.readingsJson, []),
     lastSeenAt: r.lastSeenAt,
     goneAt: r.goneAt || null,
@@ -91,7 +107,9 @@ function createHomeModel(db) {
     propertyId: r.propertyId,
     equipmentId: r.equipmentId,
     lightId: r.lightId,
+    kind: r.kind || 'light',
     value: r.value,
+    payload: r.payloadJson ? parse(r.payloadJson, null) : null,
     issuedAt: r.issuedAt,
     collectedAt: r.collectedAt,
     state: r.state,
@@ -113,10 +131,10 @@ function createHomeModel(db) {
     replaceCatalog(equipments, now) {
       const at = now.toISOString();
       const upsert = db.prepare(`
-        INSERT INTO home_catalog (equipmentId, name, zonePath, type, guestSwitchable, readingsJson, lastSeenAt, goneAt)
-        VALUES (@id, @name, @zonePath, @type, @guestSwitchable, @readingsJson, @at, NULL)
+        INSERT INTO home_catalog (equipmentId, name, zonePath, type, guestSwitchable, guestHeatable, readingsJson, lastSeenAt, goneAt)
+        VALUES (@id, @name, @zonePath, @type, @guestSwitchable, @guestHeatable, @readingsJson, @at, NULL)
         ON CONFLICT(equipmentId) DO UPDATE SET name = excluded.name, zonePath = excluded.zonePath, type = excluded.type,
-          guestSwitchable = excluded.guestSwitchable, readingsJson = excluded.readingsJson, lastSeenAt = excluded.lastSeenAt,
+          guestSwitchable = excluded.guestSwitchable, guestHeatable = excluded.guestHeatable, readingsJson = excluded.readingsJson, lastSeenAt = excluded.lastSeenAt,
           goneAt = NULL
       `);
       db.transaction(() => {
@@ -126,6 +144,7 @@ function createHomeModel(db) {
           zonePath: e.zonePath,
           type: e.type,
           guestSwitchable: e.guestSwitchable ? 1 : 0,
+          guestHeatable: e.guestHeatable ? 1 : 0,
           readingsJson: JSON.stringify(e.readings),
           at,
         }));
@@ -221,18 +240,29 @@ function createHomeModel(db) {
     },
 
     /**
-     * Rules 8, 10 — a light command waiting for the house. The same tap twice within 2 s (same stay, light and value)
-     * is one command: the first is returned.
+     * Rules 8, 10 — a command waiting for the house. The same tap twice within 2 s (same stay, equipment and value, or
+     * payload for a heating) is one command: the first is returned. A heating order stores its payload as JSON; its
+     * `value` column (`on` for comfort, `off` for frost) only satisfies the table's check.
      */
-    queueCommand({ stayId, propertyId, equipmentId, lightId, value }, now) {
-      const recent = db.prepare(`
-        SELECT * FROM home_commands WHERE stayId = ? AND lightId = ? AND value = ? AND issuedAt >= ?
-        ORDER BY id DESC LIMIT 1
-      `).get(stayId, lightId, value, new Date(now.getTime() - DEDUPE_MS).toISOString());
+    queueCommand({ stayId, propertyId, equipmentId, lightId, value, kind = 'light', payload = null }, now) {
+      const since = new Date(now.getTime() - DEDUPE_MS).toISOString();
+      const isHeating = kind === 'heating';
+      const payloadJson = isHeating ? JSON.stringify(payload) : null;
+      const recent = isHeating
+        ? db.prepare(`
+          SELECT * FROM home_commands WHERE stayId = ? AND equipmentId = ? AND kind = 'heating' AND payloadJson = ? AND issuedAt >= ?
+          ORDER BY id DESC LIMIT 1
+        `).get(stayId, equipmentId, payloadJson, since)
+        : db.prepare(`
+          SELECT * FROM home_commands WHERE stayId = ? AND lightId = ? AND value = ? AND kind = 'light' AND issuedAt >= ?
+          ORDER BY id DESC LIMIT 1
+        `).get(stayId, lightId, value, since);
       if (recent) return { ...commandRow(recent), deduped: true };
+      const stored = isHeating ? (payload && payload.mode === 'comfort' ? 'on' : 'off') : value;
       const id = Number(db.prepare(`
-        INSERT INTO home_commands (stayId, propertyId, equipmentId, lightId, value, issuedAt) VALUES (?, ?, ?, ?, ?, ?)
-      `).run(stayId, propertyId, equipmentId, lightId, value, now.toISOString()).lastInsertRowid);
+        INSERT INTO home_commands (stayId, propertyId, equipmentId, lightId, value, kind, payloadJson, issuedAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(stayId, propertyId, equipmentId, isHeating ? equipmentId : lightId, stored, kind, payloadJson, now.toISOString()).lastInsertRowid);
       return commandRow(db.prepare('SELECT * FROM home_commands WHERE id = ?').get(id));
     },
 
@@ -268,7 +298,7 @@ function createHomeModel(db) {
     confirmed(equipmentIds) {
       if (!equipmentIds.length) return [];
       const read = db.prepare(`
-        SELECT equipmentId, value, answeredAt FROM home_commands WHERE state = 'done' AND equipmentId = ?
+        SELECT equipmentId, value, answeredAt FROM home_commands WHERE state = 'done' AND kind = 'light' AND equipmentId = ?
         ORDER BY answeredAt DESC, id DESC LIMIT 1
       `);
       return [...new Set(equipmentIds)].map((id) => read.get(id)).filter(Boolean);
@@ -279,6 +309,11 @@ function createHomeModel(db) {
       return commandRow(db.prepare('SELECT * FROM home_commands WHERE id = ?').get(Number(id)));
     },
 
+    /** The contract the house announced on its last call (null while it never did: a contract-1 plugin). */
+    noteContract(contract) {
+      stamp('houseContract', contract);
+    },
+
     channel() {
       const state = db.prepare('SELECT * FROM home_connector_state WHERE id = 1').get() || {};
       const equipments = db.prepare('SELECT COUNT(*) AS n FROM home_catalog WHERE goneAt IS NULL').get().n;
@@ -287,6 +322,7 @@ function createHomeModel(db) {
         lastReadingsAt: state.lastReadingsAt || null,
         lastSeriesAt: state.lastSeriesAt || null,
         lastPollAt: state.lastPollAt || null,
+        contract: state.houseContract || 1,
         equipments,
       };
     },
@@ -298,4 +334,4 @@ function createHomeModel(db) {
   };
 }
 
-module.exports = { createHomeModel, HOME_TABLES_SQL, HOME_TABLES };
+module.exports = { createHomeModel, migrateHeating, HOME_TABLES_SQL, HOME_TABLES };
