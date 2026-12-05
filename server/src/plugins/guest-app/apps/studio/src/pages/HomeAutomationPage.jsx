@@ -31,7 +31,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The equipment picker of a block or an item: the server's choices, a gone equipment flagged. */
 function EquipmentPicker({
-  label, value, choices, error, onChange, id,
+  label, value, choices, error, onChange, id, emptyLabel = 'Choisir…',
 }) {
   const current = choices.find((c) => c.id === value);
   return (
@@ -43,17 +43,17 @@ function EquipmentPicker({
       label={label}
       value={value || ''}
       onChange={(e) => onChange(e.target.value || null)}
-      error={Boolean(error || (current && current.gone))}
-      helperText={error || (current && current.gone) || ' '}
+      error={Boolean(error || (current && (current.gone || current.disabled)))}
+      helperText={error || (current && (current.gone || current.disabled)) || ' '}
     >
-      <MenuItem value=""><em>Choisir…</em></MenuItem>
-      {choices.map((c) => <MenuItem key={c.id} value={c.id}>{c.label}</MenuItem>)}
+      <MenuItem value=""><em>{emptyLabel}</em></MenuItem>
+      {choices.map((c) => <MenuItem key={c.id} value={c.id} disabled={Boolean(c.disabled) && c.id !== value}>{c.label}</MenuItem>)}
     </TextField>
   );
 }
 
 function ListItems({
-  kind, bi, block, choices, errors, onChange,
+  kind, bi, block, choices, heatings = [], errors, onChange,
 }) {
   const meta = HOME_BLOCKS[kind];
   const err = (ii, field) => errors[`blocks.${bi}.items.${ii}.${field}`];
@@ -96,6 +96,17 @@ function ListItems({
                 </IconButton>
               </Tooltip>
             </Box>
+            {kind === 'rooms' && heatings.length ? (
+              <EquipmentPicker
+                id={`home-rooms-${ii}-heating`}
+                label="Chauffage"
+                emptyLabel="Aucun"
+                value={item.heatingId}
+                choices={heatings}
+                error={err(ii, 'heatingId')}
+                onChange={(heatingId) => setItem(ii, { heatingId })}
+              />
+            ) : null}
             {kind === 'lights' ? (
               <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5 }}>
                 <FormControlLabel
@@ -249,7 +260,7 @@ export default function HomeAutomationPage({ lodging }) {
                 {block.on ? (
                   <Box sx={{ pl: { xs: 0, sm: 6 } }}>
                     {LIST_KINDS.includes(block.kind) ? (
-                      <ListItems kind={block.kind} bi={bi} block={block} choices={pickers[block.kind] || []} errors={errors} onChange={(next) => setBlock(bi, next)} />
+                      <ListItems kind={block.kind} bi={bi} block={block} choices={pickers[block.kind] || []} heatings={pickers.heating || []} errors={errors} onChange={(next) => setBlock(bi, next)} />
                     ) : (
                       <EquipmentPicker
                         id={`home-${block.kind}-equipment`}
