@@ -187,6 +187,7 @@ function buildOrdersController({
         kind: asked.kind, id: Number(asked.id), title: item ? (item.row.title || item.row.name) : null, shownTitle: item ? shownTitleOf(item, lang) : null,
       };
       if (!item) return { ...base, asked, unavailable: true, unavailableReason: T.unavailable };
+      if (item.alreadyTaken) return { ...base, asked, item, unavailable: true, unavailableReason: T.alreadyTaken };
       const maxQuantity = shop.quantityBoundOf(item, stay);
       if (asked.kind === 'breakfast') {
         if (asked.persons > party) throw invalid('personsOverParty');

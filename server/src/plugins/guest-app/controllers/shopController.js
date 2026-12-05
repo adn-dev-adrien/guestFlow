@@ -55,6 +55,7 @@ const LABELS = Object.freeze({
     addToBill: 'Ajouter à ma note',
     closed: 'La boutique est fermée. Bon retour chez vous !',
     noDeliveryLeft: 'Plus disponible pour votre séjour',
+    alreadyTaken: 'Déjà prévu pour votre séjour',
     wellness: WELLNESS,
     other: 'Autres',
     unitsLeft: (n) => `${n} offert${n > 1 ? 's' : ''} avec votre séjour`,
@@ -80,6 +81,7 @@ const LABELS = Object.freeze({
     addToBill: 'Add to my bill',
     closed: 'The shop is closed. Safe travels home!',
     noDeliveryLeft: 'No longer available for your stay',
+    alreadyTaken: 'Already booked for your stay',
     wellness: 'Wellness',
     other: 'Other',
     unitsLeft: (n) => `${n} included with your stay`,
@@ -181,9 +183,11 @@ function buildShopController({
   });
 
   /**
-   * Rules 25, 42 — why an item cannot be ordered: staff-prepared with no delivery time left before the check-out.
+   * Rules 25, 42, 115 — why an item cannot be ordered: the cleaning the stay already has, or staff-prepared with no delivery
+   * time left before the check-out.
    */
   function unavailableReason(sold, { L, stay, schedule, at }) {
+    if (sold.alreadyTaken) return L.alreadyTaken;
     if (isStaffItem(sold) && !deliveryTimes({ now: at, stay, leadMinutes: sold.item.leadMinutes, schedule }).length) return L.noDeliveryLeft;
     return null;
   }
