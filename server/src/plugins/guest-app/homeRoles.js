@@ -27,6 +27,16 @@ const ROLES = Object.freeze({
   light: {
     state: { categories: ['light_state'], aliases: ['state'] },
   },
+  // A « Thermostat voyageur » (specs/guest-app/guest-app-heating-control.md §4.4): the house's blackboard for one room.
+  heating: {
+    mode: { aliases: ['guestMode'] },
+    setpoint: { aliases: ['guestSetpoint'] },
+    target: { aliases: ['target'] },
+    heating: { aliases: ['heating'] },
+    preheated: { aliases: ['preheated'] },
+    cut: { aliases: ['cut'] },
+    ownerMode: { aliases: ['ownerMode'] },
+  },
   rain: {
     lastHour: { aliases: ['rain_1h', 'sum_rain_1'] },
     today: { aliases: ['rain_today'] },
@@ -45,7 +55,7 @@ const ROLES = Object.freeze({
 });
 
 /** The roles a block's equipment plays: outdoor, rain, energy and grid are single; a room and a light are list items. */
-const ROLE_SET = Object.freeze({ outdoor: 'outdoor', rain: 'rain', energy: 'energy', grid: 'grid', rooms: 'room', lights: 'light' });
+const ROLE_SET = Object.freeze({ heating: 'heating', outdoor: 'outdoor', rain: 'rain', energy: 'energy', grid: 'grid', rooms: 'room', lights: 'light' });
 
 /** The alias playing `role` on a catalogue entry, or null. */
 function aliasFor(entry, roleDef) {
@@ -73,6 +83,7 @@ function fits(kind, entry) {
   if (kind === 'rain') return Boolean(roles.lastHour || roles.today || roles.last24h);
   if (kind === 'energy') return Boolean(roles.power || roles.today);
   if (kind === 'lights') return LIGHT_TYPES.includes(entry.type);
+  if (kind === 'heating') return entry.guestHeatable === true;
   if (kind === 'grid') return entry.type === 'main_energy_meter' && Boolean(roles.power);
   return false;
 }
@@ -82,6 +93,9 @@ function equipmentsOf(block) {
   if (LIST_KINDS.includes(block.kind)) return (block.items || []).map((item) => ({ equipmentId: item.equipmentId, item }));
   return block.equipmentId ? [{ equipmentId: block.equipmentId, item: null }] : [];
 }
+
+/** The heating a room item is paired with (rule 12 of specs/guest-app/guest-app-heating-control.md), if any. */
+const heatingIdOf = (item) => (item && typeof item.heatingId === 'string' && item.heatingId ? item.heatingId : null);
 
 /** Rule 4 — every `(equipmentId, alias)` the switched-on blocks of these lodgings read. */
 function selectionOf(blocksByLodging, catalog) {
@@ -93,10 +107,20 @@ function selectionOf(blocksByLodging, catalog) {
         pairs.set(`${equipmentId}\u0000${alias}`, { equipmentId, alias });
       });
     });
+    // A heating paired with a room is read for the room's tile and page (only an entrusted one).
+    if (block.kind === 'rooms') {
+      block.items.map(heatingIdOf).filter(Boolean).forEach((heatingId) => {
+        const entry = byId.get(heatingId);
+        if (!fits('heating', entry)) return;
+        Object.values(rolesOf('heating', entry)).forEach((alias) => {
+          pairs.set(`${heatingId}\u0000${alias}`, { equipmentId: heatingId, alias });
+        });
+      });
+    }
   });
   return [...pairs.values()].sort((a, b) => a.equipmentId.localeCompare(b.equipmentId) || a.alias.localeCompare(b.alias));
 }
 
 module.exports = {
-  KINDS, LIST_KINDS, LIGHT_TYPES, MAX_ITEMS, ROLES, rolesOf, fits, equipmentsOf, selectionOf,
+  KINDS, LIST_KINDS, LIGHT_TYPES, MAX_ITEMS, ROLES, rolesOf, fits, equipmentsOf, heatingIdOf, selectionOf,
 };

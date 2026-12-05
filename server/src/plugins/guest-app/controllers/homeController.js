@@ -11,7 +11,8 @@ const { languageOf } = require('../language');
 const { fail, refusal } = require('../refusals');
 const { buildHomeView, HIDE_MS, FRESH_MS } = require('../homeView');
 const { validateHomeBlocks } = require('../homeBlocksValidation');
-const { KINDS, LIST_KINDS, fits, equipmentsOf, selectionOf } = require('../homeRoles');
+const { SETPOINT } = require('../homeHeating');
+const { KINDS, LIST_KINDS, fits, equipmentsOf, heatingIdOf, selectionOf } = require('../homeRoles');
 
 const publicHttp = sdk.coreModule('publicHttp');
 
@@ -44,15 +45,21 @@ function channelView(data, now) {
 /** Rule 13 — the pickers: the catalogue's equipments fitting each kind, by zone then name; a gone one is flagged. */
 function pickersOf(catalog, blocks) {
   const referenced = new Set(blocks.flatMap((b) => equipmentsOf(b).map((e) => e.equipmentId)));
+  const heatings = new Set(blocks.flatMap((b) => (b.items || []).map(heatingIdOf).filter(Boolean)));
   const choice = (e) => ({
     id: e.id,
     label: e.zonePath ? `${e.zonePath} — ${e.name}` : e.name,
     ...(e.goneAt ? { gone: `Introuvable dans Sowel depuis le ${parisDateTime(e.goneAt)}` } : {}),
     ...(e.guestSwitchable ? { guestSwitchable: true } : {}),
   });
-  return Object.fromEntries(KINDS.map((kind) => [kind, catalog
+  const pickers = Object.fromEntries(KINDS.map((kind) => [kind, catalog
     .filter((e) => fits(kind, e) && (!e.goneAt || referenced.has(e.id)))
     .map(choice)]));
+  // Rule 12 of specs/guest-app/guest-app-heating-control.md — the entrusted heatings; one a room still holds but Sowel no longer entrusts stays listed, disabled.
+  pickers.heating = catalog
+    .filter((e) => (fits('heating', e) && (!e.goneAt || heatings.has(e.id))) || heatings.has(e.id))
+    .map((e) => ({ ...choice(e), ...(fits('heating', e) ? {} : { disabled: 'Non confié aux voyageurs dans Sowel' }) }));
+  return pickers;
 }
 
 /** Rule 23 — the house's last confirmed command per light read by the page. */
@@ -67,7 +74,7 @@ function buildHomeController({
   };
 
   /** Everything the view needs for one lodging, or null without a connector. */
-  function viewOf(propertyId, lang, simulated = []) {
+  function viewOf(propertyId, lang, simulated = [], heating = true) {
     const data = homeData();
     if (!data) return null;
     const blocks = homeBlocks().blocksOf(propertyId);
@@ -80,8 +87,23 @@ function buildHomeController({
     ];
     return buildHomeView({
       blocks, catalog, readings: data.readings(pairs), series: data.series(pairs), confirmed,
-      lastPollAt: data.channel().lastPollAt, now: now(), lang,
+      lastPollAt: data.channel().lastPollAt, now: now(), lang, heating,
     });
+  }
+
+  /**
+   * Rules 1-2 of specs/guest-app/guest-app-heating-control.md — the room the guest names, with its heating, if the page
+   * would show it pilotable now (the same view the guest reads, so the two never disagree).
+   */
+  function pilotableRoom(propertyId, roomId, lang) {
+    const view = viewOf(propertyId, lang);
+    if (!view) return null;
+    const rooms = view.blocks.find((b) => b.kind === 'rooms');
+    const room = rooms && rooms.items.find((r) => r.id === roomId && r.heating);
+    if (!room) return null;
+    const block = homeBlocks().blocksOf(propertyId).find((b) => b.kind === 'rooms');
+    const item = block.items.find((i) => i.id === roomId);
+    return { room, heatingId: item.heatingId };
   }
 
   /** Rule 17 (amended by rule 27) — a live connector that polled within 6 h, and a block on with a present equipment. */
@@ -144,7 +166,7 @@ function buildHomeController({
     /** GET /public/v1/guest/home — rule 18. */
     read(req, res) {
       const lang = languageOf(req, req.guest.stay);
-      const view = viewOf(req.guest.lodging.propertyId, lang, req.guest.demo ? demoCommands().settled(req.guest.session.id) : []);
+      const view = viewOf(req.guest.lodging.propertyId, lang, req.guest.demo ? demoCommands().settled(req.guest.session.id) : [], !req.guest.demo);
       if (!view) return fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
       return publicHttp.ok(res, view);
     },
@@ -171,6 +193,41 @@ function buildHomeController({
       // Rule 10 — the same tap again within 2 s is the same command: it does not use one of the stay's taps.
       if (queued.deduped) res.locals.homeDeduped = true;
       return res.status(202).json({ data: commandView(queued, languageOf(req, req.guest.stay)) });
+    },
+
+    /**
+     * POST /public/v1/guest/home/heating/:roomId — rules 1, 6, 8-10: `{ on }` switches comfort / frost, `{ setpoint }`
+     * sets the temperature. The house checks it again (rule 4); this is the first refusal, not the only one.
+     */
+    switchHeating(req, res) {
+      const body = req.body || {};
+      const hasOn = body.on !== undefined;
+      const hasSetpoint = body.setpoint !== undefined;
+      if (hasOn === hasSetpoint || (hasOn && typeof body.on !== 'boolean')) return fail(res, refusal(400, 'INVALID_REQUEST', 'invalidRequest'));
+      const lang = languageOf(req, req.guest.stay);
+      const found = req.guest.demo ? null : pilotableRoom(req.guest.lodging.propertyId, String(req.params.roomId), lang);
+      if (!found) return fail(res, refusal(403, 'NOT_PILOTABLE', 'roomNotPilotable'));
+      let payload;
+      if (hasOn) {
+        payload = body.on ? { mode: 'comfort', setpoint: found.room.heating.setpointValue } : { mode: 'frost', setpoint: null };
+      } else {
+        const v = body.setpoint;
+        let key = null;
+        if (typeof v !== 'number' || !Number.isFinite(v)) key = 'setpointNumber';
+        else if (v < SETPOINT.min || v > SETPOINT.max) key = 'setpointRange';
+        else if (Math.round(v / SETPOINT.step) * SETPOINT.step !== v) key = 'setpointStep';
+        if (key) return fail(res, refusal(422, 'INVALID_SETPOINT', key), { field: 'setpoint' });
+        payload = { mode: 'comfort', setpoint: v };
+      }
+      const queued = homeData().queueCommand({
+        stayId: req.guest.stay.id,
+        propertyId: req.guest.lodging.propertyId,
+        equipmentId: found.heatingId,
+        kind: 'heating',
+        payload,
+      });
+      if (queued.deduped) res.locals.homeDeduped = true;
+      return res.status(202).json({ data: commandView(queued, lang) });
     },
 
     /** GET /public/v1/guest/home/commands/:id — rule 22: a stay reads its own taps only. */

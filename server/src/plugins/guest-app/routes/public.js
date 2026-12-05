@@ -71,6 +71,8 @@ function buildPublicRouter({
   const homeRoute = [limiters.read, guestSession.requireSession, requireModule('home', controller.shownKeysOf), guestSession.requireStayGuest];
   router.get('/home', ...homeRoute, home.read);
   router.post('/home/lights/:lightId', ...homeRoute, limiters.homeCommand, home.switchLight);
+  // specs/guest-app/guest-app-heating-control.md rules 1, 8, 10 — a bedroom's heating, once the house pre-heated.
+  router.post('/home/heating/:roomId', ...homeRoute, limiters.homeHeating, home.switchHeating);
   router.get('/home/commands/:id', limiters.read, ...homeRoute.slice(1), limiters.homeStatus, home.command);
   return router;
 }

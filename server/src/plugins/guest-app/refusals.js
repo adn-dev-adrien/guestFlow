@@ -86,6 +86,11 @@ const TEXTS = Object.freeze({
     lightNotPilotable: 'Cette lumière ne se commande pas depuis l’application.',
     commandNotFound: 'Demande introuvable.',
     tooManyLightCommands: 'Trop de demandes. Réessayer dans quelques minutes.',
+    // specs/guest-app/guest-app-heating-control.md rules 1, 8.
+    roomNotPilotable: 'Ce chauffage ne se commande pas pour le moment.',
+    setpointNumber: 'Saisir un nombre',
+    setpointRange: 'Entre 17 et 22 °C',
+    setpointStep: 'Par pas de 0,5 °C',
     // specs/gift-vouchers/gift-voucher-campaigns.md rules 37-38 — the terms of an activity the cart holds.
     termsNotAccepted: 'Acceptez les conditions générales pour commander.',
     termsOutdated: 'Les conditions générales ont changé : relisez-les et acceptez-les pour commander.',
@@ -169,6 +174,10 @@ const TEXTS = Object.freeze({
     lightNotPilotable: 'This light cannot be switched from the app.',
     commandNotFound: 'Request not found.',
     tooManyLightCommands: 'Too many requests. Try again in a few minutes.',
+    roomNotPilotable: 'This heating cannot be controlled right now.',
+    setpointNumber: 'Enter a number',
+    setpointRange: 'Between 17 and 22 °C',
+    setpointStep: 'In steps of 0.5 °C',
     termsNotAccepted: 'Accept the general terms to order.',
     termsOutdated: 'The general terms have changed: read them again and accept them to order.',
     termsNotFound: 'These terms do not exist.',

@@ -6,6 +6,7 @@
  */
 
 const { rolesOf, equipmentsOf, LIST_KINDS } = require('./homeRoles');
+const { buildHeatings } = require('./homeHeating');
 
 const MINUTE = 60 * 1000;
 const FRESH_MS = 5 * MINUTE;
@@ -62,6 +63,11 @@ function parisTime(iso, lang) {
   return lang === 'en' ? `${h}:${m}` : `${h} h ${m}`;
 }
 
+/** « 18:42 » in Paris, the same for both languages (the heating room page's « EN DIRECT · 18:42 »). */
+function parisClock(iso) {
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+}
+
 /** Rule 27 — the house is live while it long-polled within 2 min: an unchanged value is not an old one. */
 const houseLive = (lastPollAt, now) => Boolean(lastPollAt) && now.getTime() - Date.parse(lastPollAt) <= LIVE_MS;
 
@@ -93,7 +99,12 @@ function hourly(series, now) {
   };
 }
 
-function buildHomeView({ blocks, catalog, readings, series, confirmed = [], lastPollAt = null, now, lang = 'fr' }) {
+/**
+ * `heating: false` (a demo session) shows plain rooms.
+ */
+function buildHomeView({
+  blocks, catalog, readings, series, confirmed = [], lastPollAt = null, now, lang = 'fr', heating = true,
+}) {
   const w = wordsOf(lang);
   const byId = new Map(catalog.map((e) => [e.id, e]));
   const present = (equipmentId) => Boolean(byId.get(equipmentId)) && !byId.get(equipmentId).goneAt;
@@ -116,22 +127,36 @@ function buildHomeView({ blocks, catalog, readings, series, confirmed = [], last
       const items = equipmentsOf(block).filter(({ equipmentId }) => present(equipmentId));
       if (!items.length) return;
       if (block.kind === 'rooms') {
+        // Rules 1-3, 15 — a pilotable room carries its heating and comes first; the others are today's tiles.
+        const heatings = heating ? buildHeatings({
+          items: items.map((e) => e.item),
+          byId,
+          readingOf,
+          seriesOf,
+          now,
+          lang,
+          number,
+          fresh,
+          clockAt: live ? parisClock(lastPollAt) : null,
+        }) : new Map();
+        const rooms = items.map(({ equipmentId, item }) => {
+          const r = roles('rooms', equipmentId);
+          const t = read(equipmentId, r.temperature);
+          const h = read(equipmentId, r.humidity);
+          return {
+            id: item.id,
+            label: item.label,
+            temperature: value(t, (v) => number(v, 0.1, lang)),
+            min: value(read(equipmentId, r.min), (v) => number(v, 0.1, lang)),
+            max: value(read(equipmentId, r.max), (v) => number(v, 0.1, lang)),
+            humidity: value(h, (v) => `${number(v, 1, lang)} %`),
+            heating: heatings.get(item.id) || null,
+            ...dated(t),
+          };
+        });
         shown.push({
           kind: 'rooms',
-          items: items.map(({ equipmentId, item }) => {
-            const r = roles('rooms', equipmentId);
-            const t = read(equipmentId, r.temperature);
-            const h = read(equipmentId, r.humidity);
-            return {
-              id: item.id,
-              label: item.label,
-              temperature: value(t, (v) => number(v, 0.1, lang)),
-              min: value(read(equipmentId, r.min), (v) => number(v, 0.1, lang)),
-              max: value(read(equipmentId, r.max), (v) => number(v, 0.1, lang)),
-              humidity: value(h, (v) => `${number(v, 1, lang)} %`),
-              ...dated(t),
-            };
-          }),
+          items: [...rooms.filter((r) => r.heating), ...rooms.filter((r) => !r.heating)],
         });
       } else {
         shown.push({
