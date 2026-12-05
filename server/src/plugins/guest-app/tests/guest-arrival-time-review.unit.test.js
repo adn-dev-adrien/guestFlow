@@ -3,6 +3,7 @@
 // by card, the pages of an arrival order without the shop, and the demo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { skipWithout } = require('../../sdk/testing');
 const fx = require('./guestArrivalFixtures');
 
 const {
@@ -157,7 +158,7 @@ test('I7 — no delivery slot left after the new hour: the order stays as it was
   });
 });
 
-test('M1, M2 — a bath moved alone by card: worded as a bath move, no arrival card pending, the fiche\'s hour at payment kept', async () => {
+test('M1, M2 — a bath moved alone by card: worded as a bath move, no arrival card pending, the fiche\'s hour at payment kept', { skip: skipWithout(['hourly-resources']) }, async () => {
   const card = fakeProvider();
   await within({ card, guestHost: 'sejour.example.test', daysAhead: 1 }, async (ctx) => {
     sellBath(ctx, '18:00', '19:00');
@@ -178,7 +179,7 @@ test('M1, M2 — a bath moved alone by card: worded as a bath move, no arrival c
   });
 });
 
-test('M2 — starting a bath move by card keeps a pending arrival-hour card unless both touch the same session', async () => {
+test('M2 — starting a bath move by card keeps a pending arrival-hour card unless both touch the same session', { skip: skipWithout(['hourly-resources']) }, async () => {
   const card = fakeProvider();
   await within({ card, guestHost: 'sejour.example.test', daysAhead: 1 }, async (ctx) => {
     sellBath(ctx, '18:00', '19:00');
@@ -222,7 +223,7 @@ test('M5 — without the shop module, an arrival order is still read and abandon
 });
 
 // specs/guest-app/guest-app-arrival-time.md rule 43
-test('I5 — a bath moved on a started stay with an evening difference is saved: the hour kept, the difference collected at the departure', async () => {
+test('I5 — a bath moved on a started stay with an evening difference is saved: the hour kept, the difference collected at the departure', { skip: skipWithout(['hourly-resources']) }, async () => {
   await within({ daysAhead: 0, now: fx.wallClockToDate(fx.todayIso(), '15:00') }, async (ctx) => {
     // The stay has started: the API's clock is on the arrival day, not the day before (the fixture's default).
     sellBath(ctx, '18:00', '19:00');
@@ -255,7 +256,7 @@ test('push naming — a composed stay is named by its composer, not by its lead 
   });
 });
 
-test('terms of a bath shift — the published `resource` terms are named by the quote, refused unaccepted on the hour save, recorded once, and not asked again on a bath moved alone', async () => {
+test('terms of a bath shift — the published `resource` terms are named by the quote, refused unaccepted on the hour save, recorded once, and not asked again on a bath moved alone', { skip: skipWithout(['hourly-resources']) }, async () => {
   const registry = require('../../sdk/registry');
   const termsModel = require('../../../models/termsModel');
   await within({ daysAhead: 1 }, async (ctx) => {
