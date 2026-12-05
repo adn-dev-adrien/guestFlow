@@ -4,6 +4,18 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.17.0] - 2026-12-05
+
+### Summary
+- Appli séjour, petit déjeuner : le lait rejoint café, thé et chocolat chaud, une boisson par personne comme au sas d'arrivée.
+- Appli séjour, « Ma note » : le bain nordique offert n'apparaît plus dans les commandes du client.
+
+### Changed
+- Guest app breakfast: milk is one of the drinks (with coffee, tea and hot chocolate), one drink per person in all, as the arrival SAS counts it (spec `specs/sas/arrival-sas-rework.md` rule 26).
+
+### Fixed
+- Guest app « Ma note »: the offered nordic bath (an order paid by nobody) no longer shows under « Commandes » (spec `specs/sas/arrival-sas-rework.md` rule 14).
+
 ## [4.16.0] - 2026-12-04
 
 ### Summary
