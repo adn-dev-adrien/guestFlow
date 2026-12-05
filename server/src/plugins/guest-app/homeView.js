@@ -1,5 +1,5 @@
 /**
- * The guest's « Domotique » page, ready to render (specs/guest-app-home-automation.md rules 18, 19, 23, 25, 27-29).
+ * The guest's « Domotique » page, ready to render (specs/guest-app/guest-app-home-automation.md rules 18, 19, 23, 25, 27-29).
  * Pure: the lodging's blocks, the catalogue, the readings and series the connector holds, the house's last poll, the
  * clock and the language in; every figure rounded and formatted, every phrase written, the bars scaled out. Every
  * number shown is a value Sowel holds (rule 25): nothing here derives one. The client computes nothing.

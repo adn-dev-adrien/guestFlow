@@ -1,5 +1,5 @@
 /**
- * The shapes the house may send on `/public/v1/home` (specs/guest-app-home-automation.md §4.3), checked field by
+ * The shapes the house may send on `/public/v1/home` (specs/guest-app/guest-app-home-automation.md §4.3), checked field by
  * field. Pure: a payload in, `{ ok: true, value }` or `{ ok: false, field, message }` out. A single bad field refuses
  * the whole call — nothing is half-stored.
  */

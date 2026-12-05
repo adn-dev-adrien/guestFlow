@@ -1,5 +1,5 @@
 /**
- * Rule 14 of specs/guest-app-home-automation.md — what Studio may save for a lodging's « Domotique » page. Pure: the
+ * Rule 14 of specs/guest-app/guest-app-home-automation.md — what Studio may save for a lodging's « Domotique » page. Pure: the
  * submitted blocks and the catalogue in, `{ ok: true, blocks }` or `{ ok: false, errors: { 'blocks.1.items.2.label':
  * '…' } }` out, every error at once so the page shows them all.
  */

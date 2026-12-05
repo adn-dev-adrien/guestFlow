@@ -1,5 +1,5 @@
 /**
- * LightSwitch — one light of the « Domotique » page (specs/guest-app-home-automation.md rule 22): its name, its state
+ * LightSwitch — one light of the « Domotique » page (specs/guest-app/guest-app-home-automation.md rule 22): its name, its state
  * line, and — when the light is entrusted to guests — a 44 px switch that moves on the press. The lamp glyph warms
  * once the house has confirmed.
  *

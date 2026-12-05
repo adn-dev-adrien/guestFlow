@@ -1,5 +1,5 @@
 /**
- * Domotique — what this lodging's « Domotique » page shows (specs/guest-app-home-automation.md §3.C): five blocks, each
+ * Domotique — what this lodging's « Domotique » page shows (specs/guest-app/guest-app-home-automation.md §3.C): five blocks, each
  * on or off, in the lodging's order, each fed by an equipment Sowel described. The server judges every draft: the
  * preview is asked for on each change, and its refusals are the inline errors — the studio writes no rule of its own.
  * Saved with the bar; the preview shows the real readings before « Enregistrer ».

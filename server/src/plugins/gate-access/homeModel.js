@@ -1,6 +1,6 @@
 /**
  * What the house sends for the guests' « Domotique » page, and the light commands waiting for it
- * (specs/guest-app-home-automation.md §3.A-§3.B, §5). Four tables, all overwritten in place: the latest catalogue,
+ * (specs/guest-app/guest-app-home-automation.md §3.A-§3.B, §5). Four tables, all overwritten in place: the latest catalogue,
  * the latest reading of each selected pair (no history of it: rule 25), the latest 24 buckets of a series,
  * and the commands of the last 7 days.
  */

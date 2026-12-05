@@ -1,5 +1,5 @@
 /**
- * Which readings of an equipment a « Domotique » block shows (specs/guest-app-home-automation.md rule 12). Studio
+ * Which readings of an equipment a « Domotique » block shows (specs/guest-app/guest-app-home-automation.md rule 12). Studio
  * picks an equipment, never an alias: the readings are found in its catalogue entry by Sowel category, with the
  * aliases Sowel's aggregators publish as fall-back. Pure.
  */

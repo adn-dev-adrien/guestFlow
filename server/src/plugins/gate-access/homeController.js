@@ -1,5 +1,5 @@
 /**
- * The house's half of the « Domotique » channel (specs/guest-app-home-automation.md §3.A-§3.B, §4.3). Sowel's
+ * The house's half of the « Domotique » channel (specs/guest-app/guest-app-home-automation.md §3.A-§3.B, §4.3). Sowel's
  * `guestflow` plugin calls these routes with the gate's key and signature; guestFlow never calls the house.
  *
  * `commands` is a long poll: the house keeps one request open up to `wait` seconds, and a guest's tap answers it at

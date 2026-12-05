@@ -1,0 +1,1 @@
+- **`gate-access` 1.7.0** — migration `home_commands_kind_v1`, additive and idempotent: `home_commands.kind` (`light` by default, so existing commands stay lights) and `payloadJson`, `home_catalog.guestHeatable` (0 by default). Nothing is rewritten.

@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.15.2",
+  "version": "1.16.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.59.0",
   "changelog": {
+    "1.16.0": [
+      "Mon séjour › Domotique : une fois la maison préchauffée pour le séjour, les voyageurs allument ou éteignent le chauffage des chambres et règlent la température entre 17 et 22 °C, depuis une page par pièce avec la courbe des 10 dernières heures.",
+      "Studio › Domotique : chaque pièce peut recevoir un « Chauffage », choisi parmi les thermostats que Sowel confie aux voyageurs.",
+      "Demande le SDK 2.59.0 de GuestFlow."
+    ],
     "1.15.2": [
       "Mon séjour : au petit déjeuner, le lait se choisit avec les boissons (café, thé, chocolat chaud), une boisson par personne.",
       "Demande le SDK 2.59.0 de GuestFlow."

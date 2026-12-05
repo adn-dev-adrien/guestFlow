@@ -76,6 +76,7 @@ test('§4.1 — a series of a temperature may go below zero; any other series st
   const home = await startHome({ selection: () => [{ equipmentId: 't-sejour', alias: 'temperature' }, { equipmentId: 'wx', alias: 'rain_1h' }] });
   t.after(home.close);
   await home.call('PUT', '/public/v1/home/catalog', { equipments: CATALOG });
+  // date-literal-ok: a bucket's own time; nothing compares it with today
   const bucket = (value) => [{ time: new Date(Date.UTC(2026, 11, 5, 10)).toISOString(), value }];
   const cold = await home.call('POST', '/public/v1/home/series', { series: [{ equipmentId: 't-sejour', alias: 'temperature', buckets: bucket(-3.5) }] });
   assert.deepEqual(cold.body, { stored: 1, dropped: 0 });
