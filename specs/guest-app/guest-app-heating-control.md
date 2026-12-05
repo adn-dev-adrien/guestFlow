@@ -7,7 +7,7 @@
 | **Created** | 2026-12-05 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Interactive summary** | [`guest-app-heating-maquette.html`](guest-app-heating-maquette.html) — the Domotique page and the room page in every state, the Studio names, the decisions of 2026-12-05 |
+| **Interactive summary** | [`docs/specs/2026-12-05-guest-app-heating-control.html`](../../docs/specs/2026-12-05-guest-app-heating-control.html) — the Domotique page and the room page in every state, the Studio names, the decisions of 2026-12-05 |
 | **Amends** | [`guest-app-home-automation.md`](guest-app-home-automation.md) rules 3 (the catalogue gains heating), 8-9 (a second command kind), 12 and 14 (a room may carry a heating), 18 (the room payload) |
 | **Sowel half** | `sowel-recipe-heater-cap` (guest order, pre-heat seen), `sowel-recipe-guest-home` (slot « Chauffages confiés aux voyageurs », heating orders, 10-hour series), `sowel-plugin-guestflow` (one « Thermostat voyageur » device per heated room). Each repository carries its own spec; §4.4 is the contract they share. |
 
@@ -231,7 +231,7 @@ another: the device is the blackboard both recipes share. The plugin stores what
 
 ## 6. UI / UX
 
-The interactive summary [`guest-app-heating-maquette.html`](guest-app-heating-maquette.html) is the reference: tiles,
+The interactive summary [`docs/specs/2026-12-05-guest-app-heating-control.html`](../../docs/specs/2026-12-05-guest-app-heating-control.html) is the reference: tiles,
 room page, refusals, offline, summer, Studio names. Domaine Solio identity (`apps/guest/DESIGN.md`).
 
 - **Domotique**: enriched tile = label (chevron), temperature 28 px, `radiator` icon + « Consigne 20,0° », chip.
