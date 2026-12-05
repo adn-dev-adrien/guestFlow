@@ -96,6 +96,8 @@ test('rule 12 — the fiches that carried the removed plugins’ data open, save
   for (const template of templates) {
     for (const stay of [...Object.values(SEED.stays), SEED.quote]) {
       const res = await request.get(`/api/emails/preview?reservationId=${stay.id}&templateId=${template.id}`);
+      // specs/emails/outside-stay-email-log.md rule 24 — a template of no stay refuses a reservation's preview, on purpose.
+      if (res.status() === 409 && (await res.json()).error === 'TEMPLATE_NOT_FOR_STAY') continue;
       if (res.status() !== 200) { problems.push(`template ${template.stableKey || template.id} / stay ${stay.id} → ${res.status()}`); continue; }
       const body = await res.json();
       const text = `${body.subject}\n${body.body}`;
