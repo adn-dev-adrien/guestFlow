@@ -4,6 +4,10 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+// Every case here moves a bath session: the session is hourly-resources' own.
+if (!requirePlugins(['hourly-resources'])) return;
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
 const atc = require('../utils/arrivalTimeChange');
 const extraSale = require('../utils/extraSale');

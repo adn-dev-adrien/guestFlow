@@ -175,7 +175,9 @@ test('rule 5: after the sync commits, the plugins hear reservation.updated and t
     const { id, syncRecorded } = await lockedStay();
     await syncRecorded([{ uid: UID, start: inDays(30), end: inDays(33) }]);
     assert.deepEqual(notified, [{ id, previousStart: inDays(30), previousEnd: inDays(32), auto: true }]);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The event is delivered after the commit, on a later tick: wait for it (bounded) rather than a fixed 20 ms a loaded
+    // CI runner sometimes outlasts (removal matrix run 47514710964, sas cell).
+    for (let waited = 0; events.length === 0 && waited < 2000; waited += 20) await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(events, [{ reservationId: id }]);
     await syncRecorded([{ uid: UID, start: inDays(30), end: inDays(33) }]);
     assert.equal(notified.length, 1, 'an unchanged feed notifies nothing');
