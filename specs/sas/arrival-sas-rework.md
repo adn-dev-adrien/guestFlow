@@ -129,7 +129,10 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 ### J. Reservation fiche
 
 19. The page bar gets a « QR Mon séjour » icon (`QrCode2Icon`, `actionsBefore`). It opens a dialog with the QR, the
-    purpose line (rule 1), « Partager » / « Copier le lien » and « Régénérer le lien ». *The « Lien Mon séjour » card
+    purpose line (rule 1), « Partager » / « Copier le lien », « Ouvrir » and « Régénérer le lien ». « Ouvrir » opens the
+    stay's link in a new tab, so the operator sees the app exactly as the guests do; it is on the fiche dialog only, not in
+    the arrival SAS step (2026-12-05). « Régénérer le lien » asks first (« Régénérer le lien ? »), as in the SAS: a click
+    by mistake would cut every phone already on the app. *The « Lien Mon séjour » card
     (`StayLinkCard`) is removed from the fiche (Q6, 2026-12-04).
 20. The gate card (`GateAccessCard`, slot `reservation.cards`) is removed from the fiche with all its section. The gate
     keys still work; the gate settings card in Réglages stays.
@@ -286,7 +289,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | plugin `guest-app` | `SasStayAppStep.jsx` | T | New title, purpose line, no validity, no keypad fallback |
 | plugin `guest-app` | `SasArrivalOrdersStep.jsx` | T | Always open, condensed lines, « Annuler » |
 | plugin `guest-app` | `GuestOrdersPage.jsx` | T | « Annuler » with confirmation |
-| plugin `guest-app` | `StayAppQrDialog.jsx` | C | QR dialog opened from the fiche bar (specific: Mon séjour link) |
+| plugin `guest-app` | `StayAppQrDialog.jsx` | C | QR dialog opened from the fiche bar (specific: Mon séjour link); passes `showOpen` for « Ouvrir » |
 | plugin `guest-app` | `StayLinkCard.jsx` | removed | Rule 19 |
 | plugin `gate-access` | `GateAccessCard.jsx` | removed | Rule 20 |
 | plugin `hourly-resources` | `SasBathPage.jsx` + `DayStrip.jsx` + `sasBath.js` | C | Booked / not booked views + inline day strip and slot grid (replaces `SasSchedulingStep` / `SasResourceSchedulingPage`, deleted) |
