@@ -104,9 +104,10 @@ function buildHeatings({
     // Rule 7 — an untouched room is on, at the recipe's comfort temperature (the heating's own target).
     const on = !(mode && typeof mode.value === 'string' && mode.value.toLowerCase() === 'frost');
     const host = Boolean(ownerMode && typeof ownerMode.value === 'string' && ownerMode.value.trim() && ownerMode.value.toLowerCase() !== 'auto');
-    const guestValue = guestSetpoint && inRange(guestSetpoint.value) ? halves(guestSetpoint.value) : null;
-    const targetValue = on && target && inRange(target.value) ? halves(target.value) : null;
-    const setpointValue = host ? (targetValue ?? guestValue ?? SETPOINT.fallback) : (guestValue ?? targetValue ?? SETPOINT.fallback);
+    // Rules 6-7 — the guest's wish (comfort at a setpoint) when there is one for this stay, else what the room is aiming at.
+    const wished = mode && typeof mode.value === 'string' && mode.value.toLowerCase() === 'comfort' && guestSetpoint && inRange(guestSetpoint.value);
+    const targetValue = target && inRange(target.value) ? halves(target.value) : null;
+    const setpointValue = wished ? halves(guestSetpoint.value) : (targetValue ?? SETPOINT.fallback);
 
     let state = 'reached';
     if (host) state = 'host';

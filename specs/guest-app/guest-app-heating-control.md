@@ -41,10 +41,11 @@ device per room; 20 °C day and night by default; presence detection does not lo
    (`guest-app.md` rule 2); and **at least one heating of the lodging was pre-heated for the current stay** (rule 2).
    The opening is lodging-wide and lasts **until departure**: a warm spell mid-stay does not close it (Q1 a).
 2. « Pre-heated for the current stay » is a fact written by `heater-cap` on its room's « Thermostat voyageur » device
-   (`preheated`, §4.4): true once, during the stay in progress or the pre-heat before it, a pre-heat **had to heat** —
-   the room was below the pre-heat's target when it started — false otherwise, reset at departure. A pre-heat that
-   starts with the room already at its target does not count: `heater-cap` creates one in summer too (its estimated
-   duration is then zero, found 2026-12-05), and counting it would open the heating in July.
+   (`preheated`, §4.4): true once the recipe **closed a relay to heat** that room between **48 h before the
+   arrival** and the departure, false otherwise, reset at departure. A pre-heat that starts with the room
+   already warm closes no relay and does not count: `heater-cap` creates such pre-heats in summer too (found
+   2026-12-05). The 48 h look-back (Adrien, 2026-12-05) opens back-to-back winter stays where the previous guest
+   left the rooms warm.
 3. Without a pilotable room, the page is exactly today's: room tiles with temperature and humidity, no heating word,
    no « hors saison » mention (Q2 a).
 4. The boundary lives in Sowel's code, as for the lights (`guest-app-home-automation.md` rule 9). Whatever GuestFlow
@@ -65,8 +66,9 @@ device per room; 20 °C day and night by default; presence detection does not lo
 6. **Switch** — « Chauffage » on = **comfort** at the room's setpoint, **day and night** (Q4 a); off = **frost
    protection** (the recipe's `frostTemp`, 7 °C in the gîte). Presence detection (`idleAfter`) does not lower a room
    the guest drives; the open-window cut-off and `maxTemp` still apply.
-7. **At arrival**, every entrusted room of a pre-heated stay is **on, at the recipe's comfort temperature** (20 °C in
-   the gîte) — so by default rooms hold 20 °C at night too, not the recipe's night temperature (Q7 a, decided
+7. **At arrival**, every entrusted room that had to heat itself (rule 2) is **on, at the recipe's comfort
+   temperature** (20 °C in the gîte); a room of an opened lodging that did not have to heat follows the recipe's
+   plan until its guest touches it, and its tile shows the device's live `target` as its setpoint. Rooms that had to heat therefore hold 20 °C at night too, not the recipe's night temperature (Q7 a, decided
    2026-12-05).
 8. **Setpoint** — shown only while the switch is on. Buttons − / + by **0.5 °C** (Q5 a), disabled at 17 and 22; a tap
    on the value opens a decimal field. Refused on the field, nothing sent: « Saisir un nombre », « Entre 17 et 22 °C »,
@@ -138,7 +140,7 @@ device per room; 20 °C day and night by default; presence detection does not lo
 |---|---|---|---|
 | utils | `plugins/gate-access/homePayloads.js` | T | Catalogue entries accept `guestHeatable` (a « Thermostat voyageur », Sowel type `sensor`); series bucket values may be negative when the category is `temperature`; command results unchanged. |
 | models | `plugins/gate-access/homeModel.js` | T | Commands carry `kind` (`light` \| `heating`) and `payloadJson`; 2 s dedupe per `(stay, equipment, payload)`; `GET /commands` returns `kind` and `payload`. |
-| controllers | `plugins/gate-access/homeController.js` | T | `homeData.queueCommand({ kind, … })`; contract version 2 on `/ping`. |
+| controllers | `plugins/gate-access/homeController.js` | T | `homeData.queueCommand({ kind, … })`. |
 | database | `plugins/gate-access/index.js` | T | Migration `home_commands_kind_v1`: `kind TEXT NOT NULL DEFAULT 'light'`, `payloadJson TEXT` (existing rows stay lights). |
 | plugin | `plugins/gate-access/manifest.json` | T | Version bump, changelog line, `sdk` requirement if the extension point's shape changes. |
 | utils | `plugins/guest-app/homeHeating.js` | C | Pure: per room, from catalogue + readings + series + stay → `{ pilotable, on, setpoint, state, stateLabel, curve }` (rules 1-3, 15-17, 19); lodging-wide opening. |
@@ -183,10 +185,11 @@ No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson
 | POST | `/home/heating/:roomId` | `{ on: boolean }` or `{ setpoint: number }` | `202 { data: { id, state } }` · `422 { error, field }` (rule 8) · `403 NOT_PILOTABLE` · `429 TOO_MANY_REQUESTS` |
 | GET | `/home/commands/:id` | — | unchanged |
 
-**House** (`/public/v1/home`, contract 2): catalogue entries may carry `guestHeatable: true` (Sowel type `sensor`, the device's aliases as readings);
+**House** (`/public/v1/home`): catalogue entries may carry `guestHeatable: true` (Sowel type `sensor`, the device's aliases as readings);
 `GET /commands` items gain `kind` and, for `heating`, `payload: { mode: 'comfort'|'frost', setpoint }` (lights keep
-`value`). A plugin speaking contract 1 never receives a heating command (GuestFlow queues heating only once the
-plugin announced contract 2 on `/ping`).
+`value`). A heating command is queued only for a room whose heating is a catalogue entry with `guestHeatable: true`, which
+only `guest-home` 0.3.0 describes; an older plugin answers such a command `invalid_command` (refusal path of rule 9).
+No contract version is tracked: the plugin never calls `/ping`, so it cannot announce one (corrected 2026-12-05).
 
 **Studio**: unchanged routes; a room item may carry `heatingId`.
 
@@ -213,7 +216,7 @@ another: the device is the blackboard both recipes share. The plugin stores what
   those devices with `guestHeatable: true`, executes heating orders after rule 4, and sends the 10-hour
   `temperature` series of the rooms whose heating is entrusted (rule 19). Which room sensor goes with which
   heating is GuestFlow's Studio pairing (rule 12): the series follows the selection, as every other series.
-- `sowel-plugin-guestflow` creates the devices, carries contract 2.
+- `sowel-plugin-guestflow` creates the devices and relays heating commands with their `kind`.
 
 ---
 
@@ -249,7 +252,7 @@ One file per subject.
 - `guest-app-heating-command.unit.test.js` — rule 8 refusals, `NOT_PILOTABLE`, rule 10 limit and 2 s dedupe.
 - `guest-app-heating-studio.unit.test.js` — rule 13.
 - `gate-access-home-heating-commands.unit.test.js` — migration on a database with light commands, `kind`/`payload`
-  on `GET /commands`, no heating command to a contract-1 plugin, negative temperature buckets accepted.
+  on `GET /commands`, no heating command for a heating that is not `guestHeatable`, negative temperature buckets accepted.
 
 **Guest app** (`apps/guest/src/__tests__/`): `HomeAutomationPage.heating-tiles.test.jsx`,
 `HeatingRoomPage.render.test.jsx`, `SetpointStepper.refusals.test.jsx`, `HeatingRoomPage.debounce.test.jsx`.
@@ -257,7 +260,7 @@ One file per subject.
 
 **Sowel half** (their repositories): `heater-cap` — honours guest orders only occupied + `auto`, clamps, resets at
 departure, `preheated` lifecycle, 20 °C at night by default, presence ignored; `guest-home` — every rule 4 refusal;
-plugin — device creation and contract 2.
+plugin — device creation and heating commands relayed with their `kind`.
 
 **Manual**: on the phone (390 px) and at 1280 px — winter stay in the dev data with a reading `preheated: true`: tiles,
 room page, setpoint 20,5 sent, 25 refused, switch off → « Hors gel »; summer (no pre-heat): today's page.

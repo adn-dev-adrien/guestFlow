@@ -110,3 +110,10 @@ test('English words', () => {
   const h = room(view({ lang: 'en' }), 'Chambre Marron').heating;
   assert.deepEqual([h.stateLabel, h.statusLine], ['Heating', 'Heating to 20.0 °C']);
 });
+
+test('rule 7 — without a wish for this stay, the setpoint is the device’s live target; with one, the wish', () => {
+  const none = room(view({ over: { 'th-nord': { guestMode: '', guestSetpoint: null, target: 19.5 } } }), 'Chambre Marron').heating;
+  assert.deepEqual([none.on, none.setpointValue], [true, 19.5]);
+  const wish = room(view({ over: { 'th-nord': { guestMode: 'comfort', guestSetpoint: 21, target: 19.5 } } }), 'Chambre Marron').heating;
+  assert.equal(wish.setpointValue, 21);
+});
