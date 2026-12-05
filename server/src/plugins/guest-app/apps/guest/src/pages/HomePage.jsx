@@ -39,7 +39,6 @@ import { hasEnded } from '../utils/stayState';
 import { useT } from '../i18n';
 import { copyText, stayDatesLabel } from '../utils/format';
 
-const LIVE_ORDER = new Set(['confirmed', 'paid', 'awaiting_payment']);
 // specs/guest-app/guest-app-local-amenities.md rule 19: the grid of rule 10 holds six tiles.
 export { DEFAULT_HERO };
 
@@ -127,7 +126,7 @@ export default function HomePage() {
   });
   const hlText = hl && (hl.detail || (hl.key === 'gate' && gateState === 'preparing' ? t('hl.gatePreparing') : ''));
 
-  const live = ((orders.data && orders.data.orders) || []).filter((o) => LIVE_ORDER.has(o.status));
+  const live = ((orders.data && orders.data.orders) || []).filter((o) => o.inProgress);
   const latest = live[0];
   const pages = ((booklet.data && booklet.data.pages) || []).slice(0, 6);
   const ended = hasEnded(me);

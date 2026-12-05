@@ -69,6 +69,7 @@ test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a) + arrival-sas-rework rules 1-2: 
   expect(screen.queryByText(/Secours/)).toBeNull();
   expect(guestAppApi.getStayLink).toHaveBeenCalledWith(1);
   expect(screen.queryByText('4K7M-9QT2')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Ouvrir' })).toBeNull();
 });
 
 test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): « QR du portail seul » shows the gate key under the stay link', async () => {

@@ -27,6 +27,7 @@ const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
 const labels = require('../orderLabels');
+const { isInProgress } = require('../orderProgress');
 const { outOfStockOf } = require('../stock');
 const { isArrivalOrder } = require('../models/ordersModel');
 
@@ -820,6 +821,8 @@ function buildOrdersController({
       totalLabel: labels.priceLabel(order.total, lang),
       payment: order.payment,
       status: order.status,
+      // Rule 38bis — the home's « Commandes en cours » row shows only these.
+      inProgress: isInProgress(order, now()),
       statusLabel: labels.statusLabel(order, lang, { arrival }),
       collectAt: order.collectAt === 'arrival' ? 'arrival' : 'departure',
       // Rules 76, 87 — an order the team changed at the arrival says so, with its new lines and total above.
