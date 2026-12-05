@@ -1,5 +1,5 @@
 /**
- * Which items a lodging's shop shows, and their free / included state (specs/guest-app.md rules 23, 25).
+ * Which items a lodging's shop shows, and their free / included state (specs/guest-app/guest-app.md rules 23, 25).
  * Pure: the lodging's catalogue as the pricing engine reads it, the plugin rows and what the stay already
  * received come in; the sold items go out. The free units are judged by the engine's own
  * `applyFreeUnitsToLine`, never re-implemented here.
