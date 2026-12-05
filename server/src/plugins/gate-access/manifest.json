@@ -1,7 +1,7 @@
 {
   "id": "gate-access",
   "name": "Accès au portail (Sowel)",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
   "surfaces": [
@@ -16,6 +16,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.55.0",
   "changelog": {
+    "1.7.0": [
+      "Les ordres de chauffage des chambres passent par le même canal que les lumières ; les thermostats confiés aux voyageurs sont décrits dans le catalogue, et les températures négatives de l’hiver sont acceptées dans les courbes.",
+      "Migration additive : deux colonnes sur les commandes de la maison, une sur le catalogue ; les commandes existantes restent des lumières.",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.6.0": [
       "La carte « Portail » quitte la fiche de réservation : le portail se pilote depuis Mon séjour et les réglages.",
       "Demande le SDK 2.55.0 de GuestFlow."

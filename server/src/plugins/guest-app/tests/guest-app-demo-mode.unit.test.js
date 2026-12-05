@@ -619,6 +619,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
     assert.deepEqual(writes, [
       'POST /arrival-time', // simulated (guest-arrival-time-demo.unit.test.js)
       'POST /arrival-time/quote', // read-only: priced inside a rolled-back transaction
+      'POST /home/heating/:roomId', // refused NOT_PILOTABLE for a demo session: its rooms carry no heating (guest-app-heating-control rule 1)
       'POST /home/lights/:lightId', // simulated for a demo session (rule 13)
       'POST /orders', // simulated (rule 10)
       'POST /orders/:id/abandon', // served from the store (rule 11)

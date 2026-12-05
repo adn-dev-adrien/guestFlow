@@ -17,7 +17,7 @@ const { buildSignGateResponse } = require('./signResponse');
 const { runStaleReadCheck } = require('./results');
 const invitationView = require('./invitationView');
 const { TOKENS, FLAGS, gateEmailContext } = require('./emailContext');
-const { createHomeModel, HOME_TABLES_SQL, HOME_TABLES } = require('./homeModel');
+const { createHomeModel, migrateHeating, HOME_TABLES_SQL, HOME_TABLES } = require('./homeModel');
 const { buildHomeController } = require('./homeController');
 const { buildHomeRouter } = require('./homeRoutes');
 
@@ -76,6 +76,10 @@ function register(ctx) {
     // specs/guest-app/guest-app-home-automation.md §5 — what the house sends for the guests' « Domotique » page.
     name: 'home_tables_v1',
     up: (db) => db.exec(HOME_TABLES_SQL),
+  }, {
+    // specs/guest-app/guest-app-heating-control.md §5 — heating orders, `guestHeatable`.
+    name: 'home_commands_kind_v1',
+    up: (db) => { migrateHeating(db); },
   }]);
 
   // Rule 18 — the connector keys exist only once the plugin is installed. Two secrets, distinct from

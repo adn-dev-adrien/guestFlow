@@ -1,5 +1,5 @@
 /**
- * The house's half of the « Domotique » channel (specs/guest-app-home-automation.md §3.A-§3.B, §4.3). Sowel's
+ * The house's half of the « Domotique » channel (specs/guest-app/guest-app-home-automation.md §3.A-§3.B, §4.3). Sowel's
  * `guestflow` plugin calls these routes with the gate's key and signature; guestFlow never calls the house.
  *
  * `commands` is a long poll: the house keeps one request open up to `wait` seconds, and a guest's tap answers it at
@@ -47,7 +47,9 @@ function buildHomeController({ model, selection, clock = () => new Date() }) {
 
     /** POST /public/v1/home/series — rule 5. */
     series(req, res) {
-      const parsed = payloads.parseSeries(req.body);
+      const entries = new Map(model().catalog().map((e) => [e.id, e.readings]));
+      const isTemperature = (equipmentId, alias) => (entries.get(equipmentId) || []).some((r) => r.alias === alias && r.category === 'temperature');
+      const parsed = payloads.parseSeries(req.body, isTemperature);
       if (!parsed.ok) return invalid(res, parsed);
       return res.json(model().storeSeries(parsed.value, selection(), clock()));
     },
@@ -56,9 +58,9 @@ function buildHomeController({ model, selection, clock = () => new Date() }) {
     commands(req, res) {
       const wait = Math.max(0, Math.min(MAX_WAIT_S, Math.floor(Number(req.query.wait) || 0)));
       const answer = (list) => res.json({
-        commands: list.map((c) => ({
-          id: c.id, propertyId: c.propertyId, equipmentId: c.equipmentId, value: c.value, issuedAt: c.issuedAt,
-        })),
+        commands: list.map((c) => (c.kind === 'heating'
+          ? { id: c.id, kind: 'heating', propertyId: c.propertyId, equipmentId: c.equipmentId, payload: c.payload, issuedAt: c.issuedAt }
+          : { id: c.id, kind: 'light', propertyId: c.propertyId, equipmentId: c.equipmentId, value: c.value, issuedAt: c.issuedAt })),
       });
       const now = model().collect(clock());
       if (now.length || wait === 0) return answer(now);
@@ -120,6 +122,7 @@ function buildHomeController({ model, selection, clock = () => new Date() }) {
         },
         command: (id) => model().command(id, clock()),
         confirmed: (equipmentIds) => model().confirmed(equipmentIds),
+        confirmedHeating: (equipmentIds, stayId) => model().confirmedHeating(equipmentIds, stayId),
       };
     },
 

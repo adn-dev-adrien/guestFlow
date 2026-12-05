@@ -24,6 +24,7 @@ import NotePage from './pages/NotePage';
 import LookupPage from './pages/LookupPage';
 import SoliomapPage from './pages/SoliomapPage';
 import HomeAutomationPage from './pages/HomeAutomationPage';
+import HeatingRoomPage from './pages/HeatingRoomPage';
 import EntryPage from './pages/EntryPage';
 import { FailedScreen, UnavailableScreen, UnknownCodeScreen } from './pages/GateScreens';
 
@@ -72,6 +73,7 @@ function Screens() {
       <Route path="/activites" element={<Guard module="soliomap"><SoliomapPage /></Guard>} />
       <Route path="/pratique" element={<Guard module="places"><PlacesRoute /></Guard>} />
       <Route path="/domotique" element={<Guard module="home"><HomeAutomationPage /></Guard>} />
+      <Route path="/domotique/:roomId" element={<Guard module="home"><HeatingRoomPage /></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

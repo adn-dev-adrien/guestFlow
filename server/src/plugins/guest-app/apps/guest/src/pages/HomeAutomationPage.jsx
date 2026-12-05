@@ -5,6 +5,7 @@
  * the light switch.
  */
 import { useCallback } from 'react';
+import { useNavigate } from 'react-router';
 import AppBar from '../components/AppBar';
 import Photo from '../components/Photo';
 import Icon from '../components/Icon';
@@ -51,12 +52,44 @@ function Hero({ outdoor, data, lodging, online, t }) {
   );
 }
 
-function Rooms({ block, t }) {
+/** Rule 15 — a pilotable room: its tile opens its heating page; the others keep the plain tile. */
+function HeatedRoom({ room, onOpen, t }) {
+  const { heating } = room;
+  const open = () => onOpen(room);
+  const content = (
+    <>
+      <span className="n">{room.label}</span>
+      <Icon name="chev" />
+      {room.temperature !== null ? (
+        <span className="t"><b>{room.temperature}</b><i>°C</i></span>
+      ) : <span className="t na">{t('smartHome.unavailable')}</span>}
+      <span className="hs">
+        <Icon name={heating.on ? 'radiator' : 'snowflake'} />
+        {heating.on ? t('heating.setpointTile', { v: heating.setpoint }) : t('heating.setpointFrost')}
+      </span>
+      <span><span className={`sh-chip ${heating.state}`}>{heating.stateLabel}</span></span>
+    </>
+  );
+  const className = `sh-room heated${room.state === 'stale' ? ' stale' : ''}`;
+  if (!onOpen) return <div className={className}>{content}</div>;
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={t('heating.openRoom', { room: room.label, t: room.temperature ?? '', state: heating.stateLabel })}
+      onClick={open}
+    >
+      {content}
+    </button>
+  );
+}
+
+function Rooms({ block, t, onOpenRoom }) {
   return (
     <section className="sh-sec" aria-labelledby="sh-rooms">
       <h2 id="sh-rooms">{t('smartHome.rooms')}</h2>
       <div className="sh-rooms">
-        {block.items.map((room) => (
+        {block.items.map((room) => (room.heating ? <HeatedRoom key={room.id} room={room} onOpen={onOpenRoom} t={t} /> : (
           <div key={room.id} className={`sh-room${room.state === 'stale' ? ' stale' : ''}`}>
             <span className="n">{room.label}</span>
             {room.temperature !== null ? (
@@ -67,7 +100,7 @@ function Rooms({ block, t }) {
               <span className="h">{[room.humidity ? t('smartHome.humidity', { v: room.humidity }) : null, room.state === 'stale' ? room.at : null].filter(Boolean).join(' · ')}</span>
             ) : null}
           </div>
-        ))}
+        )))}
       </div>
     </section>
   );
@@ -136,10 +169,11 @@ function Grid({ block, t }) {
  * the same thing from the server's preview payload (specs/guest-app/guest-app-home-automation.md rule 16).
  *
  * Props: `data` (the `/home` payload), `lodging` (`{ name, heroUrl }`), `online`, `taps` and `onPress` (the lights),
- * `refreshFailed` (the last read again failed while online: the values shown are the previous ones).
+ * `refreshFailed` (the last read again failed while online: the values shown are the previous ones), `onOpenRoom` (a
+ * pilotable room's tile opens its heating page; without it the tile is not a button, as in Studio's preview).
  */
 export function SmartHomeBody({
-  data, lodging, online = true, taps = {}, onPress = () => {}, refreshFailed = false,
+  data, lodging, online = true, taps = {}, onPress = () => {}, refreshFailed = false, onOpenRoom,
 }) {
   const t = useT();
   const blocks = data.blocks;
@@ -158,7 +192,7 @@ export function SmartHomeBody({
         {online && !data.live && data.updated ? <Banner tone="warn" icon="alert">{t('smartHome.silent', { at: data.updated })}</Banner> : null}
         {online && refreshFailed ? <Banner tone="mut" icon="alert">{t('smartHome.refreshFailed')}</Banner> : null}
         {blocks.map((block) => {
-          if (block.kind === 'rooms') return <Rooms key="rooms" block={block} t={t} />;
+          if (block.kind === 'rooms') return <Rooms key="rooms" block={block} t={t} onOpenRoom={onOpenRoom} />;
           if (block.kind === 'rain') return <Rain key="rain" block={block} t={t} />;
           if (block.kind === 'energy') return <Energy key="energy" block={block} t={t} />;
           if (block.kind === 'grid') return <Grid key="grid" block={block} t={t} />;
@@ -185,6 +219,7 @@ export default function HomeAutomationPage() {
   const t = useT();
   const { lodging, lang } = useSession();
   const online = useOnline();
+  const navigate = useNavigate();
   const home = useHome(lang);
   const settle = useCallback(() => home.reload(), [home.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const { taps, press } = useLightSwitch({ onSettled: settle });
@@ -195,7 +230,7 @@ export default function HomeAutomationPage() {
       <AppBar title={t('smartHome.title')} back="/" />
       {home.error && !data ? <div className="pad"><ErrorAlert error={home.error} onRetry={home.reload} /></div> : null}
       {!data && !home.error ? <div className="pad"><Skeleton lines={6} label={t('common.loading')} /></div> : null}
-      {data ? <SmartHomeBody data={data} lodging={lodging} online={online} taps={taps} onPress={press} refreshFailed={Boolean(home.error)} /> : null}
+      {data ? <SmartHomeBody data={data} lodging={lodging} online={online} taps={taps} onPress={press} refreshFailed={Boolean(home.error)} onOpenRoom={(room) => navigate(`/domotique/${room.id}`)} /> : null}
     </div>
   );
 }

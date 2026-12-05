@@ -60,6 +60,18 @@ function createGuestLimiters() {
       requestWasSuccessful: (req, res) => res.statusCode < 400 && !res.locals.homeDeduped,
       message: tooMany('tooManyLightCommands'),
     }),
+    // specs/guest-app/guest-app-heating-control.md rule 10 — the heating orders of a stay: 12 in 10 minutes, apart from the lights' 6.
+    homeHeating: rateLimit({
+      keyGenerator: stayKey,
+      windowMs: Number(process.env.GUEST_HOME_HEATING_RATELIMIT_WINDOW_MS) || 10 * 60 * 1000,
+      max: Number(process.env.GUEST_HOME_HEATING_RATELIMIT_MAX) || 12,
+      standardHeaders: true,
+      legacyHeaders: false,
+      skipFailedRequests: true,
+      // The same order again within 2 s is the same command: it gives its hit back.
+      requestWasSuccessful: (req, res) => res.statusCode < 400 && !res.locals.homeDeduped,
+      message: tooMany('tooManyLightCommands'),
+    }),
     // Following a tap's answer, per stay: phones sharing the lodging's wifi do not share one address's budget.
     homeStatus: rateLimit({
       keyGenerator: stayKey,
