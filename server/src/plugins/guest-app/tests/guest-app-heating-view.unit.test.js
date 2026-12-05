@@ -117,6 +117,7 @@ test('English words', () => {
 
 test('rules 7 and 11 — without a wish for this stay, the setpoint is the device’s live target; with one, the wish', () => {
   // The previous guest's frost wish stays on the device (never erased) but is stamped with another arrival.
+  // date-literal-ok: the fixed stay of heatingFixtures and the injected clock — nothing reads « today »
   const stale = room(view({ over: { 'th-nord': { guestMode: 'frost', guestSetpoint: null, guestStay: '2026-12-01T15:00:00.000Z', target: 19.5 } } }), 'Chambre Marron').heating;
   assert.deepEqual([stale.on, stale.setpointValue, stale.state], [true, 19.5, 'heat']);
   const unstamped = room(view({ over: { 'th-nord': { guestStay: null, guestSetpoint: 21, target: 19.5 } } }), 'Chambre Marron').heating;
@@ -126,8 +127,10 @@ test('rules 7 and 11 — without a wish for this stay, the setpoint is the devic
 });
 
 test('rule 11 — the stamp is compared as an instant, not as a string: the same arrival written with Paris’s offset is this stay’s', () => {
+  // date-literal-ok: the fixed stay of heatingFixtures and the injected clock — nothing reads « today »
   const h = room(view({ over: { 'th-nord': { guestStay: '2026-12-05T16:00:00+01:00', guestSetpoint: 21 } } }), 'Chambre Marron').heating;
   assert.equal(h.setpointValue, 21);
+  // date-literal-ok: the fixed stay of heatingFixtures and the injected clock — nothing reads « today »
   const other = room(view({ over: { 'th-nord': { guestStay: '2026-12-05T16:00:00+02:00', guestSetpoint: 21 } } }), 'Chambre Marron').heating;
   assert.equal(other.setpointValue, 20);
 });
