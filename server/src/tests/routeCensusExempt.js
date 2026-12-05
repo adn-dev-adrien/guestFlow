@@ -111,8 +111,9 @@ const EXEMPT = {
     'POST /public/v1/home/series',
     'PUT /public/v1/home/catalog',
   ],
-  'The « Domotique » page and its studio screen: judged by guest-home-blocks-validation (every refusal, at once, by field) and guest-home-routes (the light tap’s body, the preview of a refused draft).': [
+  'The « Domotique » page and its studio screen: judged by guest-home-blocks-validation (every refusal, at once, by field), guest-home-routes (the light tap’s body, the preview of a refused draft) and guest-app-heating-command (the heating order’s body: on, setpoint 17-22 by 0.5).': [
     'POST /api/guest-app/lodgings/:propertyId/home/preview',
+    'POST /public/v1/guest/home/heating/:roomId',
     'POST /public/v1/guest/home/lights/:lightId',
     'PUT /api/guest-app/lodgings/:propertyId/home',
   ],

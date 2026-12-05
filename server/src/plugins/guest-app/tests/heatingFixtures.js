@@ -1,7 +1,9 @@
 // Shared fixtures for the heating suites (specs/guest-app/guest-app-heating-control.md). Not a test file.
 const Database = require('better-sqlite3');
 const { CATALOG, GRANJA_BLOCKS, readingsAt, fakeHome } = require('./homeFixtures');
-const { createHomeModel, migrateHeating, HOME_TABLES_SQL } = require('../../gate-access/homeModel');
+const { optionalPlugin } = require('../../sdk/testing');
+// gate-access may not be shipped: `realCommandsHome` is then unusable, and the one suite using it requires the plugin.
+const { createHomeModel, migrateHeating, HOME_TABLES_SQL } = optionalPlugin(() => require('../../gate-access/homeModel'));
 const { arrivalOf } = require('../homeHeating');
 
 const heatingEntry = (id, name) => ({

@@ -2,6 +2,9 @@
 // when the room is not pilotable, validated like the field, queued as a heating command, limited apart from the lights.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['gate-access'])) return;
 
 const { freshDb, addStay, startApi, enable, openStay } = require('./guestAppFixtures');
 const {

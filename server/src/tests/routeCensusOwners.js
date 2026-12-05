@@ -63,6 +63,7 @@ const PLUGIN_ROUTES = {
     'POST /api/guest-app/studio/soliomap/sync',
     'POST /public/v1/guest/arrival-time',
     'POST /public/v1/guest/arrival-time/quote',
+    'POST /public/v1/guest/home/heating/:roomId',
     'POST /public/v1/guest/home/lights/:lightId',
     'POST /public/v1/guest/note/pay',
     'POST /public/v1/guest/orders',
