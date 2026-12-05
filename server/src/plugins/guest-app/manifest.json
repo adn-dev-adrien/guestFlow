@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.15.3",
+  "version": "1.16.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.59.0",
   "changelog": {
+    "1.16.0": [
+      "Fiche réservation, QR « Mon Séjour » : un bouton « Ouvrir » ouvre l’appli du séjour dans un nouvel onglet ; « Régénérer le lien » passe sur sa propre ligne et demande toujours confirmation.",
+      "Demande le SDK 2.59.0 de GuestFlow."
+    ],
     "1.15.3": [
       "Mon séjour : « Commandes en cours » n’apparaît sur l’accueil que si une commande attend son paiement ou sa livraison ; un bain nordique réservé n’y figure plus, sa carte est déjà juste au-dessus.",
       "Demande le SDK 2.59.0 de GuestFlow."

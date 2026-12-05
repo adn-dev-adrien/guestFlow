@@ -7,7 +7,8 @@
  * (the old link and every session opened from it stop at once), and a discreet « QR du portail seul » that shows
  * today's gate step for a phone with weak coverage. The link and its QR come from the server; no validity line, no keypad fallback.
  *
- * `StayAppQr` is the body the fiche's QR dialog (`StayAppQrDialog`) reuses.
+ * `StayAppQr` is the body the fiche's QR dialog (`StayAppQrDialog`) reuses; `showOpen` adds « Ouvrir » (the stay's app in a
+ * new tab), which only the fiche shows.
  *
  * Props:
  *   reservationId: number
@@ -20,6 +21,7 @@ import { Alert, Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import ShareIcon from '@mui/icons-material/Share';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { useAppDialogs } from '../sdk';
 import guestAppApi from './guestAppApi';
 
@@ -66,7 +68,7 @@ function ShareStayLink({ url }) {
   );
 }
 
-export function StayAppQr({ reservationId, gateStep = null }) {
+export function StayAppQr({ reservationId, gateStep = null, showOpen = false }) {
   const { confirm } = useAppDialogs();
   const [link, setLink] = useState(null);
   const [error, setError] = useState(false);
@@ -136,8 +138,26 @@ export function StayAppQr({ reservationId, gateStep = null }) {
         sx={{ width: 220, maxWidth: '100%', minWidth: 180, height: 'auto', display: 'block', bgcolor: '#fff', p: 1, borderRadius: 1 }}
       />
       {error ? <Alert severity="error" sx={{ width: '100%', textAlign: 'left' }}>Le lien n’a pas pu être régénéré. Réessayer.</Alert> : null}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        useFlexGap
+        sx={{ width: { xs: '100%', sm: 'auto' }, flexWrap: 'wrap', justifyContent: 'center', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+      >
         <ShareStayLink url={link.url} />
+        {showOpen ? (
+          <Button
+            variant="outlined"
+            component="a"
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            startIcon={<OpenInNewIcon />}
+            sx={{ minHeight: 44 }}
+          >
+            Ouvrir
+          </Button>
+        ) : null}
         <Button variant="outlined" startIcon={<AutorenewIcon />} onClick={regenerate} disabled={busy} sx={{ minHeight: 44 }}>
           Régénérer le lien
         </Button>
