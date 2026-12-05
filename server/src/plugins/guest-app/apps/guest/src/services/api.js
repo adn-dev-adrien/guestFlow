@@ -126,5 +126,7 @@ export const api = {
   // specs/guest-app/guest-app-home-automation.md §4.3 — the « Domotique » page, a light tap, and that tap's state.
   home: () => request('GET', '/home'),
   switchLight: (lightId, on) => request('POST', `/home/lights/${encodeURIComponent(lightId)}`, { body: { on } }),
+  // specs/guest-app/guest-app-heating-control.md §4.3 — a bedroom's heating: `{ on }` or `{ setpoint }`.
+  switchHeating: (roomId, body) => request('POST', `/home/heating/${encodeURIComponent(roomId)}`, { body }),
   homeCommand: (id) => request('GET', `/home/commands/${encodeURIComponent(id)}`),
 };

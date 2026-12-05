@@ -6,8 +6,8 @@
  */
 import {
   ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Bath, BookOpen, Check, ChevronDown, ChevronRight, Clock, CloudOff, CloudRain, Copy,
-  CreditCard, Droplet, Fence, Gift, House, Info, Lightbulb, LocateFixed, Lock, Mail, MapPin, MessageCircle, Minus, Moon, Navigation, Phone, Plus, QrCode,
-  ReceiptText, Search, Share, ShoppingBag, Store, Sun, Thermometer, Trash2, TriangleAlert, Wifi, WifiOff, Wind, X, Zap,
+  CreditCard, Droplet, Fence, Gift, Heater, House, Info, Lightbulb, LocateFixed, Lock, Mail, MapPin, MessageCircle, Minus, Moon, Navigation, Phone, Plus, QrCode,
+  ReceiptText, Search, Share, ShoppingBag, Snowflake, Store, Sun, Thermometer, Trash2, TriangleAlert, Wifi, WifiOff, Wind, X, Zap,
 } from 'lucide-react';
 
 export const ICONS = Object.freeze({
@@ -54,6 +54,9 @@ export const ICONS = Object.freeze({
   // specs/guest-app/guest-app-home-automation.md — the « Domotique » page.
   smartHome: Thermometer,
   light: Lightbulb,
+  // specs/guest-app/guest-app-heating-control.md — the bedrooms' heating.
+  radiator: Heater,
+  snowflake: Snowflake,
   rain: CloudRain,
   power: Zap,
   humidity: Droplet,

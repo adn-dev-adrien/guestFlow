@@ -652,8 +652,53 @@ summary::-webkit-details-marker{display:none}
 .app.wide .smart-home .sh-rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
 .app.desk .smart-home .sh-hero-in{max-width:1200px;margin:0 auto}
 .app.desk .smart-home .sh-rooms{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* specs/guest-app/guest-app-heating-control.md — the bedrooms' heating: the enriched tile, the room page, the stepper. */
+.smart-home button.sh-room{font:inherit;color:var(--ink);text-align:left;cursor:pointer;position:relative;transition:transform .12s var(--ease-out),border-color .2s}
+.smart-home button.sh-room:active{transform:scale(.97)}
+.smart-home .sh-room.heated{border-color:color-mix(in srgb,var(--ocre) 45%,var(--line))}
+.smart-home .sh-room.heated .n{padding-right:16px}
+.smart-home .sh-room.heated>svg{position:absolute;top:12px;right:10px;width:14px;height:14px;color:var(--ink-soft)}
+.smart-home .sh-room .hs{display:flex;align-items:center;gap:6px;font:600 12.5px var(--body);font-variant-numeric:tabular-nums;color:var(--ink-soft);flex-wrap:wrap}
+.smart-home .sh-room .hs svg{width:15px;height:15px}
+.smart-home .sh-chip{font:700 11px/1 var(--body);padding:5px 8px;border-radius:999px;background:var(--chip);color:var(--ink-soft);white-space:nowrap}
+.smart-home .sh-chip.heat{background:var(--warn-soft);color:var(--ocre-ink)}
+.smart-home .sh-chip.reached{background:var(--ok-soft);color:var(--ok)}
+.smart-home .bulb.heat{background:var(--warn-soft);color:var(--ocre-ink);box-shadow:0 0 22px 2px rgba(232,140,60,.45)}
+.heating-room .hr-head{position:relative;height:300px;background:#22301F;color:#FBF7EC;overflow:hidden}
+.app.night .heating-room .hr-head{background:#1A2418}
+.heating-room .tc{position:absolute;inset:0;width:100%;height:100%}
+.heating-room .hr-in{position:relative;z-index:2;padding:16px 20px 0}
+.heating-room .hr-in .eb{color:#E8C286;display:flex;align-items:center;gap:8px}
+.heating-room .hr-in .live-dot{width:7px;height:7px;border-radius:999px;background:#8FCB9F;flex:none}
+.heating-room .hr-in .live-dot.muted{background:#C9BFA8}
+.heating-room .hr-in .sh-big{font-size:84px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.heating-room .hr-facts{margin:4px 0 0;font:500 13.5px var(--body);font-variant-numeric:tabular-nums;opacity:.85}
+.heating-room .hr-axis{position:absolute;left:20px;right:20px;bottom:10px;z-index:2;display:flex;justify-content:space-between;font:600 11.5px var(--body);letter-spacing:.04em;color:rgba(251,247,236,.7)}
+.heating-room .hr-body{padding-top:16px;gap:16px}
+.heating-room .hr-set{display:grid;gap:12px;padding:14px 14px 16px}
+.heating-room .hr-set h2{font:400 16px var(--display);text-transform:uppercase;letter-spacing:.08em;margin:0}
+.heating-room .stp{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:10px}
+.heating-room .stp>button:not(.val){height:56px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--sapin);display:grid;place-items:center;cursor:pointer;transition:transform .12s var(--ease-out)}
+.heating-room .stp>button:not(.val):active:not(:disabled){transform:scale(.94)}
+.heating-room .stp>button:disabled{opacity:.35;cursor:not-allowed}
+.heating-room .stp svg{width:20px;height:20px}
+.heating-room .stp .val{border:0;background:none;text-align:center;font:700 44px/1 var(--body);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--ink);cursor:text;padding:4px 0;min-height:56px;white-space:nowrap}
+.heating-room .stp .val i{font:600 20px var(--body);font-style:normal;color:var(--ink-soft);margin-left:4px}
+.heating-room .vin{width:100%;text-align:center;font:700 40px/1 var(--body);font-variant-numeric:tabular-nums;border:1px solid var(--ocre);border-radius:2px;background:var(--paper);color:var(--ink);padding:6px 0;min-height:56px}
+.heating-room .vin[aria-invalid="true"]{border-color:var(--bad)}
+.heating-room .stp-msg{margin:0;font:500 13.5px/1.4 var(--body);color:var(--ink-soft);min-height:19px;text-align:center}
+.heating-room .stp-msg.err{color:var(--bad)}
+.heating-room .stp-msg.ok{color:var(--ok)}
+.heating-room.enter{animation:hr-push .34s var(--ease-sheet)}
+@keyframes hr-push{from{transform:translateX(24%);opacity:.4}}
+.app.wide .heating-room .hr-body{max-width:640px;margin:0 auto;width:100%}
+.app.wide .heating-room .hr-in,.app.wide .heating-room .hr-axis{max-width:640px;margin-inline:auto}
+.app.wide .heating-room .hr-axis{left:0;right:0;padding-inline:20px}
 @media (prefers-reduced-motion:reduce){
   .smart-home .live-dot{animation:none}
+  .smart-home button.sh-room,.heating-room .stp>button{transition:none}
+  .heating-room.enter{animation:none}
+  .smart-home .bulb.heat{box-shadow:none}
   .smart-home .bulb.on{box-shadow:none}
   .smart-home .sw .kn{transition:none}
 }

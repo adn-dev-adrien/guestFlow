@@ -7,6 +7,7 @@
  * while a tap is in flight or just failed), `disabled`, `onPress`, `texts` (`{ pending, readOnly, noAnswer }`).
  */
 import Icon from './Icon';
+import Switch from './Switch';
 
 export default function LightSwitch({
   light, tap, disabled, onPress, texts,
@@ -25,19 +26,13 @@ export default function LightSwitch({
         <span className={failed ? 'err' : ''} aria-live="polite">{line}</span>
       </span>
       {light.pilotable ? (
-        <button
-          type="button"
-          className={`sw${pending ? ' busy' : ''}`}
-          role="switch"
-          aria-checked={shownOn}
-          aria-label={light.label}
-          aria-busy={pending}
-          aria-disabled={pending || undefined}
+        <Switch
+          checked={shownOn}
+          label={light.label}
+          busy={pending}
           disabled={disabled || light.on === null}
-          onClick={() => { if (!pending) onPress(light); }}
-        >
-          <span className="tr"><span className="kn" /></span>
-        </button>
+          onPress={() => onPress(light)}
+        />
       ) : <span className="ro">{texts.readOnly}</span>}
     </div>
   );
