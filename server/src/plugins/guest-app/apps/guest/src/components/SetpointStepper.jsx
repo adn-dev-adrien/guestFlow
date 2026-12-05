@@ -1,9 +1,10 @@
 /**
  * SetpointStepper — a bounded quantity with a step: − / value / +, or a tap on the value to type it
  * (specs/guest-app/guest-app-heating-control.md rule 8). The three refusals are shown on the field and nothing is sent;
- * the server applies the same ones. `onChange(value)` fires once, `delay` ms after the last press (rule 9).
+ * the server applies the same ones. `onChange(value)` fires once, `delay` ms after the last press (rule 9) — or at once
+ * when the stepper goes away with a value still waiting (rule 20). `onWaiting(bool)` says whether a value is waiting.
  *
- * Props: `value`, `min`, `max`, `step`, `unit`, `disabled`, `delay` (default 1000), `onChange`, `texts`
+ * Props: `value`, `min`, `max`, `step`, `unit`, `disabled`, `delay` (default 1000), `onChange`, `onWaiting`, `texts`
  * (`{ minus, plus, edit, field, notNumber, outOfRange, offStep }`, already in the guest's language).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -11,28 +12,38 @@ import Icon from './Icon';
 import { useLang } from '../i18n';
 
 export default function SetpointStepper({
-  value, min, max, step, unit = '°C', disabled = false, delay = 1000, onChange, texts,
+  value, min, max, step, unit = '°C', disabled = false, delay = 1000, onChange, onWaiting, texts,
 }) {
   const lang = useLang();
   const [draft, setDraft] = useState(value);
   const [typing, setTyping] = useState(null);
   const [refusal, setRefusal] = useState('');
   const timer = useRef(null);
-  const pending = useRef(false);
+  const waiting = useRef(null);
+  const latest = useRef({});
+  latest.current = { value, onChange, onWaiting };
   const show = (v) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
 
+  const flush = () => {
+    clearTimeout(timer.current);
+    const v = waiting.current;
+    waiting.current = null;
+    if (v === null) return;
+    latest.current.onWaiting?.(false);
+    if (v !== latest.current.value) latest.current.onChange(v);
+  };
+
   // The house's own value comes back: it replaces a draft nobody is still sending.
-  useEffect(() => { if (!pending.current) setDraft(value); }, [value]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => { if (waiting.current === null) setDraft(value); }, [value]);
+  // Rule 20 — leaving the page (or hiding the card) sends what is still waiting.
+  useEffect(() => flush, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = (v) => {
     setDraft(v);
-    pending.current = true;
+    waiting.current = v;
+    onWaiting?.(true);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      pending.current = false;
-      if (v !== value) onChange(v);
-    }, delay);
+    timer.current = setTimeout(flush, delay);
   };
   const press = (direction) => send(Math.min(max, Math.max(min, draft + direction * step)));
 

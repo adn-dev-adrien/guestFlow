@@ -4,7 +4,7 @@
  * is the server's (`room.heating`): the state, its words, the setpoint, the curve already scaled. The 1 s debounce and
  * the field's refusals are UX only: the server applies the same ones.
  */
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import AppBar from '../components/AppBar';
 import Banner from '../components/Banner';
@@ -59,6 +59,8 @@ export default function HeatingRoomPage() {
   const home = useHome(lang);
   const settle = useCallback(() => home.reload(), [home.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const order = useHeatingCommand({ roomId, onSettled: settle });
+  // Rule 20 — while a setpoint waits for its pause, no switch order can travel with it.
+  const [waiting, setWaiting] = useState(false);
   const data = home.data;
 
   if (data) {
@@ -94,7 +96,7 @@ export default function HeatingRoomPage() {
                 checked={Boolean(shownOn)}
                 label={t('heating.title')}
                 busy={order.pending === 'switch'}
-                disabled={locked || order.pending === 'setpoint'}
+                disabled={locked || order.pending === 'setpoint' || waiting}
                 onPress={() => order.setOn(!heating.on)}
               />
             </div>
@@ -110,6 +112,7 @@ export default function HeatingRoomPage() {
                 step={heating.step}
                 disabled={locked || busy}
                 onChange={order.setSetpoint}
+                onWaiting={setWaiting}
                 texts={{
                   minus: t('heating.minus'),
                   plus: t('heating.plus'),
