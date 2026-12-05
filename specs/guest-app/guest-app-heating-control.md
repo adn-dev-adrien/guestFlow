@@ -66,7 +66,9 @@ device per room; 20 °C day and night by default; presence detection does not lo
 
 ### 3.B What a guest does
 
-6. **Switch** — « Chauffage » on = **comfort** at the room's setpoint, **day and night** (Q4 a); off = **frost
+6. **Switch** — « Chauffage » on = **comfort** at the room's setpoint (switching on again after « Hors gel » resumes
+   at the recipe's comfort temperature, 20 °C: the house keeps no setpoint while in frost protection), **day and
+   night** (Q4 a); off = **frost
    protection** (the recipe's `frostTemp`, 7 °C in the gîte). Presence detection (`idleAfter`) does not lower a room
    the guest drives; the open-window cut-off and `maxTemp` still apply.
 7. **At arrival**, every entrusted room that had to heat itself (rule 2) is **on, at the recipe's comfort
@@ -84,6 +86,11 @@ device per room; 20 °C day and night by default; presence detection does not lo
 10. GuestFlow's own limit, before the house's: **12 heating orders per stay per 10 min** (« Trop de demandes.
     Réessayer dans quelques minutes. »), separate from the lights' 6. The same order twice within 2 s is one order.
 11. The state shown always comes from the house (the device's readings), whoever changed it: guest, owner or recipe.
+    A wish stamped for another stay (`guestStay` ≠ the current stay's arrival) is no wish. Until the next reading, the
+    last heating command the house **confirmed** after the reading's `measuredAt` gives the mode and setpoint shown —
+    the heating's equivalent of home automation rule 23, so the switch and the setpoint never jump back after « done ».
+    Heating readings follow the same freshness as every reading (home automation rule 27): a stale `preheated`
+    opens nothing.
 
 ### 3.C Studio — naming and entrusting
 
@@ -108,10 +115,12 @@ device per room; 20 °C day and night by default; presence detection does not lo
     « consigne 20,0° » / « maintenant » under it; then the « Chauffage » row with its switch and state line (« Chauffe
     jusqu'à 20,0 °C », « 20,0 °C atteints », « Hors gel »); then, if on, the « Consigne » card (rules 8-9).
 17. « Réglé par l'hôte » and « Fenêtre ouverte » rooms open their page with the switch and the setpoint disabled and
-    the reason as the state line. Offline: values of the last read, controls disabled, banner « Hors connexion : le
+    the reason as the state line; the server refuses their orders too (`403 NOT_EDITABLE`). Offline: values of the last read, controls disabled, banner « Hors connexion : le
     chauffage se commande de nouveau dès le retour du réseau. »
 18. A room that stops being pilotable while its page is open (departure, rule 4 refusal) goes back to the Domotique
-    page.
+    page: a `403` or a refusal by the house re-reads `/home` at once.
+20. A setpoint still waiting for its 1 s is sent when the guest leaves the page; while it waits, the switch is
+    disabled, so a setpoint and a switch order never travel together.
 19. The curve: the **10 last hourly means** of the room's temperature from Sowel's own history
     (`ctx.helpers.history`, sowel-core spec 211, which aggregates by hour or day only), plus the current reading as
     the last point, drawn smoothed (decided 2026-12-05: no 15-minute points, no core change). Sent every hour for
@@ -205,7 +214,7 @@ another: the device is the blackboard both recipes share. The plugin stores what
 
 | Alias | Written by | Meaning |
 |---|---|---|
-| `guestMode` (`comfort`\|`frost`) and `guestSetpoint` | `guest-home` (from a GuestFlow order, after rule 4) | What the guest asked; reset by `heater-cap` at departure. |
+| `guestMode` (`comfort`\|`frost`), `guestSetpoint` and `guestStay` | `guest-home` (from a GuestFlow order, after rule 4); `guestStay` stamped by the plugin | What the guest asked, and the arrival of the stay it was asked in. **Never erased**: a wish whose `guestStay` is not the current stay's arrival is inert for `heater-cap` and must be ignored by GuestFlow too (review of 2026-12-05). |
 | `preheated` (bool) | `heater-cap` | Rule 2. |
 | `heating` (bool), `target` (°C), `cut` (`window`\|null), `ownerMode` | `heater-cap` | What the room is doing. |
 | `propertyId` | the plugin (setting) | The property the room belongs to. |
