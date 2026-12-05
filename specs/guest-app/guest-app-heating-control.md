@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-05) |
+| **Status** | Implemented (2026-12-05) |
 | **Branch** | `feature/guest-heating-control` |
 | **Created** | 2026-12-05 |
 | **Author** | Adrien |
@@ -60,6 +60,9 @@ device per room; 20 °C day and night by default; presence detection does not lo
 5. **Worst case, to accept with this spec:** an attacker who fully controls GuestFlow, during a winter stay in which
    the house pre-heated, can hold every entrusted room at 22 °C day and night until departure, or drop them to frost
    protection. Nothing else in the house, no other season and no other value can be reached.
+
+> **Sans test** — a statement of accepted risk, not a behaviour; the bounds it rests on are rule 4's checks, tested in
+> `sowel-recipe-heater-cap` (spec 005) and `sowel-recipe-guest-home` (plugin spec 003).
 
 ### 3.B What a guest does
 
