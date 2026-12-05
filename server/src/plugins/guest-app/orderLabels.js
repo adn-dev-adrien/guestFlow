@@ -101,6 +101,7 @@ const TEXT = Object.freeze({
     unavailable: 'Plus disponible',
     onSite: 'À commander sur place',
     allowanceUsed: 'Limite atteinte pour votre séjour',
+    alreadyTaken: 'Déjà prévu pour votre séjour',
     morningUnavailable: 'Ce matin-là n’est plus possible à cette heure',
     slot: {
       taken: 'Ce créneau vient d’être pris',
@@ -151,6 +152,7 @@ const TEXT = Object.freeze({
     unavailable: 'No longer available',
     onSite: 'To order on site',
     allowanceUsed: 'Limit reached for your stay',
+    alreadyTaken: 'Already booked for your stay',
     morningUnavailable: 'That morning is no longer possible at this time',
     slot: {
       taken: 'This slot has just been taken',

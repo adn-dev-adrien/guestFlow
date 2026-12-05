@@ -1,5 +1,5 @@
 /**
- * Which items a lodging's shop shows, and their free / included state (specs/guest-app.md rules 23, 25).
+ * Which items a lodging's shop shows, and their free / included state (specs/guest-app/guest-app.md rules 23, 25).
  * Pure: the lodging's catalogue as the pricing engine reads it, the plugin rows and what the stay already
  * received come in; the sold items go out. The free units are judged by the engine's own
  * `applyFreeUnitsToLine`, never re-implemented here.
@@ -21,6 +21,8 @@ const SELLABLE_TYPES = Object.freeze({
 
 const AUTO_TIMED = Object.freeze(['early_check_in', 'late_check_out']);
 const BREAKFAST = 'breakfast';
+// Rule 115 — the end-of-stay cleaning is done once: a stay that already carries it is not sold another.
+const CLEANING = 'cleaning';
 const DEFAULT_BREAKFAST_TIME = '09:00';
 
 const TYPE_REFUSALS = Object.freeze({
@@ -154,7 +156,7 @@ function resourceFreeMinutes(row, consumed) {
  *  stay: { isDirectBooking, grantedFreeUnitsByOption, optionLines, optionUnits, resourceMinutes, orderedUnits }
  *  hourlyOffered(resource): whether something prices the hours (the `hourly-resources` plugin)
  * → [{ kind ('option' | 'breakfast' | 'resource'), row, item, included, includedLeft,
- *      freeUnits, freeMinutes, hourly, noFreeUnits }]
+ *      freeUnits, freeMinutes, hourly, noFreeUnits, alreadyTaken? }]
  * A 0 € item is limited per stay to its `maxQuantity`, across the orders that stand: `includedLeft`.
  */
 function shopItems({ options = [], resources = [], items, linkedResourceIds, offeredDefaultIds, stay, hourlyOffered }) {
@@ -176,6 +178,8 @@ function shopItems({ options = [], resources = [], items, linkedResourceIds, off
     const included = Number(row.price || 0) === 0 || breakfastOffered;
     const consumed = stay.optionUnits.get(Number(row.id)) || 0;
     const inPlace = !breakfast && offeredInPlaceOf(row, item);
+    const alreadyTaken = row.autoOptionType === CLEANING
+      && (carried || (stay.orderedUnits.get(keyOf('option', row.id)) || 0) > 0);
     sold.push({
       kind: breakfast ? BREAKFAST : 'option',
       row,
@@ -186,6 +190,7 @@ function shopItems({ options = [], resources = [], items, linkedResourceIds, off
       noFreeUnits: inPlace,
       freeMinutes: null,
       hourly: false,
+      ...(alreadyTaken ? { alreadyTaken: true } : {}),
     });
   });
   resources.forEach((row) => {

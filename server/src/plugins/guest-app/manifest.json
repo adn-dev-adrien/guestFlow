@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.17.0",
+  "version": "1.17.1",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.59.0",
   "changelog": {
+    "1.17.1": [
+      "Boutique : le ménage ne se vend qu’une fois par séjour. Un séjour qui l’a déjà (sur la fiche ou par une commande) voit « Déjà prévu pour votre séjour » et ne peut pas en commander un second ; ailleurs, il est vendu au prix du logement.",
+      "Demande le SDK 2.59.0 de GuestFlow."
+    ],
     "1.17.0": [
       "Mon séjour › Domotique : une fois la maison préchauffée pour le séjour, les voyageurs allument ou éteignent le chauffage des chambres et règlent la température entre 17 et 22 °C, depuis une page par pièce avec la courbe des 10 dernières heures.",
       "Studio › Domotique : chaque pièce peut recevoir un « Chauffage », choisi parmi les thermostats que Sowel confie aux voyageurs.",

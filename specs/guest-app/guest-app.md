@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — rules 1-64 (2026-11-09) and rules 65-113 (pricing-components PR C and its stabilisation loop, 2026-11-20; `midStayOrderCommit` was removed by C30, 2026-11-13); ships in **4.2.0** — approved 2026-11-04 |
+| **Status** | Implemented — rules 1-64 (2026-11-09) and rules 65-113 (pricing-components PR C and its stabilisation loop, 2026-11-20), rule 115 (cleaning once per stay, 2026-12-05; `midStayOrderCommit` was removed by C30, 2026-11-13); ships in **4.2.0** — approved 2026-11-04 |
 | **Branch** | `claude/granja-estival-app-spec-77uvgj` (spec) — implementation base `master` (`inte/plugins` retired 2026-11-13) |
 | **Created** | 2026-11-04 |
 | **Author** | Adrien |
@@ -303,8 +303,9 @@ is pushed every order.
       subtracts what the stay already received (its lines on the fiche, which already carry its confirmed, paid
       and delivered orders, rule 34; a card order awaiting payment reserves nothing, rule 35) and shows what is left
       (« 1 h offerte avec votre séjour », « 1 h offerte — déjà utilisée »);
-    - an option **offered by default** to the lodging (`property_option_defaults.offered`) that the stay
-      already carries is shown « Déjà inclus dans votre séjour » and not sold again;
+    - an option **offered by default** to the lodging that the stay already carries is ordered again as a line of its own, billed
+      (rule 107, which replaced « Déjà inclus dans votre séjour » on 2026-11-13); the **cleaning** the stay already carries is not sold
+      again (rule 115);
     - an item not linked to the stay's lodging is not shown;
     - a 0 € item (included or free) is limited per stay to its `maxQuantity`, counted across orders.
     The quote prices an order on the stay **as it is**: a card order awaiting payment reserves no free unit and no minute, so the
@@ -1162,6 +1163,19 @@ arrival.** Everything below is judged by the server; the apps render what it off
     evening supplement (rule 83) is the evening of the placed held hours and of the offered minutes, never of the order's own line (hourly
     quantity spec rule 39). Tests: `guest-order-rest-after-held-ranks.unit.test.js`, `guest-order-rest-free-placed.unit.test.js`, `hourly-evening-supplement-following-rates.unit.test.js`.
 
+115. **The cleaning is sold once per stay** _(owner, 2026-12-05; appended)_. The departure booklet tells a guest without the cleaning
+    option that it is booked in the Shop, so the operator sells the core's cleaning option (`autoOptionType = 'cleaning'`) in the app, at each
+    lodging's own price (rule 24: 80 € at the gîte, 30 € at the lodge — read from `property_option_prices`, never from the app). A stay that
+    already carries it — a line on the fiche, taken at the booking or by an earlier app order, or an order that stands (`orderedUnits`) — sees
+    the article greyed with « Déjà prévu pour votre séjour » (« Already booked for your stay »), and a quote or an order of it answers the
+    line `unavailable` with that reason (`POST /orders` → 409 `ITEM_UNAVAILABLE`): a second cleaning is never sold. One order holds one
+    cleaning: `quantityBoundOf` answers 1 for it (the shop's `maxQuantity`, the order's judge and the arrival SAS edit all read it). An
+    unpaid card order holds nothing (rule 108), so a card cleaning whose payment lands after the stay got one meanwhile (a note order, the
+    fiche) is `paid_conflict` (rule 36: nothing on the fiche, the money « à rembourser »). The flag is
+    `alreadyTaken` on the sold item (`sellable.js`), said by the shop's `unavailableReason` and by the order's judge; no client change, the
+    card and the sheet already render `unavailableReason`. Making the cleaning appear is the operator's « Vendu dans l'app » switch on the
+    option, not code. Tests: `guest-app-cleaning-once-per-stay.unit.test.js`.
+
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
   from their stay link or the fallback lookup.
@@ -1756,6 +1770,9 @@ le nom et le numéro. »
   the join QR is a 600 px PNG (2026-11-13)
 - [x] `…/guest-app-delivery-dst.unit.test.js` (2) — rule 41 reading: the next two Paris clock changes, computed from
   today: the first time the lead away, no wall time that does not exist, the times in their real order
+- [x] `…/guest-app-cleaning-once-per-stay.unit.test.js` (4) — rule 115: the cleaning at each lodging's price, once; a stay
+  that carries it reads « Déjà prévu pour votre séjour » and its order is refused; an order of 2 is refused; a card cleaning paid
+  after the stay got one is `paid_conflict` (2026-12-05)
 
 ### Guest app client tests (Vitest, `apps/guest/src/__tests__/`, 81)
 - [x] `HomePage.language-switch.test.jsx` (1) — rule 19 reading: after « EN » the orders and the booklet are read with

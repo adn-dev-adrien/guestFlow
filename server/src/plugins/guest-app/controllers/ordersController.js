@@ -187,6 +187,7 @@ function buildOrdersController({
         kind: asked.kind, id: Number(asked.id), title: item ? (item.row.title || item.row.name) : null, shownTitle: item ? shownTitleOf(item, lang) : null,
       };
       if (!item) return { ...base, asked, unavailable: true, unavailableReason: T.unavailable };
+      if (item.alreadyTaken) return { ...base, asked, item, unavailable: true, unavailableReason: T.alreadyTaken };
       const maxQuantity = shop.quantityBoundOf(item, stay);
       if (asked.kind === 'breakfast') {
         if (asked.persons > party) throw invalid('personsOverParty');
@@ -998,6 +999,13 @@ function buildOrdersController({
     });
   }
 
+  /** Rule 115 — a cleaning paid after the stay got one meanwhile (another order, the fiche) is a conflict: never a second cleaning. */
+  function cleaningStillFree(order, stay) {
+    const { sold } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
+    return !order.lines.some((line) => line.kind === 'option'
+      && sold.some((s) => s.alreadyTaken && s.kind === 'option' && Number(s.row.id) === Number(line.id)));
+  }
+
   /**
    * Rules 35-36, 85, 108 — the order's side of its paid link, run by the core inside the payment's effect. Its lines are sold at that
    * moment's price on the fiche already paid (`extraSale.sell` with the card money, written once, never collected again) when its slots
@@ -1041,7 +1049,7 @@ function buildOrdersController({
           : { effect: 'guest-order-paid' };
         return null;
       }
-      if (!stay || stay.kind !== 'reservation' || !sessionsStillFree(order, stay, at) || !unitsStillLeft(order, at)) return conflict();
+      if (!stay || stay.kind !== 'reservation' || !sessionsStillFree(order, stay, at) || !unitsStillLeft(order, at) || !cleaningStillFree(order, stay)) return conflict();
       const delivery = deliveryAfterPayment(order, stay, at);
       const written = sale().sell(order.reservationId, saleLinesOf(order).flatMap(requestsOf), {
         source: ORDER_SALE_SOURCE,
