@@ -31,6 +31,7 @@ const ROLES = Object.freeze({
   heating: {
     mode: { aliases: ['guestMode'] },
     setpoint: { aliases: ['guestSetpoint'] },
+    stay: { aliases: ['guestStay'] },
     target: { aliases: ['target'] },
     heating: { aliases: ['heating'] },
     preheated: { aliases: ['preheated'] },

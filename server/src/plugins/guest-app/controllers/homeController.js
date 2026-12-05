@@ -65,6 +65,11 @@ function pickersOf(catalog, blocks) {
 /** Rule 23 — the house's last confirmed command per light read by the page. */
 const confirmedOf = (data, pairs) => data.confirmed([...new Set(pairs.map((p) => p.equipmentId))]);
 
+/** Rule 11 of the heating spec — the heating orders the house confirmed for this stay, `{ equipmentId, mode, setpoint, answeredAt }`. */
+const confirmedHeatingOf = (data, pairs, stay) => (stay && data.confirmedHeating
+  ? data.confirmedHeating([...new Set(pairs.map((p) => p.equipmentId))], stay.id)
+  : []);
+
 function buildHomeController({
   homeBlocks, lodgings, homeData = () => sdk.core.homeData(), now = () => new Date(), demoCommands = () => null,
 }) {
@@ -74,7 +79,7 @@ function buildHomeController({
   };
 
   /** Everything the view needs for one lodging, or null without a connector. */
-  function viewOf(propertyId, lang, simulated = [], heating = true) {
+  function viewOf(propertyId, lang, simulated = [], heating = true, stay = null) {
     const data = homeData();
     if (!data) return null;
     const blocks = homeBlocks().blocksOf(propertyId);
@@ -87,6 +92,8 @@ function buildHomeController({
     ];
     return buildHomeView({
       blocks, catalog, readings: data.readings(pairs), series: data.series(pairs), confirmed,
+      confirmedHeating: heating ? confirmedHeatingOf(data, pairs, stay) : [],
+      stay,
       lastPollAt: data.channel().lastPollAt, now: now(), lang, heating,
     });
   }
@@ -95,8 +102,8 @@ function buildHomeController({
    * Rules 1-2 of specs/guest-app/guest-app-heating-control.md — the room the guest names, with its heating, if the page
    * would show it pilotable now (the same view the guest reads, so the two never disagree).
    */
-  function pilotableRoom(propertyId, roomId, lang) {
-    const view = viewOf(propertyId, lang);
+  function pilotableRoom(propertyId, roomId, lang, stay) {
+    const view = viewOf(propertyId, lang, [], true, stay);
     if (!view) return null;
     const rooms = view.blocks.find((b) => b.kind === 'rooms');
     const room = rooms && rooms.items.find((r) => r.id === roomId && r.heating);
@@ -166,7 +173,7 @@ function buildHomeController({
     /** GET /public/v1/guest/home — rule 18. */
     read(req, res) {
       const lang = languageOf(req, req.guest.stay);
-      const view = viewOf(req.guest.lodging.propertyId, lang, req.guest.demo ? demoCommands().settled(req.guest.session.id) : [], !req.guest.demo);
+      const view = viewOf(req.guest.lodging.propertyId, lang, req.guest.demo ? demoCommands().settled(req.guest.session.id) : [], !req.guest.demo, req.guest.stay);
       if (!view) return fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
       return publicHttp.ok(res, view);
     },
@@ -205,8 +212,10 @@ function buildHomeController({
       const hasSetpoint = body.setpoint !== undefined;
       if (hasOn === hasSetpoint || (hasOn && typeof body.on !== 'boolean')) return fail(res, refusal(400, 'INVALID_REQUEST', 'invalidRequest'));
       const lang = languageOf(req, req.guest.stay);
-      const found = req.guest.demo ? null : pilotableRoom(req.guest.lodging.propertyId, String(req.params.roomId), lang);
+      const found = req.guest.demo ? null : pilotableRoom(req.guest.lodging.propertyId, String(req.params.roomId), lang, req.guest.stay);
       if (!found) return fail(res, refusal(403, 'NOT_PILOTABLE', 'roomNotPilotable'));
+      // Rule 17 — a room the host drives or whose window is open takes no order.
+      if (!found.room.heating.editable) return fail(res, refusal(403, 'NOT_EDITABLE', 'roomNotEditable'));
       let payload;
       if (hasOn) {
         payload = body.on ? { mode: 'comfort', setpoint: found.room.heating.setpointValue } : { mode: 'frost', setpoint: null };

@@ -6,14 +6,18 @@ const assert = require('node:assert/strict');
 const { buildHomeView } = require('../homeView');
 const { validateHomeBlocks } = require('../homeBlocksValidation');
 const { selectionOf } = require('../homeRoles');
-const { HEATING_CATALOG, HEATING_BLOCKS, heatingReadingsAt, hourlyTemperature } = require('./heatingFixtures');
+const {
+  HEATING_CATALOG, HEATING_BLOCKS, STAY, heatingReadingsAt, hourlyTemperature,
+} = require('./heatingFixtures');
 
 // date-literal-ok: an injected clock — the model reads no « today »
 const NOW = new Date('2026-12-05T17:42:30Z');
 const blocks = () => validateHomeBlocks(HEATING_BLOCKS, HEATING_CATALOG, (() => { let n = 0; return () => `item${String(n += 1).padStart(2, '0')}`; })()).blocks;
 const POLLED = new Date(NOW.getTime() - 30 * 1000).toISOString();
-const view = ({ over, series = [hourlyTemperature(NOW)], ...rest } = {}) => buildHomeView({
-  blocks: blocks(), catalog: HEATING_CATALOG, readings: heatingReadingsAt(NOW, over), series, lastPollAt: POLLED, now: NOW, lang: 'fr', ...rest,
+const view = ({
+  over, series = [hourlyTemperature(NOW)], readings = heatingReadingsAt(NOW, over), ...rest
+} = {}) => buildHomeView({
+  blocks: blocks(), catalog: HEATING_CATALOG, readings, series, lastPollAt: POLLED, now: NOW, lang: 'fr', stay: STAY, ...rest,
 });
 const rooms = (v) => v.blocks.find((b) => b.kind === 'rooms').items;
 const room = (v, label) => rooms(v).find((r) => r.label === label);
@@ -57,7 +61,7 @@ test('rule 7 — an untouched room is on at the recipe’s target; rule 15 — s
   assert.deepEqual([nord.min, nord.max, nord.step], [17, 22, 0.5]);
 });
 
-test('rule 6 — frost: off, « Hors gel »; the setpoint comes back at 20 when the guest switches on again', () => {
+test('rule 6 — frost: off, « Hors gel »; switching on again resumes at the recipe’s comfort (20 °C), the house keeps no setpoint in frost', () => {
   const h = room(view({ over: { 'th-nord': { guestMode: 'frost', guestSetpoint: null, heating: false, target: 7 } } }), 'Chambre Marron').heating;
   assert.deepEqual([h.on, h.state, h.stateLabel, h.statusLine, h.setpointValue, h.curve.setpointY], [false, 'frost', 'Hors gel', 'Hors gel', 20, null]);
 });
@@ -111,9 +115,40 @@ test('English words', () => {
   assert.deepEqual([h.stateLabel, h.statusLine], ['Heating', 'Heating to 20.0 °C']);
 });
 
-test('rules 7 and 11 — the state is the house’s readings: without a wish for this stay, the setpoint is the device’s live target; with one, the wish', () => {
-  const none = room(view({ over: { 'th-nord': { guestMode: '', guestSetpoint: null, target: 19.5 } } }), 'Chambre Marron').heating;
-  assert.deepEqual([none.on, none.setpointValue], [true, 19.5]);
+test('rules 7 and 11 — without a wish for this stay, the setpoint is the device’s live target; with one, the wish', () => {
+  // The previous guest's frost wish stays on the device (never erased) but is stamped with another arrival.
+  const stale = room(view({ over: { 'th-nord': { guestMode: 'frost', guestSetpoint: null, guestStay: '2026-12-01T15:00:00.000Z', target: 19.5 } } }), 'Chambre Marron').heating;
+  assert.deepEqual([stale.on, stale.setpointValue, stale.state], [true, 19.5, 'heat']);
+  const unstamped = room(view({ over: { 'th-nord': { guestStay: null, guestSetpoint: 21, target: 19.5 } } }), 'Chambre Marron').heating;
+  assert.equal(unstamped.setpointValue, 19.5);
   const wish = room(view({ over: { 'th-nord': { guestMode: 'comfort', guestSetpoint: 21, target: 19.5 } } }), 'Chambre Marron').heating;
   assert.equal(wish.setpointValue, 21);
+});
+
+test('rule 11 — the stamp is compared as an instant, not as a string: the same arrival written with Paris’s offset is this stay’s', () => {
+  const h = room(view({ over: { 'th-nord': { guestStay: '2026-12-05T16:00:00+01:00', guestSetpoint: 21 } } }), 'Chambre Marron').heating;
+  assert.equal(h.setpointValue, 21);
+  const other = room(view({ over: { 'th-nord': { guestStay: '2026-12-05T16:00:00+02:00', guestSetpoint: 21 } } }), 'Chambre Marron').heating;
+  assert.equal(other.setpointValue, 20);
+});
+
+test('rule 11 — an order the house confirmed after the guestMode reading is the room’s mode and setpoint, until a newer reading', () => {
+  const answeredAt = new Date(NOW.getTime() - 20 * 1000).toISOString();
+  const off = room(view({ confirmedHeating: [{ equipmentId: 'th-nord', mode: 'frost', setpoint: null, answeredAt }] }), 'Chambre Marron').heating;
+  assert.deepEqual([off.on, off.state, off.statusLine], [false, 'frost', 'Hors gel']);
+  const set = room(view({ confirmedHeating: [{ equipmentId: 'th-nord', mode: 'comfort', setpoint: 21.5, answeredAt }] }), 'Chambre Marron').heating;
+  assert.deepEqual([set.on, set.setpointValue], [true, 21.5]);
+  // A reading newer than the answer (the house's own, after the order) takes over again.
+  const old = new Date(NOW.getTime() - 120 * 1000).toISOString();
+  const back = room(view({ confirmedHeating: [{ equipmentId: 'th-nord', mode: 'frost', setpoint: null, answeredAt: old }] }), 'Chambre Marron').heating;
+  assert.equal(back.on, true);
+});
+
+test('rule 11 — heating readings follow the freshness of every reading: a stale preheated opens nothing, an unavailable wish is ignored', () => {
+  const sixHours = new Date(NOW.getTime() - 7 * 3600000).toISOString();
+  const aged = (equipmentId, alias) => (r) => (r.equipmentId === equipmentId && r.alias === alias ? { ...r, measuredAt: sixHours } : r);
+  const closed = view({ readings: heatingReadingsAt(NOW).map(aged('th-nord', 'preheated')) });
+  assert.ok(rooms(closed).every((r) => r.heating === null));
+  const ignored = room(view({ readings: heatingReadingsAt(NOW, { 'th-nord': { guestMode: 'frost', guestSetpoint: null } }).map(aged('th-nord', 'guestMode')) }), 'Chambre Marron').heating;
+  assert.equal(ignored.on, true);
 });

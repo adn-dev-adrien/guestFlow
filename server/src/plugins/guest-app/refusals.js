@@ -88,6 +88,7 @@ const TEXTS = Object.freeze({
     tooManyLightCommands: 'Trop de demandes. Réessayer dans quelques minutes.',
     // specs/guest-app/guest-app-heating-control.md rules 1, 8.
     roomNotPilotable: 'Ce chauffage ne se commande pas pour le moment.',
+    roomNotEditable: 'Le chauffage de cette pièce est verrouillé pour le moment.',
     setpointNumber: 'Saisir un nombre',
     setpointRange: 'Entre 17 et 22 °C',
     setpointStep: 'Par pas de 0,5 °C',
@@ -175,6 +176,7 @@ const TEXTS = Object.freeze({
     commandNotFound: 'Request not found.',
     tooManyLightCommands: 'Too many requests. Try again in a few minutes.',
     roomNotPilotable: 'This heating cannot be controlled right now.',
+    roomNotEditable: 'This room’s heating is locked for now.',
     setpointNumber: 'Enter a number',
     setpointRange: 'Between 17 and 22 °C',
     setpointStep: 'In steps of 0.5 °C',

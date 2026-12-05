@@ -303,6 +303,23 @@ function createHomeModel(db) {
       return [...new Set(equipmentIds)].map((id) => read.get(id)).filter(Boolean);
     },
 
+    /**
+     * Heating rule 11 — the last heating command the house confirmed for each equipment and this stay, as the mode and
+     * setpoint it set: newer than the `guestMode` reading, it is what the room shows until the next reading.
+     */
+    confirmedHeating(equipmentIds, stayId) {
+      if (!equipmentIds.length) return [];
+      const read = db.prepare(`
+        SELECT equipmentId, payloadJson, answeredAt FROM home_commands
+        WHERE state = 'done' AND kind = 'heating' AND equipmentId = ? AND stayId = ?
+        ORDER BY answeredAt DESC, id DESC LIMIT 1
+      `);
+      return [...new Set(equipmentIds)].map((id) => read.get(id, stayId)).filter(Boolean).map((r) => {
+        const payload = parse(r.payloadJson, null) || {};
+        return { equipmentId: r.equipmentId, mode: payload.mode || null, setpoint: payload.setpoint ?? null, answeredAt: r.answeredAt };
+      });
+    },
+
     command(id, now) {
       expire(now);
       return commandRow(db.prepare('SELECT * FROM home_commands WHERE id = ?').get(Number(id)));

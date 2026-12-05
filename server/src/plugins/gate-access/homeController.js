@@ -122,6 +122,7 @@ function buildHomeController({ model, selection, clock = () => new Date() }) {
         },
         command: (id) => model().command(id, clock()),
         confirmed: (equipmentIds) => model().confirmed(equipmentIds),
+        confirmedHeating: (equipmentIds, stayId) => model().confirmedHeating(equipmentIds, stayId),
       };
     },
 

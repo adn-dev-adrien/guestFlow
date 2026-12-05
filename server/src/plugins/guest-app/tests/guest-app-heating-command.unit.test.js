@@ -4,26 +4,37 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, addStay, startApi, enable, openStay } = require('./guestAppFixtures');
-const { HEATING_CATALOG, HEATING_BLOCKS, heatingReadingsAt, fakeHome } = require('./heatingFixtures');
+const {
+  HEATING_CATALOG, HEATING_BLOCKS, arrivalIso, heatingReadingsAt, realCommandsHome,
+} = require('./heatingFixtures');
 const { readModules } = require('../modules');
 const { createGuestLimiters } = require('../rateLimiters');
 
+// The stay `addStay` creates (2099-07-06, check-in 16:00): the arrival the house stamps on a guest's wish.
+const STAY_ARRIVAL = arrivalIso({ kind: 'reservation', propertyId: 1, startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00' });
+
 async function setup(t, { over, limiters } = {}) {
   const db = freshDb();
-  const home = fakeHome({ catalog: HEATING_CATALOG });
+  const clockRef = { current: null };
+  // The real gate-access model behind the provider: the real dedupe, the real `confirmedHeating`.
+  const home = realCommandsHome({ catalog: HEATING_CATALOG }, () => clockRef.current.now);
   const ctx = await startApi(db, { homeData: () => home, ...(limiters ? { limiters } : {}) });
+  clockRef.current = ctx.clock;
   t.after(ctx.close);
   enable(ctx.api, db, 1);
   const modules = readModules(null).map((m) => (m.key === 'home' ? { ...m, on: true } : m));
   require('../models/lodgingsModel')(db).save(1, { enabled: true, modules });
-  home.state.readings = heatingReadingsAt(ctx.clock.now, over);
+  home.state.readings = heatingReadingsAt(ctx.clock.now, over, STAY_ARRIVAL);
   home.state.lastPollAt = new Date(ctx.clock.now.getTime() - 60 * 1000).toISOString();
   const saved = await ctx.call('PUT', '/api/guest-app/lodgings/1/home', { blocks: HEATING_BLOCKS });
   assert.equal(saved.status, 200);
   const rooms = saved.body.blocks.find((b) => b.kind === 'rooms').items;
   await openStay(ctx.call, db, addStay(db));
-  return { db, home, rooms, nord: rooms[1], sud: rooms[2], ...ctx };
+  const lightId = saved.body.blocks.find((b) => b.kind === 'lights').items[0].id;
+  return { db, home, rooms, lightId, nord: rooms[1], sud: rooms[2], ...ctx };
 }
+// The house's clock moves past the 2 s dedupe between two orders, so each one counts.
+const later = (ctx) => { ctx.clock.now = new Date(ctx.clock.now.getTime() + 3000); };
 const order = (ctx, room, body) => ctx.call('POST', `/public/v1/guest/home/heating/${room.id}`, body);
 
 test('rule 6 — on is comfort at the room’s setpoint, off is frost; the command is a heating one with its payload', async (t) => {
@@ -85,27 +96,67 @@ test('rule 1 — a heating Sowel no longer entrusts (older plugin, flag cleared)
   assert.equal((await order(ctx, ctx.nord, { on: false })).status, 403);
 });
 
-test('rule 10 — the 13th order within 10 minutes is refused, in words; 6 light taps and 12 heating orders count apart', async (t) => {
+test('rule 10 — the 13th order within 10 minutes is refused, in words', async (t) => {
   const limiters = createGuestLimiters();
   const ctx = await setup(t, { limiters: { homeHeating: limiters.homeHeating } });
-  for (let i = 0; i < 12; i += 1) assert.equal((await order(ctx, ctx.nord, { setpoint: 17 + (i % 11) * 0.5 })).status, 202, `order ${i + 1}`);
+  for (let i = 0; i < 12; i += 1) {
+    later(ctx);
+    assert.equal((await order(ctx, ctx.nord, { setpoint: 17 + (i % 11) * 0.5 })).status, 202, `order ${i + 1}`);
+  }
+  later(ctx);
   const last = await order(ctx, ctx.nord, { on: false });
   assert.equal(last.status, 429);
   assert.equal(last.body.error.message, 'Trop de demandes. Réessayer dans quelques minutes.');
 });
 
-test('rule 10 — the same order twice within 2 s is one command and does not use a hit', async (t) => {
+test('rule 10 — 6 light taps and 12 heating orders count apart: each real limiter refuses only its own 7th / 13th', async (t) => {
+  const limiters = createGuestLimiters();
+  const ctx = await setup(t, { limiters: { homeCommand: limiters.homeCommand, homeHeating: limiters.homeHeating } });
+  const tap = (on) => ctx.call('POST', `/public/v1/guest/home/lights/${ctx.lightId}`, { on });
+  for (let i = 0; i < 6; i += 1) {
+    later(ctx);
+    assert.equal((await tap(i % 2 === 0)).status, 202, `tap ${i + 1}`);
+  }
+  assert.equal((await tap(true)).status, 429, 'the 7th light tap is refused');
+  // The lights are spent; the heating still has its twelve.
+  for (let i = 0; i < 12; i += 1) {
+    later(ctx);
+    assert.equal((await order(ctx, ctx.nord, { setpoint: 17 + (i % 11) * 0.5 })).status, 202, `order ${i + 1}`);
+  }
+  later(ctx);
+  assert.equal((await order(ctx, ctx.nord, { on: false })).status, 429, 'the 13th heating order is refused');
+});
+
+test('rule 10 — the same order twice within 2 s is one command (the real queueCommand dedupe) and does not use a hit', async (t) => {
   const limiters = createGuestLimiters();
   const ctx = await setup(t, { limiters: { homeHeating: limiters.homeHeating } });
-  ctx.home.queueCommand = (() => {
-    const base = ctx.home.queueCommand;
-    let first = null;
-    return (command) => {
-      if (first) return { ...first, deduped: true };
-      first = base(command);
-      return first;
-    };
-  })();
   for (let i = 0; i < 14; i += 1) assert.equal((await order(ctx, ctx.nord, { on: false })).status, 202, `order ${i + 1}`);
   assert.equal(ctx.home.state.commands.length, 1);
+});
+
+test('rule 17 — a room the host drives or whose window is open refuses orders: 403 NOT_EDITABLE, in words, nothing queued', async (t) => {
+  const hosted = await setup(t, { over: { 'th-nord': { ownerMode: 'pause' } } });
+  const refused = await order(hosted, hosted.nord, { on: false });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.error.code, 'NOT_EDITABLE');
+  assert.equal(refused.body.error.message, 'Le chauffage de cette pièce est verrouillé pour le moment.');
+  assert.equal((await order(hosted, hosted.nord, { setpoint: 21 })).status, 403);
+  const open = await setup(t, { over: { 'th-nord': { cut: 'window' } } });
+  assert.equal((await order(open, open.nord, { on: true })).body.error.code, 'NOT_EDITABLE');
+  assert.equal(hosted.home.state.commands.length + open.home.state.commands.length, 0);
+});
+
+test('rule 11 — once the house answered done, the page shows the new mode and setpoint while the reading is still old', async (t) => {
+  const ctx = await setup(t);
+  const read = async () => (await ctx.call('GET', '/public/v1/guest/home')).body.data.blocks.find((b) => b.kind === 'rooms').items.find((r) => r.id === ctx.nord.id).heating;
+  assert.deepEqual([(await read()).on, (await read()).setpoint], [true, '20,0']);
+  const queued = await order(ctx, ctx.nord, { setpoint: 21.5 });
+  ctx.clock.now = new Date(ctx.clock.now.getTime() + 5000);
+  assert.equal((await read()).setpoint, '20,0', 'pending: the house has not answered');
+  ctx.home.answer(queued.body.data.id);
+  assert.equal((await read()).setpoint, '21,5', 'done: the old reading no longer wins');
+  const off = await order(ctx, ctx.nord, { on: false });
+  ctx.clock.now = new Date(ctx.clock.now.getTime() + 5000);
+  ctx.home.answer(off.body.data.id);
+  assert.deepEqual([(await read()).on, (await read()).state], [false, 'frost']);
 });

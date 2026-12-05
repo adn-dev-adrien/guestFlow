@@ -84,3 +84,22 @@ test('§4.1 — a series of a temperature may go below zero; any other series st
   const rain = await home.call('POST', '/public/v1/home/series', { series: [{ equipmentId: 'wx', alias: 'rain_1h', buckets: bucket(-1) }] });
   assert.equal(rain.status, 400);
 });
+
+test('heating rule 11 — confirmedHeating: the last done order of this stay and equipment, with its mode and setpoint; pending, refused, other stays and lights do not count', () => {
+  const { model } = freshHome();
+  const answer = (order, ok, s) => {
+    const queued = model.queueCommand(order, at(s));
+    model.collect(at(s + 1));
+    model.storeResults([{ id: queued.id, ok }], at(s + 2));
+    return queued;
+  };
+  answer(ORDER, true, 0);
+  answer({ ...ORDER, payload: { mode: 'frost', setpoint: null } }, false, 10);
+  answer({ ...ORDER, stayId: 8, payload: { mode: 'comfort', setpoint: 22 } }, true, 20);
+  model.queueCommand({ ...ORDER, payload: { mode: 'frost', setpoint: null } }, at(30));
+  assert.deepEqual(model.confirmedHeating(['th-nord'], 7), [{ equipmentId: 'th-nord', mode: 'comfort', setpoint: 20.5, answeredAt: at(2).toISOString() }]);
+  assert.equal(model.confirmedHeating(['th-nord'], 8)[0].setpoint, 22);
+  answer({ ...ORDER, payload: { mode: 'frost', setpoint: null } }, true, 40);
+  assert.deepEqual(model.confirmedHeating(['th-nord'], 7).map((c) => [c.mode, c.setpoint]), [['frost', null]]);
+  assert.deepEqual(model.confirmedHeating([], 7), []);
+});

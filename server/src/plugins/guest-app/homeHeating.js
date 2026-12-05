@@ -5,7 +5,10 @@
  * state, labels, the setpoint's formatting and the curve's scaling are decided here — the client renders them.
  */
 
+const sdk = require('../sdk');
 const { rolesOf, fits, heatingIdOf } = require('./homeRoles');
+
+const { computeWindow } = sdk.coreModule('stayWindow');
 
 const HOUR = 60 * 60 * 1000;
 const SETPOINT = Object.freeze({ min: 17, max: 22, step: 0.5, fallback: 20 });
@@ -41,6 +44,21 @@ const isTrue = (v) => v === true || v === 'true' || v === 1;
 const inRange = (v) => isNumber(v) && v >= SETPOINT.min && v <= SETPOINT.max;
 const halves = (v) => Math.round(v / SETPOINT.step) * SETPOINT.step;
 
+/** Rule 11 — the instant the stay arrives, the stamp a wish of this stay carries; null without a stay. */
+function arrivalOf(stay) {
+  const window = stay ? computeWindow(stay) : null;
+  return window ? window.checkIn : null;
+}
+
+/** Rule 11 — the guest's wish `{ mode, setpoint }` of THIS stay, else null: a stamp of another stay is no wish. */
+function wishOf({ stamp, mode, setpoint, arrival }) {
+  if (!arrival || !stamp || typeof stamp.value !== 'string' || Date.parse(stamp.value) !== arrival.getTime()) return null;
+  return {
+    mode: mode && typeof mode.value === 'string' ? mode.value.toLowerCase() : null,
+    setpoint: setpoint ? setpoint.value : null,
+  };
+}
+
 /** The hourly means of the room's temperature that the curve draws: the last 10, none older than the slack. */
 function recentBuckets(series, now) {
   const end = Math.floor(now.getTime() / HOUR) * HOUR;
@@ -73,12 +91,14 @@ function curveOf({ hourly, current, setpoint, on, number, lang }) {
 }
 
 /**
- * `{ items, byId, readingOf, seriesOf, now, lang, number, fresh, clockAt }` → `Map(item.id → heating)`.
+ * `{ items, byId, readingOf, seriesOf, now, lang, number, fresh, clockAt, stay, confirmed }` → `Map(item.id → heating)`.
  * `readingOf(equipmentId, alias)` / `seriesOf(equipmentId, alias)` look the house's data up; `number(v, step, lang)` and
  * `fresh(reading)` are the view's formatting and freshness rules; `clockAt` is the house's last poll as « 18:42 », or null.
+ * `stay` is the guest's stay (its wish counts only when stamped with its arrival); `confirmed` are the heating commands
+ * the house answered `done`, `{ equipmentId, mode, setpoint, answeredAt }` (rule 11).
  */
 function buildHeatings({
-  items, byId, readingOf, seriesOf, now, lang, number, fresh, clockAt,
+  items, byId, readingOf, seriesOf, now, lang, number, fresh, clockAt, stay = null, confirmed = [],
 }) {
   const words = WORDS[lang] || WORDS.fr;
   const paired = items.map((item) => {
@@ -86,7 +106,12 @@ function buildHeatings({
     const entry = heatingId ? byId.get(heatingId) : null;
     return entry && !entry.goneAt && fits('heating', entry) ? { item, heatingId, roles: rolesOf('heating', entry) } : null;
   });
-  const flag = (h, role) => (h.roles[role] ? readingOf(h.heatingId, h.roles[role]) : null);
+  // Rule 11 — a heating reading is judged like every other: unavailable (not updated for 6 h) is no reading.
+  const flag = (h, role) => {
+    const reading = h.roles[role] ? readingOf(h.heatingId, h.roles[role]) : null;
+    return reading && fresh(reading) !== 'unavailable' ? reading : null;
+  };
+  const arrival = arrivalOf(stay);
 
   // Rules 1-2 — lodging-wide, until departure: one heating pre-heated for the stay opens every entrusted room.
   const open = paired.some((h) => h && isTrue((flag(h, 'preheated') || {}).value));
@@ -94,20 +119,27 @@ function buildHeatings({
   if (!open) return out;
 
   paired.filter(Boolean).forEach((h) => {
-    const mode = flag(h, 'mode');
-    const guestSetpoint = flag(h, 'setpoint');
+    const modeReading = flag(h, 'mode');
     const target = flag(h, 'target');
     const ownerMode = flag(h, 'ownerMode');
     const cut = flag(h, 'cut');
     const relay = flag(h, 'heating');
 
+    // Rule 11 — what the guest asked in this stay; the house's confirmed order stands until a newer reading.
+    let wish = wishOf({ stamp: flag(h, 'stay'), mode: modeReading, setpoint: flag(h, 'setpoint'), arrival });
+    const done = confirmed.find((c) => c.equipmentId === h.heatingId);
+    const measured = h.roles.mode ? readingOf(h.heatingId, h.roles.mode) : null;
+    if (done && (!measured || Date.parse(done.answeredAt) > Date.parse(measured.measuredAt))) {
+      wish = { mode: done.mode, setpoint: done.setpoint };
+    }
+
     // Rule 7 — an untouched room is on, at the recipe's comfort temperature (the heating's own target).
-    const on = !(mode && typeof mode.value === 'string' && mode.value.toLowerCase() === 'frost');
+    const on = !(wish && wish.mode === 'frost');
     const host = Boolean(ownerMode && typeof ownerMode.value === 'string' && ownerMode.value.trim() && ownerMode.value.toLowerCase() !== 'auto');
     // Rules 6-7 — the guest's wish (comfort at a setpoint) when there is one for this stay, else what the room is aiming at.
-    const wished = mode && typeof mode.value === 'string' && mode.value.toLowerCase() === 'comfort' && guestSetpoint && inRange(guestSetpoint.value);
+    const wished = wish && wish.mode === 'comfort' && inRange(wish.setpoint);
     const targetValue = target && inRange(target.value) ? halves(target.value) : null;
-    const setpointValue = wished ? halves(guestSetpoint.value) : (targetValue ?? SETPOINT.fallback);
+    const setpointValue = wished ? halves(wish.setpoint) : (targetValue ?? SETPOINT.fallback);
 
     let state = 'reached';
     if (host) state = 'host';
@@ -150,4 +182,4 @@ function buildHeatings({
   return out;
 }
 
-module.exports = { buildHeatings, SETPOINT };
+module.exports = { buildHeatings, arrivalOf, SETPOINT };
