@@ -1168,7 +1168,10 @@ arrival.** Everything below is judged by the server; the apps render what it off
     lodging's own price (rule 24: 80 € at the gîte, 30 € at the lodge — read from `property_option_prices`, never from the app). A stay that
     already carries it — a line on the fiche, taken at the booking or by an earlier app order, or an order that stands (`orderedUnits`) — sees
     the article greyed with « Déjà prévu pour votre séjour » (« Already booked for your stay »), and a quote or an order of it answers the
-    line `unavailable` with that reason (`POST /orders` → 409 `ITEM_UNAVAILABLE`): a second cleaning is never sold. The flag is
+    line `unavailable` with that reason (`POST /orders` → 409 `ITEM_UNAVAILABLE`): a second cleaning is never sold. One order holds one
+    cleaning: `quantityBoundOf` answers 1 for it (the shop's `maxQuantity`, the order's judge and the arrival SAS edit all read it). An
+    unpaid card order holds nothing (rule 108), so a card cleaning whose payment lands after the stay got one meanwhile (a note order, the
+    fiche) is `paid_conflict` (rule 36: nothing on the fiche, the money « à rembourser »). The flag is
     `alreadyTaken` on the sold item (`sellable.js`), said by the shop's `unavailableReason` and by the order's judge; no client change, the
     card and the sheet already render `unavailableReason`. Making the cleaning appear is the operator's « Vendu dans l'app » switch on the
     option, not code. Tests: `guest-app-cleaning-once-per-stay.unit.test.js`.
@@ -1767,8 +1770,9 @@ le nom et le numéro. »
   the join QR is a 600 px PNG (2026-11-13)
 - [x] `…/guest-app-delivery-dst.unit.test.js` (2) — rule 41 reading: the next two Paris clock changes, computed from
   today: the first time the lead away, no wall time that does not exist, the times in their real order
-- [x] `…/guest-app-cleaning-once-per-stay.unit.test.js` (2) — rule 115: the cleaning at each lodging's price, once; a stay
-  that carries it reads « Déjà prévu pour votre séjour » and its order is refused (2026-12-05)
+- [x] `…/guest-app-cleaning-once-per-stay.unit.test.js` (4) — rule 115: the cleaning at each lodging's price, once; a stay
+  that carries it reads « Déjà prévu pour votre séjour » and its order is refused; an order of 2 is refused; a card cleaning paid
+  after the stay got one is `paid_conflict` (2026-12-05)
 
 ### Guest app client tests (Vitest, `apps/guest/src/__tests__/`, 81)
 - [x] `HomePage.language-switch.test.jsx` (1) — rule 19 reading: after « EN » the orders and the booklet are read with

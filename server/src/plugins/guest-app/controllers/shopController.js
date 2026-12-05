@@ -229,6 +229,8 @@ function buildShopController({
 
   /** The most units one order may hold of a sold item: its count's own maximum when it has a count, else its `maxQuantity`. */
   function quantityBoundOf(sold, stay) {
+    // Rule 115 — one cleaning per stay, whatever the article's own bound.
+    if (sold.kind === 'option' && sold.row.autoOptionType === 'cleaning') return 1;
     const count = countOf(sold.kind, sold.row, stay);
     return count ? count.max : Number(sold.item.maxQuantity);
   }
@@ -258,7 +260,7 @@ function buildShopController({
       ...(included ? { included: true } : {}),
       ...(sold.includedLeft !== null ? { includedLeft: sold.includedLeft } : {}),
       ...(freeLabel ? { freeLeftLabel: freeLabel } : {}),
-      maxQuantity: Number(item.maxQuantity),
+      maxQuantity: quantityBoundOf(sold, context.stay),
       ...(countOf(kind, row, context.stay) ? { count: countOf(kind, row, context.stay) } : {}),
       needsStaff: kind !== 'resource' && Number(item.needsStaff) === 1,
       ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang, context.stay) } : {}),
