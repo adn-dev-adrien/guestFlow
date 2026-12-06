@@ -1,1 +1,0 @@
-- **Guest app — the cleaning is sold once per stay.** The departure booklet sends a guest without the cleaning option to the Shop; once the option is sold in the app it shows each lodging's own price, and a stay that already has the cleaning (on the fiche or by an earlier order) sees « Déjà prévu pour votre séjour » and cannot order a second one.

@@ -4,6 +4,15 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.18.1] - 2026-12-06
+
+### Summary
+- Appli séjour : le ménage ne se vend plus qu’une fois par séjour ; un séjour qui l’a déjà lit « Déjà prévu pour votre séjour ».
+- Pour le proposer dans la Boutique, allumez « Vendu dans l’app » sur l’option Ménage : chaque logement garde son prix.
+
+### Fixed
+- **Guest app — the cleaning is sold once per stay.** The departure booklet sends a guest without the cleaning option to the Shop; once the option is sold in the app it shows each lodging's own price, and a stay that already has the cleaning (on the fiche or by an earlier order) sees « Déjà prévu pour votre séjour » and cannot order a second one. One order holds a single cleaning, and a card cleaning paid after the stay got one meanwhile is flagged « à rembourser » instead of reaching the fiche.
+
 ## [4.18.0] - 2026-12-05
 
 ### Summary
