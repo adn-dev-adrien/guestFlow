@@ -11,16 +11,16 @@ const funnel = require(path.join(__dirname, '..', '..', '..', 'integrations', 'w
 const BUCKETS = ['0-7', '8-30', '31-90', '91+'];
 
 test('monthOf returns the YYYY-MM of an ISO date and nothing else (rule 2)', () => {
-  assert.strictEqual(funnel.monthOf('2027-07-14'), '2027-07');
-  assert.strictEqual(funnel.monthOf('2027-12-31'), '2027-12');
+  assert.strictEqual(funnel.monthOf('2027-07-14'), '2027-07'); // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.monthOf('2027-12-31'), '2027-12'); // date-literal-ok: pure helper, both dates passed in, never compared with today
   assert.strictEqual(funnel.monthOf(''), '');
   assert.strictEqual(funnel.monthOf('not a date'), '');
 });
 
 test('leadBucket only ever returns one of the four closed buckets (rule 2)', () => {
   for (let n = -5; n < 400; n++) {
-    const d = new Date(Date.UTC(2027, 0, 1) + n * 86400000).toISOString().slice(0, 10);
-    assert.ok(BUCKETS.includes(funnel.leadBucket('2027-01-01', d)), `day ${n}`);
+    const d = new Date(Date.UTC(2027, 0, 1) + n * 86400000).toISOString().slice(0, 10); // date-literal-ok: pure helper, both dates passed in, never compared with today
+    assert.ok(BUCKETS.includes(funnel.leadBucket('2027-01-01', d)), `day ${n}`); // date-literal-ok: pure helper, both dates passed in, never compared with today
   }
 });
 
@@ -39,7 +39,7 @@ test('fieldKey maps any element to the closed list and never reads a value (rule
 });
 
 test('leadBucket cuts at 7, 30 and 90 days (rule 4)', () => {
-  const at = (days) => funnel.leadBucket('2027-03-01', new Date(Date.UTC(2027, 2, 1) + days * 86400000).toISOString().slice(0, 10));
+  const at = (days) => funnel.leadBucket('2027-03-01', new Date(Date.UTC(2027, 2, 1) + days * 86400000).toISOString().slice(0, 10)); // date-literal-ok: pure helper, both dates passed in, never compared with today
   assert.strictEqual(at(0), '0-7');
   assert.strictEqual(at(7), '0-7');
   assert.strictEqual(at(8), '8-30');
@@ -50,21 +50,21 @@ test('leadBucket cuts at 7, 30 and 90 days (rule 4)', () => {
 });
 
 test('leadBucket counts calendar days across a month end, a year end and a leap day (rule 4)', () => {
-  assert.strictEqual(funnel.leadBucket('2027-12-28', '2028-01-04'), '0-7');
-  assert.strictEqual(funnel.leadBucket('2027-12-28', '2028-01-05'), '8-30');
-  assert.strictEqual(funnel.leadBucket('2028-02-20', '2028-03-01'), '8-30');
-  assert.strictEqual(funnel.leadBucket('2027-01-31', '2027-03-02'), '8-30');
+  assert.strictEqual(funnel.leadBucket('2027-12-28', '2028-01-04'), '0-7'); // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.leadBucket('2027-12-28', '2028-01-05'), '8-30'); // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.leadBucket('2028-02-20', '2028-03-01'), '8-30'); // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.leadBucket('2027-01-31', '2027-03-02'), '8-30'); // date-literal-ok: pure helper, both dates passed in, never compared with today
 });
 
 test('leadBucket puts a past arrival in 0-7 and does not drift with the time zone (rule 4)', () => {
-  assert.strictEqual(funnel.leadBucket('2027-03-10', '2027-03-01'), '0-7');
-  assert.strictEqual(funnel.leadBucket('2027-03-28', '2027-03-29'), '0-7'); // across the spring clock change
-  assert.strictEqual(funnel.leadBucket('2027-10-30', '2027-11-06'), '0-7'); // across the autumn clock change
-  assert.strictEqual(funnel.leadBucket('', '2027-03-01'), '');
+  assert.strictEqual(funnel.leadBucket('2027-03-10', '2027-03-01'), '0-7'); // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.leadBucket('2027-03-28', '2027-03-29'), '0-7'); // across the spring clock change // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.leadBucket('2027-10-30', '2027-11-06'), '0-7'); // across the autumn clock change // date-literal-ok: pure helper, both dates passed in, never compared with today
+  assert.strictEqual(funnel.leadBucket('', '2027-03-01'), ''); // date-literal-ok: pure helper, both dates passed in, never compared with today
 });
 
 test('monthOf is the month of the requested arrival (rule 4)', () => {
-  assert.strictEqual(funnel.monthOf('2027-08-01'), '2027-08');
+  assert.strictEqual(funnel.monthOf('2027-08-01'), '2027-08'); // date-literal-ok: pure helper, both dates passed in, never compared with today
 });
 
 /** Feeds a list of events through the reducer; returns every `fire` that came out. */
