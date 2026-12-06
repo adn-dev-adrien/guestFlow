@@ -63,6 +63,9 @@ final class GF_Blocks
         wp_register_style('gf-contact-form', GF_BOOKING_URL . 'assets/contact-form.css', ['guestflow-style'], $this->asset_ver('assets/contact-form.css'));
         wp_register_script('gf-contact-form', GF_BOOKING_URL . 'assets/contact-form.js', ['gf-runtime', 'gf-pow'], $this->asset_ver('assets/contact-form.js'), true);
 
+        // The pure helpers of the audience events (site-analytics-finer-measurement rules 2, 4, 6, 10); the Solio drawer reads them as `GFBooking.funnel`.
+        wp_register_script('gf-funnel', GF_BOOKING_URL . 'assets/funnel-parts.js', ['gf-runtime'], $this->asset_ver('assets/funnel-parts.js'), true);
+
         // The voucher code: normalisation, grouping and the check character, shared by the gift voucher
         // block and the booking engine's code field (specs/gift-vouchers/gift-vouchers.md rules 30 and 34).
         wp_register_script('gf-voucher-code', GF_BOOKING_URL . 'assets/voucher-code.js', ['gf-runtime'], $this->asset_ver('assets/voucher-code.js'), true);
@@ -83,6 +86,9 @@ final class GF_Blocks
                 true
             );
             $deps = $name === 'booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-pow'] : (strpos($name, 'gift-voucher') === 0 || $view === 'session-booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-voucher-parts', 'gf-pow'] : ['gf-runtime']);
+            if ($name === 'booking' || strpos($name, 'gift-voucher') === 0) {
+                $deps[] = 'gf-funnel'; // the finer audience events (the session booking view does not report them)
+            }
             if ($name === 'gift-voucher') {
                 $deps[] = 'gf-voucher-card'; // only the purchase block draws the card
             }

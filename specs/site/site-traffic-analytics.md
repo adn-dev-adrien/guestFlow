@@ -140,6 +140,8 @@ measured requires it.
 
 > **Sans test** — plugin and site browser code with no test harness; checked on the live site through the Umami funnel (§7).
 
+> The finer events (`month`/`lead` on quotes, `booking-abandon`, the `voucher-*` funnel, `contact-click`, `page-404`, `page-read`, `page-scroll`) are specified in `site-analytics-finer-measurement.md`; this table is unchanged.
+
 11. `gf-analytics.php` listens to `guestflow:booking` and forwards each event to `umami.track(name,
     props)`. If Umami did not load (blocked, down), nothing happens and the tunnel is unaffected.
     **Analytics must never be able to break a booking**: every listener is wrapped in `try/catch`.

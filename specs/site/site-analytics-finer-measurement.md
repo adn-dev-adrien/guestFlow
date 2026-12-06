@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/site-analytics-finer-measurement` |
 | **Created** | 2026-12-06 |
 | **Author** | Adrien |
@@ -173,7 +173,7 @@ there: no cookie, no identifier, no personal data, no price).
 
     Other links report nothing. The page is already on the Umami event, so it is not repeated.
 
-> Covered by solio-site `tests/analytics-finer.test.js` (rule 12): `contactTypeOf(href)` is a pure function in its own file (`mu-plugins/gf-analytics-parts.js`), tested on every row and on links that must return nothing.
+> **Sans test** — in this repository; proven in the private `solio-site` repository by `tests/analytics-finer.test.js` (rule 12): `contactTypeOf(href)` is a pure function in its own file (`mu-plugins/gf-analytics-parts.js`), tested on every row and on links that must return nothing.
 
 13. A WordPress 404 reports **`page-404`** with `path` (rule 2). Broken links are then counted
     directly, instead of being guessed from page views of unknown addresses.
@@ -187,7 +187,7 @@ there: no cookie, no identifier, no personal data, no price).
     page view when the visitor has scrolled through **75 %** of the page height. Neither carries a
     property. A page shorter than the screen never fires `page-scroll`.
 
-> Covered by solio-site `tests/analytics-finer.test.js` (rule 14): `visibleTimer` (pure, fed with visibility changes and a clock) reaches 30 s only on visible time, and `scrollReached` returns false for a page shorter than the viewport.
+> **Sans test** — in this repository; proven in the private `solio-site` repository by `tests/analytics-finer.test.js` (rule 14): `visibleTimer` (pure, fed with visibility changes and a clock) reaches 30 s only on visible time, and `scrollReached` returns false for a page shorter than the viewport.
 
 ### G. Robots at collection
 
@@ -219,12 +219,12 @@ there: no cookie, no identifier, no personal data, no price).
     - takes Search Console figures and GuestFlow outcomes as optional JSON inputs (`--gsc`, `--guestflow`).
       It does not call either service itself.
 
-> Covered by solio-site `tests/test_audience_report.py` (rule 17): the classifier runs on a fixture of anonymised sessions, one per class and per filter line, and the channel grouping runs on referrer/UTM fixtures (paid Meta, organic Facebook, Instagram, ChatGPT, Google, direct).
+> **Sans test** — in this repository; proven in the private `solio-site` repository by `tests/test_audience_report.py` (rule 17): the classifier runs on a fixture of anonymised sessions, one per class and per filter line, and the channel grouping runs on referrer/UTM fixtures (paid Meta, organic Facebook, Instagram, ChatGPT, Google, direct).
 
 18. The classification is one function in one file, used by every report. A filter change is a code
     change with its test, so two monthly reports compare like with like.
 
-> Covered by solio-site `tests/test_audience_report.py` (rule 18): the fixture's expected counts pin the filter.
+> **Sans test** — in this repository; proven in the private `solio-site` repository by `tests/test_audience_report.py` (rule 18): the fixture's expected counts pin the filter.
 
 ### I. Ads naming (no code)
 
@@ -302,7 +302,7 @@ next to « Tunnel de réservation ».
 
 ### Unit tests
 
-- guestFlow `server/src/tests/site-analytics-finer-measurement.unit.test.js` — rules 2, 4, 6, 10 (about 12 cases).
+- guestFlow `server/src/tests/site-analytics-finer-measurement.unit.test.js` — rules 2, 4, 6, 10 (20 cases).
 - solio-site `tests/analytics-finer.test.js` — rules 5, 11, 12, 14 (about 14 cases).
 - solio-site `tests/test_audience_report.py` — rules 17, 18 (about 8 cases, `python3 -m unittest`).
 
