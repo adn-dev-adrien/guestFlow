@@ -76,6 +76,26 @@
     return img;
   }
 
+  // Funnel events (specs/site/site-analytics-finer-measurement.md rules 8-10): which step of a campaign the visitor reached, never a value, a name or a price.
+  // The campaign travels through the bank in sessionStorage, as its slug only, so the return page can name it.
+  var CAMPAIGN_KEY = 'gf_gv_campaign';
+  var leaveHook = null; // the open form's « page left » report, one at a time
+  try { window.addEventListener('pagehide', function () { if (leaveHook) leaveHook(); }); } catch (e) { /* never in the way of a purchase */ }
+  function rememberCampaign(slug) { try { window.sessionStorage.setItem(CAMPAIGN_KEY, slug); } catch (e) { /* ignored */ } }
+  function returnCampaign() {
+    try { return window.sessionStorage.getItem(CAMPAIGN_KEY) || ''; } catch (e) { return ''; }
+  }
+  // The return page is also the link mailed with the receipt: only the visit that comes back from the
+  // payment page (it left the campaign in sessionStorage) is counted, and only once (rule 8).
+  function trackReturn(name) {
+    try {
+      var slug = returnCampaign();
+      if (!slug) return;
+      window.sessionStorage.removeItem(CAMPAIGN_KEY);
+      GF.track(name, { campaign: slug });
+    } catch (e) { /* never in the way of a purchase */ }
+  }
+
   function init(container) {
     var id = parseInt(queryParam('gf_voucher'), 10) || 0;
     var token = queryParam('gf_token') || '';
@@ -135,7 +155,7 @@
             GF.el('b', {}, c.title),
             price ? GF.el('span', {}, price) : null));
           if (c.slug === current.slug) opt.setAttribute('aria-current', 'true');
-          else opt.addEventListener('click', function () { open(c.slug, true, true); });
+          else opt.addEventListener('click', function () { entry = 'switch'; open(c.slug, true, true); });
           row.appendChild(opt);
         });
       });
@@ -159,7 +179,7 @@
             GF.el('b', {}, c.title),
             detail ? GF.el('span', { class: 'gf-gv-offer-detail' }, detail) : null,
             c.kind === 'resource' && c.totalCents != null ? GF.el('span', { class: 'gf-gv-offer-price' }, fromPrice(c)) : null));
-          card.addEventListener('click', function () { open(c.slug, true); });
+          card.addEventListener('click', function () { entry = 'choose'; open(c.slug, true); });
           list.appendChild(card);
         });
         root.appendChild(GF.el('div', { class: 'gf-gv-kind' }, GF.el('div', { class: 'gf-gv-group-label' }, GF.t(group[1])), list));
@@ -169,6 +189,7 @@
 
     // The one way into a campaign (rule 16): its address, the chooser and a single offer all land here.
     var opened = '';
+    var entry = ''; // how the next open() was reached: `hash` (default), `choose`, `switch` or `single` — only reported, never decides anything
     function open(slug, remember, fromSwitch) {
       var campaign = campaigns.filter(function (c) { return c.slug === slug; })[0];
       if (!campaign) { opened = ''; chooser(); return; }
@@ -178,7 +199,8 @@
         window.history.replaceState(null, '', window.location.pathname + window.location.search + '#campagne=' + encodeURIComponent(slug));
       }
       stage.innerHTML = '';
-      buildForm(stage, offer, campaign, campaigns.length > 1 ? switcher(campaign) : null);
+      buildForm(stage, offer, campaign, campaigns.length > 1 ? switcher(campaign) : null, entry || 'hash');
+      entry = '';
       var here = stage.querySelector('.gf-gv-switch-opt[aria-current="true"]');
       if (here) here.parentNode.scrollLeft = here.offsetLeft - 2; // the row only: the page must not move
       // The card that had the focus was just rebuilt: hand it to the new current card, so a keyboard or
@@ -188,12 +210,14 @@
 
     window.addEventListener('hashchange', function () { var slug = hashCampaign(); if (slug) open(slug, false); });
     var asked = hashCampaign();
+    entry = asked ? 'hash' : 'single';
     open(asked || (campaigns.length === 1 ? campaigns[0].slug : ''), false);
+    entry = '';
   }
 
   // ── Purchase form ───────────────────────────────────────────────────────────────────────────
   // `campaign` is null for an older GuestFlow that lists no campaigns: the one free-amount tunnel it has always sold.
-  function buildForm(container, offer, campaign, switchNode) {
+  function buildForm(container, offer, campaign, switchNode, how) {
     var isResource = !!campaign && campaign.kind === 'resource';
     var src = campaign && !isResource ? campaign : offer;
     var available = offer.available === true;
@@ -209,6 +233,58 @@
 
     var root = GF.el('div', { class: 'gf-gv' });
     container.appendChild(root);
+
+    // Funnel events: `kind` is the shape of the sale (`amount` for the free-amount tunnel), `campaign` its slug.
+    var funnelKind = isResource ? 'resource' : 'amount';
+    var abandon = null;
+    var readySeen = false;
+    var detailsSeen = false;
+    function feed(event) {
+      try {
+        if (!campaign || !GF.funnel) return;
+        var r = GF.funnel.abandonState(abandon, event);
+        abandon = r.state;
+        if (r.fire) GF.track('voucher-abandon', { campaign: campaign.slug, step: r.fire.step, field: r.fire.field });
+      } catch (e) { /* never in the way of a purchase */ }
+    }
+    function emit(name, extra) {
+      try {
+        if (campaign) GF.track(name, Object.assign({ campaign: campaign.slug }, extra || {}));
+      } catch (e) { /* never in the way of a purchase */ }
+    }
+    function markReady() {
+      if (readySeen) return;
+      readySeen = true;
+      emit('voucher-ready', { kind: funnelKind });
+      feed({ type: 'step', step: 'ready' });
+    }
+    try {
+      if (campaign) {
+        feed({ type: 'open', kind: 'voucher' });
+        emit('voucher-open', { kind: funnelKind, trigger: how || 'hash' });
+        // Switching to another campaign leaves this one: its abandon is reported first (rule 10).
+        if (leaveHook) leaveHook();
+        leaveHook = function () { feed({ type: 'leave' }); };
+        var touched = function (e) {
+          try {
+            var target = e.target && e.target.closest ? (e.target.closest('[data-gf-field]') || e.target) : e.target;
+            var key = GF.funnel ? GF.funnel.fieldKey(target) : 'none';
+            if (key === 'none') return;
+            feed({ type: 'field', field: key });
+            if (!detailsSeen && key !== 'amount') {
+              detailsSeen = true;
+              emit('voucher-details', { field: key });
+              feed({ type: 'step', step: 'details' });
+            }
+          } catch (err) { /* never in the way of a purchase */ }
+        };
+        root.addEventListener('focusin', touched);
+        // Safari gives no focus to a tapped checkbox or button: a click completes `focusin`.
+        root.addEventListener('click', function (e) {
+          try { if (e.target && e.target.closest && e.target.closest('[data-gf-field]')) touched(e); } catch (err) { /* never in the way of a purchase */ }
+        });
+      }
+    } catch (e) { /* never in the way of a purchase */ }
 
     // `input` carries the id and the aria wiring; `shown` is what is drawn in its place (the amount
     // wraps its input with the « € » sign); `notes` are hint nodes read with the field.
@@ -233,7 +309,7 @@
     }
 
     // Amount
-    var amountInput = GF.el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'gf-gv-amount-input' });
+    var amountInput = GF.el('input', { 'data-gf-field': 'amount', type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'gf-gv-amount-input' });
     var amountHint = GF.el('p', { class: 'gf-gv-hint', id: GF.uid('gf-gv-hint') }, GF.t('gvAmountRange', money(min), money(max)));
     var amountField = field('amount', GF.t('gvAmount'), false, amountInput,
       GF.el('div', { class: 'gf-gv-amt' }, amountInput, GF.el('span', { 'aria-hidden': 'true' }, '€')), [amountHint]);
@@ -275,12 +351,12 @@
         GF.el('p', { class: 'gf-gv-hint' }, GF.t('gvIdeasNote')));
     }
 
-    var recipientInput = GF.el('input', { type: 'text', maxlength: NAME_MAX, autocomplete: 'off' });
-    var recipientLastInput = GF.el('input', { type: 'text', maxlength: NAME_MAX, autocomplete: 'off' });
-    var senderInput = GF.el('input', { type: 'text', maxlength: NAME_MAX, autocomplete: 'off' });
-    var messageInput = GF.el('textarea', { maxlength: MESSAGE_MAX, rows: 3 });
+    var recipientInput = GF.el('input', { 'data-gf-field': 'recipient', type: 'text', maxlength: NAME_MAX, autocomplete: 'off' });
+    var recipientLastInput = GF.el('input', { 'data-gf-field': 'recipient', type: 'text', maxlength: NAME_MAX, autocomplete: 'off' });
+    var senderInput = GF.el('input', { 'data-gf-field': 'sender', type: 'text', maxlength: NAME_MAX, autocomplete: 'off' });
+    var messageInput = GF.el('textarea', { 'data-gf-field': 'message', maxlength: MESSAGE_MAX, rows: 3 });
     var counter = GF.el('p', { class: 'gf-gv-hint gf-gv-counter', id: GF.uid('gf-gv-count') }, '0 / ' + MESSAGE_MAX);
-    var emailInput = GF.el('input', { type: 'email', inputmode: 'email', autocomplete: 'email' });
+    var emailInput = GF.el('input', { 'data-gf-field': 'email', type: 'email', inputmode: 'email', autocomplete: 'email' });
 
     var recipientField = GF.el('div', { class: 'gf-gv-names' },
       field('recipient', GF.t('gvFirstName'), false, recipientInput),
@@ -290,7 +366,7 @@
     var emailField = field('email', GF.t('gvEmail'), false, emailInput);
 
     // Terms (rule 13): the version GuestFlow offers, read on the page the booking checkbox also links to.
-    var termsInput = GF.el('input', { type: 'checkbox' });
+    var termsInput = GF.el('input', { 'data-gf-field': 'terms', type: 'checkbox' });
     // Rule 37 — the terms are the campaign's activity's: the page opens the current text of that activity.
     var termsUrl = '';
     if (GF.cgvPageUrl) {
@@ -523,6 +599,7 @@
 
     function sync() {
       var a = isResource ? { cents: priced ? priced.totalCents : null } : parseAmount();
+      if (a.cents != null) markReady();
       var shown = touched && a.error ? a.error : '';
       setError('amount', shown);
       amountHint.hidden = !!shown;
@@ -568,8 +645,12 @@
         first = first || emailInput;
       }
       if (!termsInput.checked) { setError('terms', GF.t('gvTermsRequired')); first = first || termsInput; }
-      if (first) { first.focus(); return null; }
-      if (isResource && !priced) { showAlert(pricedError || GF.t('loading')); return null; }
+      if (first) {
+        emit('voucher-refused', { reason: first === amountInput ? 'amount' : first === termsInput ? 'terms' : 'fields' });
+        first.focus();
+        return null;
+      }
+      if (isResource && !priced) { emit('voucher-refused', { reason: 'amount' }); showAlert(pricedError || GF.t('loading')); return null; }
       return a.cents;
     }
 
@@ -600,6 +681,7 @@
     function refuse(res) {
       var err = res.body && res.body.error;
       var code = err && err.code;
+      emit('voucher-error', { reason: res.status === 429 ? 'too-many' : code === 'TERMS_OUTDATED' ? 'terms-outdated' : 'server' });
       var text = (err && typeof err.message === 'string' && err.message) || GF.errorMessage(res);
       if (code === 'TERMS_OUTDATED') adoptTerms(err);
       if (code === 'VOUCHER_AMOUNT_OUT_OF_BOUNDS') { setError('amount', text); amountInput.focus(); return; }
@@ -626,6 +708,9 @@
           return;
         }
         payBtn.textContent = GF.t('redirectingPayment');
+        if (campaign) rememberCampaign(campaign.slug);
+        emit('voucher-pay', { kind: funnelKind });
+        feed({ type: 'done' });
         GF.voucherGo(url);
       });
     }
@@ -742,6 +827,7 @@
 
     // The payment link lived its hour: nothing was paid, the form starts again on the page the visitor left.
     function expired() {
+      trackReturn('voucher-expired');
       var again = GF.el('button', { type: 'button', class: 'gf-btn gf-btn-alt' }, GF.t('gvRestart'));
       again.addEventListener('click', function () {
         var url = new URL(window.location.href);
@@ -759,6 +845,7 @@
         if (res.status === 404) { stop('gf-inline-warn', 'gvNotFound'); return; }
         var order = (res.body && res.body.data) || {};
         if (order.voucher) {
+          trackReturn('voucher-paid');
           if (!order.voucher.back) { voucherPage(order, null); return; }
           GF.api('GET', '/gift-vouchers/offer').then(function (offerRes) {
             var offer = offerRes.status >= 200 && offerRes.status < 300 && offerRes.body && offerRes.body.data;

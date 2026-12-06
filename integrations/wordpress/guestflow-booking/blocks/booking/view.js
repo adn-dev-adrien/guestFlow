@@ -219,6 +219,16 @@
       tracked[name] = key;
       GF.track(name, Object.assign({ lodging: lodging }, props || {}));
     }
+    // Rule 4 of specs/site/site-analytics-finer-measurement.md: the month asked and how far ahead, from the visitor's own date; never a date.
+    function whenOf(startIso) {
+      try {
+        var F = GF.funnel;
+        if (!F) return {};
+        var d = new Date();
+        var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        return { month: F.monthOf(startIso), lead: F.leadBucket(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), startIso) };
+      } catch (e) { return {}; }
+    }
     function nightsOf(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
 
     // ---- state (steppers render FROM this, never from input values) ----
@@ -572,7 +582,7 @@
       if (isShortDeparture(ds)) {
         if (btn) { btn.classList.remove('gf-shake'); void btn.offsetWidth; btn.classList.add('gf-shake'); }
         setHint(GF.t('minNightsPick', arrivalOf(state.start).minNights, longDate(arrivalOf(state.start).earliestDeparture)), true);
-        GF.track('booking-unavailable', { lodging: lodging, reason: 'min-nights-tap' });
+        GF.track('booking-unavailable', Object.assign({ lodging: lodging, reason: 'min-nights-tap' }, whenOf(state.start)));
         return;
       }
       if (!state.start || ds < state.start) { state.start = ds; state.end = null; afterDatesChange(arrivalHint(ds)); return; }
@@ -981,8 +991,8 @@
           recompute();
         };
       };
-      insuranceYes = GF.el('button', { type: 'button', class: 'gf-choice', onClick: answer(true) }, GF.t('insuranceYes'));
-      insuranceNo = GF.el('button', { type: 'button', class: 'gf-choice', onClick: answer(false) }, GF.t('insuranceNo'));
+      insuranceYes = GF.el('button', { 'data-gf-field': 'insurance', type: 'button', class: 'gf-choice', onClick: answer(true) }, GF.t('insuranceYes'));
+      insuranceNo = GF.el('button', { 'data-gf-field': 'insurance', type: 'button', class: 'gf-choice', onClick: answer(false) }, GF.t('insuranceNo'));
       insuranceBox = GF.el('div', { class: 'gf-section gf-insurance' },
         GF.el('div', { class: 'gf-section-title' }, insurance.title || GF.t('insuranceTitle')),
         insurance.description ? GF.el('div', { class: 'gf-line-sub' }, insurance.description) : null,
@@ -1074,12 +1084,13 @@
     }
 
     // Contact + message + honeypot. The keyboard each field opens, and what autofill puts in it.
-    f.firstName = GF.el('input', { type: 'text', autocomplete: 'given-name', enterkeyhint: 'next', maxlength: '100' });
-    f.lastName = GF.el('input', { type: 'text', autocomplete: 'family-name', enterkeyhint: 'next', maxlength: '100' });
-    f.email = GF.el('input', { type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', enterkeyhint: 'next', maxlength: '254' });
-    f.phone = GF.el('input', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', enterkeyhint: 'next', maxlength: '40' });
+    f.firstName = GF.el('input', { 'data-gf-field': 'firstName', type: 'text', autocomplete: 'given-name', enterkeyhint: 'next', maxlength: '100' });
+    f.lastName = GF.el('input', { 'data-gf-field': 'lastName', type: 'text', autocomplete: 'family-name', enterkeyhint: 'next', maxlength: '100' });
+    f.email = GF.el('input', { 'data-gf-field': 'email', type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', enterkeyhint: 'next', maxlength: '254' });
+    f.phone = GF.el('input', { 'data-gf-field': 'phone', type: 'tel', autocomplete: 'tel', inputmode: 'tel', enterkeyhint: 'next', maxlength: '40' });
     // GuestFlow refuses a message over 2 000 characters (specs/site/public-request-abuse-and-grouping.md rule 22).
     f.message = GF.el('textarea', { rows: '3', maxlength: '2000' });
+    f.message.setAttribute('data-gf-field', 'message');
     f.hp = GF.el('input', { type: 'text', tabindex: '-1', autocomplete: 'off' });
 
     // Refused on the field (specs/site/wordpress-plugin.md rule 28): each required input has its own line
@@ -1141,7 +1152,7 @@
       cgvBox.innerHTML = '';
       if (!terms) return;
       var link = GF.cgvPageUrl + (GF.cgvPageUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + terms.version;
-      f.cgv = GF.el('input', { type: 'checkbox', onChange: function () { cgvNotice.innerHTML = ''; } });
+      f.cgv = GF.el('input', { 'data-gf-field': 'terms', type: 'checkbox', onChange: function () { cgvNotice.innerHTML = ''; } });
       cgvBox.appendChild(GF.el('label', { class: 'gf-cgv-accept' },
         f.cgv,
         GF.el('span', {},
@@ -1363,7 +1374,7 @@
       GF.api('POST', '/quote', voucherPrepaid() ? Object.assign({}, stay, { prepaid: voucherPrepaid() }) : stay).then(function (res) {
         var datesKey = stay.startDate + '|' + stay.endDate;
         if (res.status < 200 || res.status >= 300 || !res.body || !res.body.data) {
-          trackOnce('booking-unavailable', datesKey + '|error', { reason: 'error' });
+          trackOnce('booking-unavailable', datesKey + '|error', Object.assign({ reason: 'error' }, whenOf(stay.startDate)));
           // A 409 refuses the stay itself (times the neighbouring stays cannot take, capacity): said
           // in the calendar too, where a host's « Suivant » reads it (rule 36).
           if (res.status === 409) renderCal({ msg: GF.errorMessage(res), isError: true });
@@ -1379,7 +1390,7 @@
         // moved the page under the visitor 400 ms after their click, and the next click then had to
         // rebuild what they had just chosen; now that same click simply pushes the departure later.
         if (q.minNightsBreached) {
-          trackOnce('booking-unavailable', datesKey + '|min-nights', { reason: 'min-nights' });
+          trackOnce('booking-unavailable', datesKey + '|min-nights', Object.assign({ reason: 'min-nights' }, whenOf(stay.startDate)));
           renderCal({ msg: GF.t('minNights', q.minNights) + ' ' + GF.t('minNightsExtend'), isError: true });
           summary.innerHTML = '';
           summary.appendChild(GF.el('div', { class: 'gf-empty' }, GF.t('minNights', q.minNights)));
@@ -1392,7 +1403,7 @@
         // Maximum stay or changeover days (plugin 1.17.1): GuestFlow writes the sentence, in the
         // page's language; the period stays on screen like a minimum-stay breach.
         if (q.stayRefusal) {
-          trackOnce('booking-unavailable', datesKey + '|stay-rules', { reason: 'stay-rules' });
+          trackOnce('booking-unavailable', datesKey + '|stay-rules', Object.assign({ reason: 'stay-rules' }, whenOf(stay.startDate)));
           renderCal({ msg: q.stayRefusal, isError: true });
           summary.innerHTML = '';
           summary.appendChild(GF.el('div', { class: 'gf-empty' }, q.stayRefusal));
@@ -1407,7 +1418,7 @@
         // breach, so a host gating its « Suivant » on the calendar's refusal stops there too, and no
         // price is shown for a stay that cannot be sold. The calendar reloads its nights from GuestFlow.
         if (q.available === false) {
-          trackOnce('booking-unavailable', datesKey + '|taken', { reason: 'taken' });
+          trackOnce('booking-unavailable', datesKey + '|taken', Object.assign({ reason: 'taken' }, whenOf(stay.startDate)));
           forgetAvailability();
           renderCal({ msg: GF.t('rangeBlocked'), isError: true });
           summary.innerHTML = '';
@@ -1420,7 +1431,7 @@
         }
         lastQuote = q;
         drawSummary(q);
-        trackOnce('booking-quote', datesKey, { nights: q.nights, guests: persons() });
+        trackOnce('booking-quote', datesKey, Object.assign({ nights: q.nights, guests: persons() }, whenOf(stay.startDate)));
       });
     }
 

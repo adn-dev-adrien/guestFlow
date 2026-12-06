@@ -1,0 +1,1 @@
+- **Finer website measurement** (spec `site-analytics-finer-measurement.md`, 2026-12-06). The WordPress connector (1.33.0) reports the gift voucher funnel, the month and lead time of requested dates, and drop-outs, as Umami events with no personal data. +20 server tests.
