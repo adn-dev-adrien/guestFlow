@@ -101,7 +101,8 @@ there: no cookie, no identifier, no personal data, no price).
 
 5. The Solio drawer (`gf-seo-reservation.php`) remembers, for the current opening, the furthest step
    reached and the key of the last field focused inside the drawer. It reads the step from the
-   engine's own `guestflow:booking` events and the field from `focusin`, never from a value.
+   engine's own `guestflow:booking` events and the field from `focusin`, completed by `click` on a
+   `[data-gf-field]` element (Safari gives no focus to a tapped checkbox or button), never from a value.
 
 > **Sans test** — site mu-plugin browser code in the private `solio-site` repository; its node source tests check that the listener reads `focusin` and never `.value` (solio-site `tests/analytics-finer.test.js`).
 
@@ -109,7 +110,9 @@ there: no cookie, no identifier, no personal data, no price).
    Escape, back) or the page is left (`pagehide`), if the visitor reached at least `booking-dates` and
    no `booking-requested` followed. Properties: `lodging`, `step` (`dates` | `quote` | `unavailable`
    | `step2`), `field` (rule 2, `none` if no field was focused). Re-opening the drawer starts a new
-   opening.
+   opening. The engine emits a step once per set of dates, so the drawer keeps the furthest step reached
+   since the last date choice and replays it when it is reopened on the same dates (and `step2` when it
+   reopens on the contact screen).
 
 > Covered by `site-analytics-finer-measurement.unit.test.js` (rule 6): the pure `abandonState` reducer (open → dates → quote → step2 → close fires once; a request cancels it; reopen resets; close before dates fires nothing). The drawer's wiring of that reducer is checked on the live site (§7).
 
@@ -123,7 +126,10 @@ there: no cookie, no identifier, no personal data, no price).
 
 8. The voucher block calls `GF.track` (same channel as the booking engine, `site-traffic-analytics`
    rule 9) at the steps below. Each fires **once per campaign opened**, except `voucher-refused` and
-   `voucher-error`, which fire on each failed attempt.
+   `voucher-error`, which fire on each failed attempt. `voucher-paid` and `voucher-expired` fire only on
+   the visit that comes back from the payment page, once: the return page is also the link mailed with
+   the receipt, and opening it again counts nothing. The campaign slug alone is kept in `sessionStorage`
+   across the payment page for that purpose, then removed.
 
    | Event | When | Properties |
    |---|---|---|
@@ -146,7 +152,8 @@ there: no cookie, no identifier, no personal data, no price).
 
 10. **`voucher-abandon`** fires once per campaign opened when the page is left after `voucher-open`
     without `voucher-pay`. Properties: `campaign`, `step` (`open` | `ready` | `details`), `field`
-    (rule 2). It uses the same reducer as rule 6.
+    (rule 2). It uses the same reducer as rule 6. Switching to another campaign leaves the previous one:
+    its abandon is reported at the switch.
 
 > Covered by `site-analytics-finer-measurement.unit.test.js` (rule 10): the reducer with the voucher steps (open → ready → details → leave fires once; pay cancels it; switching campaign starts a new count).
 
@@ -176,7 +183,9 @@ there: no cookie, no identifier, no personal data, no price).
 > **Sans test** — in this repository; proven in the private `solio-site` repository by `tests/analytics-finer.test.js` (rule 12): `contactTypeOf(href)` is a pure function in its own file (`mu-plugins/gf-analytics-parts.js`), tested on every row and on links that must return nothing.
 
 13. A WordPress 404 reports **`page-404`** with `path` (rule 2). Broken links are then counted
-    directly, instead of being guessed from page views of unknown addresses.
+    directly, instead of being guessed from page views of unknown addresses. The path is JSON-encoded
+    with `<`, `>`, `&` and quotes escaped. The event is sent while the page parses, before the deferred
+    tracker is there, so the relay retries every 1.5 s, up to 8 times.
 
 > **Sans test** — server-side `is_404()` in a mu-plugin of `solio-site`; checked online by requesting a missing address (§7).
 
@@ -203,16 +212,27 @@ there: no cookie, no identifier, no personal data, no price).
 
 > **Sans test** — a decision not to build something.
 
+### G bis. Tokens out of the statistics
+
+20. The before-send hook of rule 15 also removes the `gf_voucher` and `gf_token` parameters from the
+    `url` and `referrer` it sends, and keeps every other parameter and the fragment. The voucher return
+    link carries the order number and its access token, and Umami would otherwise store them with each
+    page view.
+
+> **Sans test** — in this repository; proven in the private `solio-site` repository by `tests/analytics-finer.test.js` (rule 20), which runs the hook extracted from the page script and the pure `withoutVoucherToken`.
+
 ### H. Report script (`solio-site/scripts/audience-report/`)
 
 17. One command, `python3 scripts/audience-report/report.py --from YYYY-MM-DD [--to YYYY-MM-DD]`,
     builds the graphical report as a self-contained HTML file in `rapports/`. It:
-    - exports Umami read-only (`default_transaction_read_only=on`) through the Proxmox host. The host,
+    - exports Umami read-only, every query inside `BEGIN TRANSACTION READ ONLY` (a psql `--set` would
+      only be a client variable), through the Proxmox host. The host,
       container and website id are read from the environment, with today's values as defaults. The
       script never writes to Umami;
     - classifies each session `humain` / `robot` / `interne` / `interne probable` with the filter of the
-      2026-12-06 report (LAN, datacentre countries, robot screens, Meta preview datacentres, bursts of 5+
-      pages in 90 s, single-page foreign `en-US` visits with no source, household iPhone with no source)
+      2026-12-06 report (LAN, our own test visits — referrer `127.0.0.1` or a `t=` query —, datacentre
+      countries, robot screens, Meta preview datacentres, Linux with Firefox, any 5 consecutive pages within
+      90 s, single-page foreign `en-US` visits with no source, household iPhone with no source)
       and prints the counts of each class;
     - computes the same figures and charts as the 2026-12-06 report, plus the funnels of rules 6, 8 and 10
       and the counts of rules 12-14 once they exist;
@@ -303,8 +323,8 @@ next to « Tunnel de réservation ».
 ### Unit tests
 
 - guestFlow `server/src/tests/site-analytics-finer-measurement.unit.test.js` — rules 2, 4, 6, 10 (20 cases).
-- solio-site `tests/analytics-finer.test.js` — rules 5, 11, 12, 14 (about 14 cases).
-- solio-site `tests/test_audience_report.py` — rules 17, 18 (about 8 cases, `python3 -m unittest`).
+- solio-site `tests/analytics-finer.test.js` — rules 2, 5, 6, 11-15, 20 (18 cases).
+- solio-site `tests/test_audience_report.py` — rules 17, 18 (11 cases, `python3 -m unittest`, Python 3.9 and later).
 
 ### Manual verification on the live site (after the deploy, and after the release for the plugin part)
 

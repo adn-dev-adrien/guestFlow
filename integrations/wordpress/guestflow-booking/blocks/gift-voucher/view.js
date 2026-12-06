@@ -85,10 +85,14 @@
   function returnCampaign() {
     try { return window.sessionStorage.getItem(CAMPAIGN_KEY) || ''; } catch (e) { return ''; }
   }
+  // The return page is also the link mailed with the receipt: only the visit that comes back from the
+  // payment page (it left the campaign in sessionStorage) is counted, and only once (rule 8).
   function trackReturn(name) {
     try {
       var slug = returnCampaign();
-      GF.track(name, slug ? { campaign: slug } : {});
+      if (!slug) return;
+      window.sessionStorage.removeItem(CAMPAIGN_KEY);
+      GF.track(name, { campaign: slug });
     } catch (e) { /* never in the way of a purchase */ }
   }
 
@@ -258,10 +262,13 @@
       if (campaign) {
         feed({ type: 'open', kind: 'voucher' });
         emit('voucher-open', { kind: funnelKind, trigger: how || 'hash' });
+        // Switching to another campaign leaves this one: its abandon is reported first (rule 10).
+        if (leaveHook) leaveHook();
         leaveHook = function () { feed({ type: 'leave' }); };
-        root.addEventListener('focusin', function (e) {
+        var touched = function (e) {
           try {
-            var key = GF.funnel ? GF.funnel.fieldKey(e.target) : 'none';
+            var target = e.target && e.target.closest ? (e.target.closest('[data-gf-field]') || e.target) : e.target;
+            var key = GF.funnel ? GF.funnel.fieldKey(target) : 'none';
             if (key === 'none') return;
             feed({ type: 'field', field: key });
             if (!detailsSeen && key !== 'amount') {
@@ -270,6 +277,11 @@
               feed({ type: 'step', step: 'details' });
             }
           } catch (err) { /* never in the way of a purchase */ }
+        };
+        root.addEventListener('focusin', touched);
+        // Safari gives no focus to a tapped checkbox or button: a click completes `focusin`.
+        root.addEventListener('click', function (e) {
+          try { if (e.target && e.target.closest && e.target.closest('[data-gf-field]')) touched(e); } catch (err) { /* never in the way of a purchase */ }
         });
       }
     } catch (e) { /* never in the way of a purchase */ }
