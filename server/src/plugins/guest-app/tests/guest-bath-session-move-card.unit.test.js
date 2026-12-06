@@ -2,6 +2,10 @@
 // the target day, the right is judged again at the payment (a taken slot or a started session is a paid_conflict) and the staff is pushed once, once paid.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+// Every case here moves a bath session: the session is hourly-resources' own.
+if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 
 const {

@@ -2,6 +2,10 @@
 // while it heats, later by one hour at most; once started, not at all. A free move records nothing, a heating one does; the push names it once.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+// Every case here moves a bath session: the session is hourly-resources' own.
+if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 
 const {

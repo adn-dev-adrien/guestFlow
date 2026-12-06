@@ -8,14 +8,14 @@ const assert = require('node:assert/strict');
 const {
   addBath, db, isoPlus, openOrdering, seedStay, sell,
 } = fx;
-const { skipWithout } = require('../../sdk/testing');
+const { skipWithout, optionalPlugin } = require('../../sdk/testing');
 
 const BATH = addBath({ id: 3896, price: 30 });
 sell('resource', BATH);
 db.prepare("UPDATE resources SET hourlyNextDayRate = 20, hourlyEveningStart = '20:00', hourlyEveningRate = 50, hourlyNextEveningRate = 30, showsPlanningCard = 1 WHERE id = ?").run(BATH);
 db.prepare('INSERT OR REPLACE INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (1, ?, 30, 0)').run(BATH);
 const model = () => require('../../hourly-resources/schedulingModel').create(db);
-const { createSasStep } = require('../../hourly-resources/sasStep');
+const { createSasStep } = optionalPlugin(() => require('../../hourly-resources/sasStep'));
 
 const columns = (stayId) => db.prepare('SELECT lineId, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? ORDER BY lineId').all(stayId);
 const storedBlocks = (stayId, shiftDays) => db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ?').all(stayId)

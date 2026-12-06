@@ -29,6 +29,13 @@ const BLOCKERS = {
     cause: () => { const db = writable(); db.prepare("INSERT INTO payment_links (reservationId, type, url, amountCents, status, providerLinkId) VALUES (?, 'balance', 'https://pay.example.test/open', 100, 'open', 'pl_open')").run(SEED.stays.direct.id); db.close(); },
     clear: () => { const db = writable(); db.prepare("UPDATE payment_links SET status = 'cancelled' WHERE status = 'open'").run(); db.close(); },
   },
+  // specs/plugins/plugin-removal-resilience.md — the seed holds a privatization that has not ended; moving it into
+  // the past keeps its rows (rule 17's « data kept ») and lifts the refusal.
+  'domain-privatization': {
+    code: 'PRIVATIZATIONS_UPCOMING',
+    cause: () => {},
+    clear: () => { const db = writable(); db.prepare("UPDATE reservations SET startDate = date(startDate, '-2 years'), endDate = date(endDate, '-2 years') WHERE id IN (SELECT reservationId FROM privatizations)").run(); db.close(); },
+  },
   sas: {
     code: 'RECEPTION_USERS',
     cause: () => {},
