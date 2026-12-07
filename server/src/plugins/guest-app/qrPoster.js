@@ -18,6 +18,9 @@ const lodgingUrl = (guestHost, lodgingCode) => `https://${guestHost}/l/${lodging
 /** The URL of a stay's own link (rule 1). */
 const stayLinkUrl = (guestHost, stayToken) => `https://${guestHost}/s/${stayToken}`;
 
+/** specs/guest-app/guest-app-bath-session-access.md rule 2 — an outside booking's own link: `https://<guest host>/b/<sessionToken>`. */
+const sessionLinkUrl = (guestHost, sessionToken) => `https://${guestHost}/b/${sessionToken}`;
+
 /** Demo mode rule 1 — the one demo link: `https://<guest host>/d/<demoToken>`. */
 const demoLinkUrl = (guestHost, demoToken) => `https://${guestHost}/d/${demoToken}`;
 
@@ -44,5 +47,5 @@ async function renderQrPoster({ appName, lodgingName, url }) {
 }
 
 module.exports = {
-  demoLinkUrl, lodgingUrl, renderQrPoster, stayLinkUrl,
+  demoLinkUrl, lodgingUrl, renderQrPoster, sessionLinkUrl, stayLinkUrl,
 };

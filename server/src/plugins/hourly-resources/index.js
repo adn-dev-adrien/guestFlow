@@ -200,6 +200,7 @@ function register(ctx) {
     addLines: (args) => sessionAccess().addLines(args),
     extendQuote: (args) => sessionAccess().extendQuote(args),
     extend: (args) => sessionAccess().extend(args),
+    sendConfirmation: (args) => publicSessions().sendBookingConfirmation(args),
     freeSlots: (args) => outsideOffer().freeSlots(args),
     quote: (args) => outsideOffer().quote(args),
     hold: (args) => outsideOffer().hold(args),

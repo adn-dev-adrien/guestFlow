@@ -20,13 +20,13 @@ function createSessionsModel(db) {
    * `stayLinkId` set), 'poster' (a lodging code), 'lookup' (rule 6) or 'demo' (`demoLinkId`, `demoMoment`, no reservation).
    */
   function create({
-    propertyId, reservationId = null, mode, origin, stayLinkId = null, demoLinkId = null, demoMoment = null, expiresAt, now,
+    propertyId = null, reservationId = null, resourceBookingId = null, mode, origin, stayLinkId = null, demoLinkId = null, demoMoment = null, expiresAt, now,
   }) {
     const token = crypto.randomBytes(TOKEN_BYTES).toString('base64url');
     const { lastInsertRowid } = db.prepare(`
-      INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, mode, origin, stayLinkId, demoLinkId, demoMoment, createdAt, lastSeenAt, expiresAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(hashToken(token), Number(propertyId), reservationId, mode, origin, stayLinkId, demoLinkId, demoMoment, iso(now), iso(now), iso(expiresAt));
+      INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, resourceBookingId, mode, origin, stayLinkId, demoLinkId, demoMoment, createdAt, lastSeenAt, expiresAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(hashToken(token), propertyId === null ? null : Number(propertyId), reservationId, resourceBookingId, mode, origin, stayLinkId, demoLinkId, demoMoment, iso(now), iso(now), iso(expiresAt));
     return { token, session: byId(lastInsertRowid) };
   }
 

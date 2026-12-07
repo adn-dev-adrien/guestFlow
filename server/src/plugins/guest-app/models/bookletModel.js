@@ -43,12 +43,16 @@ function createBookletModel(db) {
   const pageRow = (pageId) => db.prepare('SELECT * FROM guest_booklet_pages WHERE id = ?').get(Number(pageId)) || null;
   const blockRow = (blockId) => db.prepare('SELECT * FROM guest_booklet_blocks WHERE id = ?').get(Number(blockId)) || null;
   const placementsOf = (pageId) => db.prepare(`
-    SELECT pl.propertyId, pl.sortOrder, pl.published, p.name AS name
+    SELECT pl.propertyId, pl.sortOrder, pl.published, COALESCE(p.name, 'Mon bain · ' || r.name) AS name
     FROM guest_booklet_placements pl
-    JOIN properties p ON p.id = pl.propertyId
-    WHERE pl.pageId = ? ORDER BY pl.propertyId
+    LEFT JOIN properties p ON p.id = pl.propertyId
+    LEFT JOIN resources r ON r.id = -pl.propertyId AND pl.propertyId < 0
+    WHERE pl.pageId = ? AND (p.id IS NOT NULL OR r.id IS NOT NULL) ORDER BY pl.propertyId DESC
   `).all(Number(pageId));
-  const propertyExists = (propertyId) => Boolean(db.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId)));
+  // specs/guest-app/guest-app-bath-session-access.md rule 12 — a negative scope is a bath space (`-resourceId`): its booklet is placed, ordered and published like a lodging's.
+  const propertyExists = (propertyId) => (Number(propertyId) < 0
+    ? Boolean(db.prepare("SELECT 1 FROM resources WHERE id = ? AND priceType = 'per_hour'").get(-Number(propertyId)))
+    : Boolean(db.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId))));
   const slugTaken = (propertyId, slug, exceptPageId = null) => Boolean(db.prepare(`
     SELECT 1 FROM guest_booklet_placements pl JOIN guest_booklet_pages pg ON pg.id = pl.pageId
     WHERE pl.propertyId = ? AND pg.slug = ? AND pg.id IS NOT ?

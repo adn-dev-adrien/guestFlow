@@ -59,18 +59,28 @@ function createOrdersModel(db) {
 
     /** Rule 33 — a new order: `lines` is the priced snapshot (sessions, mornings and amounts included). */
     create({
-      reservationId, sessionId, payment, status, lines, total, deliverAt = null, heldUntil = null, fulfilment = 'delivery', pickupPlace = null,
+      reservationId = null, resourceBookingId = null, sessionId, payment, status, lines, total, deliverAt = null, heldUntil = null, fulfilment = 'delivery', pickupPlace = null,
       clientKey = null, collectAt = 'departure', now,
     }) {
       const at = now.toISOString();
       // Rule 41bis — the mode and the place are the order's own: a later change of the setting rewrites no order.
       const info = db.prepare(`
-        INSERT INTO guest_orders (reservationId, sessionId, payment, status, linesJson, total, deliverAt, heldUntil, fulfilment, pickupPlace, createdAt, confirmedAt, clientKey, collectAt)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(Number(reservationId), sessionId == null ? null : Number(sessionId), payment, status, JSON.stringify(lines), Number(total),
+        INSERT INTO guest_orders (reservationId, resourceBookingId, sessionId, payment, status, linesJson, total, deliverAt, heldUntil, fulfilment, pickupPlace, createdAt, confirmedAt, clientKey, collectAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(reservationId === null ? null : Number(reservationId), resourceBookingId === null ? null : Number(resourceBookingId), sessionId == null ? null : Number(sessionId), payment, status, JSON.stringify(lines), Number(total),
         deliverAt, heldUntil, fulfilment === 'pickup' ? 'pickup' : 'delivery', fulfilment === 'pickup' ? pickupPlace : null, at, status === 'confirmed' ? at : null,
         clientKey || null, collectAt === 'arrival' ? 'arrival' : 'departure');
       return findById(info.lastInsertRowid);
+    },
+
+    /** specs/guest-app/guest-app-bath-session-access.md rules 15, 21 — the orders of an outside booking, oldest first. */
+    listForBooking(bookingId) {
+      return db.prepare('SELECT * FROM guest_orders WHERE resourceBookingId = ? ORDER BY id').all(Number(bookingId)).map(toOrder);
+    },
+
+    /** Rule 21 — the orders of a window's outside bookings the staff still prepares, with the booking each belongs to. */
+    standingForBookings() {
+      return db.prepare(`SELECT * FROM guest_orders WHERE resourceBookingId IS NOT NULL AND status IN ('confirmed', 'paid', 'delivered') ORDER BY id`).all().map(toOrder);
     },
 
     /** Rule 66 — the core says where the order it just wrote is collected. */

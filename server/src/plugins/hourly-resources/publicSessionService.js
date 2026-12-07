@@ -403,12 +403,20 @@ function createPublicSessionService({
     return row ? row.version : null;
   };
 
+  /** specs/guest-app/guest-app-bath-session-access.md rule 3 — the link of « Mon bain »: set while the app is on for the booking's resource, empty (and the sentence left out) otherwise. */
+  function appFacts(bookingId) {
+    const app = bookingId ? sdk.core.outsideSessionApp() : null;
+    const url = app ? String(app.urlOf(bookingId) || '') : '';
+    return { vars: { sessionAppUrl: url }, flags: { hasSessionApp: url.length > 0 } };
+  }
+
   /** What the confirmation says, in the order's language: the resource and the recap lines of the page's language where the catalogue has one (rule 19), else the French. */
   function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr') {
     const resource = resourceOf(order.resourceId);
     const english = lang === 'en' ? names('en') : null;
     const said = english ? texts.localize({ ...view, resourceId: order.resourceId }, 'en', english) : view;
-    return {
+    const app = appFacts(order.bookingId);
+    const facts = {
       lang,
       ...sessionFacts({
         lang,
@@ -430,6 +438,7 @@ function createPublicSessionService({
         termsVersion: termsVersionOf(order),
       }),
     };
+    return { ...facts, vars: { ...facts.vars, ...app.vars }, flags: { ...facts.flags, ...app.flags } };
   }
 
   /**
@@ -461,6 +470,34 @@ function createPublicSessionService({
         placeLabel: `Passage du ${frDate(order.date)}`,
       },
     });
+  }
+
+  /**
+   * specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation »: template A for an outside booking that has no website order (made by the team, or paid by a voucher),
+   * sent on the operator's click and recorded in the e-mail history. Nothing is said as paid online. → what `sendTemplate` answers.
+   */
+  function sendBookingConfirmation({ bookingId, to }) {
+    const booking = offer.sessionOf(bookingId);
+    if (!booking) throw refusedByOwner('La séance n’existe plus.');
+    const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
+    const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
+    const order = {
+      ref: `booking-${Number(bookingId)}`,
+      language: 'fr',
+      resourceId: booking.resourceId,
+      date: booking.date,
+      startTime: booking.start,
+      endTime: booking.end,
+      people: booking.people,
+      firstName: booking.firstName,
+      lastName: '',
+      email: to,
+      dueCents: 0,
+      saleId,
+      bookingId: Number(bookingId),
+      termsVersionId: null,
+    };
+    return deliverConfirmation(order, { parts: [], extras: [] }, { to });
   }
 
   /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
@@ -574,7 +611,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation,
+    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendBookingConfirmation,
   };
 }
 

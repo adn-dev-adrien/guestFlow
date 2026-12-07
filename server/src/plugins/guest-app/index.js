@@ -17,6 +17,8 @@ const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
 const createDemoLinkModel = require('./models/demoLinkModel');
+const createSessionLinksModel = require('./models/sessionLinksModel');
+const createBathSpacesModel = require('./models/bathSpacesModel');
 const createServiceHoursModel = require('./models/serviceHoursModel');
 const createBookletModel = require('./models/bookletModel');
 const createMediaModel = require('./models/mediaModel');
@@ -31,6 +33,9 @@ const hosting = require('./appHosting');
 const { createSoliomapFeed } = require('./soliomapFeed');
 const { buildGuestSession } = require('./middleware/guestSession');
 const { buildSessionController } = require('./controllers/sessionController');
+const { buildBathSessionController } = require('./controllers/bathSessionController');
+const { buildBathAdminController } = require('./controllers/bathAdminController');
+const { readModules: readBathModules } = require('./bathModules');
 const { buildLodgingsController } = require('./controllers/lodgingsController');
 const { buildStayLinksController } = require('./controllers/stayLinksController');
 const { buildItemsController } = require('./controllers/itemsController');
@@ -105,13 +110,19 @@ function corePending(stayId) {
   return row ? sdk.coreModule('pendingStayItems').pendingOf(row, { detailOf: (r) => reservations.arrivalComplementDetailOf(r) }) : null;
 }
 
+// specs/guest-app/guest-app-bath-session-access.md — the outside bookings are read and written through the offer `hourly-resources` declares, never from its tables.
+const coreBookingAccess = () => {
+  const offer = sdk.core.resourceBookingOffer();
+  return offer && typeof offer.sessionOf === 'function' ? offer : null;
+};
+
 function buildGuestApi({
   db, soliomapUrl, now = () => new Date(), limiters, translator = coreTranslator, scheduler = coreScheduler,
   appName = () => null, soliomapEmbed = () => false, guestHost = () => null, uploadsDir = coreUploadsDir, maxOrderTotal = () => 500,
   soliomapFeed = createSoliomapFeed({ url: soliomapUrl, now }),
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
-  homeData = coreHomeData, pending = corePending,
+  homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess,
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -122,6 +133,8 @@ function buildGuestApi({
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
   const demoLinks = once(() => createDemoLinkModel(db()));
+  const sessionLinks = once(() => createSessionLinksModel(db()));
+  const bathSpaces = once(() => createBathSpacesModel(db()));
   // Demo mode rules 10, 11, 13 — what a demo session « does » lives in memory only, and is dropped with its session.
   const demoOrders = once(() => createDemoOrders());
   const demoCommands = once(() => createDemoCommands({ now }));
@@ -175,6 +188,11 @@ function buildGuestApi({
   const demoPricing = buildDemoPricing({ db, sale });
   const guestSession = buildGuestSession({
     sessions, stays, stayLinks, lodgings, now, demoLinks, onDemoGone: (id) => forgetDemoSessions([id]), ...(httpsEnabled ? { httpsEnabled } : {}),
+    sessionLinks, bathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+  });
+  const bath = buildBathSessionController({
+    sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
+    mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -221,12 +239,30 @@ function buildGuestApi({
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
+    visitKeys: (req) => bath.shownKeysOf(req),
     pending,
     shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,
     ...(readGateUrl ? { readGateUrl } : {}),
     ...(readGateStart ? { readGateStart } : {}),
   });
+  const bathAdmin = buildBathAdminController({
+    bathSpaces, sessionLinks, access: bookingAccess, guestHost, now, mediaPath: (mediaId) => lodgings().mediaPath(mediaId), mediaExists: (mediaId) => items().mediaExists(mediaId),
+    sendConfirmation: (args) => {
+      const offer = bookingAccess();
+      if (!offer || typeof offer.sendConfirmation !== 'function') throw new Error('hourly-resources cannot send the confirmation');
+      return offer.sendConfirmation(args);
+    },
+  });
+  /** Rule 13 — the outside sessions whose bath space shows the gate, in [from, to]: what the gate keys list. */
+  function gateSessions({ from, to }) {
+    const offer = bookingAccess();
+    if (!offer) return [];
+    return offer.sessionsAround({ from, to }).filter((booking) => {
+      const space = bathSpaces().findEnabled(booking.resourceId);
+      return space && readBathModules(space.modules).some((m) => m.key === 'gate' && m.on);
+    });
+  }
   const arrivalOrders = buildArrivalOrdersController({
     db, orders, stays, stayLines, shop, stock, alertStock, sale, now,
   });
@@ -248,13 +284,13 @@ function buildGuestApi({
     deliveries: (stay, options) => orderBook.moveDeliveriesAfter(stay, options),
   });
   const resolver = buildBookletResolver({
-    booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: controller.shownKeys,
+    booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
     publishedPlacesIn: (category) => placesModel().countPublishedIn(category),
   });
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note,
+      home, places, note, bath,
     }),
     adminRouter: buildAdminRouter({
       lodgings: buildLodgingsController({
@@ -268,8 +304,9 @@ function buildGuestApi({
       }),
       serviceHours: buildServiceHoursController({ serviceHours }),
       studio: buildStudioController({
-        booklet, media, lodgings, resolver, uploadsDir, now,
+        booklet, media, lodgings, resolver, uploadsDir, now, bathSpaces,
       }),
+      bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
       home, places, arrivalTime,
@@ -277,13 +314,20 @@ function buildGuestApi({
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
     homeSelection: home.selection,
     sessions,
+    // specs/guest-app/guest-app-bath-session-access.md rules 3-4, 13 — the link of an outside booking, and its fiche routes.
+    sessionAppUrl: bathAdmin.emailUrl,
+    gateSessions,
+    bathAdmin,
     // Rule 9bis — where the stay link is given: the SAS step and the reminder e-mails.
     stayLinkAvailable: links.available,
     stayAppUrl: links.emailUrl,
     shownKeysOf: controller.shownKeysOf,
     serviceHoursConfigured: () => serviceHours().isConfigured(),
     // Rules 35-36 — the order's side of its paid card link, and the expiry of the unpaid ones.
-    orderPaid: orderBook.paid,
+    orderPaid: (event) => {
+      const order = orders().findById(event.ref);
+      return order && order.resourceBookingId ? bath.paid({ order, ...event }) : orderBook.paid(event);
+    },
     notePaid: note.paid,
     expireOrders: orderBook.expireDue,
     // Rule 71 — what the arrival SAS names of the stay's app orders. Rule 72 — a stay that is gone cancels its orders. Rules 70, 89 — what the J-7 and J-2 e-mails may promise.
@@ -364,6 +408,12 @@ function register(ctx) {
     handler: hosting.adminOnly(hosting.staticApp({ dir: studioDist, base: '/studio', csp: () => hosting.studioCsp() })),
   });
   ctx.mount('/api/guest-app', api.adminRouter);
+  // specs/guest-app/guest-app-bath-session-access.md rule 4 — the fiche « Passage »'s « Lien Mon bain », under the bookings' own path.
+  ctx.route('get', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.read(req, res, next));
+  ctx.route('post', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.regenerate(req, res, next));
+  ctx.route('post', '/api/resource-bookings/:id/guest-link/send-confirmation', (req, res, next) => api.bathAdmin.send(req, res, next));
+  // Rules 3, 13 — what the confirmation e-mails and the gate keys ask of the app.
+  ctx.outsideSessionApp({ urlOf: (bookingId) => api.sessionAppUrl(bookingId), gateSessions: (range) => api.gateSessions(range) });
   // Rule 9bis (a) — the reception runs the arrival SAS, where the stay link is shown and regenerated; rules 43, 45 —
   // it delivers the orders from its planning cards, which carry no amount. The orders list, amounts and payment
   // included, is the admin's page (reception-role-checkin-only.md rule 4: no money to the reception).
