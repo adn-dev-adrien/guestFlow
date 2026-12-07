@@ -41,6 +41,7 @@ const CHART = {
   band: '#F3EFE6',           // the window's months behind « Revenu par mois »
   selected: '#F6EDD7',       // the open month behind the pace chart
   cursor: 'rgba(60, 54, 36, 0.05)',
+  cash: { stroke: '#B07F2E', fill: '#F6EDD7' }, // the caisse interne on « Revenu par mois »: hatched honey over cream (decoration with its legend and its tooltip line)
   channels: '#6B8F76',       // the « Canaux » tile's dot (decoration beside its label)
   tooltip: '#27251F',
   // One per logement, in the server's slot order; each ≥ 3:1 and told apart under the three

@@ -15,7 +15,7 @@ const yoy = require('../utils/yearOverYear');
 const Y = Number(TODAY.slice(0, 4));
 const MONTH = Number(TODAY.slice(5, 7));
 const ym = (year, month) => `${year}-${String(month).padStart(2, '0')}`;
-const KEYS = ['revenue', 'collected', 'stays', 'nights', 'occupancy', 'revenuePerNight', 'revPar'];
+const KEYS = ['revenue', 'collected', 'stays', 'nights', 'occupancy', 'revenuePerNight', 'revPar', 'internalCash'];
 
 test('rule 8 — exercise 2024 against 2023, on the 8 comparable months, every figure', () => {
   const { dashboard } = pinnedDashboard();
@@ -68,7 +68,7 @@ test('rule 13 — each figure names its source: the stays\' amounts (« Déjà p
   const { dashboard } = pinnedDashboard();
   const { metrics } = dashboard.getDashboard({ fiscalYear: 2024 }).data.comparison;
   assert.deepEqual(Object.fromEntries(KEYS.map((k) => [k, metrics[k].source])), {
-    revenue: 'stays', collected: 'stays', stays: 'stays', nights: 'stays', occupancy: 'stays', revenuePerNight: 'stays', revPar: 'stays',
+    revenue: 'stays', collected: 'stays', stays: 'stays', nights: 'stays', occupancy: 'stays', revenuePerNight: 'stays', revPar: 'stays', internalCash: 'stays',
   });
   const none = freshDb().dashboard.getDashboard({ fiscalYear: Y }).data.comparison.metrics;
   assert.equal(none.collected.source, 'stays', 'the source is there when nothing compares too');

@@ -41,8 +41,12 @@ export const DASHBOARD = {
   fiscalYears: [{ key: 2026, label: '2026', from: '2026-01-01', to: '2026-12-31', isCurrent: true }],
   months: MONTHS.map(({ month: m, label }) => ({ month: m, label })),
   propertyId: null,
+  activityId: null,
+  scopeKind: 'all',
+  allLabel: 'Tous les logements',
+  activities: [],
   hero: {
-    revenue: 3600, revenueHt: 3272.73, stays: 4, nights: 6, occupancy: 0.2, revenuePerNight: 600, directShare: 0.5,
+    revenue: 3600, revenueHt: 3272.73, internalCash: 0, stays: 4, nights: 6, occupancy: 0.2, revenuePerNight: 600, directShare: 0.5,
     yoy: null, goal: null,
     cumulative: [{ day: '2026-06-01', x: 0, current: 0, previous: null }, { day: '2026-07-31', x: 60, current: 3600, previous: null }],
     axis: [{ x: 0, label: 'juin' }, { x: 30, label: 'juil.' }],
@@ -56,6 +60,7 @@ export const DASHBOARD = {
   totalOccupancy: 0.2,
   tiles: {
     collected: { amount: 3000, shareOfRevenue: 0.8333 },
+    internalCash: { amount: 0, previous: null, change: null },
     // date-literal-ok: a server payload the component renders as given; nothing compares it with today
     toCollect: { amount: 300, payments: 2, nextDate: '2026-10-05', nextDateLabel: '5 oct. 2026', late: { amount: 0, payments: 0 } },
     late: { amount: 0, stays: 0 },
