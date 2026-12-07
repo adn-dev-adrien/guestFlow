@@ -454,7 +454,8 @@ function buildBathSessionController({
       }
       const written = commit(order);
       if (!written.ok) {
-        orders().markFailed(order.id, now());
+        // Nothing reached the booking: the order that stood for it is withdrawn, so no staff list and no guest list shows it.
+        orders().cancelByOperator(order.id, { now: now() });
         return fail(res, extension ? extendRefusal(written.code) : refusal(409, 'ITEM_UNAVAILABLE', 'itemGone'));
       }
       notifyStaff(order, guest.booking);

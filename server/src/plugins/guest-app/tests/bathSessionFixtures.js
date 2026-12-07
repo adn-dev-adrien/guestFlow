@@ -28,7 +28,11 @@ function fakeOffer(state) {
       totalCents: lines.reduce((sum, l) => sum + cents[l.articleRef] * l.quantity, 0),
       lines: lines.map((l) => ({ articleRef: l.articleRef, label: l.articleRef, quantity: l.quantity, totalCents: cents[l.articleRef] * l.quantity })),
     }),
-    addLines: (args) => { state.added.push(args); return { ok: true, saleId: 1 }; },
+    addLines: (args) => {
+      if (state.failAdd) return { ok: false, code: 'SALE_REFUSED', message: 'refused' };
+      state.added.push(args);
+      return { ok: true, saleId: 1 };
+    },
     extendQuote: () => state.extend,
     extend: (args) => {
       if (!state.extend.ok) return state.extend;

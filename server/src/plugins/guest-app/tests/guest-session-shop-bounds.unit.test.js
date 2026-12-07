@@ -132,3 +132,15 @@ test('rule 17: no bath slot is sold from « Mon bain » — the stay’s slot ro
   assert.equal((await ctx.call('GET', `${GUEST}/shop/resources/5/slots`)).status, 403);
   assert.equal((await ctx.call('GET', `${GUEST}/booklet`)).status, 404, 'a module that is off does not exist');
 }));
+
+test('rule 18: an order the booking cannot take is withdrawn — answered as refused, listed nowhere', () => withBath(async (ctx) => {
+  move(ctx, DAY, '19:10');
+  await ctx.open();
+  ctx.state.failAdd = true;
+  const refused = await ctx.call('POST', `${GUEST}/orders`, { lines: [board], payment: 'note' });
+  assert.deepEqual([refused.status, refused.body.error.code], [409, 'ITEM_UNAVAILABLE']);
+  assert.equal(ctx.db.prepare('SELECT status FROM guest_orders').get().status, 'cancelled');
+  assert.equal(ctx.pushes.length, 0, 'the staff are told of nothing');
+  const listed = (await ctx.call('GET', `${GUEST}/orders`)).body.data.orders;
+  assert.equal(listed.every((o) => o.status === 'cancelled'), true);
+}));
