@@ -1,10 +1,14 @@
 // specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 1 and the validated mock — « Heure offerte par logement » sits right under the « Clients logés » grid, « Clients logés »
-// and « Prix pour les extérieurs » are headings of the same level with « Semaine » / « Week-end » below the second, the week-end line does not name a Friday evening a resource without
-// evening switch has none of, and on a phone every price field has its own caption (its row, its refusal sentence the full width).
+// and « Prix pour les extérieurs » are headings of the same level with « Semaine » / « Week-end » below the second, the week-end line is the one the server writes from the weekend window
+// (specs/resources/hourly-weekend-window.md rules 11-12: nothing is worded here), and on a phone every price field has its own caption (its row, its refusal sentence the full width).
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 
 import HourlyPriceGrids from '../HourlyPriceGrids';
+import api from '../../../api';
+
+vi.mock('../../../api', () => ({ default: { describeResourceWeekendWindow: vi.fn(() => Promise.resolve({ window: null, text: '', error: null })) } }));
 
 const DRAFT = {
   priceType: 'per_hour', price: '50', showsPlanningCard: true, hourlyEveningStart: '20:00', sellableExternally: true,
@@ -31,12 +35,17 @@ test('« Clients logés » and « Prix pour les extérieurs » are headings of t
   expect(screen.getByRole('group', { name: 'Extérieurs · Week-end' })).toHaveTextContent('Week-end');
 });
 
-test('the week-end line names the Friday evening only when the resource has an evening switch', () => {
+test('the week-end line is the server\'s sentence for the draft\'s evening switch, never a wording of the client', async () => {
+  const bySwitch = {
+    '20:00': { window: { startDay: 5, startTime: '20:00', endDay: 0, endTime: '24:00', holidays: true }, text: 'Week-end : du vendredi 20:00 au dimanche soir, et les jours fériés (dès 20:00 la veille).', error: null },
+    '': { window: { startDay: 6, startTime: '00:00', endDay: 0, endTime: '24:00', holidays: true }, text: 'Week-end : du samedi au dimanche soir, et les jours fériés.', error: null },
+  };
+  api.describeResourceWeekendWindow.mockImplementation(async ({ hourlyEveningStart }) => bySwitch[hourlyEveningStart || '']);
   const { unmount } = show();
-  expect(screen.getByText('Week-end : du vendredi 20:00 au dimanche soir, et les jours fériés.')).toBeInTheDocument();
+  expect(await screen.findByText(bySwitch['20:00'].text)).toBeInTheDocument();
   unmount();
   show({ ...DRAFT, hourlyEveningStart: '' });
-  expect(screen.getByText('Week-end : le samedi, le dimanche et les jours fériés.')).toBeInTheDocument();
+  expect(await screen.findByText(bySwitch[''].text)).toBeInTheDocument();
   expect(screen.queryByText(/vendredi/)).not.toBeInTheDocument();
 });
 

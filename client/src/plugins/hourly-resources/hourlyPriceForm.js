@@ -45,12 +45,16 @@ const sentence = (audience, where) => `Le tarif ${audience} (${where}) doit êtr
 const refused = (text, positive) => Boolean(amountProblem(text)) || parseAmount(text) > 10000 || (positive && !(parseAmount(text) > 0));
 
 export const hourlyPriceForm = {
-  fields: PRICE_FIELDS,
-  defaults: Object.fromEntries(OWNED.map((field) => [field, ''])),
-  fromItem: (item) => Object.fromEntries(OWNED.map((field) => [field, toText(item[field])])),
+  fields: [...PRICE_FIELDS, 'hourlyWeekendWindow'],
+  defaults: { ...Object.fromEntries(OWNED.map((field) => [field, ''])), hourlyWeekendWindow: null },
+  fromItem: (item) => ({ ...Object.fromEntries(OWNED.map((field) => [field, toText(item[field])])), hourlyWeekendWindow: item.hourlyWeekendWindow || null }),
   payload(form) {
     if (!gridApplies(form)) return Object.fromEntries(OWNED.map((field) => [field, field === 'hourlyEveningRate' ? 0 : null]));
-    return Object.fromEntries(OWNED.map((field) => [field, isBlank(form[field]) ? null : parseAmount(form[field])]));
+    // The weekend window is sent only once the editor holds one (rule 11): a resource that has none yet keeps what the server reads for it.
+    return {
+      ...Object.fromEntries(OWNED.map((field) => [field, isBlank(form[field]) ? null : parseAmount(form[field])])),
+      ...(form.hourlyWeekendWindow ? { hourlyWeekendWindow: form.hourlyWeekendWindow } : {}),
+    };
   },
   validate(form) {
     if (!gridApplies(form)) return {};

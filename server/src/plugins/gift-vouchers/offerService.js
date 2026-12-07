@@ -204,6 +204,12 @@ function createOfferService({
     return { value: asked };
   }
 
+  function weekendWindowOf(resourceId) {
+    const hook = resources();
+    const window = hook && typeof hook.weekendWindow === 'function' ? hook.weekendWindow({ resourceId }) : null;
+    return window ? { weekendWindow: window } : {};
+  }
+
   /** The frozen contents a campaign sells for a request: the composition, the extra time asked (within what is offered) and the add-ons chosen. */
   function contentsFor(campaign, request, { cheapestWhenMissing = false } = {}) {
     if (campaign.kind === 'lodging') return { ok: true, contents: { kind: 'lodging' } };
@@ -234,6 +240,8 @@ function createOfferService({
           minutes: comp.minutes + extra,
           includedMinutes: comp.minutes,
           extraMinutes: extra,
+          // Rule 9 of specs/resources/hourly-weekend-window.md — the weekend window in force at the sale: the voucher is judged with it, whatever the resource's window becomes.
+          ...weekendWindowOf(comp.resourceId),
         },
         options: comp.options.map((o) => ({ articleRef: o.articleRef, label: labelOf(o.articleRef), qty: o.qty })),
         ...party.value,
@@ -356,17 +364,13 @@ function createOfferService({
     ];
   }
 
-  // Rule 11 — what a period means for a voucher of this band, in the words the page shows under the period control (and as a fact when only one period is sold).
-  const PERIOD_HINTS = Object.freeze({
-    week: Object.freeze({
-      day: 'Semaine : du lundi au vendredi en journée, hors jours fériés. Utilisable le week-end avec un supplément.',
-      evening: 'Semaine : du lundi au jeudi en soirée, hors jours fériés et veilles de jours fériés. Utilisable le week-end avec un supplément.',
-    }),
-    weekend: Object.freeze({
-      day: 'Week-end : samedi, dimanche et jours fériés, en journée. Utilisable tous les jours.',
-      evening: 'Week-end : vendredi, samedi, dimanche et jours fériés, en soirée. Utilisable tous les jours.',
-    }),
-  });
+  // Rule 11, amended by specs/resources/hourly-weekend-window.md rule 12 — what a period means for a voucher of this band, in the words the page shows under the period control (and as a fact when only one
+  // period is sold). The hourly plugin writes the sentence from the weekend window in force: a new voucher buys what the window says today.
+  function hintOf(campaign, period, lang = 'fr') {
+    const hook = resources();
+    if (!hook || typeof hook.weekendText !== 'function' || !campaign.composition) return null;
+    return hook.weekendText({ resourceId: campaign.composition.resourceId, band: campaign.composition.band, period, lang }) || null;
+  }
 
   /** Rules 10-11 — the price of the base contents for each period the campaign sells, the cheapest first as « à partir de ». → `{ ok, periods: [{ period, priceCents, label }] }` | refusal. */
   function periodPrices(campaign) {
@@ -377,7 +381,7 @@ function createOfferService({
       const priced = priceContents(base.contents);
       if (!priced.ok) return priced;
       prices.push({
-        period, priceCents: priced.totalCents, label: rules.PERIOD_LABELS[period], hint: PERIOD_HINTS[period][campaign.composition.band] || null, base: base.contents,
+        period, priceCents: priced.totalCents, label: rules.PERIOD_LABELS[period], hint: hintOf(campaign, period), hintEn: hintOf(campaign, period, 'en'), base: base.contents,
       });
     }
     // The cheapest first, as the docstring says (ties keep the order week, weekend): the first period is the one the page opens on and the one the top-level `contents` and `extraTime.prices` are for.
@@ -410,7 +414,8 @@ function createOfferService({
         contents: contentLines(cheapest.base),
         contentsByPeriod: Object.fromEntries(priced.prices.map((p) => [p.period, contentLines(p.base)])),
         addOns: extrasPricing.priced(campaign.addOns.map((articleRef) => ({ articleRef, label: labelOf(articleRef), maxQty: campaignRules.MAX_QTY }))),
-        periods: priced.prices.map(({ period, priceCents, label, hint }) => ({ period, priceCents, label, hint })),
+        // The English hint rides on each period without being part of its shape (not enumerable): `localize` reads it for an English answer, a French one never shows it.
+        periods: priced.prices.map(({ period, priceCents, label, hint, hintEn }) => Object.defineProperty({ period, priceCents, label, hint }, 'hintEn', { value: hintEn, enumerable: false })),
         extraTime: campaign.extraTimeMaxMinutes > 0 && step ? {
           maxMinutes: campaign.extraTimeMaxMinutes,
           stepMinutes: step,

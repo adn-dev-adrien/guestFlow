@@ -33,6 +33,7 @@ const { createSessionOrdersModel } = require('./sessionOrdersModel');
 const { createPublicSessionService } = require('./publicSessionService');
 const { isOfferedOnline } = require('./sessionQuote');
 const { validateHourlyRates } = require('./resourceRates');
+const { describeRequest } = require('./weekendWindow');
 const { createEquipment } = require('./equipment');
 const { buildPublicSessionController } = require('./publicSessionController');
 const { buildPublicSessionRouter } = require('./publicSessionRoutes');
@@ -135,6 +136,11 @@ function register(ctx) {
   // Rule 10 — the external bookings, the SAS picker's free slots and the planning cards, at their
   // current URLs.
   ctx.mount('/api/resource-bookings', buildRouter(controller, visitController));
+  // specs/resources/hourly-weekend-window.md rules 11-12 — the editor asks what a window reads like (the sentence, the refusal) as it is typed; the server writes every word about it.
+  ctx.route('post', '/api/resources/weekend-window', (req, res) => {
+    const answer = describeRequest(req.body);
+    res.status(answer.status).json(answer.body);
+  });
   ctx.route('get', '/api/resources/:id/free-slots', (req, res) => controller().freeSlots(req, res));
   // Rule 19 of specs/resources/per-person-equipment.md — what a count of the resource's equipment costs a hosted guest, said by the server (« 2 × 8 € = 16 € »).
   ctx.route('get', '/api/resources/:id/equipment-price', (req, res) => controller().equipmentPrice(req, res));
@@ -189,6 +195,8 @@ function register(ctx) {
     limits: (args) => outsideOffer().limits(args),
     bookingsIn: (args) => outsideOffer().bookingsIn(args),
     equipmentFor: (args) => outsideOffer().equipmentFor(args),
+    weekendWindow: (args) => outsideOffer().weekendWindow(args),
+    weekendText: (args) => outsideOffer().weekendText(args),
   });
   ctx.jobs.every({ name: 'resource-holds-expire', intervalMs: 60 * 1000, bootDelayMs: 90 * 1000, run: () => holds().expire() });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });

@@ -1,6 +1,6 @@
 /**
  * The English of the public voucher endpoints (specs/site/site-outside-resource-booking.md rule 41): the sentences the services write in French — refusals of « Mon bain » and of the
- * sale, the band and period words, the period hints, the supplement labels of a recap — said in the page's language. The services stay French (mails, stored recaps, the back-office);
+ * sale, the band and period words, the period hints (written by the hourly plugin), the supplement labels of a recap — said in the page's language. The services stay French (mails, stored recaps, the back-office);
  * the controllers localise the ANSWER, the way `publicOrdersController`'s own MESSAGES already do. An absent or unknown language is French, and a sentence this table does not know is
  * left as the service wrote it, never invented.
  */
@@ -17,18 +17,6 @@ const languageOf = (req) => {
 const quoted = (text) => text.replace(/«\s?/g, '“').replace(/\s?»/g, '”');
 
 const PERIOD = Object.freeze({ semaine: 'week', 'week-end': 'weekend' });
-
-/** The period hints of rule 11 of the week-weekend spec, per period and band — public holidays included, as `periodOf` reads them. */
-const PERIOD_HINTS = Object.freeze({
-  week: Object.freeze({
-    day: 'Week: Monday to Friday during the day, public holidays excepted. Usable at the weekend with a supplement.',
-    evening: 'Week: Monday to Thursday in the evening, public holidays and their eves excepted. Usable at the weekend with a supplement.',
-  }),
-  weekend: Object.freeze({
-    day: 'Weekend: Saturday, Sunday and public holidays, during the day. Usable every day.',
-    evening: 'Weekend: Friday, Saturday, Sunday, public holidays and the eve of a public holiday, in the evening. Usable every day.',
-  }),
-});
 
 const SENTENCES = Object.freeze({
   'Demande invalide.': 'Invalid request.',
@@ -203,22 +191,22 @@ function labelOf(node, written, names) {
 function localize(node, lang, context = {}) {
   if (lang !== 'en' || node === null || typeof node !== 'object') return node;
   if (Array.isArray(node)) return node.map((item) => localize(item, lang, context));
-  const here = node.band && node.band.key ? { ...context, bandKey: node.band.key } : context;
   const operatorNode = OPERATOR_KINDS.has(node.kind);
   const copy = {};
   for (const [key, value] of Object.entries(node)) {
-    if (key === 'hint' && typeof value === 'string' && node.period && here.bandKey && PERIOD_HINTS[node.period] && PERIOD_HINTS[node.period][here.bandKey]) copy[key] = PERIOD_HINTS[node.period][here.bandKey];
-    else if (key === 'label' && typeof value === 'string') copy[key] = labelOf(node, value, here.names);
+    // The English of a period hint is written by the hourly plugin from the weekend window (specs/resources/hourly-weekend-window.md rule 12) and rides on the period, not enumerable.
+    if (key === 'hint' && typeof value === 'string' && node.period && typeof node.hintEn === 'string') copy[key] = node.hintEn;
+    else if (key === 'label' && typeof value === 'string') copy[key] = labelOf(node, value, context.names);
     else if (key === 'detail' && typeof value === 'string' && operatorNode) copy[key] = value;
     else if (['detail', 'supplementLabel'].includes(key) && typeof value === 'string') copy[key] = sentence(value);
-    else if (key === 'resourceName' && typeof value === 'string' && here.names && Number.isInteger(node.resourceId)) copy[key] = here.names.resourceName(node.resourceId, value);
-    else if (key === 'resource' && here.names && value && typeof value === 'object' && Number.isInteger(value.id) && typeof value.name === 'string') {
-      copy[key] = { ...localize(value, lang, here), name: here.names.resourceName(value.id, value.name) };
-    } else copy[key] = localize(value, lang, here);
+    else if (key === 'resourceName' && typeof value === 'string' && context.names && Number.isInteger(node.resourceId)) copy[key] = context.names.resourceName(node.resourceId, value);
+    else if (key === 'resource' && context.names && value && typeof value === 'object' && Number.isInteger(value.id) && typeof value.name === 'string') {
+      copy[key] = { ...localize(value, lang, context), name: context.names.resourceName(value.id, value.name) };
+    } else copy[key] = localize(value, lang, context);
   }
   return copy;
 }
 
 module.exports = {
-  languageOf, messageOf, localize, PERIOD_HINTS, longDate,
+  languageOf, messageOf, localize, longDate,
 };
