@@ -17,7 +17,7 @@ vi.mock('../../sdk', async () => {
 });
 
 const LINK = {
-  url: 'https://bain.example.test/b/AAAAAAAAAAAAAAAAAAAAAA', qrDataUri: 'data:image/png;base64,AAAA', createdAt: '2026-12-07T10:00:00Z', email: 'marie@example.test',
+  url: 'https://bain.example.test/b/AAAAAAAAAAAAAAAAAAAAAA', qrDataUri: 'data:image/png;base64,AAAA', createdAt: '2026-12-07T10:00:00Z', email: 'marie@example.test', // date-literal-ok: the suite hands its own clock, never the real today
 };
 
 beforeEach(() => {
