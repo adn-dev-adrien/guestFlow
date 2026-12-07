@@ -111,6 +111,23 @@ function createOrdersModel(db) {
     },
 
     /**
+     * specs/guest-app/guest-app-bath-session-access.md rule 21 — the standing orders of a booking that no longer exists (deleted, or a no-show) are cancelled, mirroring `cancelForStay`.
+     * A card order already paid is left alone: its money is on the booking, which refuses its own deletion while it holds any. → the orders it moved.
+     */
+    cancelForBooking(bookingId, { now, reason = 'session' }) {
+      const rows = db.prepare("SELECT * FROM guest_orders WHERE resourceBookingId = ? AND status IN ('awaiting_payment', 'confirmed', 'paid') AND NOT (payment = 'card' AND paidAt IS NOT NULL)")
+        .all(Number(bookingId)).map(toOrder);
+      return rows.filter((order) => move(order.id, [order.status], 'cancelled', {
+        cancelledAt: now.toISOString(), cancelReason: reason, heldUntil: null, closedAt: now.toISOString(),
+      }));
+    },
+
+    /** The bookings that still have a standing order of « Mon bain » to look at. */
+    bookingsWithStandingOrders() {
+      return db.prepare("SELECT DISTINCT resourceBookingId AS id FROM guest_orders WHERE resourceBookingId IS NOT NULL AND status IN ('awaiting_payment', 'confirmed', 'paid')").all().map((r) => Number(r.id));
+    },
+
+    /**
      * specs/sas/arrival-sas-rework.md rule 11 — the operator withdraws any standing order, before or during the stay (`cancelReason = 'operator'`).
      * → the order cancelled, or null when it had moved on.
      */

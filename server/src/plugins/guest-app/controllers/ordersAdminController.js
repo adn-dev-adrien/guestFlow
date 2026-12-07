@@ -49,7 +49,7 @@ const addDays = (ymd, days) => new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 
 const coreGivenBack = (order) => sdk.coreModule('refundGivenBack').refGivenBack(order.reservationId, `order:${Number(order.id)}:`);
 
 function buildOrdersAdminController({
-  orders, stays, lodgings, now, givenBack = coreGivenBack, bookingOf = () => null,
+  orders, stays, lodgings, now, givenBack = coreGivenBack, bookingOf = () => null, settleGoneSessions = () => [],
 }) {
   const lodgingNames = new Map();
   const lodgingName = (propertyId) => {
@@ -124,7 +124,8 @@ function buildOrdersAdminController({
       canMarkDelivered: standing && !gone,
       // specs/sas/arrival-sas-rework.md rule 11 — the operator cancels any standing order; a card one is cancelled without refund.
       // An order of « Mon bain » is changed on the fiche « Passage », where its lines are the booking's own.
-      canCancel: !gone && !order.resourceBookingId && ['confirmed', 'paid', 'delivered'].includes(order.status),
+      // An order of a session still on the planning is changed on its fiche; one whose booking is gone has no fiche left, so the staff can withdraw it.
+      canCancel: (session ? session.gone : !gone) && ['confirmed', 'paid', 'delivered'].includes(order.status),
       cancelWarning: order.payment === 'card' && order.paidAt ? 'Payée par carte : pas de remboursement.' : null,
       markLabel: markLabel(order),
     };
@@ -134,6 +135,7 @@ function buildOrdersAdminController({
     const status = req.query.status === undefined ? 'todo' : req.query.status;
     if (!['todo', 'all'].includes(status)) return res.status(400).json({ error: 'Filtre inconnu.' });
     lodgingNames.clear();
+    settleGoneSessions();
     const all = status === 'all';
     const at = now();
     const from = all ? new Date(at.getTime() - ALL_SINCE_DAYS * DAY_MS).toISOString() : null;

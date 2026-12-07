@@ -183,6 +183,13 @@ function buildGuestApi({
     return moved;
   }
 
+  /** Rule 21 — the orders of a session whose booking was deleted or marked no-show are cancelled, so the staff never prepare for a session that is gone. */
+  function cancelOrdersOfGoneSessions() {
+    const offer = bookingAccess();
+    if (!offer) return [];
+    return orders().bookingsWithStandingOrders().filter((id) => !offer.sessionOf(id)).flatMap((id) => orders().cancelForBooking(id, { now: now() }));
+  }
+
   const collectionOf = (reservationId, at) => sale().collectionOf(reservationId, at);
 
   const demoPricing = buildDemoPricing({ db, sale });
@@ -264,7 +271,7 @@ function buildGuestApi({
     });
   }
   const arrivalOrders = buildArrivalOrdersController({
-    db, orders, stays, stayLines, shop, stock, alertStock, sale, now,
+    db, orders, stays, stayLines, shop, stock, alertStock, sale, now, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
   });
   const links = buildStayLinksController({
     stayLinks, stays, lodgings, sessions, guestHost, now,
@@ -308,7 +315,7 @@ function buildGuestApi({
       }),
       bathAdmin,
       stayLinks: links,
-      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
+      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
       home, places, arrivalTime,
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -333,6 +340,7 @@ function buildGuestApi({
     // Rule 71 — what the arrival SAS names of the stay's app orders. Rule 72 — a stay that is gone cancels its orders. Rules 70, 89 — what the J-7 and J-2 e-mails may promise.
     ordersAtArrival: arrivalOrders.dataFor,
     cancelOrdersOf,
+    cancelOrdersOfGoneSessions,
     emailFacts,
     // specs/guest-app/guest-app-come-to-estate.md rule 14 — the J-2 e-mail's route line needs a destination to open on.
     estateHasDestination: () => Boolean(comeToEstate.destinationOf((key) => settingsStore().get(key))),
@@ -457,7 +465,7 @@ function register(ctx) {
     name: 'order-expiry',
     intervalMs: 60 * 1000,
     bootDelayMs: 30 * 1000,
-    run: async () => { api.expireOrders(); },
+    run: async () => { api.expireOrders(); api.cancelOrdersOfGoneSessions(); },
   });
 
   // Rule 55 (pricing-components) — the staff's push for an order is an observer of the sale, never part of it.

@@ -2,7 +2,7 @@
 // « Hors séance » when a moved booking leaves a delivery outside its hours, the planning card, and no order for an extension (it sold nothing to prepare).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { paris } = require('./guestAppFixtures');
+const { livePlugins, paris } = require('./guestAppFixtures');
 const { DAY, move, startBath } = require('./bathSessionFixtures');
 
 async function withBath(fn) {
@@ -53,4 +53,32 @@ test('rule 19: an extension is no order for the staff to prepare', () => withBat
   await ctx.open();
   await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' });
   assert.deepEqual((await ctx.call('GET', `${ADMIN}/orders?status=all`, null, { cookie: null })).body.orders, []);
+}));
+
+test('rule 21: the standing orders of a booking that was deleted or marked no-show are cancelled — the staff list never keeps them « À préparer »', () => withBath(async (ctx) => {
+  const id = await orderOnSite(ctx);
+  assert.equal((await ctx.call('GET', `${ADMIN}/orders`, null, { cookie: null })).body.orders.length, 1);
+  ctx.state.booking = null;
+  assert.deepEqual((await ctx.call('GET', `${ADMIN}/orders`, null, { cookie: null })).body.orders, [], 'gone from « à préparer »');
+  const row = (await ctx.call('GET', `${ADMIN}/orders?status=all`, null, { cookie: null })).body.orders.find((o) => o.id === id);
+  assert.deepEqual([row.status, row.canCancel], ['cancelled', false]);
+  assert.equal(ctx.db.prepare('SELECT cancelReason FROM guest_orders WHERE id = ?').get(id).cancelReason, 'session');
+}));
+
+test('rule 21: an admin cancel of a session order is refused while the booking stands (the fiche changes it) and allowed once the booking is gone; a card-paid one is refused either way', () => withBath(async (ctx) => {
+  const restore = livePlugins({ hourly: false, payment: 'ready' });
+  const note = await orderOnSite(ctx);
+  const refused = await ctx.call('POST', `${ADMIN}/orders/${note}/cancel`, {}, { cookie: null });
+  assert.deepEqual([refused.status, refused.body.code], [409, 'ORDER_ON_FICHE']);
+  const card = (await ctx.call('POST', `${GUEST}/orders`, { lines: [{ kind: 'option', id: 11, quantity: 1 }], payment: 'card' })).body.data.orderId;
+  assert.equal(ctx.api.orderPaid({ reservationId: null, ref: String(card), linkId: 1, amountCents: 1400, paidDate: DAY, paidAt: `${DAY}T17:15:00Z`, providerPaymentId: 'p1' }).effect, 'guest-order-paid');
+  const paidRefused = await ctx.call('POST', `${ADMIN}/orders/${card}/cancel`, {}, { cookie: null });
+  assert.deepEqual([paidRefused.status, paidRefused.body.code], [409, 'ORDER_ON_FICHE']);
+  ctx.state.booking = null;
+  const stillRefused = await ctx.call('POST', `${ADMIN}/orders/${card}/cancel`, {}, { cookie: null });
+  assert.deepEqual([stillRefused.status, stillRefused.body.code], [409, 'ORDER_PAID_BY_CARD']);
+  assert.equal(ctx.db.prepare('SELECT status FROM guest_orders WHERE id = ?').get(card).status, 'paid', 'the money is on the booking: nothing is cancelled here');
+  const allowed = await ctx.call('POST', `${ADMIN}/orders/${note}/cancel`, {}, { cookie: null });
+  assert.deepEqual([allowed.status, allowed.body.order.status], [200, 'cancelled']);
+  restore();
 }));
