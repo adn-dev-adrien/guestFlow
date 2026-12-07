@@ -2,6 +2,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import DialogProvider from '../../../components/DialogProvider';
 import BookingInvoiceBlock from '../BookingInvoiceBlock';
 
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
@@ -29,13 +30,13 @@ test('rule 13 — a payment on the books offers « Créer la facture dans Qonto 
 });
 
 test('rules 17-19 — pending, attached and failed attachments each say what they are', () => {
-  const { rerender } = render(<BookingInvoiceBlock {...base} booking={invoiced('pending')} />);
+  const { rerender } = render(<DialogProvider><BookingInvoiceBlock {...base} booking={invoiced('pending')} /></DialogProvider>);
   expect(screen.getByText(/En attente du lot CB du 09\/11/)).toBeInTheDocument();
-  rerender(<BookingInvoiceBlock {...base} booking={invoiced('attached')} />);
+  rerender(<DialogProvider><BookingInvoiceBlock {...base} booking={invoiced('attached')} /></DialogProvider>);
   expect(screen.getByText(/pièce jointe au lot CB du 09\/11/)).toBeInTheDocument();
-  rerender(<BookingInvoiceBlock {...base} booking={invoiced('failed')} />);
+  rerender(<DialogProvider><BookingInvoiceBlock {...base} booking={invoiced('failed')} /></DialogProvider>);
   expect(screen.getByRole('button', { name: 'Choisir la transaction' })).toBeInTheDocument();
-  rerender(<BookingInvoiceBlock {...base} booking={invoiced(null, false)} />);
+  rerender(<DialogProvider><BookingInvoiceBlock {...base} booking={invoiced(null, false)} /></DialogProvider>);
   expect(screen.getByText('Facture F-2026-0142 créée dans Qonto.')).toBeInTheDocument();
   expect(screen.getByText(/Seule la note reste modifiable/)).toBeInTheDocument();
 });

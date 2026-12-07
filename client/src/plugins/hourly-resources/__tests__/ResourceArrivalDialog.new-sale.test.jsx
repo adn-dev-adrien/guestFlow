@@ -2,6 +2,7 @@
 // counter's « Vente hors séjour » seeded with the visit's client (`visit.newSale.client`): its quote goes with `customer: { clientId }` and no name or e-mail is asked.
 // A visit with `newSale: null` (not invoiced, or the reception) offers no such action.
 import React from 'react';
+import DialogProvider from '../../../components/DialogProvider';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
@@ -45,7 +46,7 @@ beforeEach(() => {
 
 test('invoiced: « Nouvelle vente » opens the counter dialog on the visit\'s client, whose quote carries its clientId', async () => {
   api.getResourceVisit.mockResolvedValue(invoicedVisit({ client: CLIENT }));
-  render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  render(<DialogProvider><ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} /></DialogProvider>);
   await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle vente' }));
   const sale = await screen.findByRole('dialog', { name: 'Vente hors séjour' });
@@ -59,7 +60,7 @@ test('invoiced: « Nouvelle vente » opens the counter dialog on the visit\'s cl
 
 test('no `newSale` from the server: no « Nouvelle vente »', async () => {
   api.getResourceVisit.mockResolvedValue(invoicedVisit(null));
-  render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  render(<DialogProvider><ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} /></DialogProvider>);
   await goToStep('Récapitulatif');
   await screen.findByText('Facturée : nouvelle vente séparée.');
   expect(screen.queryByRole('button', { name: 'Nouvelle vente' })).toBeNull();

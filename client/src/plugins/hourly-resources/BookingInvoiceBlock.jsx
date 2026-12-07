@@ -1,7 +1,7 @@
 /**
  * BookingInvoiceBlock — the Qonto invoice of a resource booking (specs/resource-booking-pricing-and-invoicing.md rules 2,
- * 13-19, 25). Before issue: « Créer la facture dans Qonto » (checked on a card payment) and the optional address. After:
- * the number, the attachment to the day's card credit, « Réessayer » / « Choisir la transaction » when it failed.
+ * 13-19, 25). Before issue: « Créer la facture dans Qonto » (checked on a card payment) and the optional address. After: the stored invoice, drawn by the shared
+ * `InvoiceAttachmentBlock` (online-sale-invoices rules 12-19, 23-28): its number, where the PDF was joined, « Réessayer » / « Choisir la transaction », and the three actions.
  * Every state is the server's (`booking.invoice`, `qontoReady`); this renders and forwards clicks.
  *
  * Props:
@@ -29,8 +29,8 @@
  *   showAddress   boolean — a guest with no client record
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, TextField, Typography } from '@mui/material';
-import { FocusKeeper } from '../sdk';
+import { Alert, Box, Button, Checkbox, FormControlLabel, Typography } from '@mui/material';
+import { FocusKeeper, InvoiceAttachmentBlock } from '../sdk';
 import BillingAddressFields from './BillingAddressFields';
 
 export default function BookingInvoiceBlock({ reserve = false, ...props }) {
@@ -55,39 +55,22 @@ function InvoiceBlockContent({
   booking = null, qontoReady, offered, checked, onCheck, billing, onBilling, addressAsked = false, internalCash = false, reason = null,
   pending = false, cardDay = '', onIssue, onAttach, onPickTransaction, busy = false, showAddress = true,
 }) {
-  const [picking, setPicking] = useState(false);
-  const [transactionId, setTransactionId] = useState('');
   const invoice = booking && booking.invoice && !booking.invoice.cancelled ? booking.invoice : null;
 
   if (invoice) {
-    const state = invoice.attachment.state;
-    const paidByCard = Boolean(booking.payment && booking.payment.hasCard);
     return (
-      <Box sx={{ display: 'grid', gap: 1 }}>
-        {paidByCard && state === 'attached' && <Alert severity="success">Facture {invoice.number}, pièce jointe au lot CB du {cardDay} dans Qonto.</Alert>}
-        {paidByCard && state === 'pending' && (
-          <Alert severity="warning" action={<Button size="small" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>}>
-            Facture {invoice.number} créée dans Qonto. En attente du lot CB du {cardDay} pour y joindre la pièce.
-          </Alert>
-        )}
-        {paidByCard && state === 'failed' && (
-          <Alert severity="error">
-            Facture {invoice.number} · pièce non rattachée : aucun lot CB du {cardDay} trouvé en 7 jours.
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-              <Button size="small" variant="outlined" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>
-              <Button size="small" onClick={() => setPicking((v) => !v)} sx={{ minHeight: 44 }}>Choisir la transaction</Button>
-            </Box>
-            {picking && (
-              <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}>
-                <TextField size="small" label="Identifiant de la transaction Qonto" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} sx={{ flex: '1 1 220px' }} />
-                <Button size="small" variant="contained" disabled={!transactionId.trim() || busy} onClick={() => onPickTransaction(transactionId.trim())} sx={{ minHeight: 44 }}>Joindre</Button>
-              </Box>
-            )}
-          </Alert>
-        )}
-        {!paidByCard && <Alert severity="success">Facture {invoice.number} créée dans Qonto.</Alert>}
+      <InvoiceAttachmentBlock
+        number={invoice.number}
+        attachment={invoice.attachment}
+        batch={Boolean(booking.payment && booking.payment.hasCard) && !invoice.attachment.creditLabel}
+        cardDay={cardDay}
+        onAttach={onAttach}
+        onPickTransaction={onPickTransaction}
+        busy={busy}
+        invoicePath={`/resource-bookings/${booking.id}/invoice`}
+      >
         <Alert severity="info">Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</Alert>
-      </Box>
+      </InvoiceAttachmentBlock>
     );
   }
 
