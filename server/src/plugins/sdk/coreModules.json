@@ -1247,5 +1247,12 @@
     "compositionError",
     "defaultsFor",
     "readComposition"
+  ],
+  "invoiceMail": [
+    "STABLE_KEY",
+    "attachmentName",
+    "factsOf",
+    "isValidEmail",
+    "preview"
   ]
 }

@@ -24,7 +24,7 @@ const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value
 const wholeNumber = (value) => (typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN);
 
 function createController({
-  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, equipment = null, now = () => new Date(),
+  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, invoiceMail = null, equipment = null, now = () => new Date(),
 }) {
   // Rule 2 — whether an invoice can be made now: the server's answer, never guessed by the screen.
   const invoiceReady = () => sdk.coreModule('invoiceIssuers').ready();
@@ -40,7 +40,7 @@ function createController({
     ? { ...arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()), ...departureSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()) }
     : {});
   const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
-  const withReady = (booking, req = null) => (booking ? { ...booking, invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
+  const withReady = (booking, req = null) => (booking ? { ...(invoicing ? invoicing().decorate(booking) : booking), invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}) });
 
   function planningEvents(req, res) {
@@ -230,6 +230,31 @@ function createController({
     return res.json(withReady(model().findById(req.params.id), req));
   }
 
+  // Rules 24-25 (online-sale-invoices) — Qonto's PDF of the invoice, streamed and never stored; where the operator opens it in Qonto.
+  async function invoicePdf(req, res) {
+    const result = await invoicing().invoicePdf(req.params.id);
+    if (result.error) return fail(res, result);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${result.fileName}"`, 'Cache-Control': 'private, no-store' });
+    return res.send(Buffer.from(result.bytes));
+  }
+
+  // Rules 26-28 — the invoice by e-mail, from GuestFlow: the dialog's preview, then the send.
+  async function previewInvoiceMail(req, res) {
+    const { status, body } = await invoiceMail().preview(req.params.id, req.body || {});
+    return res.status(status).json(body);
+  }
+
+  async function sendInvoiceMail(req, res) {
+    const { status, body } = await invoiceMail().send(req.params.id, req.body || {});
+    return res.status(status).json(body);
+  }
+
+  function invoiceAppUrl(req, res) {
+    const result = invoicing().invoiceAppUrl(req.params.id);
+    if (result.error) return fail(res, result);
+    return res.json({ url: result.url });
+  }
+
   /**
    * Bookable slots of one resource over a reservation's stay, for the arrival SAS picker
    * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4 rules 21, 25). Every slot comes back
@@ -316,7 +341,7 @@ function createController({
 
   return {
     planningEvents, calendarItems: calendarItems_, occupiedSlots, list, getOne, create, preview, update, setPeople, equipmentPrice, remove,
-    recordPayment, clearPayment, issueInvoice, attachInvoice,
+    recordPayment, clearPayment, issueInvoice, attachInvoice, invoicePdf, invoiceAppUrl, previewInvoiceMail, sendInvoiceMail,
     freeSlots, resourceCards, setResourceCardDone,
     // The booking as every route answers it (`invoiceReady`, `actions`), for the visit routes that answer a booking too.
     bookingPayload: withReady,

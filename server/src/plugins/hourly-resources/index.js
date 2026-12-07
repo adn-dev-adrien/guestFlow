@@ -43,6 +43,7 @@ const { createDayArrivals } = require('./dayArrivals');
 const { createEquipmentHandouts } = require('./equipmentHandouts');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
+const { createInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
 const { SETTINGS, standaloneVatRateOf, outsideVatRateOf } = require('./settings');
 const termsSeed = require('./termsSeed');
 
@@ -86,8 +87,12 @@ function register(ctx) {
   const reservations = sdk.coreModule('reservationsModel');
   const invoicing = lazy(() => createInvoicing({ bookings, visits }));
   const calendarItems = lazy(() => createCalendarItemsModel(ctx.db));
+  // specs/accounting/online-sale-invoices.md rules 26-28 — the invoice of a booking by e-mail, sent by GuestFlow with Qonto's PDF.
+  const invoiceMail = lazy(() => createInvoiceMail({
+    db: ctx.db, bookings, visits, invoicing, sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
+  }));
   const controller = lazy(() => createController({
-    bookings, calendarItems, scheduling, planningCards, reservations, invoicing, equipment: equipmentRules,
+    bookings, calendarItems, scheduling, planningCards, reservations, invoicing, invoiceMail, equipment: equipmentRules,
   }));
   const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks, bookings }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
@@ -173,7 +178,7 @@ function register(ctx) {
     Promise.resolve().then(() => sdk.coreModule('notificationService').notifyOperator(notice)).catch(() => {});
   };
   const outsideOffer = lazy(() => createOutsideOffer({
-    db: ctx.db, bookings, occupancy: occupancyModel.create(ctx.db), holds: holds(), terms: ctx.terms, notify,
+    db: ctx.db, bookings, occupancy: occupancyModel.create(ctx.db), holds: holds(), terms: ctx.terms, notify, invoiceAtPayment: (bookingId) => invoicing().issueAtPayment(bookingId),
   }));
   ctx.resourceBookingOffer({
     freeSlots: (args) => outsideOffer().freeSlots(args),
@@ -211,6 +216,15 @@ function register(ctx) {
   }));
   // specs/emails/outside-stay-email-log.md rules 9-10 — « Renvoyer » of the e-mail history: this plugin sends its own confirmation again.
   ctx.mail.onResend('session-booking', (args) => publicSessions().resendConfirmation(args));
+  ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => invoiceMail().resend(args));
+  // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the session a payment link paid, so the provider joins its PDF to the credits.
+  ctx.saleInvoices(({ paymentLinkId }) => {
+    if (!hasTable(ctx.db, 'resource_bookings') || !hasTable(ctx.db, 'standalone_sale_payments')) return null;
+    const found = ctx.db.prepare(`SELECT b.qontoInvoiceId AS invoiceId FROM standalone_sale_payments p
+      JOIN resource_bookings b ON b.saleRef = 'standalone:' || p.saleId
+      WHERE p.source = ? AND b.qontoInvoiceId IS NOT NULL AND b.invoiceCancelledAt IS NULL LIMIT 1`).get(`payment-link:${paymentLinkId}`);
+    return found || null;
+  });
   const proofGuard = sdk.proofGuard.createProofGuard({ secret: () => sdk.secrets.getOrCreate(sdk.proofOfWork.SECRET_NAME, 32) });
   const sessionRouter = lazy(() => {
     const limiters = sdk.coreModule('rateLimiters');

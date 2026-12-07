@@ -14,6 +14,11 @@
 const sdk = require('../sdk');
 
 const ATTACH_WINDOW_DAYS = 7;
+const LINK_SOURCE = /^payment-link:(\d+)$/;
+// Online-sale-invoices rule 2 — an issue refused for a reason that may go away is tried again by the hourly job; the others say what they are and wait for the operator.
+const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_REAUTH']);
+const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE']);
+const PDF_PENDING_MESSAGE = 'PDF pas encore prêt chez Qonto. Réessayer dans un instant.';
 const { toCents: cents } = sdk.coreModule('money');
 const dayMs = 86400000;
 
@@ -33,6 +38,16 @@ function invoiceRefusal(row, issuer) {
   return null;
 }
 
+// Online-sale-invoices rule 3 — what a gift voucher paid on a line (`prepaid` tender): its VAT was declared on the voucher's own invoice, so the session's invoice states the rest only.
+const prepaidByLineOf = (money) => {
+  const byLine = new Map();
+  if (!money.saleId) return byLine;
+  sdk.coreModule('standaloneSale').paidByOf(money.saleId).filter((paid) => paid.kind === 'prepaid')
+    .forEach((paid) => byLine.set(paid.lineRef, (byLine.get(paid.lineRef) || 0) + Number(paid.amountCents)));
+  return byLine;
+};
+const prepaidCentsOf = (money) => [...prepaidByLineOf(money).values()].reduce((sum, cents) => sum + cents, 0);
+
 // Rule 34 of the outside-visit spec — the session paid on the booking, carried by the document as its `paidElsewhere` line.
 const paidElsewhereLine = (money) => money.document.lines.find((line) => line.source === 'paidElsewhere') || null;
 // Does the document hold money of its own (a line sold on it, offered and cancelled lines aside)?
@@ -43,7 +58,7 @@ const documentHoldsMoney = (money) => money.document.lines.some((line) => line.s
 function documentInvoiceRefusal(row, money, issuer, { basis = null } = {}) {
   if (row.reservationId) return { status: 409, code: 'BOOKING_HAS_STAY', error: 'Cette séance appartient à un séjour.' };
   if (row.frozen) return { status: 409, code: 'BOOKING_INVOICED', error: 'Déjà facturée.' };
-  if (!(money.totalCents > 0)) return { status: 400, code: 'NOTHING_TO_INVOICE', error: 'Total à 0 € : pas de facture.' };
+  if (!(money.totalCents - prepaidCentsOf(money) > 0)) return { status: 400, code: 'NOTHING_TO_INVOICE', error: 'Total à 0 € : pas de facture.' };
   if (money.remainingCents > 0) return { status: 409, code: 'REMAINING_DUE', error: 'Reste à payer : facture après le solde.' };
   // Loop t1 AV-1 — money owed back on the document is given back first: an invoice states what was kept.
   if (money.document && money.document.totals && money.document.totals.refundOwedCents > 0) {
@@ -98,12 +113,23 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
   function documentRequestOf(basis, money) {
     const { row, who } = basis;
     const lines = money.document.lines.filter((line) => line.status === 'paid' && line.totalCents > 0);
+    const prepaid = prepaidByLineOf(money);
     const items = [];
     let discount = null;
     for (const line of lines) {
       const vatRate = Number(line.vatRate || 0);
       const vatGroup = `${line.source === 'paidElsewhere' ? 'booking:' : ''}${line.vatClass}|${vatRate}`;
       const parts = line.components && line.components.length ? line.components : null;
+      // Rule 3 — a line a voucher paid, wholly or in part, is invoiced for what the card paid: one item, the voucher's cents left to the voucher's invoice.
+      const covered = prepaid.get(line.ref) || 0;
+      if (covered > 0) {
+        if (line.totalCents - covered > 0) {
+          items.push({
+            title: line.label, description: line.detail || '', amountCents: line.totalCents - covered, vatRate, vatGroup,
+          });
+        }
+        continue;
+      }
       if (!parts) {
         items.push({
           title: line.label, description: line.detail || '', amountCents: line.totalCents, vatRate, vatGroup,
@@ -130,7 +156,7 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
       performanceDate: row.date,
       items,
       discount,
-      expectedTotalCents: money.totalCents,
+      expectedTotalCents: money.totalCents - prepaidCentsOf(money),
       paid: true,
     };
   }
@@ -151,13 +177,10 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     const rates = [...new Set(request.items.map((item) => item.vatRate))];
     bookings().storeInvoice(id, {
       invoiceId: issued.invoiceId, number: issued.number, clientId: issued.clientId, clientIdentity: basis.clientIdentity,
-      vatRate: rates.length === 1 ? rates[0] : null, total: sdk.coreModule('money').fromCentsStrict(money.totalCents), markedPaid: issued.markedPaid,
+      vatRate: rates.length === 1 ? rates[0] : null, total: sdk.coreModule('money').fromCentsStrict(request.expectedTotalCents), markedPaid: issued.markedPaid,
       markPending: Boolean(issued.markPending),
     });
-    if (row.payment && row.payment.hasCard) {
-      bookings().setAttachment(id, { state: 'pending' });
-      await attach(id).catch(() => {});
-    }
+    await joinAfterIssue(id);
     return { ok: true, invoice: bookings().findById(id).invoice };
   }
 
@@ -262,11 +285,110 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
       vatRate: basis.breakdown.vat ? basis.breakdown.vat.rate : null, total: Number(basis.row.totalPrice), markedPaid: issued.markedPaid,
       markPending: Boolean(issued.markPending),
     });
-    if (basis.row.payment.hasCard) {
+    await joinAfterIssue(id);
+    return { ok: true, invoice: bookings().findById(id).invoice };
+  }
+
+  /**
+   * Rule 12 — where the money arrived decides the credit its invoice is joined to: a payment link's money → the payment provider's credits, a card taken at the desk → the day's
+   * on-site batch, anything else → nothing. An online payment never looks for the on-site batch.
+   * @returns {{ kind: 'link', linkIds: string[], paidOn: string|null } | { kind: 'batch', paidOn: string } | { kind: 'none' }}
+   */
+  function routeOf(id) {
+    const raw = bookings().rawById(id);
+    const money = raw && raw.saleRef && visits ? visits().moneyOf(raw) : null;
+    const linked = money ? money.payments.filter((payment) => LINK_SOURCE.test(String(payment.source || ''))) : [];
+    if (linked.length) {
+      return { kind: 'link', linkIds: linked.map((payment) => LINK_SOURCE.exec(payment.source)[1]), paidOn: linked.map((payment) => payment.paidAt).sort()[0] || null };
+    }
+    const row = bookings().findById(id);
+    if (row && row.payment && row.payment.hasCard) return { kind: 'batch', paidOn: row.payment.paidAt };
+    return { kind: 'none' };
+  }
+
+  async function joinAfterIssue(id) {
+    const route = routeOf(id);
+    if (route.kind === 'batch') {
       bookings().setAttachment(id, { state: 'pending' });
       await attach(id).catch(() => {});
+    } else if (route.kind === 'link') {
+      await attachToCredits(id, route).catch(() => {});
     }
-    return { ok: true, invoice: bookings().findById(id).invoice };
+  }
+
+  const attachToCredits = async (id, route) => {
+    const invoiceId = bookings().rawById(id).qontoInvoiceId;
+    for (const paymentLinkId of route.linkIds) {
+      // eslint-disable-next-line no-await-in-loop
+      await sdk.core.payments.attachToCredits({ invoiceId, paymentLinkId });
+    }
+  };
+
+  // Rule 18 — the attachment as the block reads it: for an online payment, the credits the provider carries it on (`creditLabel`, `parts`); a card taken at the desk keeps its own columns.
+  function attachmentOf(id, route) {
+    const invoiceId = bookings().rawById(id).qontoInvoiceId;
+    return sdk.core.payments.attachmentView({ invoiceId, paymentLinkId: route.linkIds[0], paidOn: route.paidOn, route: 'link' });
+  }
+
+  /** The booking as a screen reads it: the attachment of an online-paid invoice from the provider's credits (rule 18). */
+  function decorate(booking) {
+    if (!booking || !booking.invoice || booking.invoice.cancelled) return booking;
+    const route = routeOf(booking.id);
+    if (route.kind !== 'link') return { ...booking, invoice: { ...booking.invoice, attachment: { ...booking.invoice.attachment, creditLabel: null, parts: [] } } };
+    const view = attachmentOf(booking.id, route);
+    if (!view) return booking;
+    return {
+      ...booking,
+      invoice: {
+        ...booking.invoice,
+        attachment: {
+          state: view.state, attempts: view.attempts, error: view.error, creditLabel: view.creditLabel, parts: view.parts,
+        },
+      },
+    };
+  }
+
+  // Rules 1-2 — one issue at a time per booking: the payment's own call, the hourly retry and the operator's click may overlap.
+  const issuing = new Set();
+
+  /**
+   * Rule 1 — a session paid online is invoiced right after its booking commits. Never throws, never touches the booking or its payment: what Qonto refuses is recorded on the
+   * booking (`invoiceAuto`) and tried again by the hourly job (rule 2).
+   */
+  async function issueAtPayment(id) {
+    if (issuing.has(id)) return { skipped: true };
+    issuing.add(id);
+    try {
+      const raw = bookings().rawById(id);
+      if (!raw || (raw.qontoInvoiceId && !raw.invoiceCancelledAt)) return { skipped: true };
+      const issuer = issuers();
+      if (!issuer) return { skipped: true };
+      if (!issuer.isReady()) {
+        bookings().setAutoInvoice(id, { state: 'pending', error: 'Facturation Qonto non connectée.' });
+        return { pending: true };
+      }
+      const result = await issue(id);
+      if (result.ok) {
+        bookings().setAutoInvoice(id, null);
+        return result;
+      }
+      bookings().setAutoInvoice(id, autoStateOf(result));
+      return result;
+    } catch (err) {
+      logger.error(`[hourly-resources] invoice at payment of booking ${id} failed:`, err && err.message);
+      bookings().setAutoInvoice(id, { state: 'pending', error: 'Qonto n’a pas répondu : nouvel essai dans l’heure.' });
+      return { pending: true };
+    } finally {
+      issuing.delete(id);
+    }
+  }
+
+  // Rule 2 — `ISSUER_NEEDS_ADDRESS` is not retried: the booking asks for the address. A refusal of the rule-13 kind (nothing to invoice, a stay's session…) leaves nothing to show.
+  function autoStateOf(result) {
+    if (result.code === 'QONTO_NEEDS_ADDRESS') return { state: 'needs-address', error: result.error };
+    if (RETRIED_CODES.has(result.code)) return { state: 'pending', error: result.error };
+    if (GIVEN_UP_CODES.has(result.code)) return { state: 'failed', error: result.error };
+    return null;
   }
 
   /**
@@ -276,8 +398,11 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
   async function attach(id, { transactionId = null } = {}) {
     const row = bookings().findById(id);
     if (!row || !row.invoice || row.invoice.cancelled) return { error: 'Pas de facture à joindre.', status: 400 };
-    if (row.invoice.attachment.state === 'attached') return { ok: true, attachment: row.invoice.attachment };
     const issuer = issuers();
+    const route = routeOf(id);
+    if (route.kind === 'link') return attachOnline(id, route, { transactionId, issuer });
+    if (!row.payment) return { error: 'Pas de paiement à rapprocher.', status: 400, code: 'NOT_PAID' };
+    if (row.invoice.attachment.state === 'attached') return { ok: true, attachment: row.invoice.attachment };
     if (!issuer || !issuer.isReady()) return { error: 'Facturation Qonto non connectée.', status: 409, code: 'ISSUER_UNAVAILABLE' };
     try {
       const target = transactionId ? { transactionId } : await issuer.findCardBatch(row.payment.paidAt);
@@ -295,10 +420,56 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     return { ok: true, attachment: bookings().findById(id).invoice.attachment };
   }
 
-  /** The hourly job: pending attachments (rule 18) and invoices cancelled by hand in Qonto (A2). */
+  // Rules 12-17 — « Réessayer » joins the PDF to the credits known now; « Choisir la transaction » joins it to the one the operator names.
+  async function attachOnline(id, route, { transactionId, issuer }) {
+    if (!issuer || !issuer.isReady()) return { error: 'Facturation Qonto non connectée.', status: 409, code: 'ISSUER_UNAVAILABLE' };
+    const invoiceId = bookings().rawById(id).qontoInvoiceId;
+    try {
+      if (transactionId) await sdk.core.payments.attachInvoice({ invoiceId, transactionId, part: 'manual' });
+      else await attachToCredits(id, route);
+    } catch (err) {
+      logger.warn(`[hourly-resources] online attachment of booking ${id}:`, err && err.message);
+    }
+    return { ok: true, attachment: decorate(bookings().findById(id)).invoice.attachment };
+  }
+
+  // Rule 2 — the invoices Qonto did not take at payment, tried again.
+  async function retryAutoInvoices() {
+    for (const id of bookings().autoInvoicesToRetry()) {
+      // eslint-disable-next-line no-await-in-loop
+      await issueAtPayment(id);
+    }
+  }
+
+  /** Rule 24 — Qonto's own PDF of the booking's invoice, never stored. → `{ bytes, fileName }` or `{ error, status, code }`. */
+  async function invoicePdf(id) {
+    const raw = bookings().rawById(id);
+    if (!raw || !raw.qontoInvoiceId) return { error: 'Pas de facture.', status: 404, code: 'NO_INVOICE' };
+    const issuer = issuers();
+    if (!issuer || !issuer.isReady()) return { error: 'Facturation Qonto non connectée.', status: 409, code: 'ISSUER_UNAVAILABLE' };
+    try {
+      const pdf = await issuer.invoicePdf(raw.qontoInvoiceId);
+      if (!pdf) return { error: PDF_PENDING_MESSAGE, status: 409, code: 'ISSUER_PDF_PENDING' };
+      return { bytes: pdf.bytes, fileName: `${raw.invoiceNumber || 'facture'}.pdf` };
+    } catch (err) {
+      return issueFailure(id, err);
+    }
+  }
+
+  /** Rule 25 — where the operator opens the invoice in Qonto's web app. */
+  function invoiceAppUrl(id) {
+    const raw = bookings().rawById(id);
+    if (!raw || !raw.qontoInvoiceId) return { error: 'Pas de facture.', status: 404, code: 'NO_INVOICE' };
+    const issuer = issuers();
+    if (!issuer || !issuer.isReady()) return { error: 'Facturation Qonto non connectée.', status: 409, code: 'ISSUER_UNAVAILABLE' };
+    return { url: issuer.invoiceAppUrl(raw.qontoInvoiceId) };
+  }
+
+  /** The hourly job: the invoices owed at payment (rule 2), pending attachments (rule 18) and invoices cancelled by hand in Qonto (A2). */
   async function watch() {
     const issuer = issuers();
     if (!issuer || !issuer.isReady()) return { checked: 0 };
+    await retryAutoInvoices();
     const rows = bookings().invoicedToWatch();
     for (const row of rows) {
       try {
@@ -334,7 +505,7 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
   }
 
   return {
-    issue, invoiceability, draftInvoiceability, attach, watch, requestOf, documentRequestOf,
+    issue, issueAtPayment, invoiceability, draftInvoiceability, attach, watch, requestOf, documentRequestOf, routeOf, decorate, invoicePdf, invoiceAppUrl,
   };
 }
 
