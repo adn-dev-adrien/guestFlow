@@ -162,7 +162,7 @@ stays above the tiles; « Répartir automatiquement » goes under it, full width
   reset, switch on/off, reopen without re-placement).
 - `composed-stay-remaining-to-place.unit.test.js` (11 tests, with the inventory line, rule 1) — rules 1-6, 12 (remaining per band, extra beds counted,
   surplus text, save refused).
-- `composed-stay-minors-escort.unit.test.js` (7 tests) — rules 18, 19 (two adults, one when short, full property swaps, babies, by hand kept + tile warning).
+- `composed-stay-minors-escort.unit.test.js` (8 tests) — rules 18, 19 (two adults, one when short, full property swaps, babies, by hand kept + tile warning).
 - Existing suites updated for the new inventory text, the `summary.remaining` key and the tile `bounds`.
 
 ### Client (Vitest)

@@ -1034,6 +1034,7 @@ export default function ReservationPage() {
         if (!quiet) { setPluginDrafts({}); setStayRefusal(null); }
         resnapshotAfterQuoteRef.current = null;
         setNotFound(false);
+        arrivalToCompleteRef.current = '';
         const props = current(await api.getProperties());
         setProperties(props);
 

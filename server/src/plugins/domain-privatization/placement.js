@@ -126,7 +126,7 @@ const ESCORT_ADULTS = 2;
  * Composed-stay-party-per-property rule 18 — no child nor baby sleeps in a property without adults. Two passes over the occupied properties holding minors:
  * first each gets one adult, then each gets a second one. An adult comes from the property with the most adults that can spare one: in the first pass it
  * keeps one, in the second it keeps two when it holds minors itself. When the property is full, a child goes the other way so the counts stay within the
- * places. A property the party cannot serve keeps the warning of its tile (placementView).
+ * places, never leaving the donor with a child and fewer adults than the pass asks. A property the party cannot serve keeps the warning of its tile (placementView).
  */
 function escortMinors(rows, guestCap, adults, children, babies) {
   const hasMinors = (i) => children[i] + babies[i] > 0;
@@ -142,7 +142,8 @@ function escortMinors(rows, guestCap, adults, children, babies) {
         });
         if (donor < 0) return;
         const full = adults[i] + children[i] >= guestCap[i];
-        if (full && children[i] === 0) return;
+        // A swap hands the donor a child: in the second pass it must still have two adults afterwards.
+        if (full && (children[i] === 0 || (target === ESCORT_ADULTS && adults[donor] - 1 < ESCORT_ADULTS))) return;
         adults[donor] -= 1;
         adults[i] += 1;
         if (full) { children[i] -= 1; children[donor] += 1; }

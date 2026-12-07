@@ -49,6 +49,13 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(by(placed, 'adults'), [0, 1]);
   });
 
+  test('rule 18 — a full property never swaps a child to a property left with one adult', () => {
+    const rows = [property(1, 'Granja', 4, 0, { adults: 1, children: 3 }), property(2, 'Estiva', 4, 0, { adults: 2 })];
+    const placed = placement.propose({ party: { adults: 3, children: 3, babies: 0 }, properties: rows });
+    assert.deepEqual(by(placed, 'adults'), [1, 2]);
+    assert.deepEqual(by(placed, 'children'), [3, 0]);
+  });
+
   test('rule 19 — by hand the split stays as typed, and the tile warns', () => {
     const typed = [GRANJA(), ESTIVA()].map((row) => ({ ...row, ...(row.propertyId === 1 ? { adults: 4 } : { children: 2 }) }));
     const placed = placement.propose({ party: { adults: 4, children: 2, babies: 0 }, properties: typed, byHand: true });
