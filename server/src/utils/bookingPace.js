@@ -172,7 +172,7 @@ function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
       change: null,
       text: final != null ? `L'an dernier a fini à ${withUnit(metric, final)}.` : '',
       notice: !comparableAsOf && comparableFrom
-        ? `La comparaison à la même date s'affichera à partir du ${longDate(comparableFrom)} : il faut un an de dates de réservation. En attendant, la courbe de l'an dernier n'est pas tracée.`
+        ? `La comparaison à la même date s'affichera à partir du ${longDate(comparableFrom)} : il faut un an de dates de réservation. D'ici là, la courbe de l'an dernier ne part que de cette date.`
         : null,
       figures: { current, sameTimeLastYear: null, delta: null, final },
     };

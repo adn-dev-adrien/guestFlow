@@ -137,3 +137,7 @@ Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wa
 - `horizon` is held by `FinancePage` (the URL belongs to the page) and passed to the card; changing it does not reload the
   dashboard (`paramsKey` ignores `pace`).
 - E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the rows but not run in this environment (needs the dev stack).
+- **Visual check on a copy of the dev database (2026-12-07, 1280 and 390 px):** the notice now reads « … : il faut un an de dates de
+  réservation. D'ici là, la courbe de l'an dernier ne part que de cette date. » (the line IS drawn from the comparable date, rule 5;
+  « n'est pas tracée » contradicted the chart). The « période du séjour » label is drawn only when the band is at least 110 px wide (a
+  month opened on a phone left it clipped over the final label).

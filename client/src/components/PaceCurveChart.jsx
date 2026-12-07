@@ -118,7 +118,7 @@ export default function PaceCurveChart({ curve, formatValue, formatShort, ariaLa
           <text key={t.iso} x={X(t.iso)} y={H - 9} textAnchor="middle" fontSize={10} fill={c.tick}>{t.label}</text>
         ))}
         <rect x={bandX} y={T} width={Math.max(0, W - R - bandX)} height={H - T - B} fill={c.band} opacity={0.6} data-testid="pace-stay-band" />
-        <text x={bandX + 6} y={T + 14} fontSize={10} fill={c.tick}>période du séjour</text>
+        {W - R - bandX >= 110 && <text x={bandX + 6} y={T + 14} fontSize={10} fill={c.tick}>période du séjour</text>}
         {runsOf(curve.points, 'lastYear').map((run) => (
           <path key={run[0].date} d={path(run, 'lastYear')} fill="none" stroke={c.lastYearEdge} strokeWidth={2} strokeDasharray="5 4" data-testid="pace-last-year-line" />
         ))}
