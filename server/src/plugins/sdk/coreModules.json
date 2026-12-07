@@ -1249,5 +1249,13 @@
     "compositionError",
     "defaultsFor",
     "readComposition"
+  ],
+  "invoiceMail": [
+    "STABLE_KEY",
+    "attachmentName",
+    "createMailer",
+    "factsOf",
+    "isValidEmail",
+    "preview"
   ]
 }

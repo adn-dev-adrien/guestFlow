@@ -22,6 +22,7 @@ import giftVouchersApi from './giftVouchersApi';
 import {
   AdjustDialog, ExtendDialog, ForcedCancelDialog, ResendDialog,
 } from './GiftVoucherActionDialogs';
+import GiftVoucherInvoice from './GiftVoucherInvoice';
 import { formatCents, formatDay } from './giftVoucherFormat';
 import { STATE_BADGES, TEXTS } from './giftVoucherTexts';
 
@@ -183,6 +184,8 @@ export default function GiftVoucherDetail({
           </Box>
         ))}
       </Box>
+
+      <GiftVoucherInvoice voucher={voucher} onChange={onChange} />
 
       <Divider />
       <Typography variant="sectionHeader">{T.movements}</Typography>

@@ -150,7 +150,9 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 
 23. One card « Bons cadeaux » (decision B5). Revenue = the vouchers sold, on the day they were collected, at their frozen VAT —
     the exact entries of the plugin's `standaloneSales` (`books.js`: sales and refund avoirs); a voucher « Offert » is no sale.
-24. Caisse = a voucher sold in cash kept in the caisse, if the plugin records such a payment; otherwise 0 and no caisse line.
+24. Caisse = a voucher sold in cash kept in the caisse interne (« Caisse interne » of the desk sale, `online-sale-invoices.md`
+    rule 7, 2026-12-07): its amount is the card's caisse on the day it was sold, never its revenue, and it counts as a voucher sold;
+    a cancellation that gives the cash back takes it out of the caisse on the day it was opened. No such voucher → 0 and no caisse line.
 25. Measure: units = vouchers sold; note « dont N utilisés pour une séance » when the bath plugin is live (read through the
     voucher's redemptions, not through the bath's tables). No occupancy, no price per unit. Caption: « 23 bons vendus ».
 

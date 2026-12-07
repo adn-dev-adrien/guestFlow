@@ -55,7 +55,7 @@ function durationText(minutes) {
 }
 
 function createOfferService({
-  campaigns, orders, issuance, catalogue, engine, quoteStay, payments, transaction, visuals = null, now = () => new Date(), resources = () => null,
+  campaigns, orders, issuance, catalogue, engine, quoteStay, payments, transaction, visuals = null, vouchers = null, now = () => new Date(), resources = () => null,
 }) {
   const ideasByCampaign = new Map();
   const extrasPricing = createExtrasPricing({ engine, catalogue });
@@ -614,7 +614,7 @@ function createOfferService({
    * ledger reads « Offert par l'établissement » with the operator's name, and the books skip it.
    */
   function issueDirect({
-    request, parties, outcome, paymentMethod, actor, issueDate = null,
+    request, parties, outcome, paymentMethod, actor, issueDate = null, internalCash = false,
   }) {
     const offered = outcome === 'offered';
     return transaction(() => {
@@ -625,6 +625,8 @@ function createOfferService({
       const issued = issuance.issue({
         orderId: created.order.id, actor, issueDate, note: offered ? OFFERED_NOTE : null,
       });
+      // Online-sale-invoices rules 7-8 — a cash sale kept in the caisse interne is fixed here, once, with the voucher.
+      if (internalCash) vouchers.setInternalCash(issued.voucherId);
       return { ok: true, voucherId: issued.voucherId, price: created.price };
     });
   }

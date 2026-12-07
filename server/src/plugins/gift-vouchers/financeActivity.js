@@ -1,8 +1,8 @@
 /**
  * The gift vouchers as a card of the Suivi financier (specs/accounting/finance-internal-cash-and-plugin-activity.md rules 23-25, `ctx.financeActivity`).
  * The revenue is the books' own: the exact sales and refund avoirs `books.salesBetween` lists for the journal (a voucher is a sale on the day it was
- * collected, at the VAT frozen on it; « Offert » is no sale), so the page and the accounting export never disagree. A voucher paid in the caisse
- * interne is not recorded by this plugin (the voucher keeps one payment method, no cash flag): the card has no caisse.
+ * collected, at the VAT frozen on it; « Offert » is no sale), so the page and the accounting export never disagree. A voucher sold into the caisse
+ * interne (specs/accounting/online-sale-invoices.md rule 7) is out of the books: it is the card's caisse, never its revenue (rule 24).
  */
 
 const KEY = 'vouchers';
@@ -47,7 +47,22 @@ function createFinanceActivity({ books, db }) {
         nature: refund ? 'Remboursement d’un bon' : 'Bon vendu',
       };
     });
-    const soldIds = [...new Set(sales.filter((sale) => sale.role !== 'refund').map(voucherIdOf))];
+    const caisse = books.internalCashBetween({ from, to });
+    caisse.forEach((movement) => entries.push({
+      date: movement.date,
+      revenue: 0,
+      revenueHt: 0,
+      internalCash: euros(movement.cents),
+      collected: 0,
+      toCollect: 0,
+      ref: null,
+      label: movement.label,
+      nature: movement.cents < 0 ? 'Remboursement d’un bon' : 'Bon vendu',
+    }));
+    const soldIds = [...new Set([
+      ...sales.filter((sale) => sale.role !== 'refund').map(voucherIdOf),
+      ...caisse.filter((movement) => movement.cents > 0).map((movement) => String(movement.voucherId)),
+    ])];
     const used = usedForASession(soldIds);
     const count = soldIds.length;
     return [{

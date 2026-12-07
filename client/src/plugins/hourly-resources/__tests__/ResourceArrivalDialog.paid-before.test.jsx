@@ -2,6 +2,7 @@
 // still recorded (no payment sent, the session read « Payée » from the booking); an invoice cancelled in Qonto is offered again; a refused attachment is said on screen.
 // specs/tech/server-test-isolation.md rules 16, 17 — these dialog walks run under the client suite's one 30 s budget.
 import React from 'react';
+import DialogProvider from '../../../components/DialogProvider';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
@@ -37,7 +38,7 @@ test('rule 34 — paid at booking time: the session reads « Payée », nothing 
   api.getResourceVisit.mockResolvedValue(paidBefore());
   api.commitResourceVisit.mockResolvedValue({ visit: paidBefore({}, { arrived: true }), invoice: null });
   const onDone = vi.fn();
-  render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
+  render(<DialogProvider><ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} /></DialogProvider>);
   await goToStep('Prestations');
   expect(await screen.findByText('Payée')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Plus 15 minutes' })).toBeNull();
@@ -53,7 +54,7 @@ test('rule 34 — paid at booking time: the session reads « Payée », nothing 
 test('A2 — arrived, paid, its invoice cancelled in Qonto: « Créer la facture » again', async () => {
   api.getResourceVisit.mockResolvedValue(paidBefore({ invoiceReady: true, invoice: { number: 'F-1', cancelled: true }, invoiceable: { ok: true, code: null, reason: null } }, { arrived: true, invoice: { number: 'F-1', cancelled: true, attachment: { state: null } } }));
   api.issueResourceBookingInvoice.mockResolvedValue({});
-  render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  render(<DialogProvider><ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} /></DialogProvider>);
   await goToStep('Récapitulatif');
   // The footer button is drawn disabled until the dialog has the sale blocks' code (specs/tech/server-test-isolation.md rule 23, loop t23 UI23-1).
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1)).toBeEnabled());
@@ -67,7 +68,7 @@ test('rule 44 — a refused « Réessayer » of the attachment is shown, never s
     arrived: true, frozen: true, payment: { ...PAYMENT, hasCard: true }, invoice: { ...invoice, attachment: { state: 'pending' } },
   }));
   api.attachResourceBookingInvoice.mockRejectedValue(new Error('Facturation Qonto non connectée.'));
-  render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
+  render(<DialogProvider><ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} /></DialogProvider>);
   await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Facturation Qonto non connectée.')).toBeInTheDocument();

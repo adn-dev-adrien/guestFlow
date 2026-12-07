@@ -558,6 +558,13 @@
           "fromCentsRounded"
         ]
       }
+    },
+    {
+      "version": "2.61.0",
+      "modules": [
+        "invoiceMail"
+      ],
+      "names": {}
     }
   ]
 }

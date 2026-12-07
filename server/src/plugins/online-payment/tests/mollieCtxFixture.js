@@ -20,6 +20,7 @@ function capturingCtx(values = {}) {
     ledgerBankTranches(fn) { declared.ledgerBankTranches = fn; },
     incomingPayments(fn) { declared.incomingPayments = fn; },
     journalEntries(fn) { declared.journalEntries = fn; },
+    paymentCredits(provider) { declared.paymentCredits = provider; },
   };
   ctx.jobs = { every(job) { ctx.jobs_.push(job); } };
   return { ctx, store, declared };

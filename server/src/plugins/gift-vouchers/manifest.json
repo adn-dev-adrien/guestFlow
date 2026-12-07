@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,16 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.60.0",
+  "sdk": "^2.61.0",
   "changelog": {
+    "1.19.0": [
+      "Chaque bon cadeau vendu a sa facture Qonto, créée sans clic : en ligne dès le paiement, à l’accueil dès la vente (la vente n’attend pas Qonto). Une ligne par taux de TVA, au nom de l’acheteur, marquée payée. Un bon offert n’a pas de facture.",
+      "Vente à l’accueil en espèces : la case « Caisse interne » sort le bon de la comptabilité, sans facture. Le choix est fait à la vente et ne change plus.",
+      "La fiche du bon a une ligne « Facture » : le numéro, où la pièce est jointe dans Qonto (virement Mollie, lot CB du jour), « Facture en attente » avec « Réessayer » (le message de Qonto s’il refuse la facture, sans nouvel essai), l’adresse quand Qonto la demande, « avoir à faire dans Qonto » si le bon est annulé.",
+      "« Voir la facture » affiche le PDF de Qonto, « Ouvrir dans Qonto » l’ouvre dans votre espace, « Envoyer par mail » l’envoie à l’acheteur depuis GuestFlow (modèle « Facture » modifiable). Le numéro de facture figure dans l’export comptable.",
+      "Seuls les bons vendus après cette version sont facturés.",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
     "1.18.0": [
       "Le Suivi financier a une carte « Bons cadeaux » à côté des logements : les bons vendus le jour de leur encaissement, au taux de TVA figé sur chacun, les remboursements d’annulation à leur date, le nombre de bons vendus et ceux déjà utilisés pour une séance. Un bon offert n’est pas une vente.",
       "Demande le SDK 2.60.0 de GuestFlow."

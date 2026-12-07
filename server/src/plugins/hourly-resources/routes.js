@@ -22,6 +22,10 @@ function buildRouter(controller, visitController = null) {
   router.delete('/:id/payment', (req, res) => controller().clearPayment(req, res));
   router.post('/:id/invoice', (req, res, next) => Promise.resolve(controller().issueInvoice(req, res)).catch(next));
   router.post('/:id/invoice/attach', (req, res, next) => Promise.resolve(controller().attachInvoice(req, res)).catch(next));
+  router.get('/:id/invoice/pdf', (req, res, next) => Promise.resolve(controller().invoicePdf(req, res)).catch(next));
+  router.get('/:id/invoice/app-url', (req, res) => controller().invoiceAppUrl(req, res));
+  router.post('/:id/invoice/mail/preview', (req, res, next) => Promise.resolve(controller().previewInvoiceMail(req, res)).catch(next));
+  router.post('/:id/invoice/mail', (req, res, next) => Promise.resolve(controller().sendInvoiceMail(req, res)).catch(next));
   // specs/sas/outside-booking-sas.md §4.3 — the mini SAS of an outside visit.
   if (visitController) {
     router.get('/:id/visit', wrap((req, res) => visitController().getVisit(req, res)));

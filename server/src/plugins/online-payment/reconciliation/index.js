@@ -6,7 +6,7 @@
 
 const sdk = require('../../sdk');
 const express = require('express');
-const { up, upV2, upV3, upV3b, upV4, upV5, TABLES } = require('./schema');
+const { up, upV2, upV3, upV3b, upV4, upV5, upV6, TABLES } = require('./schema');
 const { createBankTransactionsModel } = require('./bankTransactionsModel');
 const { createReconciliationModel } = require('./reconciliationModel');
 const { readTransactions } = require('./transactionsReader');
@@ -18,12 +18,15 @@ const { createSplitsModel } = require('./molliePaymentSplits');
 const { createSettlementsModel } = require('./mollieSettlements');
 const { createMollieStatements } = require('./mollieStatements');
 const { createMollieConnection } = require('../mollieConnection');
+const { createSaleInvoiceAttachments } = require('./saleInvoiceAttachments');
 
 const READ_INTERVAL_MS = 8 * 60 * 60 * 1000;
 const STATEMENTS_INTERVAL_MS = 60 * 60 * 1000;
 
-function mountReconciliation(ctx, { store, attachPdf, companyName }) {
-  ctx.migrations([{ name: 'reconciliation_v1', up }, { name: 'reconciliation_v2', up: upV2 }, { name: 'reconciliation_v3', up: upV3 }, { name: 'reconciliation_v3b', up: upV3b }, { name: 'reconciliation_v4', up: upV4 }, { name: 'reconciliation_v5', up: upV5 }]);
+function mountReconciliation(ctx, {
+  store, attachPdf, companyName, issuer = () => null,
+}) {
+  ctx.migrations([{ name: 'reconciliation_v1', up }, { name: 'reconciliation_v2', up: upV2 }, { name: 'reconciliation_v3', up: upV3 }, { name: 'reconciliation_v3b', up: upV3b }, { name: 'reconciliation_v4', up: upV4 }, { name: 'reconciliation_v5', up: upV5 }, { name: 'reconciliation_v6', up: upV6 }]);
 
   let controller = null;
   let mollieConnection = null;
@@ -37,6 +40,18 @@ function mountReconciliation(ctx, { store, attachPdf, companyName }) {
     }
     return statements;
   };
+  // specs/accounting/online-sale-invoices.md rules 12-17 — the invoice of a sale paid online, joined to each credit that carries its money.
+  let invoiceAttachments = null;
+  const buildInvoiceAttachments = () => {
+    if (!invoiceAttachments) invoiceAttachments = createSaleInvoiceAttachments({ db: ctx.db, issuer, invoiceOf: (linkId) => sdk.core.payments.invoiceOf(linkId) });
+    return invoiceAttachments;
+  };
+  ctx.paymentCredits({
+    creditsOf: (linkId) => buildInvoiceAttachments().creditsOf(linkId),
+    attachmentView: (args) => buildInvoiceAttachments().attachmentView(args),
+    attachToCredits: (args) => buildInvoiceAttachments().attachToCredits(args),
+    attachInvoice: (args) => buildInvoiceAttachments().attachInvoice(args),
+  });
   const build = () => {
     if (controller) return controller;
     const { withQonto } = sdk.coreModule('qonto').qontoService;
@@ -61,7 +76,9 @@ function mountReconciliation(ctx, { store, attachPdf, companyName }) {
     const writer = createFicheWriter({ model, applyPaymentMark, computePlatformCommission: statementCommission, reservations, installments, takeBackRefusal });
     const links = paymentLinks.buildModel(ctx.db);
     const settlements = createSettlementsModel(ctx.db);
-    const mollie = createMollieConnection({ settings: ctx.settings, db: ctx.db, settlements });
+    const mollie = createMollieConnection({
+      settings: ctx.settings, db: ctx.db, settlements, afterSync: () => buildInvoiceAttachments().joinPending(),
+    });
     controller = createReconciliationController({
       splits: createSplitsModel(ctx.db), mollieSettlements: settlements, mollie,
       db: ctx.db, settings: ctx.settings, transactions, model, writer, mollieStatements: buildStatements(),
@@ -133,6 +150,20 @@ function mountReconciliation(ctx, { store, attachPdf, companyName }) {
         await buildStatements().runJob();
       } catch (err) {
         ctx.log.error('Mollie statements error:', err && err.message ? err.message : err);
+      }
+    },
+  });
+
+  // Rule 14 — the invoices issued after their settlement was read are joined here; each credit is joined once.
+  ctx.jobs.every({
+    name: 'sale-invoice-attachments',
+    intervalMs: STATEMENTS_INTERVAL_MS,
+    bootDelayMs: 9 * 60 * 1000,
+    run: async () => {
+      try {
+        await buildInvoiceAttachments().joinPending();
+      } catch (err) {
+        ctx.log.error('sale invoice attachments error:', err && err.message ? err.message : err);
       }
     },
   });

@@ -130,11 +130,15 @@ const BOOKING_COLUMNS_V2 = [
   ['attachmentLastError', 'TEXT'],
 ];
 
+// specs/accounting/online-sale-invoices.md §5 — the state of an invoice issued at payment: `pending` (retried hourly), `needs-address` (Qonto asked for one), `failed` (refused, not retried).
+// They sit with the invoice columns above: every place that creates the table for the invoice reads them.
+const AUTO_INVOICE_COLUMNS = [['invoiceAutoState', 'TEXT'], ['invoiceAutoError', 'TEXT']];
+
 // A booking ticked « Payé » before this spec keeps its tick: it gets a payment day (its last change) and no method.
 // `paymentRecordedAt` stays empty, so it never reaches the journal (A4).
 function bookingsV2(db) {
   if (!hasTable(db, 'resource_bookings')) return;
-  BOOKING_COLUMNS_V2.forEach(([column, type]) => {
+  [...BOOKING_COLUMNS_V2, ...AUTO_INVOICE_COLUMNS].forEach(([column, type]) => {
     if (!hasColumn(db, 'resource_bookings', column)) db.exec(`ALTER TABLE resource_bookings ADD COLUMN ${column} ${type}`);
   });
   if (!hasColumn(db, 'resource_bookings', 'paid')) return;
@@ -426,6 +430,7 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_fiche_pricing_v18', up: bookingsFichePricing },
     { name: 'resource_bookings_buckets_v19', up: bookingsBuckets },
     { name: 'hourly_weekend_window_v20', up: weekendWindowMigration },
+    { name: 'resource_bookings_auto_invoice_v21', up: bookingsV2 },
   ];
 }
 

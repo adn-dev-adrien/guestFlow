@@ -1,6 +1,6 @@
 // specs/accounting/finance-internal-cash-and-plugin-activity.md rules 23-25 — the gift vouchers as a card of the Suivi financier: the vouchers sold on the day they were
 // collected, at their frozen VAT (the exact entries of the books), a refund avoir on its own day, a voucher given away ignored, units, the voucher used for a session in a
-// note, and no caisse (the voucher records one payment method, no cash flag).
+// note, and the caisse: a voucher sold into the caisse interne (specs/accounting/online-sale-invoices.md rule 7) is caisse, never revenue.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fx = require('./giftVoucherFixtures');
@@ -48,6 +48,20 @@ test('rule 23 — a cancelled voucher\'s refund reaches the card as a negative e
 test('rule 24 — the card has no caisse', () => withShop(async ({ api, server }) => {
   await fx.issueManual(server, { paymentMethod: 'cash' });
   assert.equal(api.financeActivity(NOVEMBER)[0].entries.reduce((n, e) => n + e.internalCash, 0), 0);
+}));
+
+test('rule 24 — a voucher sold into the caisse interne is the card\'s caisse, out of its revenue, and still a voucher sold; its cancellation gives the cash back', () => withShop(async ({ api, server }) => {
+  const kept = await fx.issueManual(server, { paymentMethod: 'cash', internalCash: true, amountCents: 8000 });
+  await fx.issueManual(server, { paymentMethod: 'card' });
+  const [card] = api.financeActivity(NOVEMBER);
+  const internal = card.entries.filter((e) => e.internalCash !== 0);
+  assert.deepEqual(internal.map((e) => [e.revenue, e.revenueHt, e.collected, e.internalCash, e.nature]), [[0, 0, 0, 80, 'Bon vendu']]);
+  assert.equal(card.entries.reduce((n, e) => n + e.revenue, 0), 150);
+  assert.equal(card.caption, '2 bons vendus');
+  await server.call('POST', `/api/gift-vouchers/${kept.id}/cancel`, { reason: 'Le client a changé d’avis' });
+  const after = api.financeActivity(NOVEMBER)[0].entries;
+  assert.equal(after.reduce((n, e) => n + e.internalCash, 0), 0);
+  assert.equal(after.reduce((n, e) => n + e.revenue, 0), 150);
 }));
 
 test('rule 25 — units are the vouchers sold (a voucher on two VAT rates counts once), the caption says it, there is no occupancy nor price per unit', () => withShop(async ({ api, server }) => {

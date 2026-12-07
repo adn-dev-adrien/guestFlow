@@ -106,7 +106,7 @@ function register(ctx) {
 
   // specs/accounting/qonto-bank-reconciliation.md — the credits read from the account, the operator's decisions.
   const reconciliation = mountReconciliation(ctx, {
-    store, attachPdf: invoiceIssuer.attachPdf, companyName: () => String(coreSettings().read().companyName || ''),
+    store, attachPdf: invoiceIssuer.attachPdf, companyName: () => String(coreSettings().read().companyName || ''), issuer: () => invoiceIssuer,
   });
 
   // Rule 16 — the connection and the reconciliation's own tables are plugin data. Payment links, paid
