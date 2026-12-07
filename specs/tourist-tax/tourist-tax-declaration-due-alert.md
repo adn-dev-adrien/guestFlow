@@ -14,12 +14,12 @@
 ## 1. Context
 
 The tourist tax we collect is declared to the commune month by month, per logement, on an external portal; the
-operator then ticks the stays in **Taxe de séjour** (`/finance/tourist-tax`, `specs/tourist-tax-declared-checkbox.md`,
-`specs/tourist-tax-report-v2.md` rules 56-57). Nothing reminds the operator that a month has closed with tax still to
+operator then ticks the stays in **Taxe de séjour** (`/finance/tourist-tax`, `specs/tourist-tax/tourist-tax-declared-checkbox.md`,
+`specs/tourist-tax/tourist-tax-report-v2.md` rules 56-57). Nothing reminds the operator that a month has closed with tax still to
 declare: the page knows it, but only when somebody opens it. A forgotten declaration is a late payment to the commune.
 
 The home already has the place for this: the « À traiter » box and its pinned cards
-(`specs/shell-and-home-day-first.md` §3.B), fed by `GET /api/dashboard/attention`.
+(`specs/planning/shell-and-home-day-first.md` §3.B), fed by `GET /api/dashboard/attention`.
 
 ## 2. Goal
 

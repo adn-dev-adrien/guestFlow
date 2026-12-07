@@ -26,7 +26,7 @@ const renderCard = () => render(<MemoryRouter><TouristTaxDeclarationAlert attent
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 7 — each line shows month, logement and amount; the badge only on a late line', async () => {
-  api.getTouristTaxDeclarationsDue.mockResolvedValue({ today: '2026-12-20', lines: LINES });
+  api.getTouristTaxDeclarationsDue.mockResolvedValue({ lines: LINES });
   renderCard();
   expect(await screen.findByText('Novembre 2026')).toBeInTheDocument();
   expect(screen.getAllByText('Octobre 2026')).toHaveLength(2);
