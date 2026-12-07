@@ -80,3 +80,20 @@ test('rule 19: nothing but a payment of the two kinds is read, and a session tha
   assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note', price: 1 })).status, 400, 'the price is never the client’s');
   assert.equal(ctx.state.extended.length, 0);
 }));
+
+test('rule 19: a card extension remembers the end it was asked from — once an on-site hour has moved that end, the payment is a conflict to refund, never a second hour', () => withBath(async (ctx) => {
+  const restore = livePlugins({ hourly: false, payment: 'ready' });
+  move(ctx, DAY, '19:30');
+  await ctx.open();
+  const started = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  assert.equal(started.status, 200, JSON.stringify(started.body));
+  const stored = JSON.parse(ctx.db.prepare('SELECT linesJson FROM guest_orders WHERE id = ?').get(started.body.data.orderId).linesJson)[0];
+  assert.deepEqual([stored.fromEnd, stored.endTime], ['21:00', '22:00']);
+  assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200, 'the guest then takes the hour on the spot');
+  assert.equal(ctx.state.booking.end, '22:00');
+  const landed = ctx.api.orderPaid({ reservationId: null, ref: String(started.body.data.orderId), linkId: 1, amountCents: 4500, paidDate: DAY, paidAt: `${DAY}T17:35:00Z`, providerPaymentId: 'p1' });
+  assert.notEqual(landed.effect, 'guest-order-paid');
+  assert.equal(ctx.state.extended.length, 1, 'only the on-site hour was written');
+  assert.equal(ctx.db.prepare('SELECT status FROM guest_orders WHERE id = ?').get(started.body.data.orderId).status, 'paid_conflict');
+  restore();
+}));

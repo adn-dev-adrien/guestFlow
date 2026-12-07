@@ -417,7 +417,12 @@ function buildBathSessionController({
     const booking = offer().sessionOf(order.resourceBookingId);
     if (!booking) return { ok: false, code: 'NOT_FOUND' };
     const isExtension = order.lines.some((l) => l.kind === EXTENSION_KIND);
-    if (isExtension) return offer().extend({ bookingId: order.resourceBookingId, paid, now: now() });
+    if (isExtension) {
+      const hour = order.lines.find((l) => l.kind === EXTENSION_KIND);
+      return offer().extend({
+        bookingId: order.resourceBookingId, paid, fromEnd: hour.fromEnd || null, now: now(),
+      });
+    }
     return offer().addLines({
       bookingId: order.resourceBookingId, lines: saleLinesOf(order), paid, history: historyOf(order, { paid: Boolean(paid) }), now: now(),
     });
@@ -642,7 +647,7 @@ function buildBathSessionController({
     const total = quoted.totalCents / 100;
     const title = (EXTEND_WORDS[lang] || EXTEND_WORDS.fr).action;
     const line = {
-      kind: EXTENSION_KIND, id: 0, title, quantity: 1, unitPrice: total, total, totalLabel: labels.priceLabel(total, lang),
+      kind: EXTENSION_KIND, id: 0, title, quantity: 1, unitPrice: total, total, totalLabel: labels.priceLabel(total, lang), fromEnd: guest.booking.end, endTime: quoted.endTime,
     };
     return settle(req, res, {
       guest, lines: [line], total, deliverAt: null, payment: total <= 0 ? 'none' : body.payment, clientKey: rawKey || null, lang, extension: true,

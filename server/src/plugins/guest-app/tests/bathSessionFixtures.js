@@ -36,6 +36,7 @@ function fakeOffer(state) {
     extendQuote: () => state.extend,
     extend: (args) => {
       if (!state.extend.ok) return state.extend;
+      if (args.fromEnd && args.fromEnd !== state.booking.end) return { ok: false, code: 'EXTENSION_STALE', message: 'stale' };
       state.extended.push(args);
       state.booking = { ...state.booking, end: state.extend.endTime };
       return { ok: true, endTime: state.extend.endTime, totalCents: state.extend.totalCents };

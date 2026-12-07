@@ -100,3 +100,36 @@ test('rule 19: an extended booking that is moved is billed its full new duration
   assert.equal(moved.ok, true, JSON.stringify(moved));
   assert.equal(billedOf(id), billedOf(reference), 'three hours billed once, as a session booked at 19:30–22:30 from the start');
 });
+
+test('rule 19: a refused sale or a slot clash inside the extension is an ANSWER (the booking untouched), never a throw the caller cannot catch', () => {
+  const id = book(newBath(), '10:00', 60, 'EXT-REFUSED');
+  const clash = Object.assign(new Error('UNIQUE constraint failed: resource_bookings'), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+  const stubbed = (sellGuest) => createSessionAccess({
+    db: fx.db, offer: fx.offer, bookings: () => fx.bookings, visits: () => ({ sellGuest }),
+  });
+  const refused = stubbed(() => ({ error: 'Vente refusée', code: 'SALE_REFUSED' })).extend({ bookingId: id, now: at('10:20') });
+  assert.deepEqual([refused.ok, refused.code], [false, 'SALE_REFUSED']);
+  const taken = stubbed(() => { throw clash; }).extend({ bookingId: id, now: at('10:20') });
+  assert.deepEqual([taken.ok, taken.code], [false, 'NEXT_HOUR_TAKEN']);
+  assert.equal(endOf(id), '11:00');
+});
+
+test('rule 19: an extension asked from an end the booking no longer has is refused (EXTENSION_STALE) — a paid hour is never bought twice', () => {
+  const id = book(newBath(), '10:00', 60, 'EXT-STALE');
+  assert.equal(access.extend({ bookingId: id, now: at('10:20') }).ok, true);
+  const stale = access.extend({ bookingId: id, fromEnd: '11:00', now: at('10:30') });
+  assert.deepEqual([stale.ok, stale.code], [false, 'EXTENSION_STALE']);
+  assert.equal(endOf(id), '12:00');
+  assert.equal(access.extend({ bookingId: id, fromEnd: '12:00', now: at('10:30') }).ok, true, 'asked from the real end, it goes through');
+});
+
+test('rules 1, 10: a no-show booking is no session, and the session carries its arrival (« En cours »)', () => {
+  const id = book(newBath(), '10:00', 60, 'EXT-NOSHOW');
+  assert.equal(access.sessionOf(id).arrivedAt, null);
+  fx.db.prepare("UPDATE resource_bookings SET arrivedAt = '2099-01-01T10:00:00Z' WHERE id = ?").run(id); // date-literal-ok — a stored marker the code copies, never compares
+  assert.equal(access.sessionOf(id).arrivedAt, '2099-01-01T10:00:00Z');
+  assert.ok(access.sessionsAround({ from: fx.DAY, to: fx.DAY }).some((s) => s.bookingId === id));
+  fx.db.prepare("UPDATE resource_bookings SET noShowAt = '2099-01-01T11:00:00Z' WHERE id = ?").run(id); // date-literal-ok — a stored marker the code copies, never compares
+  assert.equal(access.sessionOf(id), null);
+  assert.ok(!access.sessionsAround({ from: fx.DAY, to: fx.DAY }).some((s) => s.bookingId === id));
+});

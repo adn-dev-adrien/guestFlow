@@ -28,6 +28,7 @@ const MESSAGES = Object.freeze({
   CLOSED: 'La ressource ferme à la fin de cette séance.',
   ENDED: 'La séance est terminée.',
   TOO_LATE: 'Il est trop tard pour prolonger.',
+  EXTENSION_STALE: 'La fin de la séance a changé depuis la demande.',
   NOT_FOUND: 'Séance introuvable.',
   PRICE_UNAVAILABLE: 'Prix indisponible.',
 });
@@ -38,7 +39,7 @@ function createSessionAccess({
 }) {
   const clockOf = (at) => (at instanceof Date ? at : now());
 
-  const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, b.clientName, b.ignitionDoneAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail
+  const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, b.clientName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail
     FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN clients c ON c.id = b.clientId`;
 
   const view = (row) => ({
@@ -52,15 +53,16 @@ function createSessionAccess({
     firstName: String(row.clientName || '').trim().split(/\s+/)[0] || '',
     clientEmail: row.clientEmail ? String(row.clientEmail).trim() : '',
     ignitionDoneAt: row.ignitionDoneAt || null,
+    arrivedAt: row.arrivedAt || null,
   });
 
   function sessionOf(bookingId) {
-    const row = db.prepare(`${SELECT} WHERE b.id = ? AND b.reservationId IS NULL`).get(Number(bookingId));
+    const row = db.prepare(`${SELECT} WHERE b.id = ? AND b.reservationId IS NULL AND b.noShowAt IS NULL`).get(Number(bookingId));
     return row ? view(row) : null;
   }
 
   function sessionsAround({ from, to }) {
-    return db.prepare(`${SELECT} WHERE b.reservationId IS NULL AND b.date >= ? AND b.date <= ? ORDER BY b.date, b.startTime, b.id`)
+    return db.prepare(`${SELECT} WHERE b.reservationId IS NULL AND b.noShowAt IS NULL AND b.date >= ? AND b.date <= ? ORDER BY b.date, b.startTime, b.id`)
       .all(String(from), String(to)).map(view);
   }
 
@@ -123,26 +125,39 @@ function createSessionAccess({
     };
   }
 
-  function extend({ bookingId, paid = null, now: at } = {}) {
+  /**
+   * `fromEnd` — the end the hour was asked from (a card extension remembers it): when the booking's end has moved since, nothing is extended again and the refusal `EXTENSION_STALE` is answered.
+   * Every refusal is an answer, never a throw: the transaction is rolled back and the caller withdraws or refunds its order.
+   */
+  function extend({
+    bookingId, paid = null, fromEnd = null, now: at,
+  } = {}) {
     const clock = clockOf(at);
+    const found = sessionOf(bookingId);
+    if (found && fromEnd && found.end !== fromEnd) return fail('EXTENSION_STALE');
     const quoted = extendQuote({ bookingId, now: clock });
     if (!quoted.ok) return quoted;
-    const found = sessionOf(bookingId);
     const row = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(Number(bookingId));
     let out = null;
-    db.transaction(() => {
-      const sold = visits().sellGuest(row, {
-        fulfilments: [{ ...quoted.line, label: quoted.label, fulfilmentRef: `${sessionRefOf(bookingId)}:extend:${quoted.endTime}` }],
-        paid,
-        actor: 'guest',
-        history: `Séance prolongée d’une heure par le client : ${found.start}–${found.end} → ${found.start}–${quoted.endTime}`,
-      });
-      if (sold.error) { out = refuse(sold.code || 'SALE_REFUSED', sold.error); throw Object.assign(new Error('refused'), { refusal: out }); }
-      db.prepare("UPDATE resource_bookings SET endTime = ?, updatedAt = datetime('now') WHERE id = ?").run(quoted.endTime, Number(bookingId));
-      out = {
-        ok: true, endTime: quoted.endTime, totalCents: quoted.totalCents, saleId: sold.saleId,
-      };
-    })();
+    try {
+      db.transaction(() => {
+        const sold = visits().sellGuest(row, {
+          fulfilments: [{ ...quoted.line, label: quoted.label, fulfilmentRef: `${sessionRefOf(bookingId)}:extend:${quoted.endTime}` }],
+          paid,
+          actor: 'guest',
+          history: `Séance prolongée d’une heure par le client : ${found.start}–${found.end} → ${found.start}–${quoted.endTime}`,
+        });
+        if (sold.error) { out = refuse(sold.code || 'SALE_REFUSED', sold.error); throw Object.assign(new Error('refused'), { refusal: out }); }
+        db.prepare("UPDATE resource_bookings SET endTime = ?, updatedAt = datetime('now') WHERE id = ?").run(quoted.endTime, Number(bookingId));
+        out = {
+          ok: true, endTime: quoted.endTime, totalCents: quoted.totalCents, saleId: sold.saleId,
+        };
+      })();
+    } catch (err) {
+      if (err && err.refusal) return err.refusal;
+      if (err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') return fail('NEXT_HOUR_TAKEN');
+      throw err;
+    }
     return out;
   }
 
