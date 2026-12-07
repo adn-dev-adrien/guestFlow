@@ -901,9 +901,10 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   }
 
   // The bookings whose invoice at payment is still to make: `pending` ones, and the ones that asked for an address once a whole one is on the booking.
-  function autoInvoicesToRetry() {
-    return database.prepare(`SELECT id FROM resource_bookings WHERE qontoInvoiceId IS NULL AND (invoiceAutoState = 'pending'
-      OR (invoiceAutoState = 'needs-address' AND COALESCE(billingStreet, '') <> '' AND COALESCE(billingPostcode, '') <> '' AND COALESCE(billingCity, '') <> '')) ORDER BY id`).all().map((r) => r.id);
+  // `since` (ISO day) bounds it to the sessions of the last 60 days, the window `invoicedToWatch` keeps.
+  function autoInvoicesToRetry({ since = null } = {}) {
+    return database.prepare(`SELECT id FROM resource_bookings WHERE qontoInvoiceId IS NULL AND date >= COALESCE(?, date('now', '-60 days')) AND (invoiceAutoState = 'pending'
+      OR (invoiceAutoState = 'needs-address' AND COALESCE(billingStreet, '') <> '' AND COALESCE(billingPostcode, '') <> '' AND COALESCE(billingCity, '') <> '')) ORDER BY id`).all(since).map((r) => r.id);
   }
 
   function markInvoiceCancelled(id) {

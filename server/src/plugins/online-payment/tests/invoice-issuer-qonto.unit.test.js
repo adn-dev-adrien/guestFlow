@@ -93,6 +93,21 @@ test('rules 14, 25 — Qonto\'s refusals become the codes the seller shows', asy
   await assert.rejects(quietly(() => issuerOn(clientOf(refuse(403, { error: 'insufficient_scope' }))).issue(REQUEST)), { code: 'ISSUER_REAUTH' });
 });
 
+test('online-sale-invoices rules 2, 6 — a 4xx validation answer becomes ISSUER_REFUSED with Qonto\'s own message; a timeout, a rate limit and a 5xx stay plain errors to retry', async () => {
+  const refuse = (status, body) => async (url) => (url.endsWith('/v2/clients')
+    ? { ok: false, status, text: async () => JSON.stringify(body), headers: { get: () => null } }
+    : { ok: true, status: 200, text: async () => '{}' });
+  await assert.rejects(
+    quietly(() => issuerOn(clientOf(refuse(400, { errors: [{ detail: 'Le SIRET est invalide', source: 'client.tax_identification_number' }] }))).issue(REQUEST)),
+    (err) => err.code === 'ISSUER_REFUSED' && /Le SIRET est invalide/.test(err.message),
+  );
+  await assert.rejects(quietly(() => issuerOn(clientOf(refuse(404, {}))).issue(REQUEST)), (err) => err.code === 'ISSUER_REFUSED' && /HTTP 404/.test(err.message));
+  for (const status of [408, 429, 500, 503]) {
+    // eslint-disable-next-line no-await-in-loop
+    await assert.rejects(quietly(() => issuerOn(clientOf(refuse(status, {}))).issue(REQUEST)), (err) => err.code !== 'ISSUER_REFUSED', String(status));
+  }
+});
+
 test('rule 14 — a total Qonto computes differently cancels the invoice and refuses', async () => {
   const { fetchImpl, calls } = stubFetch([
     ['/v2/clients', 200, { client: { id: 'cl' } }],

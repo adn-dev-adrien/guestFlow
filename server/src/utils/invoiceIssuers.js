@@ -20,7 +20,7 @@
  *
  * `issue` answers `markPending: true` when the invoice is numbered but « marquer payée » failed: the invoice is kept.
  * Refusals are thrown as errors carrying `code`: `ISSUER_NEEDS_ADDRESS`, `ISSUER_REAUTH`, `ISSUER_AMOUNT_MISMATCH`,
- * `ISSUER_AMOUNT_UNREACHABLE`.
+ * `ISSUER_AMOUNT_UNREACHABLE`, `ISSUER_REFUSED` (a 4xx validation answer: carries the issuer's own message, never retried).
  */
 
 const registry = require('../plugins/sdk/registry');

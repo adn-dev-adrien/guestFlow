@@ -37,14 +37,21 @@ async function withShop(fn) {
   const s = stubs();
   const fixture = fx.buildApi(undefined, { deps: { issuers: () => s.issuer, corePayments: s.payments } });
   const server = await fx.start(fixture);
-  const sell = (body = {}) => server.call('POST', '/api/gift-vouchers', {
+  // Rule 6 — the desk answers before Qonto does: `sellNow` is that answer, `sell` the voucher once the invoice attempt has run.
+  const sellNow = (body = {}) => server.call('POST', '/api/gift-vouchers', {
     amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer', ...body,
   });
+  const sell = async (body = {}) => {
+    const answered = await sellNow(body);
+    if (answered.status !== 201) return answered;
+    await new Promise((resolve) => { setImmediate(resolve); });
+    return { ...answered, body: (await server.call('GET', `/api/gift-vouchers/${answered.body.id}`)).body };
+  };
   const row = (id) => fixture.db.prepare('SELECT * FROM gift_vouchers WHERE id = ?').get(id);
   const books = () => fixture.api.salesBetween({ from: '2026-11-01', to: '2026-11-30' }); // date-literal-ok: the suite runs on its own clock, never the real today
   try {
     await fn({
-      ...fixture, ...s, server, sell, row, books,
+      ...fixture, ...s, server, sell, sellNow, row, books,
     });
   } finally {
     await server.close();
@@ -199,3 +206,56 @@ test('rule 21 — a voucher sold before the invoices shows no invoice; a voucher
     await server.close();
   }
 });
+
+test('rule 6 — the desk sale answers at once with « Facture en attente »: Qonto\'s latency is never the desk\'s, and the invoice follows', () => withShop(async ({ sellNow, issuer, qonto, row }) => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const issueNow = issuer.issue;
+  issuer.issue = async (request) => { await gate; return issueNow(request); };
+  const answered = await sellNow({ paymentMethod: 'card' });
+  assert.equal(answered.status, 201, 'the response did not wait for Qonto');
+  assert.equal(answered.body.invoice.state, 'pending');
+  assert.equal(qonto.issued.length, 0);
+  release();
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.equal(row(answered.body.id).invoiceState, 'issued');
+  assert.equal(qonto.issued.length, 1);
+}));
+
+test('rule 6 — an unexpected failure of the attempt at sale is recorded as « Facture en attente », never thrown into the response', () => withShop(async ({ sellNow, issuer, row }) => {
+  issuer.issue = async () => { throw new TypeError('unexpected'); };
+  const answered = await sellNow({ paymentMethod: 'transfer' });
+  assert.equal(answered.status, 201);
+  await new Promise((resolve) => { setImmediate(resolve); });
+  assert.equal(row(answered.body.id).invoiceState, 'pending');
+}));
+
+test('rules 2, 6 — Qonto\'s own 4xx refusal is shown on the voucher (« failed ») and not retried; a network error stays « pending » and is', () => withShop(async ({ sell, qonto, api, row }) => {
+  qonto.failWith = Object.assign(new Error('Qonto a refusé la facture : nom invalide.'), { code: 'ISSUER_REFUSED' });
+  const refused = await sell({ paymentMethod: 'transfer' });
+  assert.deepEqual([refused.body.invoice.state, refused.body.invoice.error], ['failed', 'Qonto a refusé la facture : nom invalide.']);
+  qonto.failWith = null;
+  await api.invoicing.watch();
+  assert.equal(row(refused.body.id).invoiceState, 'failed', 'not retried by the hourly job');
+  assert.equal(qonto.issued.length, 0);
+  qonto.failWith = Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+  const down = await sell({ paymentMethod: 'transfer' });
+  assert.equal(down.body.invoice.state, 'pending');
+  qonto.failWith = null;
+  await api.invoicing.watch();
+  assert.equal(row(down.body.id).invoiceState, 'issued');
+}));
+
+test('rule 11 — a voucher cancelled while its invoice waits drops « Facture en attente »: nothing shows, nothing is retried', () => withShop(async ({ sell, qonto, api, row, db }) => {
+  qonto.ready = false;
+  const sold = await sell({ paymentMethod: 'transfer' });
+  assert.equal(row(sold.body.id).invoiceState, 'pending');
+  db.prepare("UPDATE gift_vouchers SET cancelledAt = '2026-11-16T10:00:00.000Z' WHERE id = ?").run(sold.body.id); // date-literal-ok: its own clock
+  qonto.ready = true;
+  await api.invoicing.watch();
+  assert.deepEqual([row(sold.body.id).invoiceState, row(sold.body.id).invoiceError], [null, null]);
+  assert.equal(api.invoicing.view(api.vouchers.find(sold.body.id)), null);
+  assert.equal(qonto.issued.length, 0);
+  const again = await api.invoicing.issue(sold.body.id);
+  assert.equal(again.code, 'VOUCHER_CANCELLED');
+}));

@@ -20,7 +20,7 @@ const silent = { error() {}, warn() {} };
 
 // A stand-in for Qonto: what it was asked, what it answers next.
 const qonto = {
-  ready: true, failWith: null, issued: [], batchLookups: [], attached: [], pdf: { bytes: Buffer.from('%PDF') },
+  ready: true, failWith: null, batch: null, issued: [], batchLookups: [], attached: [], pdf: { bytes: Buffer.from('%PDF') },
 };
 const issuer = {
   id: 'stub',
@@ -32,7 +32,7 @@ const issuer = {
       invoiceId: `inv-${qonto.issued.length}`, number: `F-2026-${String(qonto.issued.length).padStart(4, '0')}`, totalCents: request.expectedTotalCents, clientId: 'client-1', markedPaid: true,
     };
   },
-  async findCardBatch(date) { qonto.batchLookups.push(date); return null; },
+  async findCardBatch(date) { qonto.batchLookups.push(date); return qonto.batch; },
   async attach(args) { qonto.attached.push(args); return { attachmentId: 'att-1' }; },
   async invoiceStatus() { return 'unpaid'; },
   async invoicePdf() { return qonto.pdf; },
@@ -217,4 +217,84 @@ test('rules 24, 25 — the invoice\'s PDF is read from Qonto under its number, a
   assert.equal((await invoicing.invoicePdf(id)).code, 'ISSUER_UNAVAILABLE');
   assert.equal(invoicing.invoiceAppUrl(id).code, 'ISSUER_UNAVAILABLE');
   qonto.ready = true;
+});
+
+test('rule 2 — a 4xx refusal from Qonto keeps its message, turns the booking « failed » and is never retried; a 5xx stays « pending » and is', async () => {
+  const refused = bookPaid({ linkId: 21 });
+  qonto.failWith = Object.assign(new Error('Qonto a refusé la facture : SIRET invalide.'), { code: 'ISSUER_REFUSED' });
+  const result = await invoicing.issueAtPayment(refused.id);
+  assert.equal(result.code, 'ISSUER_REFUSED');
+  assert.deepEqual(
+    [fx.bookings.rawById(refused.id).invoiceAutoState, fx.bookings.rawById(refused.id).invoiceAutoError],
+    ['failed', 'Qonto a refusé la facture : SIRET invalide.'],
+  );
+  assert.equal(fx.bookings.findById(refused.id).invoiceAuto.state, 'failed', 'shown on the booking');
+  qonto.failWith = null;
+  const before = qonto.issued.length;
+  await invoicing.watch();
+  assert.equal(qonto.issued.length, before, 'not retried by the hourly job');
+  assert.equal(fx.bookings.rawById(refused.id).qontoInvoiceId, null);
+  const down = bookPaid({ linkId: 22 });
+  qonto.failWith = Object.assign(new Error('bad gateway'), { status: 502 });
+  await invoicing.issueAtPayment(down.id);
+  assert.equal(fx.bookings.rawById(down.id).invoiceAutoState, 'pending');
+  qonto.failWith = null;
+  await invoicing.watch();
+  assert.ok(fx.bookings.rawById(down.id).qontoInvoiceId, 'a 5xx is retried');
+});
+
+test('rule 2 — the hourly retry of the invoice at payment stops 60 days after the session day, the window the attachment watch keeps', async () => {
+  const { id } = bookPaid({ linkId: 23 });
+  qonto.failWith = Object.assign(new Error('boom'), { status: 500 });
+  await invoicing.issueAtPayment(id);
+  qonto.failWith = null;
+  fx.db.prepare('UPDATE resource_bookings SET date = ? WHERE id = ?').run('2026-08-01', id); // date-literal-ok: older than 60 days before the suite's clock (2026-11-15)
+  const before = qonto.issued.length;
+  await invoicing.watch();
+  assert.equal(qonto.issued.length, before, 'too old: left to the operator');
+  assert.equal(fx.bookings.rawById(id).invoiceAutoState, 'pending');
+  fx.db.prepare('UPDATE resource_bookings SET date = ? WHERE id = ?').run('2026-10-01', id); // date-literal-ok: 45 days before the suite's clock
+  await invoicing.watch();
+  assert.ok(fx.bookings.rawById(id).qontoInvoiceId);
+});
+
+test('rule 12 — a session paid partly by payment link and partly by desk card has its ONE invoice joined to both: the provider\'s credits and the day\'s on-site card batch', async () => {
+  dayShift += 1;
+  const date = new Date(Date.parse(`${fx.DAY}T12:00:00Z`) + dayShift * 86400000).toISOString().slice(0, 10);
+  const quote = fx.offer.quote({
+    resourceId: bath, date, start: '10:00', coveredBand: 'day', coveredMinutes: 60, coveredPeriod: null,
+  });
+  const part = Math.round(quote.session.totalCents / 2);
+  const answer = fx.offer.bookOutside({
+    resourceId: bath,
+    date,
+    start: '10:00',
+    end: quote.endTime,
+    customer: { name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678' },
+    fulfilments: [{ role: 'session', ...quote.session.line }],
+    lines: [],
+    tenders: [{ method: 'card', amountCents: part, source: 'payment-link:41' }, { method: 'card', amountCents: quote.session.totalCents - part }],
+    channel: 'guest-app',
+    atPayment: true,
+    now: fx.NOW,
+  });
+  assert.equal(answer.ok, true, answer.message);
+  const id = answer.bookingId;
+  const route = invoicing.routeOf(id);
+  assert.equal(route.kind, 'link');
+  assert.ok(route.batch, 'the desk card part is named');
+  qonto.batchLookups.length = 0;
+  qonto.attached.length = 0;
+  provider.joined.length = 0;
+  qonto.batch = { transactionId: 'tx-batch-41' };
+  const result = await invoicing.issueAtPayment(id);
+  qonto.batch = null;
+  assert.equal(result.ok, true);
+  assert.deepEqual(provider.joined.map((call) => call.paymentLinkId), ['41'], 'the credits of the link');
+  assert.equal(qonto.batchLookups.length, 1, 'the day\'s batch looked for');
+  assert.deepEqual(qonto.attached.map((call) => call.transactionId), ['tx-batch-41'], 'the desk part joined to the batch');
+  const decorated = invoicing.decorate(fx.bookings.findById(id)).invoice.attachment;
+  assert.equal(decorated.creditLabel, 'Mollie');
+  assert.deepEqual(decorated.parts.map((p) => [p.part, p.state]), [['batch', 'attached']]);
+  assert.equal(decorated.state, 'pending', 'attached only once the provider\'s credit is too');
 });

@@ -17,7 +17,9 @@ const ATTACH_WINDOW_DAYS = 7;
 const LINK_SOURCE = /^payment-link:(\d+)$/;
 // Online-sale-invoices rule 2 — an issue refused for a reason that may go away is tried again by the hourly job; the others say what they are and wait for the operator.
 const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_REAUTH']);
-const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE']);
+// A 4xx validation answer (`ISSUER_REFUSED`) carries Qonto's own message and would be refused again: shown, not retried.
+const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE', 'ISSUER_REFUSED']);
+const AUTO_RETRY_DAYS = 60;
 const PDF_PENDING_MESSAGE = 'PDF pas encore prêt chez Qonto. Réessayer dans un instant.';
 const { toCents: cents } = sdk.coreModule('money');
 const dayMs = 86400000;
@@ -186,7 +188,7 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
 
   function issueFailure(id, err) {
     const known = {
-      ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422,
+      ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422,
     }[err && err.code];
     if (known) return { error: err.message, status: known, code: err.code === 'ISSUER_NEEDS_ADDRESS' ? 'QONTO_NEEDS_ADDRESS' : err.code };
     logger.error(`[hourly-resources] invoice of booking ${id} failed:`, err && err.message);
@@ -291,15 +293,22 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
 
   /**
    * Rule 12 — where the money arrived decides the credit its invoice is joined to: a payment link's money → the payment provider's credits, a card taken at the desk → the day's
-   * on-site batch, anything else → nothing. An online payment never looks for the on-site batch.
-   * @returns {{ kind: 'link', linkIds: string[], paidOn: string|null } | { kind: 'batch', paidOn: string } | { kind: 'none' }}
+   * on-site batch, anything else → nothing. An online payment never looks for the on-site batch — except a document paid in both ways (part by link, part by desk card), whose ONE
+   * invoice is joined to both: `batch` then names the desk card part.
+   * @returns {{ kind: 'link', linkIds: string[], paidOn: string|null, batch: { paidOn: string }|null } | { kind: 'batch', paidOn: string } | { kind: 'none' }}
    */
   function routeOf(id) {
     const raw = bookings().rawById(id);
     const money = raw && raw.saleRef && visits ? visits().moneyOf(raw) : null;
     const linked = money ? money.payments.filter((payment) => LINK_SOURCE.test(String(payment.source || ''))) : [];
     if (linked.length) {
-      return { kind: 'link', linkIds: linked.map((payment) => LINK_SOURCE.exec(payment.source)[1]), paidOn: linked.map((payment) => payment.paidAt).sort()[0] || null };
+      const desk = money.payments.filter((payment) => !LINK_SOURCE.test(String(payment.source || '')) && (payment.tenders || []).some((tender) => tender.method === 'card' && !tender.internal));
+      return {
+        kind: 'link',
+        linkIds: linked.map((payment) => LINK_SOURCE.exec(payment.source)[1]),
+        paidOn: linked.map((payment) => payment.paidAt).sort()[0] || null,
+        batch: desk.length ? { paidOn: desk.map((payment) => payment.paidAt).sort()[0] } : null,
+      };
     }
     const row = bookings().findById(id);
     if (row && row.payment && row.payment.hasCard) return { kind: 'batch', paidOn: row.payment.paidAt };
@@ -308,11 +317,10 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
 
   async function joinAfterIssue(id) {
     const route = routeOf(id);
-    if (route.kind === 'batch') {
+    if (route.kind === 'link') await attachToCredits(id, route).catch(() => {});
+    if (route.kind === 'batch' || (route.kind === 'link' && route.batch)) {
       bookings().setAttachment(id, { state: 'pending' });
-      await attach(id).catch(() => {});
-    } else if (route.kind === 'link') {
-      await attachToCredits(id, route).catch(() => {});
+      await attachBatch(id, { paidOn: route.kind === 'batch' ? route.paidOn : route.batch.paidOn }).catch(() => {});
     }
   }
 
@@ -330,6 +338,12 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     return sdk.core.payments.attachmentView({ invoiceId, paymentLinkId: route.linkIds[0], paidOn: route.paidOn, route: 'link' });
   }
 
+  // Rule 12 — a document paid both ways answers for its two joins: « attached » only once the provider's credit and the day's batch both are.
+  const worstOf = (view, batch) => {
+    if (view.state === 'failed' || batch.state === 'failed') return 'failed';
+    return view.state === 'attached' && batch.state === 'attached' ? 'attached' : 'pending';
+  };
+
   /** The booking as a screen reads it: the attachment of an online-paid invoice from the provider's credits (rule 18). */
   function decorate(booking) {
     if (!booking || !booking.invoice || booking.invoice.cancelled) return booking;
@@ -337,12 +351,17 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     if (route.kind !== 'link') return { ...booking, invoice: { ...booking.invoice, attachment: { ...booking.invoice.attachment, creditLabel: null, parts: [] } } };
     const view = attachmentOf(booking.id, route);
     if (!view) return booking;
+    const batch = route.batch ? booking.invoice.attachment : null;
     return {
       ...booking,
       invoice: {
         ...booking.invoice,
         attachment: {
-          state: view.state, attempts: view.attempts, error: view.error, creditLabel: view.creditLabel, parts: view.parts,
+          state: batch ? worstOf(view, batch) : view.state,
+          attempts: view.attempts,
+          error: view.error || (batch && batch.error) || null,
+          creditLabel: view.creditLabel,
+          parts: batch ? [...view.parts, { part: 'batch', settledOn: null, settledLabel: null, state: batch.state || 'pending' }] : view.parts,
         },
       },
     };
@@ -400,14 +419,26 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     if (!row || !row.invoice || row.invoice.cancelled) return { error: 'Pas de facture à joindre.', status: 400 };
     const issuer = issuers();
     const route = routeOf(id);
-    if (route.kind === 'link') return attachOnline(id, route, { transactionId, issuer });
+    if (route.kind === 'link') {
+      const online = await attachOnline(id, route, { transactionId, issuer });
+      if (online.error || !route.batch || transactionId) return online;
+      const batch = await attachBatch(id, { paidOn: route.batch.paidOn });
+      return batch.error ? batch : { ok: true, attachment: decorate(bookings().findById(id)).invoice.attachment };
+    }
     if (!row.payment) return { error: 'Pas de paiement à rapprocher.', status: 400, code: 'NOT_PAID' };
+    return attachBatch(id, { transactionId, paidOn: row.payment.paidAt });
+  }
+
+  // The day's on-site card batch (rules 17-19): found by the day the card was taken, or the transaction the operator names.
+  async function attachBatch(id, { transactionId = null, paidOn }) {
+    const row = bookings().findById(id);
+    const issuer = issuers();
     if (row.invoice.attachment.state === 'attached') return { ok: true, attachment: row.invoice.attachment };
     if (!issuer || !issuer.isReady()) return { error: 'Facturation Qonto non connectée.', status: 409, code: 'ISSUER_UNAVAILABLE' };
     try {
-      const target = transactionId ? { transactionId } : await issuer.findCardBatch(row.payment.paidAt);
+      const target = transactionId ? { transactionId } : await issuer.findCardBatch(paidOn);
       if (!target) {
-        const late = now().getTime() - Date.parse(`${row.payment.paidAt}T00:00:00Z`) > ATTACH_WINDOW_DAYS * dayMs;
+        const late = now().getTime() - Date.parse(`${paidOn}T00:00:00Z`) > ATTACH_WINDOW_DAYS * dayMs;
         bookings().setAttachment(id, { state: late ? 'failed' : 'pending', error: late ? 'Aucun lot CB trouvé en 7 jours.' : null, countAttempt: true });
       } else {
         const done = await issuer.attach({ invoiceId: row.qontoInvoiceId, transactionId: target.transactionId, idempotencyKey: `resource-booking:${id}:attach:${target.transactionId}` });
@@ -433,9 +464,10 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     return { ok: true, attachment: decorate(bookings().findById(id)).invoice.attachment };
   }
 
-  // Rule 2 — the invoices Qonto did not take at payment, tried again.
+  // Rule 2 — the invoices Qonto did not take at payment, tried again for AUTO_RETRY_DAYS after the session day (the window `invoicedToWatch` keeps), then left to the operator.
   async function retryAutoInvoices() {
-    for (const id of bookings().autoInvoicesToRetry()) {
+    const since = new Date(now().getTime() - AUTO_RETRY_DAYS * dayMs).toISOString().slice(0, 10);
+    for (const id of bookings().autoInvoicesToRetry({ since })) {
       // eslint-disable-next-line no-await-in-loop
       await issueAtPayment(id);
     }

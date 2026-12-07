@@ -16,7 +16,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PDF_PENDING_MESSAGE = 'PDF pas encore prêt chez Qonto. Réessayer dans un instant.';
 const NOT_CONNECTED = 'Facturation Qonto non connectée.';
 const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_REAUTH']);
-const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE']);
+// A 4xx validation answer (`ISSUER_REFUSED`) carries Qonto's own message and would be refused again: shown, not retried.
+const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE', 'ISSUER_REFUSED']);
 const POSTCODE = /^\d{5}$/;
 
 const refusal = (status, code, error) => ({ status, code, error });
@@ -31,6 +32,11 @@ function createVoucherInvoicing({
     if (v.cancelledAt && !v.qontoInvoiceId) return refusal(409, 'VOUCHER_CANCELLED', 'Bon annulé : pas de facture.');
     if (!(Number(v.amountCents) > 0)) return refusal(400, 'NOTHING_TO_INVOICE', 'Total à 0 € : pas de facture.');
     return null;
+  }
+
+  /** Rules 5-7, 11 — a voucher that can no longer be invoiced (cancelled, offered, caisse interne) drops its « Facture en attente »: nothing shows, nothing is retried. */
+  function dropWaiting(v) {
+    if (!v.qontoInvoiceId && (v.invoiceState === 'pending' || v.invoiceState === 'needs-address')) vouchers.setInvoice(v.id, { state: null, error: null });
   }
 
   const paidOn = (v) => rules.parisDate(new Date(v.issuedAt));
@@ -76,7 +82,7 @@ function createVoucherInvoicing({
   }
 
   function failureOf(err) {
-    const known = { ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422 }[err && err.code];
+    const known = { ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422 }[err && err.code];
     if (known) return { status: known, code: err.code === 'ISSUER_NEEDS_ADDRESS' ? 'QONTO_NEEDS_ADDRESS' : err.code, error: err.message };
     logger.error('[gift-vouchers] voucher invoice failed:', err && err.message);
     return refusal(502, 'ISSUER_FAILED', 'Qonto n’a pas répondu : la facture n’est pas créée, le bon reste vendu.');
@@ -100,7 +106,10 @@ function createVoucherInvoicing({
     if (!v) return refusal(404, 'VOUCHER_NOT_FOUND', 'Bon introuvable.');
     if (v.qontoInvoiceId && v.invoiceState === 'issued') return { ok: true, invoice: view(v) };
     const refused = refusalOf(v);
-    if (refused) return refused;
+    if (refused) {
+      dropWaiting(v);
+      return refused;
+    }
     if (billing !== undefined) {
       const bad = billingRefusal(billing);
       if (bad) return bad;
@@ -142,6 +151,11 @@ function createVoucherInvoicing({
       return await issue(id);
     } catch (err) {
       logger.error(`[gift-vouchers] invoice at sale of voucher ${id} failed:`, err && err.message);
+      try {
+        vouchers.setInvoice(id, { state: 'pending', error: 'Qonto n’a pas répondu : nouvel essai dans l’heure.' });
+      } catch (recording) {
+        logger.error(`[gift-vouchers] invoice state of voucher ${id} not recorded:`, recording && recording.message);
+      }
       return { skipped: true };
     }
   }
@@ -247,7 +261,9 @@ function createVoucherInvoicing({
     const rows = vouchers.invoicesToWatch({ since: new Date(now().getTime() - WATCH_DAYS * DAY_MS).toISOString() });
     for (const v of rows) {
       try {
-        if (v.invoiceState === 'pending') {
+        if (refusalOf(v)) {
+          dropWaiting(v);
+        } else if (v.invoiceState === 'pending') {
           // eslint-disable-next-line no-await-in-loop
           await issue(v.id);
         } else if (v.invoiceState === 'needs-address') {

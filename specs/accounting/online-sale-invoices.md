@@ -61,7 +61,12 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
    (`invoiceAutoState = 'pending'`, its error kept) and tried again by the existing hourly job
    (`resource-invoices-watch`). The booking shows « Facture en attente » and keeps the « Créer la facture » button.
    `ISSUER_NEEDS_ADDRESS` is not retried: the booking asks for the address (the existing `BillingAddressFields`),
-   and issuing resumes once it is typed.
+   and issuing resumes once it is typed. **Bounds (review, 2026-12-07).** A Qonto answer that is a 4xx
+   validation refusal (any 4xx but 403 scope, 422 address, 408 timeout and 429 rate limit — the issuer throws it as
+   `ISSUER_REFUSED` carrying Qonto's own message) turns the booking `failed`: the message is shown, the hourly job
+   does not retry it, « Créer la facture » stays. A network error, a timeout, a 429 or a 5xx stays `pending`. The
+   automatic retry covers the sessions of the last **60 days** (the window the attachment watch keeps), then the
+   booking is left to the operator.
 3. **Voucher part.** A session paid partly with a gift voucher is invoiced for the card part only: the voucher's
    VAT was declared on the voucher's own invoice (rule 9, and gift-vouchers rule 42). A session paid entirely with
    a voucher gets no invoice (`NOTHING_TO_INVOICE`). A test pins this.
@@ -75,7 +80,12 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
    cash. A voucher given away (« Offert », gift-vouchers rule 41) is no sale and gets no invoice. A voucher whose
    cash stayed in the caisse interne gets no invoice (rules 7-8).
 6. **When.** Online: right after `orderPaid` issues the voucher, like rule 1. At the desk: when the sale is
-   recorded. Same retry (rule 2), run by a new hourly job of the plugin (`gift-voucher-invoices-watch`).
+   recorded, **without holding the desk's response**: the sale answers at once with « Facture en attente » and the
+   attempt runs behind it (like `orderPaid`; an unexpected error is recorded as `pending`). Same retry and same
+   bounds as rule 2 (a Qonto 4xx → `failed` with its message; a watch of 60 days), run by a new hourly job of the
+   plugin (`gift-voucher-invoices-watch`). A voucher that can no longer be invoiced while its invoice waits
+   (cancelled before the invoice exists, offered, caisse interne) drops the waiting state: nothing shows, nothing
+   is retried.
 7. **Caisse interne at the desk.** A desk sale paid in cash offers « Caisse interne », the same choice and the
    same wording as a bath payment (`paymentTenders`: cash only). A voucher sold into the caisse interne is out of
    the books: `books.salesOf` lists nothing for it, and nothing is invoiced. *(Q1, resolved 2026-12-07.)*
@@ -100,6 +110,9 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
     - paid **by card at the desk** → the day's on-site card batch, unchanged (resource-booking rules 17-19);
     - paid in **cash, cheque or transfer** → no attachment, unchanged.
     An online payment never looks for the on-site card batch again. This fixes the current misattachment.
+    **Mixed payment.** A sale document paid partly by payment link and partly by card at the desk has its one
+    invoice joined to **both**: the provider's credits for the link part and the day's on-site card batch for the
+    desk part; its attachment is « jointe » only once both are.
 13. **Two Mollie credits, two attachments.** With Mollie, the same invoice PDF is joined to **both** credits: the
     settlement carrying the `immediate` movement (80 %, a few days later), and the settlement carrying the
     `release` movement (20 %, 90 days later). Each is joined when its settlement is synced. Neither waits for the
@@ -118,7 +131,10 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 16. **Waiting is normal, not an alarm.** An `immediate` part not found **10 days** after the payment turns
     `failed`: the block offers « Réessayer » and « Choisir la transaction », as the on-site batch does after 7
     days. The `release` part is not expected before 90 days: it is never shown as late. A payment refunded before
-    its release (`refundedCents` > 0) expects no `release` part.
+    its release (`refundedCents` > 0) expects no `release` part. **The hourly pass** leaves a credit given up
+    (`failed` after 24 attempts) to the operator's « Réessayer », walks the settlements newest first and counts
+    only the credits it actually tried against its 20-per-pass cap, so old failures never starve a newer sale; a
+    Qonto that asks to be reconnected ends the pass.
 17. **Several sales, one credit.** A settlement credit receives the invoice of each sale it carries, beside its
     statement. Qonto keeps one attachment per upload.
 
@@ -297,11 +313,14 @@ The interactive summary page shows each state: `docs/specs/2026-12-07-online-sal
 
 Server unit tests, one file per subject:
 - `plugins/hourly-resources/tests/session-invoice-at-payment.unit.test.js` — rules 1-4, 12 (online never looks
-  for the card batch).
+  for the card batch; a mixed payment joined to both; 4xx refusal `failed`; 60-day retry bound).
 - `plugins/gift-vouchers/tests/gift-voucher-invoice.unit.test.js` — rules 5-11 (offered, caisse interne, VAT
-  lines, desk methods, number in the books, cancelled in Qonto).
+  lines, desk methods, number in the books, cancelled in Qonto, desk sale not awaited, 4xx `failed`, waiting state
+  dropped on cancellation).
 - `plugins/online-payment/tests/sale-invoice-attachments.unit.test.js` — rules 13-17 (immediate and release
-  joined, idempotent re-sync, late invoice, refunded payment, unpaired payment, 10-day failure).
+  joined, idempotent re-sync, late invoice, refunded payment, unpaired payment, 10-day failure, given-up credits
+  never starve a newer sale, newest first, reconnect ends the pass).
+- `plugins/online-payment/tests/invoice-issuer-qonto.unit.test.js` — Qonto's 4xx answers become `ISSUER_REFUSED`.
 - `plugins/online-payment/tests/credits-of.unit.test.js` — rule 15 (no provider → `[]`).
 
 - `server/src/tests/outside-invoice-mail.unit.test.js` — rules 26-28 (manual only, PDF attached, FR/EN, refused
@@ -343,11 +362,11 @@ credit), and the 20 % credit checked 90 days later. Checked at ≤600, ~900 and 
 - [x] `hourly-resources`: `issueAtPayment` (hooked in `bookOutside` for a payment link), routing by where the money arrived, voucher part left out, endpoints, mail
 - [x] `gift-vouchers`: `invoicing.js`, `internalCash`, books carry the invoice number, hourly job `gift-voucher-invoices-watch`, endpoints, mail
 - [x] Client: `InvoiceAttachmentBlock`, `InvoicePdfDialog`, `InvoiceMailDialog`, `GiftVoucherInvoice`, « Caisse interne » on the desk sale
-- [x] Tests: server 5 new files (`session-invoice-at-payment` 10, `gift-voucher-invoice` 12, `sale-invoice-attachments` 10, `credits-of` 4, `outside-invoice-mail` 9), client 5 new files (`InvoiceAttachmentBlock.states` 7, `InvoicePdfDialog` 4, `InvoiceMailDialog` 6, `GiftVoucherDetail.invoice` 9, `NewVoucherPage.internal-cash` 3)
+- [x] Tests: server 5 new files (`session-invoice-at-payment` 13, `gift-voucher-invoice` 16, `sale-invoice-attachments` 13, `credits-of` 4, `outside-invoice-mail` 9), client 5 new files (`InvoiceAttachmentBlock.states` 7, `InvoicePdfDialog` 4, `InvoiceMailDialog` 6, `GiftVoucherDetail.invoice` 9, `NewVoucherPage.internal-cash` 3)
 
 ### Implementation notes — where the code differs from the text above (all additive)
 
-- **Invoice state values.** A booking's `invoiceAutoState` and a voucher's `invoiceState` also take `needs-address` (`ISSUER_NEEDS_ADDRESS`: not retried until an address is typed) and `failed` (`ISSUER_AMOUNT_MISMATCH` / `ISSUER_AMOUNT_UNREACHABLE`: shown with Qonto's message, never retried), beside `pending`. A booking exposes them as `invoiceAuto: { state, error }` (an invoice not issued yet has no `invoice` to hold `autoState`).
+- **Invoice state values.** A booking's `invoiceAutoState` and a voucher's `invoiceState` also take `needs-address` (`ISSUER_NEEDS_ADDRESS`: not retried until an address is typed) and `failed` (`ISSUER_AMOUNT_MISMATCH` / `ISSUER_AMOUNT_UNREACHABLE` / `ISSUER_REFUSED`: shown with Qonto's message, never retried), beside `pending`. A booking exposes them as `invoiceAuto: { state, error }` (an invoice not issued yet has no `invoice` to hold `autoState`).
 - **Voucher billing address.** The address typed when Qonto asks for one is kept on the voucher (`gift_vouchers.invoiceBilling`, JSON) so the hourly job can resume; the voucher has no other address.
 - **Voucher detail `invoice`** also carries `creditNoteDue`, `mailable`, `canOpen` and `billing`; `attachment` is `{ state, creditLabel, paidLabel, parts: [{ part, settledOn, settledLabel, state }], error }`, with `part` ∈ `immediate | release | manual | batch`.
 - **One `outside_invoice` template, two plugins.** `PLUGIN_OF_TEMPLATE` may name several plugins (`pluginsOfTemplate`). The mail kinds are `bath-invoice` and `voucher-invoice` (the history resolves one owner per kind). The template variable is `invoiceAmount` (not `amount`), beside `invoiceNumber` and `saleLabel`. The send, preview and « Renvoyer » logic is the core's `invoiceMail.createMailer`, shared by both plugins; each plugin's `invoiceMail.js` states only its facts.

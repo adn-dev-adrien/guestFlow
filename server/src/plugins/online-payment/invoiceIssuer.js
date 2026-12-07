@@ -8,6 +8,7 @@
  *   ISSUER_REAUTH         — the connection predates the invoicing scopes (Q6): reconnect Qonto
  *   ISSUER_AMOUNT_MISMATCH — Qonto computed another total; the invoice it made is cancelled (rule 14)
  *   ISSUER_AMOUNT_UNREACHABLE — no set of lines excluding VAT adds up to the total charged: refused before any call (rule 40)
+ *   ISSUER_REFUSED        — Qonto answered a 4xx validation refusal (not a scope, address, timeout or rate-limit one): it will refuse again, the message is Qonto's own
  */
 
 const crypto = require('crypto');
@@ -34,6 +35,13 @@ const refusal = (code, message, cause) => {
 const bodyText = (err) => JSON.stringify((err && err.body) || '').toLowerCase();
 const isScopeRefusal = (err) => Number(err && err.status) === 403 || /insufficient_scope/.test(bodyText(err));
 const isAddressRefusal = (err) => Number(err && err.status) === 422 && /address|zip|city|street/.test(bodyText(err));
+// A 4xx answer that is neither a timeout (408) nor a rate limit (429) is Qonto's verdict on the request itself: sending it again changes nothing.
+const isValidationRefusal = (err) => { const status = Number(err && err.status); return status >= 400 && status < 500 && status !== 408 && status !== 429; };
+const refusalDetail = (err) => {
+  const body = (err && err.body) || {};
+  const listed = Array.isArray(body.errors) ? body.errors.map((e) => (e && (e.detail || e.message || e.code || e.source)) || '').filter(Boolean) : [];
+  return (listed.length ? listed.join(' ; ') : String(body.message || body.error || '')).slice(0, 200);
+};
 const isLineRefusal = (err) => Number(err && err.status) === 422 && /unit_price|items|amount/.test(bodyText(err));
 
 // Rule 39 — Qonto's idempotency key is a UUID: the caller's key and what the request depends on, hashed into that
@@ -292,6 +300,10 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
       }
       if (isAddressRefusal(err)) throw refusal('ISSUER_NEEDS_ADDRESS', "Qonto demande l'adresse de facturation pour émettre la facture.", err);
       if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      if (isValidationRefusal(err)) {
+        const detail = refusalDetail(err);
+        throw refusal('ISSUER_REFUSED', `Qonto a refusé la facture${detail ? ` : ${detail}` : ` (HTTP ${err.status})`}.`, err);
+      }
       throw err;
     }
   }

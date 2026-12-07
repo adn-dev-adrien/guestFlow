@@ -325,8 +325,8 @@ function buildAdminController({
       request: requestOf(body), parties: parties.value, outcome, paymentMethod: body.paymentMethod, actor, issueDate, internalCash,
     });
     if (!issued.ok) return answerSale(res, issued);
-    // Rule 6 — invoiced when the sale is recorded; whatever Qonto answers, the sale stands.
-    if (invoicing) await invoicing.issueAtSale(issued.voucherId);
+    // Rule 6 — invoiced right after the sale is recorded; never awaited (Qonto's latency is not the desk's), never able to fail the sale: the detail answers « Facture en attente » and the hourly job retries.
+    if (invoicing) invoicing.issueAtSale(issued.voucherId).catch(() => {});
     return res.status(201).json(detail(vouchers.find(issued.voucherId)));
   });
 
