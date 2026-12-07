@@ -32,8 +32,10 @@ function localNow(now = new Date()) {
 /**
  * Whether a stay is over: its departure day is behind us, or it is today and the check-out time has passed
  * (specs/planning/calendar-property-parity.md rule 3). A stay with no check-out time ends at its day's end.
+ * A departure SAS already done ends the stay whatever the clock says (rule 36).
  */
-function stayHasEnded({ endDate, checkOutTime }, today, nowTime) {
+function stayHasEnded({ endDate, checkOutTime, departureSasDoneAt }, today, nowTime) {
+  if (departureSasDoneAt) return true;
   if (!endDate) return false;
   if (endDate !== today) return endDate < today;
   return /^\d{2}:\d{2}/.test(String(checkOutTime || '')) && String(checkOutTime).slice(0, 5) <= nowTime;

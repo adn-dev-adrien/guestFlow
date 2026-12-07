@@ -21,6 +21,12 @@
       "La ligne de lits d’un logement se lit « Couchages possibles : … ».",
       "Demande le SDK 2.55.0 de GuestFlow."
     ],
+    "1.2.3": [
+      "Le ménage de chaque logement est son article « Ménage » actif, au prix réglé pour ce logement : un ancien article archivé n’ajoute plus une deuxième ligne facturée.",
+      "En privatisation, ce qui est « Comprise » dans un logement occupé reste offert, comme en location de plusieurs logements.",
+      "Un devis déjà enregistré reçoit le ménage d’un logement qui ne l’avait pas encore ; une réservation enregistrée ne change pas.",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.2.2": [
       "Un peignoir inclus par défaut dans un logement suit le nombre d’adultes et d’ados du séjour.",
       "Demande le SDK 2.55.0 de GuestFlow."

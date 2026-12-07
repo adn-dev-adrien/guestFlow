@@ -1,5 +1,5 @@
-// specs/reservations/multi-property-stays.md rule 17 — the core merges no default of the lead property into a composed fiche: a privatization offers and
-// pre-selects nothing (but the cleaning the composition answers), a multi fiche keeps each property's defaults strictly per property.
+// specs/reservations/multi-property-stays.md rule 17 — the core merges no default of the lead property into a composed fiche: a privatization pre-selects only
+// the cleaning and the « Comprise » defaults the composition answers (amended 2026-12-07), a multi fiche keeps each property's defaults strictly per property.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

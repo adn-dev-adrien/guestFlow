@@ -12,7 +12,7 @@ const { toOccupancyRow } = require('./upcomingArrivals');
 function heldOccupancyRows(database, { propertyId, from, to }) {
   if (!propertyId) return [];
   const holderOf = database.prepare(`
-    SELECT r.platform, c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
+    SELECT r.platform, r.departureSasDoneAt, c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
   `);
   const today = todayIso();
   const nowTime = localHourMinute(new Date());
@@ -22,7 +22,7 @@ function heldOccupancyRows(database, { propertyId, from, to }) {
       const holder = holderOf.get(stay.id);
       if (!holder) return null;
       return {
-        ...toOccupancyRow({ ...holder, ...stay, past: stayHasEnded(stay, today, nowTime) }),
+        ...toOccupancyRow({ ...holder, ...stay, past: stayHasEnded({ ...stay, departureSasDoneAt: holder.departureSasDoneAt }, today, nowTime) }),
         occupied: stay.occupied,
       };
     })
