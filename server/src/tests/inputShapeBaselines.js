@@ -105,6 +105,9 @@ async function baselines(app, admin, active) {
     // specs/resources/resource-booking-pricing-and-invoicing.md §4.3 — no Qonto here: the invoice stops at « not connected ».
     ['POST', `/api/resource-bookings/${s.booking}/invoice`, { billing: { street: '1 rue', postcode: '07000', city: 'Privas' } }, { ...hourly, ok: [409] }],
     ['POST', `/api/resource-bookings/${s.booking}/invoice/attach`, { transactionId: 'tx-1' }, { ...hourly, ok: [400] }],
+    // specs/accounting/online-sale-invoices.md rules 26-27 — no invoice here: the mail stops at « pas de facture ».
+    ['POST', `/api/resource-bookings/${s.booking}/invoice/mail/preview`, { to: 'client@example.test', lang: 'fr' }, { ...hourly, ok: [404] }],
+    ['POST', `/api/resource-bookings/${s.booking}/invoice/mail`, { to: 'client@example.test', lang: 'fr' }, { ...hourly, ok: [404] }],
     ['POST', '/api/clients', { lastName: 'Durand', firstName: 'Lea', email: '', phone: '', streetNumber: '1', street: 'Rue', postalCode: '75000', city: 'Paris', address: 'Rue', notes: 'Note', emailLanguage: 'fr', allowDuplicate: true }],
     ['PUT', `/api/clients/${s.client}`, clientRow],
     ['PUT', url.property, { name: propertyRow.name, nameArticle: 'à la', maxGuests: 4, maxBabies: 0, doubleBeds: 1, singleBeds: 2, basePriceIncludedGuests: 2, extraGuestPrice: 5, extraGuestPriceUnit: 'per_stay', welcomePackCost: 0, touristTaxMode: 'per_day_per_person', touristTaxPerDayPerPerson: 1, touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0, touristTaxFixedAmount: 0, defaultCheckIn: '15:00', defaultCheckOut: '10:00', depositEnabled: true, depositPercent: 30, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 3, cleaningHours: 3, defaultCautionAmount: 0, parkingDistanceMeters: 0, hasWifi: true, poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '', cleaningIncluded: '1', towelsProvided: '1', bedLinenProvided: '1' }],
