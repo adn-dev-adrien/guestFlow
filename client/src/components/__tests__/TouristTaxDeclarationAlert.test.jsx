@@ -2,7 +2,7 @@
 // lines (month, logement, amount, « En retard » on a late one), each opening the report on that month and logement;
 // « Ouvrir la taxe de séjour » opens the oldest month; nothing when the list is empty or unreadable.
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -53,10 +53,12 @@ test('rule 10 — an empty list or a failed read draws nothing', async () => {
   api.getTouristTaxDeclarationsDue.mockResolvedValue({ lines: [] });
   const first = renderCard();
   await vi.waitFor(() => expect(api.getTouristTaxDeclarationsDue).toHaveBeenCalled());
+  await act(async () => {});
   expect(first.container).toBeEmptyDOMElement();
   first.unmount();
   api.getTouristTaxDeclarationsDue.mockRejectedValue(new Error('down'));
   const second = renderCard();
   await vi.waitFor(() => expect(api.getTouristTaxDeclarationsDue).toHaveBeenCalledTimes(2));
+  await act(async () => {});
   expect(second.container).toBeEmptyDOMElement();
 });

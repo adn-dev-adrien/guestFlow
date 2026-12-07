@@ -50,6 +50,8 @@ export default function TouristTaxDeclarationAlert({ attention }) {
                 width: '100%', minHeight: 44, py: 0.75, gap: 1.5, textAlign: 'left',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 borderRadius: 1,
+                '&:hover': { bgcolor: 'action.hover' },
+                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
               }}
             >
               <Box sx={{ minWidth: 0 }}>

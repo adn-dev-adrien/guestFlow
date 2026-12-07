@@ -92,6 +92,9 @@ Consumes `AttentionCard`, `StatusBadge` (« En retard »), `formatCurrency`. Cre
                "amount": 345.6, "staysCount": 4, "late": false } ] }
 ```
 
+`staysCount` counts the logement's stays of ours in that month, those already declared included (the report's
+`byProperty[].staysCount`); the card does not show it.
+
 ## 5. Data model
 
 None.
@@ -105,10 +108,12 @@ logement on the second, amount right; the whole line is the touch target (≥ 44
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/tests/tourist-tax-declaration-due.unit.test.js`, NEW — 14 tests)
+### Server unit tests (`server/src/tests/tourist-tax-declaration-due.unit.test.js`, NEW — 16 tests)
 - a finished month with an undeclared declarable stay of ours → one line, amount = report `remainingAmount`;
 - the current month never appears; a 7th-month-ago stay never appears;
 - a platform-remitted stay → no line; a declared stay → no line;
+- one of two stays declared → the line carries the logement's `remainingAmount`, below the month's whole tax (review 2026-12-07);
+- a stay listed but not declarable yet (an installment still due) → no line, until it is paid (review 2026-12-07);
 - two logements in one month → two lines; newest month first;
 - `late` false on the 15th of M+1, true on the 16th;
 - summary: count, detail one month / several months / « N en retard », severity todo / urgent, pinned only when late;

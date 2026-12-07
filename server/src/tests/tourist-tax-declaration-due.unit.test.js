@@ -6,8 +6,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay,
+  db, respond, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay,
 } = require('./moneyLedgerFixture');
+const installmentsController = require('../controllers/installmentsController');
 const touristTaxReportModel = require('../models/touristTaxReportModel');
 const reportController = require('../controllers/touristTaxReportController');
 const financeController = require('../controllers/financeController');
@@ -85,6 +86,43 @@ test('rule 2: the sixth month back is read, the seventh is not', (t) => {
   paidStay(NO_ACOMPTE, m(0));
   assert.deepEqual(dueOn(t, `${m(6)}-20`, m).lines.map((l) => l.month), [m(0)]);
   assert.deepEqual(dueOn(t, `${m(7)}-20`, m).lines, []);
+});
+
+test('rule 3: with one of two stays declared, the line carries what remains, not the month\'s whole tax', (t) => {
+  const m = monthsOfBlock();
+  const declared = paidStay(NO_ACOMPTE, m(0));
+  paidStay(NO_ACOMPTE, m(0), { startDate: `${m(0)}-20`, endDate: `${m(0)}-22` });
+  clockAt(t, `${m(1)}-05`);
+  const res = respond();
+  financeController.setTouristTaxDeclared({ params: { reservationId: declared.id }, body: { declared: true, addedGuests: false } }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  const { lines } = dueOn(t, `${m(1)}-05`, m);
+  assert.equal(lines.length, 1);
+  const entry = reportOf(m(0)).byProperty.find((p) => p.propertyId === NO_ACOMPTE);
+  assert.ok(entry.remainingAmount > 0 && entry.remainingAmount < entry.amount);
+  assert.equal(lines[0].amount, entry.remainingAmount);
+});
+
+test('rule 1: a stay listed but not declarable yet (an installment still due) raises no line', async (t) => {
+  const m = monthsOfBlock();
+  const stay = fiche(NO_ACOMPTE, 'direct', { startDate: `${m(0)}-10`, endDate: `${m(0)}-12` });
+  const put = respond();
+  await installmentsController.put({ params: { id: stay.id }, body: { count: 2 }, user: ADMIN }, put);
+  assert.equal(put.statusCode, 200, JSON.stringify(put.body));
+  const plan = db.prepare('SELECT id FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(stay.id);
+  const payInstallment = (installment) => {
+    const res = respond();
+    installmentsController.markPaid({ params: { id: stay.id, installmentId: installment.id }, body: { paidDate: TODAY, method: 'transfer' }, user: ADMIN }, res);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  };
+  payInstallment(plan[0]);
+  clockAt(t, `${m(1)}-05`);
+  const entry = reportOf(m(0)).byProperty.find((p) => p.propertyId === NO_ACOMPTE);
+  assert.ok(entry && entry.toDeclareRowsCount > 0 && entry.declarableRowsCount === 0, JSON.stringify(entry));
+  assert.deepEqual(dueOn(t, `${m(1)}-05`, m).lines, []);
+  t.mock.timers.reset();
+  payInstallment(plan[1]);
+  assert.equal(dueOn(t, `${m(1)}-05`, m).lines.length, 1);
 });
 
 test('rule 1: a platform-remitted stay never counts', (t) => {
