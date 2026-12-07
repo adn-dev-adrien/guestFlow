@@ -97,6 +97,8 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   async function attachToCredits({ invoiceId, paymentLinkId }) {
     let attached = 0;
     for (const credit of creditsOf(paymentLinkId)) {
+      const before = get(invoiceId, credit.transactionId);
+      if (before && before.state === STATES.attached) continue;
       // eslint-disable-next-line no-await-in-loop
       const row = await attachOne({ invoiceId, ...credit });
       if (row.state === STATES.attached) attached += 1;
@@ -122,9 +124,11 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
     if (first.some((row) => row.state === STATES.attached)) state = STATES.attached;
     else if (rows.some((row) => row.state === STATES.reauth)) { state = STATES.pending; error = REAUTH_MESSAGE; } else if (rows.some((row) => row.state === STATES.failed)) state = STATES.failed;
     else {
+      // Whole days: a payment of the 1st is still waiting on the 11th, and failed on the 12th.
       const paid = Date.parse(`${day(paidOn) || ''}T00:00:00Z`);
+      const today = Date.parse(`${day(now().toISOString())}T00:00:00Z`);
       const window = route === 'batch' ? BATCH_FAILED_AFTER_DAYS : FAILED_AFTER_DAYS;
-      if (Number.isFinite(paid) && now().getTime() - paid > window * DAY_MS) state = STATES.failed;
+      if (Number.isFinite(paid) && today - paid > window * DAY_MS) state = STATES.failed;
       error = (rows.find((row) => row.lastError) || {}).lastError || null;
     }
     return {
