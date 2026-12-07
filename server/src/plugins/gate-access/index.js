@@ -9,7 +9,7 @@
 
 const sdk = require('../sdk');
 const createGateKeysModel = require('./keysModel');
-const { migratePropertyId } = createGateKeysModel;
+const { migratePropertyId, migrateTextId } = createGateKeysModel;
 const { buildController } = require('./controller');
 const { buildPublicRouter } = require('./publicRoutes');
 const { buildRequireGateConnector } = require('./requireConnector');
@@ -80,6 +80,10 @@ function register(ctx) {
     // specs/guest-app/guest-app-heating-control.md §5 — heating orders, `guestHeatable`.
     name: 'home_commands_kind_v1',
     up: (db) => { migrateHeating(db); },
+  }, {
+    // specs/guest-app/guest-app-bath-session-access.md rule 13 — the key of an outside bath session is `session-<bookingId>`, an opaque string: the id column becomes TEXT.
+    name: 'key_results_text_id_v2',
+    up: (db) => { migrateTextId(db); },
   }]);
 
   // Rule 18 — the connector keys exist only once the plugin is installed. Two secrets, distinct from
@@ -101,6 +105,13 @@ function register(ctx) {
     homeChannel: () => (homeModel || createHomeModel(ctx.db)).channel(),
     pushService: ctx.core.push,
     publicUrl: () => ctx.core.settings.publicUrl(),
+    // Rule 13 of specs/guest-app/guest-app-bath-session-access.md — the outside bath sessions « Mon bain » lists, from a week back to a week ahead.
+    sessions: (at) => {
+      const app = ctx.core.outsideSessionApp();
+      if (!app) return [];
+      const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
+      return app.gateSessions({ from: ymd(at.getTime() - DAY_MS), to: ymd(at.getTime() + 8 * DAY_MS) });
+    },
   });
 
   ctx.mount('/public/v1/gate', buildPublicRouter({

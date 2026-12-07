@@ -13,6 +13,7 @@ const {
   toParisIso,
   OPENS_BEFORE_CHECK_IN_MS,
   CLOSES_AFTER_CHECK_OUT_MS,
+  windowOfSession,
 } = sdk.coreModule('stayWindow');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -84,6 +85,22 @@ function stayOfStoredResult(row) {
 
 const withStay = (key, stay) => (stay ? { ...key, stay } : key);
 
+/**
+ * specs/guest-app/guest-app-bath-session-access.md rule 13 — the key of an outside bath session: `session-<bookingId>` (the contract's opaque string), « Bain nordique · séance · Marie », the same
+ * window as a lodging's (three hours before the start, two after the end) and no `stay` block (optional in contract v3).
+ */
+function describeSession(session) {
+  const window = windowOfSession({ date: session.date, startTime: session.start, endTime: session.end });
+  if (!window) return null;
+  return {
+    label: [session.resourceName, 'séance', session.firstName].map((part) => String(part || '').trim()).filter(Boolean).join(' · '),
+    startsAt: window.start.toISOString(),
+    endsAt: window.end.toISOString(),
+  };
+}
+
+const sessionKeyOf = (session) => `session-${Number(session.bookingId)}`;
+
 /** A result that says a key may exist in Sowel: anything but a successful revoke (rule 6). */
 function mayHoldKey(result) {
   if (!result || !result.action) return false;
@@ -96,7 +113,7 @@ function mayHoldKey(result) {
  * @param {ReturnType<import('./keysModel')>} model
  * @param {Date} now
  */
-function buildKeyList(model, now = new Date()) {
+function buildKeyList(model, now = new Date(), { sessions = [] } = {}) {
   const nowMs = now.getTime();
   const horizonMs = nowMs + LEAD_DAYS * DAY_MS;
   const keys = [];
@@ -123,6 +140,26 @@ function buildKeyList(model, now = new Date()) {
     if (!window.endsAt || Date.parse(window.endsAt) <= nowMs) continue;
     const stay = described ? stayOfReservation(live) : stayOfStoredResult(row);
     keys.push(withStay({ reservationId: String(row.reservationId), action: 'revoke', ...window }, stay));
+  }
+
+  // Rule 13 — the outside bath sessions whose space shows the gate, and a revoke for every session key whose booking is gone (cancelled, deleted, its space or its gate switched off).
+  const listed = new Set();
+  for (const session of sessions) {
+    const described = describeSession(session);
+    if (!described) continue;
+    const key = sessionKeyOf(session);
+    const endMs = Date.parse(described.endsAt);
+    if (endMs <= nowMs) continue;
+    listed.add(key);
+    const hasKey = mayHoldKey(model.get(key));
+    if (Date.parse(described.startsAt) > horizonMs && !hasKey) continue;
+    keys.push({ reservationId: key, action: 'create', ...described });
+  }
+  for (const row of model.sessionResults()) {
+    if (listed.has(String(row.reservationId)) || !mayHoldKey(row) || !row.endsAt || Date.parse(row.endsAt) <= nowMs) continue;
+    keys.push({
+      reservationId: String(row.reservationId), action: 'revoke', label: row.label || String(row.reservationId), startsAt: row.startsAt, endsAt: row.endsAt,
+    });
   }
 
   return { now: now.toISOString(), keys };
@@ -180,6 +217,8 @@ module.exports = {
   stayBlock,
   mayHoldKey,
   buildKeyList,
+  describeSession,
+  sessionKeyOf,
   errorReason,
   stayShortName,
   failureTitle,

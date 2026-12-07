@@ -6,7 +6,9 @@
  * alerts in utils/gateResults.js.
  */
 
-const { buildKeyList, isStale } = require('./keys');
+const {
+  buildKeyList, isStale, describeSession, sessionKeyOf,
+} = require('./keys');
 const gateResults = require('./results');
 
 // deps: { model(), pushService, clock(), publicUrl() } — injected by the plugin's register; tests
@@ -17,12 +19,13 @@ function buildController({
   clock = () => new Date(),
   publicUrl = () => '',
   homeChannel = () => null,
+  sessions = () => [],
 } = {}) {
   return {
     /** GET /public/v1/gate/keys — rules 2-8. A successful read is stamped. */
     keys(_req, res) {
       const now = clock();
-      const list = buildKeyList(model(), now);
+      const list = buildKeyList(model(), now, { sessions: sessions(now) });
       model().recordRead(now.toISOString());
       return res.json(list);
     },
@@ -30,7 +33,9 @@ function buildController({
     /** POST /public/v1/gate/results — rules 9-15. */
     async results(req, res) {
       const { status, body } = await gateResults.receiveResults(
-        { model: model(), pushService, now: clock() },
+        {
+          model: model(), pushService, now: clock(), sessionKeys: (at) => new Map(sessions(at).map((s) => [sessionKeyOf(s), describeSession(s)]).filter(([, d]) => d)),
+        },
         req.body,
       );
       return res.status(status).json(body);
