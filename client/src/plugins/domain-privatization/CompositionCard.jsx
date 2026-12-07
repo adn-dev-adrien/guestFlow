@@ -175,7 +175,7 @@ function ExtraBedTile({
 
 export default function CompositionCard({
   cardSx, contentSx, form, updateForm, pluginDrafts, setPluginDraft, refusal = null, readOnly = false,
-  properties = [], compositionRequest = null, placementAnchorId,
+  properties = [], compositionRequest = null, placementAnchorId, bookingId = null,
 }) {
   const draft = (pluginDrafts && pluginDrafts[PLUGIN_ID]) || null;
   const setDraft = useCallback((value) => setPluginDraft(PLUGIN_ID, value), [setPluginDraft]);
@@ -202,6 +202,7 @@ export default function CompositionCard({
 
   const body = useMemo(() => (draft && form.startDate && form.endDate && form.startDate < form.endDate ? {
     mode: modeOf(draft),
+    bookingId,
     startDate: form.startDate,
     endDate: form.endDate,
     adults: Number(form.adults || 0),
@@ -209,7 +210,7 @@ export default function CompositionCard({
     babies: Number(form.babies || 0),
     properties: draft.properties,
     extraBeds: draft.extraBeds,
-  } : null), [draft, form.startDate, form.endDate, form.adults, form.children, form.babies]);
+  } : null), [draft, bookingId, form.startDate, form.endDate, form.adults, form.children, form.babies]);
 
   const preview = useCompositionPreview(body);
   useEffect(() => {
@@ -218,10 +219,10 @@ export default function CompositionCard({
   useEffect(() => resetPreview, []);
 
   const latestRef = useRef({});
-  latestRef.current = { draft, form };
+  latestRef.current = { draft, form, bookingId };
   // `options.auto` hands the choice of the occupied set back to the server and puts every property's beds back to the suggestion (« Répartir automatiquement »).
   const place = useCallback(async (options = {}) => {
-    const { draft: current, form: currentForm } = latestRef.current;
+    const { draft: current, form: currentForm, bookingId: currentBookingId } = latestRef.current;
     if (!current) return;
     setPlacing(true);
     setPlacementError('');
@@ -232,6 +233,8 @@ export default function CompositionCard({
       const release = placingMulti && options.auto === true;
       const answer = await api.proposePrivatizationPlacement({
         mode: modeOf(current),
+        // The fiche's own cots are not « held elsewhere »: without its id the free count would count them against it.
+        bookingId: currentBookingId,
         startDate: currentForm.startDate,
         endDate: currentForm.endDate,
         adults: Number(currentForm.adults || 0),

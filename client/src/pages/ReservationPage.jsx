@@ -4494,6 +4494,7 @@ export default function ReservationPage() {
             properties={properties}
             compositionRequest={compositionRequest}
             placementAnchorId={STAY_PLACEMENT_ANCHOR_ID}
+            bookingId={editingReservationId || editingDevisId || null}
           />
 
           <ClientSectionCard
