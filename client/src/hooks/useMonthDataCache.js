@@ -6,6 +6,10 @@
  * in flight; a response that comes back for a scope or a month that is no longer shown is ignored, so a
  * slow answer can never overwrite a newer one.
  *
+ * `refresh()` (rule 37) fetches again every month already loaded for the current scope: a month with data keeps
+ * showing it until the new answer replaces it (a failed refresh leaves it as it was); a month in error goes back
+ * to loading. Months still loading are left to their own request.
+ *
  * @param {string|number} scopeKey what the data is about (a logement id, 'all'…)
  * @param {(year:number, month:number, signal:AbortSignal) => Promise<any>} loadMonth month is 0-based
  * @returns {{
@@ -13,6 +17,7 @@
  *   entries: Record<string, {status:'loading'|'ready'|'error', data?:any, error?:Error}>, // keyed `${year}-${month}`
  *   ensure: (year:number, month:number) => void,
  *   retry: (year:number, month:number) => void,
+ *   refresh: () => void,
  * }}
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
@@ -28,7 +33,7 @@ export default function useMonthDataCache(scopeKey, loadMonth) {
   const loadRef = useRef(loadMonth);
   loadRef.current = loadMonth;
 
-  const start = useCallback((year, month) => {
+  const start = useCallback((year, month, { keepData = false } = {}) => {
     const scope = String(scopeRef.current);
     for (const key of [...store.current.keys()]) {
       if (!key.startsWith(`${scope}|`)) {
@@ -40,9 +45,13 @@ export default function useMonthDataCache(scopeKey, loadMonth) {
     }
     const key = storeKey(scope, year, month);
     const controller = new AbortController();
+    const previous = controllers.current.get(key);
+    if (previous) previous.abort();
     controllers.current.set(key, controller);
-    store.current.set(key, { status: 'loading' });
-    bump();
+    if (!keepData) {
+      store.current.set(key, { status: 'loading' });
+      bump();
+    }
     const settle = (entry) => {
       if (controller.signal.aborted || controllers.current.get(key) !== controller) return;
       controllers.current.delete(key);
@@ -51,7 +60,10 @@ export default function useMonthDataCache(scopeKey, loadMonth) {
     };
     let pending;
     try { pending = Promise.resolve(loadRef.current(year, month, controller.signal)); } catch (error) { pending = Promise.reject(error); }
-    pending.then((data) => settle({ status: 'ready', data }), (error) => settle({ status: 'error', error }));
+    pending.then(
+      (data) => settle({ status: 'ready', data }),
+      (error) => (keepData ? controllers.current.delete(key) : settle({ status: 'error', error })),
+    );
   }, []);
 
   const ensure = useCallback((year, month) => {
@@ -65,6 +77,16 @@ export default function useMonthDataCache(scopeKey, loadMonth) {
     controllers.current.delete(key);
     store.current.delete(key);
     start(year, month);
+  }, [start]);
+
+  const refresh = useCallback(() => {
+    const scope = String(scopeRef.current);
+    const prefix = `${scope}|`;
+    store.current.forEach((entry, key) => {
+      if (!key.startsWith(prefix) || entry.status === 'loading') return;
+      const [year, month] = key.slice(prefix.length).split('-').map(Number);
+      start(year, month, { keepData: entry.status === 'ready' });
+    });
   }, [start]);
 
   useEffect(() => () => {
@@ -81,5 +103,5 @@ export default function useMonthDataCache(scopeKey, loadMonth) {
     // `version` is the change signal of the mutable store.
   }, [version, scopeKey]);
 
-  return { scopeKey, entries, ensure, retry };
+  return { scopeKey, entries, ensure, retry, refresh };
 }

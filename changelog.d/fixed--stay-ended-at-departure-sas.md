@@ -1,0 +1,2 @@
+- Calendars tint a stay as over as soon as its departure SAS is done, instead of waiting for the check-out time.
+- The open calendars reload their loaded months when the app comes back into view (at most once a minute), so a page left open no longer shows stale stays.
