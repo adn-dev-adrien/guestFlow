@@ -6,7 +6,7 @@
  * mandatory first whole hour. The same code prices guest sessions (on a reservation) and external
  * standalone bookings — only the rate pair differs (passed in by the caller).
  *
- * Pure module: no DB, no Date.now(). All money rounded to 2 decimals, never negative.
+ * Pure module: no DB, no Date.now(). All money rounded to 2 decimals, never negative. The period of a slice (week / weekend) is `weekendWindow.js`'s.
  */
 
 function toMinutes(time) {
@@ -17,37 +17,9 @@ function toMinutes(time) {
 const sdk = require('../sdk');
 const { roundMoneyOrZero: round2 } = sdk.coreModule('money');
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-// The French public holidays of a year, from the SDK's own calendar (`sdk.calendar.frenchPublicHolidays`), kept per year; the eve of one is the day before it, across the year's end.
-const holidayYears = new Map();
-function holidaysOf(year) {
-  if (!holidayYears.has(year)) holidayYears.set(year, new Set(sdk.calendar.frenchPublicHolidays(year).map((holiday) => holiday.date)));
-  return holidayYears.get(year);
-}
-const isPublicHoliday = (date) => ISO_DATE.test(String(date || '')) && holidaysOf(Number(String(date).slice(0, 4))).has(date);
-function isEveOfPublicHoliday(date) {
-  const match = ISO_DATE.exec(String(date || ''));
-  if (!match) return false;
-  const next = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + 1)).toISOString().slice(0, 10);
-  return isPublicHoliday(next);
-}
-
-/**
- * The period of a slice (specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 6): `weekend` on Friday from the evening switch, all Saturday, all Sunday,
- * all of a public holiday, and the evening of the day before a public holiday; `week` otherwise. `start` and `eveningStart` are clock times (`HH:MM`) or minutes;
- * a resource with no evening switch has no Friday or eve-of-holiday weekend. An unreadable date is `week`.
- */
-function periodOf(date, start, eveningStart) {
-  const match = ISO_DATE.exec(String(date || ''));
-  if (!match) return 'week';
-  const asMinutes = (value) => (typeof value === 'number' ? value : toMinutes(value));
-  const weekday = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay();
-  if (weekday === 0 || weekday === 6 || isPublicHoliday(date)) return 'weekend';
-  const hasEvening = eveningStart !== null && eveningStart !== undefined && eveningStart !== '' && Number.isFinite(asMinutes(eveningStart));
-  const evening = hasEvening && asMinutes(start) >= asMinutes(eveningStart);
-  return evening && (weekday === 5 || isEveOfPublicHoliday(date)) ? 'weekend' : 'week';
-}
+const {
+  periodOf, isPublicHoliday, isEveOfPublicHoliday, legacyWindow, normalizeWindow, edgesOf,
+} = require('./weekendWindow');
 
 // specs/resources/hourly-extra-hour-rates.md rule 1 — a following-hours rate left empty is « same as the first hour »; 0 is a real value (free).
 const nextRateOf = (value, fallback) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? fallback : Math.max(0, Number(value)));
@@ -77,10 +49,10 @@ function normalizeConfig(cfg = {}) {
     anyStart: Boolean(cfg.anyStart),
   };
   if (!cfg.weekend) return base;
-  // The weekend grid (an outside customer only): same clock, its own four rates; `forcePeriod` is a dateless quote's explicit period (rule 8).
+  // The weekend grid (an outside customer only): same band clock, its own four rates, the weekend window of the resource (none → the one the evening switch used to give); `forcePeriod` is a dateless quote's explicit period (rule 8).
   return {
     ...base,
-    eveningClock: cfg.eveningStart ? toMinutes(cfg.eveningStart) : null,
+    weekendWindow: normalizeWindow(cfg.weekendWindow) || legacyWindow(cfg.eveningStart),
     forcePeriod: cfg.period === 'weekend' || cfg.period === 'week' ? cfg.period : null,
     weekend: normalizeConfig({
       ...cfg.weekend, outside: true, eveningStart: cfg.eveningStart, slotMinutes: cfg.slotMinutes, rankOffsetMinutes: cfg.rankOffsetMinutes,
@@ -91,7 +63,7 @@ function normalizeConfig(cfg = {}) {
 // The grid the slice starting at `t` of `date` is priced on: the weekend one for an outside customer on a weekend slice, the week one otherwise.
 function gridAt(t, normCfg, date) {
   if (!normCfg.weekend) return { grid: normCfg, period: 'week' };
-  const period = normCfg.forcePeriod || periodOf(date, t, normCfg.eveningClock);
+  const period = normCfg.forcePeriod || periodOf(date, t, normCfg.weekendWindow);
   return { grid: period === 'weekend' ? normCfg.weekend : normCfg, period };
 }
 
@@ -106,7 +78,7 @@ function rateAt(t, normCfg, paidFrom, date) {
 
 // The slices a range is priced in. A range that starts and ends on the slot grid is walked as the engine walks it: one slice per slot step from its start, each priced as a whole in
 // the band, the period and the rank of its start. Only a session that starts or ends off the grid (`anyStart`, a planning booking of an outside customer) is cut where its price can
-// change instead: at the evening switch (the band, and the period of a Friday or an eve of holiday), and at every whole hour from the first paid minute (the rank).
+// change instead: at the evening switch (the band) and at the clock times where the weekend window starts and ends (the period), and at every whole hour from the first paid minute (the rank).
 function slicesOf(fromMin, toMin, normCfg, paidFrom) {
   const out = [];
   if (!normCfg.anyStart || (fromMin % normCfg.slotMinutes === 0 && toMin % normCfg.slotMinutes === 0)) {
@@ -114,7 +86,7 @@ function slicesOf(fromMin, toMin, normCfg, paidFrom) {
     return out;
   }
   const edges = new Set([fromMin, toMin]);
-  [normCfg.eveningStart, normCfg.eveningClock, paidFrom].forEach((edge) => {
+  [normCfg.eveningStart, ...(normCfg.weekendWindow ? edgesOf(normCfg.weekendWindow) : []), paidFrom].forEach((edge) => {
     if (Number.isFinite(edge) && edge > fromMin && edge < toMin) edges.add(edge);
   });
   for (let t = paidFrom - normCfg.rankOffsetMinutes + 60; t < toMin; t += 60) {

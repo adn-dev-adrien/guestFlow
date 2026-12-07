@@ -19,7 +19,7 @@ if (!requirePlugins(['hourly-resources', 'gift-vouchers'])) return;
 
 const sdk = require('../plugins/sdk');
 const head = require('../plugins/hourly-resources/bookingPricing');
-const { periodOf } = require('../plugins/hourly-resources/hourlyPricing');
+const { periodOf, windowOf } = require('../plugins/hourly-resources/weekendWindow');
 const { quoteSession } = require('../plugins/hourly-resources/sessionQuote');
 const masterPricing = require('../plugins/hourly-resources/tests/masterBookingPricing.oracle');
 const masterHourly = require('../plugins/hourly-resources/tests/masterHourlyPricing.oracle');
@@ -167,7 +167,7 @@ function checkEngineParity(pricer, rnd, rounds) {
 function touchesUnsoldSlice(resource, session) {
   const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   return planningPrice(resource, session, { judgeBands: false }).bands.some((band) => {
-    const grid = periodGrid(resource, periodOf(session.date, band.from, resource.hourlyEveningStart));
+    const grid = periodGrid(resource, periodOf(session.date, band.from, windowOf(resource)));
     const evening = resource.hourlyEveningStart && minutes(band.from) >= minutes(resource.hourlyEveningStart);
     return !(Number(evening ? grid.evening : grid.day) > 0);
   });
@@ -323,7 +323,7 @@ test('I-c — an outside session touching an unsold band or period is refused, o
 test('I-c negative control — a pricer that judges only the slot grid from the start (and one that judges nothing) are caught', () => {
   const stepsFromStart = (resource, session) => {
     const step = resource.slotDuration;
-    const period = (t) => periodOf(session.date, t, resource.hourlyEveningStart);
+    const period = (t) => periodOf(session.date, t, windowOf(resource));
     const eveningAt = resource.hourlyEveningStart ? Number(resource.hourlyEveningStart.slice(0, 2)) * 60 + Number(resource.hourlyEveningStart.slice(3)) : Infinity;
     for (let t = session.start; t < session.end; t += step) {
       const grid = periodGrid(resource, period(t));

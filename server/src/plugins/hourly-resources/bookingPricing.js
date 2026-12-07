@@ -12,6 +12,7 @@ const sdk = require('../sdk');
 const {
   priceSessions, bookingDeductions, toMinutes, pricedSlices,
 } = require('./hourlyPricing');
+const { windowOf } = require('./weekendWindow');
 
 const { splitTtc } = sdk.coreModule('vat');
 
@@ -143,6 +144,7 @@ function rateConfigOf(resource, { external, period = null, guestDayRate }) {
   return {
     ...rateGridOf(resource, { external: true, period: 'week' }),
     weekend: rateGridOf(resource, { external: true, period: 'weekend' }),
+    weekendWindow: windowOf(resource),
     ...(period ? { period } : {}),
   };
 }

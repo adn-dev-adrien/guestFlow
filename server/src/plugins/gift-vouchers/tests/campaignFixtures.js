@@ -59,6 +59,8 @@ function seedCatalogue() {
 }
 
 /** A plugin API over the core database, its lodging campaign on sale, a fake payment provider, a clock. */
+let hourlyOffer = null;
+
 function openShop(over = {}) {
   liveHourlyResources();
   applyPluginSchema(db, 'gift-vouchers');
@@ -89,6 +91,8 @@ function openShop(over = {}) {
     filesDir,
     terms,
     onlineSaleAvailable: () => true,
+    // The resource plugin's own offer: it writes the weekend window and the period hints (specs/resources/hourly-weekend-window.md rules 9, 12). A suite hands its own through `over.resources`.
+    resources: () => (hourlyOffer || (hourlyOffer = require('./useFixture').bookingOffer().offer)),
     siteOrigin: () => 'https://site.example.test',
     payments: {
       saleLink: async (sale, options) => {

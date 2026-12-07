@@ -6,7 +6,8 @@ const Database = require('better-sqlite3');
 
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
-const { periodOf, priceSessions } = optionalPlugin(() => require('../plugins/hourly-resources/hourlyPricing'));
+const { priceSessions } = optionalPlugin(() => require('../plugins/hourly-resources/hourlyPricing'));
+const { periodOf, legacyWindow } = optionalPlugin(() => require('../plugins/hourly-resources/weekendWindow'));
 const { rateGridOf, rateConfigOf, priceBookingLines } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
 const { explicitHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
@@ -24,7 +25,7 @@ const outside = (resource, date, start, end, extra = {}) => priceSessions([{ dat
 });
 
 test('rule 6 — Friday from the evening switch, Saturday, Sunday and public holidays are weekend; the eve of a holiday is weekend from the evening switch', NEEDS_PLUGIN, () => {
-  const at = (date, start) => periodOf(date, start, '20:00');
+  const at = (date, start) => periodOf(date, start, legacyWindow('20:00'));
   assert.equal(at('2026-11-25', '21:00'), 'week', 'Wednesday evening'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
   assert.equal(at('2026-11-27', '14:00'), 'week', 'Friday day'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
   assert.equal(at('2026-11-27', '20:00'), 'weekend', 'Friday evening'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
@@ -33,8 +34,8 @@ test('rule 6 — Friday from the evening switch, Saturday, Sunday and public hol
   assert.equal(at('2026-04-06', '10:00'), 'weekend', 'Easter Monday, all day'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
   assert.equal(at('2026-05-13', '19:30'), 'week', 'the eve of Ascension before the switch'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
   assert.equal(at('2026-05-13', '20:00'), 'weekend', 'the eve of Ascension in the evening'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
-  assert.equal(periodOf('2026-11-27', '23:00', null), 'week', 'no evening switch, no Friday weekend'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
-  assert.equal(periodOf('pas une date', '12:00', '20:00'), 'week');
+  assert.equal(periodOf('2026-11-27', '23:00', legacyWindow(null)), 'week', 'no evening switch, no Friday weekend'); // date-literal-ok: a calendar fact (a weekday or a holiday of that very date), not a day relative to today
+  assert.equal(periodOf('pas une date', '12:00', legacyWindow('20:00')), 'week');
 });
 
 test('rule 6 — a session 19:30-21:00 on a Friday is priced week day then weekend evening, the ranks running on', NEEDS_PLUGIN, () => {

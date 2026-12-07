@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -361,6 +361,14 @@
     "1.15.1": [
       "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre.",
       "La règle du tarif de week-end s’affiche sous sa grille sans être coupée par le cadre des cases. Demande le SDK 2.48."
+    ],
+    "1.23.0": [
+      "Le week-end d’une ressource à l’heure se règle sur la ressource : du jour et de l’heure de début au jour et à l’heure de fin (la demi-heure pleine, 24:00 pour la fin), avec ou sans les jours fériés et leur veille.",
+      "La soirée garde son heure propre : la journée et la soirée d’un côté, la semaine et le week-end de l’autre, sont deux choses distinctes.",
+      "Les séances déjà réservées, les commandes en attente de paiement et les bons déjà vendus gardent la règle avec laquelle ils ont été vendus, jusqu’à ce que la séance soit déplacée.",
+      "Les phrases qui disent ce que sont la semaine et le week-end sont écrites à partir de ce réglage, sur la fiche de la ressource et sur les pages publiques.",
+      "À la mise à jour, chaque ressource reçoit le week-end qu’elle avait déjà : aucun prix ne change.",
+      "Demande le SDK 2.57.0 de GuestFlow."
     ]
   }
 }
