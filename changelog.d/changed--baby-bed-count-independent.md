@@ -1,1 +1,0 @@
-- The number of baby beds is chosen freely, as soon as the group has a baby or a child, and is bounded only by the cots still free for the dates (reservation form, composed stays, website booking widget). The website quote now answers `babyBeds.available`; WordPress connector 1.34.0.

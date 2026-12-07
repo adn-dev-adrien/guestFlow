@@ -1,2 +1,0 @@
-- Calendars tint a stay as over once its departure SAS is done, and otherwise two days after its departure day; the check-out time no longer matters.
-- Open calendars check whether their loaded months changed when the app comes back into view (at most twice a day) and reload only the ones that did.
