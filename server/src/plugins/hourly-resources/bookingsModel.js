@@ -161,6 +161,8 @@ const PAID_MESSAGE = 'Payée : retirer d’abord le paiement enregistré.';
 // Rule 36 — what moves the price of a booking; anything else (notes, client, address) never reprices a paid one.
 const PRICED_FIELDS = ['date', 'startTime', 'endTime', 'propertyId', 'reservationId', 'offeredMinutes'];
 const sameValue = (a, b) => String(a ?? '') === String(b ?? '');
+// Rule 6 — only a new date or a new start replaces the weekend window a booking was sold with; a new end, party or offered time keeps it.
+const slotMovedFrom = (existing, next) => !sameValue(next.date, existing.date) || !sameValue(next.startTime, existing.startTime);
 const pricedMovedFrom = (existing, next) => PRICED_FIELDS.some((field) => !sameValue(next[field], field === 'offeredMinutes' ? Number(existing.offeredMinutes) || 0 : existing[field]));
 const todayInParis = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(now);
 
@@ -260,14 +262,14 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   // `frozenVat` (rule 35): the rate a paid booking was sold with — `{ rate }`, `rate: null` when not subject.
   // `stored` (rule 74): the booking's own row, for a read of a booking already sold — a row priced before the one hourly grid keeps its free
   // hour on the band it fell in; a draft, a new booking or a booking whose slot or party moved is priced on the one grid.
-  function breakdownOf({ resource, startTime, endTime, propertyId, reservationId, offeredMinutes = 0, date, frozenVat = null, stored = null, fresh = false }) {
+  function breakdownOf({ resource, startTime, endTime, propertyId, reservationId, offeredMinutes = 0, date, frozenVat = null, stored = null, fresh = false, window = null }) {
     const pid = Number(propertyId || 0);
     const lodging = Boolean(reservationId) || pid > 0;
     const override = pid > 0 ? sdk.coreModule('catalogue').resourcePriceOverride(database, resource.id, pid) || null : null;
     const vat = frozenVat || vatFor({ reservationId, date });
     const priced = priceBookingLines({
-      // Rules 6-8 — a booking already sold is priced with the window it carries, until it is moved; a new, a moved or a `fresh` one with the window in force (or the one handed in).
-      resource: stored && !fresh ? withWindow(resource, stored.weekendWindow) : resource, startTime, endTime, override, external: !reservationId, offeredMinutes: Number(offeredMinutes) || 0, vat,
+      // Rules 6-8 — a booking already sold is priced with the window it carries until its date or start moves (`fresh` included: the fiche and the SAS read it too); `window` is that kept snapshot when another priced field moved.
+      resource: withWindow(resource, window || (stored ? stored.weekendWindow : null)), startTime, endTime, override, external: !reservationId, offeredMinutes: Number(offeredMinutes) || 0, vat,
       freeHourAtDayRate: stored ? Number(stored.freeHourAtDayRate) === 1 : true,
       // A booking that carries a lodging (with or without a stay) is priced on the week grid, its free minutes valued there — as before the weekend grid existed.
       date: lodging ? null : date,
@@ -358,6 +360,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     let frozenVat = null;
     let stored = null;
     let existing = null;
+    let keptWindow = null;
     if (!notSent(bookingId)) {
       existing = database.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(bookingId);
       if (!existing) return { error: 'Réservation non trouvée', status: 404 };
@@ -371,12 +374,13 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       if (locked) return locked;
       const draftPriced = { date, startTime, endTime, propertyId: propertyId || null, reservationId: existing.reservationId, offeredMinutes: Number(offeredMinutes) || 0 };
       if (!pricedMovedFrom(existing, draftPriced)) stored = existing;
+      if (!slotMovedFrom(existing, draftPriced)) keptWindow = existing.weekendWindow || null;
     }
     const refusal = checkBookable({ resource, date, startTime, endTime, excludeId: bookingId || null, storedDate, storedTimes })
       || offeredCheck({ resource, startTime, endTime, propertyId, reservationId, offeredMinutes, date });
     if (refusal) return refusal;
     const priced = breakdownOf({
-      resource, startTime, endTime, propertyId, reservationId, offeredMinutes, date, frozenVat, stored, fresh,
+      resource, startTime, endTime, propertyId, reservationId, offeredMinutes, date, frozenVat, stored, fresh, window: keptWindow,
     });
     if (priced.refusal) return notSold(priced);
     // A session offered at the visit stays offered when the booking moves (the document re-prices its line as offered): the preview of the move says what the save will store.
@@ -567,7 +571,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   }
 
   // `excludeHoldRef` (specs/gift-vouchers/gift-voucher-campaigns.md rule 29): the hold this booking consumes does not block it. Never read from a request body.
-  function createBooking(payload, { excludeHoldRef = null } = {}) {
+  function createBooking(payload, { excludeHoldRef = null, weekendWindow = null } = {}) {
     const { resourceId, reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes } = payload;
     const offeredMinutes = Number(payload.offeredMinutes) || 0;
     if (!resourceId || !date || !startTime || !endTime) {
@@ -583,8 +587,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       || offeredCheck({ resource, startTime, endTime, propertyId, reservationId, offeredMinutes: payload.offeredMinutes, date });
     if (refusal) return refusal;
 
-    // A voucher's or an order's booking is priced, and carries, the weekend window it was sold with (rules 8-9); any other takes the one in force.
-    const sellingResource = withWindow(resource, payload.weekendWindow);
+    // A voucher's or an order's booking is priced, and carries, the weekend window it was sold with (rules 8-9); any other takes the one in force. An internal option, never read from a request body.
+    const sellingResource = withWindow(resource, weekendWindow);
     const priced = breakdownOf({ resource: sellingResource, startTime, endTime, propertyId, reservationId, offeredMinutes, date });
     if (priced.refusal) return notSold(priced);
     const totalPrice = priced.total;
@@ -596,7 +600,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       'INSERT INTO resource_bookings (resourceId, reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes, totalPrice, paid, offeredMinutes, billingStreet, billingPostcode, billingCity, freeHourAtDayRate, engineRated) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,1,1)'
     ).run(resource.id, reservationId || null, clientId || null, clientName || null, clientPhone || null, propertyId || null, date, startTime, endTime, notes || '', totalPrice, offeredMinutes, billing.street, billing.postcode, billing.city);
     if (people !== null) database.prepare('UPDATE resource_bookings SET people = ? WHERE id = ?').run(people, result.lastInsertRowid);
-    if (hasWindowColumn() && resource.priceType === 'per_hour') database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(snapshotOf(resource, payload.weekendWindow), result.lastInsertRowid);
+    if (hasWindowColumn() && resource.priceType === 'per_hour') database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(snapshotOf(resource, weekendWindow), result.lastInsertRowid);
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
@@ -644,10 +648,11 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const nextOffered = payload.offeredMinutes !== undefined ? payload.offeredMinutes : existing.offeredMinutes;
     const next = { date: newDate, startTime: newStart, endTime: newEnd, propertyId: nextPropertyId, reservationId: nextReservationId, offeredMinutes: Number(nextOffered) || 0 };
     const pricedMoved = pricedMovedFrom(existing, next);
+    const startMoved = slotMovedFrom(existing, next);
     let totalPrice;
     let freeHourAtDayRate = existing.freeHourAtDayRate ?? null;
     let engineRated = existing.engineRated ?? null;
-    // Rule 6 — the window is written at the moment `engineRated` is: when the booking is moved, never by a save that leaves it where it is.
+    // Rule 6 — the window is replaced only when the date or the start moves; any other save keeps the one the booking was sold with.
     let weekendWindow = existing.weekendWindow ?? null;
     if (isPaid(existing) && !pricedMoved) {
       // Rule 36 — a paid booking whose slot does not move keeps the total its payment covers, whatever the tariff now.
@@ -661,11 +666,12 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       if (pricedMoved) {
         freeHourAtDayRate = 1;
         engineRated = 1;
-        weekendWindow = resource.priceType === 'per_hour' ? snapshotOf(resource) : null;
+        if (startMoved || !weekendWindow) weekendWindow = resource.priceType === 'per_hour' ? snapshotOf(resource) : null;
       }
       const priced = breakdownOf({
         resource, startTime: newStart, endTime: newEnd, propertyId: nextPropertyId, reservationId: nextReservationId, offeredMinutes: nextOffered, date: newDate,
         stored: pricedMoved ? { freeHourAtDayRate, engineRated } : { id, freeHourAtDayRate, engineRated, weekendWindow },
+        window: weekendWindow,
       });
       if (priced.refusal) return notSold(priced);
       totalPrice = priced.total;

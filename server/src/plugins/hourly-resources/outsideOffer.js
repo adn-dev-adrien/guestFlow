@@ -420,8 +420,8 @@ function createOutsideOffer({
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
         const created = bookings().createBooking({
-          resourceId: resource.id, date, startTime: start, endTime: end, clientName: customer.name || null, clientPhone: customer.phone || null, notes: '', ...(weekendWindow ? { weekendWindow } : {}),
-        }, { excludeHoldRef: holdRef });
+          resourceId: resource.id, date, startTime: start, endTime: end, clientName: customer.name || null, clientPhone: customer.phone || null, notes: '',
+        }, { excludeHoldRef: holdRef, weekendWindow });
         // A booking refused for a reason of its own (an outside band with no price) says so; only a capacity refusal is « slot taken ».
         if (created.error) stop(created.code ? refuse(created.code, created.error) : (created.status === 409 ? refuse('SLOT_TAKEN', SLOT_TAKEN) : refuse('BOOKING_REFUSED', created.error)));
         const bookingId = Number(created.id);

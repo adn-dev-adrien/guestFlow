@@ -48,8 +48,8 @@ booked are not touched**.
    `startTime` (`HH:MM`), `endDay`, `endTime` (`HH:MM`, `24:00` allowed and meaning « end of that
    day »), `holidays` (boolean). The window may wrap over the end of the week (Saturday 12:00 →
    Monday 10:00 is valid).
-2. **Validation** (server, authoritative): days are integers 0–6; times are `HH:MM` on the
-   resource's slot step (30 min), `startTime` in `00:00`–`23:30`, `endTime` in `00:30`–`24:00`; the
+2. **Validation** (server, authoritative): days are integers 0–6; times are `HH:MM` on a whole
+   half hour (owner, 2026-12-07 — whatever the resource's slot length), `startTime` in `00:00`–`23:30`, `endTime` in `00:30`–`24:00`; the
    window is not empty and shorter than a full week (start ≠ end). Refusals, under the field:
    « Heure invalide : une demi-heure pleine est attendue (ex. 17:00). » · « Le week-end doit durer
    moins d’une semaine : le début et la fin sont identiques. »
@@ -68,10 +68,12 @@ booked are not touched**.
 ### 3.B Nothing already sold moves
 
 6. **A booking carries the window it was priced with** (`resource_bookings.weekendWindow`, a JSON
-   snapshot of rule 1). It is written when the booking is made or moved (a new date or start), at
-   the same moment as `engineRated` (week-weekend rule 29), and read whenever the booking is priced
-   again (preview, save that does not move it, invoice, fiche, SAS). A save that does not move the
-   session never rewrites it.
+   snapshot of rule 1). It is written when the booking is made, and replaced only when its
+   **date or start** changes. A save that changes only the end, the offered minutes, the lodging or
+   the party re-prices the booking (as week-weekend rule 29 says) but keeps its window. It is read
+   whenever the booking is priced again: preview, save, invoice, and the « what is it worth now »
+   reads of the fiche and the SAS (the visit document's session line). The window is an internal
+   argument of the booking model, never read from a request body.
 7. **A moved session takes the window in force** at the time of the move, like the rest of its price
    path. The SAS and the fiche show the new price as they do today.
 8. **An order not yet paid** (`resource_session_orders`) keeps the price it was shown: the order
@@ -104,7 +106,8 @@ booked are not touched**.
     - editor line, e.g. « Week-end : du vendredi 17:00 au dimanche soir, et les jours fériés (dès
       17:00 la veille). »;
     - the voucher period hints (week-weekend rule 11), per band, e.g. day band week: « Semaine : du
-      lundi au vendredi avant 17:00, hors jours fériés. Utilisable le week-end avec un supplément. »;
+      lundi au vendredi avant 17:00, hors jours fériés et leur veille. Utilisable le week-end avec un
+      supplément. » (the eve is named in the day hint when the window starts inside the day band);
       evening band week: « Semaine : du lundi au jeudi en soirée, hors jours fériés et leur veille.
       Utilisable le week-end avec un supplément. »;
     - the hints follow the **current** window: they describe what a new voucher buys.
@@ -160,8 +163,9 @@ sentence and the refusal come from the server on every change.
 
 ## 5. Data model
 
-- `resources.hourlyWeekendWindow TEXT` (JSON, rule 1) — filled by migration v20, never empty for an
-  hourly resource afterwards.
+- `resources.hourlyWeekendWindow TEXT` (JSON, rule 1) — filled by migration v20 for every resource
+  that existed then. A resource made hourly later stores none until its window is saved from the
+  editor; meanwhile it reads `legacyWindow(hourlyEveningStart)` (the editor shows that window).
 - `resource_bookings.weekendWindow TEXT` (JSON snapshot) — filled for every existing row of an hourly
   resource; written on make/move.
 - `resource_session_orders.weekendWindow TEXT` (JSON snapshot) — written when the order is made (rule 8).

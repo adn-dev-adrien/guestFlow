@@ -183,7 +183,7 @@ test('rule 12 — the editor line, FR and EN, for the bath window, the legacy wi
 
 test('rule 12 — the voucher hints follow the window, per band and period, in both languages', NEEDS_PLUGIN, () => {
   const hint = (window, band, period, extra = {}) => weekendWindowText(window, { band, period, eveningStart: '20:00', ...extra });
-  assert.equal(hint(BATH_WINDOW, 'day', 'week'), 'Semaine : du lundi au vendredi avant 17:00, hors jours fériés. Utilisable le week-end avec un supplément.');
+  assert.equal(hint(BATH_WINDOW, 'day', 'week'), 'Semaine : du lundi au vendredi avant 17:00, hors jours fériés et leur veille. Utilisable le week-end avec un supplément.');
   assert.equal(hint(BATH_WINDOW, 'evening', 'week'), 'Semaine : du lundi au jeudi en soirée, hors jours fériés et leur veille. Utilisable le week-end avec un supplément.');
   assert.equal(hint(legacyWindow('20:00'), 'day', 'week'), 'Semaine : du lundi au vendredi en journée, hors jours fériés. Utilisable le week-end avec un supplément.');
   assert.equal(hint(BATH_WINDOW, 'day', 'weekend'), 'Week-end : du vendredi 17:00 au dimanche soir et jours fériés, en journée. Utilisable tous les jours.');
@@ -192,7 +192,7 @@ test('rule 12 — the voucher hints follow the window, per band and period, in b
     startDay: 6, startTime: '12:00', endDay: 1, endTime: '10:00', holidays: false,
   };
   assert.equal(hint(wrapping, 'day', 'week'), 'Semaine : en journée, hors week-end (du samedi 12:00 au lundi 10:00). Utilisable le week-end avec un supplément.');
-  assert.equal(hint(BATH_WINDOW, 'day', 'week', { lang: 'en' }), 'Week: Monday to Friday before 17:00, public holidays excepted. Usable at the weekend with a supplement.');
+  assert.equal(hint(BATH_WINDOW, 'day', 'week', { lang: 'en' }), 'Week: Monday to Friday before 17:00, public holidays and their eves excepted. Usable at the weekend with a supplement.');
   assert.equal(hint(BATH_WINDOW, 'evening', 'week', { lang: 'en' }), 'Week: Monday to Thursday in the evening, public holidays and their eves excepted. Usable at the weekend with a supplement.');
   assert.equal(hint(BATH_WINDOW, 'evening', 'weekend', { lang: 'en' }), 'Weekend: from Friday 17:00 to Sunday evening and public holidays, in the evening. Usable every day.');
 });

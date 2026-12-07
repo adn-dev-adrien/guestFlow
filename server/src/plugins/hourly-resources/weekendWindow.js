@@ -186,7 +186,10 @@ function weekendWindowText(window, { lang = 'fr', band = null, period = null, ev
   }
   if (friToSun) body = words.weekDayFixed(startMin > 0 && (evening === null || startMin < evening) ? words.before(w.startTime) : null);
   else body = `${words.day}, ${words.outside(span)}`;
-  return `${words.weekName}${words.colon}${body}${w.holidays ? words.exceptHolidays : ''}.${words.weekUse}`;
+  // The eve of a holiday is weekend from the window's start: when that start falls in the day band, the day hint names the eve too.
+  const eveInDay = startMin > 0 && (evening === null || startMin < evening);
+  const holidaysWords = eveInDay ? words.exceptHolidaysEve : words.exceptHolidays;
+  return `${words.weekName}${words.colon}${body}${w.holidays ? holidaysWords : ''}.${words.weekUse}`;
 }
 
 /**

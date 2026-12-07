@@ -68,6 +68,19 @@ test('rules 6, 7, 9 — a booking and a voucher sold under the legacy window kee
   assert.equal(preview({ date: OTHER_FRIDAY }).total, 70, 'a new booking on another Friday at the same hour takes the window in force');
   assert.equal(offer.bookings.update(booking.id, { notes: 'une note' }).totalPrice, 50, 'a save that does not move it never rewrites its window');
   assert.deepEqual(JSON.parse(db.prepare('SELECT weekendWindow FROM resource_bookings WHERE id = ?').get(booking.id).weekendWindow), legacyWindow('19:00'));
+  assert.equal(offer.bookings.priceBooking({ resourceId: ids.bath, bookingId: booking.id, date: BOOKED_FRIDAY, startTime: '18:00', endTime: '19:00' }, { fresh: true }).total, 50,
+    'rule 6 — the fiche\'s and the SAS\'s « worth now » read (the visit document\'s session line) keeps the window too');
+
+  // Rule 6 — a new end re-prices the booking but keeps its window: only a new date or start replaces it.
+  const SECOND_FRIDAY = '2026-11-13'; // date-literal-ok: a Friday
+  const second = offer.bookings.createBooking({ resourceId: ids.bath, date: SECOND_FRIDAY, startTime: '17:30', endTime: '18:30', clientName: 'Allongée' });
+  db.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(JSON.stringify(legacyWindow('19:00')), second.id);
+  const extendedPreview = preview({ bookingId: second.id, date: SECOND_FRIDAY, startTime: '17:30', endTime: '19:00' }).total;
+  const extended = offer.bookings.update(second.id, { endTime: '19:00' });
+  assert.equal(extended.totalPrice, extendedPreview, 'the preview and the save agree');
+  assert.equal(extended.totalPrice, offer.bookings.priceBooking({ resourceId: ids.bath, date: '2026-11-19', startTime: '17:30', endTime: '19:00' }).total, // date-literal-ok: a Thursday
+    'extended, it is still priced as a week session under the window it was sold with');
+  assert.deepEqual(JSON.parse(db.prepare('SELECT weekendWindow FROM resource_bookings WHERE id = ?').get(second.id).weekendWindow), legacyWindow('19:00'));
 
   const slotAt = (voucher, date) => slotsOf(voucher, date)['18:00'];
   assert.deepEqual([slotAt(sold, OTHER_FRIDAY).tag, slotAt(sold, OTHER_FRIDAY).supplementCents], ['in', 0], 'rule 9 — a week voucher sold before the change books Friday 18:00 with no weekend supplement');
@@ -93,10 +106,10 @@ test('rules 6, 7, 9 — a booking and a voucher sold under the legacy window kee
   const { campaigns } = await api.offerService.offer();
   const view = campaigns.find((c) => c.slug === 'jour');
   assert.deepEqual(Object.keys(view.periods[0]), ['period', 'priceCents', 'label', 'hint']);
-  assert.equal(view.periods[0].hint, 'Semaine : du lundi au vendredi avant 17:00, hors jours fériés. Utilisable le week-end avec un supplément.');
+  assert.equal(view.periods[0].hint, 'Semaine : du lundi au vendredi avant 17:00, hors jours fériés et leur veille. Utilisable le week-end avec un supplément.');
   assert.equal(view.periods[1].hint, 'Week-end : du vendredi 17:00 au dimanche soir et jours fériés, en journée. Utilisable tous les jours.');
   const english = require('../publicTextsEn').localize(view, 'en');
-  assert.equal(english.periods[0].hint, 'Week: Monday to Friday before 17:00, public holidays excepted. Usable at the weekend with a supplement.');
+  assert.equal(english.periods[0].hint, 'Week: Monday to Friday before 17:00, public holidays and their eves excepted. Usable at the weekend with a supplement.');
   assert.equal(english.periods[1].hint, 'Weekend: from Friday 17:00 to Sunday evening and public holidays, during the day. Usable every day.');
 });
 

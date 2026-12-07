@@ -328,7 +328,9 @@ const vouchersWeekendWindow = (db) => {
   const eveningOf = db.prepare('SELECT hourlyEveningStart FROM resources WHERE id = ?');
   const legacyOf = (resourceId) => {
     const row = eveningOf.get(resourceId);
-    const evening = row && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(row.hourlyEveningStart || '')) ? row.hourlyEveningStart : null;
+    // Read exactly as `legacyWindow` of the hourly resources reads it (`H:MM` or `HH:MM`, written back as `HH:MM`), so the voucher and its bath carry the same snapshot.
+    const match = row && typeof row.hourlyEveningStart === 'string' ? /^(\d{1,2}):(\d{2})$/.exec(row.hourlyEveningStart.trim()) : null;
+    const evening = match ? `${match[1].padStart(2, '0')}:${match[2]}` : null;
     return {
       startDay: evening ? 5 : 6, startTime: evening || '00:00', endDay: 0, endTime: '24:00', holidays: true,
     };
