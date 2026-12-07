@@ -20,13 +20,14 @@ const newBooking = (over = {}) => ({
 /** The offer the guest app asks: the held booking, the engine's price (6 € a drink, 14 € a board), what was added and extended is recorded for the assertions. */
 function fakeOffer(state) {
   const cents = { 'option:10': 600, 'option:11': 1400 };
+  const vat = { 'option:10': 20, 'option:11': 10 };
   return {
     sessionOf: (id) => (state.booking && Number(id) === state.booking.bookingId ? { ...state.booking } : null),
     sessionsAround: () => (state.booking ? [{ ...state.booking }] : []),
     priceLines: ({ lines }) => ({
       ok: true,
       totalCents: lines.reduce((sum, l) => sum + cents[l.articleRef] * l.quantity, 0),
-      lines: lines.map((l) => ({ articleRef: l.articleRef, label: l.articleRef, quantity: l.quantity, totalCents: cents[l.articleRef] * l.quantity })),
+      lines: lines.map((l) => ({ articleRef: l.articleRef, label: l.articleRef, quantity: l.quantity, totalCents: cents[l.articleRef] * l.quantity, vatRate: vat[l.articleRef] })),
     }),
     addLines: (args) => {
       if (state.failAdd) return { ok: false, code: 'SALE_REFUSED', message: 'refused' };
@@ -61,7 +62,7 @@ async function startBath({ at = [DAY, '15:00'], modules = null, withService = tr
   addResource(db, { id: RESOURCE_ID, name: 'Bain nordique', lodgings: [] });
   if (withService) openService(db, [['08:00', '22:30']]);
   const state = {
-    booking: newBooking(), added: [], extended: [], confirmations: [], extend: { ok: true, minutes: 60, endTime: '22:00', totalCents: 4500 },
+    booking: newBooking(), added: [], extended: [], confirmations: [], extend: { ok: true, minutes: 60, endTime: '22:00', totalCents: 4500, vatRate: 20 },
   };
   const minted = [];
   const pushes = [];

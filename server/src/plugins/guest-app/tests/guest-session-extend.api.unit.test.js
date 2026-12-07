@@ -61,6 +61,7 @@ test('rule 19: by card — a link for the quoted price; the payment extends the 
   const started = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
   assert.equal(started.status, 200, JSON.stringify(started.body));
   assert.equal(ctx.minted[0].sale.amountCents, 4500);
+  assert.deepEqual(ctx.minted[0].sale.items.map((i) => i.vatRatePercent), [20], 'the extension hour carries the booking’s VAT');
   assert.equal(ctx.state.extended.length, 0, 'nothing is extended before the payment');
   const paid = ctx.api.orderPaid({ reservationId: null, ref: String(started.body.data.orderId), linkId: 1, amountCents: 4500, paidDate: DAY, paidAt: `${DAY}T17:35:00Z`, providerPaymentId: 'p1' });
   assert.equal(paid.effect, 'guest-order-paid');

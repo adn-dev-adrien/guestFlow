@@ -104,6 +104,7 @@ test('rule 18: a card order mints a payment link and reserves nothing; its payme
   assert.match(first.body.data.paymentUrl, /^https:\/\/pay\.example\.test\//);
   assert.equal(ctx.state.added.length, 0, 'an unpaid card order reserves nothing');
   assert.deepEqual([ctx.minted[0].sale.source, ctx.minted[0].sale.amountCents, ctx.minted[0].sale.validityMinutes], ['guestOrder', 1400, 30]);
+  assert.deepEqual(ctx.minted[0].sale.items.map((i) => i.vatRatePercent), [10], 'the link carries the VAT the engine bills the line with, never 0');
   const orderId = first.body.data.orderId;
   const paid = ctx.api.orderPaid({ reservationId: null, ref: String(orderId), linkId: 1, amountCents: 1400, paidDate: DAY, paidAt: `${DAY}T17:15:00Z`, providerPaymentId: 'p1' });
   assert.equal(paid.effect, 'guest-order-paid');

@@ -441,6 +441,13 @@ function buildBathSessionController({
 
   const isUniqueClash = (err) => Boolean(err && err.code === 'SQLITE_CONSTRAINT_UNIQUE');
 
+  /** The VAT of a line as the engine bills it: an option's by its article, the extension hour's by the booking's. */
+  function vatRateOf(line, bookingId) {
+    if (line.kind === EXTENSION_KIND) return Number(offer().extendQuote({ bookingId, now: now() }).vatRate) || 0;
+    const priced = offer().priceLines({ lines: [{ articleRef: `option:${line.id}`, quantity: line.quantity }] });
+    return priced.ok && priced.lines[0] ? Number(priced.lines[0].vatRate) || 0 : 0;
+  }
+
   /** Pays an order: « Régler sur place » is written to the booking at once; a card order waits for its payment link. */
   async function settle(req, res, { guest, lines, total, deliverAt, payment, clientKey, lang, extension = false }) {
     const sessionId = guest.session.id;
@@ -480,7 +487,7 @@ function buildBathSessionController({
     try {
       const link = await payments().saleLink({
         source: ORDER_SOURCE, ref: String(order.id), title: `Commande #${order.id}`, amountCents: Math.round(total * 100), validityMinutes: 30,
-        items: lines.filter((l) => l.total > 0).map((l) => ({ title: l.title, quantity: l.quantity, totalCents: Math.round(l.total * 100), vatRatePercent: 0 })),
+        items: lines.filter((l) => l.total > 0).map((l) => ({ title: l.title, quantity: l.quantity, totalCents: Math.round(l.total * 100), vatRatePercent: vatRateOf(l, bookingId) })),
       }, { redirectUrl: host ? `https://${host}/commande/${order.id}` : null });
       orders().setPaymentLink(order.id, link.linkId, link.url);
       return publicHttp.ok(res, { orderId: order.id, paymentUrl: link.url });

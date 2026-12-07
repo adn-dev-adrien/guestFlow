@@ -75,7 +75,7 @@ function createSessionAccess({
       ok: true,
       totalCents: document.lines.reduce((sum, line) => sum + (Number(line.totalCents) || 0), 0),
       lines: document.lines.map((line) => ({
-        articleRef: line.articleKey || line.articleRef, label: line.label, quantity: line.quantity, totalCents: Number(line.totalCents) || 0,
+        articleRef: line.articleKey || line.articleRef, label: line.label, quantity: line.quantity, totalCents: Number(line.totalCents) || 0, vatRate: Number(line.vatRate) || 0,
       })),
     };
   }
@@ -121,7 +121,7 @@ function createSessionAccess({
     });
     if (!quoted.ok || !quoted.extra) return quoted.ok ? fail('PRICE_UNAVAILABLE') : quoted;
     return {
-      ok: true, minutes: EXTENSION_MINUTES, endTime: timeOf(newEnd), totalCents: quoted.extra.totalCents, line: quoted.extra.line, label: 'Prolongation d’une heure',
+      ok: true, minutes: EXTENSION_MINUTES, endTime: timeOf(newEnd), totalCents: quoted.extra.totalCents, line: quoted.extra.line, label: 'Prolongation d’une heure', vatRate: Number(bookings().vatFor({ reservationId: null, date: found.date }).rate) || 0,
     };
   }
 

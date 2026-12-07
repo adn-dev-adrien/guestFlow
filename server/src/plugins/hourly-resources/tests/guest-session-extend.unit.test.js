@@ -31,6 +31,7 @@ test('rule 19: the hour after the session, free and inside the opening hours, is
   const quoted = access.extendQuote({ bookingId: id, now: at('10:30') });
   assert.deepEqual([quoted.ok, quoted.endTime, quoted.minutes, quoted.totalCents], [true, '13:00', 60, 4500], 'the third hour of a day session: the following-hour rate');
   assert.equal(endOf(id), '12:00', 'a quote writes nothing');
+  assert.equal(quoted.vatRate, 20, 'the quote names the VAT the hour is billed with, for the payment link');
 });
 
 test('rule 19: the next hour taken by another booking is refused, and so is a session already at the closing hour', () => {
