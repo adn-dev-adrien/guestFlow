@@ -946,8 +946,13 @@ export default function ReservationPage() {
 
   const handleManualDateInputChange = (changes) => {
     manualDateInputChangeRef.current = true;
+    // specs/reservations/multi-property-stays.md rule 35 — an arrival picked on or after the departure carries the stay along: same number of nights.
+    const carriedDeparture = changes.startDate && form.startDate && form.endDate && changes.startDate >= form.endDate
+      ? { endDate: addDays(changes.startDate, Math.max(1, diffDays(form.startDate, form.endDate))) }
+      : {};
     updateForm({
       ...changes,
+      ...carriedDeparture,
       checkInTime: selectedProperty?.defaultCheckIn || '15:00',
       checkOutTime: selectedProperty?.defaultCheckOut || '10:00',
     });
@@ -3833,7 +3838,6 @@ export default function ReservationPage() {
   const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   const prevResBound = otherReservations.filter((r) => r.endDate <= (form.startDate || todayStr));
   const arrivalMin = prevResBound.length > 0 ? prevResBound[prevResBound.length - 1].endDate : todayStr;
-  const arrivalMax = form.endDate || '';
   const departureMin = form.startDate || '';
   const nextResBound = otherReservations.filter((r) => r.startDate >= (form.endDate || ''));
   const departureMax = nextResBound.length > 0 ? nextResBound[0].startDate : '';
@@ -4148,7 +4152,7 @@ export default function ReservationPage() {
     selectedProp, handleReservationPropertyChange,
     miniCalendarStart, setMiniCalendarStart, miniVisibleDays, reservations,
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange,
-    arrivalMin, arrivalMax, departureMin, departureMax, handleManualDateInputChange,
+    arrivalMin, departureMin, departureMax, handleManualDateInputChange,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
     stayRuleNotes: pricingQuote?.stayRuleNotes || [],
     liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,

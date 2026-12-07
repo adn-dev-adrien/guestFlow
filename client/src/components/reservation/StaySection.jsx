@@ -24,7 +24,7 @@ export default function StaySection() {
     properties, selectedProp, handleReservationPropertyChange,
     miniCalendarStart, setMiniCalendarStart, miniVisibleDays, reservations,
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange, isReservationLocked, formReadOnly,
-    arrivalMin, arrivalMax, departureMin, departureMax, handleManualDateInputChange,
+    arrivalMin, departureMin, departureMax, handleManualDateInputChange,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
     stayComposed = false, stayPropertyLabel = null, stayCompositionValue = null, chooseStayComposition, departureNote = null, propertyChoices: compositionChoices = [],
     stayRuleNotes = [], liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,
@@ -110,7 +110,8 @@ export default function StaySection() {
                 error={datesUnavailableForProperty || minNightsState.breached}
                 fullWidth
                 slotProps={{
-                  htmlInput: { min: arrivalMin, max: arrivalMax || undefined }
+                  // No max: an arrival past the departure carries the stay along (multi-property-stays rule 35).
+                  htmlInput: { min: arrivalMin }
                 }} />
             </Box>
             <Box>
