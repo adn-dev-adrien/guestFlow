@@ -95,7 +95,7 @@ export default function useMonthDataCache(scopeKey, loadMonth, options = {}) {
 
   const check = useCallback(async () => {
     const { loadStamps, stampOf = defaultStampOf } = optionsRef.current;
-    if (!loadStamps) return;
+    if (!loadStamps) return true;
     const scope = String(scopeRef.current);
     const prefix = `${scope}|`;
     const months = [];
@@ -104,13 +104,13 @@ export default function useMonthDataCache(scopeKey, loadMonth, options = {}) {
       const [year, month] = key.slice(prefix.length).split('-').map(Number);
       months.push({ year, month });
     });
-    if (!months.length) return;
+    if (!months.length) return true;
     if (checking.current) checking.current.abort();
     const controller = new AbortController();
     checking.current = controller;
     let stamps;
-    try { stamps = await loadStamps(months, controller.signal); } catch { return; }
-    if (controller.signal.aborted || String(scopeRef.current) !== scope) return;
+    try { stamps = await loadStamps(months, controller.signal); } catch { return false; }
+    if (controller.signal.aborted || String(scopeRef.current) !== scope) return false;
     checking.current = null;
     months.forEach(({ year, month }) => {
       const entry = store.current.get(storeKey(scope, year, month));
@@ -118,6 +118,7 @@ export default function useMonthDataCache(scopeKey, loadMonth, options = {}) {
       if (!entry || entry.status !== 'ready' || !fresh || fresh === stampOf(entry.data)) return;
       start(year, month, { keepData: true });
     });
+    return true;
   }, [start]);
 
   useEffect(() => () => {

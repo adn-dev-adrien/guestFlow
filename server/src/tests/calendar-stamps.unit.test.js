@@ -113,3 +113,10 @@ test('rule 37 — more than 36 ranges is refused, 36 is served', async () => {
   assert.equal(served.status, 200);
   assert.equal(Object.keys(served.body.stamps).length, 36);
 });
+
+test('rule 37 — the reception role may read the stamps, like the calendar they hash', () => {
+  const { isReceptionAllowed } = require('../middleware/enforceRoleAccess').__test;
+  assert.equal(isReceptionAllowed('GET', '/calendar'), true);
+  assert.equal(isReceptionAllowed('GET', '/calendar/stamps'), true);
+  assert.equal(isReceptionAllowed('POST', '/calendar/stamps'), false);
+});

@@ -16,7 +16,7 @@ const visible = () => document.dispatchEvent(new Event('visibilitychange'));
 const focus = () => window.dispatchEvent(new Event('focus'));
 const pageshow = () => window.dispatchEvent(new Event('pageshow'));
 
-test('a return within the interval does nothing; the first return after it checks, then the interval starts again', () => {
+test('a return within the interval does nothing; the first return after it checks, then the interval starts again', async () => {
   const check = vi.fn();
   renderHook(() => useCheckOnReturn(check, INTERVAL));
   vi.advanceTimersByTime(INTERVAL - HOUR);
@@ -27,6 +27,8 @@ test('a return within the interval does nothing; the first return after it check
   focus();
   expect(check).toHaveBeenCalledTimes(1);
   visible(); pageshow();
+  await vi.advanceTimersByTimeAsync(0);
+  visible(); pageshow();
   expect(check).toHaveBeenCalledTimes(1);
 
   vi.advanceTimersByTime(INTERVAL);
@@ -34,12 +36,13 @@ test('a return within the interval does nothing; the first return after it check
   expect(check).toHaveBeenCalledTimes(2);
 });
 
-test('visibilitychange, focus and pageshow each trigger a check once the interval has passed', () => {
+test('visibilitychange, focus and pageshow each trigger a check once the interval has passed', async () => {
   const check = vi.fn();
   renderHook(() => useCheckOnReturn(check, INTERVAL));
   for (const event of [visible, focus, pageshow]) {
     vi.advanceTimersByTime(INTERVAL);
     event();
+    await vi.advanceTimersByTimeAsync(0);
   }
   expect(check).toHaveBeenCalledTimes(3);
 });
@@ -66,4 +69,20 @@ test('the latest callback is the one called', () => {
   focus();
   expect(first).not.toHaveBeenCalled();
   expect(second).toHaveBeenCalledTimes(1);
+});
+
+test('a failed check leaves the window open: the next return tries again, and a success closes it', async () => {
+  const check = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(true);
+  renderHook(() => useCheckOnReturn(check, INTERVAL));
+  vi.advanceTimersByTime(INTERVAL);
+  focus();
+  await vi.advanceTimersByTimeAsync(0);
+  visible();
+  await vi.advanceTimersByTimeAsync(0);
+  pageshow();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(check).toHaveBeenCalledTimes(3);
+  focus();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(check).toHaveBeenCalledTimes(3);
 });

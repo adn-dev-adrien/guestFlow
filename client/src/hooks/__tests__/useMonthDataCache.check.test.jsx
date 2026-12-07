@@ -55,15 +55,18 @@ test('nothing loaded, or no loadStamps: no request', async () => {
   await act(async () => { await bare.result.current.check(); });
 });
 
-test('a failed check, or a failed refetch, leaves the old data as it was', async () => {
+test('a failed check says so (false) and, like a failed refetch, leaves the old data as it was', async () => {
   const t = setup();
   await load(t, [[2026, 11]], [{ stamp: 'a' }]);
   t.loadStamps.mockRejectedValueOnce(new Error('offline'));
-  await act(async () => { await t.hook.result.current.check(); });
+  let outcome;
+  await act(async () => { outcome = await t.hook.result.current.check(); });
+  expect(outcome).toBe(false);
   expect(t.loadMonth).toHaveBeenCalledTimes(1);
 
   t.setAnswer({ '2026-11': 'z' });
-  await act(async () => { await t.hook.result.current.check(); });
+  await act(async () => { outcome = await t.hook.result.current.check(); });
+  expect(outcome).toBe(true);
   await act(async () => { t.calls[1].reject(new Error('offline')); });
   expect(t.hook.result.current.entries['2026-11']).toEqual({ status: 'ready', data: { stamp: 'a' } });
 });

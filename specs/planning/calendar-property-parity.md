@@ -151,7 +151,8 @@ name is always readable or truncated cleanly with the full name on hover.
    check-out time has passed (`stayHasEnded`, `utils/localDate.js`), no longer « `endDate <= today` ». And the tint is
    the **stay's**, not the day's: the logement calendar's day cells (mid-stay fill, departure and arrival gradient halves)
    read the same `past` flag and draw `barTint(color)` — they used to dim the full platform colour by the cell's own
-   date, which left a past stay of a dark platform (Booking blue) darker than the ribbon over it.
+   date, which left a past stay of a dark platform (Booking blue) darker than the ribbon over it. **Amended 2026-12-07:**
+   the check-out time no longer counts — see rule 36 (departure SAS done, or departure day two days behind).
 
 ### Closures on the general calendar
 
@@ -368,7 +369,9 @@ name is always readable or truncated cleanly with the full name on hover.
     stamp of each range the page holds; the page refetches **only the months whose stamp changed**, and keeps their bars
     drawn until the new answer arrives (no spinner, no blank month). The check runs when the page comes back into view —
     `visibilitychange` → visible, window `focus`, and `pageshow` (Safari restoring a page from its cache, the prod case) —
-    **at most once every 12 hours**, counted from the page load or the last check. A month not yet loaded keeps rule 15.
+    **at most once every 12 hours**, counted from the page load or the last check that got its answer — a check that
+    fails (offline Mac waking up) does not count, the next return tries again. The reception role may read the stamps
+    as it reads the calendar. A month not yet loaded keeps rule 15.
     Reason: departures are a few a week; a page left open in Safari kept Saturday's state on Monday, and a reload on every
     return would cost a full fetch for nothing almost every time.
 
@@ -556,7 +559,7 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `tests/calendar-parity-read-only.unit.test.js` — 5 cases (rule 25; the dashboard, acknowledge and payment-service paths included): every write path of rule 25 answers 409 `RESERVATION_SUPERSEDED` and writes nothing (an express harness over the real routes and the SAS controller); a live stay is not refused; a cancelled stay stays refused where listed, keeps refunds and the cancellation e-mails.
 - [x] `tests/platforms-and-ical-rework.unit.test.js` — the « list excludes a disabled-platform reservation » case is inverted (rule 2).
 - [x] `tests/stay-ended-at-departure-sas.unit.test.js` — 7 cases (rule 36): `stayHasEnded` with a departure SAS done (any hour, departure day still ahead); without one false until day + 2, true from then on; the check-out time ignored; `listRange` `past` (SAS, today, yesterday, two days ago); the client's stays list says `past` and leaks no `departureSasDoneAt` nor `checkOutTime`; a held bar follows its holder's SAS, on the calendar and in the fiche's occupancy view (no column leaked).
-- [x] `tests/calendar-stamps.unit.test.js` — 7 cases (rule 37): same data → same 16-hex stamp; changed by a departure SAS, a date edit, a new stay, a closure; another logement's change leaves the stamp alone; `GET /api/calendar/stamps` answers one stamp per range (equal to `/api/calendar`'s), restricts by logement, answers 400 (malformed, `from > to`, > 400 days, unknown logement) and refuses more than 36 ranges.
+- [x] `tests/calendar-stamps.unit.test.js` — 8 cases (rule 37): same data → same 16-hex stamp; changed by a departure SAS, a date edit, a new stay, a closure; another logement's change leaves the stamp alone; `GET /api/calendar/stamps` answers one stamp per range (equal to `/api/calendar`'s), restricts by logement, answers 400 (malformed, `from > to`, > 400 days, unknown logement) and refuses more than 36 ranges. The reception role may read `/calendar/stamps`.
 - [x] `tests/calendar-property-parity.unit.test.js` — the rule 3 `past` case is replaced by a rule 36 one (no SAS: false until the departure day + 2, whatever the check-out time).
 
 ### Client tests (Vitest)
@@ -570,8 +573,8 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `components/reservation/__tests__/FinanceSection.cancelled-refund-delete.test.jsx` — 3 cases (rule 25 reading of 2026-11-02): « Supprimer » of a refund made after the cancellation is drawn outside the fieldset and deletes it, never on « Acompte conservé », never on a duplicate.
 - [x] `pages/__tests__/ReservationPage.superseded.test.jsx` — 3 cases: banner, no Save / extra action, disabled fieldset, no conflict hint, « Rétablir » for an admin only with the 409 message (rules 22, 29).
 - [x] `pages/__tests__/CalendarPage.property-scroll.test.jsx` — 3 cases (rules 14, 15).
-- [x] `hooks/__tests__/useMonthDataCache.check.test.jsx` — 7 cases (rule 37, replaces `useMonthDataCache.refresh.test.jsx`): only the months whose stamp changed are refetched, old data kept until the answer; unchanged stamps → no month fetch; a failed check or refetch keeps the data; an answer after a scope change dropped; an aborted refetch never drops the answer that replaced it.
-- [x] `hooks/__tests__/useCheckOnReturn.test.jsx` — 4 cases (rule 37, replaces `useRefreshOnReturn.test.jsx`): check on visibility, focus and `pageshow`, at most once every 12 h from mount; none while hidden or after unmount.
+- [x] `hooks/__tests__/useMonthDataCache.check.test.jsx` — 7 cases (rule 37, replaces `useMonthDataCache.refresh.test.jsx`): only the months whose stamp changed are refetched, old data kept until the answer; unchanged stamps → no month fetch; a failed check or refetch keeps the data; an answer after a scope change dropped; an aborted refetch never drops the answer that replaced it. `check()` resolves `false` when the stamps did not arrive, `true` otherwise.
+- [x] `hooks/__tests__/useCheckOnReturn.test.jsx` — 5 cases (rule 37, replaces `useRefreshOnReturn.test.jsx`): check on visibility, focus and `pageshow`, at most once every 12 h from mount; none while hidden or after unmount. A failed check (false or thrown) leaves the window open for the next return.
 - [x] `components/__tests__/PlatformColorPicker.refusal.test.jsx` — 3 cases (rule 7).
 - [x] Removed with the component: the three `CalendarWeekView` suites and the old `CumulativeMonthCalendar` ones; updated: `CalendarPage.property-filter`, `CumulativeMonthCalendar.mobile`, `calendar-platform-colors`.
 
