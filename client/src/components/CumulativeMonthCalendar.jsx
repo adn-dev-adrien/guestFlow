@@ -154,6 +154,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
               <Box
                 key={it.key}
                 data-agenda-row="true"
+                data-past={!closure && it.past ? 'true' : undefined}
                 data-current-week={it.key === firstCurrentKey ? 'true' : undefined}
                 onClick={() => !closure && onReservationClick && onReservationClick(it.reservationId)}
                 sx={{
@@ -161,7 +162,8 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                   ...(closure
                     ? { bgcolor: 'background.paper', backgroundImage: hatch, border: '1px solid', borderColor: 'divider' }
                     : { borderLeft: '5px solid', borderColor: it.color, bgcolor: 'background.paper', boxShadow: 1 }),
-                  cursor: closure ? 'default' : 'pointer', minHeight: 48, '&:active': closure ? undefined : { bgcolor: 'action.selected' },
+                  // Rule 8bis — a stay that is over (`past`, rule 36 of calendar-property-parity) fades like a past session.
+                  cursor: closure ? 'default' : 'pointer', minHeight: 48, opacity: !closure && it.past ? 0.55 : 1, '&:active': closure ? undefined : { bgcolor: 'action.selected' },
                 }}
               >
                 <Box sx={{ flex: 1, minWidth: 0 }}>
