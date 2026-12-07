@@ -43,7 +43,7 @@ items are delivered only during their session — plus one more hour when the ne
 
 ### 3.A Who gets it, and the link
 
-1. **Who.** A live outside booking (`resource_bookings` with `reservationId IS NULL`, neither cancelled nor deleted)
+1. **Who.** A live outside booking (`resource_bookings` with `reservationId IS NULL`, neither cancelled, deleted nor marked no-show: a no-show has no link, no app and no gate key)
    of a resource whose « Mon bain » space is enabled in the Studio (rule 12). A bath booked **inside** a stay keeps
    « Mon séjour », unchanged: its session is already on the stay's bath card.
 2. **One link per booking.** Each booking gets a `sessionToken` built exactly like a `stayToken` (`guest-app.md`
@@ -57,9 +57,9 @@ items are delivered only during their session — plus one more hour when the ne
    need for your session is in an app just for you: » / « Open Mon bain ». No reminder e-mail is added.
 4. **The fiche « Passage »** carries a « Lien Mon bain » card (copy, QR, regenerate), as the stay fiche's
    « Lien Mon séjour » (`guest-app.md` rule 9bis c), with the same refusal reasons in place of the link. _(Q1, Adrien 2026-12-07)_ The card also carries
-   « Envoyer la confirmation »: an operator click sends template A to the booking's client e-mail (disabled, with the
-   reason as tooltip, without an e-mail address or when A is disabled), recorded in « Historique des emails » like
-   any A. It is the only way a booking made by the team sends its link: nothing is sent automatically
+   « Envoyer la confirmation »: an operator click sends the confirmation to the booking's client e-mail, in the client's language when known (disabled, with the
+   reason as tooltip, without an e-mail address or when the template is disabled), recorded in « Historique des emails ». It is template A, whose « Réglé en ligne » line is printed only
+   for what the booking's document really received online (`{{#if hasSessionPaid}}`); a booking covered by a gift voucher gets B (« Réglé par : bon cadeau n° … »), as the voucher flow sends it. It is the only way a booking made by the team sends its link: nothing is sent automatically
    (`emails/no-automatic-email-without-approval.md`).
 5. **The link proves the booking.** No name is asked; whoever holds it acts for that booking (shared with the
    party by design). Never shown: e-mail, phone, address, the booking's amounts, any other booking.
@@ -129,14 +129,20 @@ items are delivered only during their session — plus one more hour when the ne
     the staff get the « Commande client » push. Refused: next hour taken (« L'heure suivante est déjà réservée. »),
     closing hour reached, booking ended. _(Q2, Adrien 2026-12-07)_ Offered before and during the session, **until
     15 minutes before its end** (`TOO_LATE`: « Il est trop tard pour prolonger. »). An extended session can be
-    extended again on the same terms.
+    extended again on the same terms. _(Review fixes, 2026-12-07)_ A refusal met while writing the hour (the sale refused, the next slot taken in between) is an answer, never an exception: an on-site order is withdrawn,
+    a paid card one becomes `paid_conflict` with its refund. A card extension remembers the end it was asked from (`fromEnd`): if the booking's end has moved when the payment lands (another hour taken
+    on the spot), nothing is extended again and the order is `paid_conflict`. Moving an extended booking re-prices the whole new duration once: the extension lines are retired with the session lines, never kept
+    beside them (a paid extension line makes the move refuse, `BOOKING_PAID`).
 
 ### 3.G Staff side and Studio
 
 20. **Studio › « Mon bain »**: one entry per hourly resource sold outside a stay: enabled switch, modules (rule 9),
     home photo, booklet placements (Q3). Disabled → no link, no variable, no gate key added by this spec.
 21. **Orders** from « Mon bain » appear on the staff orders page with the session (« Bain · 19:00–21:00 ·
-    Marie ») in place of the lodging, and on the fiche « Passage » history as « Commande client #N ».
+    Marie ») in place of the lodging, and on the fiche « Passage » history as « Commande client #N ». _(Review fixes)_ The standing orders of a session whose booking was deleted or marked no-show are cancelled
+    (a minute job and every read of the staff list; `cancelReason = 'session'`), so they are never « À préparer » for a session that is gone; the staff can withdraw such an order, but never an order of a booking that
+    still stands, nor a card-paid one, whose lines and refund are on the fiche (`POST /api/guest-app/orders/:id/cancel` answers `ORDER_ON_FICHE` / `ORDER_PAID_BY_CARD`).
+    The guest app says « À régler sur place » (timeline step, status), « Livrée pendant votre séance, … » (promise), « Mon bain » (tab title), and names a refused article.
 
 **Edge cases:**
 - Two bookings for the same e-mail → two links, two apps; nothing merges them.
@@ -268,10 +274,11 @@ What was built differs from §4-§5 in these places, each a choice made while bu
 - **Tables.** `guest_app_bath_spaces` also carries `contactsJson` (the `contacts` module needs them). `guest_sessions` is rebuilt (`propertyId` nullable, modes `before` / `session` / `ended`, `resourceBookingId`); a
   session opened from a booking's link keeps that link's id in `stayLinkId`. `gate_key_results.reservationId` is rebuilt as a TEXT key (the old column was an INTEGER PRIMARY KEY, which refuses `session-<id>`); every row is kept.
 - **Fiche « Passage » (rule 4).** The « Lien Mon bain » is an icon of the page bar opening a dialog (QR, « Copier le lien », « Régénérer le lien », « Envoyer la confirmation »), as the stay's QR is on the reservation
-  fiche (`arrival-sas-rework.md` rule 19) — not a card in the page body. The sent confirmation says nothing as paid online, and « Renvoyer » of the e-mail history does not re-send one the operator sent from here.
+  fiche (`arrival-sas-rework.md` rule 19) — not a card in the page body. The sent confirmation prints « Réglé en ligne » only for money really received online (B for a voucher booking), and « Renvoyer » of the e-mail history does not re-send one the operator sent from here.
 - **Shop.** The items are the resource's « Options proposées » (the website's list) that the app sells (`guest_app_items.sold`); an item with a tracked stock is not sold from « Mon bain » (its counts are the stay's).
   A card payment is a core `saleLink` of the basket source `guestOrder`; when it lands, the lines (or the extension) are written to the booking's document under `visit-end` and the money is received on the document, filed
-  by the core in sale order — the document's total owed is right, the line a payment is marked against may not be the one ordered. The staff cannot cancel or amend such an order from the orders page (the lines are the booking's:
-  the fiche does it); an extension is no order to prepare and is not listed there.
+  by the core in sale order — the document's total owed is right, the line a payment is marked against may not be the one ordered. **Allocation risk:** card money paid for ordered lines may be filed by the core against an unpaid session
+  line; if the operator later lowers the session, a refund can open for money that was paid for drinks. The payment link carries each line's real VAT rate. The staff cannot cancel or amend such an order from the orders page while its booking stands (the lines are the booking's:
+  the fiche does it; the server refuses it too); an extension is no order to prepare and is not listed there.
 - **Not verified here.** Sowel's reading of an extended session's key (the key is listed again with the new end), and a production-copy run of the `guest_orders` / `gate_key_results` rebuilds (their tests copy every row).
 
