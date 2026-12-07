@@ -24,7 +24,9 @@ function fakeOffer(state) {
   return {
     sessionOf: (id) => (state.booking && Number(id) === state.booking.bookingId ? { ...state.booking } : null),
     sessionsAround: () => (state.booking ? [{ ...state.booking }] : []),
-    priceLines: ({ lines }) => ({
+    priceLines: ({ lines }) => (state.priceRefusal ? {
+      ok: false, code: 'NOT_SELLABLE', message: 'Article non vendable hors séjour.', articleRef: state.priceRefusal,
+    } : {
       ok: true,
       totalCents: lines.reduce((sum, l) => sum + cents[l.articleRef] * l.quantity, 0),
       lines: lines.map((l) => ({ articleRef: l.articleRef, label: l.articleRef, quantity: l.quantity, totalCents: cents[l.articleRef] * l.quantity, vatRate: vat[l.articleRef] })),

@@ -331,7 +331,10 @@ function buildBathSessionController({
     });
     const available = judged.filter((l) => !l.unavailable);
     const priced = available.length ? offer().priceLines({ lines: available.map((l) => ({ articleRef: `option:${l.asked.id}`, quantity: l.asked.quantity })) }) : { ok: true, totalCents: 0, lines: [] };
-    if (!priced.ok) return { refusal: refusal(409, 'ITEM_UNAVAILABLE', 'itemNotBillable', { title: '' }) };
+    if (!priced.ok) {
+      const refused = available.find((l) => `option:${l.asked.id}` === priced.articleRef);
+      return { refusal: refusal(409, 'ITEM_UNAVAILABLE', 'sessionItemNotBillable', { title: (refused || available[0]).title }) };
+    }
     const byRef = new Map(priced.lines.map((l) => [l.articleRef, l.totalCents]));
     const staff = available.filter((l) => Number(l.entry.found.item.needsStaff) === 1);
     const needsDelivery = staff.length > 0;
@@ -528,7 +531,7 @@ function buildBathSessionController({
   function orderView(order, lang, booking) {
     const T = labels.textOf(lang);
     const chip = labels.deliveryChip(order, lang);
-    const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang });
+    const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang, session: true });
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(T.conflict);
@@ -544,6 +547,7 @@ function buildBathSessionController({
       inProgress: ['confirmed', 'paid'].includes(order.status),
       statusLabel: order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? PAY_WORDS[lang === 'en' ? 'en' : 'fr'].dueOnSite : labels.statusLabel(order, lang, { arrival: null }),
       collectAt: 'departure',
+      ...(order.payment === 'note' ? { onSiteLabel: PAY_WORDS[lang === 'en' ? 'en' : 'fr'].dueOnSite } : {}),
       ...(chip ? { deliveryLabel: chip } : {}),
       fulfilment: 'delivery',
       promise: promised.promise,

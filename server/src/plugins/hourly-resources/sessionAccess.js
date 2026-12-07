@@ -70,7 +70,7 @@ function createSessionAccess({
   function priceLines({ lines }) {
     const answer = standaloneSale().quote({ lines });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : MESSAGES.PRICE_UNAVAILABLE);
-    if (answer.refusals.length) return refuse(answer.refusals[0].code, answer.refusals[0].message);
+    if (answer.refusals.length) return { ...refuse(answer.refusals[0].code, answer.refusals[0].message), articleRef: answer.refusals[0].articleRef || null };
     const document = answer.document;
     return {
       ok: true,

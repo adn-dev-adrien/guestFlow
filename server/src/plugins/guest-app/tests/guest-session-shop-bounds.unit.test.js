@@ -145,3 +145,22 @@ test('rule 18: an order the booking cannot take is withdrawn — answered as ref
   const listed = (await ctx.call('GET', `${GUEST}/orders`)).body.data.orders;
   assert.equal(listed.every((o) => o.status === 'cancelled'), true);
 }));
+
+test('rule 18: an article the engine refuses is NAMED in the refusal (never an empty « »), and the sentence speaks of the session', () => withBath(async (ctx) => {
+  move(ctx, DAY, '19:10');
+  await ctx.open();
+  ctx.state.priceRefusal = 'option:11';
+  const refused = await ctx.call('POST', `${GUEST}/orders/quote`, { lines: [board] });
+  assert.deepEqual([refused.status, refused.body.error.code], [409, 'ITEM_UNAVAILABLE']);
+  assert.equal(refused.body.error.message, '« Planche apéro » ne se commande pas dans l’application pour cette séance : contactez l’équipe.');
+}));
+
+test('rule 18: the promise of a delivery says « pendant votre séance », never « Livrée à <le bain> »', () => withBath(async (ctx) => {
+  move(ctx, DAY, '19:10');
+  await ctx.open();
+  const out = await ctx.call('POST', `${GUEST}/orders`, { lines: [{ kind: 'option', id: 10, quantity: 1 }], deliverAt: paris(DAY, '20:00').toISOString(), payment: 'note' });
+  const order = (await ctx.call('GET', `${GUEST}/orders/${out.body.data.orderId}`)).body.data;
+  assert.match(order.promise, /^Livrée pendant votre séance, .+ vers 20 h$/);
+  assert.equal(order.onSiteLabel, 'À régler sur place');
+  assert.doesNotMatch(order.promise, /Bain nordique/);
+}));

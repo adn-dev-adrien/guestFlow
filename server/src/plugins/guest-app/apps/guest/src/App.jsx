@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { cssVars, muiTheme } from './theme';
+import en from './i18n/en.json';
 import { LangContext, useT } from './i18n';
 import { SessionProvider, useModules, useSession } from './hooks/useSession';
 import { CartProvider } from './hooks/useCart';
@@ -108,6 +109,9 @@ function Root() {
   const bare = !session.me || pathname.startsWith('/s/') || pathname.startsWith('/l/') || pathname.startsWith('/d/') || pathname.startsWith('/b/') || pathname === '/retrouver';
 
   useEffect(() => { document.documentElement.lang = session.lang; }, [session.lang]);
+  // Rule 18 — a session is « Mon bain », never « Mon séjour »: the tab reads the brand of the session (the same word in both languages).
+  const inSession = Boolean(session.me && session.me.kind === 'session');
+  useEffect(() => { if (inSession) document.title = en['session.brand']; }, [inSession]);
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', vars['--paper']);
