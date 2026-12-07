@@ -38,6 +38,6 @@ test('rule 23 — « 1er » on a first of the month, in the notice and in the pa
   assert.equal(notice, "Comparaison avec l'an dernier une fois le premier mois terminé, à partir du 1er janvier 2027.");
   const bySnapshot = comparisonWindow({ window: { from: '2026-12-01', to: '2026-12-31' }, coverage: '2025-01', today: '2026-12-10', trackingStart: '2025-12-20' }).status.notice; // date-literal-ok: pure inputs
   assert.equal(bySnapshot, "Comparaison avec l'an dernier à partir du 20 décembre 2026, avec un an de dates de réservation.");
-  const pace = buildPace({ stays: [{ propertyId: 1, startDate: '2026-06-01', endDate: '2026-06-03', totalSejour: 100, bookedOn: '2025-12-31', cancelledOn: null }], today: '2026-03-01', metric: 'reservations', coverageMonth: '2026-06' }); // date-literal-ok: pure inputs
-  assert.match(pace.summary.notice || '', /à partir du 1er janvier 2027/);
+  const pace = buildPace({ stays: [{ propertyId: 1, startDate: '2026-06-01', endDate: '2026-06-03', totalSejour: 100, bookedOn: '2025-12-31', cancelledOn: null }], today: '2026-03-01', metric: 'reservations', coverageMonth: '2026-06', horizon: 'rolling' }); // date-literal-ok: pure inputs
+  assert.match(pace.answer.notice || '', /à partir du 1er janvier 2027/);
 });

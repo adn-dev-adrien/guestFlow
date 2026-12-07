@@ -1,4 +1,4 @@
-// Booking pace of the Suivi financier (specs/pricing/booking-pace.md §4.1): reads the stays through financeModel
+// Booking pace of the Suivi financier (specs/pricing/booking-pace.md §4.1, booking-pace-readability.md §4.1): reads the stays through financeModel
 // — never re-deriving a stay's amount — and hands them to utils/bookingPace.
 
 const db = require('../database');
@@ -6,14 +6,17 @@ const financeModel = require('./financeModel');
 const pace = require('../utils/bookingPace');
 const yoy = require('../utils/yearOverYear');
 
+const HORIZONS = ['year', 'rolling'];
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function createBookingPaceModel(database, finance) {
   const H = finance.helpers;
 
   function context(params = {}) {
-    const metric = params.metric == null || params.metric === '' ? 'reservations' : String(params.metric);
+    const metric = params.metric == null || params.metric === '' ? 'nights' : String(params.metric);
     if (!pace.METRICS.includes(metric)) return { ok: false, status: 400, error: 'Mesure inconnue.' };
+    const horizon = params.horizon == null || params.horizon === '' ? 'year' : String(params.horizon);
+    if (!HORIZONS.includes(horizon)) return { ok: false, status: 400, error: 'Horizon inconnu.' };
     let propertyId = null;
     if (params.propertyId != null && params.propertyId !== '') {
       propertyId = Number(params.propertyId);
@@ -27,6 +30,7 @@ function createBookingPaceModel(database, finance) {
     return {
       ok: true,
       metric,
+      horizon,
       propertyId,
       stays,
       coverageMonth: yoy.coverageMonth(earliest),
@@ -39,7 +43,7 @@ function createBookingPaceModel(database, finance) {
     if (!c.ok) return c;
     return {
       ok: true,
-      data: { propertyId: c.propertyId, ...pace.buildPace({ stays: c.stays, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth }) },
+      data: { propertyId: c.propertyId, ...pace.buildPace({ stays: c.stays, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth, horizon: c.horizon }) },
     };
   }
 
@@ -49,7 +53,7 @@ function createBookingPaceModel(database, finance) {
     if (!c.ok) return c;
     return {
       ok: true,
-      data: pace.buildPickupCurve({ stays: c.stays, month, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth }),
+      data: pace.buildMonthPace({ stays: c.stays, month, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth }),
     };
   }
 
