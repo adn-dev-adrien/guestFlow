@@ -224,3 +224,19 @@ in GuestFlow · GPS position in GuestFlow for the travel time · replies filtere
 title « Bain nordique · Domaine Solio ».
 
 No open question left.
+
+## 10. Implementation progress
+
+Implemented 2026-12-07 on `feature/session-confirmation-mail`.
+
+- Tests: `session-confirmation-warm-text` 22, `session-invitation` 22, `session-confirmation-migration` 6, `house-gps-position` 9 (server); `SettingsCompanySection.gps-position` 3 (client). The rule-23 oracle tests of the two session mails were retired (`outside-stay-email-log.md` rules 18 and 23 amended); `outside-stay-email-templates`, `sdk-mail-record` updated for the new defaults.
+- Plugins: hourly-resources 1.22.1, gift-vouchers 1.16.1, both asking SDK 2.60.0 (`ctx.mail.sendTemplate({ invitation })`, new core module `sessionMailFacts`).
+
+Deviations from the text above, and why:
+- **Shoes** (Adrien, 2026-12-07): added to the « provided on site » sentence, with the flag `providedNone` (rules 2, 3, 5, 9).
+- **CGV link** targets the `resource` terms the customer accepted: `buildCgvUrl(settings, version, activity)` gained an `activity` argument and writes `/cgv/?activity=resource&v=N` (the lodging's `/cgv/?v=N` would show the wrong terms). Plugins pass `cgvVersion`; the core builds `cgvUrl`/`hasCgvUrl` (and `routeUrl`/`hasRouteUrl`) in `outsideMailTemplates`.
+- **Plural** of an article (« 4 peignoirs ») is made from the catalogue name (the catalogue has no plural field): « s » on the words before the first « de/à/en » in French, on the last word in English.
+- **Towels**: a linen item of category `towel` cannot be a line of an online order (those lines are options), so only the option's `towel*PerPerson` counts decide.
+- **Offered drink** of a voucher joins « Compris » (« une boisson offerte »), as the former mail stated it.
+- **Refusal body** of `PUT /api/settings` follows the settings convention `{ code: 'SETTINGS_INVALID', errors: { companyPosition }, field, message }`.
+- The new flag `hasRouteUrl` guards the « Itinéraire » line (position set without an address still gives a route).
