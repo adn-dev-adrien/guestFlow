@@ -125,6 +125,7 @@ const oldPeriodOf = (date, start, eveningStart) => {
 test('rule 10 — the legacy window reproduces the old weekend over every half hour of a year, holidays and their eves included', NEEDS_PLUGIN, () => {
   for (const evening of [null, '17:00', '19:00', '20:00', '20:30']) {
     const window = legacyWindow(evening);
+    // date-literal-ok: a whole calendar year walked for its weekdays and holidays, compared with no « today »
     for (let day = Date.UTC(2026, 0, 1); day < Date.UTC(2027, 0, 1); day += 86400000) {
       const date = new Date(day).toISOString().slice(0, 10);
       for (let t = 0; t < 1440; t += 30) {
@@ -304,9 +305,10 @@ const tablesOf = (db) => {
     CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, date TEXT);
     CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY, resourceId INTEGER);
     INSERT INTO resources (id, name, priceType, showsPlanningCard, hourlyEveningStart) VALUES (1, 'Bain', 'per_hour', 1, '20:00'), (2, 'Sauna', 'per_hour', 1, NULL), (3, 'Vélo', 'per_stay', 0, NULL);
-    INSERT INTO resource_bookings (resourceId, date) VALUES (1, '2026-11-20'), (2, '2026-11-21'), (3, '2026-11-22');
     INSERT INTO resource_session_orders (resourceId) VALUES (1);
   `);
+  const insert = db.prepare('INSERT INTO resource_bookings (resourceId, date) VALUES (?, ?)');
+  [[1, FRI], [2, SAT], [3, SUN]].forEach((row) => insert.run(...row));
 };
 
 test('rule 10 — migration v20 fills each hourly resource, its bookings and its unpaid orders with the legacy window, and a second run changes nothing', NEEDS_PLUGIN, () => {
@@ -330,7 +332,7 @@ test('rule 10 — a booking made before a window was set elsewhere is never rewr
   tablesOf(db);
   weekendWindowMigration(db);
   db.prepare('UPDATE resources SET hourlyWeekendWindow = ? WHERE id = 1').run(JSON.stringify(BATH_WINDOW));
-  db.prepare("INSERT INTO resource_bookings (resourceId, date) VALUES (1, '2026-12-04')").run();
+  db.prepare('INSERT INTO resource_bookings (resourceId, date) VALUES (1, ?)').run(FRI);
   weekendWindowMigration(db);
   const rows = db.prepare('SELECT weekendWindow FROM resource_bookings WHERE resourceId = 1 ORDER BY id').all().map((r) => JSON.parse(r.weekendWindow));
   assert.deepEqual(rows, [legacyWindow('20:00'), BATH_WINDOW], 'the old booking keeps the legacy window, the new row takes the window in force');

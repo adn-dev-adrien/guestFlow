@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/hourly-weekend-window` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -74,8 +74,10 @@ booked are not touched**.
    session never rewrites it.
 7. **A moved session takes the window in force** at the time of the move, like the rest of its price
    path. The SAS and the fiche show the new price as they do today.
-8. **An order not yet paid** (`resource_session_orders`) keeps the price it was shown: its hold
-   booking carries the snapshot of rule 6.
+8. **An order not yet paid** (`resource_session_orders`) keeps the price it was shown: the order
+   itself carries the snapshot (`resource_session_orders.weekendWindow`, written when it is made),
+   the payment prices and books it with it, and the booking it creates carries the same snapshot as
+   rule 6. (The slot hold is a table of its own with no price: the order is what the payment reads.)
 9. **A voucher carries the window it was sold with** (`contents.resource.weekendWindow`). Using it
    (slots, supplement tag and amount, booking) judges the period of the chosen slot with that window;
    the booking it creates carries the same snapshot. A week voucher sold before the change therefore
@@ -118,16 +120,18 @@ booked are not touched**.
 | Layer | File | Responsibility |
 |---|---|---|
 | database | `database.js` | Adds `hourlyWeekendWindow TEXT` to `resources`, next to the weekend rate columns (rule 1). |
-| plugin migrations | `plugins/hourly-resources/migrations.js` | v20: fills each hourly resource's window from its evening switch, adds `resource_bookings.weekendWindow` and fills existing rows (rule 10). |
-| plugin migrations | `plugins/gift-vouchers/migrations.js` | Writes the legacy window into `contents.resource` of every sold resource voucher (rule 10). |
-| plugin pure module (new) | `plugins/hourly-resources/weekendWindow.js` | `normalizeWindow`, `validateWindow`, `legacyWindow(eveningStart)`, `periodOf(date, t, window)`, `weekendWindowText(window, { lang, band })` — rules 1–3, 12. Uses `utils` French public holidays. |
-| plugin pricing | `plugins/hourly-resources/hourlyPricing.js` | `normalizeConfig` takes `weekendWindow` instead of the evening clock for the period; `gridAt` calls the new `periodOf`. Old `periodOf`/`isEveOfPublicHoliday` move into `weekendWindow.js`. |
-| plugin pricing | `plugins/hourly-resources/bookingPricing.js`, `sessionQuote.js`, `outsideOffer.js` | Pass the window to the engine: the booking's snapshot when it has one (rule 6), the voucher's (rule 9), the resource's otherwise. |
-| plugin model | `plugins/hourly-resources/bookingsModel.js` | Writes `weekendWindow` when a booking is made or moved, reads it in `breakdownOf` (rules 6–8). |
-| plugin validation | `plugins/hourly-resources/index.js` | Validates the window in the resource's price check (rule 2). |
-| plugin vouchers | `plugins/gift-vouchers/offerService.js`, `useService.js`, `publicTextsEn.js` | Snapshot at sale; use with the voucher's window; hints from `weekendWindowText` (rules 9, 12). |
-| model | `models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` in the guarded weekend group. |
-| manifest | `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` | Version bumps, French changelog, required SDK. |
+| plugin migrations | `plugins/hourly-resources/migrations.js` | v20 `hourly_weekend_window_v20`: fills each hourly resource's window from its evening switch, adds `resource_bookings.weekendWindow` and `resource_session_orders.weekendWindow` and fills the existing rows (rule 10). |
+| plugin migrations | `plugins/gift-vouchers/migrations.js` | v8 `gift_vouchers_weekend_window_v8`: writes the legacy window into `contents.resource` of every sold resource voucher and order (rule 10). |
+| plugin pure module (new) | `plugins/hourly-resources/weekendWindow.js` | `normalizeWindow`, `validateWindow`, `legacyWindow(eveningStart)`, `windowOf(resource)`, `periodOf(date, t, window)`, `weekendWindowText(window, { lang, band, period, eveningStart })`, `describeWindow` / `describeRequest` (the editor's call) — rules 1–3, 12. Holds the French public holidays helpers (`isPublicHoliday`, `isEveOfPublicHoliday`) moved from `hourlyPricing.js`, which re-reads them from here. |
+| plugin pricing | `plugins/hourly-resources/hourlyPricing.js` | `normalizeConfig` takes `weekendWindow` (none → the legacy window of the evening switch); `gridAt` calls the new `periodOf`; an off-grid session is also cut at the window's start and end. The old `periodOf` is gone. |
+| plugin pricing | `plugins/hourly-resources/bookingPricing.js`, `sessionQuote.js`, `outsideOffer.js` | `rateConfigOf` hands the resource's window (`windowOf`) to the engine; `quoteSession` prices a session carrying `weekendWindow`; `outsideOffer.quote` / `bookOutside` take the voucher's or order's `weekendWindow`, and the offer answers `weekendWindow({ resourceId })` / `weekendText({ resourceId, band, period, lang })` (optional members, no SDK change). |
+| plugin model | `plugins/hourly-resources/bookingsModel.js` | Writes `weekendWindow` when a booking is made or moved (same moment as `engineRated`), reads it in `breakdownOf` (rules 6–8). |
+| plugin model | `plugins/hourly-resources/sessionOrdersModel.js`, `publicSessionService.js` | The order stores the window it was priced with; `paid()` re-composes and books with it (rule 8). |
+| plugin validation | `plugins/hourly-resources/resourceRates.js` | Validates the window a save carries (rule 2), error pinned on `hourlyWeekendWindow`. |
+| plugin route | `plugins/hourly-resources/index.js` | `POST /api/resources/weekend-window` (read-only): the sentence and the refusal of a window, as the editor is typed in (rules 11–12). |
+| plugin vouchers | `plugins/gift-vouchers/offerService.js`, `useService.js`, `publicTextsEn.js` | Snapshot at sale; use with the voucher's window; hints from the offer's `weekendText` (FR in `hint`, EN riding non-enumerably on the period for `localize`) — rules 9, 12. |
+| model | `models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
+| manifest | `plugins/hourly-resources/manifest.json` (1.23.0), `plugins/gift-vouchers/manifest.json` (1.17.0) | Version bumps, French changelog, required SDK unchanged. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -135,14 +139,23 @@ booked are not touched**.
 |---|---|---|
 | plugin component (new, generic) | `plugins/hourly-resources/WeekendWindowField.jsx` | Day selects + time fields + holidays checkbox + server sentence + note (rules 11, 13). Generic within the plugin: any hourly resource. |
 | plugin component | `plugins/hourly-resources/HourlyPriceGrids.jsx` | Drops `WEEKEND_RULE`, renders `WeekendWindowField` under the outside grid. |
+| plugin form | `plugins/hourly-resources/hourlyPriceForm.js` | Carries `hourlyWeekendWindow` through `fromItem` / `payload` (sent only once the editor holds one). |
+| service | `api.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
 
-Consumes `FieldNote` (SDK). No business rule on the client: the sentence comes from the server
-(`weekendText` in the resource payload, recomputed by the existing price preview call).
+Uses no new SDK export (`api`, `FieldNote` are already there). No business rule on the client: the
+sentence and the refusal come from the server on every change.
 
 ### 4.3 API contract
 
-- `GET/PUT /api/resources/:id`: `hourlyWeekendWindow: { startDay, startTime, endDay, endTime, holidays }`;
-  the GET adds read-only `weekendText` (rule 12). A refused window → 400 with `{ errors: { hourlyWeekendWindow: "…" } }`.
+- `GET/PUT /api/resources/:id`: `hourlyWeekendWindow: { startDay, startTime, endDay, endTime, holidays }`
+  (`null` on a resource that has none stored; the server then reads the legacy window of its evening
+  switch). A refused window → the resource save's usual 400 with a detail on the field
+  `hourlyWeekendWindow`.
+- `POST /api/resources/weekend-window` (read-only; body `{ hourlyWeekendWindow?, hourlyEveningStart? }`)
+  → `{ window, text, error }`: the window in force (the legacy one when none is given), its sentence
+  (rule 12) and the refusal sentence of rule 2, or `null`. A body of the wrong shape → 400.
+  *Deviation from the first draft:* the sentence is not a `weekendText` member of the resource GET —
+  the editor needs it for a draft that is not saved yet, so one call answers both.
 - Public offer / voucher endpoints: unchanged shapes, `hint` now generated.
 
 ## 5. Data model
@@ -151,6 +164,7 @@ Consumes `FieldNote` (SDK). No business rule on the client: the sentence comes f
   hourly resource afterwards.
 - `resource_bookings.weekendWindow TEXT` (JSON snapshot) — filled for every existing row of an hourly
   resource; written on make/move.
+- `resource_session_orders.weekendWindow TEXT` (JSON snapshot) — written when the order is made (rule 8).
 - `gift_vouchers.contents` → `resource.weekendWindow` added to sold resource vouchers.
 - **Migration note** for the changelog: no price changes on update; the bath's 17:00 is set afterwards.
 
