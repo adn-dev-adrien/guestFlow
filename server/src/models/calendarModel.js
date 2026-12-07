@@ -43,7 +43,7 @@ function createModel(database) {
 
     listRange({ from, to, propertyId = null, today = todayIso(), nowTime = localHourMinute(new Date()) }) {
       let sql = `
-        SELECT r.id, r.propertyId, p.name AS propertyName, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
+        SELECT r.id, r.propertyId, p.name AS propertyName, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, r.departureSasDoneAt,
                c.firstName, c.lastName, r.platform, r.icalOriginalSummary, r.bookingConflictAt
           FROM reservations r
           JOIN clients c ON c.id = r.clientId
@@ -80,7 +80,7 @@ function createModel(database) {
       // specs/reservations/domain-privatization.md rule 9 — a stay held on another property is drawn there too. It keeps the fiche's `id`
       // (the bar opens it) and gets its own `key`, since one fiche now has a bar per property.
       const holderOf = database.prepare(`
-        SELECT r.platform, r.icalOriginalSummary, c.firstName, c.lastName FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?
+        SELECT r.platform, r.icalOriginalSummary, r.departureSasDoneAt, c.firstName, c.lastName FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?
       `);
       const propertyName = database.prepare('SELECT name FROM properties WHERE id = ?');
       heldStays({ propertyId, from, to }).filter((stay) => stay.endDate >= from && stay.startDate <= to).forEach((stay) => {
@@ -104,7 +104,7 @@ function createModel(database) {
           platformDisplay: platformDisplay(holder.platform),
           color,
           textColor: textColorFor(color),
-          past: stayHasEnded(stay, today, nowTime),
+          past: stayHasEnded({ ...stay, departureSasDoneAt: holder.departureSasDoneAt }, today, nowTime),
           bookingConflictAt: null,
           held: true,
         });
