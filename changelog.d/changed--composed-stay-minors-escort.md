@@ -1,1 +1,0 @@
-- Composed stays: the automatic placement never leaves children or babies in a property without adults — such a property gets two adults (one when the party is short); a hand split with minors alone shows « Enfants sans adulte » without blocking the save (`specs/reservations/composed-stay-party-per-property.md` rules 18-19; domain-privatization 1.5.0).

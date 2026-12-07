@@ -1,1 +1,0 @@
-- Home: « Taxe de séjour à déclarer » lists, per month and logement, the finished months (six back) with tourist tax of ours still to declare and its amount; each line opens the report on that month and logement, and the card is pinned in red from the 16th of the next month (`specs/tourist-tax/tourist-tax-declaration-due-alert.md`).
