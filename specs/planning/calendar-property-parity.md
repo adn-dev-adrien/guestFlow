@@ -354,17 +354,23 @@ name is always readable or truncated cleanly with the full name on hover.
   `GET /reservations` for that role.
 
 36. **A stay is over once its departure SAS is done** _(2026-12-07, prod: stay 202610005 still solid on the dashboard the
-    day after its departure)_. `past` (rule 8) is true as soon as `departureSasDoneAt` is set, **or** when the departure
-    day and check-out time are behind the server clock, whichever comes first. A departure SAS done at 09:30 for a 10:00
-    check-out tints the stay at 09:30. Without a SAS, nothing changes. `stayHasEnded` (`utils/localDate.js`) is the only
-    place this is decided, so every reader of `past` follows: both calendars, the cumulative calendar of the dashboard,
-    the fiche's mini planning, a privatization's held bars (the fiche's SAS), the client's stays list. `past` stays
-    display-only: no lock, no money and no rule reads it.
-37. **An open calendar does not go stale** _(2026-12-07, amends rule 15)_. The months already loaded are fetched again
-    when the page comes back into view (`visibilitychange` → visible, or window `focus`), at most once a minute.
-    The bars on screen stay drawn until the new answer arrives (no spinner, no blank month). A month not yet loaded
-    keeps rule 15. Reason: the dashboard is left open all day, on a desk or in a phone's background; it kept a
-    Saturday's `past` flags on Monday, and a departure SAS done on the planning or another device never reached it.
+    day after its departure; amended the same day by the operator: the SAS, not the clock)_. `past` (rule 8) is true when
+    `departureSasDoneAt` is set, **or**, as a safety net for a stay that never had one (before the SAS existed, or a SAS
+    forgotten), when its departure day is at least two days behind the server day (`endDate <= today − 2`). The
+    check-out time no longer counts: a stay leaving Sunday at 10:00 stays solid until its departure SAS is done, and
+    without one it fades on Tuesday. `stayHasEnded` (`utils/localDate.js`) is the only place this is decided, so every
+    reader of `past` follows: both calendars, the cumulative calendar of the dashboard, the fiche's mini planning, a
+    privatization's held bars (the holding fiche's SAS), the client's stays list. `past` stays display-only: no lock, no
+    money and no rule reads it.
+37. **An open calendar checks whether it is stale, it does not reload blindly** _(2026-12-07, amends rule 15; amended the
+    same day by the operator)_. Each month's answer of `GET /api/calendar` carries a `stamp`, a short hash of what that
+    answer draws (its stays and closures as served, `past` included). `GET /api/calendar/stamps` returns the current
+    stamp of each range the page holds; the page refetches **only the months whose stamp changed**, and keeps their bars
+    drawn until the new answer arrives (no spinner, no blank month). The check runs when the page comes back into view —
+    `visibilitychange` → visible, window `focus`, and `pageshow` (Safari restoring a page from its cache, the prod case) —
+    **at most once every 12 hours**, counted from the page load or the last check. A month not yet loaded keeps rule 15.
+    Reason: departures are a few a week; a page left open in Safari kept Saturday's state on Monday, and a reload on every
+    return would cost a full fetch for nothing almost every time.
 
 ---
 
@@ -562,8 +568,8 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `components/reservation/__tests__/FinanceSection.cancelled-refund-delete.test.jsx` — 3 cases (rule 25 reading of 2026-11-02): « Supprimer » of a refund made after the cancellation is drawn outside the fieldset and deletes it, never on « Acompte conservé », never on a duplicate.
 - [x] `pages/__tests__/ReservationPage.superseded.test.jsx` — 3 cases: banner, no Save / extra action, disabled fieldset, no conflict hint, « Rétablir » for an admin only with the 409 message (rules 22, 29).
 - [x] `pages/__tests__/CalendarPage.property-scroll.test.jsx` — 3 cases (rules 14, 15).
-- [x] `hooks/__tests__/useMonthDataCache.refresh.test.jsx` — 4 cases (rule 37): loaded months refetched, old data kept until the answer then swapped; a loading month left alone and a failed refresh keeps the data; an answer after a scope change dropped; an aborted refresh never drops the answer of the refresh that replaced it.
-- [x] `hooks/__tests__/useRefreshOnReturn.test.jsx` — 2 cases (rule 37): refresh on focus / visibility at most once a minute; no refresh while hidden or after unmount.
+- [ ] `hooks/__tests__/useMonthDataCache.check.test.jsx` (rule 37, replaces `useMonthDataCache.refresh.test.jsx`): only the months whose stamp changed are refetched, old data kept until the answer; unchanged stamps → no month fetch; a failed check or refetch keeps the data; an answer after a scope change dropped; an aborted refetch never drops the answer that replaced it.
+- [ ] `hooks/__tests__/useCheckOnReturn.test.jsx` (rule 37, replaces `useRefreshOnReturn.test.jsx`): check on visibility, focus and `pageshow`, at most once every 12 h from mount; none while hidden or after unmount.
 - [x] `components/__tests__/PlatformColorPicker.refusal.test.jsx` — 3 cases (rule 7).
 - [x] Removed with the component: the three `CalendarWeekView` suites and the old `CumulativeMonthCalendar` ones; updated: `CalendarPage.property-filter`, `CumulativeMonthCalendar.mobile`, `calendar-platform-colors`.
 
@@ -649,4 +655,25 @@ Tests: `tests/stay-ended-at-departure-sas.unit.test.js` (server — SAS before c
 client list); `hooks/__tests__/useMonthDataCache.refresh.test.jsx` (client — refetch, old data kept, another scope's
 answer dropped) and `hooks/__tests__/useRefreshOnReturn.test.jsx` (the shared listener hook the two consumers use,
 throttle).
+
+## Amendment 2026-12-07 (second) — the SAS only, and a stamp check instead of a reload (rules 36, 37 rewritten)
+
+Operator's review of #1232, the same day: the check-out time must not fade a stay, only the departure SAS does; and the
+page must check whether its data changed rather than reload on every return, at most twice a day. Prod data: 21 ended
+stays never had a departure SAS (20 before the first SAS on 14/06/2026, one Greengo stay on 26/10); the operator chose a
+two-day safety net over leaving them solid.
+
+- **Server** — `stayHasEnded({ endDate, departureSasDoneAt }, today)`: SAS done, or `endDate <= today − 2`. The
+  check-out time and the `nowTime` argument go; callers stop passing them. `calendarModel` computes each range's
+  `stamp` (first 16 hex of a SHA-1 of the served stays and closures) and serves it on `GET /api/calendar`;
+  `GET /api/calendar/stamps?ranges=<from>:<to>,…[&propertyId=]` answers `{ stamps: { "<from>:<to>": "<stamp>" } }`,
+  with `/api/calendar`'s validation per range (dates, `from <= to`, ≤ 400 days, known logement) and at most 36 ranges
+  (400 « Trop de périodes demandées. »).
+- **Client** — `useMonthDataCache.check()` replaces `refresh()`: one stamps request for the loaded months, then a
+  keep-data refetch of the changed ones only. `useCheckOnReturn(check, 12 h)` replaces `useRefreshOnReturn` and adds
+  `pageshow`. `CumulativeMonthCalendar` and `CalendarPage` use it.
+
+Tests: `tests/stay-ended-at-departure-sas.unit.test.js` rewritten (SAS at any hour, no SAS until day + 2, check-out time
+ignored, held bars, client list); `tests/calendar-stamps.unit.test.js` (stamp stable for the same data, changed by a SAS,
+a date edit, a new stay, a closure; the stamps endpoint's validation); the two client files above.
 
