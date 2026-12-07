@@ -25,6 +25,8 @@
  *   - commitUntouched?: boolean (default true) — false: leaving the field without typing commits nothing, for a
  *       parent that saves on commit and whose value may have moved meanwhile.
  *   - decrementLabel? / incrementLabel? — French aria/tooltip text (defaults « Diminuer » / « Augmenter »).
+ *   - keepInPlace?: boolean (default false) — true: after a commit the field stays at the same place on screen while the page
+ *       re-lays itself out (`useKeepInPlace`), for a field whose value makes content appear above it (multi-property-stays rule 33).
  *   - ...rest — forwarded to MUI <TextField> (label, error, helperText, disabled, size, fullWidth, sx…).
  *
  * It renders `type="text"` (not `number`) so the native spinner is suppressed and formatting is fully
@@ -34,6 +36,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TextField, IconButton, InputAdornment, Tooltip } from '@mui/material';
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
+import useKeepInPlace from '../hooks/useKeepInPlace';
 
 const clamp = (n, min, max) => {
   let v = Math.max(min, n);
@@ -48,7 +51,6 @@ function toDisplay(value, allowEmpty) {
 
 export default function QuantityField({
   value,
-  onCommit,
   min = 0,
   max,
   step = 1,
@@ -57,8 +59,15 @@ export default function QuantityField({
   incrementLabel = 'Augmenter',
   disabled = false,
   commitUntouched = true,
+  keepInPlace = false,
+  onCommit: commitValue,
   ...rest
 }) {
+  const { ref: placeRef, hold } = useKeepInPlace();
+  const onCommit = (next) => {
+    if (keepInPlace) hold();
+    commitValue(next);
+  };
   const [draft, setDraft] = useState(toDisplay(value, allowEmpty));
   const [focused, setFocused] = useState(false);
   const typed = useRef(false);
@@ -107,6 +116,7 @@ export default function QuantityField({
   return (
     <TextField
       {...rest}
+      ref={keepInPlace ? placeRef : undefined}
       type="text"
       inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
       disabled={disabled}

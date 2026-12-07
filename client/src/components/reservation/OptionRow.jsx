@@ -165,6 +165,7 @@ function CotCounter({ locked }) {
   const { cots, cotsNote, onChange } = composedBeds;
   return (
     <QuantityField
+      keepInPlace
       label="Lits bébé"
       min={0}
       max={cots.max}
@@ -195,6 +196,7 @@ export function ComposedBedCounters() {
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: `repeat(${composedBeds.cots ? 3 : 2}, minmax(0, 1fr))` }, gap: 2 }}>
         {fields.map(({ key, label, max }) => (
           <QuantityField
+            keepInPlace
             key={key}
             label={label}
             min={0}
