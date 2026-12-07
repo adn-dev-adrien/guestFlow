@@ -15,6 +15,7 @@ describe('composed stay — each property\'s cleaning', () => {
   beforeEach(() => {
     db = fx.seed();
     // The retired « Ménage » sorts first (same title, lower id) and is still linked to Aventura, as in production.
+    // date-literal-ok: an archive stamp, only tested for presence, never compared with today
     fx.addOption(db, { id: RETIRED, title: 'Ménage', stayWide: 0, extra: { autoOptionType: 'cleaning', archivedAt: '2026-06-15 19:48:47' }, prices: { [fx.AVENTURA]: [30] } });
     fx.addOption(db, { id: MENAGE, title: 'Ménage', stayWide: 0, extra: { autoOptionType: 'cleaning' }, prices: { [fx.GRANJA]: [80], [fx.AVENTURA]: [30] } });
     fx.addOption(db, { id: BREAKFAST, title: 'Petit-déjeuner', priceType: 'per_person_per_night', stayWide: 1, prices: { [fx.GRANJA]: [8], [fx.AVENTURA]: [8] } });
