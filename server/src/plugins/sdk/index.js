@@ -99,6 +99,7 @@ const CORE_MODULES = Object.freeze({
   equipmentHandouts: '../../utils/equipmentHandouts', // `list({ from, to })`: the per-person equipment the live plugins' sessions hand out (bathrobe-stay-option rule 18, SDK 2.56.0)
   pendingStayItems: '../../utils/pendingStayItems', // `pendingOf`: the caution and the arrival complement the guest still owes after the arrival SAS (arrival-sas-rework rules 4, 7-8, SDK 2.59.0)
   stayNoteSettlement: '../../utils/stayNoteSettlement', // `payableOf` / `settle`: what « Régler ma note » asks and what its paid card link settles (arrival-sas-rework rules 30-35, SDK 2.59.0)
+  sessionMailFacts: '../../utils/sessionMailFacts', // `sessionMailFacts`: the facts of a bath session's confirmation — day, hours, party, what is provided and what to bring — one place for the site's and « Mon bain »'s mail (session-confirmation-warm-and-calendar rules 3, 5, SDK 2.60.0)
   breakfastComposition: '../../utils/breakfastComposition', // `readComposition` / `compositionError` / `defaultsFor`: the breakfast composition one per person, whoever enters it (arrival-sas-rework rules 26-28, SDK 2.59.0)
   arrivalTimeChange: '../../utils/arrivalTimeChange', // `times` / `quote` / `apply`: the guest's change of arrival hour on a stored stay, its early-arrival surcharge included (guest-app-arrival-time rules 5-18, SDK 2.55.0)
   complementBuckets: '../../utils/complementBuckets', // `splitComplementBuckets`: the stay's complements by moment, reused for a session's buckets (outside-booking-fiche-page rules 36, 41, SDK 2.53.0)

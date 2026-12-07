@@ -387,6 +387,18 @@ function createPublicSessionService({
   const MAIL_LABEL = 'Confirmation de séance';
   const MAIL_KIND = 'session-booking';
 
+  /** The resource's name in the mail's language: the catalogue's English name where it has one, else the French (rule 19). */
+  function resourceNameIn(order, lang) {
+    const resource = resourceOf(order.resourceId);
+    if (!resource) return lang === 'en' ? 'Session' : 'Séance';
+    return lang === 'en' ? names('en').resourceName(resource.id, resource.name) : resource.name;
+  }
+
+  const termsVersionOf = (order) => {
+    const row = order.termsVersionId ? db.prepare('SELECT version FROM terms_versions WHERE id = ?').get(order.termsVersionId) : null;
+    return row ? row.version : null;
+  };
+
   /** What the confirmation says, in the order's language: the resource and the recap lines of the page's language where the catalogue has one (rule 19), else the French. */
   function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr') {
     const resource = resourceOf(order.resourceId);
@@ -399,7 +411,7 @@ function createPublicSessionService({
         money,
         companyName: companyName(),
         address: address(),
-        resourceName: resource ? (english ? english.resourceName(resource.id, resource.name) : resource.name) : (lang === 'en' ? 'Session' : 'Séance'),
+        resourceName: resourceNameIn(order, lang),
         date: order.date,
         start: order.startTime,
         end: order.endTime,
@@ -407,17 +419,33 @@ function createPublicSessionService({
         parts: said.parts,
         extras: said.extras,
         dueCents: order.dueCents,
+        resource,
+        db,
+        names: english,
+        firstName: order.firstName,
+        termsVersion: termsVersionOf(order),
       }),
     };
   }
 
-  /** Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line). → what `sendTemplate` answers. */
+  /**
+   * Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line); the calendar invitation travels with it, on the first send
+   * and on « Renvoyer », with the same `uid` so the calendar updates the event instead of duplicating it (rules 8-9 of specs/emails/session-confirmation-warm-and-calendar.md). → what `sendTemplate` answers.
+   */
   function deliverConfirmation(order, view, { to = order.email } = {}) {
     return sendTemplate({
       stableKey: 'session_booking_confirmation',
       to,
       lang: order.language === 'en' ? 'en' : 'fr',
       vars: (usedLang) => mailFacts(order, view, usedLang),
+      invitation: (usedLang) => ({
+        uid: `session-${order.ref}`,
+        date: order.date,
+        start: order.startTime,
+        end: order.endTime,
+        attendee: { name: nameOf(order), email: to },
+        summaryName: resourceNameIn(order, usedLang),
+      }),
       key: `${MAIL_KIND}:${order.ref}`,
       record: {
         kind: MAIL_KIND,

@@ -3224,6 +3224,21 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// ---------- SESSION CONFIRMATIONS READ WARM (specs/emails/session-confirmation-warm-and-calendar.md rule 7) ----------
+// The two confirmations a bath visitor gets are rewritten only where the stored text is still, byte for byte, the previous default; a reworded template is left as it is.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'session_confirmation_warm_text_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runSessionConfirmationWarmTextMigration } = require('./utils/migrateSessionConfirmationWarmText');
+    const updated = db.transaction(() => {
+      const count = runSessionConfirmationWarmTextMigration(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:${migrationName}] ${updated} session confirmation template(s) now read warm`);
+  }
+}
+
 // ---------- « SOLDE REÇU » NAMES WHAT THE PLAN COLLECTED (specs/payments/online-payment-notices.md rule 9) ----------
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'balance_received_amount_v1';

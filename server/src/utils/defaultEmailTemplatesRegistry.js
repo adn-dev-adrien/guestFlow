@@ -552,71 +552,57 @@ const SITE_QUOTE_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
-// specs/emails/outside-stay-email-log.md rules 16-18 — the e-mails a customer gets from no stay, stored like the others. A plugin states the facts (one variable per fact,
-// ready to print); the words are these. The French is, byte for byte, what the plugins wrote before (rule 23: a test renders each with a fixture).
-const SESSION_BOOKING_SUBJECT = 'Votre séance du {{sessionDate}} est réservée';
-const SESSION_BOOKING_BODY = [
-  'Bonjour,',
-  '',
-  'Votre séance est réservée : {{resourceName}}.',
-  'Le {{sessionWhen}}, pour {{sessionPeople}}.',
-  '{{#if hasCompanyAddress}}',
-  'Adresse : {{companyAddress}}',
-  '{{/if}}',
-  '{{sessionRecap}}',
-  '',
-  'Vous avez accepté les conditions générales de la réservation.',
-  '',
-  'À bientôt chez {{companyName}}.',
-].join('\n');
-const SESSION_BOOKING_SUBJECT_EN = 'Your session on {{sessionDate}} is booked';
-const SESSION_BOOKING_BODY_EN = [
-  'Hello,',
-  '',
-  'Your session is booked: {{resourceName}}.',
-  'On {{sessionWhen}}, for {{sessionPeople}}.',
-  '{{#if hasCompanyAddress}}',
-  'Address: {{companyAddress}}',
-  '{{/if}}',
-  '{{sessionRecap}}',
-  '',
-  'You accepted the terms and conditions of the booking.',
-  '',
-  'See you soon at {{companyName}}.',
-].join('\n');
-
-const VOUCHER_USE_BODY = [
-  'Bonjour,',
-  '',
-  'Votre séance est réservée : {{resourceName}} ({{voucherTitle}}).',
-  'Le {{sessionWhen}}{{#if hasSessionPeople}}, pour {{sessionPeople}}{{/if}}.',
-  '{{#if hasCompanyAddress}}',
-  'Adresse : {{companyAddress}}',
-  '{{/if}}',
-  'Votre séance comprend :',
-  '{{sessionIncluded}}',
-  '',
-  'Réglé par le bon cadeau n° {{voucherNumber}}.',
-  '{{sessionRecap}}',
-  '',
-  'À bientôt chez {{companyName}}.',
-].join('\n');
-const VOUCHER_USE_BODY_EN = [
-  'Hello,',
-  '',
-  'Your session is booked: {{resourceName}} ({{voucherTitle}}).',
-  'On {{sessionWhen}}{{#if hasSessionPeople}}, for {{sessionPeople}}{{/if}}.',
-  '{{#if hasCompanyAddress}}',
-  'Address: {{companyAddress}}',
-  '{{/if}}',
-  'Your session includes:',
-  '{{sessionIncluded}}',
-  '',
-  'Paid with gift voucher no. {{voucherNumber}}.',
-  '{{sessionRecap}}',
-  '',
-  'See you soon at {{companyName}}.',
-].join('\n');
+// specs/emails/session-confirmation-warm-and-calendar.md rules 1-6 — the two e-mails a bath visitor gets once a session is booked (paid on the site, or booked with a gift voucher),
+// stored like the others. A plugin states the facts (one variable per fact, ready to print: outside-stay-email-log.md rule 18); the words are these, built on the stay's confirmation and J-2.
+// Conditions are single level (never nested). The calendar invitation travels with the mail, whatever the operator wrote here (rules 8-12).
+const sessionConfirmationBody = ({ en, voucher }) => {
+  const t = (fr, english) => (en ? english : fr);
+  const booked = voucher ? t(' avec votre bon cadeau', ' with your gift voucher') : '';
+  return [
+    t('Bonjour{{#if hasClientFirstName}} {{clientFirstName}}{{/if}},', 'Hello{{#if hasClientFirstName}} {{clientFirstName}}{{/if}},'),
+    '',
+    t(
+      `Merci pour votre réservation. Votre {{resourceNameLower}} est réservé${booked} : nous vous attendons le {{sessionDayLabel}}, de {{sessionStartLabel}} à {{sessionEndLabel}}. Il ne vous restera qu'à vous glisser dans l'eau chaude.`,
+      `Thank you for your booking. Your {{resourceNameLower}} is booked${booked}: we look forward to seeing you on {{sessionDayLabel}}, from {{sessionStartLabel}} to {{sessionEndLabel}}. All that will be left is to slip into the hot water.`,
+    ),
+    '',
+    t('Votre séance :', 'Your session:'),
+    t('- Date : {{sessionDateLong}}', '- Date: {{sessionDateLong}}'),
+    t('- Horaire : de {{sessionStartLabel}} à {{sessionEndLabel}}', '- Time: {{sessionStartLabel}} to {{sessionEndLabel}}'),
+    voucher
+      ? t('{{#if hasSessionPeople}}- Personnes : {{sessionPeople}}', '{{#if hasSessionPeople}}- Guests: {{sessionPeople}}')
+      : t('- Personnes : {{sessionPeople}}', '- Guests: {{sessionPeople}}'),
+    `${voucher ? '{{/if}}' : ''}${t('{{#if hasSessionProvided}}- Compris : {{sessionProvided}}', '{{#if hasSessionProvided}}- Included: {{sessionProvided}}')}`,
+    `{{/if}}${voucher
+      ? t('- Réglé par : bon cadeau n° {{voucherNumber}}', '- Paid with: gift voucher no. {{voucherNumber}}')
+      : t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}`,
+    '',
+    t('Votre arrivée', 'Your arrival'),
+    t('{{#if hasCompanyAddress}}- Adresse : {{companyAddress}}', '{{#if hasCompanyAddress}}- Address: {{companyAddress}}'),
+    t('{{/if}}{{#if hasRouteUrl}}- Itinéraire : {{routeUrl}}', '{{/if}}{{#if hasRouteUrl}}- Directions: {{routeUrl}}'),
+    t('{{/if}}- Arrivez une dizaine de minutes avant {{sessionStartLabel}}, le temps de vous installer.', '{{/if}}- Arrive about ten minutes before {{sessionStartLabel}}, to settle in.'),
+    t(
+      '- Dans votre sac : {{#if bringsTowel}}un maillot de bain et une serviette{{else}}un maillot de bain{{/if}}.{{#if providedBoth}} Peignoirs, serviettes et chaussures vous attendront sur place.{{/if}}{{#if providedRobesOnly}} Peignoirs et chaussures vous attendront sur place.{{/if}}{{#if providedTowelsOnly}} Serviettes et chaussures vous attendront sur place.{{/if}}{{#if providedNone}} Les chaussures vous attendront sur place.{{/if}}',
+      '- In your bag: {{#if bringsTowel}}a swimsuit and a towel{{else}}a swimsuit{{/if}}.{{#if providedBoth}} Bathrobes, towels and shoes will be waiting for you.{{/if}}{{#if providedRobesOnly}} Bathrobes and shoes will be waiting for you.{{/if}}{{#if providedTowelsOnly}} Towels and shoes will be waiting for you.{{/if}}{{#if providedNone}} Shoes will be waiting for you.{{/if}}',
+    ),
+    '',
+    t("L'invitation jointe ajoute la séance à votre agenda en un clic.", 'The invitation attached adds the session to your calendar in one click.'),
+    '',
+    t(
+      '{{#if hasCgvUrl}}Vous retrouverez à tout moment les conditions générales de votre réservation ici : {{cgvUrl}}\n\n{{/if}}Une question ou un imprévu ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+      '{{#if hasCgvUrl}}You can find the terms and conditions of your booking here at any time: {{cgvUrl}}\n\n{{/if}}A question or something unexpected? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
+    ),
+    '',
+    t('À très bientôt,', 'See you very soon,'),
+    '{{senderName}}',
+  ].join('\n');
+};
+const SESSION_CONFIRMATION_SUBJECT = 'Votre {{resourceNameLower}} du {{sessionDayLabel}}';
+const SESSION_CONFIRMATION_SUBJECT_EN = 'Your {{resourceNameLower}} on {{sessionDayLabel}}';
+const SESSION_BOOKING_BODY = sessionConfirmationBody({ en: false, voucher: false });
+const SESSION_BOOKING_BODY_EN = sessionConfirmationBody({ en: true, voucher: false });
+const VOUCHER_USE_BODY = sessionConfirmationBody({ en: false, voucher: true });
+const VOUCHER_USE_BODY_EN = sessionConfirmationBody({ en: true, voucher: true });
 
 const VOUCHER_RECEIPT_BODY = [
   'Bonjour,',
@@ -868,9 +854,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
   Object.freeze({
     stableKey: 'session_booking_confirmation',
     name:      'Confirmation de séance',
-    subject:   SESSION_BOOKING_SUBJECT,
+    subject:   SESSION_CONFIRMATION_SUBJECT,
     body:      SESSION_BOOKING_BODY,
-    subjectEn: SESSION_BOOKING_SUBJECT_EN,
+    subjectEn: SESSION_CONFIRMATION_SUBJECT_EN,
     bodyEn:    SESSION_BOOKING_BODY_EN,
     anchor:    'outsideStay', // never 'start': a rollback's date-driven queue would offer this row for every arriving stay
     dayOffset: 0,             // sentinel — sent when the website session is paid and booked (EVENT_TRIGGERED_STABLE_KEYS)
@@ -880,9 +866,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
   Object.freeze({
     stableKey: 'voucher_use_confirmation',
     name:      'Confirmation Mon bain',
-    subject:   SESSION_BOOKING_SUBJECT,
+    subject:   SESSION_CONFIRMATION_SUBJECT,
     body:      VOUCHER_USE_BODY,
-    subjectEn: SESSION_BOOKING_SUBJECT_EN,
+    subjectEn: SESSION_CONFIRMATION_SUBJECT_EN,
     bodyEn:    VOUCHER_USE_BODY_EN,
     anchor:    'outsideStay',
     dayOffset: 0,             // sentinel — sent when a bath is booked with a gift voucher

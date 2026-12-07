@@ -1,87 +1,7 @@
 // ORACLE — the texts of the e-mails of no stay exactly as the plugins wrote them before they became stored templates (specs/emails/outside-stay-email-log.md rule 23). Copied verbatim from
-// the renderers of release 4.11.1 (`hourly-resources/sessionMail.js`, `gift-vouchers/useMail.js`, `gift-vouchers/mailTemplate.js`): the suite that pins the shipped default templates renders
-// both and compares them byte for byte. Never edited: a change of wording belongs to the stored template, not to this file.
-// ── hourly-resources/sessionMail.js ──
-
-
-// `amountText` of `hourly-resources/sessionNotices.js`, as it was.
-const amountText = (cents) => {
-  const whole = String(Math.trunc(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${whole}${cents % 100 ? `,${String(cents % 100).padStart(2, '0')}` : ''} €`;
-};
-
-const sessionLongDate = (iso) => new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-}).format(new Date(`${iso}T12:00:00Z`));
-
-const sessionFrDate = (iso) => String(iso).split('-').reverse().join('/');
-
-function renderSessionMail({
-  companyName, address, resourceName, date, start, end, people, parts, extras, dueCents,
-}) {
-  const when = `${sessionLongDate(date)}, de ${start} à ${end}`;
-  const recap = [
-    ...parts.map((part) => `${part.label} : ${amountText(part.cents)}`),
-    ...extras.map((extra) => `${extra.qty > 1 ? `${extra.qty} × ` : ''}${extra.label} : ${amountText(extra.cents)}`),
-    `Payé en ligne : ${amountText(dueCents)}.`,
-  ];
-  const lines = [
-    'Bonjour,',
-    '',
-    `Votre séance est réservée : ${resourceName}.`,
-    `Le ${when}, pour ${people} personne${people > 1 ? 's' : ''}.`,
-    ...(address ? ['', `Adresse : ${address.replace(/\s*\n\s*/g, ', ')}`] : []),
-    '',
-    ...recap,
-    '',
-    'Vous avez accepté les conditions générales de la réservation.',
-    '',
-    `À bientôt chez ${companyName}.`,
-  ];
-  return { subject: `Votre séance du ${sessionFrDate(date)} est réservée`, text: lines.join('\n') };
-}
-
-
-// ── gift-vouchers/useMail.js ──
-
-
-const useRules = require('../voucherRules');
-
-const useLongDate = (iso) => new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-}).format(new Date(`${iso}T12:00:00Z`));
-
-function renderUseMail({
-  companyName, address, title, resourceName, date, start, end, people, included, supplement, gifts = [], extras, dueCents, number,
-}) {
-  const when = `${useLongDate(date)}, de ${start} à ${end}`;
-  const includedLines = included.map((line) => (line.qty > 1 ? `${line.qty} × ${line.label}` : line.label));
-  const paidLines = [
-    `Réglé par le bon cadeau n° ${number}.`,
-    ...(supplement ? [`${supplement.label} : ${useRules.formatEuros(supplement.cents)}`] : []),
-    ...(gifts.some((g) => g.label === 'Boisson offerte') ? ['Une boisson vous sera offerte sur place.'] : []),
-    ...(gifts.some((g) => g.label === 'Heure offerte') ? ['Une heure supplémentaire vous est offerte.'] : []),
-    ...extras.map((extra) => `${extra.qty > 1 ? `${extra.qty} × ` : ''}${extra.label} : ${useRules.formatEuros(extra.cents)}`),
-    dueCents > 0 ? `Payé en ligne : ${useRules.formatEuros(dueCents)}.` : 'Rien d’autre à payer.',
-  ];
-  const text = [
-    'Bonjour,',
-    '',
-    `Votre séance est réservée : ${resourceName} (${title}).`,
-    `Le ${when}${people ? `, pour ${people} personne${people > 1 ? 's' : ''}` : ''}.`,
-    ...(address ? ['', `Adresse : ${address.replace(/\s*\n\s*/g, ', ')}`] : []),
-    '',
-    'Votre séance comprend :',
-    ...includedLines.map((line) => `- ${line}`),
-    '',
-    ...paidLines,
-    '',
-    `À bientôt chez ${companyName}.`,
-  ].join('\n');
-  return { subject: `Votre séance du ${useRules.formatFrDate(date)} est réservée`, text };
-}
-
-
+// the renderers of release 4.11.1 (`gift-vouchers/mailTemplate.js`): the suite that pins the shipped default templates renders both and compares them byte for byte. Never edited: a change
+// of wording belongs to the stored template, not to this file. 2026-12-07 (session-confirmation-warm-and-calendar.md): the renderers of the two session confirmations (`hourly-resources/sessionMail.js`,
+// `gift-vouchers/useMail.js`) left this file with their texts — those two mails read warm now, and their own suite renders the new defaults.
 // ── gift-vouchers/mailTemplate.js ──
 
 
@@ -211,4 +131,4 @@ function renderPaymentLinkMail({
 }
 
 
-module.exports = { renderSessionMail, renderUseMail, renderMail, renderPaymentLinkMail };
+module.exports = { renderMail, renderPaymentLinkMail };

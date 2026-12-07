@@ -4,6 +4,7 @@
  * `session_booking_confirmation`, which the core renders; nothing here is a sentence. → `{ vars, flags }`.
  */
 
+const sdk = require('../sdk');
 const { amountText } = require('./sessionNotices');
 const { longDate: enDate } = require('./publicTextsEn');
 
@@ -15,10 +16,18 @@ const at = (iso) => new Date(`${iso}T12:00:00Z`);
 
 const frDate = (iso) => String(iso).split('-').reverse().join('/');
 
+/**
+ * `resource` (its row) and `db` let the core's facts tell what is provided — the bathrobes of a resource with a per-person equipment, the towels among the order's lines (rule 3 of
+ * specs/emails/session-confirmation-warm-and-calendar.md); without them nothing is provided. `termsVersion` is the version of the terms the customer accepted (the mail's CGV link).
+ */
 function sessionFacts({
-  lang = 'fr', money = null, companyName, address, resourceName, date, start, end, people, parts, extras, dueCents,
+  lang = 'fr', money = null, companyName, address, resourceName, date, start, end, people, parts, extras, dueCents, resource = null, db = null, names = null, firstName = '', termsVersion = null,
 }) {
   const en = lang === 'en';
+  const core = sdk.coreModule('sessionMailFacts');
+  const warm = core.sessionMailFacts({
+    lang, db, names, resource, resourceName, people, date, start, end, firstName, lines: extras,
+  });
   const euros = en ? money : amountText;
   const lines = [
     ...parts.map((part) => `${part.label} : ${euros(part.cents)}`),
@@ -30,12 +39,14 @@ function sessionFacts({
       resourceName,
       sessionDate: en ? enDate(date) : frDate(date),
       sessionWhen: en ? `${EN_WEEKDAY.format(at(date))} ${enDate(date)}, from ${start} to ${end}` : `${FR_LONG.format(at(date))}, de ${start} à ${end}`,
-      sessionPeople: en ? `${people} ${people > 1 ? 'people' : 'person'}` : `${people} personne${people > 1 ? 's' : ''}`,
       sessionRecap: lines.join('\n'),
       companyAddress: String(address || '').replace(/\s*\n\s*/g, ', '),
       companyName,
+      ...warm.vars,
+      sessionPaid: core.moneyText(dueCents, en ? 'en' : 'fr'),
+      cgvVersion: termsVersion,
     },
-    flags: { hasCompanyAddress: Boolean(address) },
+    flags: { hasCompanyAddress: Boolean(address), ...warm.flags },
   };
 }
 

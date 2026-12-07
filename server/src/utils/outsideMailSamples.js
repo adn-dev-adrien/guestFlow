@@ -7,6 +7,7 @@
 
 const { emailAmount } = require('./emailMoney');
 const { todayIso } = require('./localDate');
+const facts = require('./sessionMailFacts');
 
 const NEXT_SATURDAY_OFFSET = (weekday) => ((6 - weekday + 7) % 7) || 7;
 
@@ -28,8 +29,18 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
   const now = new Date(Date.UTC(y, m - 1, d));
   const saturday = new Date(Date.UTC(y, m - 1, d + NEXT_SATURDAY_OFFSET(now.getUTCDay())));
   const money = (amount) => emailAmount(amount, lang);
+  const isoSaturday = `${saturday.getUTCFullYear()}-${String(saturday.getUTCMonth() + 1).padStart(2, '0')}-${String(saturday.getUTCDate()).padStart(2, '0')}`;
   const session = {
     resourceName: en ? 'Nordic bath' : 'Bain nordique',
+    resourceNameLower: en ? 'nordic bath' : 'bain nordique',
+    clientFirstName: 'Camille',
+    sessionDayLabel: facts.dayLabel(isoSaturday, lang),
+    sessionDateLong: facts.dateLong(isoSaturday, lang),
+    sessionStartLabel: facts.clockLabel('18:00', lang),
+    sessionEndLabel: facts.clockLabel('20:00', lang),
+    sessionProvided: en ? '2 bathrobes' : '2 peignoirs',
+    sessionPaid: facts.moneyText(8000, lang),
+    cgvVersion: 1,
     sessionDate: en ? enDate(saturday) : frDate(saturday),
     sessionWhen: en ? `${longDay(saturday, 'en')}, from 18:00 to 20:00` : `${longDay(saturday, 'fr')}, de 18:00 à 20:00`,
     sessionPeople: en ? '2 people' : '2 personnes',
@@ -37,7 +48,17 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
     companyAddress: '12 chemin du Domaine, 20100 Sartène',
     companyName: 'Domaine Exemple',
   };
-  const sessionFlags = { hasCompanyAddress: true, hasSessionPeople: true };
+  const sessionFlags = {
+    hasCompanyAddress: true,
+    hasSessionPeople: true,
+    hasClientFirstName: true,
+    hasSessionProvided: true,
+    bringsTowel: true,
+    providedBoth: false,
+    providedRobesOnly: true,
+    providedTowelsOnly: false,
+    providedNone: false,
+  };
   const voucherTitle = en ? 'Nordic bath for two' : 'Bain nordique pour deux';
   const code = 'ABCD-EFGH-JKLM-3NPC';
   switch (stableKey) {
@@ -50,9 +71,12 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
           voucherTitle,
           voucherNumber: '2026-014',
           sessionIncluded: en ? '- 1 session of 2 hours\n- Towels' : '- 1 séance de 2 heures\n- Serviettes',
+          sessionProvided: en ? '2 bathrobes, 2 towels' : '2 peignoirs, 2 serviettes',
           sessionRecap: en ? 'Nothing else to pay.' : 'Rien d’autre à payer.',
         },
-        flags: sessionFlags,
+        flags: {
+          ...sessionFlags, bringsTowel: false, providedBoth: true, providedRobesOnly: false,
+        },
       };
     case 'voucher_receipt':
       return {

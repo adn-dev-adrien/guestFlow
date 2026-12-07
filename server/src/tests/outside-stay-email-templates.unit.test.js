@@ -103,7 +103,9 @@ test('rule 18 — every name the shipped texts use is in the catalogue of its ow
 test('rule 18 — a name the template does not receive is refused by chips and validator alike: the stay\'s guest and property names render empty there', () => {
   const stayOnly = ['clientFirstName', 'clientLastName', 'clientFullName', 'propertyName', 'propertyWithArticle', 'companyEmail', 'clientHasEmail'];
   for (const key of ['session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link']) {
-    for (const name of stayOnly) {
+    // 2026-12-07 (session-confirmation-warm-and-calendar.md rule 5): the two session confirmations open on the first name.
+    const names = key.endsWith('_confirmation') ? stayOnly.filter((name) => name !== 'clientFirstName') : stayOnly;
+    for (const name of names) {
       assert.ok(!chipNames(key).includes(name), `${key} does not offer ${name}`);
       assert.equal(tokens.tokenError('body', `{{${name}}}`, tokens.templateAllowed(key)).unknown, name, `${key} refuses ${name}`);
     }
@@ -138,8 +140,9 @@ test('rule 21 — every template of the section previews on sample facts, in bot
     }
   }
   const session = preview.render({ stableKey: 'session_booking_confirmation', language: 'fr' }).payload;
-  assert.match(session.body, /Votre séance est réservée : Bain nordique\./);
-  assert.match(session.body, /de 18:00 à 20:00, pour 2 personnes/);
+  assert.match(session.body, /^Bonjour Camille,/);
+  assert.match(session.body, /Votre bain nordique est réservé : nous vous attendons le \w+ \d+ \p{L}+, de 18 h à 20 h\./u);
+  assert.match(session.body, /- Personnes : 2 personnes/);
 });
 
 test('rule 21 — the preview shows the draft laid over the stored template, and refuses an unknown name like the editor', () => {

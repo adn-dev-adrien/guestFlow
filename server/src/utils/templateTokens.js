@@ -127,7 +127,7 @@ const VARIABLES = Object.freeze([
   { name: 'companyPhone', label: 'Téléphone de l’entreprise', in: null },
   { name: 'companyEmail', label: 'Email de l’entreprise', in: null },
   { name: 'senderName', label: 'Nom d’expéditeur', in: null },
-  { name: 'cgvUrl', label: 'Lien des CGV', in: ['confirmation', 'payment'] },
+  { name: 'cgvUrl', label: 'Lien des CGV', in: ['confirmation', 'payment', 'outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   // Paragraphes composés par le serveur
   { name: 'propertyHook', label: 'Accroche du logement', in: ['j7'] },
   { name: 'bathIncluded', label: 'Temps de ressource offert', in: ['j7', 'j2'] },
@@ -159,6 +159,14 @@ const VARIABLES = Object.freeze([
   { name: 'unsubscribeUrl', label: 'Lien de désabonnement', in: ['season'] },
   // Bain et bons cadeaux (specs/emails/outside-stay-email-log.md rule 18) — computed by the plugin, ready to print; each name belongs to its own templates.
   { name: 'resourceName', label: 'Nom de l’activité', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'resourceNameLower', label: 'Nom de l’activité (en minuscules)', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionDayLabel', label: 'Jour de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionDateLong', label: 'Date complète de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionStartLabel', label: 'Heure de début', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionEndLabel', label: 'Heure de fin', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionProvided', label: 'Ce qui est compris', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionPaid', label: 'Montant réglé en ligne', in: ['outside'], templates: ['session_booking_confirmation'] },
+  { name: 'routeUrl', label: 'Lien d’itinéraire', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionDate', label: 'Date de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionWhen', label: 'Jour et heures de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionPeople', label: 'Nombre de personnes', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
@@ -180,7 +188,7 @@ const VARIABLES = Object.freeze([
 
 const FLAGS = Object.freeze([
   { name: 'hasReservationNumber', label: 'Si n° de réservation', in: STAY },
-  { name: 'hasCgvUrl', label: 'Si CGV publiées', in: ['confirmation', 'payment'] },
+  { name: 'hasCgvUrl', label: 'Si CGV publiées', in: ['confirmation', 'payment', 'outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasCompanyPhone', label: 'Si téléphone de l’entreprise', in: null },
   { name: 'hasRetainedDeposit', label: 'Si somme conservée', in: ['payment', 'cancellation'] },
   { name: 'hasPaymentLink', label: 'Si lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
@@ -234,7 +242,16 @@ const FLAGS = Object.freeze([
   { name: 'hasQuietSinceDeparture', label: 'Si ouverture du lendemain', in: ['j1'] },
   { name: 'hasUnsubscribeUrl', label: 'Si lien de désabonnement', in: ['season'] },
   { name: 'hasCompanyAddress', label: 'Si adresse de l’entreprise', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
-  { name: 'hasSessionPeople', label: 'Si nombre de personnes', in: ['outside'], templates: ['voucher_use_confirmation'] },
+  { name: 'hasSessionPeople', label: 'Si nombre de personnes', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  // specs/emails/session-confirmation-warm-and-calendar.md rule 5 — the facts of the warm confirmation, one variable each, computed by the plugin.
+  { name: 'hasClientFirstName', label: 'Si prénom connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasSessionProvided', label: 'Si la séance comprend des articles', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'bringsTowel', label: 'Si le visiteur apporte sa serviette', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'providedBoth', label: 'Si peignoirs et serviettes fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'providedRobesOnly', label: 'Si peignoirs seuls fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'providedNone', label: 'Si ni peignoirs ni serviettes fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'providedTowelsOnly', label: 'Si serviettes seules fournies', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasRouteUrl', label: 'Si itinéraire connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasVoucherParties', label: 'Si « Pour… de la part de… »', in: ['outside'], templates: ['voucher_receipt'] },
   { name: 'hasVoucherMessage', label: 'Si message', in: ['outside'], templates: ['voucher_receipt'] },
   { name: 'hasVoucherLink', label: 'Si lien du bon', in: ['outside'], templates: ['voucher_receipt'] },
@@ -303,8 +320,8 @@ function namesUsedOutside(text, flag) {
 // An entry with `in: null` (the stay's guest and property names…) renders empty there, so it is refused — chips and validator alike.
 const OUTSIDE_HOUSE = Object.freeze(['companyPhone', 'senderName', 'hasCompanyPhone']);
 const OUTSIDE_SUPPLIED = Object.freeze({
-  session_booking_confirmation: ['companyName'],
-  voucher_use_confirmation: ['companyName'],
+  session_booking_confirmation: ['companyName', 'clientFirstName'],
+  voucher_use_confirmation: ['companyName', 'clientFirstName'],
   visit_payment_request: ['clientFirstName'],
 });
 const outsideScope = (entry, stableKey) => OUTSIDE_HOUSE.includes(entry.name)

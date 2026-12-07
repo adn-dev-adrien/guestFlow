@@ -33,7 +33,8 @@ function harness(template = shipped('session_booking_confirmation'), { fails = n
 
 const mail = { to: 'marie@example.test', subject: 'Sujet', text: 'Bonjour' };
 const facts = {
-  resourceName: 'Bain nordique', sessionDate: '12/12/2026', sessionWhen: 'samedi 12 décembre 2026, de 18:00 à 20:00', sessionPeople: '2 personnes', sessionRecap: 'Payé en ligne : 80 €.', companyName: 'Solio',
+  resourceName: 'Bain nordique', resourceNameLower: 'bain nordique', clientFirstName: 'Marie', sessionDayLabel: 'samedi 12 décembre', sessionDateLong: 'samedi 12 décembre 2026', sessionStartLabel: '18 h', sessionEndLabel: '20 h',
+  sessionPeople: '2 personnes', sessionPaid: '80,00 €', companyName: 'Solio',
 };
 
 test('the SDK ships these entry points as a MINOR', () => {
@@ -65,11 +66,12 @@ test('rule 2 — `send` without `record` writes nothing, with it the core writes
 test('rule 17 — `sendTemplate` renders the stored template with the facts of the plugin, dresses the letter and records the template it used', async () => {
   const { ctx, sentMessages, recorded } = harness();
   const out = await ctx.mail.sendTemplate({
-    stableKey: 'session_booking_confirmation', to: 'marie@example.test', vars: facts, flags: { hasCompanyAddress: false }, record: { kind: 'session-booking', label: 'Confirmation de séance', mailKey: 'session-booking:a' },
+    stableKey: 'session_booking_confirmation', to: 'marie@example.test', vars: facts, flags: { hasCompanyAddress: false, hasClientFirstName: true, bringsTowel: true }, record: { kind: 'session-booking', label: 'Confirmation de séance', mailKey: 'session-booking:a' },
   });
   assert.equal(out.sent, true);
-  assert.equal(sentMessages[0].subject, 'Votre séance du 12/12/2026 est réservée');
-  assert.match(sentMessages[0].text, /^Bonjour,\n\nVotre séance est réservée : Bain nordique\.\nLe samedi 12 décembre 2026, de 18:00 à 20:00, pour 2 personnes\.\n\nPayé en ligne : 80 €\./);
+  assert.equal(sentMessages[0].subject, 'Votre bain nordique du samedi 12 décembre');
+  assert.match(sentMessages[0].text, /^Bonjour Marie,\n\nMerci pour votre réservation\. Votre bain nordique est réservé : nous vous attendons le samedi 12 décembre, de 18 h à 20 h\./);
+  assert.match(sentMessages[0].text, /- Réglé en ligne : 80,00 €/);
   assert.ok(sentMessages[0].html, 'a letter: the HTML is derived from the text');
   assert.deepEqual([recorded[0].templateId, recorded[0].status, recorded[0].text === sentMessages[0].text], [5, 'sent', true]);
 });
@@ -94,16 +96,17 @@ test('rule 19 — an English side left empty sends the French rather than nothin
   const { ctx, sentMessages } = harness(noEnglish);
   const out = await ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: facts });
   assert.equal(out.lang, 'fr');
-  assert.match(sentMessages[0].subject, /^Votre séance du/);
+  assert.match(sentMessages[0].subject, /^Votre bain nordique du/);
   await assert.rejects(ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: facts, onEnglishMissing: 'refuse' }), { code: 'ENGLISH_VERSION_MISSING' });
   assert.equal(sentMessages.length, 1);
 });
 
 test('rule 19 — an English page gets the English side', async () => {
   const { ctx, sentMessages } = harness();
-  await ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: { ...facts, sessionDate: '12 December 2026', sessionWhen: 'Saturday 12 December 2026, from 18:00 to 20:00', sessionPeople: '2 people' } });
-  assert.equal(sentMessages[0].subject, 'Your session on 12 December 2026 is booked');
-  assert.match(sentMessages[0].text, /On Saturday 12 December 2026, from 18:00 to 20:00, for 2 people\./);
+  await ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: { ...facts, resourceNameLower: 'nordic bath', sessionDayLabel: 'Saturday 12 December', sessionStartLabel: '6 pm', sessionEndLabel: '8 pm', sessionPeople: '2 people' } });
+  assert.equal(sentMessages[0].subject, 'Your nordic bath on Saturday 12 December');
+  assert.match(sentMessages[0].text, /from 6 pm to 8 pm\./);
+  assert.match(sentMessages[0].text, /- Guests: 2 people/);
 });
 
 test('rule 10 — `onResend` registers the handler of a kind on the plugin\'s record', async () => {
@@ -120,7 +123,7 @@ test('rule 10 — `onResend` registers the handler of a kind on the plugin\'s re
 test('rule 19 — facts given as a function are built for the side the core really uses: an English order whose template has no English side leaves entirely in French', async () => {
   const noEnglish = { ...shipped('session_booking_confirmation'), subjectEn: '', bodyEn: '' };
   const frenchFacts = { ...facts, sessionPeople: '2 personnes' };
-  const englishFacts = { ...facts, sessionDate: '12 December 2026', sessionWhen: 'Saturday 12 December 2026, from 18:00 to 20:00', sessionPeople: '2 people' };
+  const englishFacts = { ...facts, resourceNameLower: 'nordic bath', sessionDayLabel: 'Saturday 12 December', sessionPeople: '2 people' };
   const asked = [];
   const factsIn = (lang) => { asked.push(lang); return { vars: lang === 'en' ? englishFacts : frenchFacts, flags: { hasCompanyAddress: false } }; };
 
@@ -133,13 +136,13 @@ test('rule 19 — facts given as a function are built for the side the core real
   await reference.ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'fr', vars: frenchFacts, flags: { hasCompanyAddress: false } });
   assert.equal(fallback.sentMessages[0].subject, reference.sentMessages[0].subject);
   assert.equal(fallback.sentMessages[0].text, reference.sentMessages[0].text);
-  assert.doesNotMatch(fallback.sentMessages[0].text, /December|people/);
+  assert.doesNotMatch(fallback.sentMessages[0].text, /December|people|Hello/);
 
   const english = harness();
   asked.length = 0;
   await english.ctx.mail.sendTemplate({ stableKey: 'session_booking_confirmation', to: 'a@b.test', lang: 'en', vars: factsIn });
   assert.deepEqual(asked, ['en']);
-  assert.match(english.sentMessages[0].text, /2 people\./);
+  assert.match(english.sentMessages[0].text, /- Guests: 2 people/);
 });
 
 test('rule 2 — a recording that throws never turns a sent mail into a failure, nor hides the error of a mail that did not leave', async () => {

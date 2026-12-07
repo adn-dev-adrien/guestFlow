@@ -1247,5 +1247,13 @@
     "compositionError",
     "defaultsFor",
     "readComposition"
+  ],
+  "sessionMailFacts": [
+    "clockLabel",
+    "dateLong",
+    "dayLabel",
+    "firstNameOf",
+    "moneyText",
+    "sessionMailFacts"
   ]
 }

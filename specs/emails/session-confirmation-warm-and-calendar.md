@@ -1,6 +1,6 @@
 # Session confirmation — warm text and calendar invitation
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-07
 **Mock-up:** `docs/specs/2026-12-07-session-confirmation-warm-and-calendar.html`
 **Amends:** [outside-stay-email-log.md](outside-stay-email-log.md) rules 18 and 23 · [no-automatic-email-without-approval.md](no-automatic-email-without-approval.md) (nothing: same two named exceptions)
@@ -53,7 +53,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
    - Adresse : {{companyAddress}}
    - Itinéraire : {{routeUrl}}
    - Arrivez une dizaine de minutes avant {{sessionStartLabel}}, le temps de vous installer.
-   - Dans votre sac : {{#if bringsTowel}}un maillot de bain et une serviette{{else}}un maillot de bain{{/if}}.{{#if providedBoth}} Peignoirs et serviettes vous attendront sur place.{{/if}}{{#if providedRobesOnly}} Vos peignoirs vous attendront sur place.{{/if}}{{#if providedTowelsOnly}} Vos serviettes vous attendront sur place.{{/if}}
+   - Dans votre sac : {{#if bringsTowel}}un maillot de bain et une serviette{{else}}un maillot de bain{{/if}}.{{#if providedBoth}} Peignoirs, serviettes et chaussures vous attendront sur place.{{/if}}{{#if providedRobesOnly}} Peignoirs et chaussures vous attendront sur place.{{/if}}{{#if providedTowelsOnly}} Serviettes et chaussures vous attendront sur place.{{/if}}{{#if providedNone}} Les chaussures vous attendront sur place.{{/if}}
 
    L'invitation jointe ajoute la séance à votre agenda en un clic.
 
@@ -81,6 +81,8 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
    - `bringsTowel` = no towel provided. The swimsuit is always asked.
    - `sessionProvided` lists what is provided, quantities first, joined by « , » (« 4 peignoirs, 4 serviettes »);
      other add-ons (drinks…) join it too, by their label and quantity. `hasSessionProvided` is false when empty.
+   - **Shoes are always provided** — house prose in the template, added 2026-12-07 (Adrien): no variable, no catalogue lookup. The one « provided on site » sentence of « Dans votre sac » names them
+     in each of the four cases (EN: « Bathrobes, towels and shoes will be waiting for you. » · « Bathrobes and shoes… » · « Towels and shoes… » · « Shoes will be waiting for you. »), never in « Compris ».
    - Nothing is ever offered for sale in the mail (guest-email tone rule).
 4. **The recap carries no price per line.** `sessionPaid` is the amount paid (`emailMoney`, « 80,00 € » /
    « €80.00 »). The detail stays on the invoice and the passage's fiche.
@@ -91,7 +93,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
    12 December »), `sessionDateLong` (« samedi 12 décembre 2026 »), `sessionStartLabel` / `sessionEndLabel`
    (« 18 h », « 18 h 30 » / « 6 pm », « 6:30 pm »), `sessionPeople`, `sessionProvided` + `hasSessionProvided`,
    `sessionPaid` (A), `voucherNumber` (B), `bringsTowel`, `providedBoth`, `providedRobesOnly`,
-   `providedTowelsOnly`, `companyAddress`, `routeUrl`, `cgvUrl` + `hasCgvUrl` (same builder as the stay:
+   `providedTowelsOnly`, `providedNone` (nothing provided, so every case is one single-level `{{#if}}`), `hasRouteUrl`, `companyAddress`, `routeUrl`, `cgvUrl` + `hasCgvUrl` (same builder as the stay:
    `buildCgvUrl`), plus the house names the renderer always supplies (`companyPhone`, `senderName`,
    `hasCompanyPhone`). The former variables (`sessionDate`, `sessionWhen`, `sessionRecap`, `sessionIncluded`,
    `hasSessionPeople`, `hasCompanyAddress`) stay supplied, so a template the operator reworded keeps rendering.
@@ -115,7 +117,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
    - `LOCATION` = **exactly the address set in GuestFlow** (Réglages → Maison, `companyAddress`, line breaks
      turned into « , »), read at send time — the address the Google listing shows. No address → no `LOCATION`.
    - `DESCRIPTION`: the session's hours and people, « Arrivez une dizaine de minutes avant… », the same « Dans
-     votre sac » sentence as the mail, the directions link, « Une question ou un imprévu : {{companyPhone}} ».
+     votre sac » sentence as the mail, shoes included, the directions link, « Une question ou un imprévu : {{companyPhone}} ».
    - `URL` = `routeUrl`. `STATUS:CONFIRMED`.
    - `UID` stable per booking (`session-<order ref>@<domain>`, `voucher-use-<id>@<domain>`, domain of the house's
      email): « Renvoyer » updates the event in the calendar, never duplicates it. `SEQUENCE:0`, `DTSTAMP` now.
