@@ -99,7 +99,9 @@ function emptyRecord(id) {
     ledgerBankTranches: null,
     incomingPayments: null,
     journalEntries: null,
-    // specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.60.0) — the credits that carry a payment link's money, and the invoice of the sale a link paid.
+    // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.
+    financeActivity: null,
+    // specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.61.0) — the credits that carry a payment link's money, and the invoice of the sale a link paid.
     paymentCredits: null,
     saleInvoices: null,
     // specs/reservations/domain-privatization.md (SDK 2.41.0) — the seams of a stay that spans several properties.

@@ -17,6 +17,10 @@
  *   comparisons?:  { nights, occupancy, revenuePerNight, revPar } — each the year-over-year pill props
  *                  (`utils/comparisonPill`), drawn under its figure (specs/accounting/finance-revpar-year-over-year.md rule 16)
  *   definitions?:  { nights, occupancy, revenuePerNight, revPar, openNights } — the « i » of each figure
+ *
+ * The caisse interne (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 6) is written under the CA, apart (« + 1 860 € en caisse interne, hors compta »),
+ * and hidden at 0 €. With a plugin card selected (`hero.activity`, rule 12) the six night figures give way to the card's own measure — « séances · heures »,
+ * « occupation · prix moyen » — and its notes, all written by the server.
  */
 import React from 'react';
 import { Box, LinearProgress, Typography, useMediaQuery } from '@mui/material';
@@ -63,6 +67,26 @@ function Figure({ value, label, note, info, pill }) {
   );
 }
 
+const signed = (amount, format) => `${amount < 0 ? '−' : '+'} ${format.amount(Math.abs(amount))}`;
+
+// The measure of a plugin card as figures: the server names the units, the volume, the occupancy and the price per unit.
+function activityFigures(activity, format) {
+  const out = [];
+  if (activity.units) {
+    out.push({
+      value: [activity.units.value.toLocaleString('fr-FR'), activity.volume ? `${activity.volume.value.toLocaleString('fr-FR')} ${activity.volume.unit}` : null].filter(Boolean).join(' · '),
+      label: [activity.units.label, activity.volume ? activity.volume.label : null].filter(Boolean).join(' · '),
+    });
+  }
+  if (activity.occupancy || activity.pricePerUnit) {
+    out.push({
+      value: [activity.occupancy ? format.percent(activity.occupancy.rate) : null, activity.pricePerUnit ? `${format.amount(activity.pricePerUnit.amount)}/${activity.pricePerUnit.unit}` : null].filter(Boolean).join(' · '),
+      label: [activity.occupancy ? 'occupation' : null, activity.pricePerUnit ? 'prix moyen' : null].filter(Boolean).join(' · '),
+    });
+  }
+  return out;
+}
+
 export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, propertyName, fiscalYearLabel, format, comparisons = {}, definitions = {} }) {
   const hasPrevious = hero.cumulative.some((p) => p.previous != null);
   const dash = '—';
@@ -97,8 +121,20 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
             {/* specs/accounting/finance-dashboard-redesign.md rule 58 (D-HC20) — the span is said once, by the notice under the card. */}
             {hero.yoy && <YearOverYearBadge change={hero.yoy.change} />}
-            <Box component="span" sx={{ color: 'text.secondary' }}>{showHt ? `${format.amount(hero.revenueHt)} HT · ` : ''}net de commissions · {hero.stays} séjour{hero.stays > 1 ? 's' : ''}</Box>
+            <Box component="span" sx={{ color: 'text.secondary' }}>
+              {hero.activity
+                ? (showHt ? `${format.amount(hero.revenueHt)} HT` : '')
+                : `${showHt ? `${format.amount(hero.revenueHt)} HT · ` : ''}net de commissions · ${hero.stays} séjour${hero.stays > 1 ? 's' : ''}`}
+            </Box>
           </Box>
+          {Boolean(hero.internalCash) && (
+            <Typography data-testid="hero-internal-cash" component="p" sx={{ mt: 0.5, fontSize: 14, color: 'text.secondary' }}>
+              <Box component="b" sx={{ color: 'text.primary', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{signed(hero.internalCash, format)}</Box> en caisse interne, hors compta
+            </Typography>
+          )}
+          {hero.activity && hero.activity.notes.map((note) => (
+            <Typography key={note} variant="caption" component="p" sx={{ color: 'text.secondary', mt: 0.25 }}>{note}</Typography>
+          ))}
           {hero.goal && (
             <Box sx={{ mt: 1.75, maxWidth: 520 }}>
               <LinearProgress
@@ -121,12 +157,16 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
             bgcolor: 'divider', border: 1, borderColor: 'divider',
           }}
         >
-          <Figure value={hero.nights.toLocaleString('fr-FR')} label="nuits vendues" info={definitions.nights} pill={comparisons.nights} />
-          <Figure value={hero.occupancy == null ? dash : format.percent(hero.occupancy)} label="taux d'occupation" info={definitions.occupancy} pill={comparisons.occupancy} />
-          <Figure value={hero.revenuePerNight == null ? dash : perNight(hero.revenuePerNight)} label="revenu moyen / nuit" info={definitions.revenuePerNight} pill={comparisons.revenuePerNight} />
-          {'revPar' in hero && <Figure value={hero.revPar == null ? dash : perNight(hero.revPar)} label="RevPAR · par nuit ouverte" info={definitions.revPar} pill={comparisons.revPar} />}
-          <Figure value={hero.directShare == null ? dash : format.percent(hero.directShare)} label="en direct" />
-          {'openNights' in hero && <Figure value={hero.openNights.toLocaleString('fr-FR')} label="nuits ouvertes" note={`dont ${hero.occupiedNights.toLocaleString('fr-FR')} occupées`} info={definitions.openNights} />}
+          {hero.activity ? activityFigures(hero.activity, format).map((figure) => <Figure key={figure.label} value={figure.value} label={figure.label} />) : (
+            <>
+              <Figure value={hero.nights.toLocaleString('fr-FR')} label="nuits vendues" info={definitions.nights} pill={comparisons.nights} />
+              <Figure value={hero.occupancy == null ? dash : format.percent(hero.occupancy)} label="taux d'occupation" info={definitions.occupancy} pill={comparisons.occupancy} />
+              <Figure value={hero.revenuePerNight == null ? dash : perNight(hero.revenuePerNight)} label="revenu moyen / nuit" info={definitions.revenuePerNight} pill={comparisons.revenuePerNight} />
+              {'revPar' in hero && <Figure value={hero.revPar == null ? dash : perNight(hero.revPar)} label="RevPAR · par nuit ouverte" info={definitions.revPar} pill={comparisons.revPar} />}
+              <Figure value={hero.directShare == null ? dash : format.percent(hero.directShare)} label="en direct" />
+              {'openNights' in hero && <Figure value={hero.openNights.toLocaleString('fr-FR')} label="nuits ouvertes" note={`dont ${hero.occupiedNights.toLocaleString('fr-FR')} occupées`} info={definitions.openNights} />}
+            </>
+          )}
         </Box>
       </Box>
       <Box ref={curveRef} sx={{ mt: 2, pt: 0.75, borderTop: 1, borderColor: 'divider' }}>

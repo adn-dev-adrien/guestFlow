@@ -19,7 +19,7 @@ test('rule 15 — with no provider registered, no credit is known, no view is dr
   assert.equal(payments.invoiceOf('12'), null);
 });
 
-test('rule 15, specs/plugins/plugins-phase-1-sdk.md rule 68 — the provider that registers answers: its credits, its view, its joins', async () => {
+test('rule 15, specs/plugins/plugins-phase-1-sdk.md rule 69 — the provider that registers answers: its credits, its view, its joins', async () => {
   const joined = [];
   createContext('some-provider', {}).paymentCredits({
     creditsOf: (linkId) => [{ part: 'immediate', transactionId: `tx-${linkId}`, settledOn: '2026-12-01' }], // date-literal-ok: a fixed answer of a stub
@@ -42,7 +42,7 @@ test('rule 15 — a provider is declared once per instance, and a half answer is
   assert.throws(() => createContext('first-provider', {}).paymentCredits(full), /already declared/);
 });
 
-test('rule 14, specs/plugins/plugins-phase-1-sdk.md rule 68 — the plugins that sell say where their invoices are: the first that knows the link answers, a dead plugin is not asked', () => {
+test('rule 14, specs/plugins/plugins-phase-1-sdk.md rule 69 — the plugins that sell say where their invoices are: the first that knows the link answers, a dead plugin is not asked', () => {
   createContext('seller-a', {}).saleInvoices(({ paymentLinkId }) => (paymentLinkId === '1' ? { invoiceId: 'inv-a' } : null));
   createContext('seller-b', {}).saleInvoices(({ paymentLinkId }) => (paymentLinkId === '2' ? { invoiceId: 'inv-b' } : null));
   assert.deepEqual(payments.invoiceOf('1'), { invoiceId: 'inv-a', pluginId: 'seller-a' });

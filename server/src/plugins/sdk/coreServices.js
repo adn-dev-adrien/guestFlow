@@ -228,7 +228,7 @@ module.exports = Object.freeze({
     saleLink: (sale, options) => basketPayments().saleLink(sale, options),
     refreshBasketLink: (linkId, options) => basketPayments().refreshBasketLink(linkId, options),
     withdrawBasketLink: (linkId) => basketPayments().withdrawBasketLink(linkId),
-    // SDK 2.60.0 (specs/accounting/online-sale-invoices.md rules 12-17) — where a payment link's money landed in the bank, and the invoice of its sale joined to it. `creditsOf(linkId)` →
+    // SDK 2.61.0 (specs/accounting/online-sale-invoices.md rules 12-17) — where a payment link's money landed in the bank, and the invoice of its sale joined to it. `creditsOf(linkId)` →
     // `[{ part: 'immediate' | 'release' | 'whole', transactionId, settledOn }]` (`[]` while no provider answers); `attachmentView({ invoiceId, paymentLinkId, paidOn })` → what the invoice block says;
     // `attachToCredits({ invoiceId, paymentLinkId })` joins the PDF to the credits known now; `attachInvoice({ invoiceId, transactionId, part })` joins it to one transaction (« Choisir la transaction »).
     creditsOf: (linkId) => basketPayments().creditsOf(linkId),

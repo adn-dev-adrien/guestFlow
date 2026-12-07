@@ -80,7 +80,24 @@ function createBooks({ vouchers, refunds }) {
       .flatMap(({ v, refund, date }) => refundEntriesOf(v, refund, date));
   }
 
-  return { salesBetween };
+  /**
+   * specs/accounting/finance-internal-cash-and-plugin-activity.md rule 24, specs/accounting/online-sale-invoices.md rule 7 — the vouchers sold into the caisse interne, out of the
+   * books: `{ voucherId, date, cents, label }` on the day collected, and the cash given back on the day a cancellation opened it (negative `cents`).
+   */
+  function internalCashBetween({ from, to }) {
+    const since = new Date(Date.parse(`${from}T00:00:00Z`) - DAY_MS).toISOString();
+    const before = new Date(Date.parse(`${to}T00:00:00Z`) + 2 * DAY_MS).toISOString();
+    const sold = vouchers.issuedBetween({ since, before })
+      .filter((v) => Number(v.internalCash) === 1)
+      .map((v) => ({ voucherId: v.id, date: rules.parisDate(new Date(v.issuedAt)), cents: v.amountCents, label: `Bon cadeau ${v.number}` }));
+    const givenBack = refunds.openedBetween({ since, before })
+      .map((refund) => ({ refund, v: vouchers.find(refund.voucherId) }))
+      .filter(({ v }) => v && Number(v.internalCash) === 1)
+      .map(({ refund, v }) => ({ voucherId: v.id, date: rules.parisDate(new Date(refund.openedAt)), cents: -refund.amountCents, label: `Remboursement bon cadeau ${v.number}` }));
+    return [...sold, ...givenBack].filter(({ date, cents }) => cents !== 0 && date >= from && date <= to);
+  }
+
+  return { salesBetween, internalCashBetween };
 }
 
 module.exports = { createBooks };

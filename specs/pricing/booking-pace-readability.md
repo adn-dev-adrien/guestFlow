@@ -1,0 +1,116 @@
+# Booking pace — one answer, one curve, one row per month
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/booking-pace-readability` |
+| **Created** | 2026-12-07 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+Validation summary with the interactive mock-up: `docs/specs/2026-12-07-finance-caisse-and-pace.html` (part 2). Reworks the
+UI of `specs/pricing/booking-pace.md`; its counting rules (§3.1, 3.3, 3.6) stay the reference and are not repeated here. Ships
+after `specs/accounting/finance-internal-cash-and-plugin-activity.md` (decision B7).
+
+---
+
+## 1. Context
+
+Adrien asked on 2026-12-07 to see how bookings progress against last year, « de préférence sur un graphique », noting that the
+information might exist but is hard to read. It exists: the card « Réservations à venir — à date » (`booking-pace.md`). Three
+things make it hard to read:
+
+- **No answer.** It draws three series per month (this year, last year at the same date, last year's final as a dashed ghost on
+  a hidden second axis) and leaves the comparison to the eye; on a phone the twelve months scroll sideways.
+- **No comparison before 10 April 2027.** Every stay entered when GuestFlow started (9 April 2026) carries its import day as
+  booking date (`booking-pace.md` rule 1), so nothing is comparable until a year of booking dates exists (rule 9). Today the card
+  shows small bars beside dashed ghosts. Decision Q7: **wait** — no back-fill of platform booking dates.
+- **Rolling twelve months** match no season; the operator thinks « 2027 against 2026 ».
+
+What the market does (research of 2026-12-07): HippoCamp's « Comparative N-1 » table and a curve by booking (creation) date;
+Septeo's monthly barometer, a sentence and a % at a given date; Mews' and PriceLabs' cumulative booking curves this year vs the
+same date last year, with last year's final; PriceLabs' own help warns that stacking series makes the graphs busy.
+
+## 2. Goal
+
+The operator opens the Suivi financier and reads in one line whether this stay year is ahead or behind last year at the same
+date, sees it on one curve, and sees which months make the difference.
+
+## 3. Functional rules
+
+1. **Horizon** (decision Q5): by default the **stay year** — the calendar year of stay nights that holds the most upcoming
+   nights from today: the current year until 30 September, the next one from 1 October (Solio: « 2027 » from October 2026). A
+   two-way switch « Année <N> » / « 12 prochains mois » keeps the current rolling view. The choice is kept in the URL (`pace=`).
+2. **Default measure** (decision Q6): **Nuits**. « CA des nuits » and « Réservations » stay available.
+3. **The answer** (server sentence): when comparable, « En avance sur l'an dernier à la même date » / « En retard sur… » / « Au
+   même niveau que… » with the % badge (tone neutral within ±5 %, as rule 11 of `booking-pace.md`), and under it « Au 7 déc. :
+   29 nuits réservées, contre 27 l'an dernier à la même date. L'an dernier a fini à 324 : déjà 9 % atteints. » When not
+   comparable: « 29 nuits réservées au 7 déc. » + « L'an dernier a fini à 324 nuits. » and the existing notice (rule 10) with
+   its date.
+4. **The curve**: cumulative value on the books for the scope (the whole horizon, or one month when selected) **by booking
+   date**, from 270 days before the scope's first day to its last day. This year in solid fir up to today; last year (each date
+   shifted one year) dashed `chart.lastYearEdge`; a « période du séjour » band behind the scope's stay dates; the « aujourd'hui »
+   marker in `chart.today`; at today, both points and the gap between them labelled (« +2 »), coloured by tone; at the end, last
+   year's final as an open circle labelled « final l'an dernier : 324 » (« final N-1 : 324 » under 600 px). Hover / tap reads
+   the date, this year's value (up to today) and last year's at the same date.
+5. **Not comparable** (rule 9 of `booking-pace.md`): last year's line is drawn only from the date it becomes comparable
+   (`comparableFrom − 1 year` in its own calendar); before that, nothing — never the import day's vertical step, which would read
+   as « everything booked on 9 April ». The final marker and the month rows' final tracks stay.
+6. **One row per month** of the horizon, replacing the grouped bars: month label and « 9 / 62 » (booked / last year's final);
+   a bullet bar — sand track = last year's final, fir fill = booked today, a 2 px ink tick = last year at the same date (only
+   when comparable); the écart on the right (« ▲ +1 », « ▼ −1 », « = » when the rounded values are equal, « — » when not
+   comparable), coloured by tone. The bars share one scale (the largest of booked / final over the rows). Rows stack on every
+   width: no horizontal scroll.
+7. **Tap a month** (whole row, ≥ 44 px, keyboard Enter/Space, `aria-pressed`) → the curve and the answer switch to that month
+   (the former « montée en charge » of rule 13, now drawn by the same curve); tap again → back to the horizon. The row's
+   `aria-label` reads its figures.
+8. **Pickup** chips (« Pris ces 7 / 30 derniers jours », with last year) move beside the rows on md+ and under them on xs;
+   values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon.
+9. When an activity card (bath, vouchers) is selected in the strip, the card is hidden (finance-internal-cash rule 12).
+
+## 4. Architecture
+
+### 4.1 Server side
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| `utils/` | `bookingPace.js` | T | Horizon (year / rolling), stay-year choice (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
+| `models/` | `bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
+| `routes/`, `controllers/` | `finance.js`, `financeController.js` | T | `horizon=year\|rolling` (400 otherwise); default metric `nights` |
+
+### 4.2 Client side
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| `components/` | `BookingPaceCard.jsx` | T | Answer, horizon + measure switches, curve, rows, pickup; selected month |
+| `components/` | `PaceCurveChart.jsx` | C | Finance-specific: the cumulative curve of rules 4-5 (replaces `PickupCurveChart.jsx`) |
+| `components/` | `PaceMonthRows.jsx` | C | Finance-specific: the bullet rows of rule 6 (replaces `PaceMonthChart.jsx`) |
+| `components/` | `PaceMonthChart.jsx`, `PickupCurveChart.jsx` | removed | Superseded |
+
+Consumed: `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `useLatestRequest` (rule 16 of `booking-pace.md` keeps holding).
+
+### 4.3 API contract
+`GET /api/finance/pace?metric=nights&horizon=year&propertyId=` →
+`{ asOf, horizon: { kind, label, from, to }, metric, comparable, comparableFrom, answer: { tone, title, change, text, notice },
+curve: { from, to, today, stayFrom, points: [{ date, current|null, lastYear|null }], finalLastYear }, months: [{ month, label,
+tick, current, sameTimeLastYear|null, lastYearFinal, delta|null, tone, ariaLabel }], pickup }` — a point every 3 days (daily
+under 60 days). `GET /api/finance/pace/:month` → `{ month, label, answer, curve }`.
+
+## 5. Data model
+None.
+
+## 6. UI / UX
+As in the mock-up. xs: switches wrap under the title, the curve keeps 230 px height with quarter ticks every four months,
+rows stack, pickup under the rows. md/lg: rows and pickup side by side.
+
+## 7. Test plan
+- `server/src/tests/booking-pace-readability.unit.test.js` — stay-year choice around 30 Sept / 1 Oct; curve points and the
+  comparable cut (no import step); answer tones and sentences; rows' écart « = »; month scope; `horizon` 400.
+- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` — answer, switches, rows (tick only when comparable),
+  month tap toggles, aria.
+- Update or retire the tests of the removed components; E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the
+  rows (no horizontal scroll, one tap opens a month at 390 px).
+
+## 8. Out of scope
+Back-filling booking dates from platform exports (decision Q7: wait for 10 April 2027). Market data. The bath and vouchers.
+
+## 9. Decisions (2026-12-07)
+Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wait for 10 April 2027, no back-fill · Q8/B7 second PR.

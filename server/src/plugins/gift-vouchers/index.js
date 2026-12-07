@@ -23,6 +23,7 @@ const { createCheckLimits } = require('./rateLimiters');
 const { createProof } = require('./proof');
 const { createReceipt } = require('./receipt');
 const { createBooks } = require('./books');
+const { createFinanceActivity } = require('./financeActivity');
 const { createVoucherInvoicing } = require('./invoicing');
 const { createVoucherInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
 const { createOrderPaid, SOURCE, USE_SOURCE } = require('./orderPaid');
@@ -227,6 +228,7 @@ function buildGiftVouchersApi({
     invoiceMail,
     checkLimits,
     salesBetween: (window) => books.salesBetween(window),
+    financeActivity: createFinanceActivity({ books, db }),
     purgeStaleOrders: () => orders.purgeStalePending(),
     retryReceipts: () => receipt.retryPending(),
     purgeOldChecks: () => checks.purgeOld(),
@@ -370,6 +372,8 @@ function register(ctx) {
   });
   // Rules 43-44 — each voucher sold is a sale of the books, HT + VAT at its frozen rate.
   ctx.standaloneSales((window) => (tableHasRows(ctx.db) ? api().salesBetween(window) : []));
+  // Rules 23-25 of specs/accounting/finance-internal-cash-and-plugin-activity.md — the vouchers sold, as a card beside the logements in the Suivi financier.
+  ctx.financeActivity((window) => (tableHasRows(ctx.db) ? api().financeActivity(window) : []));
   // Rules 36-39 — the voucher as a means of payment on a booking: the core holds, prices and settles through these four calls.
   ctx.prepaid({
     source: PREPAID_SOURCE,

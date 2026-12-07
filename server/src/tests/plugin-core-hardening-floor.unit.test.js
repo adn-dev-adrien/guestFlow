@@ -72,6 +72,8 @@ const HARDENINGS = [
   { feature: 'sale events', sdk: '2.30.0', pattern: /['"]extraSale\.(sold|lineMoved|lineCancelled|refundOwed)['"]/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 51.
   { feature: 'ledger bank tranches, incoming payments and journal entries', sdk: '2.29.0', pattern: /\bctx\.(?:ledgerBankTranches|incomingPayments|journalEntries)\(|coreModule\(\s*['"`]journalEntries['"`]/ },
+  // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 — the activity cards a plugin adds to the Suivi financier.
+  { feature: 'finance activity cards', sdk: '2.60.0', pattern: /\bctx\.financeActivity\(/ },
   // specs/gift-vouchers/gift-vouchers.md §4.1 — the public key guard, the signed proof of work and the e-mail outside a stay, shared by plugins.
   { feature: 'public API guard chain', sdk: '2.33.0', pattern: /\.middleware\.(?:publicApi|requirePublicApiKey|visitorContext)\b/ },
   { feature: 'shared proof of work', sdk: '2.33.0', pattern: /\.proofOfWork\b/ },

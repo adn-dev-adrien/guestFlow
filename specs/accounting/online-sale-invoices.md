@@ -360,7 +360,7 @@ credit), and the 20 % credit checked 90 days later. Checked at ≤600, ~900 and 
 ## 10. Implementation progress
 
 - [x] Spec approved (2026-12-07)
-- [x] Server: SDK 2.60.0 seams (`ctx.paymentCredits`, `ctx.saleInvoices`, `core.payments.creditsOf / invoiceOf / attachmentView / attachToCredits / attachInvoice`), core module `invoiceMail`, template `outside_invoice` (FR + EN, manual)
+- [x] Server: SDK 2.61.0 seams (`ctx.paymentCredits`, `ctx.saleInvoices`, `core.payments.creditsOf / invoiceOf / attachmentView / attachToCredits / attachInvoice`), core module `invoiceMail`, template `outside_invoice` (FR + EN, manual)
 - [x] `online-payment`: table `sale_invoice_attachments` (`reconciliation_v6`), `saleInvoiceAttachments.js`, hourly job `sale-invoice-attachments` and a pass after each settlement sync, issuer `invoicePdf` / `invoiceAppUrl`
 - [x] `hourly-resources`: `issueAtPayment` (hooked in `bookOutside` for a payment link), routing by where the money arrived, voucher part left out, endpoints, mail
 - [x] `gift-vouchers`: `invoicing.js`, `internalCash`, books carry the invoice number, hourly job `gift-voucher-invoices-watch`, endpoints, mail

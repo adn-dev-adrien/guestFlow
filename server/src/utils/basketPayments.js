@@ -87,7 +87,7 @@ async function withdrawBasketLink(linkId) {
   return now ? now.status : null;
 }
 
-// specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.60.0) — the payment provider's credits and the invoice joined to them. The plugins never name the provider: it
+// specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.61.0) — the payment provider's credits and the invoice joined to them. The plugins never name the provider: it
 // registers its answer (`ctx.paymentCredits`), and the plugins that sell register where their invoices are (`ctx.saleInvoices`). Nothing registered answers « nothing ».
 const live = (key) => {
   const registry = require('../plugins/sdk/registry');

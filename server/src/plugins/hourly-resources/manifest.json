@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,12 +17,17 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.60.0",
+  "sdk": "^2.61.0",
   "changelog": {
-    "1.24.0": [
+    "1.25.0": [
       "Une séance payée en ligne est facturée dès le paiement, sans cliquer sur « Créer la facture » : si Qonto ne répond pas, la fiche affiche « Facture en attente » et la facture est refaite dans l’heure pendant 60 jours. Un refus de Qonto qui se répéterait (« Facture non créée » avec son message) n’est pas retenté. Une séance payée en partie avec un bon cadeau n’est facturée que pour la part payée par carte.",
       "La facture d’un paiement en ligne n’est plus jointe au lot CB du terminal : elle est jointe aux virements qui portent l’argent (80 % puis, 90 jours après, les 20 % de retenue). La fiche dit à quel virement. Une séance payée en partie par lien et en partie par carte à l’accueil voit sa facture jointe aux deux : virements Mollie et lot CB du jour.",
       "« Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail » sous chaque facture de la fiche, à la main ou automatique.",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
+    "1.24.0": [
+      "Le Suivi financier a une carte « Bain nordique » à côté des logements : le chiffre d’affaires des séances hors séjour, l’argent encaissé en caisse interne à part, ce qu’il reste à encaisser, le nombre de séances et d’heures, le taux d’occupation des heures ouvertes et le prix moyen de l’heure.",
+      "Une séance prise pendant un séjour reste dans le chiffre d’affaires de son logement : la carte compte ses heures et le dit dans une note. Une séance réglée par un bon cadeau compte en heures et en séances, jamais en chiffre d’affaires : le bon l’a déjà compté à sa vente.",
       "Demande le SDK 2.60.0 de GuestFlow."
     ],
     "1.23.0": [
