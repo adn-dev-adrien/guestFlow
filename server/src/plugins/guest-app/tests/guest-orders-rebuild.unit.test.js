@@ -58,3 +58,18 @@ test('data model: a second run of the migration changes nothing', () => {
   REBUILD.up(db);
   assert.deepEqual([snapshot(db, 'guest_orders'), snapshot(db, 'guest_sessions')], once);
 });
+
+test('data model: an EMPTY table keeps its raised id counter, so no new id collides with an `order:<id>` ref kept by v5', () => {
+  const db = new Database(':memory:');
+  BEFORE.forEach((m) => m.up(db));
+  ['guest_orders', 'guest_sessions'].forEach((table) => {
+    db.prepare(`UPDATE sqlite_sequence SET seq = 41 WHERE name = '${table}'`).run();
+    if (!db.prepare('SELECT 1 FROM sqlite_sequence WHERE name = ?').get(table)) db.prepare('INSERT INTO sqlite_sequence(name, seq) VALUES (?, 41)').run(table);
+  });
+  REBUILD.up(db);
+  ['guest_orders', 'guest_sessions'].forEach((table) => assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sqlite_sequence WHERE name = ?').get(table).n, 1, `${table} has one counter row`));
+  const { lastInsertRowid } = db.prepare("INSERT INTO guest_orders (resourceBookingId, payment, status, linesJson, createdAt) VALUES (5, 'note', 'confirmed', '[]', 'now')").run();
+  assert.equal(Number(lastInsertRowid), 42);
+  const session = db.prepare("INSERT INTO guest_sessions (tokenHash, propertyId, resourceBookingId, mode, origin, createdAt, lastSeenAt, expiresAt) VALUES ('t', NULL, 9, 'session', 'link', 'n', 'n', 'n')").run();
+  assert.equal(Number(session.lastInsertRowid), 42);
+});

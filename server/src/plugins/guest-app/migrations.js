@@ -463,7 +463,11 @@ function rebuild(db, table, build, indexes) {
   const after = db.prepare(`SELECT COUNT(*) AS n FROM ${next}`).get().n;
   if (after !== before) throw new Error(`${table} rebuild lost rows (${before} → ${after})`);
   db.exec(`DROP TABLE ${table}; ALTER TABLE ${next} RENAME TO ${table}; ${indexes}`);
-  if (sequence) db.prepare('UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?').run(sequence.seq, table);
+  if (sequence) {
+    const kept = db.prepare('SELECT seq FROM sqlite_sequence WHERE name = ?').get(table);
+    db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run(table);
+    db.prepare('INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)').run(table, Math.max(sequence.seq, kept ? kept.seq : 0));
+  }
 }
 
 const addBathSession = (db) => {
