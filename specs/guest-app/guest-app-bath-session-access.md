@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-bath-session` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -224,6 +224,12 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 - Phone (390 px): open the link before, during, after; order for 19:30; try 21:30 (refused); extend; gate screen.
 - Desktop (1280 px): Studio « Mon bain », fiche « Passage » link card.
 
+### As built (2026-12-07)
+
+Server — 55 tests in 10 files: `guest-session-link` (6), `guest-session-window` (6), `guest-session-shop-bounds` (10), `guest-session-extend.api` (5, guest side of rule 19), `guest-session-orders-staff` (4, rule 21),
+`guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (4) — all in `plugins/guest-app/tests/`; `guest-session-extend` (5, the booking side of rules 18-19) in `plugins/hourly-resources/tests/`;
+`gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) in `src/tests/`. Guest app (Vitest) — `SessionCard.states` (4), `CartPage.session-delivery` (2). Admin client — `BathLinkDialog.bath-session` (4).
+
 ## 8. Out of scope
 
 - A reminder e-mail with the link (decided: confirmation only).
@@ -244,3 +250,28 @@ None.
 - **Q4** → thank-you + « Offrir un bon cadeau » + « Réserver une autre séance » — rule 11.
 - E-mail wording → « … est dans une application rien que pour vous : » — rule 3.
 - Earlier the same day in the dialogue: modules « Ma séance », « Infos pratiques », « Prolonger » (no Wi-Fi); ordering from the link's receipt, delivery only during the session; card or « Régler sur place »; link in the confirmation only.
+
+## 10. Implementation notes (2026-12-07)
+
+What was built differs from §4-§5 in these places, each a choice made while building:
+
+- **Where the code sits.** `plugins/guest-app/`: `models/sessionLinksModel.js`, `models/bathSpacesModel.js`, `bathModules.js`, `visitResolver.js` (rules 6-8, pure), `controllers/bathSessionController.js` (the guest side:
+  `/me`, `/lodging`, `/gate`, shop, orders, extension, paid callback) and `controllers/bathAdminController.js` (the Studio spaces and the fiche's link routes); `routes/public.js` answers a session guest first and hands every
+  other guest to the stay's route of the same path (`next('route')`). `plugins/hourly-resources/sessionAccess.js` (+ `visitModel.sellGuest`) holds what the guest app asks of the booking. `plugins/gate-access/keys.js`
+  lists the session keys. Guest PWA: `pages/SessionHome.jsx`, `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathSpacesPage.jsx`.
+- **SDK 2.63.0.** `ctx.outsideSessionApp({ urlOf, gateSessions })` (handed out as `ctx.core.outsideSessionApp()`) is how `hourly-resources`, `gift-vouchers` (the `{{sessionAppUrl}}` of templates A and B) and `gate-access`
+  (the session keys) reach the app without naming it. The booking-side calls are optional members of `ctx.resourceBookingOffer`: `sessionOf`, `sessionsAround`, `priceLines`, `addLines`, `extendQuote`, `extend`, `sendConfirmation`.
+  The core module `stayWindow` gains `windowOfSession`.
+- **Booklet placements (Q3) keep the table as it is.** A bath space is a scope `propertyId = -resourceId` of `guest_booklet_placements` / `guest_booklet_versions` (no property has a negative id), so pages, order,
+  publication and the preview are the lodging's own mechanism; no `resourceId` column and no rebuild of that table. Studio routes: `/studio/bath-spaces/:resourceId/…`, `POST /studio/pages/:id/placements { resourceId }`.
+  The module shows once the space's last **published** booklet holds a page.
+- **Tables.** `guest_app_bath_spaces` also carries `contactsJson` (the `contacts` module needs them). `guest_sessions` is rebuilt (`propertyId` nullable, modes `before` / `session` / `ended`, `resourceBookingId`); a
+  session opened from a booking's link keeps that link's id in `stayLinkId`. `gate_key_results.reservationId` is rebuilt as a TEXT key (the old column was an INTEGER PRIMARY KEY, which refuses `session-<id>`); every row is kept.
+- **Fiche « Passage » (rule 4).** The « Lien Mon bain » is an icon of the page bar opening a dialog (QR, « Copier le lien », « Régénérer le lien », « Envoyer la confirmation »), as the stay's QR is on the reservation
+  fiche (`arrival-sas-rework.md` rule 19) — not a card in the page body. The sent confirmation says nothing as paid online, and « Renvoyer » of the e-mail history does not re-send one the operator sent from here.
+- **Shop.** The items are the resource's « Options proposées » (the website's list) that the app sells (`guest_app_items.sold`); an item with a tracked stock is not sold from « Mon bain » (its counts are the stay's).
+  A card payment is a core `saleLink` of the basket source `guestOrder`; when it lands, the lines (or the extension) are written to the booking's document under `visit-end` and the money is received on the document, filed
+  by the core in sale order — the document's total owed is right, the line a payment is marked against may not be the one ordered. The staff cannot cancel or amend such an order from the orders page (the lines are the booking's:
+  the fiche does it); an extension is no order to prepare and is not listed there.
+- **Not verified here.** Sowel's reading of an extended session's key (the key is listed again with the new end), and a production-copy run of the `guest_orders` / `gate_key_results` rebuilds (their tests copy every row).
+

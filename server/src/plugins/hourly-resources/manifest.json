@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.62.0",
+  "sdk": "^2.63.0",
   "changelog": {
+    "1.27.0": [
+      "Une séance hors séjour peut être prolongée d’une heure par son client depuis « Mon bain » quand l’heure suivante est libre, et ses articles commandés entrent dans le complément de fin de séance ; la confirmation de séance peut être envoyée depuis la fiche.",
+      "La confirmation de séance donne le lien « Mon bain » quand l’application est en marche pour la ressource.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.26.0": [
       "La confirmation d’une séance réservée sur le site se lit comme celle d’un séjour : prénom, mot d’accueil, récapitulatif court sans prix par ligne, « Votre arrivée », ce qu’il faut apporter selon ce qui est fourni (peignoirs, serviettes), lien des conditions générales, signature.",
       "Elle part avec une invitation d’agenda (.ics) : séance, adresse de l’établissement, rappel la veille à 18 h ; « Renvoyer » met l’événement à jour sans le dupliquer.",

@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.17.2",
+  "version": "1.18.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -21,8 +21,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.59.0",
+  "sdk": "^2.63.0",
   "changelog": {
+    "1.18.0": [
+      "Mon bain : un client qui réserve le bain sans séjour reçoit, dans sa confirmation, le lien d’une petite application rien que pour sa séance : « Ma séance » (état du bain, compte à rebours, prolonger d’une heure), le portail, les infos pratiques et la boutique, dont les articles sont livrés pendant la séance.",
+      "Studio › Mon bain : par ressource, l’application en marche ou non, ses modules, sa photo, ses pages d’infos pratiques et les deux adresses de l’écran de fin ; sur la fiche d’un passage, l’icône « Lien Mon bain » (QR, régénérer, envoyer la confirmation).",
+      "Les commandes de « Mon bain » apparaissent chez l’équipe avec la séance (« Bain · 19:00–21:00 · Marie ») et se règlent sur place ou par carte.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.17.2": [
       "Reconstruite avec le thème commun de GuestFlow, sans changement visible pour les voyageurs.",
       "Demande le SDK 2.59.0 de GuestFlow."
