@@ -77,3 +77,26 @@ test('rule 18: the options a guest orders are priced by the engine and join the 
   assert.deepEqual([line.source, line.totalCents], ['visit-end', priced.totalCents]);
   assert.equal(access.addLines({ bookingId: 999999, lines: [] }).code, 'NOT_FOUND');
 });
+
+const billedOf = (id) => fx.db.prepare("SELECT COALESCE(SUM(totalCents), 0) AS cents FROM standalone_sale_lines WHERE saleId = (SELECT CAST(substr(saleRef, 12) AS INTEGER) FROM resource_bookings WHERE id = ?) AND cancelledAt IS NULL").get(id).cents;
+
+test('rule 19: an extended booking that is moved is billed its full new duration ONCE — the extension hour is retired with the session line, never kept beside it', () => {
+  const room = fx.newResource({ hourlyEveningStart: '19:00', closeTime: '24:00', slotDuration: 30 });
+  const evening = (resourceId, start, minutes, ref) => {
+    const quote = fx.offer.quote({
+      resourceId, date: fx.DAY, start, coveredBand: 'evening', coveredMinutes: minutes,
+    });
+    const made = fx.offer.bookOutside({
+      resourceId, date: fx.DAY, start, end: quote.endTime, customer: { name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678' }, fulfilments: [{ role: 'session', ...quote.session.line }], lines: [], tenders: [], channel: 'mon-bain', terms: null, now: fx.NOW,
+    });
+    assert.equal(made.ok, true, `${ref} ${JSON.stringify(made)}`);
+    return made.bookingId;
+  };
+  const id = evening(room, '19:00', 120, 'EXT-MOVE');
+  assert.equal(access.extend({ bookingId: id, now: at('19:20') }).ok, true);
+  assert.equal(endOf(id), '22:00');
+  const reference = evening(fx.newResource({ hourlyEveningStart: '19:00', closeTime: '24:00', slotDuration: 30 }), '19:30', 180, 'EXT-MOVE-REF');
+  const moved = fx.bookings.update(id, { startTime: '19:30', endTime: '22:30' });
+  assert.equal(moved.ok, true, JSON.stringify(moved));
+  assert.equal(billedOf(id), billedOf(reference), 'three hours billed once, as a session booked at 19:30–22:30 from the start');
+});
