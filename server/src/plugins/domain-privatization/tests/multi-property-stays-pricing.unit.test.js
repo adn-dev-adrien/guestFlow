@@ -127,14 +127,14 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(lines.find((l) => l.propertyId === 2).includedInRate, undefined, 'offered on Estiva only');
   });
 
-  test('rule 17 — privatization: nothing offered or pre-selected, but the cleaning of each occupied property', () => {
+  test('rule 17 — privatization: the cleaning of each occupied property and its « Comprise » defaults, nothing else (amended 2026-12-07)', () => {
     const db = seed();
     db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (1, 2, 1), (2, 3, 1)').run();
     register(db);
     const groups = quoteOf(db, ESTATE).composition.optionGroups;
     assert.deepEqual(groups.map((g) => [g.propertyId, g.defaults]), [
-      [1, [{ optionId: 1, quantity: 1, offered: false }]],
-      [2, [{ optionId: 1, quantity: 1, offered: false }]],
+      [1, [{ optionId: 1, quantity: 1, offered: false }, { optionId: 2, quantity: 1, offered: true }]],
+      [2, [{ optionId: 1, quantity: 1, offered: false }, { optionId: 3, quantity: 1, offered: true }]],
     ], 'Lodge is blocked only: no group, no cleaning (Q2)');
   });
 

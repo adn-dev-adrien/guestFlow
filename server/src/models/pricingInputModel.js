@@ -45,7 +45,7 @@ const { isClientVisibleOption } = require('../utils/optionVisibility');
  * → null for any other stay.
  */
 function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
-  bookingId = null, keepSold = false, leadId = null, babyBeds = 0, platform = null,
+  bookingId = null, keepSold = false, leadId = null, babyBeds = 0, platform = null, quoteKind = 'reservation',
 } = {}) {
   if (!composedStay || !Array.isArray(composedStay.optionProperties)) return null;
   const optionsByProperty = new Map();
@@ -76,7 +76,7 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     ? db.prepare(`SELECT * FROM options WHERE id IN (${mandatory.map(() => '?').join(',')})`).all(...mandatory).map((option) => ({ ...option, price: Number(option.price) || 0, freeUnits: 0, propertyIds: [] }))
     : [];
   const perProperty = composedStay.mandatoryPerProperty
-    ? mandatoryPropertyLines(db, optionProperties, optionsByProperty, { bookingId, keepSold, leadId })
+    ? mandatoryPropertyLines(db, optionProperties, optionsByProperty, { bookingId, keepSold: keepSold && quoteKind === 'reservation', leadId })
     : [];
   const sameLine = (line, forcedLine) => Number(line.optionId) === forcedLine.optionId
     && Number(line.propertyId ?? leadId) === forcedLine.propertyId && !line.stayWide;
@@ -108,14 +108,17 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
   };
 }
 
-// The cleaning and the bed linen of each included property, when its catalogue offers them. A stored stay keeps only the lines it already holds (never added to a
-// stored fiche, as the forfait): the rest of the stay is untouched.
+// The cleaning and the bed linen of each included property, when its catalogue offers them: never an archived article (a property still linked to a retired
+// « Ménage » sells its live one), the property's default one first. A stored reservation keeps only the lines it already holds (never added to it, as the
+// forfait): the rest of the stay is untouched. A devis is re-quoted, so a property whose cleaning it lacks gets it (rule 20, amended 2026-12-07).
 function mandatoryPropertyLines(db, optionProperties, optionsByProperty, { bookingId, keepSold, leadId }) {
   const stored = keepSold && Number(bookingId) > 0;
   return optionProperties.flatMap((entry) => {
     const pid = Number(entry.propertyId);
-    const catalogue = Array.from((optionsByProperty.get(pid) || new Map()).values());
-    const picked = [catalogue.find((o) => isCleaningOption(o)), catalogue.find((o) => isBedLinenOption(o))].filter(Boolean);
+    const defaults = new Set((entry.defaultOptionIds || []).map(Number));
+    const live = Array.from((optionsByProperty.get(pid) || new Map()).values()).filter((o) => !o.archivedAt);
+    const pick = (test) => live.find((o) => test(o) && defaults.has(Number(o.id))) || live.find(test);
+    const picked = [pick(isCleaningOption), pick(isBedLinenOption)].filter(Boolean);
     const held = stored ? new Set(soldOptionIdsOn(db, Number(bookingId), pid, Number(leadId) === pid)) : null;
     return picked.filter((o) => !held || held.has(Number(o.id))).map((o) => ({
       optionId: Number(o.id),
@@ -270,7 +273,7 @@ function load(input) {
   // specs/reservations/multi-property-stays.md rules 13, 15-17 — a composed stay sells its options property by property: each property's own catalogue, its own
   // defaults, and the stay-level articles (the mandatory « Forfait privatisation ») that no property offers.
   const composedOptions = composedStayOptions(db, composedStay, optionsById, input.selectedOptions, {
-    bookingId, keepSold: Boolean(storedLodging), leadId: propertyId, babyBeds, platform,
+    bookingId, keepSold: Boolean(storedLodging), leadId: propertyId, babyBeds, platform, quoteKind,
   });
   if (composedOptions) composedOptions.stayOptions.forEach((option) => optionsById.set(Number(option.id), option));
   // Rule 3 — « Arrivée anticipée » / « Départ tardif » are the stay's: the common option, at the highest price, is what the engine derives the line from.
