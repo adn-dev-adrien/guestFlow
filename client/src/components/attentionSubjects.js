@@ -16,6 +16,7 @@ import UpdateFailedAlert from './UpdateFailedAlert';
 import VatFranchiseAlert from './VatFranchiseAlert';
 import PluginsSwitchedOffAlert from './PluginsSwitchedOffAlert';
 import PaymentDeactivationsAlert from './PaymentDeactivationsAlert';
+import TouristTaxDeclarationAlert from './TouristTaxDeclarationAlert';
 import TwoFactorNudgeCard from './TwoFactorNudgeCard';
 
 export const CORE_ATTENTION_SUBJECTS = Object.freeze({
@@ -35,5 +36,6 @@ export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'vat-franchise': VatFranchiseAlert,
   'plugins-switched-off': PluginsSwitchedOffAlert,
   'payment-deactivations': PaymentDeactivationsAlert,
+  'tourist-tax-declaration': TouristTaxDeclarationAlert,
   'two-factor': TwoFactorNudgeCard,
 });

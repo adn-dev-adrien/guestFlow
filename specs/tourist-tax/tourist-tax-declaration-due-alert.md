@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/tourist-tax-declaration-due-alert` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -50,7 +50,8 @@ reminder becomes urgent and is pinned above the day until it is declared.
      « · N en retard » when some are late.
 7. **The unfolded card lists the lines**, newest month first, logements in the report's order: month label,
    logement name, amount, a « En retard » badge on a late line. Each line opens
-   `/finance/tourist-tax?period=month&month=YYYY-MM&propertyId=ID&declaration=todo` with the home as its way back.
+   `/finance/tourist-tax?period=month&month=YYYY-MM&propertyId=ID&declaration=todo`. No `?from=` is added: the page does not
+   read it (and `from` is its custom-range key); the browser's back returns to the home.
    One text action « Ouvrir la taxe de séjour » opens the oldest line's month (all logements).
 8. **Declaring makes the line disappear**: ticking the stays (or « Marquer {logement} déclaré ») on the page removes
    the line at the next read of the home; nothing is stored for the reminder itself, there is no « ignorer ».
@@ -80,7 +81,7 @@ No schema change.
 | `components/` | `attentionSubjects.js` | Registers `'tourist-tax-declaration'`. |
 | `api.js` | `api.js` | NEW `getTouristTaxDeclarationsDue()`. |
 
-Consumes `AttentionCard`, `StatusBadge` (« En retard »), `formatCurrency`, `withFrom`. Creates no generic component.
+Consumes `AttentionCard`, `StatusBadge` (« En retard »), `formatCurrency`. Creates no generic component.
 
 ### 4.3 API contract
 
@@ -104,7 +105,7 @@ logement on the second, amount right; the whole line is the touch target (≥ 44
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/tests/tourist-tax-declaration-due.unit.test.js`, NEW)
+### Server unit tests (`server/src/tests/tourist-tax-declaration-due.unit.test.js`, NEW — 14 tests)
 - a finished month with an undeclared declarable stay of ours → one line, amount = report `remainingAmount`;
 - the current month never appears; a 7th-month-ago stay never appears;
 - a platform-remitted stay → no line; a declared stay → no line;
@@ -113,8 +114,8 @@ logement on the second, amount right; the whole line is the touch target (≥ 44
 - summary: count, detail one month / several months / « N en retard », severity todo / urgent, pinned only when late;
 - no line → `null` (subject absent).
 
-### Client vitest (`client/src/components/__tests__/TouristTaxDeclarationAlert.test.jsx`, NEW)
-- lines rendered with month, logement, amount, badge on late; each line links with `period/month/propertyId`.
+### Client vitest (`client/src/components/__tests__/TouristTaxDeclarationAlert.test.jsx`, NEW — 4 tests)
+- lines rendered with month, logement, amount, badge on late; each line opens `period/month/propertyId/declaration`; the action opens the oldest month; nothing when empty or failed.
 
 ### Manual UI verification
 - dev base with an undeclared finished month: home shows the row; tick on the page → row gone at reload;
@@ -132,4 +133,5 @@ None open. Resolved on 2026-12-07 by Adrien (maquette arbitrages):
 - **Count** = the number of (month, logement) declarations — the number of entries to type on the portal (rule 6).
 - **Rank 30** in the box while not late: after the payment deadlines (rank 20), before the e-mails (§4.1).
 - **No « Marquer déclaré » on the home**: each line opens the filtered report, where the stays are ticked (rule 7).
+- The model takes `today` as an injectable argument (tests only; never read from a request).
 - Trigger « finished month with tax left », urgent from the 16th, six months of history (rules 1, 2, 4, 5).
