@@ -92,6 +92,20 @@ times how many people of the group are still to place, and the tile says plainly
     Changing a property's babies puts its typed « Lits bébé » back to the suggestion (rule 10), and the « Bébés »
     counter is bounded by the property's baby beds, never by the cots typed.
 
+### Minors never alone (added 2026-12-07)
+
+18. **The server's placement never leaves a child or a baby in a property without adults** (Adrien, 2026-12-07). The fill
+    (adults first, then children) used to put the children in the place left: 13 adults + 3 children slept Granja 13
+    adults and Estiva 3 children alone. After the fill, every occupied property holding children or babies is given
+    **two adults** — one when the party cannot spare two (Adrien, 2026-12-07). Two passes: first one adult each, then a
+    second. An adult comes from the property with the most adults that can spare one (it keeps one; in the second pass
+    it keeps two when it holds minors itself). When the property is full, a child goes the other way so the counts stay
+    within the places. 13 adults + 3 children → Granja 11 adults, Estiva 2 adults + 3 children.
+    `placement.escortMinors`, in `propose()` (server mode only).
+19. **By hand, a property with minors and no adult is a warning, not a refusal** (Adrien, 2026-12-07): the split stays
+    as typed and the tile reads « Enfants sans adulte » (« Bébés sans adulte » when only babies), warning colour, under
+    its counters (`tile.helpers.minors`, the server's). The save stays possible (a party of older teenagers is real).
+
 ### Edge cases
 
 - A group of 0: no counters to raise, « Reste à placer » hidden.
@@ -106,8 +120,8 @@ times how many people of the group are still to place, and the tile says plainly
 
 | File | Change | Responsibility |
 |---|---|---|
-| `placement.js` | T | `propose()` takes `byHand`: rows keep their numbers (not clipped: a number over the beds is refused on save, rule 10); rule 9 trims a drop; `remaining(...)` per band (negative = surplus); `freePlaces(...)` |
-| `placementView.js` | T | `inventoryText` prefixed « Couchages possibles : »; occupied tile gains `bounds` `{ adults, children, babies }` (the property's places only, rule 8) and `helpers` `{ people, babies }`; `summary.remaining` `{ total, adults, children, babies, text, tone }` (null for an empty group); the « Il manque N couchages » suggestion discounts the free places in by-hand mode |
+| `placement.js` | T | `escortMinors` (rule 18) after the fill; `propose()` takes `byHand`: rows keep their numbers (not clipped: a number over the beds is refused on save, rule 10); rule 9 trims a drop; `remaining(...)` per band (negative = surplus); `freePlaces(...)` |
+| `placementView.js` | T | `inventoryText` prefixed « Couchages possibles : »; occupied tile gains `bounds` `{ adults, children, babies }` (the property's places only, rule 8) and `helpers` `{ people, babies, minors }` (`minors`, rule 19); `summary.remaining` `{ total, adults, children, babies, text, tone }` (null for an empty group); the « Il manque N couchages » suggestion discounts the free places in by-hand mode |
 | `privatizationController.js` | T | quote / placement pass `byHand` (the answer echoes it); the save keeps validating the per-property bounds (rule 8) and gaps (rule 12) through `placement.check` |
 | `pricing.js`, `save.js` | T | carry `byHand` from the composition body to the stored detail, and back into `pluginBlocks.stayComposition` |
 | `privatizationModel.js` | T | read / write `privatizations.placementByHand` |
@@ -118,7 +132,7 @@ times how many people of the group are still to place, and the tile says plainly
 
 | File | Change | Responsibility |
 |---|---|---|
-| `CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers; the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
+| `CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers, and `helpers.minors` in warning colour (rule 19); the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
 | `RemainingToPlace.jsx` | C (plugin-specific) | the « Reste à placer » line from `summary.remaining` with its `StatusBadge` — tied to the composition, not generic |
 | `client/src/api.js` | T | `previewPrivatizationQuote` forwards `byHand` into `stayComposition` |
 
@@ -148,12 +162,15 @@ stays above the tiles; « Répartir automatiquement » goes under it, full width
   reset, switch on/off, reopen without re-placement).
 - `composed-stay-remaining-to-place.unit.test.js` (11 tests, with the inventory line, rule 1) — rules 1-6, 12 (remaining per band, extra beds counted,
   surplus text, save refused).
+- `composed-stay-minors-escort.unit.test.js` (8 tests) — rules 18, 19 (two adults, one when short, full property swaps, babies, by hand kept + tile warning).
 - Existing suites updated for the new inventory text, the `summary.remaining` key and the tile `bounds`.
 
 ### Client (Vitest)
 
 - `CompositionCard.party-by-hand.test.jsx` (9 tests) — counters on occupied tiles only, « + » disabled with its helper, draft
   flag set on change and cleared by « Répartir automatiquement », « Reste à placer » rendered from the server text.
+
+- `CompositionCard.minors-alone.test.jsx` (1 test) — rule 19 (the server's warning under the tile).
 
 ### E2E
 

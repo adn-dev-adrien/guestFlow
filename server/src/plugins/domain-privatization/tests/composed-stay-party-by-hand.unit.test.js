@@ -69,7 +69,7 @@ if (requirePlugins(['domain-privatization'])) {
     });
     const [estiva, granja] = body.tiles.properties;
     assert.deepEqual(estiva.bounds, { adults: 6 - 0, children: 6 - 2, babies: 1 }, 'Estiva is not full: the group of 2 does not cap its counter at 2');
-    assert.deepEqual(estiva.helpers, { people: null, babies: null });
+    assert.deepEqual(estiva.helpers, { people: null, babies: null, minors: null });
     assert.deepEqual(granja.bounds, { adults: 4, children: 0, babies: 2 });
     assert.equal(granja.helpers.people, 'Plus de place ici');
     assert.equal(granja.babyBeds, 2);
