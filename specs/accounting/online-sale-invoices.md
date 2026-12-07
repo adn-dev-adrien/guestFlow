@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/online-sale-invoices-attached` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -145,6 +145,8 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
     detached: Qonto's API cannot delete an attachment made by another app. The PR lists them, read from the
     production database, so the operator can fix them in Qonto.
 
+    > **Sans test** — a read-only list of production rows given in the PR; no code path detaches anything.
+
 ### 3.F Seeing and sending the invoice (Adrien, 2026-12-07)
 
 23. **Three actions on every issued invoice**, on the bath booking and on the gift voucher alike, beside its
@@ -159,7 +161,8 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 25. **Ouvrir dans Qonto** opens the invoice in the operator's Qonto web app (signed-in), in a new tab. The URL is
     built by the server from the invoice id (`issuer.invoiceAppUrl(invoiceId)`); its pattern is measured on a real
     invoice before implementation and written here. If Qonto offers no stable per-invoice URL, the button opens
-    the Qonto invoices list instead, and this rule is amended.
+    the Qonto invoices list instead, and this rule is amended. *(Implemented 2026-12-07 with the list: the per-invoice
+    pattern was not measured, see Q5.)*
 26. **Envoyer par mail** sends from GuestFlow, never from Qonto: a new outside-stay template
     `outside_invoice` (« Facture », section « Bain et bons cadeaux » of the mail templates, French and English,
     first person, editable like the five others), with the Qonto PDF attached as `<number>.pdf`. It is a manual
@@ -301,7 +304,7 @@ Server unit tests, one file per subject:
   joined, idempotent re-sync, late invoice, refunded payment, unpaired payment, 10-day failure).
 - `plugins/online-payment/tests/credits-of.unit.test.js` — rule 15 (no provider → `[]`).
 
-- `utils/tests/outside-invoice-mail.unit.test.js` — rules 26-28 (manual only, PDF attached, FR/EN, refused
+- `server/src/tests/outside-invoice-mail.unit.test.js` — rules 26-28 (manual only, PDF attached, FR/EN, refused
   address, history row, resend fetches the PDF again).
 
 Client (Vitest): `InvoicePdfDialog.test.jsx`, `InvoiceMailDialog.test.jsx` (refusal on the field, preview, toast), `InvoiceAttachmentBlock.states.test.jsx` (each rule-18 state), `GiftVoucherDetail.invoice.test.jsx`,
@@ -330,8 +333,25 @@ credit), and the 20 % credit checked 90 days later. Checked at ≤600, ~900 and 
 - **Q3 — Accountant.** One voucher invoice with VAT at the sale, and a session invoice for the card part only
   (rule 3), confirms gift-vouchers Q3 (VAT once, at the sale). To be confirmed with the accountant; the code
   follows rule 3 until then.
-- **Q5 — Qonto app URL** of an invoice (rule 25): measured on a real invoice before implementation.
+- **Q5 — Qonto app URL** of an invoice (rule 25): to measure on a real invoice. Until then `issuer.invoiceAppUrl` answers the list of the invoices of the Qonto web app, from the single constant `QONTO_APP_INVOICES_URL` in `server/src/plugins/online-payment/invoiceIssuer.js` (`https://app.qonto.com/invoices`, to confirm on a real invoice; the per-invoice pattern replaces it there, nowhere else).
 
 ## 10. Implementation progress
 
 - [x] Spec approved (2026-12-07)
+- [x] Server: SDK 2.60.0 seams (`ctx.paymentCredits`, `ctx.saleInvoices`, `core.payments.creditsOf / invoiceOf / attachmentView / attachToCredits / attachInvoice`), core module `invoiceMail`, template `outside_invoice` (FR + EN, manual)
+- [x] `online-payment`: table `sale_invoice_attachments` (`reconciliation_v6`), `saleInvoiceAttachments.js`, hourly job `sale-invoice-attachments` and a pass after each settlement sync, issuer `invoicePdf` / `invoiceAppUrl`
+- [x] `hourly-resources`: `issueAtPayment` (hooked in `bookOutside` for a payment link), routing by where the money arrived, voucher part left out, endpoints, mail
+- [x] `gift-vouchers`: `invoicing.js`, `internalCash`, books carry the invoice number, hourly job `gift-voucher-invoices-watch`, endpoints, mail
+- [x] Client: `InvoiceAttachmentBlock`, `InvoicePdfDialog`, `InvoiceMailDialog`, `GiftVoucherInvoice`, « Caisse interne » on the desk sale
+- [x] Tests: server 5 new files (`session-invoice-at-payment` 10, `gift-voucher-invoice` 12, `sale-invoice-attachments` 10, `credits-of` 4, `outside-invoice-mail` 9), client 5 new files (`InvoiceAttachmentBlock.states` 7, `InvoicePdfDialog` 4, `InvoiceMailDialog` 6, `GiftVoucherDetail.invoice` 9, `NewVoucherPage.internal-cash` 3)
+
+### Implementation notes — where the code differs from the text above (all additive)
+
+- **Invoice state values.** A booking's `invoiceAutoState` and a voucher's `invoiceState` also take `needs-address` (`ISSUER_NEEDS_ADDRESS`: not retried until an address is typed) and `failed` (`ISSUER_AMOUNT_MISMATCH` / `ISSUER_AMOUNT_UNREACHABLE`: shown with Qonto's message, never retried), beside `pending`. A booking exposes them as `invoiceAuto: { state, error }` (an invoice not issued yet has no `invoice` to hold `autoState`).
+- **Voucher billing address.** The address typed when Qonto asks for one is kept on the voucher (`gift_vouchers.invoiceBilling`, JSON) so the hourly job can resume; the voucher has no other address.
+- **Voucher detail `invoice`** also carries `creditNoteDue`, `mailable`, `canOpen` and `billing`; `attachment` is `{ state, creditLabel, paidLabel, parts: [{ part, settledOn, settledLabel, state }], error }`, with `part` ∈ `immediate | release | manual | batch`.
+- **One `outside_invoice` template, two plugins.** `PLUGIN_OF_TEMPLATE` may name several plugins (`pluginsOfTemplate`). The mail kinds are `bath-invoice` and `voucher-invoice` (the history resolves one owner per kind). The template variable is `invoiceAmount` (not `amount`), beside `invoiceNumber` and `saleLabel`. The send, preview and « Renvoyer » logic is the core's `invoiceMail.createMailer`, shared by both plugins; each plugin's `invoiceMail.js` states only its facts.
+- **SDK seam.** The provider answers through four calls (`creditsOf`, `attachmentView`, `attachToCredits`, `attachInvoice`) rather than `creditsOf` alone, and the sellers declare `ctx.saleInvoices` so the provider can find an invoice from a payment link. `invoicePdf` and `invoiceAppUrl` are optional members of the issuer contract, like `markPaid`.
+- **« Voir la facture » on a phone** opens a tab born of the click and pointed at the PDF once read.
+- **Voucher invoice « marquer payée ».** A mark Qonto did not take at issue is not retried for vouchers (the bath's rule 38 retry stays as it was).
+- The voucher part of a session (rule 3) also applies to a session invoiced by hand: the same request builder.

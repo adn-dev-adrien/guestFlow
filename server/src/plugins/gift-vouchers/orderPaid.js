@@ -1,5 +1,5 @@
 /**
- * What a paid link does to an order (specs/gift-vouchers.md rule 17): the plugin's side of `ctx.paymentBasket`, called by the
+ * What a paid link does to an order (specs/gift-vouchers/gift-vouchers.md rule 17): the plugin's side of `ctx.paymentBasket`, called by the
  * core when the bank — never the visitor's browser — says the link is paid. It issues the voucher in one transaction and
  * starts the receipt; it is idempotent on the link, and money it cannot honour is flagged « à rembourser » rather than lost.
  */
@@ -9,7 +9,7 @@ const { activityOfCampaign } = require('./offerService');
 const { soldNotice } = require('./voucherNotices');
 
 const SOURCE = 'giftVoucher';
-// The remainder of a session a recipient books with a voucher (specs/gift-voucher-campaigns.md rule 29): its own basket, its own paid effect.
+// The remainder of a session a recipient books with a voucher (specs/gift-vouchers/gift-voucher-campaigns.md rule 29): its own basket, its own paid effect.
 const USE_SOURCE = 'giftVoucherUse';
 
 /** Money the plugin keeps nothing for: the core flags it « à rembourser » on the link (`ctx.paymentBasket`). */

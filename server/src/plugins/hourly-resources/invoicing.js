@@ -1,10 +1,10 @@
 /**
- * Invoicing a resource booking sold outside a stay (specs/resource-booking-pricing-and-invoicing.md rules 2, 13-19, 25).
+ * Invoicing a resource booking sold outside a stay (specs/resources/resource-booking-pricing-and-invoicing.md rules 2, 13-19, 25).
  *
  * The plugin never requires the issuer's plugin: it asks the core for the live issuer (`invoiceIssuers`). The invoice
  * copies the stored booking's breakdown; GuestFlow never numbers it (rule 16). A refusal keeps the payment (rule 25).
  *
- * A booking whose session is a line of a sale document (specs/outside-booking-sas.md rules 31, 34) is invoiced from the document: every money line
+ * A booking whose session is a line of a sale document (specs/sas/outside-booking-sas.md rules 31, 34) is invoiced from the document: every money line
  * (the session's parts, the extras) at the rate frozen on it, once the document owes nothing (409 `REMAINING_DUE`) and holds no caisse interne. The
  * invoice columns stay on the booking (one booking, one document, one invoice); Qonto's total must equal the document's (`expectedTotalCents`).
  * A session paid on the booking before its document (rule 34) is the document's `paidElsewhere` line: once the document holds a money line of its own,

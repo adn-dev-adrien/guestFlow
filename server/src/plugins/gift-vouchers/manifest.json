@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,16 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.58.0",
+  "sdk": "^2.60.0",
   "changelog": {
+    "1.17.0": [
+      "Chaque bon cadeau vendu a sa facture Qonto, créée sans clic : en ligne dès le paiement, à l’accueil dès la vente. Une ligne par taux de TVA, au nom de l’acheteur, marquée payée. Un bon offert n’a pas de facture.",
+      "Vente à l’accueil en espèces : la case « Caisse interne » sort le bon de la comptabilité, sans facture. Le choix est fait à la vente et ne change plus.",
+      "La fiche du bon a une ligne « Facture » : le numéro, où la pièce est jointe dans Qonto (virement Mollie, lot CB du jour), « Facture en attente » avec « Réessayer », l’adresse quand Qonto la demande, « avoir à faire dans Qonto » si le bon est annulé.",
+      "« Voir la facture » affiche le PDF de Qonto, « Ouvrir dans Qonto » l’ouvre dans votre espace, « Envoyer par mail » l’envoie à l’acheteur depuis GuestFlow (modèle « Facture » modifiable). Le numéro de facture figure dans l’export comptable.",
+      "Seuls les bons vendus après cette version sont facturés.",
+      "Demande le SDK 2.60.0 de GuestFlow."
+    ],
     "1.16.0": [
       "Les noms des bons cadeaux (Réglages → Système → Traductions, type « Bon cadeau · nom ») se traduisent dans le fichier de traductions : la page anglaise du site les affiche en anglais, en français tant qu’aucune traduction n’est saisie.",
       "Demande le SDK 2.58.0 de GuestFlow."

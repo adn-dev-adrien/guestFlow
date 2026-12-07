@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.57.0",
+  "sdk": "^2.60.0",
   "changelog": {
+    "1.23.0": [
+      "Une séance payée en ligne est facturée dès le paiement, sans cliquer sur « Créer la facture » : si Qonto ne répond pas, la fiche affiche « Facture en attente » et la facture est refaite dans l’heure. Une séance payée en partie avec un bon cadeau n’est facturée que pour la part payée par carte.",
+      "La facture d’un paiement en ligne n’est plus jointe au lot CB du terminal : elle est jointe aux virements qui portent l’argent (80 % puis, 90 jours après, les 20 % de retenue). La fiche dit à quel virement.",
+      "« Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail » sous chaque facture de la fiche, à la main ou automatique.",
+      "Demande le SDK 2.60.0 de GuestFlow."
+    ],
     "1.22.0": [
       "Le sas d’arrivée d’un séjour qui comprend le bain a une page « Bain nordique » : la séance prévue en grand (jour, heure, personnes) avec « Changer », ou le rappel « Bain nordique non planifié » avec « Planifier » et « Plus tard ». Le planning s’ouvre dans la page, avec les créneaux, les prix et les règles de l’application du séjour ; un créneau indisponible est grisé avec sa raison.",
       "Un supplément de soirée est annoncé avant la confirmation, puis ajouté au complément d’arrivée (ou à la note de fin de séjour une fois celui-ci encaissé) ; si le créneau est pris ou le prix a changé entre-temps, la page le dit et affiche le nouveau prix. La séance est écrite à la confirmation, jamais à la validation du sas.",

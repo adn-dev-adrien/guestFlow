@@ -1,5 +1,5 @@
 /**
- * The optional « Compte Mollie » of the plugin (specs/mollie-rolling-reserve-and-incoming-payments.md rules 14-17): an
+ * The optional « Compte Mollie » of the plugin (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 14-17): an
  * advanced access token, kept encrypted as a plugin secret, that lets the reconciliation read the settlements behind the
  * Mollie credits. Read-only. The token is never logged, never put in a message, never returned by any endpoint.
  */

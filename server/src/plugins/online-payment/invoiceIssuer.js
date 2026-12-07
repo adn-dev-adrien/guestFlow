@@ -1,5 +1,5 @@
 /**
- * Qonto as the instance's invoice issuer (specs/resource-booking-pricing-and-invoicing.md rules 14, 16-19, 25).
+ * Qonto as the instance's invoice issuer (specs/resources/resource-booking-pricing-and-invoicing.md rules 14, 16-19, 25).
  *
  * Qonto numbers, renders and keeps the invoice; GuestFlow never numbers one (rule 16). Every call goes through
  * `withQonto`, so a token is refreshed and a failure is recorded where the operator reads it. Refusals the seller
@@ -329,7 +329,7 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     }
   }
 
-  // specs/mollie-settlement-receipts.md rule 7 — a PDF GuestFlow wrote itself, joined to a bank transaction. The caller's
+  // specs/accounting/mollie-settlement-receipts.md rule 7 — a PDF GuestFlow wrote itself, joined to a bank transaction. The caller's
   // errors are thrown as they come (`isScopeRefusal` tells a connection that predates `attachment.write`).
   async function attachPdf({ transactionId, bytes, fileName, idempotencyKey }) {
     return call('mollie-statement', async (client, accessToken) => {

@@ -20,7 +20,7 @@ const silent = { error() {}, warn() {} };
 
 // A stand-in for Qonto: what it was asked, what it answers next.
 const qonto = {
-  ready: true, failWith: null, issued: [], batchLookups: [], attached: [],
+  ready: true, failWith: null, issued: [], batchLookups: [], attached: [], pdf: { bytes: Buffer.from('%PDF') },
 };
 const issuer = {
   id: 'stub',
@@ -35,6 +35,8 @@ const issuer = {
   async findCardBatch(date) { qonto.batchLookups.push(date); return null; },
   async attach(args) { qonto.attached.push(args); return { attachmentId: 'att-1' }; },
   async invoiceStatus() { return 'unpaid'; },
+  async invoicePdf() { return qonto.pdf; },
+  invoiceAppUrl: (invoiceId) => `https://app.qonto.test/invoices#${invoiceId}`,
 };
 const invoicing = createInvoicing({
   bookings: () => fx.bookings, visits: () => fx.visits, issuers: () => issuer, now: () => fx.NOW, logger: silent,
@@ -196,4 +198,23 @@ test('rule 18 — the booking reads its attachment from the provider: the credit
   const decorated = invoicing.decorate(fx.bookings.findById(id));
   assert.equal(decorated.invoice.attachment.creditLabel, 'Mollie');
   assert.deepEqual(decorated.invoice.attachment.parts, []);
+});
+
+test('rules 24, 25 — the invoice\'s PDF is read from Qonto under its number, a PDF not rendered is a 409, and « Ouvrir dans Qonto » is the issuer\'s URL; nothing without an invoice or a connection', async () => {
+  const { id } = bookPaid({ linkId: 18 });
+  assert.equal(invoicing.invoicePdf(id) instanceof Promise, true);
+  assert.equal((await invoicing.invoicePdf(id)).code, 'NO_INVOICE');
+  assert.equal(invoicing.invoiceAppUrl(id).code, 'NO_INVOICE');
+  await invoicing.issueAtPayment(id);
+  const number = fx.bookings.rawById(id).invoiceNumber;
+  const pdf = await invoicing.invoicePdf(id);
+  assert.deepEqual([pdf.fileName, pdf.bytes.toString()], [`${number}.pdf`, '%PDF']);
+  assert.equal(invoicing.invoiceAppUrl(id).url, `https://app.qonto.test/invoices#${fx.bookings.rawById(id).qontoInvoiceId}`);
+  qonto.pdf = null;
+  assert.deepEqual([(await invoicing.invoicePdf(id)).status, (await invoicing.invoicePdf(id)).code], [409, 'ISSUER_PDF_PENDING']);
+  qonto.pdf = { bytes: Buffer.from('%PDF') };
+  qonto.ready = false;
+  assert.equal((await invoicing.invoicePdf(id)).code, 'ISSUER_UNAVAILABLE');
+  assert.equal(invoicing.invoiceAppUrl(id).code, 'ISSUER_UNAVAILABLE');
+  qonto.ready = true;
 });

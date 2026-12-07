@@ -1,5 +1,5 @@
 /**
- * BookingInvoiceBlock — the Qonto invoice of a resource booking (specs/resource-booking-pricing-and-invoicing.md rules 2,
+ * BookingInvoiceBlock — the Qonto invoice of a resource booking (specs/resources/resource-booking-pricing-and-invoicing.md rules 2,
  * 13-19, 25). Before issue: « Créer la facture dans Qonto » (checked on a card payment) and the optional address. After: the stored invoice, drawn by the shared
  * `InvoiceAttachmentBlock` (online-sale-invoices rules 12-19, 23-28): its number, where the PDF was joined, « Réessayer » / « Choisir la transaction », and the three actions.
  * Every state is the server's (`booking.invoice`, `qontoReady`); this renders and forwards clicks.
