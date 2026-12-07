@@ -40,7 +40,7 @@ const withBath = (entries) => {
 };
 test.afterEach(() => registry.reset());
 
-test('rule 8 — SDK 2.60.0: one provider per plugin, a function; declaring twice throws like its siblings', () => {
+test('rule 8, specs/plugins/plugins-phase-1-sdk.md rule 68 — SDK 2.60.0: one provider per plugin, a function; declaring twice throws like its siblings', () => {
   assert.equal(SDK_VERSION, '2.60.0');
   const ctx = plugin('fake-bath');
   assert.throws(() => ctx.financeActivity('nope'), /financeActivity needs a function/);
