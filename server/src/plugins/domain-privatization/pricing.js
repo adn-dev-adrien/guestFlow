@@ -465,7 +465,9 @@ function createComposer({ db, model, schedule }) {
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
       })),
     }));
-    savedDetail.set(detail, { parts, extraBeds, mode });
+    savedDetail.set(detail, {
+      parts, extraBeds, mode, byHand: Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand),
+    });
     // Rules 8, 8bis — the event's clock is the domain's: its default times are the earliest check-in and the latest check-out, so the defaults bill nothing; an
     // early arrival or a late departure is read against the lead property's own night (the first night, the night after the stay), like a one-property stay.
     // Multi rule 21 — the same, billed once, on the lead property (the largest chosen one).

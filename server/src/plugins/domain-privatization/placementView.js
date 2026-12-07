@@ -33,11 +33,16 @@ function summaryOf({ party, rows, extraBeds, mode = 'privatization' }) {
 }
 
 // Rule 26 — « Il manque 3 couchages. » with « Ouvrir <logement> » and a pre-filled extra bed; or the baby variant.
-function suggestionOf({ party, rows, extraBeds, extraBedPrice, mode = 'privatization' }) {
+function suggestionOf({
+  party, rows, extraBeds, extraBedPrice, mode = 'privatization', byHand = false,
+}) {
   const multi = mode === 'multi';
   const placement = placementRules.summarize({ party, properties: rows, extraBeds });
-  const adults = missingOf(placement.adults);
-  const children = missingOf(placement.children);
+  // Composed-stay-party-per-property — by hand, people not placed yet are « Reste à placer »; the card only suggests beds when the places themselves are missing.
+  const free = byHand ? placementRules.freePlaces({ properties: rows, extraBeds }) : { people: 0, babies: 0 };
+  const lacking = missingOf(placement.adults) + missingOf(placement.children) - free.people;
+  const adults = byHand ? Math.min(missingOf(placement.adults), Math.max(0, lacking)) : missingOf(placement.adults);
+  const children = byHand ? Math.max(0, lacking) - adults : missingOf(placement.children);
   const missing = adults + children;
   const order = fillOrder(rows);
   const blocked = order.filter((r) => !r.occupied);
@@ -57,7 +62,7 @@ function suggestionOf({ party, rows, extraBeds, extraBedPrice, mode = 'privatiza
     }
     return { missing, text: `Il manque ${plural(missing, 'couchage', 'couchages')}.`, actions };
   }
-  const babies = missingOf(placement.babies);
+  const babies = byHand ? Math.max(0, missingOf(placement.babies) - free.babies) : missingOf(placement.babies);
   if (babies > 0) {
     const withBabyBeds = blocked.find((r) => count(r.maxBabies) > 0);
     return {
@@ -69,10 +74,42 @@ function suggestionOf({ party, rows, extraBeds, extraBedPrice, mode = 'privatiza
   return null;
 }
 
-// Multi-property-stays rule 3 — « 8 / 10 personnes · 1 / 2 bébé » for an occupied property, its inventory « 4 doubles · 5 simples · 2 lits bébé » beside it;
+// Multi-property-stays rule 3 — « 8 / 10 personnes · 1 / 2 bébé » for an occupied property, its inventory beside it, worded as what it CAN sleep (composed-stay-party-per-property
+// rule 1): « Couchages possibles : 4 doubles · 5 simples · 2 lits bébé »;
 // « Bloqué · personne, pas de ménage » for a blocked-only one (privatization), « Non choisi » for a property left out of a multi stay.
 function inventoryText(row) {
-  return [plural(count(row.doubleBeds), 'double', 'doubles'), plural(count(row.singleBeds), 'simple', 'simples'), plural(count(row.maxBabies), 'lit bébé', 'lits bébé')].join(' · ');
+  return `Couchages possibles : ${[plural(count(row.doubleBeds), 'double', 'doubles'), plural(count(row.singleBeds), 'simple', 'simples'), plural(count(row.maxBabies), 'lit bébé', 'lits bébé')].join(' · ')}`;
+}
+
+const BAND_WORDS = { adults: ['adulte', 'adultes'], children: ['enfant', 'enfants'], babies: ['bébé', 'bébés'] };
+const bandParts = (figures, sign) => placementRules.BANDS
+  .map(({ key }) => ({ key, n: sign * figures[key] }))
+  .filter(({ n }) => n > 0)
+  .map(({ key, n }) => plural(n, ...BAND_WORDS[key]));
+
+// Composed-stay-party-per-property rules 4-6 — « Reste à placer : 3 — 2 adultes · 1 enfant », « Tout le groupe est placé », « 2 adultes de trop »; null when the group
+// is empty and nobody is placed. `tone` is the badge's: warning (to place), success (all placed), error (a surplus).
+function remainingOf({ party, rows, extraBeds }) {
+  const figures = placementRules.remaining({ party, properties: rows, extraBeds });
+  const placed = placementRules.totals({ properties: rows, extraBeds });
+  const wanted = placementRules.partyOf(party);
+  if (wanted.adults + wanted.children + wanted.babies + placed.adults + placed.children + placed.babies === 0) return null;
+  const toPlace = bandParts(figures, 1);
+  const surplus = bandParts(figures, -1).map((text) => `${text} de trop`);
+  const total = Math.max(0, figures.adults) + Math.max(0, figures.children) + Math.max(0, figures.babies);
+  const waiting = `Reste à placer : ${total} — ${toPlace.join(' · ')}`;
+  let text = 'Tout le groupe est placé';
+  let tone = 'success';
+  if (surplus.length > 0) {
+    text = toPlace.length > 0 ? `${surplus.join(' · ')} · ${waiting.charAt(0).toLowerCase()}${waiting.slice(1)}` : surplus.join(' · ');
+    tone = 'error';
+  } else if (toPlace.length > 0) {
+    text = waiting;
+    tone = 'warning';
+  }
+  return {
+    total, adults: figures.adults, children: figures.children, babies: figures.babies, text, tone,
+  };
 }
 
 // Rule 32, moved to the property's card by composed-stay-shared-options rule 16 — the « Lits bébé » counter: shown when the property has baby beds and someone they could serve is placed there; the bound and the helper are
@@ -88,6 +125,20 @@ function cotsOf(row) {
   const helper = typed ? [priceText, lead].filter(Boolean).join(' · ') : [lead, priceText].filter(Boolean).join(' · ');
   return {
     value: placementRules.cotsOf(row), max: placementRules.cotBound(row), typed, price, helper: helper.charAt(0).toUpperCase() + helper.slice(1),
+  };
+}
+
+// Composed-stay-party-per-property rule 8 — what a property's counters may reach: its beds only (the group never bounds them). Adults and children share the places,
+// so each one's ceiling is the places the other leaves; at the ceiling the helper says why.
+function boundsOf(row) {
+  const places = placementRules.placesOf(row);
+  const babyPlaces = placementRules.babyPlacesOf(row);
+  const adults = count(row.adults);
+  const children = count(row.children);
+  const full = adults + children >= places;
+  return {
+    bounds: { adults: Math.max(0, places - children), children: Math.max(0, places - adults), babies: babyPlaces },
+    helpers: { people: full ? 'Plus de place ici' : null, babies: count(row.babies) >= babyPlaces ? 'Plus de lit bébé ici' : null },
   };
 }
 
@@ -107,6 +158,7 @@ function propertyTile(row, mode = 'privatization') {
     doubleBeds: count(row.doubleBeds),
     singleBeds: count(row.singleBeds),
     inventoryText: inventoryText(row),
+    ...(row.occupied ? boundsOf(row) : {}),
     capacityText: row.occupied ? `${taken} / ${plural(placementRules.placesOf(row), 'personne', 'personnes')}${babyText}` : idleText,
   };
 }
@@ -142,16 +194,17 @@ function bedRecapOf(inventory, mode) {
 }
 
 function describe({
-  party, rows, extraBeds = [], extraBedPrice = 0, mode = 'privatization', availability = null,
+  party, rows, extraBeds = [], extraBedPrice = 0, mode = 'privatization', availability = null, byHand = false,
 }) {
   const ordered = fillOrder(rows);
   const takenBy = new Map((availability || []).map((entry) => [Number(entry.propertyId), entry.taken]));
   const bedInventory = placementRules.bedInventory({ properties: rows, extraBeds });
   return {
     mode,
-    summary: summaryOf({ party, rows, extraBeds, mode }),
+    byHand,
+    summary: { ...summaryOf({ party, rows, extraBeds, mode }), remaining: remainingOf({ party, rows, extraBeds }) },
     suggestion: suggestionOf({
-      party, rows, extraBeds, extraBedPrice, mode,
+      party, rows, extraBeds, extraBedPrice, mode, byHand,
     }),
     tiles: {
       properties: ordered.map((row) => ({ ...propertyTile(row, mode), ...(availability ? { takenBy: takenBy.get(Number(row.propertyId)) || null } : {}) })),

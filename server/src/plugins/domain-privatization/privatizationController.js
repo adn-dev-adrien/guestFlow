@@ -18,6 +18,7 @@ function createController({
   const compositionOf = (body) => ({
     plugin: PLUGIN_ID,
     mode: body.mode === 'multi' ? 'multi' : 'privatization',
+    byHand: Boolean(body.byHand),
     properties: Array.isArray(body.properties) ? body.properties : [],
     extraBeds: Array.isArray(body.extraBeds) ? body.extraBeds : [],
   });
@@ -92,8 +93,10 @@ function createController({
     const availability = mode === 'multi' ? availabilityPreview.availabilityOf({
       startDate: body.startDate, endDate: body.endDate, checkInTime: body.checkInTime || null, checkOutTime: body.checkOutTime || null, excludeId: body.bookingId || null,
     }) : null;
+    // Composed-stay-party-per-property rule 14 — the split the operator placed by hand: the body's, else the stored fiche's.
+    const byHand = Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand);
     const view = placementView.describe({
-      party: placementRules.partyOf(body), rows: all, extraBeds, extraBedPrice: extraBedPrice(), mode, availability,
+      party: placementRules.partyOf(body), rows: all, extraBeds, extraBedPrice: extraBedPrice(), mode, availability, byHand,
     });
     const takenRefusals = (availability || []).filter((entry) => entry.taken && all.some((row) => row.occupied && row.propertyId === entry.propertyId))
       .map((entry) => ({
@@ -122,7 +125,7 @@ function createController({
   }
 
   // POST /api/privatizations/placement — `{ adults, children, babies, properties: [{ propertyId, occupied?, adults?, children?, babies?, doubleBeds?, singleBeds?, babyBeds? }],
-  // extraBeds, resetBeds?, occupiedFixed? }` → the placement the server proposes (rules 4, 5). Unless the operator fixed the occupied set
+  // extraBeds, resetBeds?, occupiedFixed?, byHand? }` → the placement the server proposes (rules 4, 5). Unless the operator fixed the occupied set
   // (`occupiedFixed`), the server chooses it: the fewest properties that sleep the party. A property the body leaves out is occupied when the set is fixed;
   // the numbers already on the rows stay unless the party changed. The beds typed on a row (`doubleBeds`, `singleBeds`, `babyBeds`; null = untyped) bound what the
   // property holds (composed-stay-shared-options rule 21); `resetBeds` (« Répartir automatiquement ») ignores them all.
@@ -135,6 +138,8 @@ function createController({
       ...bed, adults: placementRules.count(bed.adults), children: placementRules.count(bed.children), beds: placementRules.count(bed.beds),
     }));
     const resetBeds = Boolean(body.resetBeds);
+    // Composed-stay-party-per-property rules 7, 11 — by hand the server moves nobody; « Répartir automatiquement » (`resetBeds`) gives the placement back to it.
+    const byHand = Boolean(body.byHand) && !resetBeds;
     const properties = model.establishmentProperties().map((property) => {
       const row = given.get(property.id) || {};
       return {
@@ -156,7 +161,7 @@ function createController({
     const party = placementRules.partyOf(body);
     const placed = placementRules.propose({
       // Multi: the operator chooses the properties, the server only places the party inside them.
-      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, spread: multi,
+      party, properties, extraBeds, auto: !multi && !body.occupiedFixed, spread: multi && !byHand, byHand,
     });
     const mode = multi ? 'multi' : 'privatization';
     // Rule 32 — a typed number of cots follows the new placement (lowered, with a note, or dropped); « Répartir automatiquement » puts every property back to one per baby.
@@ -180,7 +185,7 @@ function createController({
     });
     const beds = extraBeds.map((bed) => ({ ...bed, propertyName: (rows.find((r) => r.propertyId === Number(bed.propertyId)) || {}).name || '' }));
     const view = placementView.describe({
-      party, rows, extraBeds: beds, extraBedPrice: extraBedPrice(), mode,
+      party, rows, extraBeds: beds, extraBedPrice: extraBedPrice(), mode, byHand,
     });
     // The inventory (`doubleBeds`, `singleBeds`) stays on the server: a client that sent a row back would read it as beds the operator typed.
     const answered = rows.map(({

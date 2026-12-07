@@ -67,6 +67,13 @@ const MIGRATIONS = [{
     if (!columns.includes('doubleBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN doubleBeds INTEGER');
     if (!columns.includes('singleBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN singleBeds INTEGER');
   },
+}, {
+  // specs/reservations/composed-stay-party-per-property.md rule 14 — 1 when the operator placed the party by hand: the server then never re-places it; 0 = the server places (every stored row).
+  name: 'party_by_hand_v1',
+  up: (db) => {
+    const columns = db.prepare('PRAGMA table_info(privatizations)').all().map((c) => c.name);
+    if (!columns.includes('placementByHand')) db.exec('ALTER TABLE privatizations ADD COLUMN placementByHand INTEGER NOT NULL DEFAULT 0');
+  },
 }];
 
 const TABLES = Object.freeze([
