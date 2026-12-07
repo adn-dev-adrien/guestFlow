@@ -25,7 +25,7 @@ function coreContract({ stays }) {
     { path: '/api/finance/dashboard', keys: ['window', 'fiscalYear', 'months'] },
     { path: `/api/finance/tourist-tax?month=${lastMonth}`, keys: [] },
     { path: '/api/finance/vat-franchise', keys: ['applies'] },
-    { path: '/api/finance/pace', keys: ['summary', 'pickup'] },
+    { path: '/api/finance/pace', keys: ['answer', 'curve', 'months', 'pickup'] },
     { path: `/api/accounting/cancellation-compensations?month=${now.getMonth() + 1}&year=${now.getFullYear()}`, keys: ['pending', 'received', 'totals'] },
     { path: '/api/email-templates', array: true },
     { path: '/api/emails/pending', array: true },

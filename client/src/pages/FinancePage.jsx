@@ -98,7 +98,15 @@ export default function FinancePage() {
     Object.entries(next).forEach(([k, v]) => { if (v == null || v === '' || (k === 'period' && v === 'fy')) out.delete(map[k]); else out.set(map[k], String(v)); });
     setSearchParams(out, { replace: true });
   };
-  const paramsKey = searchParams.toString();
+  // specs/pricing/booking-pace-readability.md rule 1 — the pace card's horizon rides in the URL (`pace=`) without
+  // reloading the dashboard.
+  const paceHorizon = searchParams.get('pace') === 'rolling' ? 'rolling' : 'year';
+  const setPaceHorizon = (next) => {
+    const out = new URLSearchParams(searchParams);
+    if (next === 'year') out.delete('pace'); else out.set('pace', next);
+    setSearchParams(out, { replace: true });
+  };
+  const paramsKey = (() => { const out = new URLSearchParams(searchParams); out.delete('pace'); return out.toString(); })();
   // Rule 51 — a link to a custom window the server refuses (a date missing or not a real day, reversed, too
   // wide, outside the window) is not sent: the page shows the period selector with the message, so the
   // window can be fixed in place.
@@ -473,7 +481,7 @@ export default function FinancePage() {
                 </Card>
               </Grid>}
               {logementOnly && <Grid size={12}>
-                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} />
+                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} horizon={paceHorizon} onHorizonChange={setPaceHorizon} />
               </Grid>}
               <Grid size={12}>
                 <StandaloneSalesTodayCard refreshKey={paceRefresh} reloadKey={salesReload} onNewSale={phone ? undefined : () => setSaleOpen(true)} />

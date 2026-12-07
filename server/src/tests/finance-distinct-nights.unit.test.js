@@ -70,7 +70,7 @@ test('rule 35 — pace nights are distinct nights too', () => {
     { propertyId: 1, startDate: `${Y}-10-09`, endDate: `${Y}-10-11`, totalSejour: 652, bookedOn: `${Y}-01-01` },
     { propertyId: 1, startDate: `${Y}-10-09`, endDate: `${Y}-10-11`, totalSejour: 0, bookedOn: `${Y}-01-01` },
   ];
-  const data = pace.buildPace({ stays, today: at, metric: 'nights', coverageMonth: null });
+  const data = pace.buildPace({ stays, today: at, metric: 'nights', coverageMonth: null, horizon: 'rolling' });
   const oct = (data.months || []).find((m) => m.month === `${Y}-10`);
   assert.equal(oct.current, 2);
 });

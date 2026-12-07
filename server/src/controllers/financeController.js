@@ -34,9 +34,9 @@ function getIncoming(req, res) {
   return res.json(result.data);
 }
 
-// specs/pricing/booking-pace.md §4.3 — réservations à date vs l'an dernier, and one month's pickup curve.
+// specs/pricing/booking-pace.md §4.3 — réservations à date vs l'an dernier, and one month's answer and curve (specs/pricing/booking-pace-readability.md §4.3).
 function getPace(req, res) {
-  const result = bookingPace.getPace({ propertyId: req.query.propertyId, metric: req.query.metric });
+  const result = bookingPace.getPace({ propertyId: req.query.propertyId, metric: req.query.metric, horizon: req.query.horizon });
   if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
   return res.json(result.data);
 }
