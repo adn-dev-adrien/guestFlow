@@ -4,6 +4,31 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.19.0] - 2026-12-07
+
+### Summary
+- Privatisation et séjour multi-logements : le groupe se place à la main par logement (adultes, enfants, bébés) ; « Reste à placer » doit être à 0.
+- Les lits bébé se choisissent librement dès qu'il y a un bébé ou un enfant, plafonnés par les lits libres aux dates (fiche et site).
+- Le ménage d'un séjour composé est facturé une fois par logement, à son prix ; un ancien « Ménage » archivé ne s'ajoute plus.
+- Le calendrier éclaircit un séjour dès son SAS de départ fait, sinon deux jours après le départ.
+- Le site mesure le parcours des bons cadeaux et les abandons de réservation, sans donnée personnelle (connecteur WordPress 1.34.0).
+
+### Added
+- **Composed stays — the party placed per property, by hand** (spec `composed-stay-party-per-property.md`, 2026-12-07). On a privatization or a « Plusieurs logements » fiche, each occupied or included property tile carries « Adultes / Enfants / Bébés » counters bounded by the property's beds; the first change puts the whole placement by hand and the server then moves nobody. « Reste à placer » at the top of « Plan de couchage » (server text and tone) says who is not placed yet; the save stays refused until it is 0. A group rise goes to « Reste à placer », a drop is taken off the smallest properties first; « Répartir automatiquement » gives the placement back to the server. The tile's bed line now reads « Couchages possibles : … ».
+- **Finer website measurement** (spec `site-analytics-finer-measurement.md`, 2026-12-06). The WordPress connector (from 1.33.0) reports the gift voucher funnel, the month and lead time of requested dates, and drop-outs, as Umami events with no personal data.
+
+### Changed
+- The number of baby beds is chosen freely, as soon as the group has a baby or a child, and is bounded only by the cots still free for the dates (reservation form, composed stays, website booking widget). The website quote now answers `babyBeds.available`; WordPress connector 1.34.0.
+
+### Fixed
+- Typing a bed number on a privatization or multi-property fiche no longer makes the page jump: the sleeping-plan preview waits for the party to be re-placed instead of flashing a refusal of the intermediate state, and the steppers of a composed fiche stay under the pointer while the page re-lays itself out (Safari has no scroll anchoring) (`specs/reservations/multi-property-stays.md` rule 33).
+- Composed stays (several properties or a whole-domain privatization): each property's cleaning is its live « Ménage » at that property's own price — an archived « Ménage » still linked to a property no longer adds a second, billed line; in a privatization, what a property's rate includes (« Comprise ») stays offered, as in multi; a stored devis gets the mandatory cleaning of a property that lacks it (a stored reservation does not).
+- Calendars tint a stay as over once its departure SAS is done, and otherwise two days after its departure day; the check-out time no longer matters.
+- Open calendars check whether their loaded months changed when the app comes back into view (at most twice a day) and reload only the ones that did.
+
+### Migration
+- **`privatizations.placementByHand`** (plugin `domain-privatization`, migration `party_by_hand_v1`): `INTEGER NOT NULL DEFAULT 0`, 1 once the operator placed the party by hand. Existing fiches read 0 (the server places, as before); no data change.
+
 ## [4.18.1] - 2026-12-06
 
 ### Summary
