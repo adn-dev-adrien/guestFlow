@@ -69,7 +69,9 @@ function createFinanceActivity({ db, occupancy }) {
       payments.push({ day: row.paidAt, ...split(parseJson(row.paymentTenders)) });
       vatCents += totalCents - htOf(totalCents, rate);
     } else {
-      remainingCents = totalCents;
+      // A session ticked « Payé » before the V2 payment record (paid = 1, paymentRecordedAt NULL) never reached the journal: it owes
+      // nothing and brings no revenue; its hours still count (rule 20, review of 2026-12-07).
+      remainingCents = Number(row.paid) === 1 ? 0 : totalCents;
     }
     const saleId = (SALE_REF.exec(String(row.saleRef || '')) || [])[1];
     if (saleId) {
@@ -116,6 +118,8 @@ function createFinanceActivity({ db, occupancy }) {
     }
     for (const refund of money.refunds) {
       if (refund.at < from || refund.at > to) continue;
+      // A voucher's share given back left neither the books nor the caisse (rule 18): nothing to show.
+      if (!refund.books && refund.prepaid) continue;
       // The VAT of a refund follows the document's own share of VAT (the books' avoir cuts it by line; the page needs the order of magnitude to the cent).
       const ht = refund.books ? euros(refund.amountCents - Math.round(refund.amountCents * money.vatRatio)) : 0;
       out.push({

@@ -197,11 +197,20 @@ export default function FinancePage() {
     await refreshAll();
   };
 
+  // A tile the loaded scope does not have (« Logements » once a plugin card is selected, its units back on the domain) closes.
+  useEffect(() => {
+    if (tile && dashboard && dashboard.tiles && !dashboard.tiles[tile]) setTile(null);
+  }, [dashboard, tile]);
+
   const d = dashboard;
   const selectedProperty = d && d.propertyId ? d.properties.find((p) => p.propertyId === d.propertyId) : null;
   // Rule 12 — a plugin card selected is a scope of its own: the cards that only mean something for the logements (occupancy, booking pace, cash projection) leave the page.
   const activityCard = d && d.activityId ? d.activities.find((a) => a.id === d.activityId) : null;
   const logementOnly = d ? d.scopeKind !== 'activity' : true;
+  // Review of 2026-12-07 — the detail is fetched for the requested scope while the dashboard may still show the previous one: the panel
+  // draws only once both agree, and with a tile the loaded scope has.
+  const requestedActivity = String(params.propertyId).startsWith('activity:');
+  const scopeSettled = Boolean(d) && (d.scopeKind === 'activity') === requestedActivity;
   const logementParam = String(params.propertyId).startsWith('activity:') ? '' : params.propertyId;
   const metrics = d && d.comparison ? d.comparison.metrics : null;
   const tilePills = pillsOf(d && d.comparison, TILE_PILLS);
@@ -358,7 +367,7 @@ export default function FinancePage() {
               })}
             </Grid>
             {paymentError && <ErrorAlert message={paymentError} sx={{ mt: 1.5 }} />}
-            {tile ? (
+            {tile && scopeSettled && d.tiles[tile] ? (
               <FinanceDetailPanel
                 id={DETAIL_ID}
                 tile={tile}
@@ -371,7 +380,7 @@ export default function FinancePage() {
                 onStaysScopeChange={setStaysScope}
                 incomingRecent={incomingRecent}
                 onIncomingRecentChange={setIncomingRecent}
-                activity={d.scopeKind === 'activity'}
+                activity={requestedActivity}
                 onClose={() => setTile(null)}
                 onOpenReservation={(id) => navigate(`/reservations/${id}`)}
                 onOpenLink={(path) => navigate(path)}

@@ -152,3 +152,12 @@ test('rule 21 — a closed day and a closure of the establishment leave the open
   f.db.prepare('UPDATE resources SET closedDays = ? WHERE id = ?').run(JSON.stringify([f.DAY]), resourceId);
   assert.equal(cardOf(resourceId).measure.occupancy, null, 'no open hour, no rate');
 });
+
+test('rule 20 (review of 2026-12-07) — a session ticked « Payé » before the payment record never reached the journal: no revenue, nothing owed, its hours still count', () => {
+  const resourceId = newBath();
+  const id = bookOn(resourceId);
+  f.db.prepare('UPDATE resource_bookings SET paid = 1, paymentRecordedAt = NULL, saleRef = NULL WHERE id = ?').run(id);
+  const card = cardOf(resourceId);
+  assert.deepEqual([summed(card, 'revenue'), summed(card, 'toCollect')], [0, 0]);
+  assert.equal(card.measure.units.value, 1);
+});

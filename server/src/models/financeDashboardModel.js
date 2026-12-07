@@ -32,6 +32,7 @@ const incomingPaymentsModel = require('./incomingPaymentsModel');
 const pluginFinanceActivity = require('../utils/pluginFinanceActivity');
 const { entriesOf, totalsOf, monthsOf, cumulativeAt, rowsOf } = require('../utils/financeActivityFigures');
 const { internalCashMovements } = require('../utils/internalCash');
+const prepaidSources = require('../utils/prepaidSources');
 
 const H = financeModel.helpers;
 
@@ -424,6 +425,12 @@ function createDashboardModel(database, finance) {
         : comparable.prev.totalCollected;
       cur.collected = comparable.cur.totalCollected;
       prev.collected = prevCollected;
+      // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 3 — the caisse a year ago as it stood, like « Encaissé »: the movements dated by then only.
+      if (snapshotKnown) {
+        prev.internalCash = round2(internalCashRows(comparable.prev.reservations)
+          .filter((m) => m.date && m.date <= knownN1)
+          .reduce((n, m) => n + m.amount, 0));
+      }
     }
     // specs/accounting/finance-internal-cash-and-plugin-activity.md — the plugins' activity cards (rules 8-13) and the caisse interne (rules 1-7)
     // ride on the figures above. A plugin gives dated entries and the core adds them up here; the stays' own figures are never altered by them,
@@ -437,12 +444,64 @@ function createDashboardModel(database, finance) {
     const activityId = ctx.activityId;
     const staysIn = !activityId;
     const keep = (n) => (staysIn ? n : 0);
-    const pick = (cards) => (propertyId ? [] : (activityId ? cards.filter((c) => c.id === activityId) : cards));
+    // Decision of 2026-12-07 (review): a stay partly paid by a plugin's prepaid instrument (a gift voucher) carries that share in its own
+    // « total de séjour », and the instrument's card already counted it when it was sold. « Tout le domaine » therefore takes the share back
+    // once, on the stay's attribution date — the logement's own figures keep it, as they always did.
+    const staysByRange = new Map([[`${win.from}|${win.to}`, summary.reservations]]);
+    if (comparable) {
+      staysByRange.set(`${comparable.range.current.from}|${comparable.range.current.to}`, comparable.cur.reservations);
+      staysByRange.set(`${comparable.range.previous.from}|${comparable.range.previous.to}`, comparable.prev.reservations);
+    }
+    const staysOver = (from, to) => {
+      const key = `${from}|${to}`;
+      if (!staysByRange.has(key)) staysByRange.set(key, finance.getSummary({ from, to, fiscalYear: Number(from.slice(0, 4)) }).reservations);
+      return staysByRange.get(key);
+    };
+    let prepaidByStay = null;
+    const prepaidOf = () => {
+      if (!prepaidByStay) {
+        prepaidByStay = new Map();
+        if (!hasTable('payment_tenders') || !hasTable('payment_settlements')) return prepaidByStay;
+        database.prepare(`SELECT s.reservationId AS reservationId, t.source AS source, SUM(t.amountCents) AS cents
+          FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+          WHERE t.method = 'prepaid' GROUP BY s.reservationId, t.source`).all()
+          .forEach((row) => {
+            const own = prepaidByStay.get(row.reservationId) || [];
+            own.push({ source: row.source, cents: Number(row.cents) || 0 });
+            prepaidByStay.set(row.reservationId, own);
+          });
+      }
+      return prepaidByStay;
+    };
+    const prepaidAdjustment = (cards, from, to) => {
+      const owners = new Set(cards.map((c) => c.pluginId));
+      const sources = new Set(prepaidSources.liveSources().filter((src) => owners.has(src.pluginId)).map((src) => src.source));
+      if (!sources.size) return null;
+      const byStay = prepaidOf();
+      const entries = [];
+      for (const r of staysOver(from, to)) {
+        const cents = (byStay.get(r.id) || []).filter((t) => sources.has(t.source)).reduce((n, t) => n + t.cents, 0);
+        if (!cents) continue;
+        const amount = round2(cents / 100);
+        const ttc = Number(r.totalSejour || 0);
+        const ht = ttc ? round2((amount * Number(r.revenueHt || 0)) / ttc) : amount;
+        entries.push({
+          date: r.attributionDate, revenue: -amount, revenueHt: -ht, internalCash: 0, collected: 0, toCollect: 0,
+          ref: `/reservations/${r.id}`, label: r.reservationNumber ? `Séjour ${r.reservationNumber}` : 'Séjour', nature: 'Part payée par bon, comptée à la vente du bon',
+        });
+      }
+      return entries.length ? { id: 'adjustment:prepaid', pluginId: null, name: 'Bons utilisés sur des séjours', entries, measure: {}, hidden: true } : null;
+    };
+    const withDomainAdjustment = (cards, from, to) => {
+      const adjustment = prepaidAdjustment(cards, from, to);
+      return adjustment ? [...cards, adjustment] : cards;
+    };
+    const pick = (cards, from, to) => (propertyId ? [] : (activityId ? cards.filter((c) => c.id === activityId) : withDomainAdjustment(cards, from, to)));
     const windowCards = cardsOver(win.from, win.to);
-    const scopedCards = pick(windowCards);
+    const scopedCards = pick(windowCards, win.from, win.to);
     const windowEntries = entriesOf(scopedCards, win);
     const plugin = totalsOf(windowEntries);
-    const pluginOver = (range) => totalsOf(entriesOf(pick(cardsOver(range.from, range.to)), range));
+    const pluginOver = (range) => totalsOf(entriesOf(pick(cardsOver(range.from, range.to), range.from, range.to), range));
     if (comparable) {
       const add = (figs, more) => {
         figs.revenue = round2(keep(figs.revenue) + more.revenue);
@@ -464,7 +523,7 @@ function createDashboardModel(database, finance) {
       out.activities = windowCards.map((c) => ({
         id: c.id, pluginId: c.pluginId, name: c.name, order: c.order, caption: c.caption, revenue: totalsOf(entriesOf([c], win)).revenue,
       }));
-      out.totalRevenue = round2(everywhere.revenueTotal + totalsOf(entriesOf(windowCards, win)).revenue);
+      out.totalRevenue = round2(everywhere.revenueTotal + totalsOf(entriesOf(withDomainAdjustment(windowCards, win.from, win.to), win)).revenue);
 
       const heroOwn = { ...data.hero };
       out.hero = {
@@ -479,7 +538,7 @@ function createDashboardModel(database, finance) {
         } : null,
       };
       // Rule 9 — the cumulative curve adds the entries' own, last year's from the previous range's entries.
-      const prevEntries = comparable && comparable.range.complete ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to)), comparable.range.previous) : null;
+      const prevEntries = comparable && comparable.range.complete ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous) : null;
       out.hero.cumulative = heroOwn.cumulative.map((point) => ({
         ...point,
         current: point.current == null ? null : round2(keep(point.current) + cumulativeAt(windowEntries, point.day)),
@@ -488,9 +547,9 @@ function createDashboardModel(database, finance) {
 
       // « Revenu par mois » — the entries by month beside the stays' (rule 11), last year's final value (rule 9).
       const zero = { revenue: 0, revenueHt: 0, internalCash: 0, past: 0, upcoming: 0 };
-      const exerciseCards = pick(win.kind === 'fy' ? windowCards : cardsOver(exercise.from, exercise.to));
+      const exerciseCards = pick(win.kind === 'fy' ? windowCards : cardsOver(exercise.from, exercise.to), exercise.from, exercise.to);
       const monthsNow = monthsOf(entriesOf(exerciseCards, exercise), today);
-      const monthsPrev = monthsOf(entriesOf(pick(cardsOver(prevExercise.from, prevExercise.to)), prevExercise), today);
+      const monthsPrev = monthsOf(entriesOf(pick(cardsOver(prevExercise.from, prevExercise.to), prevExercise.from, prevExercise.to), prevExercise), today);
       out.revenueMonths = labelRevenueMonths(data.revenueMonths.map((m) => {
         const own = monthsNow.get(m.month) || zero;
         const before = (monthsPrev.get(yoy.shiftMonth(m.month, -1)) || zero).revenue;
@@ -749,7 +808,7 @@ function createDashboardModel(database, finance) {
     return reservations.flatMap((r) => internalCashMovements(r, {
       refunds: refunds.filter((f) => f.reservationId === r.id), splitDate: splitDates.get(r.id) || null,
     }).map((m) => ({
-      reservationId: r.id, date: m.date, dateLabel: dateLabel(m.date), refLabel: `Résa ${r.id}`, clientName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
+      reservationId: r.id, date: m.date, dateLabel: dateLabel(m.date), refLabel: r.reservationNumber ? `Résa ${r.reservationNumber}` : 'Résa', clientName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
       propertyName: r.propertyName, link: `/reservations/${r.id}`, nature: m.nature, amount: m.amount,
     })));
   }

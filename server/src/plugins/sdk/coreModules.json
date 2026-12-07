@@ -1093,7 +1093,8 @@
     "removeLine",
     "sell",
     "setLineTotal",
-    "takePrepaid"
+    "takePrepaid",
+    "refundsOf"
   ],
   "suggestedArticles": [
     "catalogue",

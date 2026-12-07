@@ -111,6 +111,12 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
     interne » and its units; « Revenu par mois » shows its months only; the logement-only cards (occupancy charts, booking pace,
     per-logement revenue chart) are hidden. Its detail tables list its `entries` (date, label, nature, amount), with a link when
     the plugin gives `ref` as a known route (`/passages/:id` for a session).
+11b. **A prepaid instrument spent on a stay is counted once** (decision of 2026-12-07, after review). A stay partly paid by a
+    plugin's prepaid instrument (a gift voucher, `payment_tenders.method = 'prepaid'`) keeps that share in its « total de séjour »,
+    and the instrument's own card counted it when it was sold. « Tout le domaine » therefore takes the share back once, dated on
+    the stay's attribution date (HT in the stay's own HT/TTC ratio), only for the sources of a plugin that contributes a card. The
+    logement's own figures and the voucher card alone are unchanged. Example: a 300 € voucher sold, then spent on a 1 000 € stay
+    → logement 1 000 €, « Bons cadeaux » 300 €, « Tout le domaine » 1 000 €.
 13. **Plugin switched off**: its cards, amounts and caisse leave the page and every total; nothing is stored by the core; its
     data comes back when it is reactivated (plugin-removal-resilience: no orphan figure, no error).
 
@@ -242,10 +248,10 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
 - `server/src/tests/finance-internal-cash.unit.test.js` (14 tests) — `internalCashOf` per source (each bucket, notes, cash group net,
   split off-books − waived cash, internal refund subtracted); attribution with the stay; window, logement filter, months sum to
   the total; negative month kept; N-1; detail lines (dates, natures, sign); CA and « Déjà payé » unchanged.
-- `server/src/tests/finance-plugin-activity.unit.test.js` (14 tests) — the SDK entry point (declared once, shape validated), reader skips
+- `server/src/tests/finance-plugin-activity.unit.test.js` (15 tests) — the SDK entry point (declared once, shape validated), reader skips
   a non-live plugin and survives a throwing one; « Tout le domaine » sums; night figures unchanged; activity filter accepted /
   unknown → 400; plugin off → totals back to logements only.
-- `server/src/plugins/hourly-resources/tests/hourly-resources-finance-activity.unit.test.js` (13 tests, next to the plugin's other suites) — outside session revenue (document and legacy), stay
+- `server/src/plugins/hourly-resources/tests/hourly-resources-finance-activity.unit.test.js` (14 tests, next to the plugin's other suites) — outside session revenue (document and legacy), stay
   session in hours not revenue, voucher-paid part out of revenue, caisse part, refund, attribution date, occupancy and €/h.
 - `server/src/plugins/gift-vouchers/tests/gift-vouchers-finance-activity.unit.test.js` (6 tests) — sales and refunds, « Offert » ignored, units, the voucher used for a session.
 - Plugin/SDK checks: `sdk-v2-plugin-ranges.unit.test.js`, `plugin-core-hardening-floor.unit.test.js`,
@@ -255,7 +261,7 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
 ### Client tests
 - `client/src/components/__tests__/MonthlyRevenueChart.internal-cash.test.jsx` (4 tests) — one bar per month, caisse segment, legend,
   tooltip line.
-- `client/src/pages/__tests__/FinancePage.activity-cards.test.jsx` (8 tests) — strip shows the server's cards and « Tout le domaine »;
+- `client/src/pages/__tests__/FinancePage.activity-cards.test.jsx` (9 tests) — strip shows the server's cards and « Tout le domaine »;
   selecting the bath hides the logement-only cards; the caisse tile opens its table.
 
 ### E2E / manual
@@ -275,6 +281,7 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
   honey; **remark**: the revenue bar is one plain bar of the total (no separators by source), the caisse stays on top.
   **Q3** caisse attributed like the CA (stay's attribution date). **Q4** stays + the bath's outside sales; the bath must appear
   like a logement, contributed by its plugin through the SDK.
+- **Voucher on a stay** (2026-12-07, review): « Tout le domaine » takes back the share a voucher paid on a stay; the logement keeps it (rule 11b).
 - **B1** bath revenue = outside sessions only, stay sessions signalled in hours. **B2** « Tout le domaine ». **B3** hours,
   occupancy % of open hours, €/h. **B4** voucher-paid session: hours and sessions, not revenue. **B5** gift vouchers get their
   own card through the same entry point. **B6** settlement day, else session day. **B7** two PRs: this one, then the pace.
@@ -294,4 +301,10 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
 - **The cash projection** (« Trésorerie de l'exercice ») stays the stays' own, also under « Tout le domaine »; it is hidden for a plugin card selected (no stays, nothing to project).
 - **« Tout le domaine » tables**: « Déjà payé » and « À encaisser » list the plugin cards' lines among the stays' (a line with a `link` opens its page), so each table still adds up to its tile.
 - **Price per hour** (rule 21) is the card's revenue (net of refunds, extras of the visit included) over the outside hours that were not a no-show, voucher-paid hours included, as written; a month where vouchers carry most sessions therefore reads a low €/h.
+- **Review of 2026-12-07 (fresh reviewer), fixed in this PR:** a voucher spent on a stay was counted twice under « Tout le domaine »
+  (rule 11b); the detail panel could draw a tile of the previous scope while the dashboard of the new one was loading (it now waits
+  for both, and a tile the new scope lacks closes); a session ticked « Payé » before the payment record (`paid = 1`,
+  `paymentRecordedAt` NULL) read as owed — it now owes nothing and brings no revenue, its hours count; the caisse's N-1 « as it
+  stood » keeps only the movements dated by then (rule 3); a voucher's share given back on a session no longer reads as a caisse
+  refund (`refundsOf` returns `prepaid`). The caisse detail cites the fiche by its `reservationNumber`, never its id.
 - **A bath session refunded or cancelled**: a refund of a visit's document reduces revenue (or the caisse) on the refund's own day; a cancelled document owes nothing. An unsettled session is attributed to its own day with the money on the books so far.

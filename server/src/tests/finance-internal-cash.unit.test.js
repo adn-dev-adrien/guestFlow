@@ -62,6 +62,8 @@ const Y = 2024;
 function seeded() {
   const ctx = pinnedDashboard();
   const { db } = ctx;
+  // The fiche's number, which the detail cites (never the id): the light fixture schema lacks the column.
+  if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'reservationNumber')) db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
   insert(db, {
     id: 901, propertyId: 1, startDate: '2024-07-20', endDate: '2024-07-23', depositAmount: 100, depositPaid: 1, depositPaidDate: '2024-06-01', depositPaidCash: 1, // date-literal-ok
     balanceAmount: 200, balancePaid: 1, balancePaidDate: '2024-07-23', balancePaidCash: 1, // date-literal-ok
@@ -70,7 +72,7 @@ function seeded() {
     id: 902, propertyId: 2, startDate: '2024-08-20', endDate: '2024-08-22', balanceAmount: 300, balancePaid: 1, balancePaidDate: '2024-08-22', // date-literal-ok
     complementAmount: 50, complementPaid: 1, complementPaidDate: '2024-08-20', complementPaidCash: 1, // date-literal-ok
   });
-  insert(db, { id: 903, propertyId: 1, startDate: '2024-09-01', endDate: '2024-09-02', balanceAmount: 120, balancePaid: 1, balancePaidDate: '2024-09-02' }); // date-literal-ok
+  insert(db, { id: 903, reservationNumber: '202409003', propertyId: 1, startDate: '2024-09-01', endDate: '2024-09-02', balanceAmount: 120, balancePaid: 1, balancePaidDate: '2024-09-02' }); // date-literal-ok
   db.prepare("INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc) VALUES (903, '2024-09-05', 'internal', 45)").run(); // date-literal-ok
   insert(db, { id: 904, propertyId: 1, startDate: '2023-06-01', endDate: '2023-06-03', balanceAmount: 200, balancePaid: 1, balancePaidDate: '2023-06-03', balancePaidCash: 1, createdAt: LONG_AGO }); // date-literal-ok
   return ctx;
@@ -143,7 +145,7 @@ test('rule 6 — the detail: one line per movement, the movement\'s own date, a 
     ['2024-07-23', 901, 'Solde payé à l’arrivée', 200, '/reservations/901'],
     ['2024-06-01', 901, 'Acompte payé en caisse', 100, '/reservations/901'],
   ]);
-  assert.equal(rows[0].refLabel, 'Résa 903');
+  assert.equal(rows[0].refLabel, 'Résa 202409003', 'the fiche is cited by its number, never its id');
 });
 
 test('rule 6 — the table follows the logement filter', () => {

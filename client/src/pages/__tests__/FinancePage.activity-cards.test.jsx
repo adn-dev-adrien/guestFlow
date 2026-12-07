@@ -157,3 +157,21 @@ test('rule 12 — the booking pace is asked for the logements only, never for a 
   await screen.findByRole('button', { name: 'Séances : afficher le détail' });
   expect(screen.queryByTestId('booking-pace')).not.toBeInTheDocument();
 });
+
+// Review of 2026-12-07 — switching scope with a tile open: the detail answers for the new scope before the dashboard does. The panel waits for both
+// to agree (never a domain table drawn from a plugin card's rows), and a tile the new scope does not have closes.
+test('rule 12 — a plugin card selected with a tile open: no table drawn in the wrong shape, a logement-only tile closes', async () => {
+  let release;
+  const slowActivity = new Promise((resolve) => { release = () => resolve(AS_ACTIVITY); });
+  api.getFinanceDashboard.mockImplementation((params) => (String(params.propertyId).startsWith('activity:') ? slowActivity : Promise.resolve(WITH_CASH)));
+  api.getFinanceDashboardDetail.mockImplementation(async (tile, params) => (String(params.propertyId).startsWith('activity:') ? { rows: [], total: 0 } : { rows: [], comparableMonths: null }));
+  const user = userEvent.setup();
+  renderPage();
+  await user.click(await screen.findByRole('button', { name: 'Logements : afficher le détail' }));
+  await user.click(await screen.findByRole('radio', { name: /Bain nordique/ }));
+  expect(screen.queryByRole('region', { name: 'Logements' })).not.toBeInTheDocument();
+  release();
+  expect(await screen.findByText('dont 41 h pendant des séjours, comptées dans les logements')).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Logements' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Logements : afficher le détail' })).not.toBeInTheDocument();
+});
