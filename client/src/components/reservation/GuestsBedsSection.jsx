@@ -17,8 +17,10 @@ const partyHint = (value) => (Number.isSafeInteger(Number(value)) && Number(valu
  * option card inside `ExtrasSection` (shown only when the bed-linen option is enabled).
  *
  * §10 follow-up (2026-06-08) — the "Lits bébé" counter is the EXCEPTION: a baby bed is an
- * independent resource needed whenever there are babies, so it is shown HERE (always, when
- * babies > 0) instead of being hidden behind the bed-linen option. Title kept "Voyageurs".
+ * independent resource needed whenever there is a baby or a child, so it is shown HERE (always, when
+ * babies + children > 0) instead of being hidden behind the bed-linen option. Title kept "Voyageurs".
+ * specs/options/baby-bed-count-independent.md — its count is bounded by the cots free for the stay only,
+ * not by the number of babies and children.
  *
  * specs/reservations/property-capacity-single-total.md (2026-08-14) — capacity is ONE total: adultes + enfants +
  * ados ≤ maxGuests, babies bounded separately. The three "over capacity" counters therefore share a
@@ -34,12 +36,12 @@ export default function GuestsBedsSection() {
     maxGuestsAllowed, maxBabiesAllowed,
     exceedsGuestsCapacity, exceedsBabiesCapacity,
     guestsCount,
-    maxBabyBedsByRule, remainingBabyBeds,
+    maxBabyBedsByRule, remainingBabyBeds, babyBedsOffered = true,
     isReservationLocked,
     propertyOptions,
   } = useReservationForm();
 
-  const showBabyBed = Number(form.babies || 0) > 0;
+  const showBabyBed = babyBedsOffered && Number(form.babies || 0) + Number(form.children || 0) > 0;
   // specs/options/baby-bed-supplement.md §6 — a cot is billed per unit for the whole stay, and this counter
   // is the only place the operator decides it. Saying the price here is what stops the line from
   // appearing « out of nowhere » in the récapitulatif. The amount comes from the catalogue option the

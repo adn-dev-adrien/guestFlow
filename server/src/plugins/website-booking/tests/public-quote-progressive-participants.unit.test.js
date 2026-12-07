@@ -106,7 +106,7 @@ function buildController(db) {
       listForProperty: () => [{ id: 15 }, { id: 11 }],
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => [] },
+    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

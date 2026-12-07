@@ -83,7 +83,7 @@ function createController({
       },
     });
     const composition = composer.compositionOf({ stayComposition: compositionOf(body.stayComposition || {}), bookingId: body.bookingId || null });
-    const { rows, all, mode } = composer.rowsOf(composition);
+    const { rows, all, mode } = composer.rowsOf(composition, { startDate: body.startDate, endDate: body.endDate, excludeId: body.bookingId });
     // Multi rule 7 — a multi fiche with nothing ticked yet still answers its tiles (and « Choisir au moins un logement »), with no price.
     const nothingChosen = mode === 'multi' && rows.length === 0;
     if (!nothingChosen && (!composed || !composed.composition)) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
@@ -165,11 +165,15 @@ function createController({
     });
     const mode = multi ? 'multi' : 'privatization';
     // Rule 32 — a typed number of cots follows the new placement (lowered, with a note, or dropped); « Répartir automatiquement » puts every property back to one per baby.
+    // specs/options/baby-bed-count-independent.md rule 8 — the bound is the cots free for the stay across the properties the placement occupies.
+    const cotsFree = composer.cotsFreeFor(placed.filter((row) => row.occupied).map((row) => row.propertyId), {
+      startDate: body.startDate, endDate: body.endDate, excludeId: body.bookingId,
+    });
     const cots = placementRules.reconcileCots(properties.map((property, index) => ({
-      ...placed[index], maxBabies: property.maxBabies, babyBeds: property.babyBeds,
+      ...placed[index], maxBabies: property.maxBabies, babyBeds: property.babyBeds, cotsFree,
     })), { reset: resetBeds });
     const rows = properties.map((property, index) => ({
-      ...placed[index], babyBeds: cots[index].babyBeds, babyBedsNote: cots[index].babyBedsNote || null,
+      ...placed[index], cotsFree, babyBeds: cots[index].babyBeds, babyBedsNote: cots[index].babyBedsNote || null,
       // Only a property that can show the counter needs its cot price: reading every property's catalogue is slow on a large establishment.
       cotPrice: placed[index].occupied && Number(property.maxBabies) > 0 ? composer.cotPriceOf(property.id) : 0,
       name: property.name,
@@ -189,7 +193,7 @@ function createController({
     });
     // The inventory (`doubleBeds`, `singleBeds`) stays on the server: a client that sent a row back would read it as beds the operator typed.
     const answered = rows.map(({
-      doubleBeds, singleBeds, typedDoubleBeds, typedSingleBeds, ...row
+      doubleBeds, singleBeds, typedDoubleBeds, typedSingleBeds, cotsFree: poolFree, ...row
     }) => row);
     return res.json({
       placed: answered, placement: checked.placement, ...view, refusals: checked.refusals,

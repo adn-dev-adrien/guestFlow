@@ -142,10 +142,11 @@ function validateStayInput(body = {}, { todayIso, horizonUntil } = {}) {
 
   // Baby beds (couchage) — a non-negative integer, defaulted to 0. Routed to the devis `babyBeds`
   // field (not a resource line) so it shows in the operator's "Couchage" section
-  // (specs/site/site-booking-notifications.md §3 rule 16). Capped at the number of babies.
+  // (specs/site/site-booking-notifications.md §3 rule 16). Not bound by the number of babies
+  // (specs/options/baby-bed-count-independent.md rule 7): zero without a baby or a child; the free stock bound is the controllers'.
   let babyBeds = toNonNegativeInt(body.babyBeds, 0);
   if (Number.isNaN(babyBeds)) { errors.push({ field: 'babyBeds', issue: 'must be a non-negative integer' }); babyBeds = 0; }
-  if (Number.isFinite(counts.babies) && babyBeds > counts.babies) babyBeds = counts.babies;
+  if (counts.babies + counts.children === 0) babyBeds = 0;
 
   let options = [];
   if (body.options !== undefined) {

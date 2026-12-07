@@ -42,14 +42,14 @@ function minimalQuote() {
 
 function buildController({ captures, applicableOptionIds = [7], applicableResourceIds = [3], propertyDefaults = [] } = {}) {
   return withMocks({
-    '../../database': {},
+    '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
     '../../utils/pricing': { calculateReservationQuote: (input) => { captures.engineInput = input; return minimalQuote(); } },
     '../../models/optionsModel': {
       listForProperty: () => applicableOptionIds.map((id) => ({ id })),
       // specs/payments/cancellation-insurance.md §3.3 — no insurance configured in these fixtures.
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })) },
+    '../../models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })), getBabyBedAvailability: () => ({ available: 5 }) },
     '../../models/propertyOptionDefaultsModel': { listForProperty: () => propertyDefaults },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {

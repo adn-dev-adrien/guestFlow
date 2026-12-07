@@ -74,6 +74,7 @@ function buildController({
   };
   const quoteMock = {
     buildEngineQuote: () => engineQuote,
+    clampBabyBeds: () => 5,
     checkOptionApplicability: () => optError,
     checkResourceApplicability: () => null,
   };
@@ -231,13 +232,13 @@ test('existing client by email is reused, not duplicated', () => {
   assert.equal(captures.devisCreate.clientId, 7, 'reused existing client');
 });
 
-test('baby beds are forwarded as a couchage count (not a resource), capped at the number of babies', () => {
+test('baby beds are forwarded as a couchage count (not a resource), not bound by the number of babies', () => {
   const captures = {};
   const controller = buildController({ captures });
   const res = fakeRes();
   controller.create({ body: validBody({ babies: 1, babyBeds: 3 }) }, res);
   assert.equal(res.statusCode, 201);
-  assert.equal(captures.devisCreate.babyBeds, 1, 'capped to the number of babies');
+  assert.equal(captures.devisCreate.babyBeds, 3, 'the count is the visitor\'s (specs/options/baby-bed-count-independent.md rule 7)');
   assert.deepEqual(captures.devisCreate.selectedResources, [], 'never injected as a resource line');
 });
 

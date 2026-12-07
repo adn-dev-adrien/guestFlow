@@ -19,7 +19,7 @@ export const STAY = {
 export function seedFiche(api, stay = STAY) {
   api.getToday.mockResolvedValue({ today: localIsoToday() });
   api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja', singleBeds: 2, doubleBeds: 2, defaultCheckIn: '16:00', defaultCheckOut: '10:00' }]);
-  api.getProperty.mockResolvedValue({ id: 1, name: 'Granja', options: [], optionGroups: { ungrouped: [] }, resources: [] });
+  api.getProperty.mockResolvedValue({ id: 1, name: 'Granja', maxBabies: 2, options: [], optionGroups: { ungrouped: [] }, resources: [] });
   api.getClients.mockResolvedValue([{ id: 1, firstName: 'Jean', lastName: 'Dupont', email: 'jean@example.test' }]);
   api.getReservations.mockResolvedValue([]);
   api.getOccupiedDates.mockResolvedValue([]);

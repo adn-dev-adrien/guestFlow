@@ -706,12 +706,27 @@
       ? GF.t('babyBedsSubPriced', GF.euro(babyBedPrice))
       : GF.t('babyBedsSub');
 
+    // specs/options/baby-bed-count-independent.md rule 6 — the count is bounded by the cots free for the stay and nothing else: the last quote's
+    // `babyBeds.available`, else the cot's `stock` (before any date is chosen), else — a GuestFlow older than both — the babies.
+    var cotsFree = null;
+    function cotCeiling() {
+      if (cotsFree !== null) return cotsFree;
+      return babyRes && typeof babyRes.stock === 'number' ? babyRes.stock : state.babies;
+    }
     var babyBedsHolder = GF.el('div', {});
+    // Rule 1: a property that accepts no baby takes no cot. A GuestFlow older than `stock` still bounds the cots by the babies,
+    // so it keeps its old gate rather than draw a stepper stuck at 0 for a party of children.
+    function cotsOffered() {
+      if (!babyRes || !(Number(detail.maxBabies || 0) > 0)) return false;
+      if (typeof babyRes.stock !== 'number') return state.babies > 0;
+      return state.babies + state.children > 0;
+    }
     function renderBabyBeds() {
       babyBedsHolder.innerHTML = '';
-      if (state.babies > 0 && babyRes) {
+      if (cotsOffered()) {
+        state.babyBeds = Math.min(state.babyBeds, cotCeiling());
         babyBedsHolder.appendChild(line(GF.t('babyBedsLabel'), babyBedsSub, null,
-          stepper(function () { return state.babyBeds; }, function (v) { state.babyBeds = Math.min(v, state.babies); }, 0, function () { return state.babies; }, GF.t('babyBedsLabel'))));
+          stepper(function () { return state.babyBeds; }, function (v) { state.babyBeds = Math.min(v, cotCeiling()); }, 0, cotCeiling, GF.t('babyBedsLabel'))));
       } else {
         state.babyBeds = 0;
       }
@@ -750,8 +765,8 @@
       GF.el('div', { class: 'gf-lines' },
         line(GF.t('adults'), null, null, stepper(function () { return state.adults; }, function (v) { state.adults = v; renderSupplements(); }, 1, guestCap(function () { return state.adults; }), GF.t('adults'))),
         line(GF.t('teens'), GF.t('teensAges'), null, stepper(function () { return state.teens; }, function (v) { state.teens = v; renderSupplements(); }, 0, guestCap(function () { return state.teens; }), GF.t('teens'))),
-        line(GF.t('children'), GF.t('childrenAges'), null, stepper(function () { return state.children; }, function (v) { state.children = v; renderSupplements(); }, 0, guestCap(function () { return state.children; }), GF.t('children'))),
-        line(GF.t('babies'), GF.t('babiesAges'), null, stepper(function () { return state.babies; }, function (v) { state.babies = v; if (state.babyBeds > v) state.babyBeds = v; renderBabyBeds(); }, 0, function () { return maxBabies; }, GF.t('babies'))),
+        line(GF.t('children'), GF.t('childrenAges'), null, stepper(function () { return state.children; }, function (v) { state.children = v; renderBabyBeds(); renderSupplements(); }, 0, guestCap(function () { return state.children; }), GF.t('children'))),
+        line(GF.t('babies'), GF.t('babiesAges'), null, stepper(function () { return state.babies; }, function (v) { state.babies = v; renderBabyBeds(); }, 0, function () { return maxBabies; }, GF.t('babies'))),
         babyBedsHolder
       )
     );
@@ -1365,6 +1380,7 @@
         summary.appendChild(GF.el('div', { class: 'gf-empty' }, defaultHint()));
         warn.innerHTML = '';
         lastQuote = null;
+        cotsFree = null;
         setBarAmount('', defaultHint());
         setSubmit(true);
         return;
@@ -1430,6 +1446,10 @@
           return;
         }
         lastQuote = q;
+        if (q.babyBeds && typeof q.babyBeds.available === 'number' && q.babyBeds.available !== cotsFree) {
+          cotsFree = q.babyBeds.available;
+          renderBabyBeds();
+        }
         drawSummary(q);
         trackOnce('booking-quote', datesKey, Object.assign({ nights: q.nights, guests: persons() }, whenOf(stay.startDate)));
       });

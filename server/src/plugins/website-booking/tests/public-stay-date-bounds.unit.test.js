@@ -76,6 +76,7 @@ const ENGINE_MOCKS = {
   '../../utils/pricing': { calculateReservationQuote: (input) => { engineCalls.push(input); return {}; } },
   './publicQuoteController': {
     buildEngineQuote: (input) => { engineCalls.push(input); return {}; },
+    clampBabyBeds: () => 5,
     checkOptionApplicability: () => null,
     checkResourceApplicability: () => null,
   },

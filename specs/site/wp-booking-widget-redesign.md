@@ -43,6 +43,7 @@ One single, professional booking widget on each lodging page: pick the dates on 
     **Pricing rule (bug discovered & fixed at implementation)**: the engine only priced hourly-scheduled resources (`showsPlanningCard` + `per_hour`) from planned **sessions**, silently dropping a bare quantity — so the site could never bill the bain nordique. Under `planningCardAsQuantity` (public flow) with no sessions, the engine now bills the quantity as hours at the day rate (unscheduled, « à planifier avec l'hôte »), mirroring the existing planning-card **options** rule. Sessions keep precedence when present; the admin/fiche flow is unchanged.
 11. Resource unit/quantity labels are computed server-side like options' (`per_hour` → « par heure » / « Nombre d'heures », `per_stay` → « pour le séjour », etc.).
 12. The **cot resource is not listed** with the supplements: as in the current popup, a « Lit(s) bébé souhaité(s) ? (gratuit, selon disponibilité) » stepper appears only when Bébés ≥ 1 (max = number of babies) and is sent as the devis `babyBeds` field — not as a resource line. *Amended 2026-09-25: the widget recognises it by the API's `isBabyBed` flag (`specs/site/translation-catalogue.md` rule 22), not by matching « Lit bébé » on the payload. It matched the name until the translation catalogue started serving « Baby bed » to an English page, and the cot then appeared among the extras for every English visitor, babies or none. The name test survives only as the fallback for a GuestFlow older than the flag — the plugin updates itself from its own manifest, so it can run ahead of the server.*
+    > *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the stepper appears as soon as Bébés + Enfants ≥ 1; its bound is the last quote's `babyBeds.available`, else the cot's `stock`, else (a GuestFlow older than both) the babies; it goes back to 0 when the party empties. Connector 1.34.0.*
 13. Selected resources are included in `/quote` and `/booking-requests` payloads (`resources: [{resourceId, quantity}]`) and their totals rendered in the summary (`resources[]`, `resourcesTotal`), including the « Offert » case.
 14. Options with a `description` keep the ⓘ toggle behavior.
 
@@ -84,6 +85,7 @@ One single, professional booking widget on each lodging page: pick the dates on 
   2026-10-19 « Prochaine disponibilité » offers the first free night (rule 30).
 - Quantity of a progressive-price option stays capped at the party size (existing rule).
 - Babies decreased below requested baby beds → baby-beds quantity clamps down (existing popup rule).
+  *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): babies no longer bound the count; it is cleared only when no baby and no child remain.*
 - API unreachable → existing `unavailable` error state.
 
 ### UI/UX review 2026-10-18 (added 2026-10-19, plugin v1.16.0)
@@ -215,6 +217,7 @@ No schema change.
   1. Dates only selectable on the calendar; date fields not editable; blocked range refused; min-nights message.
   2. Bain nordique visible with note + hourly label; petit déjeuner & repas des trappeurs without note; quote updates with resources; « Offert » rendering.
   3. Baby-beds stepper appears only with Bébés ≥ 1, capped, sent as `babyBeds`.
+     *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): appears with Bébés + Enfants ≥ 1, capped by the free cots.*
   4. Qonto payment button states (full & deposit) unchanged.
   5. Mobile + tablet + desktop rendering.
 - **2026-09-23 — changing one's dates (rules 24-28)**, verified twice: in a local harness that loads the plugin's real `view.js`, `runtime.js` and `style.css` against a stubbed API (2-night minimum, nights 17-19 October taken), then against `domainesolio.com/la-granja/` with the engine, the drawer and the new i18n strings substituted locally.

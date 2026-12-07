@@ -123,8 +123,9 @@ function cotsOf(row) {
   if (typed) lead = 'tapé à la main';
   else lead = count(row.babies) > 0 ? 'Un par bébé' : 'Aucun bébé ici';
   const helper = typed ? [priceText, lead].filter(Boolean).join(' · ') : [lead, priceText].filter(Boolean).join(' · ');
+  const max = placementRules.cotBound(row);
   return {
-    value: placementRules.cotsOf(row), max: placementRules.cotBound(row), typed, price, helper: helper.charAt(0).toUpperCase() + helper.slice(1),
+    value: placementRules.cotsOf(row), ...(Number.isFinite(max) ? { max } : {}), typed, price, helper: helper.charAt(0).toUpperCase() + helper.slice(1),
   };
 }
 
