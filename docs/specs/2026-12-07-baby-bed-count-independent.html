@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lits bébé au choix</title>
+<style>
+/* VOICE: outil d'exploitation, calme, précis — une spec à trancher.
+   IDEA: le registre de la maison — on règle le groupe et le stock, les deux écrans répondent.
+   PICTURE: la carte « Voyageurs » de la fiche et la ligne « Lits bébé » du site, vivantes.
+   COLOUR and TYPE: « Maison » — papier, encre, sapin, miel rare ; serif pour les titres, Inter pour le reste.
+   LAYOUT: constat, simulateur (réglages + deux écrans), périmètre, arbitrages + copier. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F8F5EF,#171612);--paper:light-dark(#FFFFFF,#22201B);--ink:light-dark(#27251F,#EEEAE0);
+--mute:light-dark(#6E6A5E,#A9A391);--rule:light-dark(rgba(60,54,36,.12),rgba(238,234,224,.14));
+--fir:light-dark(#2F5D46,#7FB496);--firD:light-dark(#214131,#A6CDB6);--firSoft:light-dark(rgba(47,93,70,.08),rgba(127,180,150,.14));
+--honey:#C99038;--err:light-dark(#A8433A,#E08A80);--errSoft:light-dark(rgba(168,67,58,.08),rgba(224,138,128,.14));
+--warnSoft:light-dark(rgba(201,144,56,.12),rgba(201,144,56,.18));--shadow:0 3px 16px rgba(60,54,36,.09)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4","Source Serif Pro",Georgia,serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:1.3rem;margin-bottom:12px}h3{font-size:1rem;margin:0 0 8px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.lede{color:var(--mute);max-width:70ch;margin:10px 0 0}
+.card{background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:clamp(14px,2vw,20px)}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.sim{grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+section{margin-top:28px}
+.lbl{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.ctl:last-child{border:0}
+.step{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:999px}
+.step button{width:44px;height:44px;border:0;background:none;color:var(--fir);font:600 20px/1 inherit;cursor:pointer;border-radius:999px}
+.step button:disabled{color:var(--mute);opacity:.4;cursor:not-allowed}
+.step button:focus-visible,.seg button:focus-visible,input:focus-visible,.opt:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+.step output{min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;margin-top:6px}
+.seg button{border:0;background:none;color:var(--mute);font:500 14px inherit;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(39,37,31,.12)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;margin-top:6px}
+.f{position:relative}
+.f input{width:100%;height:52px;border:1px solid var(--rule);border-radius:14px;background:var(--paper);color:var(--ink);font:16px inherit;padding:14px 12px 0;font-variant-numeric:tabular-nums}
+.f label{position:absolute;left:12px;top:6px;font-size:.72rem;color:var(--mute)}
+.f .help{font-size:.78rem;color:var(--mute);margin:4px 2px 0;font-variant-numeric:tabular-nums}
+.f.bad input{border-color:var(--err)}.f.bad .help{color:var(--err)}
+.f.new input{border-color:var(--fir)}
+.ghost{opacity:.35}
+.note{font-size:.85rem;border-radius:10px;padding:10px 14px;margin-top:12px}
+.note.err{background:var(--errSoft);color:var(--err)}.note.ok{background:var(--firSoft);color:var(--firD)}.note.warn{background:var(--warnSoft)}
+.recap{display:flex;justify-content:space-between;border-top:1px solid var(--rule);margin-top:14px;padding-top:10px;font-size:.92rem}
+.recap b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.site{font-family:Georgia,serif;background:light-dark(#FBF8F2,#1D1B17)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.srow small{display:block;color:var(--mute);font:13px/1.4 Inter,system-ui,sans-serif}
+.srow.cot{background:var(--firSoft);margin:4px -14px;padding:12px 14px;border-radius:10px;border:0}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--firSoft);color:var(--firD);margin-left:6px;vertical-align:2px}
+ul.plain{margin:0;padding-left:1.1em}ul.plain li{margin:4px 0}
+.q{margin-top:14px}.q p{margin:0 0 8px;font-weight:600}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);border-radius:14px;padding:10px 12px;margin:6px 0;cursor:pointer;background:var(--paper)}
+.opt input{width:20px;height:20px;margin-top:2px;accent-color:var(--fir);flex:none}
+.opt small{display:block;color:var(--mute)}
+.opt:has(input:checked){border-color:var(--fir);background:var(--firSoft)}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:12px 0}
+.btn{min-height:44px;border:0;border-radius:999px;background:var(--fir);color:#fff;font:600 15px inherit;padding:0 22px;cursor:pointer}
+.small{font-size:.8rem;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.f input,.opt,.seg button{transition:border-color .15s ease-out,background-color .15s ease-out}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Lits bébé : un nombre au choix, plafonné par le stock</h1>
+  <p class="lede">Aujourd'hui, le nombre de lits bébé est plafonné par le groupe : bébés + enfants sur la fiche, bébés sur le site. Proposition : on choisit le nombre de lits, et seul le stock de lits encore libres sur les dates le limite, tous logements confondus. Ce stock est déjà contrôlé à l'enregistrement.</p>
+</header>
+
+<section>
+  <h2>Essayer</h2>
+  <div class="grid sim">
+    <div class="card">
+      <div class="lbl">Le groupe et le stock</div>
+      <div class="ctl"><span>Bébés</span><span class="step" data-k="babies"></span></div>
+      <div class="ctl"><span>Enfants</span><span class="step" data-k="children"></span></div>
+      <div class="ctl"><span>Lits bébé libres<br><small class="small">sur ces dates, tous logements</small></span><span class="step" data-k="free"></span></div>
+      <div class="seg" role="group" aria-label="Comparer">
+        <button type="button" data-mode="now" aria-pressed="false">Aujourd'hui</button>
+        <button type="button" data-mode="new" aria-pressed="true">Proposé</button>
+      </div>
+      <p class="small" id="modeNote"></p>
+    </div>
+
+    <div class="card" aria-label="Fiche réservation">
+      <div class="lbl">Fiche réservation · carte Voyageurs</div>
+      <div class="fields">
+        <div class="f"><label>Adultes</label><input value="2" readonly tabindex="-1"></div>
+        <div class="f"><label>Enfants (2-12 ans)</label><input id="fChildren" readonly tabindex="-1"></div>
+        <div class="f"><label>Bébés</label><input id="fBabies" readonly tabindex="-1"><p class="help">0 à 2 ans</p></div>
+        <div class="f" id="cotBox"><label for="cot">Lits bébé</label><input id="cot" type="number" inputmode="numeric" min="0"><p class="help" id="cotHelp"></p></div>
+      </div>
+      <div id="ficheNote"></div>
+      <div class="recap"><span>Lit bébé <span id="qtyF"></span></span><b id="amtF"></b></div>
+    </div>
+
+    <div class="card site" aria-label="Site internet">
+      <div class="lbl" style="font-family:Inter,system-ui,sans-serif">Site · réserver</div>
+      <div class="srow"><span>Adultes<small>13 ans et plus</small></span><b>2</b></div>
+      <div class="srow"><span>Enfants<small>2 à 12 ans</small></span><b id="sChildren"></b></div>
+      <div class="srow"><span>Bébés<small>moins de 2 ans</small></span><b id="sBabies"></b></div>
+      <div id="sCot"></div>
+      <div id="siteNote"></div>
+      <div class="recap" style="font-family:Inter,system-ui,sans-serif"><span>Lit bébé <span id="qtyS"></span></span><b id="amtS"></b></div>
+    </div>
+  </div>
+  <p class="small">Données d'exemple : 5,00 € le lit pour le séjour. Tape un nombre au-dessus du plafond dans « Lits bébé » pour voir le refus.</p>
+</section>
+
+<section class="grid two">
+  <div class="card">
+    <h2>Ce qui change</h2>
+    <ul class="plain">
+      <li>Le compteur apparaît dès qu'il y a <b>un bébé ou un enfant</b> (fiche, site, privatisation).</li>
+      <li>Le nombre de bébés et d'enfants <b>ne plafonne plus</b> : 2 bébés peuvent prendre 1 lit, 1 bébé peut en prendre 3.</li>
+      <li>Seul plafond : les <b>lits bébé libres</b> sur les dates. Le serveur les calcule et refuse au-delà.</li>
+      <li>Sans bébé ni enfant, le compteur se cache et revient à 0. Le serveur refuse un lit sur un groupe sans bébé ni enfant.</li>
+      <li>Le supplément suit le nombre choisi : 5 € × lits.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Ce qu'on ne fait pas, et le risque</h2>
+    <ul class="plain">
+      <li>Aucun changement de base de données : seul le plafond change.</li>
+      <li>Le mail J-7 ne change pas : il dit déjà « N lits bébé prévus ».</li>
+      <li>Pas de lit bébé pour un groupe sans bébé ni enfant.</li>
+      <li><b>Risque :</b> faible. Une ancienne fiche qui a des lits bébé mais aucun bébé ni enfant était déjà refusée, rien ne change pour elle. Le site passe en 1.34.0 : un ancien widget garde son plafond au nombre de bébés, sans dépasser le nouveau.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Arbitrages</h2>
+  <div id="qs"></div>
+  <pre id="out" aria-live="polite"></pre>
+  <button class="btn" type="button" id="copy">Copier</button> <span class="small" id="copied"></span>
+</section>
+</div>
+
+<script>
+{
+const S={babies:1,children:0,free:3,mode:'new',cot:1,typed:null};
+const PRICE=5;
+const eur=n=>n.toFixed(2).replace('.',',')+' €';
+const lim={babies:[0,4],children:[0,6],free:[0,6]};
+const shown=()=>S.mode==='new'?S.babies+S.children>0:S.babies>0;
+const ficheMax=()=>S.mode==='new'?S.free:Math.min(S.babies+S.children,S.free);
+const siteMax=()=>S.mode==='new'?S.free:S.babies;
+document.querySelectorAll('.step').forEach(el=>{
+  const k=el.dataset.k;
+  el.innerHTML=`<button type="button" aria-label="Moins">−</button><output></output><button type="button" aria-label="Plus">+</button>`;
+  const [m,o,p]=el.children;
+  m.onclick=()=>{S[k]--;after(k)};p.onclick=()=>{S[k]++;after(k)};
+});
+function after(k){
+  if(!shown()){S.cot=0;S.typed=null}
+  else if(k==='babies'||k==='children'){ if(S.mode==='now'&&S.cot>ficheMax())S.cot=ficheMax(); }
+  render();
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;S.typed=null;if(S.cot>ficheMax())S.cot=ficheMax();if(!shown())S.cot=0;render()});
+const cot=document.getElementById('cot');
+cot.oninput=()=>{const v=cot.value===''?'':Math.floor(Number(cot.value));S.typed=v;if(v!==''&&v>=0&&v<=ficheMax())S.cot=v;renderFiche()};
+cot.onblur=()=>{S.typed=null;render()};
+function renderFiche(){
+  const box=document.getElementById('cotBox'),help=document.getElementById('cotHelp'),note=document.getElementById('ficheNote');
+  box.classList.toggle('ghost',!shown());cot.disabled=!shown();
+  const max=ficheMax();cot.max=max;
+  if(S.typed===null)cot.value=shown()?S.cot:'';
+  const bad=S.typed!==null&&S.typed!==''&&(S.typed>max||S.typed<0);
+  box.classList.toggle('bad',bad);box.classList.toggle('new',S.mode==='new'&&shown()&&!bad);
+  help.textContent=!shown()?(S.mode==='new'?'Apparaît avec un bébé ou un enfant':'Apparaît avec un bébé')
+    :bad?`${max} au plus : ${S.mode==='now'&&S.babies+S.children<S.free?`${S.babies+S.children} bébé(s) + enfant(s)`:`${S.free} lit${S.free>1?'s':''} bébé libre${S.free>1?'s':''} sur ces dates`}.`
+    :`Dispo restante : ${Math.max(0,S.free-S.cot)} · 5,00 € / lit`;
+  note.innerHTML=S.mode==='now'&&shown()&&S.babies+S.children<S.free
+    ?`<p class="note warn">Aujourd'hui, ${S.free} lits sont libres, mais le groupe plafonne à ${S.babies+S.children}.</p>`
+    :S.mode==='new'&&shown()&&S.cot>S.babies+S.children?`<p class="note ok">${S.cot} lits pour ${S.babies+S.children} bébé(s)/enfant(s) : accepté, le stock suffit.</p>`:'';
+  document.getElementById('qtyF').textContent=S.cot?'×'+S.cot:'';
+  document.getElementById('amtF').textContent=S.cot?eur(S.cot*PRICE):'—';
+}
+function renderSite(){
+  const box=document.getElementById('sCot');
+  if(!shown()){box.innerHTML='';document.getElementById('siteNote').innerHTML='';}
+  else{
+    const max=siteMax(),v=Math.min(S.cot,max);
+    box.innerHTML=`<div class="srow cot"><span>Lits bébé${S.mode==='new'?'<span class="tag">nouveau plafond</span>':''}<small>5,00 € par lit, pour le séjour · ${max} au plus</small></span><span class="step" id="sStep"><button type="button" aria-label="Moins un lit" ${v<=0?'disabled':''}>−</button><output>${v}</output><button type="button" aria-label="Plus un lit" ${v>=max?'disabled':''}>+</button></span></div>`;
+    const [m,,p]=document.getElementById('sStep').children;
+    m.onclick=()=>{S.cot=Math.max(0,v-1);render()};p.onclick=()=>{S.cot=Math.min(max,v+1);render()};
+    document.getElementById('siteNote').innerHTML=v>=max?`<p class="note ${S.mode==='new'?'ok':'warn'}" style="font-family:Inter,system-ui,sans-serif">${S.mode==='new'?`Plus de lit bébé libre sur ces dates au-delà de ${max}.`:`Bloqué au nombre de bébés (${max}), même si ${S.free} lits sont libres.`}</p>`:'';
+  }
+  const q=shown()?Math.min(S.cot,siteMax()):0;
+  document.getElementById('qtyS').textContent=q?'×'+q:'';
+  document.getElementById('amtS').textContent=q?eur(q*PRICE):'—';
+}
+function render(){
+  document.querySelectorAll('.step[data-k]').forEach(el=>{const k=el.dataset.k,[m,o,p]=el.children;o.textContent=S[k];m.disabled=S[k]<=lim[k][0];p.disabled=S[k]>=lim[k][1]});
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===S.mode)));
+  document.getElementById('modeNote').textContent=S.mode==='new'?'Plafond = lits libres. Groupe = seulement pour afficher le compteur.':'Plafond = bébés + enfants (fiche), bébés (site).';
+  document.getElementById('fBabies').value=S.babies;document.getElementById('fChildren').value=S.children;
+  document.getElementById('sBabies').textContent=S.babies;document.getElementById('sChildren').textContent=S.children;
+  renderFiche();renderSite();
+}
+const QS=[
+  {id:'site',t:'Site : quel plafond pour le compteur ?',o:[
+    ['Lits libres sur les dates choisies (Recommandé)','Le devis renvoie le nombre de lits libres. Avant le choix des dates, le plafond est le stock du logement.'],
+    ['Stock total, sans tenir compte des dates','Plus simple, mais le visiteur peut demander un lit déjà pris, et tu ne le découvres qu\'à la confirmation.']]},
+  {id:'priv',t:'Privatisation et séjours sur plusieurs logements : même règle ?',o:[
+    ['Oui, même règle (Recommandé)','Chaque logement accepte jusqu\'aux lits libres du séjour, et le total est contrôlé sur le stock comme aujourd\'hui.'],
+    ['Non, on la laisse telle quelle','Ces séjours restent plafonnés à bébés + enfants placés dans le logement.']]},
+  {id:'intake',t:'Réservations Booking, Gîtes de France, Airbnb : quel nombre de lits proposer à l\'import ?',o:[
+    ['Un lit par bébé, comme aujourd\'hui (Recommandé)','Tu corriges sur la fiche si besoin.'],
+    ['Zéro','Tu saisis toujours le nombre toi-même.']]},
+];
+const A={};
+document.getElementById('qs').innerHTML=QS.map(q=>`<div class="q" role="radiogroup" aria-label="${q.t}"><p>${q.t}</p>${q.o.map((o,i)=>`<label class="opt"><input type="radio" name="${q.id}" value="${i}" ${i===0?'checked':''}><span>${o[0]}<small>${o[1]}</small></span></label>`).join('')}</div>`).join('');
+QS.forEach(q=>A[q.id]=0);
+const out=document.getElementById('out');
+function summary(){out.textContent='Lits bébé au choix — mes choix :\n'+QS.map(q=>`- ${q.t} → ${q.o[A[q.id]][0].replace(' (Recommandé)','')}`).join('\n')}
+document.getElementById('qs').addEventListener('change',e=>{A[e.target.name]=Number(e.target.value);summary()});
+summary();
+document.getElementById('copy').onclick=async()=>{const c=document.getElementById('copied');try{await navigator.clipboard.writeText(out.textContent);c.textContent='Copié.'}catch{c.textContent='Copie refusée : sélectionne le texte ci-dessus.'}};
+render();
+}
+</script>
+</body>
+</html>

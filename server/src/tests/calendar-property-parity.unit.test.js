@@ -107,23 +107,16 @@ test('rule 3 — platformDisplay, colour and text colour come from the server, c
   assert.equal(byId[15].textColor, '#27251F', 'ink on a light custom colour');
 });
 
-test('rule 3 — past is relative to the server day and the check-out time: a stay leaving today is past once its check-out hour has gone', () => {
-  const run = (today, nowTime = '12:00') => Object.fromEntries(calendarModel.listRange({ from: FROM, to: TO, today, nowTime }).stays.map((s) => [s.id, s.past]));
+test('rule 36 — without a departure SAS, past is the departure day two days behind the server day, whatever the check-out time', () => {
+  const run = (today) => Object.fromEntries(calendarModel.listRange({ from: FROM, to: TO, today }).stays.map((s) => [s.id, s.past]));
   assert.equal(run(TODAY)[10], true);
   assert.equal(run(TODAY)[13], false);
   // date-literal-ok: the day is injected, nothing reads the clock
-  assert.equal(run('2026-11-06')[13], true, 'endDate < today');
-  assert.equal(run('2026-11-04')[13], false);
+  assert.equal(run('2026-11-05')[13], false, 'leaving today');
   // date-literal-ok: the day is injected, nothing reads the clock
-  const leavingToday = calendarModel.listRange({ from: FROM, to: TO, today: '2026-11-05', nowTime: '00:00' }).stays.find((s) => s.endDate === '2026-11-05');
-  if (leavingToday) {
-    // date-literal-ok: the day is injected, nothing reads the clock
-    const at = (nowTime) => calendarModel.listRange({ from: FROM, to: TO, today: '2026-11-05', nowTime }).stays.find((s) => s.id === leavingToday.id).past;
-    const out = (leavingToday.checkOutTime || '').slice(0, 5);
-    assert.equal(at('00:00'), false, 'before the check-out hour');
-    assert.equal(at(out), true, 'at the check-out hour');
-    assert.equal(at('23:59'), true, 'after it');
-  }
+  assert.equal(run('2026-11-06')[13], false, 'left yesterday');
+  // date-literal-ok: the day is injected, nothing reads the clock
+  assert.equal(run('2026-11-07')[13], true, 'left two days ago');
 });
 
 test('rule 3 — a closure arrives with global, propertyName and label, and the reopening day keeps it in range', () => {

@@ -7,6 +7,7 @@ const { isReceptionOnly } = require('../constants/roles');
 const { toReceptionReservationView } = require('../utils/receptionView');
 
 const MAX_RANGE_DAYS = 400;
+const MAX_STAMP_RANGES = 36;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isRealDate(value) {
@@ -51,4 +52,18 @@ function range(req, res) {
   return res.json({ ...payload, stays });
 }
 
-module.exports = { range, parseQuery };
+/** `GET /api/calendar/stamps?ranges=<from>:<to>,…` — the stamp of each range, to learn which ones changed (rule 37). */
+function stamps(req, res) {
+  const requested = String(req.query.ranges || '').split(',').filter(Boolean);
+  if (requested.length > MAX_STAMP_RANGES) return res.status(400).json({ error: 'Trop de périodes demandées.' });
+  const answer = {};
+  for (const key of requested) {
+    const [from, to, ...rest] = key.split(':');
+    const parsed = rest.length ? { error: 'Les dates doivent être au format AAAA-MM-JJ.' } : parseQuery({ from, to, propertyId: req.query.propertyId });
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    answer[key] = calendarModel.listRange(parsed).stamp;
+  }
+  return res.json({ stamps: answer });
+}
+
+module.exports = { range, stamps, parseQuery };

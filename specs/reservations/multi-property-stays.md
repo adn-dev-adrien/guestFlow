@@ -139,6 +139,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
     - Each occupied (privatization) or chosen (multi) property that has cots (`maxBabies > 0`) shows a « Lits bébé » counter when people its cots could serve are placed there (Q8) — in that property's card, as the third counter of its « Linge de lit » line, or on its « Lit bébé » row when its catalogue has no linen option (composed-stay-shared-options rule 16; it sat on the tile before).
     - The counter starts at one cot per baby placed there. A number the operator types replaces it and drives everything downstream: the cot line of rule 16, the fiche's `reservations.babyBeds` (sum of the properties), the cot stock check, the laundry and the mails.
     - Bounds, the server's: `0 ≤ cots ≤ min(maxBabies, babies + children placed there)` — the one-property fiche's rule (babies + children) bounded by that property's cots. Above it the save is refused on the property (`properties.<id>.babyBeds`, shown at the tile's foot, « 2 au plus : 2 lits bébé dans ce logement. »); the stepper's own bound is ergonomic only.
+    - *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the bound is the cots free for the stay across the fiche's properties (`placement.cotBound`, `cotsFree`), not `min(maxBabies, babies + children placed there)`; the counter still needs a baby or a child placed there, and the summed total goes through the composed stock check. Limit text « N lits bébé libres ».*
     - When the party or the placement changes, a typed number is kept and lowered to the new bound when it exceeds it, with a note under the counter (Q9). « Répartir automatiquement » puts every property back to one cot per baby (Q10).
     - The helper says the price: « Un par bébé · 5,00 € / lit », « 5,00 € / lit · tapé à la main ».
     - Stored composed fiches carry no typed number (`babyBeds` NULL): they keep reading one cot per baby placed, so nothing they sold moves.
@@ -290,6 +291,7 @@ None open.
 
 - Resolved 2026-11-30 (Q8): a property's « Lits bébé » counter shows as soon as a baby or a child is placed there (bound: babies + children placed, within its cots).
 - Resolved 2026-11-30 (Q9): a typed number survives a change of the party or of the placement; it is lowered to the new bound when it exceeds it, with a note under the counter.
+  *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the typed number is no longer lowered by a party change, only when the cots free for the stay no longer cover it (note « Ramené à N : N lits bébé libres. »).*
 - Resolved 2026-11-30 (Q10): « Répartir automatiquement » puts every property back to one cot per baby placed.
 - Resolved 2026-11-29 (Q1): cleaning is pre-selected per occupied property in a privatization.
 - Resolved 2026-12-07: in a privatization, an occupied property's « Comprise » defaults stay offered (rule 17), as in multi.

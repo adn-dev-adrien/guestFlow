@@ -45,7 +45,7 @@ function listOptions(options, offeredDefaultIds = []) {
   const controller = withMocks({
     '../../database': { prepare: () => ({ get: () => ({ 1: 1 }), all: () => offeredDefaultIds.map((id) => ({ optionId: id })) }) },
     '../../models/optionsModel': { listForProperty: () => options },
-    '../../models/resourcesModel': { list: () => [] },
+    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
   }, () => {
     const m = '../controllers/publicCatalogController';
     delete require.cache[require.resolve(m)];
@@ -103,7 +103,7 @@ test('a flat-price insurance gets a euro label instead of a percentage', async (
 function quoteDb({ percent = 4 } = {}) {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
+    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT, maxBabies INTEGER DEFAULT 2, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
       defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
       touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
@@ -142,7 +142,7 @@ async function publicQuote(db, body) {
   const controller = withMocks({
     '../../database': db,
     '../../models/optionsModel': buildModel(db),
-    '../../models/resourcesModel': { list: () => [] },
+    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
     '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {

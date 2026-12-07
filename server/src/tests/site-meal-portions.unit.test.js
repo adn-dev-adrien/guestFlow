@@ -329,6 +329,7 @@ function buildBookingController({ options, captures }) {
         error: null, minNightsBreached: false, requiredMinNights: 1, finalPrice: 300,
         persons: 4, nights: 3, defaultCheckIn: '16:00', defaultCheckOut: '10:00',
       }),
+      clampBabyBeds: () => 5,
       checkOptionApplicability: () => null,
       checkResourceApplicability: () => null,
     },

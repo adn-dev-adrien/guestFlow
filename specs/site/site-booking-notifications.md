@@ -114,6 +114,7 @@ to the address configured in the SMTP settings.
     (so it shows in the operator's Couchage section), **not** as a `selectedResources` line (which
     would be persisted but hidden). The public API accepts `babyBeds` (non-negative integer, capped
     at the number of babies); the WordPress widget sends it as a count, not a resource.
+   *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): no longer capped at the number of babies — clamped to the free cots; see public-api rule 8.*
 
 **Edge cases:**
 - Honeypot-tripped booking request → no devis, no email (unchanged behaviour).
@@ -361,6 +362,7 @@ added (`notificationsEnabled`, `notificationRecipientEmail`) instead of 3.
   accepts `babyBeds` (capped at babies), `publicBookingRequestController` forwards it to the devis
   `babyBeds` field, and the widget now sends it as a count (no resource push). +2 server tests
   (+ public-input-validation shape test updated).
+   *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the cap at babies was lifted; the free cots bound it.*
 - **Unlabeled "Complément" toggle (adjacent UI fix, spec `force-item-to-complement.md`).** The
   per-line force-to-complement Switch in the reservation Suppléments section had only a tooltip +
   aria-label → it read as a bare switch. Added a visible **"Compl."** caption label to all four

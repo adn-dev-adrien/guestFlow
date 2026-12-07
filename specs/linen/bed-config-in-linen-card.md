@@ -66,6 +66,7 @@ the new invariant.
    (+ "Dispo restante") stays in the **Voyageurs** card and is shown
    whenever `babies > 0` — a baby bed is an independent resource, not a
    linen item, so it is NOT moved into the linen card.
+   *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the gate is now `babies + children > 0`, and the count is bounded by the free cots only.*
 2. **Bed counts appear inside the "Linge de lit" option card** —
    when the option is enabled (Switch ON), the three `TextField`s
    are rendered below the existing quantity + complement row, inside
@@ -77,6 +78,7 @@ the new invariant.
    (auto-zero). Toggling back ON starts with empty inputs. **`babyBeds`
    is exempt (follow-up #6):** it is not cleared by the Switch and lives
    in the Voyageurs card, gated only on `babies > 0`.
+   *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): gated on `babies + children > 0`.*
 4. **The "Linge de lit" option card is always shown when the option
    is in the property catalog** — whether the property auto-includes
    it as a default or not. No new rendering condition. This is

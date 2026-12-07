@@ -63,7 +63,7 @@ const MISSING = {
 };
 
 const seen = { drafts: null };
-function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = null, party = { adults: 4, children: 2, babies: 1 } }) {
+function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = null, party = { adults: 4, children: 2, babies: 1 }, bookingId = null }) {
   const [drafts, setDrafts] = useState(initialDraft ? { [ID]: initialDraft } : {});
   // date-literal-ok: dates only travel to the mocked API, nothing compares them with today
   const [form, setForm] = useState({ startDate: '2027-06-25', endDate: '2027-06-27', ...party });
@@ -81,6 +81,7 @@ function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = nu
         properties={PROPERTIES}
         compositionRequest={compositionRequest}
         placementAnchorId="placement-anchor"
+        bookingId={bookingId}
       />
     </ThemeProvider>
   );
@@ -167,9 +168,16 @@ test('rule 5 — « Répartir automatiquement » hands the occupied set back to 
   expect(seen.drafts[ID].occupiedAuto).toBe(true);
   expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith({
     // date-literal-ok: the harness's dates echoed back to the mocked API
-    mode: 'privatization', startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
+    mode: 'privatization', bookingId: null, startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
     properties: DRAFT.properties, extraBeds: [], occupiedFixed: false, resetBeds: true,
   });
+});
+
+test('baby-bed-count-independent rule 8 — a saved fiche sends its id, so its own cots are not counted as held elsewhere', async () => {
+  render(<Harness bookingId={42} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Répartir automatiquement' }));
+  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  expect(api.proposePrivatizationPlacement.mock.calls[0][0].bookingId).toBe(42);
 });
 
 test('§6 — a new privatization starts a draft the server places (the fewest properties), once', async () => {

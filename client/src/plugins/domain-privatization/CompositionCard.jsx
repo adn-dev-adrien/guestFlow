@@ -205,7 +205,7 @@ function ExtraBedTile({
 
 export default function CompositionCard({
   cardSx, contentSx, form, updateForm, pluginDrafts, setPluginDraft, refusal = null, readOnly = false,
-  properties = [], compositionRequest = null, placementAnchorId,
+  properties = [], compositionRequest = null, placementAnchorId, bookingId = null,
 }) {
   const draft = (pluginDrafts && pluginDrafts[PLUGIN_ID]) || null;
   const setDraft = useCallback((value) => setPluginDraft(PLUGIN_ID, value), [setPluginDraft]);
@@ -253,14 +253,14 @@ export default function CompositionCard({
   useEffect(() => resetPreview, []);
 
   const latestRef = useRef({});
-  latestRef.current = { draft, form };
+  latestRef.current = { draft, form, bookingId };
   // An answer is applied only if no newer placement was asked and the operator changed nothing while it was on its way: a late answer must not undo a
   // counter typed or a « Répartir automatiquement » clicked meanwhile.
   const placeSeqRef = useRef(0);
   const editSeqRef = useRef(0);
   // `options.auto` hands the choice of the occupied set back to the server and puts every property's beds back to the suggestion (« Répartir automatiquement »).
   const place = useCallback(async (options = {}) => {
-    const { draft: current, form: currentForm } = latestRef.current;
+    const { draft: current, form: currentForm, bookingId: currentBookingId } = latestRef.current;
     if (!current) return;
     placeSeqRef.current += 1;
     const sent = { place: placeSeqRef.current, edit: editSeqRef.current };
@@ -273,6 +273,8 @@ export default function CompositionCard({
       const release = placingMulti && options.auto === true;
       const answer = await api.proposePrivatizationPlacement({
         mode: modeOf(current),
+        // The fiche's own cots are not « held elsewhere »: without its id the free count would count them against it.
+        bookingId: currentBookingId,
         startDate: currentForm.startDate,
         endDate: currentForm.endDate,
         adults: Number(currentForm.adults || 0),
@@ -478,7 +480,7 @@ export default function CompositionCard({
               const next = { ...draft, byHand: false, ...(multi ? {} : { occupiedAuto: true }) };
               editSeqRef.current += 1;
               lastSignatureRef.current = signatureOf(form, next);
-              latestRef.current = { draft: next, form };
+              latestRef.current = { draft: next, form, bookingId };
               setDraft(next);
               place({ auto: true });
             }} disabled={readOnly || placing} sx={{ minHeight: 44 }}>

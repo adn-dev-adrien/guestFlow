@@ -39,7 +39,7 @@ function controller({ termsRequired = false, current = null } = {}) {
     '../../models/clientsModel': { findByEmail: refuseWrite, create: refuseWrite },
     '../../models/devisModel': { create: refuseWrite },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
-    './publicQuoteController': { buildEngineQuote: () => ({}), checkOptionApplicability: () => null, checkResourceApplicability: () => null },
+    './publicQuoteController': { buildEngineQuote: () => ({}), clampBabyBeds: () => 5, checkOptionApplicability: () => null, checkResourceApplicability: () => null },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: termsRequired }), recordPluginVersion: () => {} },
     '../../models/termsModel': { getCurrent: () => current, insertAcceptance: refuseWrite },
   }, () => {

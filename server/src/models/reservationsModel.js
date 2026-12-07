@@ -7,7 +7,7 @@
  * SQL is moved verbatim from the former routes/reservations.js to preserve behavior exactly.
  */
 
-const { todayIso: localTodayIso, localHourMinute, stayHasEnded } = require('../utils/localDate');
+const { todayIso: localTodayIso, stayHasEnded } = require('../utils/localDate');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
 const { usableNumber } = require('../utils/lineInputBounds');
 const db = require('../database');
@@ -1463,7 +1463,6 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // The server's calendar day, not UTC's: between midnight and 2 a.m. in Paris the UTC date is
       // still yesterday (specs/planning/upcoming-reservations-cards.md rule 7).
       const today = localTodayIso();
-      const nowTime = localHourMinute(new Date());
       return database.prepare(sql).all(...params).map((rawRow) => {
         const composedCaution = cautionDefaultOf(database, rawRow.id);
         const row = composedCaution == null ? rawRow : { ...rawRow, propertyDefaultCautionAmount: composedCaution };
@@ -1479,7 +1478,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           clientGrossAmount: row.clientGrossAmount == null ? null : Number(row.clientGrossAmount),
           commissionAmount: deriveCommissionAmount(row),
           // The server's judgement of « over » (calendar-property-parity.md rule 8): the fiche's mini planning tints by it.
-          past: stayHasEnded(row, today, nowTime),
+          past: stayHasEnded(row, today),
           complementAmount: Number(row.complementAmount || 0),
           complementPaid: Number(row.complementPaid || 0),
           complementPaidDate: row.complementPaidDate || null,

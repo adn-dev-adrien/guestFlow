@@ -1,5 +1,5 @@
 /**
- * Public catalog controller (specs/public-api.md) — read-only property list/detail, per-property
+ * Public catalog controller (specs/site/public-api.md) — read-only property list/detail, per-property
  * options, and consolidated availability. Reuses the existing models + occupancy util; applies the
  * public projections so nothing sensitive leaks. No business logic lives here beyond orchestration.
  */
@@ -61,13 +61,13 @@ function listOptions(req, res) {
   const visible = publicSelectableOptions(propertyId, { db, optionsModel })
     .map((opt) => toPublicOption(opt, lang, translate));
   // The cancellation insurance leaves the supplements lists entirely
-  // (specs/cancellation-insurance.md §3.3 rule 18): it gets its own block, with a mandatory
+  // (specs/payments/cancellation-insurance.md §3.3 rule 18): it gets its own block, with a mandatory
   // Oui/Non choice, and must never also appear as one row among the extras. Picked out of the
   // ALREADY filtered list, so an insurance the property offers for free, hides from clients or
   // doesn't apply to simply isn't there.
   const insuranceOption = visible.find((opt) => opt.isCancellationInsurance) || null;
   const selectable = visible.filter((opt) => !opt.isCancellationInsurance);
-  // Grouped, render-ready payload (specs/option-categories.md §4.4). Cheapest-first ordering is
+  // Grouped, render-ready payload (specs/options/option-categories.md §4.4). Cheapest-first ordering is
   // preserved inside each bucket — the widget renders what it receives, in order.
   const { ungrouped, groups } = groupOptionsByCategory(selectable);
   // Rule 16 — the grouping above ran on the FRENCH category, so the drawer groups identically in
@@ -78,7 +78,7 @@ function listOptions(req, res) {
       category: translate.category(g.category),
       options: g.options.slice().sort(byPriceAsc).map((o) => ({ ...o, category: translate.category(o.category) })),
     })),
-    // Null while unpriced (rule 15) or not offered (specs/plugins-phase-3b-neat.md rule 6) — the
+    // Null while unpriced (rule 15) or not offered (specs/plugins/plugins-phase-3b-neat.md rule 6) — the
     // projection and the option list enforce it: no block, no mandatory question. With a plugin pricing
     // it the block stays even at a static 0 and its label announces a per-stay tariff.
     cancellationInsurance: toPublicCancellationInsurance(insuranceOption, {
@@ -94,7 +94,13 @@ function listResources(req, res) {
   const lang = langOf(req);
   // resourcesModel.list resolves applicability (resource_properties pivot, empty = global) and the
   // EFFECTIVE per-property price (property_resource_prices). Public projection strips stock/slots.
-  return ok(res, hideUnoffered(resourcesModel.list(propertyId)).map((row) => toPublicResource(row, lang, translationResolver.forLang(lang))).sort(byPriceAsc));
+  // specs/options/baby-bed-count-independent.md rule 6 — the cot's `stock` is every cot the property reaches (its own
+  // rows and the global ones), counted like the save counts it, not the quantity of one row.
+  const cotStock = resourcesModel.getBabyBedAvailability(propertyId, todayIso(), addDays(todayIso(), 1), null).totalQuantity;
+  return ok(res, hideUnoffered(resourcesModel.list(propertyId))
+    .map((row) => toPublicResource(row, lang, translationResolver.forLang(lang)))
+    .map((item) => (item.isBabyBed ? { ...item, stock: Number(cotStock || 0) } : item))
+    .sort(byPriceAsc));
 }
 
 function getAvailability(req, res) {
@@ -105,11 +111,11 @@ function getAvailability(req, res) {
   if (!v.ok) return failT(res, req, 422, 'VALIDATION_FAILED', 'periodInvalid', withHorizonMessages(v.errors, langOf(req)));
   const { from, to } = v.value;
   // Blocked nights are read a month past `to`, so an arrival near the end of the window still gets
-  // its true earliest departure (specs/booking-drawer-friction.md rule 10). Only [from, to) is returned.
+  // its true earliest departure (specs/site/booking-drawer-friction.md rule 10). Only [from, to) is returned.
   const lookahead = computeBlockedDates(propertyId, from, addDays(to, ARRIVAL_LOOKAHEAD_NIGHTS));
   const blockedDates = lookahead.filter((d) => d >= from && d < to);
   const rules = propertiesModel.listPricingRules(propertyId);
-  // Where the calendar can jump when its window holds no bookable arrival (specs/public-api.md, additive).
+  // Where the calendar can jump when its window holds no bookable arrival (specs/site/public-api.md, additive).
   const nextAvailableDate = findNextAvailableDate({
     from,
     to,

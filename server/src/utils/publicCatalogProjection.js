@@ -158,14 +158,15 @@ function isOfferedPlural(minutes) {
 
 /**
  * Public resource projection: only the fields a visitor needs to pick an add-on resource. `price` is
- * the EFFECTIVE per-property price (resolved by resourcesModel.list). Stock/quantity, opening hours,
- * slot config and internal flags are NOT exposed.
+ * the EFFECTIVE per-property price (resolved by resourcesModel.list). The stock is exposed on the cot only
+ * (`stock`), the widget's bound before any date is chosen; opening hours, slot config and internal flags are NOT exposed.
  */
 function toPublicResource(row, lang = 'fr', translate = null) {
   if (!row) return null;
   const labels = resourcePriceLabels(row.priceType, lang);
   const id = Number(row.id);
   const tr = isResolver(translate) ? translate : null;
+  const isBabyBed = isBabyBedResource(row);
   return {
     id,
     // Rule 5: resolved like an option's title, and `nameEn` starts being exposed alongside — closing
@@ -188,7 +189,10 @@ function toPublicResource(row, lang = 'fr', translate = null) {
     // it used to recognise it by matching « Lit bébé » on this very payload — which stopped matching
     // the day the payload started saying « Baby bed ». Decided on the stored row, so the answer is
     // the same in every language.
-    isBabyBed: isBabyBedResource(row),
+    isBabyBed,
+    // specs/options/baby-bed-count-independent.md rule 6 — the cots the property can reach: the bound of the
+    // stepper until a quote says how many are free on the dates.
+    ...(isBabyBed ? { stock: Number(row.quantity || 0) } : {}),
     // What this property offers on the resource before billing starts. The engine already applies it
     // (pricing.applyPerHourFreeMinutes); until this field existed nothing SAID it, so the visitor read
     // « 30,00 € · par heure » on an hour that costs nothing.
