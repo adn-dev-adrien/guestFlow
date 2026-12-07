@@ -145,6 +145,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
     - A one-property fiche is unchanged: its « Lits bébé » counter in « Voyageurs » already lets the operator type the number.
 
 33. **Typing a bed number never moves the page** (Adrien, 2026-12-07, Safari). A number typed in a property's beds re-places the party (composed-stay-shared-options rule 21), and the live preview used to answer the draft in between — new beds, old placement — with a refusal of that instant only (« Gite : 4 personnes au plus (lits tapés) ») under the property's tile, above the counters: the page went down by its height, then back up ~350 ms later, and the « + » / « − » under the cursor moved with it. The preview now waits while a re-placement is scheduled or on its way: the last answer stays on screen (marked pending), and the preview is asked once, for the placed draft. A refusal the placed draft still deserves is shown, and stays.
+    - Content the placed draft rightly adds above the counters (since the per-property party counters of 2026-12-07: lowering a property's beds can open another property, whose tile then shows its « Adultes / Enfants / Bébés » counters, and « Plus de place ici » under the first one) must not move the counter either. Chrome compensates with CSS scroll anchoring, Safari does not: after a commit, the composed fiche's steppers (« Groupe », a tile's counters, a property's « Lits doubles / Lits simples / Lits bébé ») keep their place on screen — the page scrolls by the distance the field moved, until the layout has been quiet for 1.5 s (6 s at most). The operator's own scroll, or a press anywhere, ends it at once. Generic: `QuantityField`'s `keepInPlace` prop, through the `useKeepInPlace` hook. Measured in WebKit at 390 and 1280 px: the « − » stays within 1 px while the second property opens above it (it used to move 176 px at 390 px).
 
 ### Edge cases
 
@@ -202,6 +203,9 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `plugins/domain-privatization/index.js` | — | T | Contributes `reservation.propertyChoices` and `reservation.compositionCard`; drops `devis.actions` and `reservation.cards` |
 | `plugins/domain-privatization/PrivatizationCard.jsx` | — | T | Becomes `CompositionCard.jsx`: both modes, checkbox tiles in multi, no `BedStrip` |
 | `plugins/domain-privatization/CompositionCard.jsx` | — | T | Rule 32: the typed cots ride the draft row `babyBeds` and re-place the party; the « Ramené à N » note is written on the row (`babyBedsNote`); `resetBeds` on « Répartir automatiquement ». The counter itself moved to the property's card (`OptionRow.jsx`, composed-stay-shared-options rule 16) |
+| `plugins/domain-privatization/CompositionCard.jsx`, `useCompositionPreview.js` | — | T | Rule 33: the preview is held (`hold`) while a re-placement is scheduled or in flight; the steppers carry `keepInPlace` |
+| `components/QuantityField.jsx` | — | T | Rule 33: generic `keepInPlace` prop — after a commit the field keeps its place on screen |
+| `hooks/useKeepInPlace.js` | — | C | Rule 33: generic hook — scrolls the page by the distance an element moved until the layout is quiet; the operator's scroll ends it |
 | `plugins/domain-privatization/BedStrip.jsx`, `NewPrivatizationButton.jsx` | — | D | Deleted |
 
 **Component reuse:** consumes `QuantityField`, `ArithmeticTextField`, `StatusBadge`, `AttentionCard`, `DateField`, existing `OptionRow`. No new generic component. `CompositionCard` is plugin-specific.
@@ -250,6 +254,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 ### Client (Vitest)
 - [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
 - [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
+- [x] `useKeepInPlace.test.jsx` — rule 33 (content appearing above a stepper scrolls the page by the same distance, the hold outlasts the server's answer and ends when quiet, the operator's scroll ends it, no scroll without `keepInPlace`)
 - [x] `CompositionCard.preview-waits-placement.test.jsx` — rule 33 (no preview asked for the draft in between; one preview for the placed draft)
 - [x] `CompositionCard.baby-beds.test.jsx` — rule 32 (7 cases: counter and helper from the tile, typing goes into the draft and the quote, refusal under the counter, the « Ramené à » note, auto placement resets, closing a property drops the number)
 - [x] `ExtrasSection.property-groups.test.jsx` — rules 15, 17

@@ -149,6 +149,7 @@ function PropertyTile({
           <Box data-testid="tile-counters" sx={STEPPER_ROW_SX}>
             {BANDS.filter(({ key }) => key !== 'babies' || tile.babyBeds > 0).map(({ key, label }) => (
               <QuantityField
+                keepInPlace
                 key={key}
                 label={label}
                 value={row[key] || 0}
@@ -396,6 +397,7 @@ export default function CompositionCard({
     const bandRefusal = partyRefusal(key);
     return (
       <QuantityField
+        keepInPlace
         key={key}
         label={`${label}${hint}`}
         value={form[key]}
