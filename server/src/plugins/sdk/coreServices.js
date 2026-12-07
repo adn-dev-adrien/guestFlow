@@ -139,6 +139,12 @@ function resourceBookingOffer() {
   return record ? record.resourceBookingOffer : null;
 }
 
+// SDK 2.63.0 (specs/guest-app/guest-app-bath-session-access.md rules 3, 13) — the « Mon bain » provider a live plugin declared, or null.
+function outsideSessionApp() {
+  const record = registry().all().find((r) => r.outsideSessionApp && registry().isLive(r.id));
+  return record ? record.outsideSessionApp : null;
+}
+
 // SDK 2.26.0 (specs/guest-app/guest-app.md rule 35) — every slot the live plugins hold on a resource between two dates. A
 // source that fails holds nothing: the planning keeps working, and the commit re-checks the slot anyway.
 function resourceHolds({ resourceId, from, to }) {
@@ -216,6 +222,7 @@ module.exports = Object.freeze({
   resourceScheduler,
   slotAvailability,
   resourceBookingOffer,
+  outsideSessionApp,
   resourceHolds,
   homeData,
   homeSelection,

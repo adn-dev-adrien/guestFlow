@@ -19,6 +19,7 @@ const CONTRIBUTOR_MEMBERS = ['id', 'priceTypes', 'priceLine'];
 const SAS_COMMIT_MEMBERS = ['step', 'validate', 'complementItems', 'write'];
 const SCHEDULER_MEMBERS = ['slotsForStay', 'validateSessions'];
 const SLOT_AVAILABILITY_MEMBERS = ['slots', 'validate'];
+const OUTSIDE_SESSION_APP_MEMBERS = ['urlOf', 'gateSessions'];
 const RESOURCE_BOOKING_OFFER_MEMBERS = ['freeSlots', 'quote', 'hold', 'release', 'bookOutside', 'limits'];
 const HOME_DATA_MEMBERS = ['channel', 'catalog', 'readings', 'series', 'queueCommand', 'command', 'confirmed'];
 const ISSUER_MEMBERS = ['id', 'isReady', 'issue', 'findCardBatch', 'attach', 'invoiceStatus'];
@@ -290,6 +291,17 @@ function createContext(id, {
     //   bookingsIn({ from, to, fromTime?, toTime? }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] (with `fromTime` / `toTime`, HH:MM, only those overlapping check-in on `from` → check-out on `to`) — an optional member (SDK 2.41.0);
     //   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → `{ ok: true, units, label, line }` | `{ ok: false, code, message }`: the equipment per person a party owes and its priced fulfilled line (specs/resources/per-person-equipment.md rules 5-7), an optional member (SDK 2.44.0);
     //   `limits` also answers `equipment: { label, included } | null`, and `bookOutside` takes the equipment as a fulfilment `{ role: 'equipment', ... }` (a prepaid cover names `role: 'equipment'` too).
+    // SDK 2.63.0 (specs/guest-app/guest-app-bath-session-access.md rules 3, 13) — the « Mon bain » app of an outside bath session, handed out as `ctx.core.outsideSessionApp()`; one per instance:
+    //   urlOf(bookingId) → the guest link of the booking (created on first need), or '' while the app is off for its resource (the confirmation e-mails' `{{sessionAppUrl}}`);
+    //   gateSessions({ from, to }) → [{ bookingId, resourceName, firstName, date, start, end }]: the sessions whose space shows the gate, which the gate keys list (rule 13).
+    outsideSessionApp(provider) {
+      OUTSIDE_SESSION_APP_MEMBERS.forEach((m) => {
+        if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} outside session app lacks "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.outsideSessionApp);
+      if (other) throw new Error(`${prefix} an outside session app is already declared by ${other.id}`);
+      record.outsideSessionApp = provider;
+    },
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {
         if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} resource booking offer lacks "${m}"`);

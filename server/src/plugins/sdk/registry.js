@@ -71,6 +71,8 @@ function emptyRecord(id) {
     slotAvailability: null,
     // Rules 25, 29, 53 of the campaigns spec (SDK 2.33.0) — the outside bookings another plugin may ask for: free slots, a hold, a booking.
     resourceBookingOffer: null,
+    // specs/guest-app/guest-app-bath-session-access.md rules 3, 13 (SDK 2.63.0) — `{ urlOf(bookingId), gateSessions({ from, to }) }`: the « Mon bain » app of an outside bath session.
+    outsideSessionApp: null,
     // the outside-visit spec rule 37 (SDK 2.32.0) — [{ kind, label, list }]: the sale contexts a plugin offers to the « Proposés à l'arrivée » lists.
     suggestionContexts: [],
     // specs/guest-app/guest-app.md rules 35-36 (SDK 2.26.0) — [{ source, paid }]: what a paid basket link does.
