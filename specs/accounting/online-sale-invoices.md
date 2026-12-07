@@ -145,7 +145,10 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
     Qonto. En attente du virement pour y joindre la pièce. » Failed after rule 16: « Facture F-… · pièce non
     rattachée : aucun virement trouvé en 10 jours. » plus the two buttons. The on-site batch wording is unchanged
     for desk card payments. The provider's name comes from the server (`attachment.creditLabel`), never from the
-    client.
+    client. A booking whose invoice is owed and not made yet (`booking.invoiceAuto`, from the server) reads like
+    the voucher: « Facture en attente » + « Réessayer » (`pending`), the address fields + « Créer la facture »
+    (`needs-address`), « Facture non créée : <Qonto's message> » + « Créer la facture » (`failed`), « Facturation
+    Qonto non connectée » when Qonto is not ready.
 19. **Gift voucher** — the voucher detail gets an « Facture » line, from the server: the number and the same
     attachment states as rule 18, « Facture en attente » with « Réessayer » while issuing is retried, the address
     fields when Qonto asks for them, « Caisse interne : pas de facture », « Offert : pas de facture », « Facturation
@@ -168,7 +171,7 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 23. **Three actions on every issued invoice**, on the bath booking and on the gift voucher alike, beside its
     number: « Voir la facture », « Ouvrir dans Qonto », « Envoyer par mail ». They apply to any invoice the two
     plugins issued, by hand or automatically, whatever its attachment state. A cancelled invoice keeps « Voir »
-    and « Ouvrir dans Qonto » only.
+    and « Ouvrir dans Qonto » only, drawn with the cancelled note above whatever offers a new invoice.
 24. **Voir la facture** shows Qonto's own PDF inside GuestFlow: the server fetches it
     (`issuer.invoicePdf(invoiceId)`, built on `qontoClient.getClientInvoicePdf`) and streams it; nothing is
     stored. From `sm` it opens in a `FormDialog` with the PDF and a « Télécharger » action; on `xs` it opens the
@@ -326,7 +329,7 @@ Server unit tests, one file per subject:
 - `server/src/tests/outside-invoice-mail.unit.test.js` — rules 26-28 (manual only, PDF attached, FR/EN, refused
   address, history row, resend fetches the PDF again).
 
-Client (Vitest): `InvoicePdfDialog.test.jsx`, `InvoiceMailDialog.test.jsx` (refusal on the field, preview, toast), `InvoiceAttachmentBlock.states.test.jsx` (each rule-18 state), `GiftVoucherDetail.invoice.test.jsx`,
+Client (Vitest): `InvoicePdfDialog.test.jsx`, `InvoiceMailDialog.test.jsx` (refusal on the field, preview, toast), `InvoiceAttachmentBlock.states.test.jsx` (each rule-18 state), `BookingInvoiceBlock.test.jsx` (the bath's owed invoice states, a cancelled invoice keeps its two actions), `GiftVoucherDetail.invoice.test.jsx`,
 `NewVoucherPage.internal-cash.test.jsx`.
 
 E2E: a voucher bought on the public page with a stubbed provider shows its invoice on the detail page.
@@ -362,7 +365,7 @@ credit), and the 20 % credit checked 90 days later. Checked at ≤600, ~900 and 
 - [x] `hourly-resources`: `issueAtPayment` (hooked in `bookOutside` for a payment link), routing by where the money arrived, voucher part left out, endpoints, mail
 - [x] `gift-vouchers`: `invoicing.js`, `internalCash`, books carry the invoice number, hourly job `gift-voucher-invoices-watch`, endpoints, mail
 - [x] Client: `InvoiceAttachmentBlock`, `InvoicePdfDialog`, `InvoiceMailDialog`, `GiftVoucherInvoice`, « Caisse interne » on the desk sale
-- [x] Tests: server 5 new files (`session-invoice-at-payment` 13, `gift-voucher-invoice` 16, `sale-invoice-attachments` 13, `credits-of` 4, `outside-invoice-mail` 9), client 5 new files (`InvoiceAttachmentBlock.states` 7, `InvoicePdfDialog` 4, `InvoiceMailDialog` 6, `GiftVoucherDetail.invoice` 9, `NewVoucherPage.internal-cash` 3)
+- [x] Tests: server 5 new files (`session-invoice-at-payment` 13, `gift-voucher-invoice` 16, `sale-invoice-attachments` 13, `credits-of` 4, `outside-invoice-mail` 9), client 5 new files (`InvoiceAttachmentBlock.states` 7, `InvoicePdfDialog` 4, `InvoiceMailDialog` 6, `GiftVoucherDetail.invoice` 9, `NewVoucherPage.internal-cash` 3), plus 5 cases in `BookingInvoiceBlock.test` (owed invoice states, cancelled invoice actions)
 
 ### Implementation notes — where the code differs from the text above (all additive)
 
