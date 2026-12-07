@@ -282,12 +282,18 @@ function createComposer({ db, model, schedule }) {
    * « offered » is included in that group only), nothing in a privatization but the cleaning of each occupied property (pre-selected, billed, Q1).
    * → `[{ optionId, quantity, offered }]`.
    */
+  // Multi: the property's defaults, as on its own fiche. Privatization (rule 17, amended 2026-12-07): its « Comprise » defaults stay offered, and its cleaning
+  // is pre-selected — billed unless « Comprise ». The cleaning is the property's default one when it has one, never an archived article.
   function defaultsOf(mode, propertyId) {
-    if (mode === 'multi') return defaults().listForProperty(propertyId).map((d) => ({ optionId: Number(d.optionId), quantity: 1, offered: Boolean(d.offered), ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
+    const listed = defaults().listForProperty(propertyId).map((d) => ({ optionId: Number(d.optionId), quantity: 1, offered: Boolean(d.offered), ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
+    if (mode === 'multi') return listed;
     const { isCleaningOption } = sdk.coreModule('cleaningOption');
-    const cleaning = db.prepare(`SELECT o.* FROM options o JOIN property_options po ON po.optionId = o.id WHERE po.propertyId = ? AND o.archivedAt IS NULL ORDER BY o.id`)
-      .all(propertyId).find((option) => isCleaningOption(option));
-    return cleaning ? [{ optionId: Number(cleaning.id), quantity: 1, offered: false }] : [];
+    const cleanings = db.prepare(`SELECT o.* FROM options o JOIN property_options po ON po.optionId = o.id WHERE po.propertyId = ? AND o.archivedAt IS NULL ORDER BY o.id`)
+      .all(propertyId).filter((option) => isCleaningOption(option));
+    const cleaning = cleanings.find((option) => listed.some((d) => d.optionId === Number(option.id))) || cleanings[0];
+    const included = listed.filter((d) => d.offered);
+    if (!cleaning || included.some((d) => d.optionId === Number(cleaning.id))) return included;
+    return [{ optionId: Number(cleaning.id), quantity: 1, offered: false }, ...included];
   }
 
   // Composed-stay-shared-options rule 3 — the ids of the articles read once for the whole stay: a property's own group never pre-selects them (the stay's group does, rule 8).
@@ -420,8 +426,8 @@ function createComposer({ db, model, schedule }) {
       // Rule 32 — the cots of this property: what it bills, and whether the operator typed them (the cot gate then reads this number, not the stay's).
       babyBeds: placementRules.cotsOf(p.row),
       cotsTyped: placementRules.cotsTyped(p.row),
-      defaultOptionIds: multi ? defaultsOf(mode, p.row.propertyId).map((d) => d.optionId) : [],
-      defaultOfferedOptionIds: multi ? defaultsOf(mode, p.row.propertyId).filter((d) => d.offered).map((d) => d.optionId) : [],
+      defaultOptionIds: defaultsOf(mode, p.row.propertyId).map((d) => d.optionId),
+      defaultOfferedOptionIds: defaultsOf(mode, p.row.propertyId).filter((d) => d.offered).map((d) => d.optionId),
       freeUnits: multi,
     }));
     const optionGroups = held.map((p) => ({

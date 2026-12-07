@@ -4,7 +4,8 @@
  *
  *   buildStayWide({ properties, nights, soldIds }) → { options, timedOptions, defaultOptionIds }
  *     properties   the included properties, the lead first (largest first): `{ propertyId, persons, freeUnits, catalogue: Map<optionId, option>, defaultOptionIds: Set, defaultOfferedOptionIds: Set }`
- *                  — `freeUnits === false` is a privatization (no free unit, rule 6), the catalogue already holds each property's own price and free units
+ *                  — `freeUnits === false` is a privatization (no catalogue free unit, rule 6; its « Comprise » still counts, rule 7), the catalogue already holds
+ *                    each property's own price and free units
  *     nights       the stay's nights (a « Comprise » per-night or per-person-per-night article counts them, rule 7)
  *     soldIds      the articles a stored stay already sold stay-wide: kept stay-wide even if the catalogue flag was unticked since (rule 10)
  *   options        Map<optionId, option> — the common article, priced at the HIGHEST of the properties that offer it (rule 4), its free units the SUM of theirs plus the
@@ -47,7 +48,7 @@ function buildStayWide({ properties, nights, soldIds = new Set() }) {
   offered.forEach((offers, optionId) => {
     const base = offers[0].option;
     const comprise = offers
-      .filter(({ property }) => property.freeUnits !== false && property.defaultOfferedOptionIds.has(optionId))
+      .filter(({ property }) => property.defaultOfferedOptionIds.has(optionId))
       .reduce((sum, { property, option }) => sum + articles.unitsPerQuantity(option.priceType, Math.max(0, Number(property.persons) || 0), nights), 0);
     options.set(optionId, {
       ...base,

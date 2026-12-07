@@ -17,6 +17,7 @@ import { useAppDialogs, useToast } from '../components/DialogProvider';
 import api from '../api';
 import useDayMarkers from '../hooks/useDayMarkers';
 import useMonthDataCache from '../hooks/useMonthDataCache';
+import useRefreshOnReturn from '../hooks/useRefreshOnReturn';
 import useServerToday from '../hooks/useServerToday';
 import { getDayOccupancyConflictMessage, getRangeOccupancyConflictInfo } from '../utils/reservationConflicts';
 import { withFrom } from '../utils/navigation';
@@ -117,6 +118,7 @@ export default function CalendarPage() {
     };
   }, [selectedProp]);
   const cache = useMonthDataCache(selectedProp || ALL, loadPropertyMonth);
+  useRefreshOnReturn(cache.refresh);
 
   // Everything the loaded months know, merged: the cells, the drag guards and the conflict hints read it.
   const loaded = useMemo(() => {

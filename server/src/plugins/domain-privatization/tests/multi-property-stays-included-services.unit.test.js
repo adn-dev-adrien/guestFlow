@@ -45,12 +45,12 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(linesOf(id).map((l) => [l.propertyId, l.offered]), [[ESTIVA, 1], [GRANJA, 0]]);
   });
 
-  test('rule 28 — a privatization: the cleaning of each property stays, and nothing is offered', () => {
+  test('rules 17, 28 — a privatization: the cleaning of each property stays, Estiva\'s « Comprise » still offered (amended 2026-12-07)', () => {
     const dates = { startDate: fx.inDays(180), endDate: fx.inDays(183) };
     const id = devisModel.create(fx.body({ ...composition('privatization'), ...dates, selectedOptions: BOTH })).data.id;
     assert.equal(linesOf(id).length, 2);
     assert.ok(devisModel.update(id, { ...fx.body({ ...composition('privatization'), ...dates, selectedOptions: [] }), id }).ok);
-    assert.deepEqual(linesOf(id).map((l) => l.offered), [0, 0]);
+    assert.deepEqual(linesOf(id).map((l) => [l.propertyId, l.offered]), [[ESTIVA, 1], [GRANJA, 0]]);
   });
 
   test('rule 29 — one article may be sold once per property; the same article twice on one property is still refused', () => {

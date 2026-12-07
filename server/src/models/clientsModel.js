@@ -427,7 +427,7 @@ function createModel(database) {
   function listReservationsForClient(clientId) {
     const rows = database.prepare(`
       SELECT r.id, r.clientId, r.propertyId, p.name AS propertyName, r.startDate, r.endDate,
-        r.kind, r.platform, r.finalPrice, r.adults, r.children, r.teens, r.babies, r.checkOutTime
+        r.kind, r.platform, r.finalPrice, r.adults, r.children, r.teens, r.babies, r.checkOutTime, r.departureSasDoneAt
       FROM reservations r
       LEFT JOIN properties p ON p.id = r.propertyId
       WHERE r.kind IN ('reservation', 'cancelled', 'superseded') AND r.clientId = ?
@@ -437,7 +437,7 @@ function createModel(database) {
     const today = localTodayIso();
     const nowTime = localHourMinute(new Date());
     return rows
-      .map(({ checkOutTime, ...r }) => ({ ...r, nights: computeNights(r.startDate, r.endDate), past: stayHasEnded({ endDate: r.endDate, checkOutTime }, today, nowTime) }))
+      .map(({ checkOutTime, departureSasDoneAt, ...r }) => ({ ...r, nights: computeNights(r.startDate, r.endDate), past: stayHasEnded({ endDate: r.endDate, checkOutTime, departureSasDoneAt }, today, nowTime) }))
       .sort(compareByCurrentDate);
   }
 

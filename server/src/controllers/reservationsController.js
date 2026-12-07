@@ -2626,8 +2626,8 @@ function applyUpdate(req, res, pastUnlocked, {
   // cannot be dropped. The fiche locks its Switch ON; the server makes that a guarantee rather than
   // a UI convention, so the declared tourist-tax base can never depend on a keystroke. Still bounded
   // by what the reservation already carries — rule 3 above is untouched.
-  // Multi-property-stays rule 17 — on a « several properties » stay the guard is per property: each line's own property decides what it includes.
-  const restoredIncludedLines = composedStay && req.body.stayCompositionMode === 'multi'
+  // Multi-property-stays rules 17, 28 — on a composed stay the guard is per property: each line's own property decides what it includes.
+  const restoredIncludedLines = composedStay && ['multi', 'privatization'].includes(req.body.stayCompositionMode)
     ? carriedIncludedServicesToRestore({
       leadPropertyId: propertyId,
       carriedLines: db.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(id),
