@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmation de séance</title>
+<style>
+/* VOICE: calme, chaleureux, une maison qui écrit à ses hôtes.
+   IDEA: la lettre et l'invitation telles que le client les reçoit, qu'on fait varier à la main.
+   PICTURE: le mail (carte d'invitation + lettre) puis l'événement tel qu'il s'inscrit dans l'agenda.
+   COLOUR and TYPE: tokens Maison — papier #F8F5EF, sapin #2F5D46, miel #C99038 ; police système, Georgia pour l'en-tête de lettre.
+   LAYOUT: réglages à gauche, mail à droite ; sous 900px le mail d'abord ; agenda puis arbitrages en dessous. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F8F5EF,#1B1D19);--paper:light-dark(#FFFFFF,#24271F);--ink:light-dark(#27251F,#ECE8DD);
+  --muted:light-dark(#6E6A5E,#A9A493);--line:light-dark(#E4DFD3,#3A3D33);--fir:light-dark(#2F5D46,#8CC4A6);
+  --firbg:#2F5D46;--honey:#C99038;--soft:light-dark(#EEF3EF,#22302A);
+  --err:light-dark(#A8433A,#E59A90);--errsoft:light-dark(#F7E7E4,#3A2522);
+  --land:light-dark(#E3EADF,#26302A);--road:light-dark(#FFFFFF,#3B4237);--wood:light-dark(#C9D8C3,#2E3D33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band+.band{padding-top:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 10px;text-wrap:balance;font-weight:650;letter-spacing:-.01em}
+h2{font-size:21px;line-height:1.2;margin:0 0 12px;font-weight:650}
+.lead{max-width:70ch;color:var(--muted);margin:0}
+.done{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.done li{font-size:13px;background:var(--soft);color:var(--fir);border-radius:999px;padding:5px 12px}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.main{order:-1}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ctl{margin:0 0 16px}.ctl:last-child{margin:0}
+.lab{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--firbg);color:#fff}
+button:focus-visible,input:focus-visible,label.opt:focus-within,a:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+input[type=text],input[type=number]{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+input.bad{border-color:var(--err);background:var(--errsoft)}
+.err{color:var(--err);font-size:13px;margin:6px 0 0}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--fir);flex:none}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.client{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 12px 32px -18px rgba(39,37,31,.3)}
+.hdr{padding:14px 18px;border-bottom:1px solid var(--line);font-size:14px;display:grid;gap:2px}
+.hdr .s{font-size:17px;font-weight:650;margin-top:4px}
+.inv{margin:14px 18px 0;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:14px;align-items:start}
+.day{width:56px;text-align:center;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.day b{display:block;background:var(--firbg);color:#fff;font-size:11px;padding:2px 0;font-weight:600}
+.day span{display:block;font-size:24px;font-weight:650;padding:2px 0 4px}
+.inv h4{margin:0;font-size:16px}.inv p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.rsvp{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rsvp span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.rsvp span:first-child{border-color:var(--fir);color:var(--fir);font-weight:600}
+.att{margin:10px 18px 0;font-size:13px;color:var(--muted)}
+.att b{color:var(--ink);font-weight:600}
+.letterbg{background:var(--bg);padding:clamp(12px,3vw,28px);margin-top:14px}
+.letter{max-width:560px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:clamp(20px,4vw,36px);line-height:1.6;transition:opacity .18s ease}
+.letter.fade{opacity:.35}
+.lhead{text-align:center;margin:0 0 22px}
+.lhead h3{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+.lhead i{display:block;width:56px;height:2px;margin:14px auto 0;background:var(--honey)}
+.letter p{margin:0 0 16px}.letter p.ll{margin-bottom:8px}
+.letter ul{margin:0 0 16px;padding-left:20px}.letter li{margin:0 0 4px}
+.letter table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:15px}
+.letter td{padding:8px 0;vertical-align:top;border-top:1px solid var(--line)}
+.letter td:first-child{color:var(--muted);padding-right:12px;width:40%}
+.letter a{color:var(--fir);overflow-wrap:anywhere}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+@media(max-width:760px){.cal{grid-template-columns:minmax(0,1fr)}}
+.ev{padding:20px;border-left:4px solid var(--fir)}
+.ev h3{margin:0 0 4px;font-size:22px;line-height:1.2}
+.ev .when{margin:0 0 14px;color:var(--muted)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;margin:0 0 12px;font-size:15px}
+.row svg{width:18px;height:18px;margin-top:3px;fill:none;stroke:var(--muted);stroke-width:1.8}
+.notes{white-space:pre-line;font-size:14px;color:var(--ink);background:var(--bg);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
+.map{position:relative;min-height:260px}.map svg{position:absolute;inset:0;width:100%;height:100%}
+.maplab{position:absolute;left:12px;bottom:12px;right:12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.maplab b{display:block;font-size:14px}
+.acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--firbg);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;color:var(--fir);border:1px solid var(--line)}
+details{margin-top:12px}summary{cursor:pointer;font-size:14px;color:var(--fir);min-height:32px}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols ul{margin:0;padding-left:18px}.cols li{margin:0 0 6px}
+.q{border-top:1px solid var(--line);padding:18px 0}.q:first-child{border-top:0}
+.q h3{font-size:16px;margin:0 0 4px;font-weight:650}.q .why{font-size:14px;color:var(--muted);margin:0 0 10px;max-width:72ch}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 8px;cursor:pointer;background:var(--paper)}
+label.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+label.opt:has(input:checked){border-color:var(--fir);background:var(--soft)}
+.opt small{display:block;color:var(--muted);font-size:13px}
+.rec{font-size:12px;color:var(--fir);font-weight:600;margin-left:6px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.letter{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>La confirmation de séance, avec son invitation d'agenda</h1>
+  <p class="lead">Le texte reprend la forme des J-7 et J-2 avec tes choix. Il s'adapte maintenant à ce que le client a pris : les peignoirs sont fournis aux visiteurs (équipement par personne du bain), et une serviette prise dans les compléments n'est plus à apporter. Le mail porte une invitation : un clic l'ajoute à l'agenda, avec le lieu déjà rempli et l'itinéraire à portée de main.</p>
+  <ul class="done"><li>Objet : « Votre bain nordique du samedi 12 décembre »</li><li>Accueil sans « au calme du domaine »</li><li>Arriver une dizaine de minutes avant</li><li>Lien CGV comme le séjour</li></ul>
+</div>
+
+<div class="band">
+  <div class="grid">
+    <div class="panel" aria-label="Réglages de l'aperçu">
+      <div class="ctl"><span class="lab">Mail</span>
+        <div class="seg" data-k="pay"><button data-v="site" aria-pressed="true">Payée en ligne</button><button data-v="voucher" aria-pressed="false">Bon cadeau</button></div></div>
+      <div class="ctl"><span class="lab">Langue</span>
+        <div class="seg" data-k="lang"><button data-v="fr" aria-pressed="true">Français</button><button data-v="en" aria-pressed="false">English</button></div></div>
+      <div class="ctl"><label class="lab" for="fn">Prénom du client</label>
+        <input id="fn" type="text" value="Camille" autocomplete="off">
+        <p class="hint">Vide : « Bonjour, » sans prénom.</p></div>
+      <div class="ctl"><label class="lab" for="pp">Personnes</label>
+        <input id="pp" type="number" min="1" max="8" value="4" inputmode="numeric">
+        <p class="err" id="ppErr" role="alert"></p></div>
+      <div class="ctl"><label class="check"><input type="checkbox" id="robes" checked> Peignoirs fournis (équipement du bain)</label>
+        <label class="check"><input type="checkbox" id="towels"> Serviettes prises en complément</label>
+        <p class="hint">La phrase « Dans votre sac » suit ces deux cases : rien de ce qui est fourni n'est demandé, et rien n'est proposé à la vente.</p></div>
+      <p class="hint">Données d'exemple : samedi 12 décembre 2026, 18 h–20 h, prix indicatifs.</p>
+    </div>
+
+    <div class="main">
+      <div class="client" aria-live="polite">
+        <div class="hdr"><span><b>Domaine Solio</b> · à camille.martin@exemple.fr</span><span class="s" id="subj"></span></div>
+        <div class="inv" id="inv"></div>
+        <p class="att" id="att"></p>
+        <div class="letterbg"><div class="letter" id="letter"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Dans l'agenda du client</h2>
+  <div class="cal">
+    <div class="ev" id="ev"></div>
+    <div class="map" aria-label="Lieu de l'événement">
+      <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="400" height="260" fill="var(--land)"/>
+        <path d="M-10 70 C90 40 150 120 240 100 S380 40 420 70 L420 -10 L-10 -10Z" fill="var(--wood)"/>
+        <path d="M-10 220 C80 180 160 230 250 190 S360 150 420 170 L420 270 L-10 270Z" fill="var(--wood)" opacity=".7"/>
+        <path d="M-10 160 C70 150 120 120 200 128 S330 170 420 140" stroke="var(--road)" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M200 128 C205 110 215 100 224 92" stroke="var(--road)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="224" cy="96" rx="14" ry="5" fill="#000" opacity=".15"/>
+        <path d="M224 94 C224 94 206 72 206 60 a18 18 0 0 1 36 0 C242 72 224 94 224 94Z" fill="#A8433A"/>
+        <circle cx="224" cy="60" r="6.5" fill="#fff"/>
+      </svg>
+      <div class="maplab" id="maplab"></div>
+    </div>
+  </div>
+  <div class="acts"><button class="btn" id="dl">Ouvrir l'invitation (.ics)</button><span class="hint" id="dlHint" style="margin:0">Depuis la version locale dans Safari, le fichier s'ouvre dans Calendrier : c'est le vrai test.</span></div>
+  <details><summary>Voir le fichier d'invitation</summary><pre id="ics"></pre></details>
+</div>
+
+<div class="band">
+  <div class="cols">
+    <div><h2>Ce qu'on fait</h2><ul>
+      <li>Textes FR et EN des deux modèles (site et « Mon bain »), sur la forme du séjour et du J-2.</li>
+      <li>« Dans votre sac » calculé par le serveur : maillot toujours, serviette seulement si aucune n'est prise ou comprise ; peignoirs annoncés quand le bain en fournit.</li>
+      <li>Une invitation jointe (.ics) : titre, horaires à l'heure de Paris, lieu avec position GPS (épingle sur la carte, temps de trajet), itinéraire, rappel, téléphone.</li>
+      <li>Même identifiant d'événement au « Renvoyer » : l'agenda met à jour, il ne crée pas de doublon.</li></ul></div>
+    <div><h2>Ce qu'on ne fait pas</h2><ul>
+      <li>Pas de rappel par mail avant la séance.</li>
+      <li>Pas d'annulation ou de déplacement envoyé à l'agenda (possible plus tard grâce au même identifiant).</li>
+      <li>Rien de vendu dans la confirmation.</li>
+      <li>Pas de changement de la lettre (logo, couleurs).</li></ul></div>
+    <div><h2>Le risque</h2><ul>
+      <li>Un modèle retouché à la main dans Mails garde l'ancien texte ; l'invitation, elle, part quand même.</li>
+      <li>En invitation « réunion », un client qui clique « Oui » envoie une réponse automatique à la boîte de la maison.</li>
+      <li>Sans position du lieu d'arrivée saisie, l'invitation ne porte que l'adresse : les agendas la géolocalisent eux-mêmes, moins précisément.</li></ul></div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Arbitrages</h2>
+  <p class="lead" style="margin-bottom:8px">Chaque choix change l'aperçu.</p>
+  <div id="qs"></div>
+  <div class="acts"><button class="btn" id="copyBtn">Copier mes choix</button><span id="copied" class="hint" style="margin:0" aria-live="polite"></span></div>
+  <pre id="summary"></pre>
+</div>
+
+<script>
+{
+const Q = [
+  { id: 'kind', title: 'Forme de l\'invitation', why: 'Une invitation de réunion s\'affiche en carte en haut du mail dans Gmail, Outlook et Apple Mail. Un simple fichier n\'apparaît souvent qu\'en pièce jointe.', opts: [
+    { v: 'request', l: 'Invitation de réunion', s: 'Carte « Ajouter à l\'agenda » avec Oui / Peut-être / Non. Un « Oui » envoie une réponse automatique à la boîte de la maison.', rec: true },
+    { v: 'publish', l: 'Simple événement à ajouter', s: 'Pas de réponse envoyée ; selon la messagerie, une pièce jointe à ouvrir plutôt qu\'une carte.' } ] },
+  { id: 'alarm', title: 'Rappel dans l\'agenda', why: 'Une alerte que le téléphone du client affiche de lui-même.', opts: [
+    { v: '2h', l: '2 heures avant', s: 'Le temps de prendre la route.', rec: true },
+    { v: 'eve', l: 'La veille à 18 h' },
+    { v: 'none', l: 'Aucun rappel' } ] },
+  { id: 'place', title: 'D\'où vient le lieu de l\'invitation', why: 'Le point d\'arrivée précis (nom, position GPS, fiche Google) est aujourd\'hui un réglage de l\'appli séjour (Studio → Lieux). Le mail de séance vit dans un autre plugin.', opts: [
+    { v: 'core', l: 'Remonter le point d\'arrivée dans Réglages → Maison', s: 'Une seule saisie, lue par l\'appli séjour, le J-2 et la séance. Déplacement du réglage existant, sans ressaisie.', rec: true },
+    { v: 'plugin', l: 'Le laisser dans l\'appli séjour et le prêter au plugin du bain', s: 'Moins de changement, mais l\'invitation perd sa position si l\'appli séjour est désactivée.' },
+    { v: 'addr', l: 'L\'adresse de la maison seulement', s: 'Rien à saisir ; les agendas géolocalisent l\'adresse, parfois à côté.' } ] },
+  { id: 'title', title: 'Titre de l\'événement', why: 'Le nom de la ressource vient du catalogue : rien n\'est écrit en dur.', opts: [
+    { v: 'a', l: '« Bain nordique · Domaine Solio »', rec: true },
+    { v: 'b', l: '« Bain nordique au Domaine Solio »' } ] },
+];
+const S = { pay: 'site', lang: 'fr', fn: 'Camille', pp: 4, robes: true, towels: false };
+for (const q of Q) S[q.id] = q.opts.find((o) => o.rec).v;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ADDR = '215 Côte de Japperenard, 07290 Satillieu';
+const LAT = 45.1615892, LNG = 4.6299588;
+const PHONE = '06 15 73 93 37';
+const CGV = 'https://domainesolio.com/conditions-generales/';
+const ROUTE = () => S.place === 'addr' ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ADDR) + '&travelmode=driving'
+  : `https://www.google.com/maps/dir/?api=1&destination=${LAT},${LNG}&travelmode=driving`;
+const eur = (n, en) => en ? `€${n}.00` : `${n},00 €`;
+
+function facts() {
+  const en = S.lang === 'en', n = S.pp;
+  const total = 60 + (S.towels ? n * 3 : 0);
+  const included = [S.robes ? (en ? `${n} bathrobes` : `${n} peignoirs`) : '', S.towels ? (en ? `${n} towels` : `${n} serviettes`) : ''].filter(Boolean);
+  const bring = en ? (S.towels ? 'a swimsuit' : 'a swimsuit and a towel') : (S.towels ? 'un maillot de bain' : 'un maillot de bain et une serviette');
+  const waiting = S.robes && S.towels ? (en ? ' Bathrobes and towels will be waiting for you.' : ' Peignoirs et serviettes vous attendront sur place.')
+    : S.robes ? (en ? ' Your bathrobes will be waiting for you.' : ' Vos peignoirs vous attendront sur place.')
+    : S.towels ? (en ? ' Your towels will be waiting for you.' : ' Vos serviettes vous attendront sur place.') : '';
+  return { en, n, total, included, bring, waiting, ppl: en ? `${n} ${n > 1 ? 'people' : 'person'}` : `${n} personne${n > 1 ? 's' : ''}` };
+}
+
+function mailText() {
+  const f = facts(), en = f.en, v = S.pay === 'voucher', fn = S.fn.trim();
+  const L = [en ? `Hello${fn ? ' ' + fn : ''},` : `Bonjour${fn ? ' ' + fn : ''},`, ''];
+  L.push(en ? `Thank you for your booking. Your nordic bath is booked${v ? ' with your gift voucher' : ''}: we look forward to seeing you on Saturday 12 December, from 6 pm to 8 pm. All that will be left is to slip into the hot water.`
+    : `Merci pour votre réservation. Votre bain nordique est réservé${v ? ' avec votre bon cadeau' : ''} : nous vous attendons le samedi 12 décembre, de 18 h à 20 h. Il ne vous restera qu'à vous glisser dans l'eau chaude.`, '');
+  L.push(en ? 'Your session:' : 'Votre séance :', en ? '- Date: Saturday 12 December 2026' : '- Date : samedi 12 décembre 2026', en ? '- Time: 6 pm to 8 pm' : '- Horaire : de 18 h à 20 h', en ? `- Guests: ${f.ppl}` : `- Personnes : ${f.ppl}`);
+  if (f.included.length) L.push(en ? `- Included: ${f.included.join(', ')}` : `- Compris : ${f.included.join(', ')}`);
+  L.push(v ? (en ? '- Paid with: gift voucher no. BC-2026-0142' : '- Réglé par : bon cadeau n° BC-2026-0142') : (en ? `- Paid online: ${eur(f.total, en)}` : `- Réglé en ligne : ${eur(f.total, en)}`));
+  L.push('', en ? 'Your arrival' : 'Votre arrivée', en ? `- Address: ${ADDR}` : `- Adresse : ${ADDR}`, en ? `- Directions: ${ROUTE()}` : `- Itinéraire : ${ROUTE()}`);
+  L.push(en ? '- Arrive about ten minutes before 6 pm, to settle in.' : '- Arrivez une dizaine de minutes avant 18 h, le temps de vous installer.');
+  L.push(en ? `- In your bag: ${f.bring}.${f.waiting}` : `- Dans votre sac : ${f.bring}.${f.waiting}`, '');
+  L.push(en ? 'The invitation attached adds the session to your calendar in one click.' : 'L\'invitation jointe ajoute la séance à votre agenda en un clic.', '');
+  L.push(en ? `You can find the terms and conditions of your booking here at any time: ${CGV}` : `Vous retrouverez à tout moment les conditions générales de votre réservation ici : ${CGV}`, '');
+  L.push(en ? `A question or something unexpected? Simply reply to this email, or call us on ${PHONE}.` : `Une question ou un imprévu ? Répondez simplement à ce mail, ou appelez-nous au ${PHONE}.`, '');
+  L.push(en ? 'See you very soon,' : 'À très bientôt,', 'Domaine Solio');
+  return { subject: en ? 'Your nordic bath on Saturday 12 December' : 'Votre bain nordique du samedi 12 décembre', text: L.join('\n') };
+}
+
+function eventFacts() {
+  const f = facts(), en = f.en;
+  const title = S.title === 'a' ? (en ? 'Nordic bath · Domaine Solio' : 'Bain nordique · Domaine Solio') : (en ? 'Nordic bath at Domaine Solio' : 'Bain nordique au Domaine Solio');
+  const place = S.place === 'addr' ? ADDR : `Domaine Solio, ${ADDR}`;
+  const notes = (en ? [`Session from 6 pm to 8 pm, ${f.ppl}.`, 'Arrive about ten minutes early, to settle in.', `In your bag: ${f.bring}.${f.waiting}`, '', `Directions: ${ROUTE()}`, `A question or something unexpected: ${PHONE}`]
+    : [`Séance de 18 h à 20 h, ${f.ppl}.`, 'Arrivez une dizaine de minutes avant, le temps de vous installer.', `Dans votre sac : ${f.bring}.${f.waiting}`, '', `Itinéraire : ${ROUTE()}`, `Une question ou un imprévu : ${PHONE}`]).join('\n');
+  const alarm = { '2h': en ? '2 hours before' : '2 heures avant', eve: en ? 'The day before at 6 pm' : 'La veille à 18 h', none: '' }[S.alarm];
+  return { title, place, notes, alarm, en };
+}
+
+const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+function fold(line) { const b = new TextEncoder(); if (b.encode(line).length <= 75) return line; const out = []; let cur = ''; for (const ch of line) { if (b.encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ''; } cur += ch; } out.push(cur); return out.join('\r\n '); }
+function ics() {
+  const e = eventFacts();
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GuestFlow//Session//FR', 'CALSCALE:GREGORIAN', `METHOD:${S.kind === 'request' ? 'REQUEST' : 'PUBLISH'}`,
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Paris', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'END:STANDARD',
+    'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'END:DAYLIGHT', 'END:VTIMEZONE',
+    'BEGIN:VEVENT', 'UID:session-3f9a1c7e@domainesolio.com', 'SEQUENCE:0', 'DTSTAMP:20261207T140000Z', 'DTSTART;TZID=Europe/Paris:20261212T180000', 'DTEND;TZID=Europe/Paris:20261212T200000',
+    `SUMMARY:${icsEsc(e.title)}`, `LOCATION:${icsEsc(e.place)}`];
+  if (S.place !== 'addr') L.push(`GEO:${LAT};${LNG}`, `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS="${ADDR}";X-APPLE-RADIUS=100;X-TITLE="Domaine Solio":geo:${LAT},${LNG}`);
+  L.push(`DESCRIPTION:${icsEsc(e.notes)}`, `URL:${ROUTE()}`, 'STATUS:CONFIRMED', 'TRANSP:OPAQUE');
+  if (S.kind === 'request') L.push('ORGANIZER;CN=Domaine Solio:mailto:contact@domainesolio.com', 'ATTENDEE;CN=Camille Martin;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:camille.martin@exemple.fr');
+  if (S.alarm !== 'none') L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(e.title)}`, S.alarm === '2h' ? 'TRIGGER:-PT2H' : 'TRIGGER;VALUE=DATE-TIME:20261211T170000Z', 'END:VALARM');
+  L.push('END:VEVENT', 'END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+}
+
+const BUL = /^\s*[-•–]\s+(.*\S)\s*$/, REC = /^([^:]{1,40}?)\s*:\s+(\S.*)$/;
+const LNK = /(https?:\/\/[^\s<>"]+)|((?:0[1-9])(?:[\s.]\d{2}){4})/g;
+const inl = (s) => { let o = '', last = 0; for (const m of s.matchAll(LNK)) { o += esc(s.slice(last, m.index)); o += m[1] ? `<a href="${esc(m[1])}">${esc(m[1])}</a>` : `<a href="tel:${m[2].replace(/\s/g, '')}" style="white-space:nowrap">${esc(m[2])}</a>`; last = m.index + m[0].length; } return o + esc(s.slice(last)); };
+function render(text) {
+  return text.split(/\n[ \t]*\n/).map((b) => b.split('\n').filter((l) => l.trim())).filter((b) => b.length).map((b) => {
+    const out = []; let run = [], bul = null;
+    const flush = (next) => { if (!run.length) return;
+      if (bul) { const r = run.map((i) => REC.exec(i)); out.push(r.every((m) => m && !/https?:/.test(m[1])) ? `<table>${r.map(([, a, c]) => `<tr><td>${inl(a)}</td><td>${inl(c)}</td></tr>`).join('')}</table>` : `<ul>${run.map((i) => `<li>${inl(i)}</li>`).join('')}</ul>`); }
+      else out.push(`<p${next ? ' class="ll"' : ''}>${run.map((l) => inl(l.trim())).join('<br>')}</p>`);
+      run = []; };
+    for (const line of b) { const m = BUL.exec(line), isB = Boolean(m); if (isB !== bul) { flush(isB); bul = isB; } run.push(m ? m[1] : line); }
+    flush(); return out.join('');
+  }).join('');
+}
+
+const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const BELL = '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+const NOTE = '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
+const letter = document.getElementById('letter');
+function draw() {
+  const m = mailText(), e = eventFacts(), en = e.en;
+  document.getElementById('subj').textContent = m.subject;
+  letter.innerHTML = '<div class="lhead"><h3>Domaine Solio</h3><i></i></div>' + render(m.text);
+  document.getElementById('inv').innerHTML = `<div class="day"><b>${en ? 'DEC' : 'DÉC.'}</b><span>12</span></div><div><h4>${esc(e.title)}</h4><p>${en ? 'Saturday 12 December · 6 pm – 8 pm' : 'samedi 12 décembre · 18 h – 20 h'}</p><p>${esc(e.place)}</p>`
+    + `<div class="rsvp">${S.kind === 'request' ? (en ? '<span>Yes</span><span>Maybe</span><span>No</span>' : '<span>Oui</span><span>Peut-être</span><span>Non</span>') : `<span>${en ? 'Add to calendar' : 'Ajouter à l\'agenda'}</span>`}</div></div>`;
+  document.getElementById('att').innerHTML = `${en ? 'Attachment' : 'Pièce jointe'} : <b>${en ? 'nordic-bath' : 'bain-nordique'}-2026-12-12.ics</b>`;
+  document.getElementById('ev').innerHTML = `<h3>${esc(e.title)}</h3><p class="when">${en ? 'Saturday 12 December 2026, 6 pm – 8 pm' : 'samedi 12 décembre 2026, de 18 h à 20 h'}</p>`
+    + `<div class="row">${PIN}<div>${esc(e.place)}<br><a href="${esc(ROUTE())}" style="color:var(--fir)">${en ? 'Directions' : 'Itinéraire'}</a></div></div>`
+    + (e.alarm ? `<div class="row">${BELL}<div>${en ? 'Alert' : 'Alerte'} : ${esc(e.alarm)}</div></div>` : '')
+    + `<div class="row">${NOTE}<div class="notes">${inl(e.notes).replace(/\n/g, '<br>')}</div></div>`;
+  document.getElementById('maplab').innerHTML = S.place === 'addr'
+    ? `<b>${esc(ADDR)}</b>${en ? 'Pin placed by the calendar from the address' : 'Épingle placée par l\'agenda à partir de l\'adresse'}`
+    : `<b>Domaine Solio</b>${LAT}, ${LNG} · ${en ? 'exact pin, travel time shown' : 'épingle exacte, temps de trajet affiché'}`;
+  document.getElementById('ics').textContent = ics();
+  const sum = ['Confirmation de séance — mes choix (2) :', ...Q.map((q) => `- ${q.title} : ${q.opts.find((x) => x.v === S[q.id]).l}`)];
+  document.getElementById('summary').textContent = sum.join('\n');
+}
+function redraw() { letter.classList.add('fade'); requestAnimationFrame(() => { draw(); requestAnimationFrame(() => letter.classList.remove('fade')); }); }
+
+document.getElementById('qs').innerHTML = Q.map((q) => `<div class="q"><h3>${esc(q.title)}</h3><p class="why">${esc(q.why)}</p>${q.opts.map((o) =>
+  `<label class="opt"><input type="radio" name="${q.id}" value="${o.v}"${S[q.id] === o.v ? ' checked' : ''}><span>${esc(o.l)}${o.rec ? '<span class="rec">Recommandé</span>' : ''}${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+document.getElementById('qs').addEventListener('change', (e) => { if (e.target.name) { S[e.target.name] = e.target.value; redraw(); } });
+document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  S[seg.dataset.k] = b.dataset.v; seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); redraw(); }));
+document.getElementById('fn').addEventListener('input', (e) => { S.fn = e.target.value; draw(); });
+const pp = document.getElementById('pp'), ppErr = document.getElementById('ppErr');
+pp.addEventListener('input', () => { const n = Number(pp.value);
+  if (!Number.isInteger(n) || n < 1 || n > 8) { pp.classList.add('bad'); ppErr.textContent = 'Entre 1 et 8 personnes : la réservation est refusée au-delà.'; return; }
+  pp.classList.remove('bad'); ppErr.textContent = ''; S.pp = n; draw(); });
+document.getElementById('robes').addEventListener('change', (e) => { S.robes = e.target.checked; redraw(); });
+document.getElementById('towels').addEventListener('change', (e) => { S.towels = e.target.checked; redraw(); });
+document.getElementById('dl').addEventListener('click', () => {
+  try { const url = URL.createObjectURL(new Blob([ics()], { type: 'text/calendar;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = 'bain-nordique-2026-12-12.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    document.getElementById('dlHint').textContent = 'Fichier envoyé au navigateur. S\'il ne s\'ouvre pas ici, ouvre la version locale dans Safari.'; }
+  catch { document.getElementById('dlHint').textContent = 'Téléchargement refusé ici : ouvre la version locale dans Safari.'; } });
+document.getElementById('copyBtn').addEventListener('click', async () => { const c = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(document.getElementById('summary').textContent); c.textContent = 'Copié. Colle-le dans la conversation.'; } catch { c.textContent = 'Copie refusée : sélectionne le texte ci-dessous.'; } });
+draw();
+}
+</script>
+</body>
+</html>
