@@ -43,7 +43,7 @@ const SECRET_DRAFTS = {
 // Client field → server error key (the server validates by column name).
 const ERROR_KEYS = {
   company: {
-    name: 'companyName', address: 'companyAddress', email: 'companyEmail', phone: 'companyPhone',
+    name: 'companyName', address: 'companyAddress', position: 'companyPosition', email: 'companyEmail', phone: 'companyPhone',
     siret: 'companySiret', tva: 'companyTva', iban: 'companyIban', bic: 'companyBic', bankName: 'companyBankName',
   },
   quote: { footerText: 'quoteFooterText', footerTextEn: 'quoteFooterTextEn', validityDays: 'quoteValidityDays' },

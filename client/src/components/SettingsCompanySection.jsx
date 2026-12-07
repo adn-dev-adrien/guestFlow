@@ -4,9 +4,9 @@
  * Composes LogoUpload + identity fields + bank details.
  *
  * Props:
- *   values:      { name, address, email, phone, siret, tva, iban, bic, bankName, logoPath, logoDarkPath, … }
+ *   values:      { name, address, position, email, phone, siret, tva, iban, bic, bankName, logoPath, logoDarkPath, … }
  *                (plugin fields of the `settings.etablissement` slot read and write the same object)
- *   errors:      { companyEmail?, companySiret?, companyTva?, companyIban?, companyBic? }
+ *   errors:      { companyEmail?, companyPosition?, companySiret?, companyTva?, companyIban?, companyBic? }
  *   onChange:    (key, value) => void   — key is one of the `values` field names
  *   onUploadLogo: (file: File) => Promise
  *   onDeleteLogo: () => Promise
@@ -99,6 +99,15 @@ export default function SettingsCompanySection({
             minRows={2}
             disabled={disabled}
             helperText="Retours à la ligne acceptés."
+          />
+
+          <HelpedTextField
+            label="Position GPS"
+            value={v.position || ''}
+            onChange={set('position')}
+            helperText="Sert à l’épingle et au temps de trajet des invitations d’agenda."
+            error={errors.companyPosition}
+            disabled={disabled}
           />
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

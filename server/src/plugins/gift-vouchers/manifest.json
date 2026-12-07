@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.61.0",
+  "sdk": "^2.62.0",
   "changelog": {
+    "1.20.0": [
+      "La confirmation d’un bain réservé avec un bon cadeau (« Mon bain ») se lit comme celle d’un séjour : prénom, mot d’accueil, récapitulatif court, « Votre arrivée », ce qu’il faut apporter selon ce qui est fourni (peignoirs, serviettes), lien des conditions générales, signature.",
+      "Elle part avec une invitation d’agenda (.ics) : séance, adresse de l’établissement, rappel la veille à 18 h ; « Renvoyer » met l’événement à jour sans le dupliquer.",
+      "Demande le SDK 2.62.0 de GuestFlow."
+    ],
     "1.19.0": [
       "Chaque bon cadeau vendu a sa facture Qonto, créée sans clic : en ligne dès le paiement, à l’accueil dès la vente (la vente n’attend pas Qonto). Une ligne par taux de TVA, au nom de l’acheteur, marquée payée. Un bon offert n’a pas de facture.",
       "Vente à l’accueil en espèces : la case « Caisse interne » sort le bon de la comptabilité, sans facture. Le choix est fait à la vente et ne change plus.",

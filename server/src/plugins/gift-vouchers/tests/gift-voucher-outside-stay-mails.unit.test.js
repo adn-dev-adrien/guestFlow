@@ -81,16 +81,15 @@ test('rule 19 — the language of the page is stored on the use and the confirma
   assert.equal(en.language, 'en');
   const [mail] = shop.sent;
   assert.equal(mail.lang, 'en');
-  assert.match(mail.subject, /^Your session on \d{1,2} \w+ \d{4} is booked$/);
-  assert.match(mail.text, /Your session is booked: Bain nordique \(/);
-  assert.match(mail.text, /On \w+ \d{1,2} \w+ 2026, from 10:00 to 12:00\./);
-  assert.match(mail.text, /Paid with gift voucher no\. BC-/);
-  assert.match(mail.text, /Nothing else to pay\./);
+  assert.match(mail.subject, /^Your bain nordique on \w+ \d{1,2} \w+$/);
+  assert.match(mail.text, /Your bain nordique is booked with your gift voucher: we look forward to seeing you on/);
+  assert.match(mail.text, /from 10 am to 12 pm\./);
+  assert.match(mail.text, /- Paid with: gift voucher no\. BC-/);
   assert.match(mail.text, /Address: 12 chemin du Lac, 46330 Saint-Cirq-Lapopie/);
   reset();
   const { use: fr } = await book();
   assert.equal(fr.language, 'fr');
-  assert.match(shop.sent[0].subject, /^Votre séance du \d{2}\/\d{2}\/\d{4} est réservée$/);
+  assert.match(shop.sent[0].subject, /^Votre bain nordique du \w+ \d{1,2} \p{L}+$/u);
   assert.equal(db.prepare('SELECT language FROM gift_voucher_uses WHERE id = ?').get(fr.id).language, 'fr');
 });
 
@@ -113,7 +112,7 @@ test('rule 19 — an English side left empty sends the French', async () => {
   behaviour.template = { ...shipped, subjectEn: '', bodyEn: '' };
   await book({ language: 'en' });
   assert.equal(shop.sent[0].lang, 'fr');
-  assert.match(shop.sent[0].subject, /^Votre séance du/);
+  assert.match(shop.sent[0].subject, /^Votre bain nordique du/);
 });
 
 test('rule 13 — a confirmation that cannot leave tells the operator at once; a template switched off warns nobody', async () => {

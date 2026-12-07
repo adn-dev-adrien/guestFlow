@@ -275,8 +275,8 @@ test('nothing due: the confirmation books at once — the booking, the sale at t
   await new Promise((resolve) => { setImmediate(resolve); });
   const mail = sent.slice(-1)[0];
   assert.equal(mail.to, 'lea@example.test');
-  assert.match(mail.subject, /Votre séance du 19\/11\/2026 est réservée/);
-  [`jeudi 19 novembre 2026, de 10:00 à 12:00`, '12 chemin du Lac, 46330 Saint-Cirq-Lapopie', 'Planche apéro', 'Rien d’autre à payer'].forEach((needle) => assert.ok(mail.text.includes(needle), needle));
+  assert.match(mail.subject, /Votre bain nordique du jeudi 19 novembre/);
+  [`jeudi 19 novembre 2026`, 'de 10 h à 12 h', '12 chemin du Lac, 46330 Saint-Cirq-Lapopie', 'Planche apéro', 'Réglé par : bon cadeau'].forEach((needle) => assert.ok(mail.text.includes(needle), needle));
   assert.deepEqual([ask.open(voucher).code, ask.open(voucher).message], ['VOUCHER_EXHAUSTED', `Ce bon a déjà été utilisé le ${new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris' }).format(new Date(api.uses.bookedOf(voucher.id).settledAt))}.`]);
 });
 

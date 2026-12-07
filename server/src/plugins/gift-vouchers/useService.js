@@ -19,6 +19,7 @@
  * `bookOutside`, which writes the booking, the sale, the tenders and the history in one transaction; this service wraps it with the voucher's own movements in the same transaction.
  */
 
+const sdk = require('../sdk');
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
 const { useFacts } = require('./useFacts');
@@ -56,7 +57,7 @@ const asInt = (v) => (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v
 const clockOf = (start) => start.slice(11, 16);
 
 function createUseService({
-  vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendTemplate, address, companyName, durationText,
+  db, vouchers, campaigns, redemption, uses, unused, catalogue, engine, resources, terms, payments, sendTemplate, address, companyName, durationText,
   basketSource, prepaidSource, prepaidLabel, notify = () => {}, saleCancelled = () => false, now = () => new Date(), transaction, drinkRef = () => '',
   names = (lang) => require('../sdk').coreModule('translationResolver').forLang(lang), money = (cents) => require('../sdk').coreModule('emailMoney').emailAmount(cents / 100, 'en'),
 }) {
@@ -535,7 +536,26 @@ function createUseService({
   const MAIL_LABEL = 'Confirmation Mon bain';
   const frDay = (iso) => rules.formatFrDate(iso);
 
-  /** The confirmation of a booked use, through the stored template `voucher_use_confirmation`, in the use's language (rule 19); the core records it. */
+  /** The first name the confirmation opens on: the use's own (the recipient's, as typed), else the voucher's recipient. */
+  // The use stores one name; the voucher's beneficiary first name, when the use's name starts with it, is the whole first name (« Marie Claire »).
+  const firstNameOfUse = (use, voucher) => {
+    const name = String(use.name || '').trim();
+    const recipient = String(voucher.recipientFirstName || '').trim();
+    if (recipient && (!name || name.toLowerCase().startsWith(recipient.toLowerCase()))) return recipient;
+    return sdk.coreModule('sessionMailFacts').firstNameOf(name);
+  };
+
+  const termsVersionOf = (use) => {
+    const row = use.termsVersionId ? db.prepare('SELECT version FROM terms_versions WHERE id = ?').get(use.termsVersionId) : null;
+    return row ? row.version : null;
+  };
+
+  const resourceNameIn = (contents, lang) => (lang === 'en' ? names('en').resourceName(contents.resource.id, contents.resource.name) : contents.resource.name);
+
+  /**
+   * The confirmation of a booked use, through the stored template `voucher_use_confirmation`, in the use's language (rule 19); the core records it. The calendar invitation travels with it, on the
+   * first send and on « Renvoyer », under the same `uid` (rules 8-9 of specs/emails/session-confirmation-warm-and-calendar.md).
+   */
   function deliverConfirmation(use, voucher, contents, view, { to = use.email } = {}) {
     // Rule 19 — built for the side the core really uses (a template without English leaves in French, facts included).
     const factsIn = (lang) => {
@@ -547,7 +567,7 @@ function createUseService({
         companyName: companyName(),
         address: address(),
         title: contents.title,
-        resourceName: english ? english.resourceName(contents.resource.id, contents.resource.name) : contents.resource.name,
+        resourceName: resourceNameIn(contents, lang),
         date: use.date,
         start: use.startTime,
         end: use.endTime,
@@ -556,6 +576,11 @@ function createUseService({
         shown: { ...view, ...shown },
         dueCents: use.dueCents,
         number: voucher.number,
+        resource: db.prepare('SELECT * FROM resources WHERE id = ?').get(contents.resource.id) || null,
+        db,
+        names: english,
+        firstName: firstNameOfUse(use, voucher),
+        termsVersion: termsVersionOf(use),
       });
     };
     return sendTemplate({
@@ -563,6 +588,14 @@ function createUseService({
       to,
       lang: use.language === 'en' ? 'en' : 'fr',
       vars: factsIn,
+      invitation: (usedLang) => ({
+        uid: `voucher-use-${use.id}`,
+        date: use.date,
+        start: use.startTime,
+        end: use.endTime,
+        attendee: { name: use.name || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' ') || to, email: to },
+        summaryName: resourceNameIn(contents, usedLang),
+      }),
       key: `gift-voucher-use:${use.id}`,
       record: {
         kind: MAIL_KIND,

@@ -101,10 +101,16 @@ function createEmailService(settings, {
   // `attachments` is `[{ filename, content (Buffer), contentType }]`, handed to nodemailer as is.
   // `replyTo` is where « Répondre » writes to (the contact form's visitor): own SMTP sets it, the shared
   // platform sender uses it in place of its default (the company).
-  async function send({ to, subject, text, html, attachments, replyTo }) {
+  // `icalEvent` is nodemailer's `{ method, filename, content }`: a calendar invitation sent as the `text/calendar` alternative and as an attachment
+  // (specs/emails/session-confirmation-warm-and-calendar.md rule 8).
+  async function send({ to, subject, text, html, attachments, replyTo, icalEvent }) {
     if (!to) throw new Error('EMAIL_RECIPIENT_REQUIRED');
     const tx = getTransport();
-    const alternative = { ...(html ? { html } : {}), ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}) };
+    const alternative = {
+      ...(html ? { html } : {}),
+      ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}),
+      ...(icalEvent && icalEvent.content ? { icalEvent } : {}),
+    };
     if (!platform) {
       return tx.sendMail({
         from: fromHeader(),

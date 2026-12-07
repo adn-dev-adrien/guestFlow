@@ -78,7 +78,7 @@ test('rules 4, 14 — the confirmation takes a first name, a last name and the p
   assert.deepEqual(booked.data.booked, true);
   const row = offerOfBath.bookings.rawById(booked.data.bookingId);
   assert.deepEqual([row.clientName, row.people], ['Léa Martin', 4]);
-  assert.match(shop.sent.at(-1).text, /pour 4 personnes/);
+  assert.match(shop.sent.at(-1).text, /- Personnes : 4 personnes\n/);
   assert.deepEqual((await api.useService.confirm({
     code: voucher().code, start: `${DAY}T14:00`, email: 'lea@example.test', phone: '06 12 34 56 78', people: 0, termsVersionId: 9, visitor: VISITOR,
   })).code, 'PEOPLE_INVALID');

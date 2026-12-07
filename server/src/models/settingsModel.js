@@ -46,6 +46,7 @@ const ENCRYPTED_COLUMNS = [
 const COLUMNS = [
   'companyName',
   'companyAddress',
+  'companyPosition',
   'companyEmail',
   'companyPhone',
   'companySiret',

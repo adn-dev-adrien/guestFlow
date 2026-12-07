@@ -68,7 +68,11 @@ function createContext(id, {
   // SDK 2.51.0 (specs/emails/outside-stay-email-log.md) — `record: { kind, label, mailKey, saleId?, ficheUrl?, clientLabel?, placeLabel? }`: the CORE writes the row of the « Historique des emails »
   // (sent or failed, then throws as before) and the line of the sale's fiche; a plugin never writes `email_log`. Without `record`, nothing is recorded.
   // `vars` / `flags` of `sendTemplate` may be a function `(usedLang) => ({ vars, flags })` called once the core has chosen the side (a French fallback gets French facts, rule 19).
-  // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
+  // SDK 2.60.0 (specs/emails/session-confirmation-warm-and-calendar.md rules 8-12) — `invitation: { uid, date: 'YYYY-MM-DD', start: 'HH:MM', end: 'HH:MM', attendee: { name, email }, summaryName }` on `sendTemplate`:
+  // the CORE builds the calendar invitation (`utils/sessionInvitation`: hours in Europe/Paris, the house's address and GPS position, the reminder, the stable `uid`) from those facts and the facts the
+  // mail was rendered with, and sends it with the mail (`text/calendar; method=REQUEST` + the .ics attachment). Absent → no invitation, as before. May be a function `(usedLang) => invitation`,
+  // like `vars`: the resource's name is said in the language the mail really leaves in.
+  // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing, invitation })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
   // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
   // throws `ENGLISH_VERSION_MISSING` when `onEnglishMissing` is 'refuse' (the default 'french' sends the French side). `onResend(kind, handler)` declares who sends a recorded kind again:
   // `handler({ mailKey, to, row })` sends with the data as it stands (through `send`/`sendTemplate` with `record`), and refuses with `Object.assign(new Error('<French sentence>'), { refused: true })`.
@@ -89,7 +93,7 @@ function createContext(id, {
     return Object.fromEntries(RECORD_KEYS.filter((key) => recordOf[key] !== undefined).map((key) => [key, recordOf[key]]));
   }
   async function deliver({
-    to, subject, text, html, key, attachments, letter = false, lang = 'fr', record: recordOf = null,
+    to, subject, text, html, key, attachments, letter = false, lang = 'fr', record: recordOf = null, icalEvent = null,
   } = {}, templateId = null) {
     if (typeof to !== 'string' || !to.trim() || typeof subject !== 'string' || !subject.trim() || typeof text !== 'string' || !text.trim()) {
       throw new Error(`${prefix} mail.send needs to, subject and text`);
@@ -105,7 +109,7 @@ function createContext(id, {
         })
         : { to, subject, text, ...(html ? { html } : {}) };
       const all = [...(message.attachments || []), ...own];
-      info = await service.send({ ...message, ...(all.length ? { attachments: all } : {}) });
+      info = await service.send({ ...message, ...(all.length ? { attachments: all } : {}), ...(icalEvent ? { icalEvent } : {}) });
     } catch (error) {
       if (entry) recordAttempt({ ...entry, templateId, to, subject, text, status: 'failed', errorMessage: failureCode(error) });
       throw error;
@@ -115,9 +119,10 @@ function createContext(id, {
     return { messageId: (info && info.messageId) || null };
   }
   // The template of a recorded row is the core's to name (`sendTemplate` sets it from the stable key): a plugin cannot pass one here.
-  const send = (message = {}) => deliver(message, null);
+  // A plugin never hands a raw calendar part to `send`: the invitation is the core's (`sendTemplate`'s `invitation`).
+  const send = ({ icalEvent, ...message } = {}) => deliver(message, null); // eslint-disable-line no-unused-vars
   async function sendTemplate({
-    stableKey, to, lang = 'fr', vars = {}, flags = {}, attachments, record: recordOf = null, key, onEnglishMissing = 'french',
+    stableKey, to, lang = 'fr', vars = {}, flags = {}, attachments, record: recordOf = null, key, onEnglishMissing = 'french', invitation = null,
   } = {}) {
     const { pluginsOfTemplate } = require('../../utils/defaultEmailTemplatesRegistry');
     if (typeof stableKey !== 'string' || !pluginsOfTemplate(stableKey).includes(id)) throw new Error(`${prefix} mail.sendTemplate: ${stableKey} is not a template of this plugin`);
@@ -129,8 +134,18 @@ function createContext(id, {
       lang, vars, flags, onEnglishMissing, settings,
     });
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
+    // Rules 8-12 — built for the side the mail really leaves in, from the very facts it was rendered with.
+    const invitationFacts = typeof invitation === 'function' ? invitation(rendered.lang) : invitation;
+    const icalEvent = invitationFacts ? require('../../utils/sessionInvitation').buildSessionInvitation({
+      lang: rendered.lang,
+      now: new Date(),
+      settings,
+      fromAddress: require('../../utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
+      invitation: invitationFacts,
+      facts: { ...rendered.vars, ...rendered.flags },
+    }) : null;
     const done = await deliver({
-      to, subject: rendered.subject, text: rendered.text, key, attachments, letter: true, lang: rendered.lang, record: recordOf,
+      to, subject: rendered.subject, text: rendered.text, key, attachments, letter: true, lang: rendered.lang, record: recordOf, icalEvent,
     }, template.id);
     return { ...done, sent: true, lang: rendered.lang };
   }

@@ -4,6 +4,7 @@
  * nothing here is a sentence of the letter, only the lines of the recap. → `{ vars, flags }`.
  */
 
+const sdk = require('../sdk');
 const rules = require('./voucherRules');
 
 const FR_LONG = new Intl.DateTimeFormat('fr-FR', {
@@ -20,9 +21,25 @@ const GIFT_HOUR = 'Heure offerte';
  * amount in English; French amounts keep the voucher's own format.
  */
 function useFacts({
-  lang = 'fr', money = null, companyName, address, title, resourceName, date, start, end, people, view, shown = view, dueCents, number,
+  lang = 'fr', money = null, companyName, address, title, resourceName, date, start, end, people, view, shown = view, dueCents, number, resource = null, db = null, names = null, firstName = '', termsVersion = null,
 }) {
   const en = lang === 'en';
+  const core = sdk.coreModule('sessionMailFacts');
+  // Rules 3 and 5 of specs/emails/session-confirmation-warm-and-calendar.md — what the voucher includes and what the recipient added are « compris »; the offered drink too.
+  const warm = core.sessionMailFacts({
+    lang,
+    db,
+    names,
+    resource,
+    resourceName,
+    people,
+    date,
+    start,
+    end,
+    firstName,
+    drink: (view.gifts || []).some((g) => g.label === GIFT_DRINK),
+    lines: [...(shown.included || []), ...(shown.extras || [])],
+  });
   const euros = en ? money : rules.formatEuros;
   const supplement = shown.supplement || null;
   const gifts = view.gifts || [];
@@ -45,8 +62,10 @@ function useFacts({
       sessionRecap: lines.join('\n'),
       companyAddress: String(address || '').replace(/\s*\n\s*/g, ', '),
       companyName,
+      ...warm.vars,
+      cgvVersion: termsVersion,
     },
-    flags: { hasCompanyAddress: Boolean(address), hasSessionPeople: Boolean(people) },
+    flags: { hasCompanyAddress: Boolean(address), hasSessionPeople: Boolean(people), ...warm.flags },
   };
 }
 

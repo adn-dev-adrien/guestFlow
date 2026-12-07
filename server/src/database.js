@@ -267,6 +267,8 @@ const tryAddAppSettingsCol = (col, sql) => {
 };
 tryAddAppSettingsCol('companyName', "ALTER TABLE app_settings ADD COLUMN companyName TEXT DEFAULT ''");
 tryAddAppSettingsCol('companyAddress', "ALTER TABLE app_settings ADD COLUMN companyAddress TEXT DEFAULT ''");
+// specs/emails/session-confirmation-warm-and-calendar.md rule 13 — the house's GPS position, « lat, lng », for the pin and the travel time of the calendar invitations.
+tryAddAppSettingsCol('companyPosition', "ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''");
 tryAddAppSettingsCol('companyEmail', "ALTER TABLE app_settings ADD COLUMN companyEmail TEXT DEFAULT ''");
 tryAddAppSettingsCol('companyPhone', "ALTER TABLE app_settings ADD COLUMN companyPhone TEXT DEFAULT ''");
 tryAddAppSettingsCol('companySiret', "ALTER TABLE app_settings ADD COLUMN companySiret TEXT DEFAULT ''");
@@ -3221,6 +3223,21 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
       return count;
     })();
     console.log(`[migration:${migrationName}] ${updated} cancellation notice field(s) now open without a reason`);
+  }
+}
+
+// ---------- SESSION CONFIRMATIONS READ WARM (specs/emails/session-confirmation-warm-and-calendar.md rule 7) ----------
+// The two confirmations a bath visitor gets are rewritten only where the stored text is still, byte for byte, the previous default; a reworded template is left as it is.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'session_confirmation_warm_text_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runSessionConfirmationWarmTextMigration } = require('./utils/migrateSessionConfirmationWarmText');
+    const updated = db.transaction(() => {
+      const count = runSessionConfirmationWarmTextMigration(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:${migrationName}] ${updated} session confirmation template(s) now read warm`);
   }
 }
 

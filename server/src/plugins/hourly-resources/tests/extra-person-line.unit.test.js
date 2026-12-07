@@ -90,8 +90,8 @@ test('rule 29 — the payment link lists one item per line (session, « Personne
   assert.equal(JSON.parse(order.recap).extras[0].label, LABEL);
   assert.deepEqual(service.paid({ ref: order.ref, linkId: 1, amountCents: order.dueCents }), { effect: 'session-booked' });
   await new Promise((resolve) => { setImmediate(resolve); });
-  assert.match(mails[0].text, new RegExp(`3 × ${LABEL} : `));
-  assert.doesNotMatch(mails[0].text, /Peignoir/);
+  assert.doesNotMatch(mails[0].text, new RegExp(LABEL), 'the warm mail carries no price per line and no extra-person line');
+  assert.match(mails[0].text, /- Compris : .*planche apéro/i);
   const status = (await service.status(order.ref)).data;
   assert.deepEqual(status.recap.extras.map((e) => e.label), [LABEL, 'Planche apéro']);
   // Rule 32 — the sale of the booking, hence the visit fiche and the invoice, carries the same label.

@@ -91,10 +91,11 @@ function normaliseLang(v) {
   return String(v || '').toLowerCase() === 'en' ? 'en' : 'fr';
 }
 
-function buildCgvUrl(settings, termsVersion) {
+// `activity` names the terms the link opens; the lodging's are the page's default (specs/emails/session-confirmation-warm-and-calendar.md rule 5: a session's confirmation links the `resource` terms).
+function buildCgvUrl(settings, termsVersion, activity = 'lodging') {
   const origin = String(settings.publicSiteOrigin || process.env.PUBLIC_SITE_ORIGIN || '').trim().replace(/\/+$/, '');
   if (!origin || !termsVersion) return '';
-  return `${origin}/cgv/?v=${termsVersion}`;
+  return activity === 'lodging' ? `${origin}/cgv/?v=${termsVersion}` : `${origin}/cgv/?activity=${encodeURIComponent(activity)}&v=${termsVersion}`;
 }
 
 /**

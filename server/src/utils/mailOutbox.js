@@ -20,7 +20,7 @@ function outboxDir(env = process.env) {
  * A guest email carries its HTML part (specs/emails/guest-email-texts-made-simple.md rule 37) and, in `mime`,
  * the message exactly as the SMTP server would receive it, so its `multipart/alternative` can be read.
  */
-function writeToOutbox(dir, { to, subject, text, html, mime, from, replyTo }, now = new Date()) {
+function writeToOutbox(dir, { to, subject, text, html, mime, from, replyTo, icalEvent }, now = new Date()) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${now.getTime()}-${crypto.randomBytes(4).toString('hex')}.json`);
   const message = {
@@ -29,6 +29,7 @@ function writeToOutbox(dir, { to, subject, text, html, mime, from, replyTo }, no
     ...(mime ? { mime } : {}),
     ...(from ? { from } : {}),
     ...(replyTo ? { replyTo } : {}),
+    ...(icalEvent && icalEvent.content ? { icalEvent: { method: icalEvent.method, filename: icalEvent.filename, content: icalEvent.content } } : {}),
     at: now.toISOString(),
   };
   fs.writeFileSync(file, JSON.stringify(message, null, 2));
@@ -41,9 +42,9 @@ async function composeMime(message) {
   return String(await new MailComposer(message).compile().build());
 }
 
-/** `writeToOutbox`, with the raw message added when the email has an HTML part or attachments (the MIME is where they can be read). */
+/** `writeToOutbox`, with the raw message added when the email has an HTML part, attachments or a calendar invitation (the MIME is where they can be read). */
 async function writeMessageToOutbox(dir, message, now = new Date()) {
-  const mime = message.html || (message.attachments && message.attachments.length) ? await composeMime(message) : undefined;
+  const mime = message.html || message.icalEvent || (message.attachments && message.attachments.length) ? await composeMime(message) : undefined;
   return writeToOutbox(dir, { ...message, mime }, now);
 }
 

@@ -132,6 +132,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
     (`clientFirstName`/`clientLastName`/`clientFullName`, `propertyName`, `propertyWithArticle`, `companyEmail`, `clientHasEmail`) render empty there and are refused, by the chips and by the validator of these templates alike (stay templates are validated as before):
     - Session (A, B): `{{resourceName}}`, `{{sessionDate}}` (12/12/2026), `{{sessionWhen}}` (« samedi 12 décembre 2026, de 18:00 à 20:00 »),
       `{{sessionPeople}}` (« 2 personnes »), `{{sessionRecap}}` (the paid lines, one per line; for B, the lines that follow « Réglé par le bon cadeau n° … »), `{{companyAddress}}` + `hasCompanyAddress`, `{{companyName}}`.
+    - *2026-12-07 (session-confirmation-warm-and-calendar.md):* for A and B the list above is amended — the two mails open on `{{clientFirstName}}` and read `{{sessionDayLabel}}`, `{{sessionStartLabel}}`, `{{sessionProvided}}`, `{{routeUrl}}`, `{{cgvUrl}}`… (rule 5 of that spec); the former variables stay supplied.
     - Mon bain (B) adds `{{voucherTitle}}`, `{{voucherNumber}}`, `{{sessionIncluded}}` (what the session includes, one `- line` each) and `hasSessionPeople` (a use may carry no people: « Le …, pour N personnes » loses its second half).
     - Voucher (C): `{{voucherTitle}}`, `{{voucherParties}}` (« Pour Marie de la part de Paul ») + `hasVoucherParties`,
       `{{voucherMessage}}` + `hasVoucherMessage`, `{{voucherCode}}`, `{{voucherIncluded}}`, `{{voucherValidUntil}}`,
@@ -166,6 +167,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 23. **No text change at the switch.** Rendering each seeded default with the facts of a fixture gives,
     byte for byte, what today's renderer gives (a test per template, against an oracle that is the former renderers copied verbatim, `gift-vouchers/tests/outsideMailLegacy.oracle.js`; it caught « The voucher code **:** » — the English template had lost the space before the colon), so the release changes nothing a
     customer reads.
+    *2026-12-07 (session-confirmation-warm-and-calendar.md):* the byte-for-byte oracle no longer applies to A and B — their defaults are warm now (`session-confirmation-warm-text.unit.test.js` pins the new texts); it still holds for C, D and the other templates.
 
 24. **A reservation never receives them** (added 2026-11-30, review). The five templates are written for a sale or a passage: the stay's « Envoyer un email » and « Créer un email » dialogs ask `GET /api/email-templates?view=stay-picker`, which leaves them out
     (the history's « Modèle » filter, `?view=picker`, and the « Modèles » page keep them), and `preview`, `send` and `queue` of a reservation refuse them with 409 `TEMPLATE_NOT_FOR_STAY`,

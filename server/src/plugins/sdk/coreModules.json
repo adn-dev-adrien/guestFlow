@@ -1257,5 +1257,13 @@
     "factsOf",
     "isValidEmail",
     "preview"
+  ],
+  "sessionMailFacts": [
+    "clockLabel",
+    "dateLong",
+    "dayLabel",
+    "firstNameOf",
+    "moneyText",
+    "sessionMailFacts"
   ]
 }

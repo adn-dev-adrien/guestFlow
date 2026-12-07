@@ -565,6 +565,13 @@
         "invoiceMail"
       ],
       "names": {}
+    },
+    {
+      "version": "2.62.0",
+      "modules": [
+        "sessionMailFacts"
+      ],
+      "names": {}
     }
   ]
 }
