@@ -120,7 +120,7 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 13. **Plugin switched off**: its cards, amounts and caisse leave the page and every total; nothing is stored by the core; its
     data comes back when it is reactivated (plugin-removal-resilience: no orphan figure, no error).
 
-### 3.3 The nordic bath (`hourly-resources` 1.23.0)
+### 3.3 The nordic bath (`hourly-resources` 1.24.0)
 
 14. One card per resource that shows a planning card (`priceType = 'per_hour' AND showsPlanningCard = 1`), named after it
     (Solio: one card « Bain nordique »).
@@ -184,7 +184,7 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 | `models/` | `financeModel.js` | T | `getSummary` selects the columns `internalCashOf` needs (already mostly there: `STAY_CASH_COLS`, `refundsWithCashTtc`) and returns `internalCashTotal` + per-month `internalCash` on `exerciseMonths` |
 | `models/` | `financeDashboardModel.js` | T | Activity cards in `context()` (filter), strip, « Tout le domaine » sums (rule 11), plugin-card scope (rule 12), caisse line / tile / detail `internalCash`, months' `internalCash`, N-1 |
 | `controllers/` / `routes/` | `financeController.js`, `finance.js` | T | Pass the `logement` value through; detail tile `internalCash` |
-| `plugins/hourly-resources/` | `financeActivity.js` (C), `index.js`, `manifest.json` (T) | C/T | Rules 14-22; version 1.23.0, `sdk: "^2.60.0"`, French changelog + « Demande le SDK 2.60.0 de GuestFlow. » |
+| `plugins/hourly-resources/` | `financeActivity.js` (C), `index.js`, `manifest.json` (T) | C/T | Rules 14-22; version 1.24.0, `sdk: "^2.60.0"`, French changelog + « Demande le SDK 2.60.0 de GuestFlow. » |
 | `plugins/gift-vouchers/` | `financeActivity.js` (C), `index.js`, `manifest.json` (T) | C/T | Rules 23-25; next MINOR, `sdk: "^2.60.0"`, changelog |
 
 No `database.js` change.
