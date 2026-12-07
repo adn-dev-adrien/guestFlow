@@ -1,0 +1,1 @@
+- Dashboard calendar on a phone: the row of a stay that is over fades again, like a past bath session (only its platform chip was tinted).

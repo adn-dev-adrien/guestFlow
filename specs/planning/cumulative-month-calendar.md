@@ -82,6 +82,8 @@ buttons), with a **sticky month label** and an « Aujourd'hui » shortcut.
    today (`today > lastDay`) renders at `opacity: 0.5` — in BOTH the mobile agenda rows and the desktop
    grid bars. Purely cosmetic (no data/interaction change); same language as the per-property calendar
    (`CalendarDayCell` / week view), which already greys past days. Added 2026-06-23.
+   **Fixed 2026-12-07:** on the phone list the row of a stay that is over (`past`, `calendar-property-parity.md`
+   rule 36) had lost its fade — only its platform chip was tinted; it now fades at `opacity: 0.55`, like a past session row.
 9. **Same component on the Dashboard.** The dashboard overview renders the **exact same**
    `CumulativeMonthCalendar` (no duplication, identical behaviour), replacing its old per-logement
    mini-calendars. Only the navigation callbacks differ (origin `'/'`).
