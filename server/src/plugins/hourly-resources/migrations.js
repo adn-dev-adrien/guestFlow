@@ -323,6 +323,30 @@ function explicitHourlyRates(db) {
   db.exec("UPDATE property_resource_prices SET price = NULL WHERE price IS NOT NULL AND resourceId IN (SELECT id FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1)");
 }
 
+// specs/resources/hourly-weekend-window.md rules 1, 6, 8, 10 — the weekend of an hourly resource becomes a setting, and nothing changes on the day of the update: each hourly resource gets the
+// window that reproduces what the code used to say (Friday from its evening switch to the end of Sunday, holidays on; no evening switch → Saturday and Sunday), every booking and every order
+// still waiting for its payment takes that same window as the one it was sold with. Only what is empty is filled, so a second run changes nothing.
+function weekendWindowMigration(db) {
+  if (!hasTable(db, 'resources')) return;
+  const { legacyWindow } = require('./weekendWindow');
+  if (!hasColumn(db, 'resources', 'hourlyWeekendWindow')) db.exec('ALTER TABLE resources ADD COLUMN hourlyWeekendWindow TEXT');
+  if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'weekendWindow')) db.exec('ALTER TABLE resource_bookings ADD COLUMN weekendWindow TEXT');
+  if (hasTable(db, 'resource_session_orders') && !hasColumn(db, 'resource_session_orders', 'weekendWindow')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN weekendWindow TEXT');
+  if (!hasColumn(db, 'resources', 'priceType') || !hasColumn(db, 'resources', 'showsPlanningCard')) return;
+  const hourly = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
+  const setResource = db.prepare('UPDATE resources SET hourlyWeekendWindow = ? WHERE id = ?');
+  const setBookings = hasTable(db, 'resource_bookings') ? db.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE resourceId = ? AND weekendWindow IS NULL') : null;
+  const setOrders = hasTable(db, 'resource_session_orders') ? db.prepare('UPDATE resource_session_orders SET weekendWindow = ? WHERE resourceId = ? AND weekendWindow IS NULL') : null;
+  hourly.forEach((row) => {
+    const legacy = JSON.stringify(legacyWindow(row.hourlyEveningStart));
+    if (!row.hourlyWeekendWindow) setResource.run(legacy, row.id);
+    // A row already carrying a window of its own (a second run, a window set meanwhile) is never rewritten: the snapshot of a booking is the window in force, not necessarily the legacy one.
+    const current = row.hourlyWeekendWindow || legacy;
+    if (setBookings) setBookings.run(current, row.id);
+    if (setOrders) setOrders.run(current, row.id);
+  });
+}
+
 /** @param {(db, row: { reservationId, date }) => number|null} rateOf the rate in force for a booking (rule 5) */
 // specs/plugins/plugin-removal-resilience.md rule 22 — after an erase and a reinstall the id counter restarts above the visits the sales still cite.
 function keepBookingIdsCited(db) {
@@ -401,9 +425,10 @@ function migrationsFor(rateOf) {
     { name: 'resource_session_orders_language_v17', up: sessionOrdersLanguage },
     { name: 'resource_bookings_fiche_pricing_v18', up: bookingsFichePricing },
     { name: 'resource_bookings_buckets_v19', up: bookingsBuckets },
+    { name: 'hourly_weekend_window_v20', up: weekendWindowMigration },
   ];
 }
 
 module.exports = {
-  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
+  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
 };

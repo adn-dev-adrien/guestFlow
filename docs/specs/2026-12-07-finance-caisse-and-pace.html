@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi financier — caisse interne et avance sur l'an dernier</title>
+<style>
+:root{
+  --fir:#2F5D46;--fir-dark:#214131;--honey:#C99038;--honey-deep:#B07F2E;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;
+  --divider:rgba(60,54,36,.1);--sand:#D9CFBA;--sand-edge:#8E8470;--grid:#EFEBE3;--selected:#F6EDD7;
+  --ok:#3E7D54;--ok-soft:#E6F0E8;--err:#A8433A;--err-soft:#F6E4E1;--neutral-soft:#EFEBE3;
+  --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 80px}
+h1{font:600 1.6rem/1.25 var(--serif);margin:0 0 4px}
+h2{font:600 1.3rem/1.25 var(--serif);margin:40px 0 12px}
+h3{font:600 1rem/1.35 var(--sans);margin:20px 0 8px}
+p,li{max-width:75ch}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px;margin:12px 0}
+.panel{background:#fff;border:1px solid var(--divider);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(39,37,31,.04)}
+.label{font:600 .74rem/1.4 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.summary .panel h3{margin-top:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--divider);background:#fff;border-radius:999px;padding:6px 12px;font:500 .875rem var(--sans);cursor:pointer;min-height:36px;color:var(--ink)}
+.chip[aria-pressed=true]{background:rgba(47,93,70,.08);border-color:var(--fir);color:var(--fir);font-weight:600}
+.chip:focus-visible,button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font:600 .8rem var(--sans)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-err{background:var(--err-soft);color:var(--err)}.b-n{background:var(--neutral-soft);color:var(--muted)}
+.mock-tag{display:inline-block;background:var(--selected);color:#7a5a1c;border-radius:6px;padding:1px 8px;font:600 .72rem var(--sans);margin-left:8px;vertical-align:middle}
+/* hero */
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;align-items:start}
+.kpiV{font:700 1.6rem/1.2 var(--sans);font-variant-numeric:tabular-nums}
+.kpiL{font:600 .72rem/1.4 var(--sans);color:var(--muted)}
+.cashline{font-size:.875rem;color:var(--muted);margin-top:2px}
+.cashline b{color:var(--ink);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.tile{border:1px solid var(--divider);border-radius:14px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.tile[aria-pressed=true]{border-color:var(--fir);background:rgba(47,93,70,.04)}
+.tile .v{font:700 1.15rem var(--sans);font-variant-numeric:tabular-nums}
+.tile .l{font:600 .72rem var(--sans);color:var(--muted)}
+.tile .s{font-size:.78rem;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.875rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--divider);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin:6px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+svg text{font-family:var(--sans)}
+/* pace */
+.pace-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.answer{font:600 1.15rem/1.35 var(--sans);margin:6px 0 2px}
+.answer .big{font:700 1.6rem var(--sans);font-variant-numeric:tabular-nums}
+.rows{margin-top:8px}
+.row{display:grid;grid-template-columns:92px 1fr 96px;gap:10px;align-items:center;padding:7px 6px;border-radius:10px;cursor:pointer;border:0;background:none;width:100%;font:inherit;color:inherit;text-align:left;min-height:44px}
+.row:hover{background:#FBF9F4}.row[aria-pressed=true]{background:var(--selected)}
+.row .m{font-weight:600;font-size:.875rem}
+.row .d{text-align:right;font:600 .875rem var(--sans);font-variant-numeric:tabular-nums}
+.bullet{position:relative;height:18px}
+.bullet .track{position:absolute;inset:3px 0;background:var(--sand);opacity:.45;border-radius:4px}
+.bullet .fill{position:absolute;top:3px;bottom:3px;left:0;background:var(--fir);border-radius:4px}
+.bullet .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.bullet .tickl{position:absolute;top:-1px;font-size:.66rem;color:var(--muted)}
+.notice{background:var(--selected);border-radius:10px;padding:10px 12px;font-size:.875rem;margin:8px 0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+@media (max-width:600px){main{padding:16px 12px 80px}.row{grid-template-columns:70px 1fr 70px}.card{padding:12px}}
+/* questions */
+fieldset{border:1px solid var(--divider);border-radius:14px;background:#fff;margin:12px 0;padding:12px 14px}
+legend{font-weight:600;padding:0 6px}
+fieldset label{display:block;padding:7px 4px;cursor:pointer;border-radius:8px}
+fieldset label:hover{background:#FBF9F4}
+fieldset .why{display:block;color:var(--muted);font-size:.84rem;margin-left:26px}
+.rec{color:var(--fir);font-weight:600;font-size:.8rem}
+textarea{width:100%;min-height:200px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--divider);border-radius:10px;padding:10px;background:#fff}
+.btn{background:var(--fir);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:600 .95rem var(--sans);cursor:pointer;min-height:44px}
+.btn:hover{background:var(--fir-dark)}
+.seg{display:inline-flex;border:1px solid var(--divider);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:7px 12px;font:500 .85rem var(--sans);cursor:pointer;min-height:36px;color:var(--ink)}
+.seg button[aria-pressed=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.seg button+button{border-left:1px solid var(--divider)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:6px 9px;font-size:.78rem;line-height:1.4;white-space:nowrap;display:none;z-index:2}
+@media (prefers-reduced-motion:no-preference){.bullet .fill,.chip,.row{transition:background-color .15s ease-out,width .2s cubic-bezier(.2,0,0,1)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Suivi financier : caisse interne et avance sur l'an dernier</h1>
+<p class="muted">Proposition du 7 décembre 2026, à valider avant d'écrire la moindre ligne de code. Les maquettes ci-dessous sont manipulables et utilisent des <b>chiffres d'exemple</b>, pas ceux de Solio. Les arbitrages sont en bas de page ; le bouton « Copier » produit le résumé à coller dans la conversation.</p>
+
+<h2>En bref</h2>
+<div class="summary">
+  <div class="panel"><h3>Constat</h3>
+    <p><b>Caisse interne :</b> elle est absente de tout le Suivi financier. C'était voulu : « hors comptabilité » veut dire hors CA. Un séjour réglé entièrement en caisse y affiche donc 0 €.</p>
+    <p><b>Avance sur l'an dernier :</b> la carte « Réservations à venir — à date » existe déjà, mais elle ne peut rien comparer avant le <b>10 avril 2027</b>. Toutes les fiches importées au démarrage portent le jour de l'import comme date de réservation. Aujourd'hui elle n'affiche que des petites barres à côté de pointillés, avec trois séries par mois et un défilement horizontal sur téléphone.</p></div>
+  <div class="panel"><h3>Ce qu'on propose</h3>
+    <p><b>1.</b> La caisse interne est affichée <b>à côté</b> du CA, jamais dedans : une ligne sous le CA, une tuile avec le détail des mouvements, et un segment distinct dans « Revenu par mois ». Elle suit le même calcul : même période, même filtre logement, même date de rattachement, même comparaison N-1.</p>
+    <p><b>2.</b> La carte d'avance est refaite autour <b>d'une réponse et d'une courbe</b> : « en avance de 27 % sur l'an dernier à la même date », une courbe cumulée cette année contre l'an dernier, puis une ligne par mois au lieu de trois barres.</p>
+    <p><b>3.</b> On rattrape la vraie date de réservation des séjours importés, pour avoir la comparaison dès cet hiver et non en avril.</p></div>
+  <div class="panel"><h3>Ce qu'on ne fait pas</h3>
+    <p>Aucun changement à la gestion de la caisse : ni saisie, ni règle, ni export comptable, ni facture. Le CA, « Déjà payé », « À encaisser » et la franchise de TVA restent hors caisse.</p>
+    <p>Pas de marché ni de concurrents dans la courbe (c'est ce que vend PriceLabs). Pas de pilotage tarifaire automatique.</p></div>
+  <div class="panel"><h3>Risques</h3>
+    <p>Que la caisse soit lue comme du CA. Parade : jamais additionnée sans le dire, toujours libellée « hors compta », couleur distincte.</p>
+    <p>Le rattrapage des dates dépend des exports des plateformes. Une fiche sans date retrouvée garde son jour d'import et reste signalée.</p></div>
+</div>
+
+<!-- ======================= CAISSE ======================= -->
+<h2>1. La caisse interne dans le Suivi financier</h2>
+<p>Elle se calcule séjour par séjour, avec les sommes déjà marquées « caisse interne » : acompte ou solde payés à la porte, compléments d'arrivée et de fin de séjour, notes en cours de séjour, part caisse d'un paiement en plusieurs moyens, pourboire net d'un encaissement groupé. On en <b>retire les remboursements faits depuis la caisse</b>. Chaque séjour reste rattaché à la même date que son CA, donc un séjour d'août verse sa caisse en août, comme son CA.</p>
+
+<div class="card">
+  <div class="pace-head">
+    <div><span class="label">Maquette — bandeau et tuiles</span><span class="mock-tag">exemple</span></div>
+    <div class="chips" role="group" aria-label="Logement">
+      <button class="chip" data-prop="all" aria-pressed="true">Tous</button>
+      <button class="chip" data-prop="gite" aria-pressed="false">Gîte</button>
+      <button class="chip" data-prop="estiva" aria-pressed="false">L'Estiva</button>
+    </div>
+  </div>
+  <div class="hero" id="hero"></div>
+  <div class="tiles" id="tiles"></div>
+  <div id="cashDetail" style="margin-top:12px"></div>
+</div>
+
+<div class="card">
+  <div class="pace-head">
+    <div><span class="label">Maquette — Revenu par mois</span><span class="mock-tag">exemple</span></div>
+    <div class="seg" role="group" aria-label="Variante">
+      <button data-rev="stack" aria-pressed="true">Caisse empilée</button>
+      <button data-rev="none" aria-pressed="false">Sans caisse (aujourd'hui)</button>
+    </div>
+  </div>
+  <div class="legend" id="revLegend"></div>
+  <div style="position:relative"><svg id="revChart" viewBox="0 0 760 240" width="100%" role="img" aria-label="Revenu par mois"></svg><div class="tip" id="revTip"></div></div>
+  <p class="muted" style="font-size:.84rem">Survolez ou touchez un mois. La caisse est posée <b>au-dessus</b> de la barre du CA, en miel hachuré : on voit l'argent réellement reçu sans que le CA change de hauteur.</p>
+</div>
+
+<h3>Cas limites traités</h3>
+<ul>
+  <li>Un séjour réglé entièrement en caisse affiche 0 € de CA et toute sa somme dans la caisse. C'est le cas qui motive la demande.</li>
+  <li>Un remboursement depuis la caisse diminue la caisse du séjour, mais jamais sous zéro sur l'affichage de la période.</li>
+  <li>L'acompte gardé en caisse sur un séjour annulé n'apparaît pas, car les séjours annulés sont déjà hors de la page. Voir la question 4.</li>
+  <li>Les ventes de bain hors séjour : la page n'en montre aucune aujourd'hui, ni en compta ni en caisse. Voir la question 4.</li>
+  <li>Aucun mouvement en caisse sur la période : la ligne sous le CA disparaît et la tuile affiche « 0 € ».</li>
+</ul>
+
+<!-- ======================= PACE ======================= -->
+<h2>2. Voir comment les réservations avancent par rapport à l'an dernier</h2>
+
+<h3>Ce que font les autres</h3>
+<table>
+<thead><tr><th>Outil</th><th>Forme</th><th>Ce qu'on en retient</th></tr></thead>
+<tbody>
+<tr><td><b>HippoCamp</b> (camping, FR)</td><td>Écran « Comparative N-1 » : tableau année en cours / année précédente (réservations, montants, occupation) par type d'hébergement, et courbe des réservations par <b>date de création</b> du séjour.</td><td>La comparaison se lit dans un tableau simple, par catégorie, avec la date de réservation pour base.</td></tr>
+<tr><td><b>Septeo / eSeason</b> (camping, FR)</td><td>Le baromètre mensuel compare la saison en cours, à une date donnée, avec la même date l'an dernier, en % : « −3 % en volume, −2 % en CA ». Les écrans produit ne sont pas publics.</td><td>Une phrase et un pourcentage d'abord. C'est la réponse que l'exploitant cherche.</td></tr>
+<tr><td><b>Mews</b> (hôtel)</td><td>« Booking curve » : des courbes <b>cumulées</b> (réservations, occupation) par mois de réservation, comparées à la même période l'an dernier, avec un tableau mensuel dessous.</td><td>La courbe cumulée : on est au-dessus ou en dessous de la ligne de l'an dernier.</td></tr>
+<tr><td><b>PriceLabs</b> (location saisonnière)</td><td>« Pacing » : courbes de cette année, de l'an dernier à la même date (pointillés) et de l'an dernier au final. Occupation, prix moyen, RevPAR. L'aide reconnaît qu'avec plusieurs séries, « les graphes deviennent chargés ».</td><td>Les trois mêmes chiffres que nous, mais <b>sur une courbe</b>, pas en barres groupées. Leur propre aide dit qu'il ne faut pas tout empiler.</td></tr>
+<tr><td><b>Rentlio</b> (PMS)</td><td>« Booking pace » : revenu, nuits, prix moyen, à période égale l'an dernier. Sélecteur mois / année.</td><td>Le choix d'horizon mois ou année.</td></tr>
+</tbody>
+</table>
+<p class="muted" style="font-size:.84rem">Les pages d'aide d'HippoCamp et un article Resly étaient inaccessibles à la lecture directe. Pour HippoCamp, la description vient de l'index de sa documentation.</p>
+
+<div class="card">
+  <div class="pace-head">
+    <div><span class="label">Maquette — carte d'avance</span><span class="mock-tag">exemple</span></div>
+    <div class="seg" role="group" aria-label="Version">
+      <button data-ver="new" aria-pressed="true">Proposée</button>
+      <button data-ver="old" aria-pressed="false">Aujourd'hui</button>
+      <button data-ver="nohist" aria-pressed="false">Proposée, sans rattrapage</button>
+    </div>
+  </div>
+  <div id="paceNew">
+    <div class="pace-head" style="margin-top:8px">
+      <div>
+        <div style="font:600 1.3rem/1.25 var(--serif)">Réservations pour <span id="yLabel">2027</span></div>
+        <div class="answer" id="answer"></div>
+        <div class="muted" id="answerSub" style="font-size:.875rem"></div>
+      </div>
+      <div>
+        <div class="seg" role="group" aria-label="Mesure" id="metricSeg">
+          <button data-metric="nights" aria-pressed="true">Nuits</button>
+          <button data-metric="revenue" aria-pressed="false">CA des nuits</button>
+          <button data-metric="resa" aria-pressed="false">Réservations</button>
+        </div>
+        <div class="seg" role="group" aria-label="Horizon" style="margin-top:6px" id="horizonSeg">
+          <button data-h="year" aria-pressed="true">Année 2027</button>
+          <button data-h="rolling" aria-pressed="false">12 prochains mois</button>
+        </div>
+      </div>
+    </div>
+    <div id="histNotice"></div>
+    <div class="legend" id="curveLegend"></div>
+    <div style="position:relative"><svg id="curve" viewBox="0 0 760 260" width="100%" role="img" aria-label="Courbe cumulée"></svg><div class="tip" id="curveTip"></div></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.84rem" class="muted">
+      <label for="today">Simuler la date du jour :</label>
+      <input type="range" id="today" min="0" max="364" value="0" style="flex:1;min-width:160px">
+      <span id="todayLabel" class="num"></span>
+    </div>
+    <div class="split" style="margin-top:14px">
+      <div>
+        <div class="label" style="margin-bottom:4px">Mois par mois — touchez un mois pour voir sa courbe</div>
+        <div class="legend"><span><span class="sw" style="background:var(--fir)"></span>déjà réservé</span><span><span class="sw" style="background:var(--ink);width:3px"></span>l'an dernier à la même date</span><span><span class="sw" style="background:var(--sand)"></span>l'an dernier au final</span></div>
+        <div class="rows" id="rows"></div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:4px">Pris récemment</div>
+        <div id="pickup"></div>
+      </div>
+    </div>
+  </div>
+  <div id="paceOld" style="display:none">
+    <div style="font:600 1.3rem/1.25 var(--serif);margin-top:8px">Réservations à venir — à date</div>
+    <div class="answer" style="font-weight:400;font-size:1rem">Au 7 déc., 28 nuits réservées pour les 12 prochains mois.</div>
+    <div class="notice">La comparaison à date s'affichera à partir du 10 avril 2027 : il faut un an de dates de réservation. En attendant, les pointillés montrent ce que chaque mois a fait l'an dernier.</div>
+    <svg id="oldChart" viewBox="0 0 760 230" width="100%" role="img" aria-label="Graphique actuel"></svg>
+    <p class="muted" style="font-size:.84rem">Reproduction de la carte actuelle avec les chiffres de la base locale du 7 décembre. Trois séries par mois, dont une en pointillés sur un second axe caché. Aucune réponse à la question « suis-je en avance ? ».</p>
+  </div>
+</div>
+
+<h3>Pourquoi cette forme</h3>
+<ul>
+  <li><b>La réponse d'abord.</b> Une phrase et un pourcentage, comme le baromètre Septeo. La couleur ne s'affiche qu'au-delà de ±5 %, comme aujourd'hui.</li>
+  <li><b>Une courbe cumulée</b>, comme Mews et PriceLabs. On voit d'un coup d'œil si le trait plein est au-dessus des pointillés. Le marqueur « aujourd'hui » montre l'écart, et la fin des pointillés montre le final de l'an dernier, c'est-à-dire ce qu'il reste à prendre.</li>
+  <li><b>Une ligne par mois</b> à la place de trois barres groupées. La barre pleine montre ce qui est réservé, le trait vertical l'an dernier à la même date, le fond sable l'an dernier au final. Sur téléphone, il n'y a plus de défilement horizontal : ce sont des lignes empilées.</li>
+  <li>Toucher un mois remplace la courbe de l'année par la sienne (la « montée en charge » d'aujourd'hui) ; le toucher à nouveau revient à l'année. Il n'y a plus de second graphique sous le premier.</li>
+  <li>« Nuits » devient la mesure par défaut. En réservations, les chiffres de Solio sont trop petits pour qu'un pourcentage veuille dire quelque chose (2 contre 3 donne −33 %).</li>
+</ul>
+
+<h3>Le rattrapage des dates de réservation</h3>
+<p>Sans lui, la courbe de l'an dernier commence au jour de l'import d'avril 2026 par une marche verticale, et rien n'est comparable avant le 10 avril 2027. Or c'est justement entre décembre et avril que se réserve l'été. La version « Proposée, sans rattrapage » de la maquette montre ce que l'écran afficherait.</p>
+<p>Mesure sur la base locale : sur les 14 fiches importées le premier jour, seule 1 a une date de paiement antérieure qui pourrait servir de date de réservation. Les autres sont des séjours Gîtes de France. Le paiement ne suffit donc pas : il faut la <b>date de réservation donnée par la plateforme</b>. Booking, Airbnb et Gîtes de France l'indiquent dans leurs exports et leurs extranets.</p>
+<p>Proposition : une colonne « date de réservation » sur la fiche, vide par défaut. Si elle est remplie, le calcul d'avance la prend à la place de la date de création ; c'est le seul usage. Je la remplis une fois pour les séjours importés, à partir des exports que tu me fournis, avec un rapport de ce qui n'a pas été retrouvé. C'est la décision du 30/09 qu'on rouvre : à l'époque, on avait écarté l'import des exports de plateformes.</p>
+
+<!-- ======================= QUESTIONS ======================= -->
+<h2>Arbitrages</h2>
+<form id="q">
+<fieldset><legend>1. Où afficher la caisse interne ?</legend>
+<label><input type="radio" name="q1" value="Ligne sous le CA + tuile « Caisse interne » avec le détail des mouvements" checked> Ligne sous le CA et tuile avec le détail <span class="rec">(recommandé)</span><span class="why">Visible sans être confondue avec le CA ; le détail répond à « d'où vient ce montant ».</span></label>
+<label><input type="radio" name="q1" value="Tuile « Caisse interne » seule"> Tuile seule<span class="why">Plus discret : il faut aller la chercher.</span></label>
+<label><input type="radio" name="q1" value="Ligne + tuile + un total « CA + caisse » dans le bandeau"> Ligne, tuile et en plus un total « CA + caisse »<span class="why">Donne l'argent total reçu, mais un deuxième grand chiffre risque d'être pris pour le CA.</span></label>
+</fieldset>
+<fieldset><legend>2. Dans « Revenu par mois » ?</legend>
+<label><input type="radio" name="q2" value="Caisse empilée au-dessus du CA, en miel hachuré" checked> Caisse empilée au-dessus du CA <span class="rec">(recommandé)</span><span class="why">On voit à quel mois l'argent hors compta est arrivé ; la barre du CA ne bouge pas.</span></label>
+<label><input type="radio" name="q2" value="Pas de caisse dans le graphique"> Pas de caisse dans le graphique<span class="why">Le graphique reste strictement comptable.</span></label>
+</fieldset>
+<fieldset><legend>3. À quelle date rattacher la caisse ?</legend>
+<label><input type="radio" name="q3" value="Date de rattachement du séjour, comme le CA" checked> Comme le CA : la date de rattachement du séjour <span class="rec">(recommandé)</span><span class="why">C'est « la même logique que les autres montants » : CA et caisse d'un même séjour tombent dans la même période.</span></label>
+<label><input type="radio" name="q3" value="Date où l'argent a été reçu en caisse"> Le jour où l'argent est entré en caisse<span class="why">Plus proche d'un brouillard de caisse, mais un séjour pourrait avoir son CA dans un exercice et sa caisse dans un autre.</span></label>
+</fieldset>
+<fieldset><legend>4. Quelles sommes compter en caisse ?</legend>
+<label><input type="radio" name="q4" value="Séjours seulement (comme le reste de la page), remboursements caisse déduits" checked> Les séjours seulement, remboursements en caisse déduits <span class="rec">(recommandé)</span><span class="why">C'est le périmètre du CA. Les bains hors séjour et les acomptes gardés sur annulation sont absents de toute la page aujourd'hui ; les ajouter ici seulement fausserait la comparaison.</span></label>
+<label><input type="radio" name="q4" value="Séjours + ventes de bain hors séjour en caisse"> Ajouter aussi les ventes de bain hors séjour<span class="why">Plus complet pour la caisse, mais incohérent tant que leur part comptable n'est pas dans la page non plus. Ce serait plutôt une demande à part : « les bains dans le Suivi financier ».</span></label>
+</fieldset>
+<fieldset><legend>5. Horizon de la carte d'avance</legend>
+<label><input type="radio" name="q5" value="Année de séjour (2027 contre 2026), sélecteur pour passer à 12 mois glissants" checked> Année de séjour, avec un sélecteur pour 12 mois glissants <span class="rec">(recommandé)</span><span class="why">La question naturelle d'une saison : « où en est 2027 par rapport à 2026 à la même date ? ». C'est le cadrage d'HippoCamp et de Septeo.</span></label>
+<label><input type="radio" name="q5" value="12 prochains mois glissants seulement (comme aujourd'hui)"> 12 prochains mois glissants seulement<span class="why">C'est le cadrage d'aujourd'hui : un horizon qui ne correspond à aucune saison.</span></label>
+</fieldset>
+<fieldset><legend>6. Mesure par défaut</legend>
+<label><input type="radio" name="q6" value="Nuits" checked> Nuits <span class="rec">(recommandé)</span><span class="why">Le volume, et un pourcentage stable.</span></label>
+<label><input type="radio" name="q6" value="CA des nuits"> CA des nuits<span class="why">L'argent, mais il mélange volume et prix.</span></label>
+<label><input type="radio" name="q6" value="Réservations (comme aujourd'hui)"> Réservations, comme aujourd'hui<span class="why">Les petits nombres font des pourcentages instables.</span></label>
+</fieldset>
+<fieldset><legend>7. Historique des dates de réservation</legend>
+<label><input type="radio" name="q7" value="Rattrapage : colonne « date de réservation », remplie une fois depuis les exports des plateformes" checked> Rattraper les dates depuis les exports des plateformes <span class="rec">(recommandé)</span><span class="why">La comparaison serait disponible cet hiver, pendant que l'été se réserve. Il faut que tu me fournisses les exports Booking, Airbnb et Gîtes de France.</span></label>
+<label><input type="radio" name="q7" value="Attendre le 10 avril 2027, sans rattrapage"> Attendre le 10 avril 2027<span class="why">Aucun travail de données, mais la carte resterait sans comparaison pendant quatre mois.</span></label>
+</fieldset>
+<fieldset><legend>8. Livraison</legend>
+<label><input type="radio" name="q8" value="Deux specs et deux PR : caisse d'abord (petite), avance ensuite" checked> Deux specs et deux PR, la caisse d'abord <span class="rec">(recommandé)</span><span class="why">La caisse est simple et sort vite ; la refonte de l'avance et le rattrapage prennent plus de temps.</span></label>
+<label><input type="radio" name="q8" value="Une seule spec et une seule PR"> Une seule spec et une seule PR</label>
+</fieldset>
+<fieldset><legend>Remarque libre (facultatif)</legend>
+<textarea id="free" style="min-height:70px" placeholder="Une précision, un libellé…"></textarea>
+</fieldset>
+</form>
+<div class="card">
+  <div class="label">Résumé à coller dans la conversation</div>
+  <textarea id="out" readonly></textarea>
+  <p><button class="btn" id="copy" type="button">Copier</button> <span id="copied" class="muted" role="status"></span></p>
+</div>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmtE = n => Math.round(n).toLocaleString('fr-FR').replace(/ /g,' ') + ' €';
+const fmtN = n => Math.round(n).toLocaleString('fr-FR');
+const MONTHS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MONTHS_L = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const $ = s => document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function seg(groupSel, attr, cb){document.querySelectorAll(groupSel+' button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll(groupSel+' button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));cb(b.dataset[attr]);}));}
+
+/* ================= CAISSE ================= */
+const PROPS = {
+  all:{ca:48320,ht:43927,stays:61,nights:212,collected:41780,pending:2140,cash:1860,cashN1:1240,caN1:44100},
+  gite:{ca:31200,ht:28364,stays:34,nights:128,collected:27100,pending:1380,cash:1150,cashN1:790,caN1:29500},
+  estiva:{ca:17120,ht:15563,stays:27,nights:84,collected:14680,pending:760,cash:710,cashN1:450,caN1:14600}
+};
+const CASH_LINES = [
+  {d:'14 août',r:'Résa 1087',k:'Complément de fin de séjour',a:120,p:'gite'},
+  {d:'9 août',r:'Résa 1079',k:'Solde payé à l’arrivée (espèces)',a:540,p:'gite'},
+  {d:'2 août',r:'Résa 1072',k:'Note en cours de séjour',a:64,p:'estiva'},
+  {d:'26 juil.',r:'Résa 1066',k:'Part espèces d’un paiement en plusieurs moyens',a:300,p:'estiva'},
+  {d:'18 juil.',r:'Résa 1061',k:'Complément d’arrivée',a:210,p:'gite'},
+  {d:'12 juil.',r:'Résa 1058',k:'Remboursement depuis la caisse',a:-45,p:'estiva'},
+  {d:'30 juin',r:'Résa 1049',k:'Complément de fin de séjour',a:280,p:'gite'},
+  {d:'21 juin',r:'Résa 1044',k:'Pourboire net d’un encaissement groupé',a:20,p:'estiva'},
+  {d:'3 mai',r:'Résa 1031',k:'Note en cours de séjour',a:171,p:'estiva'},
+  {d:'19 avr.',r:'Résa 1020',k:'Complément d’arrivée',a:200,p:'all'}
+];
+let prop='all', tileOpen='cash';
+function pct(a,b){const c=(a-b)/b*100;return (c>=0?'+':'−')+Math.abs(c).toFixed(0)+' %';}
+function renderHero(){
+  const p=PROPS[prop];
+  $('#hero').innerHTML =
+    `<div><div class="kpiL">CA TTC · exercice 2026</div><div class="kpiV">${fmtE(p.ca)}</div>
+       <div class="cashline">+ <b class="num">${fmtE(p.cash)}</b> en caisse interne, hors compta</div>
+       <div class="cashline">N-1 : ${fmtE(p.caN1)} <span class="badge b-ok">${pct(p.ca,p.caN1)}</span></div></div>
+     <div><div class="kpiL">CA HT</div><div class="kpiV">${fmtE(p.ht)}</div></div>
+     <div><div class="kpiL">Séjours · nuits</div><div class="kpiV">${p.stays} · ${p.nights}</div></div>`;
+  const tiles=[
+    {id:'paid',l:'Déjà payé',v:fmtE(p.collected),s:'hors caisse'},
+    {id:'pending',l:'À encaisser',v:fmtE(p.pending),s:'tous exercices'},
+    {id:'cash',l:'Caisse interne',v:fmtE(p.cash),s:'N-1 : '+fmtE(p.cashN1)+' · '+pct(p.cash,p.cashN1)},
+    {id:'resa',l:'Réservations',v:String(p.stays),s:'sur la période'}
+  ];
+  $('#tiles').innerHTML = tiles.map(t=>`<button type="button" class="tile" data-tile="${t.id}" aria-pressed="${t.id===tileOpen}"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></button>`).join('');
+  document.querySelectorAll('#tiles .tile').forEach(b=>b.addEventListener('click',()=>{tileOpen = tileOpen===b.dataset.tile?null:b.dataset.tile;renderHero();}));
+  const det=$('#cashDetail');
+  if(tileOpen==='cash'){
+    const lines=CASH_LINES.filter(l=>prop==='all'||l.p===prop||l.p==='all');
+    const total=lines.reduce((s,l)=>s+l.a,0);
+    det.innerHTML=`<div class="panel"><div class="label" style="margin-bottom:6px">Caisse interne — détail (extrait)</div>
+      <table><thead><tr><th>Date</th><th>Séjour</th><th>Nature</th><th class="r">Montant</th></tr></thead><tbody>
+      ${lines.map(l=>`<tr><td class="num">${l.d}</td><td>${l.r}</td><td>${l.k}</td><td class="r" style="${l.a<0?'color:var(--err)':''}">${l.a<0?'−'+fmtE(-l.a):fmtE(l.a)}</td></tr>`).join('')}
+      <tr><td colspan="3"><b>Total des lignes affichées</b></td><td class="r"><b>${fmtE(total)}</b></td></tr></tbody></table>
+      <p class="muted" style="font-size:.8rem;margin:6px 0 0">Chaque ligne ouvre sa fiche. Ces sommes ne sont ni dans le CA, ni dans « Déjà payé », ni dans l'export comptable.</p></div>`;
+  } else if(tileOpen){
+    det.innerHTML=`<div class="panel muted" style="font-size:.875rem">Le détail de cette tuile reste celui d'aujourd'hui (inchangé).</div>`;
+  } else det.innerHTML='';
+}
+document.querySelectorAll('[data-prop]').forEach(b=>b.addEventListener('click',()=>{prop=b.dataset.prop;document.querySelectorAll('[data-prop]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderHero();renderRev();}));
+
+const REV = [1200,900,1400,2600,3900,5200,9800,11300,4900,2800,1400,2800];
+const CASHM = [0,0,40,200,171,300,594,724,90,60,0,0];
+let revMode='stack';
+function renderRev(){
+  const k = prop==='all'?1:(prop==='gite'?0.65:0.35);
+  const svg=$('#revChart');svg.innerHTML='';
+  const defs=el('defs',{},svg);const pat=el('pattern',{id:'hatch',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:6,height:6,fill:'#F6EDD7'},pat);el('line',{x1:0,y1:0,x2:0,y2:6,stroke:'#B07F2E','stroke-width':2.2},pat);
+  const W=Math.max(320,svg.clientWidth||760),H=W<600?220:240,L=40,B=26,T=10;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);const max=13000*k;const cw=(W-L-8)/12;
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;el('line',{x1:L,x2:W-4,y1:y,y2:y,stroke:'#EFEBE3'},svg);const t=el('text',{x:L-6,y:y+4,'text-anchor':'end','font-size':10,fill:'#6E6A5E'},svg);t.textContent=fmtN(max*(1-i/4)/1000)+' k';}
+  REV.forEach((v,i)=>{
+    const vv=v*k, cc=CASHM[i]*k; const x=L+i*cw+cw*0.2, w=cw*0.6;
+    const h=(H-T-B)*vv/max, hc=(H-T-B)*cc/max; const y=H-B-h;
+    const g=el('g',{tabindex:0,role:'img','aria-label':`${MONTHS_L[i]} : CA ${fmtE(vv)}, caisse ${fmtE(cc)}`},svg);
+    el('rect',{x,y,width:w,height:h,fill:i<11?'#2F5D46':'#B07F2E',rx:3},g);
+    if(revMode==='stack'&&cc>0) el('rect',{x,y:y-hc,width:w,height:hc,fill:'url(#hatch)',stroke:'#B07F2E','stroke-width':1,rx:2},g);
+    const t=el('text',{x:x+w/2,y:H-8,'text-anchor':'middle','font-size':W<600?9:10.5,fill:'#6E6A5E'},svg);t.textContent=W<600?MONTHS[i].slice(0,1).toUpperCase():MONTHS[i];
+    const show=()=>{const tip=$('#revTip');tip.style.display='block';tip.innerHTML=`<b>${MONTHS_L[i]} 2026</b><br>CA : ${fmtE(vv)}${revMode==='stack'?`<br>Caisse interne : ${fmtE(cc)}`:''}`;const r=svg.getBoundingClientRect();tip.style.left=Math.min(r.width-170,(x/W)*r.width)+'px';tip.style.top='4px';};
+    g.addEventListener('mouseenter',show);g.addEventListener('focus',show);g.addEventListener('click',show);
+    g.addEventListener('mouseleave',()=>$('#revTip').style.display='none');g.addEventListener('blur',()=>$('#revTip').style.display='none');
+  });
+  $('#revLegend').innerHTML=`<span><span class="sw" style="background:#2F5D46"></span>CA encaissé</span><span><span class="sw" style="background:#B07F2E"></span>CA à venir</span>`+(revMode==='stack'?`<span><span class="sw" style="background:repeating-linear-gradient(45deg,#B07F2E 0 2px,#F6EDD7 2px 5px);border:1px solid #B07F2E"></span>Caisse interne (hors compta)</span>`:'');
+}
+seg('[aria-label=Variante]','rev',v=>{revMode=v;renderRev();});
+
+/* ================= PACE ================= */
+// Last year final nights per stay month (2026) and this year's ratio (2027) — example data.
+const FINAL = [6,8,10,22,30,38,62,70,34,20,8,16];
+const RATIO = [1.25,0.85,1.1,1.35,1.0,1.2,1.12,0.92,1.25,1.0,1.1,1.05];
+const PRICE = [120,120,125,140,150,165,190,195,150,135,120,150];
+const MU = [35,40,45,60,75,95,130,140,80,50,35,55];
+const DAY=86400000;
+const T0 = Date.UTC(2026,11,7); // today: 7 Dec 2026
+function cdf(daysBefore, mu){ // share of a month's final booked when its first day is daysBefore days away
+  const s = mu/3.2; const f = 1/(1+Math.exp((daysBefore-mu)/s)); const f0=1/(1+Math.exp((-20-mu)/s));
+  return Math.min(1, f/f0);
+}
+let metric='nights', horizon='year', today=T0, sel=null, ver='new';
+function stayMonths(){ // [{y,m}] for the chosen horizon, relative to the stay year 2027 or rolling from today
+  if(horizon==='year') return Array.from({length:12},(_,m)=>({y:2027,m}));
+  const d=new Date(today); const arr=[]; for(let i=0;i<12;i++){const mm=(d.getUTCMonth()+i)%12; const yy=d.getUTCFullYear()+Math.floor((d.getUTCMonth()+i)/12); arr.push({y:yy,m:mm});} return arr;
+}
+function value(nights, m){ if(metric==='nights') return nights; if(metric==='revenue') return nights*PRICE[m]; return nights/3.6; }
+function finalOf(y,m){ const base=FINAL[m]; return y>=2027 ? base*RATIO[m] : (y===2026?base:base*0.9); }
+function bookedAt(y,m,date){ // on the books for month (y,m) at date
+  const start=Date.UTC(y,m,1); const db=(start-date)/DAY; return value(finalOf(y,m)*cdf(db,MU[m]), m);
+}
+function noHist(date){ return ver==='nohist' && date < Date.UTC(2026,3,10); }
+function bookedLY(y,m,date){ // with the import artefact when no back-fill
+  if(ver==='nohist'){ const imp=Date.UTC(2026,3,9); if(date<imp) return 0; if(Date.UTC(y,m,1)<Date.UTC(2026,3,1) || date<Date.UTC(2026,3,10)) return bookedAt(y,m,Math.max(date,imp)); }
+  return bookedAt(y,m,date);
+}
+const fmtV = v => metric==='revenue'?fmtE(v):fmtN(v);
+const unit = () => metric==='nights'?' nuits':(metric==='resa'?' réservations':'');
+function toneOf(c){ return Math.abs(c)<5?'n':(c>0?'ok':'err'); }
+function renderPace(){
+  $('#paceNew').style.display = ver==='old'?'none':'';
+  $('#paceOld').style.display = ver==='old'?'':'none';
+  if(ver==='old'){ renderOld(); return; }
+  const months = sel!==null ? [stayMonths()[sel]] : stayMonths();
+  const ly = d => d - 365*DAY;
+  const cur = months.reduce((s,o)=>s+bookedAt(o.y,o.m,today),0);
+  const comparable = !(ver==='nohist' && ly(today) < Date.UTC(2026,3,10));
+  const lyS = months.reduce((s,o)=>s+bookedLY(o.y-1,o.m,ly(today)),0);
+  const lyF = months.reduce((s,o)=>s+value(finalOf(o.y-1,o.m),o.m),0);
+  const scope = sel!==null ? (MONTHS_L[months[0].m]+' '+months[0].y) : (horizon==='year'?'2027':'les 12 prochains mois');
+  $('#yLabel').textContent = scope;
+  const dt=new Date(today); const dl=dt.getUTCDate()+' '+MONTHS[dt.getUTCMonth()];
+  $('#todayLabel').textContent=dl+' '+dt.getUTCFullYear();
+  if(comparable && lyS>0){
+    const c=(cur-lyS)/lyS*100; const t=toneOf(c);
+    const word = t==='n'?'Au même niveau que':(c>0?'En avance sur':'En retard sur');
+    $('#answer').innerHTML = `${word} l'an dernier à la même date <span class="badge b-${t}">${c>=0?'+':'−'}${Math.abs(c).toFixed(0)} %</span>`;
+    $('#answerSub').innerHTML = `Au ${dl} : <b class="num">${fmtV(cur)}${unit()}</b> réservées, contre ${fmtV(lyS)} l'an dernier à la même date. L'an dernier a fini à ${fmtV(lyF)} : déjà <b>${Math.round(cur/lyF*100)} %</b> atteints.`;
+    $('#histNotice').innerHTML='';
+  } else {
+    $('#answer').innerHTML = `<span class="big">${fmtV(cur)}</span>${unit()} réservées au ${dl}`;
+    $('#answerSub').innerHTML = `L'an dernier a fini à ${fmtV(lyF)}${unit()}.`;
+    $('#histNotice').innerHTML = `<div class="notice">Comparaison à la même date à partir du 10 avril 2027 : les séjours enregistrés avant avril 2026 n'ont pas de date de réservation. La courbe de l'an dernier commence donc au jour de l'import.</div>`;
+  }
+  renderCurve(months, comparable);
+  renderRows();
+  renderPickup(comparable);
+}
+function renderCurve(months, comparable){
+  const svg=$('#curve'); svg.innerHTML='';
+  const W=Math.max(320,svg.clientWidth||760),H=W<600?230:260,L=W<600?36:50,R=14,T=12,B=28;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const lastStay = months[months.length-1]; const end = Date.UTC(lastStay.y, lastStay.m+1, 0);
+  const start = Date.UTC(months[0].y, months[0].m, 1) - 270*DAY;
+  const span = end-start;
+  const ly = d=>d-365*DAY;
+  const pts=[], ptsLY=[];
+  for(let d=start; d<=end; d+=4*DAY){
+    if(d<=today) pts.push([d, months.reduce((s,o)=>s+bookedAt(o.y,o.m,d),0)]);
+    ptsLY.push([d, months.reduce((s,o)=>s+bookedLY(o.y-1,o.m,ly(d)),0)]);
+  }
+  const lyF = months.reduce((s,o)=>s+value(finalOf(o.y-1,o.m),o.m),0);
+  const finalThis = months.reduce((s,o)=>s+value(finalOf(o.y,o.m),o.m),0);
+  const max = Math.max(lyF, pts.length?pts[pts.length-1][1]:0)*1.12 || 1;
+  const X=d=>L+(W-L-R)*(d-start)/span, Y=v=>H-B-(H-T-B)*v/max;
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;el('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#EFEBE3'},svg);const t=el('text',{x:L-6,y:y+4,'text-anchor':'end','font-size':10,fill:'#6E6A5E'},svg);t.textContent=metric==='revenue'?fmtN(max*(1-i/4)/1000)+' k':fmtN(max*(1-i/4));}
+  // month ticks
+  for(let d=new Date(start); d.getTime()<=end; d=new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+ (span>200*DAY?(W<600?4:3):1), 1))){
+    const x=X(d.getTime()); const t=el('text',{x,y:H-9,'text-anchor':'middle','font-size':10,fill:'#6E6A5E'},svg); t.textContent=MONTHS[d.getUTCMonth()]+' '+String(d.getUTCFullYear()).slice(2);
+  }
+  // stay period band
+  const bandX=X(Date.UTC(months[0].y,months[0].m,1));
+  el('rect',{x:bandX,y:T,width:W-R-bandX,height:H-T-B,fill:'#F3EFE6',opacity:.6},svg);
+  const bl=el('text',{x:bandX+6,y:T+14,'font-size':10,fill:'#6E6A5E'},svg); bl.textContent='période du séjour';
+  const path = (p,attrs)=>el('path',Object.assign({d:p.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join(' '),fill:'none'},attrs),svg);
+  path(ptsLY,{stroke:'#8E8470','stroke-width':2,'stroke-dasharray':'5 4'});
+  if(pts.length) path(pts,{stroke:'#2F5D46','stroke-width':2.6});
+  // final last year marker
+  const fx=X(end), fy=Y(lyF); el('circle',{cx:fx,cy:fy,r:4,fill:'#fff',stroke:'#8E8470','stroke-width':2},svg);
+  const ft=el('text',{x:fx-6,y:W<600?fy+18:fy-8,'text-anchor':'end','font-size':10.5,fill:'#6E6A5E'},svg); ft.textContent=(W<600?'final N-1 : ':'final l’an dernier : ')+fmtV(lyF);
+  // today
+  if(today>=start && today<=end){
+    const tx=X(today); el('line',{x1:tx,x2:tx,y1:T,y2:H-B,stroke:'#B07F2E','stroke-width':1.5,'stroke-dasharray':'2 3'},svg);
+    const cur=pts.length?pts[pts.length-1][1]:0; const lyv=months.reduce((s,o)=>s+bookedLY(o.y-1,o.m,ly(today)),0);
+    el('circle',{cx:tx,cy:Y(cur),r:4.5,fill:'#2F5D46'},svg);
+    if(comparable){ el('circle',{cx:tx,cy:Y(lyv),r:3.5,fill:'#fff',stroke:'#8E8470','stroke-width':2},svg);
+      el('line',{x1:tx+6,x2:tx+6,y1:Y(cur),y2:Y(lyv),stroke:cur>=lyv?'#3E7D54':'#A8433A','stroke-width':3},svg);
+      const gt=el('text',{x:tx+12,y:(Y(cur)+Y(lyv))/2+4,'font-size':11,'font-weight':600,fill:cur>=lyv?'#3E7D54':'#A8433A'},svg); gt.textContent=(cur>=lyv?'+':'−')+fmtV(Math.abs(cur-lyv));
+    }
+    const tt=el('text',{x:tx,y:T+28,'text-anchor':'middle','font-size':10,fill:'#B07F2E','font-weight':600},svg); tt.textContent='aujourd’hui';
+  }
+  // hover
+  const ov=el('rect',{x:L,y:T,width:W-L-R,height:H-T-B,fill:'transparent'},svg);
+  const tip=$('#curveTip');
+  const move=ev=>{const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)/r.width*W;const d=start+(px-L)/(W-L-R)*span; if(d<start||d>end) return;
+    const c = d<=today? months.reduce((s,o)=>s+bookedAt(o.y,o.m,d),0) : null; const l=months.reduce((s,o)=>s+bookedLY(o.y-1,o.m,ly(d)),0);
+    const dd=new Date(d); const ld=new Date(ly(d));
+    tip.style.display='block'; tip.innerHTML=`<b>${dd.getUTCDate()} ${MONTHS[dd.getUTCMonth()]} ${dd.getUTCFullYear()}</b>`+(c!==null?`<br>Réservé : ${fmtV(c)}${unit()}`:'')+`<br>L'an dernier au ${ld.getUTCDate()} ${MONTHS[ld.getUTCMonth()]} ${ld.getUTCFullYear()} : ${fmtV(l)}`;
+    tip.style.left=Math.max(0,Math.min(r.width-210,ev.clientX-r.left+10))+'px'; tip.style.top='6px';};
+  ov.addEventListener('mousemove',move); ov.addEventListener('click',move); ov.addEventListener('mouseleave',()=>tip.style.display='none');
+  $('#curveLegend').innerHTML=`<span><span class="sw" style="background:#2F5D46"></span>${months.length===1?MONTHS_L[months[0].m]+' '+months[0].y:'cette année'}, réservé à date</span><span><span class="sw" style="background:repeating-linear-gradient(90deg,#8E8470 0 5px,transparent 5px 9px);height:3px;vertical-align:3px"></span>l'an dernier, même calendrier</span><span><span class="sw" style="background:#B07F2E;width:3px"></span>aujourd'hui</span>`;
+}
+function renderRows(){
+  const ms=stayMonths(); const ly=d=>d-365*DAY;
+  const comparableDay = !(ver==='nohist' && ly(today) < Date.UTC(2026,3,10));
+  const data=ms.map(o=>({o,cur:bookedAt(o.y,o.m,today),lyS:bookedLY(o.y-1,o.m,ly(today)),lyF:value(finalOf(o.y-1,o.m),o.m)}));
+  const max=Math.max(...data.map(d=>Math.max(d.cur,d.lyF)))||1;
+  $('#rows').innerHTML=data.map((d,i)=>{
+    const delta=Math.round(d.cur)-Math.round(d.lyS); const c=d.lyS>0?(d.cur-d.lyS)/d.lyS*100:0; const t=toneOf(c);
+    const color=t==='ok'?'var(--ok)':(t==='err'?'var(--err)':'var(--muted)');
+    const label=MONTHS[d.o.m]+' '+String(d.o.y).slice(2);
+    const dtxt = !(comparableDay && d.lyS>0.5) ? '<span class="muted">—</span>' : (delta===0 ? '<span class="muted">=</span>' : `<span style="color:${delta>0?'var(--ok)':'var(--err)'}">${delta>0?'▲ +':'▼ −'}${fmtV(Math.abs(delta))}</span>`);
+    return `<button type="button" class="row" data-i="${i}" aria-pressed="${sel===i}" aria-label="${MONTHS_L[d.o.m]} ${d.o.y} : ${fmtV(d.cur)}${unit()} réservées${comparableDay?', l’an dernier à la même date '+fmtV(d.lyS):''}, l’an dernier au final ${fmtV(d.lyF)}">
+      <span class="m">${label}<br><span class="muted num" style="font-weight:400;font-size:.78rem">${fmtV(d.cur)} / ${fmtV(d.lyF)}</span></span>
+      <span class="bullet"><span class="track" style="width:${d.lyF/max*100}%"></span><span class="fill" style="width:${d.cur/max*100}%"></span>${comparableDay&&d.lyS>0?`<span class="tick" style="left:${d.lyS/max*100}%"></span>`:''}</span>
+      <span class="d">${dtxt}</span></button>`;
+  }).join('');
+  document.querySelectorAll('#rows .row').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i; sel = sel===i?null:i; renderPace();}));
+}
+function renderPickup(comparable){
+  const ms=stayMonths(); const ly=d=>d-365*DAY;
+  const pk=days=>{const a=ms.reduce((s,o)=>s+bookedAt(o.y,o.m,today)-bookedAt(o.y,o.m,today-days*DAY),0); const b=ms.reduce((s,o)=>s+bookedLY(o.y-1,o.m,ly(today))-bookedLY(o.y-1,o.m,ly(today)-days*DAY),0); return [a,b];};
+  const [a7,b7]=pk(7),[a30,b30]=pk(30);
+  const line=(l,a,b)=>`<div class="panel" style="margin-bottom:8px"><div class="kpiL">${l}</div><div class="kpiV">${fmtV(a)}<span style="font-size:.9rem;font-weight:500">${unit()}</span></div><div class="muted" style="font-size:.84rem">${comparable?'l’an dernier : '+fmtV(b):'pas de comparaison avant avril 2027'}</div></div>`;
+  $('#pickup').innerHTML=line('Pris ces 7 derniers jours',a7,b7)+line('Pris ces 30 derniers jours',a30,b30)+
+   `<p class="muted" style="font-size:.84rem">Ces deux chiffres existent déjà ; ils passent seulement à côté de la liste.</p>`;
+}
+function renderOld(){
+  const svg=$('#oldChart'); svg.innerHTML='';
+  const cur=[4,0,0,3,0,3,2,10,6,0,0,0], fin=[16,2,5,2,11,14,9,18,43,8,6,4], lab=['déc. 26','janv. 27','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.'];
+  const W=760,H=230,L=36,B=40,T=10,cw=(W-L-6)/12,max=48;
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;el('line',{x1:L,x2:W-4,y1:y,y2:y,stroke:'#EFEBE3'},svg);const t=el('text',{x:L-6,y:y+4,'text-anchor':'end','font-size':10,fill:'#6E6A5E'},svg);t.textContent=Math.round(max*(1-i/4));}
+  lab.forEach((l,i)=>{const x=L+i*cw;const hf=(H-T-B)*fin[i]/max,hc=(H-T-B)*cur[i]/max;
+    el('rect',{x:x+cw*.15,y:H-B-hf,width:cw*.7,height:hf,fill:'rgba(217,207,186,0.22)',stroke:'#8E8470','stroke-dasharray':'4 3'},svg);
+    el('rect',{x:x+cw*.32,y:H-B-hc,width:cw*.36,height:hc,fill:'#2F5D46',rx:2},svg);
+    const t=el('text',{x:x+cw/2,y:H-B+14,'text-anchor':'middle','font-size':10,fill:i===0?'#2F5D46':'#6E6A5E','font-weight':i===0?700:400},svg);t.textContent=l;
+    const d=el('text',{x:x+cw/2,y:H-B+28,'text-anchor':'middle','font-size':10,fill:'#6E6A5E'},svg);d.textContent='—';});
+}
+$('#today').addEventListener('input',e=>{today=T0+(+e.target.value)*DAY;renderPace();});
+seg('#metricSeg','metric',v=>{metric=v;renderPace();});
+seg('#horizonSeg','h',v=>{horizon=v;sel=null;renderPace();});
+seg('[aria-label=Version]','ver',v=>{ver=v;sel=null;renderPace();});
+
+/* ================= QUESTIONS ================= */
+function summary(){
+  const f=new FormData($('#q')); const lines=['Suivi financier — caisse interne + avance N-1 : mes choix'];
+  const labels={q1:'Caisse — affichage',q2:'Caisse — Revenu par mois',q3:'Caisse — date',q4:'Caisse — périmètre',q5:'Avance — horizon',q6:'Avance — mesure par défaut',q7:'Avance — historique',q8:'Livraison'};
+  for(const k in labels) lines.push(`- ${labels[k]} : ${f.get(k)}`);
+  const free=$('#free').value.trim(); if(free) lines.push('- Remarque : '+free);
+  $('#out').value=lines.join('\n');
+}
+$('#q').addEventListener('change',summary); $('#free').addEventListener('input',summary);
+$('#copy').addEventListener('click',async()=>{summary();try{await navigator.clipboard.writeText($('#out').value);$('#copied').textContent='Copié.';}catch(e){$('#out').select();document.execCommand('copy');$('#copied').textContent='Copié.';}setTimeout(()=>$('#copied').textContent='',2500);});
+
+renderHero(); renderRev(); renderPace(); summary();
+let rz; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{renderRev();renderPace();},120);});
+})();
+</script>
+</body>
+</html>

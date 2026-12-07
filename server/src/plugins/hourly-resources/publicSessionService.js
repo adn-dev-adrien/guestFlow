@@ -186,7 +186,7 @@ function createPublicSessionService({
    * The composition of a choice, priced by the engine. `checkSlot: false` is the confirmation of a payment, where the slot is judged by the booking itself.
    * → `{ ok: true, resource, date, time, endTime, fulfilments, lines, dueCents, view }` | a refusal.
    */
-  function compose(request, { checkSlot = true } = {}) {
+  function compose(request, { checkSlot = true, weekendWindow = null } = {}) {
     const parts = START.exec(String(request.start || ''));
     if (!parts) return refuse('SLOT_INVALID', 'Créneau invalide.');
     const [, date, time] = parts;
@@ -197,8 +197,10 @@ function createPublicSessionService({
     if (added.problem) return added.problem;
     const party = partyOf(resource, request.people);
     if (party.problem) return party.problem;
+    // Rule 8 of specs/resources/hourly-weekend-window.md — an order is priced with the weekend window in force when it was made, and carries it until it is paid.
+    const windowOfOrder = weekendWindow || offer.weekendWindow({ resourceId: resource.id });
     const priced = offer.quote({
-      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0,
+      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0, weekendWindow: windowOfOrder,
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
@@ -248,6 +250,7 @@ function createPublicSessionService({
       fulfilments,
       lines,
       addOns: added.value,
+      weekendWindow: windowOfOrder,
       dueCents,
       totalCents: dueCents,
       payItems,
@@ -335,6 +338,7 @@ function createPublicSessionService({
           phone: who.phone,
           termsVersionId: terms.current('resource').id,
           language: request.language === 'en' ? 'en' : 'fr',
+          weekendWindow: composed.weekendWindow,
           userAgent: visitor.userAgent || null,
           ip: visitor.ip || null,
           dueCents: composed.dueCents,
@@ -479,6 +483,11 @@ function createPublicSessionService({
     if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
+  // The window an order was priced with (rule 8); an order made before the column has none: the resource's own then prices it, as it always did.
+  const windowOfOrderRow = (order) => {
+    try { return order.weekendWindow ? JSON.parse(order.weekendWindow) : null; } catch { return null; }
+  };
+
   /** The payment arrived — on time or late. Books the session in one transaction, or says the money is owed back (rule 13). */
   function paid({ ref, linkId, amountCents }) {
     const order = orders.find(ref);
@@ -487,7 +496,7 @@ function createPublicSessionService({
     if (Number(amountCents) !== order.dueCents) return unhonoured(order, 'montant payé différent du prix de la séance');
     const composed = compose({
       resourceId: order.resourceId, start: `${order.date}T${order.startTime}`, minutes: order.minutes, people: order.people, addOns: JSON.parse(order.addOns || '[]'),
-    }, { checkSlot: false });
+    }, { checkSlot: false, weekendWindow: windowOfOrderRow(order) });
     if (!composed.ok) return unhonoured(order, composed.message);
     if (composed.dueCents !== order.dueCents) return unhonoured(order, 'prix modifié depuis la commande');
     const stillHeld = order.state === 'held';
@@ -510,6 +519,7 @@ function createPublicSessionService({
           channel: 'site',
           terms: order.termsVersionId ? { versionId: order.termsVersionId, ip: order.ip, userAgent: order.userAgent } : null,
           acceptedTotalCents: composed.totalCents,
+          weekendWindow: composed.weekendWindow,
           actor: 'public',
           atPayment: true,
           now: now(),

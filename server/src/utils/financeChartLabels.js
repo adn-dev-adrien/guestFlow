@@ -16,7 +16,7 @@ function compactAmount(n) {
 /**
  * @param {Array<{ revenue: number, upcoming: number }>} months
  * @returns the same months with `totalLabel` (string, '' when not written) and `labelOn`
- *   ('upcoming' when the month has some à venir — the top of its stack —, 'past', or null).
+ *   ('cash' when the month carries a caisse interne segment, 'upcoming' when it has some à venir — the top of its stack —, 'past', or null).
  */
 function labelRevenueMonths(months) {
   const tallest = Math.max(0, ...months.map((m) => m.revenue));
@@ -25,7 +25,8 @@ function labelRevenueMonths(months) {
     return {
       ...m,
       totalLabel: labelled ? compactAmount(m.revenue) : '',
-      labelOn: labelled ? (m.upcoming > 0 ? 'upcoming' : 'past') : null,
+      // The total stands on the top of the stack: the caisse interne segment when the month has one (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 7).
+      labelOn: labelled ? (m.internalCash > 0 ? 'cash' : (m.upcoming > 0 ? 'upcoming' : 'past')) : null,
     };
   });
 }

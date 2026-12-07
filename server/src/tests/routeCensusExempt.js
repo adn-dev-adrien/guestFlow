@@ -204,6 +204,9 @@ const EXEMPT = {
   'Judged by public-session-booking of hourly-resources (specs/site/site-outside-resource-booking.md rule 26: a whole number from 1 to 100, 404 on an unknown booking, no price moved).': [
     'PATCH /api/resource-bookings/:id/people',
   ],
+  'Judged by hourly-weekend-window (specs/resources/hourly-weekend-window.md rules 11-12: a read-only call that stores nothing; a body of the wrong shape is a 400).': [
+    'POST /api/resources/weekend-window',
+  ],
   'Judged by the outside-visit suites of hourly-resources (visit-*: every field refused with a code, the window and the roles); a link route names its row in the URL.': [
     'DELETE /api/resource-bookings/:id/visit/payment-link/:linkId',
     'PATCH /api/resource-bookings/:id/visit/lines/:lineId',

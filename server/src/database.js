@@ -672,6 +672,8 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   ].forEach((column) => {
     if (!rcols.includes(column)) db.exec(`ALTER TABLE resources ADD COLUMN ${column} REAL`);
   });
+  // specs/resources/hourly-weekend-window.md rule 1 — the weekend of an hourly resource (JSON window); filled by the hourly-resources migration.
+  if (!rcols.includes('hourlyWeekendWindow')) db.exec('ALTER TABLE resources ADD COLUMN hourlyWeekendWindow TEXT');
   const rrcols = db.prepare('PRAGMA table_info(reservation_resources)').all().map((c) => c.name);
   if (!rrcols.includes('sessions')) db.exec('ALTER TABLE reservation_resources ADD COLUMN sessions TEXT');
   // Loop r3 R3-2 — the paid minutes of a bath the line continues (an app order's « rest »): its ranks start after them. NULL = a bath of its own.

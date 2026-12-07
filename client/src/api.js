@@ -448,6 +448,8 @@ const api = {
   amendResourceVisitPayment: (id, paymentId, body) => request(`/resource-bookings/${id}/visit/payment/${paymentId}`, { method: 'PATCH', body }),
   // `propertyId`: a hosted guest pays the stay's property price for the equipment (specs/linen/bathrobe-stay-option.md rule 2).
   getResourceEquipmentPrice: (id, count, propertyId) => request(`/resources/${id}/equipment-price?count=${count}${propertyId != null ? `&propertyId=${propertyId}` : ''}`),
+  // specs/resources/hourly-weekend-window.md rules 11-12 — the sentence and the refusal of a weekend window, written by the server as the editor is typed in.
+  describeResourceWeekendWindow: (body) => request('/resources/weekend-window', { method: 'POST', body, readOnly: true }),
   setResourceBookingPeople: (id, people) => request(`/resource-bookings/${id}/people`, { method: 'PATCH', body: { people } }),
   getResourceDeparture: (id) => request(`/resource-bookings/${id}/departure`),
   quoteResourceDeparture: (id, body, { signal } = {}) => request(`/resource-bookings/${id}/departure/quote`, {
@@ -605,6 +607,8 @@ const api = {
   // specs/tourist-tax/tourist-tax-report-v2.md rule 57 — « Marquer {logement} déclaré »: ONE call ticks that logement's declarable rows
   // of the window (the same query as the report, the logement in the path).
   declareTouristTaxProperty: (propertyId, params = {}) => request(`/finance/tourist-tax/property/${propertyId}/declared?${financeQuery(params)}`, { method: 'POST' }),
+  // specs/tourist-tax/tourist-tax-declaration-due-alert.md §4.3 — the (month, logement) declarations still to make, for the home's card.
+  getTouristTaxDeclarationsDue: () => request('/finance/tourist-tax/declarations-due'),
   getTouristTaxReport: (params = {}) => request(`/finance/tourist-tax/report?${financeQuery(params)}`),
   // The CSV of the same selection (`view`: 'list' | 'night'), saved under the server's file name. A refusal
   // throws the server's French reason.

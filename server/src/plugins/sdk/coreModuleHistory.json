@@ -549,6 +549,18 @@
     },
     {
       "version": "2.60.0",
+      "modules": [],
+      "names": {
+        "standaloneSale": [
+          "refundsOf"
+        ],
+        "money": [
+          "fromCentsRounded"
+        ]
+      }
+    },
+    {
+      "version": "2.61.0",
       "modules": [
         "sessionMailFacts"
       ],

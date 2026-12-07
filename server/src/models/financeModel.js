@@ -29,6 +29,7 @@ const { isDirectChannel } = require('../utils/platformNameFormat');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../utils/platformPayout');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { exerciseMonths } = require('../utils/exerciseOverview');
+const { internalCashOf } = require('../utils/internalCash');
 const installmentPlan = require('../utils/installmentPlan');
 const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
@@ -562,6 +563,8 @@ function createFinanceModel(database) {
       let totalCollected = 0;
       let revenueTotalHt = 0;
       let totalCollectedHt = 0;
+      // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 3 — the caisse interne rides on the same loops, attributed like the revenue.
+      let internalCashTotal = 0;
       // The three per-logement aggregates are seeded from the properties table so every logement is in
       // the payload, 0 included (specs/accounting/finance-per-property-revenue-chart.md rule 6). Each one now also
       // carries the NIGHTS SOLD over its window (specs/accounting/fiscal-year-and-nights-sold.md §3.3).
@@ -669,6 +672,8 @@ function createFinanceModel(database) {
         revenueTotalNights += nights;
         totalCollected += collected;
         totalCollectedHt += htOf(r, collected, vatOf(r));
+        const internalCash = internalCashOf(r);
+        internalCashTotal += internalCash;
 
         accumulate(byProperty, r, stay, stayHt, nights);
         accumulateChannel(byChannel, r, stay, stayHt, nights);
@@ -677,6 +682,7 @@ function createFinanceModel(database) {
         return {
           ...r,
           totalSejour: stay,
+          internalCash,
           nights,
           settled,
           remainingDue: status.remainingDue,
@@ -692,6 +698,7 @@ function createFinanceModel(database) {
       const yearRows = database.prepare(`
         SELECT r.id,
                depositAmount, balanceAmount, complementAmount, complementPaidCash,
+               depositPaid, balancePaid, complementPaid, endOfStayComplementPaid,
                ${STAY_CASH_COLS},
                endOfStayComplementAmount, endOfStayComplementPaidCash, midStaySettledNotes,
                r.startDate, r.endDate,
@@ -714,7 +721,7 @@ function createFinanceModel(database) {
       let yearTotalNights = 0;
       // specs/accounting/finance-dashboard-redesign.md rule 22 (from finance-exercise-overview-charts.md rule 3) —
       // the exercise's months ride on this very loop, so they add up to `yearTotal` by construction.
-      const byMonth = new Map(exerciseMonths(exercise.from, exercise.to).map((m) => [m.month, { ...m, revenue: 0, revenueHt: 0, past: 0, upcoming: 0, nights: 0 }]));
+      const byMonth = new Map(exerciseMonths(exercise.from, exercise.to).map((m) => [m.month, { ...m, revenue: 0, revenueHt: 0, past: 0, upcoming: 0, nights: 0, internalCash: 0 }]));
       for (const r of yearRows) {
         const stay = totalSejour(r);
         const stayHt = htOf(r, stay, vatOf(r));
@@ -728,6 +735,7 @@ function createFinanceModel(database) {
           month.revenue += stay;
           month.revenueHt += stayHt;
           month.nights += nights;
+          month.internalCash += internalCashOf(r);
           // Rule 9 — « à venir » = attributed after today (solde not yet collected, stay not yet over).
           if (r.attributionDate <= today) month.past += stay; else month.upcoming += stay;
         }
@@ -751,6 +759,7 @@ function createFinanceModel(database) {
         revenueHt: round2(m.revenueHt),
         past: round2(m.past),
         upcoming: round2(m.upcoming),
+        internalCash: round2(m.internalCash),
       }));
 
       return {
@@ -760,6 +769,7 @@ function createFinanceModel(database) {
         revenueTotalNights,                     // …and the nights sold over that same set
         totalCollected: round2(totalCollected), // accounting total (encaissé)
         totalCollectedHt: round2(totalCollectedHt),
+        internalCashTotal: round2(internalCashTotal), // caisse interne of the period's stays, display only (never in the revenue)
         yearToDate:     round2(yearToDate),      // Σ total-séjour, exercise start → today
         yearToDateHt:   round2(yearToDateHt),
         yearToDateNights,

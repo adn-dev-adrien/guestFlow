@@ -7,7 +7,11 @@
  * the current month is marked (bold sapin, underlined), months are abbreviated from `sm` up
  * (« janv. ») and initials on a phone. Colours are the theme's chart tokens (rule 45). Feature-local: it renders `dashboard.revenueMonths` as is.
  *
- * Tooltip: one line per year — « Juillet 2026 : 11 938 € », then « Juillet 2025 : 12 257 € ».
+ * The caisse interne (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 7) is stacked ON TOP of the month's bar as a hatched honey segment
+ * (`chart.cash`), with its own legend entry: the revenue bar stays one plain bar, the caisse never inside it. The month's total, when written, stands above the
+ * whole stack (`labelOn: 'cash'`).
+ *
+ * Tooltip: one line per year — « Juillet 2026 : 11 938 € », then « Juillet 2025 : 12 257 € », and « Caisse interne : 85 € » when the month has some.
  *
  * Props:
  *   months:          dashboard.revenueMonths
@@ -29,6 +33,7 @@ export function MonthTooltip({ active, payload, formatAmount }) {
   return (
     <Box sx={{ bgcolor: c.tooltip, color: '#fff', px: 1.25, py: 0.75, borderRadius: '6px', fontSize: 12, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
       <Box><b>{capitalise(m.label)} : {formatAmount(m.revenue)}</b>{m.upcoming > 0 ? ` (dont ${formatAmount(m.upcoming)} à venir)` : ''}</Box>
+      {m.internalCash ? <Box>Caisse interne : {formatAmount(m.internalCash)}</Box> : null}
       {m.previous != null && <Box>{capitalise(m.previousLabel)} : {formatAmount(m.previous)}</Box>}
     </Box>
   );
@@ -82,9 +87,12 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
     pastBar: Math.max(0, m.past),
     upcomingBar: Math.max(0, m.upcoming),
     previousBar: m.previous == null ? null : Math.max(0, m.previous),
+    cashBar: Math.max(0, m.internalCash || 0),
+    totalOnCash: m.labelOn === 'cash' ? m.totalLabel : '',
     totalOnPast: m.labelOn === 'past' ? m.totalLabel : '',
     totalOnUpcoming: m.labelOn === 'upcoming' ? m.totalLabel : '',
   }));
+  const hasCash = months.some((m) => m.internalCash);
   const windowMonths = highlightWindow ? months.filter((m) => m.inWindow) : [];
   return (
     <Box>
@@ -92,6 +100,7 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
         [{ bgcolor: c.current }, 'Payé ou passé'],
         [{ bgcolor: c.upcoming }, 'À venir'],
         ...(hasPrevious ? [[{ bgcolor: c.lastYear, outline: `1px solid ${c.lastYearEdge}`, outlineOffset: '-1px' }, previousYear]] : []),
+        ...(hasCash ? [[{ background: `repeating-linear-gradient(45deg, ${c.cash.stroke} 0 2px, ${c.cash.fill} 2px 5px)`, border: `1px solid ${c.cash.stroke}` }, 'Caisse interne (hors compta)']] : []),
       ]} />
       <Box
         sx={{
@@ -101,6 +110,14 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
       >
         <ResponsiveContainer width="100%" height={isXs ? 200 : 240}>
           <BarChart data={data} margin={{ top: 20, right: 4, bottom: 0, left: 4 }} barGap={2} barCategoryGap={isXs ? '12%' : '20%'}>
+            {hasCash && (
+              <defs>
+                <pattern id="cash-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill={c.cash.fill} />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke={c.cash.stroke} strokeWidth="2.2" />
+                </pattern>
+              </defs>
+            )}
             <CartesianGrid vertical={false} stroke={c.grid} />
             {windowMonths.length > 0 && <ReferenceArea x1={windowMonths[0].month} x2={windowMonths[windowMonths.length - 1].month} fill={c.band} fillOpacity={1} ifOverflow="extendDomain" />}
             <XAxis dataKey="month" interval={0} height={26} tickLine={false} axisLine={{ stroke: theme.palette.divider }} tick={<MonthTick months={months} compact={isXs} />} />
@@ -109,9 +126,14 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
             <Bar dataKey="pastBar" stackId="current" fill={c.current} isAnimationActive={false}>
               <LabelList dataKey="totalOnPast" content={<TotalLabel />} />
             </Bar>
-            <Bar dataKey="upcomingBar" stackId="current" fill={c.upcoming} stroke="#fff" strokeWidth={1} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            <Bar dataKey="upcomingBar" stackId="current" fill={c.upcoming} stroke="#fff" strokeWidth={1} radius={hasCash ? 0 : [4, 4, 0, 0]} isAnimationActive={false}>
               <LabelList dataKey="totalOnUpcoming" content={<TotalLabel />} />
             </Bar>
+            {hasCash && (
+              <Bar dataKey="cashBar" stackId="current" fill="url(#cash-hatch)" stroke={c.cash.stroke} strokeWidth={1} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                <LabelList dataKey="totalOnCash" content={<TotalLabel />} />
+              </Bar>
+            )}
           </BarChart>
         </ResponsiveContainer>
       </Box>

@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.22.1",
+  "version": "1.25.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,12 +17,25 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.60.0",
+  "sdk": "^2.61.0",
   "changelog": {
-    "1.22.1": [
+    "1.25.0": [
       "La confirmation d’une séance réservée sur le site se lit comme celle d’un séjour : prénom, mot d’accueil, récapitulatif court sans prix par ligne, « Votre arrivée », ce qu’il faut apporter selon ce qui est fourni (peignoirs, serviettes), lien des conditions générales, signature.",
       "Elle part avec une invitation d’agenda (.ics) : séance, adresse de l’établissement, rappel la veille à 18 h ; « Renvoyer » met l’événement à jour sans le dupliquer.",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
+    "1.24.0": [
+      "Le Suivi financier a une carte « Bain nordique » à côté des logements : le chiffre d’affaires des séances hors séjour, l’argent encaissé en caisse interne à part, ce qu’il reste à encaisser, le nombre de séances et d’heures, le taux d’occupation des heures ouvertes et le prix moyen de l’heure.",
+      "Une séance prise pendant un séjour reste dans le chiffre d’affaires de son logement : la carte compte ses heures et le dit dans une note. Une séance réglée par un bon cadeau compte en heures et en séances, jamais en chiffre d’affaires : le bon l’a déjà compté à sa vente.",
       "Demande le SDK 2.60.0 de GuestFlow."
+    ],
+    "1.23.0": [
+      "Le week-end d’une ressource à l’heure se règle sur la ressource : du jour et de l’heure de début au jour et à l’heure de fin (la demi-heure pleine, 24:00 pour la fin), avec ou sans les jours fériés et leur veille.",
+      "La soirée garde son heure propre : la journée et la soirée d’un côté, la semaine et le week-end de l’autre, sont deux choses distinctes.",
+      "Les séances déjà réservées, les commandes en attente de paiement et les bons déjà vendus gardent la règle avec laquelle ils ont été vendus, jusqu’à ce que la séance soit déplacée.",
+      "Les phrases qui disent ce que sont la semaine et le week-end sont écrites à partir de ce réglage, sur la fiche de la ressource et sur les pages publiques.",
+      "À la mise à jour, chaque ressource reçoit le week-end qu’elle avait déjà : aucun prix ne change.",
+      "Demande le SDK 2.57.0 de GuestFlow."
     ],
     "1.22.0": [
       "Le sas d’arrivée d’un séjour qui comprend le bain a une page « Bain nordique » : la séance prévue en grand (jour, heure, personnes) avec « Changer », ou le rappel « Bain nordique non planifié » avec « Planifier » et « Plus tard ». Le planning s’ouvre dans la page, avec les créneaux, les prix et les règles de l’application du séjour ; un créneau indisponible est grisé avec sa raison.",

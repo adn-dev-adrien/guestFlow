@@ -471,6 +471,14 @@ function createContext(id, {
       if (record.incomingPayments) throw new Error(`${prefix} incomingPayments is already declared`);
       record.incomingPayments = provider;
     },
+    // SDK 2.60.0 (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8) — ({ from, to, today }) → [card]: the activity the plugin adds to the Suivi financier, a card per
+    // revenue source (`key`, `name`, `order`, `entries[]` of dated money movements, `measure`, `caption`). Synchronous, reads the plugin's own tables; the core derives every total from `entries`
+    // and the client renders the payload as it comes, so a plugin contributes data and never UI.
+    financeActivity(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} financeActivity needs a function`);
+      if (record.financeActivity) throw new Error(`${prefix} financeActivity is already declared`);
+      record.financeActivity = provider;
+    },
     // SDK 2.29.0 (rule 28) — ({ from, to }) → { entries, unattached, clearing }: the entries of a provider's own
     // journal for the accounting export, the bank credits it could not attach, and its clearing account's balance.
     journalEntries(provider) {

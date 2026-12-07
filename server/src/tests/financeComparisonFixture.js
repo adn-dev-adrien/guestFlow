@@ -33,6 +33,9 @@ function pinnedDashboard() {
 
 // The fields this spec adds to GET /api/finance/dashboard (rules 1-3, 8, 12).
 const ADDED = { hero: ['revPar', 'openNights', 'occupiedNights'], data: ['occupancyAll', 'comparison', 'cashProjection'] };
+// specs/accounting/finance-internal-cash-and-plugin-activity.md §4.3 — what that spec adds to the payload after the pin was taken: the scope kind and the activity cards, the
+// caisse interne (hero, tile, months, comparison). The pin stays the stays' own figures.
+const ADDED_BY_CASH = { hero: ['internalCash'], data: ['scopeKind', 'activityId', 'allLabel', 'activities'] };
 
 // specs/accounting/finance-dashboard-redesign.md rule 53 (D-HC9, 2026-11-06) — revenue per night and RevPAR moved to the
 // revenue of the nights: those fields left the pin on purpose; finance-nights-revenue.unit.test.js pins them.
@@ -46,6 +49,14 @@ function withoutSuperseded(data) {
   return copy;
 }
 
+function withoutCash(copy) {
+  for (const k of ADDED_BY_CASH.hero) delete copy.hero[k];
+  for (const k of ADDED_BY_CASH.data) delete copy[k];
+  if (copy.tiles) delete copy.tiles.internalCash;
+  for (const m of copy.revenueMonths || []) delete m.internalCash;
+  if (copy.comparison && copy.comparison.metrics) delete copy.comparison.metrics.internalCash;
+}
+
 // The dashboard payload as it was before this spec: the added fields removed. `fiscalYears` (the
 // selector's options) grows with the calendar and is left out of the pin.
 function withoutAdded(data) {
@@ -53,6 +64,7 @@ function withoutAdded(data) {
   for (const k of ADDED.hero) delete copy.hero[k];
   for (const k of ADDED.data) delete copy[k];
   delete copy.fiscalYears;
+  withoutCash(copy);
   // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 21 — the « Versements à venir » tile.
   if (copy.tiles) delete copy.tiles.incoming;
   // specs/planning/mobile-dashboard-exercise-cash.md rule 11 — « Reste à encaisser » moved from the finished stays of every
@@ -69,4 +81,4 @@ function withoutAddedDetail(data) {
   return copy;
 }
 
-module.exports = { pinnedDashboard, withoutAdded, withoutAddedDetail, withoutSuperseded, ADDED, LONG_AGO };
+module.exports = { pinnedDashboard, withoutAdded, withoutAddedDetail, withoutSuperseded, withoutCash, ADDED, ADDED_BY_CASH, LONG_AGO };

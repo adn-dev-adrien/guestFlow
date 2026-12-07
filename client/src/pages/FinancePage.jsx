@@ -39,6 +39,7 @@ import useServerToday from '../hooks/useServerToday';
 const DETAIL_ID = 'finance-detail';
 // « Vente hors séjour » (specs/pricing/pricing-components.md rule 53): the bar's tooltip on a desktop, the page's button on a phone.
 const NEW_SALE_LABEL = 'Vente hors séjour';
+const capitalise = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 const percent = (x) => (x == null ? '—' : `${Math.round(x * 100)} %`);
 const shortDate = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '');
 // « prochain le 18/11 » — the ISO day of the tile, written the way the server writes its own short dates.
@@ -57,6 +58,10 @@ const toCollectCaption = (t) => {
 const TILES = [
   { key: 'collected', label: 'Encaissé', dot: 'success.main', read: (t) => [formatCurrencyRounded(t.amount), t.shareOfRevenue == null ? '' : `${percent(t.shareOfRevenue)} du chiffre d'affaires`] },
   { key: 'toCollect', label: 'Reste à encaisser', dot: 'secondary.main', read: (t) => [formatCurrencyRounded(t.amount), toCollectCaption(t)] },
+  // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 6 — the caisse interne, beside the revenue and never inside it.
+  { key: 'internalCash', label: 'Caisse interne', dot: 'chart.upcoming', read: (t) => [formatCurrencyRounded(t.amount), 'hors compta'] },
+  // Rule 12 — a plugin card's units (« Séances », « Bons vendus »), named by the server.
+  { key: 'units', label: (t) => capitalise(t.label), dot: 'primary.main', read: (t) => [String(t.count), 'sur la période'] },
   { key: 'incoming', label: 'Versements à venir', dot: 'info.main', read: (t) => [formatCurrencyRounded(t.amount), t.clients ? `${plural(t.clients, 'client')}${t.nextDateLabel ? ` · prochain le ${t.nextDateLabel}` : ''}` : 'rien à recevoir'] },
   { key: 'late', label: 'En retard', dot: 'error.main', read: (t) => [formatCurrencyRounded(t.amount), t.stays ? `${plural(t.stays, 'séjour')} · tous exercices` : 'rien à relancer'], alert: (t) => t.stays > 0 },
   { key: 'stays', label: 'Réservations', dot: 'info.main', read: (t) => [plural(t.count, 'séjour'), `${t.upcoming} à venir`] },
@@ -66,7 +71,7 @@ const TILES = [
 
 // specs/accounting/finance-revpar-year-over-year.md rule 16 — the figures that carry a year-over-year pill, and how
 // last year's value is written in it.
-const TILE_PILLS = { collected: formatCurrencyRounded, stays: (n) => plural(n, 'séjour') };
+const TILE_PILLS = { collected: formatCurrencyRounded, stays: (n) => plural(n, 'séjour'), internalCash: formatCurrencyRounded };
 // Rule 24 — the per-night amounts to the cent under 100 €.
 const HERO_PILLS = {
   nights: (n) => n.toLocaleString('fr-FR'), occupancy: rateOneDecimal,
@@ -192,8 +197,21 @@ export default function FinancePage() {
     await refreshAll();
   };
 
+  // A tile the loaded scope does not have (« Logements » once a plugin card is selected, its units back on the domain) closes.
+  useEffect(() => {
+    if (tile && dashboard && dashboard.tiles && !dashboard.tiles[tile]) setTile(null);
+  }, [dashboard, tile]);
+
   const d = dashboard;
   const selectedProperty = d && d.propertyId ? d.properties.find((p) => p.propertyId === d.propertyId) : null;
+  // Rule 12 — a plugin card selected is a scope of its own: the cards that only mean something for the logements (occupancy, booking pace, cash projection) leave the page.
+  const activityCard = d && d.activityId ? d.activities.find((a) => a.id === d.activityId) : null;
+  const logementOnly = d ? d.scopeKind !== 'activity' : true;
+  // Review of 2026-12-07 — the detail is fetched for the requested scope while the dashboard may still show the previous one: the panel
+  // draws only once both agree, and with a tile the loaded scope has.
+  const requestedActivity = String(params.propertyId).startsWith('activity:');
+  const scopeSettled = Boolean(d) && (d.scopeKind === 'activity') === requestedActivity;
+  const logementParam = String(params.propertyId).startsWith('activity:') ? '' : params.propertyId;
   const metrics = d && d.comparison ? d.comparison.metrics : null;
   const tilePills = pillsOf(d && d.comparison, TILE_PILLS);
   const shortOf = new Map(d ? d.revenueMonths.map((m) => [m.month, m.short || m.label]) : []);
@@ -280,14 +298,16 @@ export default function FinancePage() {
             {/* Rule 12 — the logements strip filters everything below it. */}
             <ChoiceCardStrip
               ariaLabel="Logement"
-              selected={d.propertyId}
+              selected={d.activityId || d.propertyId}
               onSelect={(id) => setParams({ propertyId: id })}
               items={[
-                { value: null, label: 'Tous les logements', figure: formatCurrencyRounded(d.totalRevenue), caption: `${percent(d.totalOccupancy)} occupé` },
+                { value: null, label: d.allLabel, figure: formatCurrencyRounded(d.totalRevenue), caption: `${percent(d.totalOccupancy)} occupé` },
                 ...d.properties.map((p) => ({
                   value: p.propertyId, label: p.name, color: seriesColor(p.colorIndex), figure: formatCurrencyRounded(p.revenue),
                   caption: `${percent(p.occupancy)} occupé · ${p.revenuePerNight == null ? '—' : formatCurrencyRounded(p.revenuePerNight)}/nuit`,
                 })),
+                // Rule 10 — the plugins' cards, after the logements, as the server wrote them.
+                ...d.activities.map((a) => ({ value: a.id, label: a.name, figure: formatCurrencyRounded(a.revenue), caption: a.caption })),
               ]}
             />
 
@@ -296,7 +316,7 @@ export default function FinancePage() {
               showHt={d.showHt}
               windowLabel={d.window.label}
               asOf={d.window.asOf < d.window.to ? d.window.asOf : null}
-              propertyName={selectedProperty ? selectedProperty.name : null}
+              propertyName={selectedProperty ? selectedProperty.name : (activityCard ? activityCard.name : null)}
               fiscalYearLabel={d.fiscalYear.label}
               format={FORMAT}
               comparisons={pillsOf(d.comparison, HERO_PILLS)}
@@ -331,7 +351,7 @@ export default function FinancePage() {
                 return (
                   <Grid key={t.key} size={{ xs: 6, md: 4, xl: 'grow' }}>
                     <SelectableTile
-                      label={t.label}
+                      label={typeof t.label === 'function' ? t.label(d.tiles[t.key]) : t.label}
                       value={value}
                       caption={caption}
                       dotColor={t.dot}
@@ -347,7 +367,7 @@ export default function FinancePage() {
               })}
             </Grid>
             {paymentError && <ErrorAlert message={paymentError} sx={{ mt: 1.5 }} />}
-            {tile ? (
+            {tile && scopeSettled && d.tiles[tile] ? (
               <FinanceDetailPanel
                 id={DETAIL_ID}
                 tile={tile}
@@ -360,8 +380,10 @@ export default function FinancePage() {
                 onStaysScopeChange={setStaysScope}
                 incomingRecent={incomingRecent}
                 onIncomingRecentChange={setIncomingRecent}
+                activity={requestedActivity}
                 onClose={() => setTile(null)}
                 onOpenReservation={(id) => navigate(`/reservations/${id}`)}
+                onOpenLink={(path) => navigate(path)}
                 onSettleOverdue={handleSettleOverdue}
                 onSelectProperty={(id) => setParams({ propertyId: id })}
               />
@@ -372,7 +394,7 @@ export default function FinancePage() {
             )}
 
             {/* specs/planning/mobile-dashboard-exercise-cash.md rule 18 — right under the tiles and their open table. */}
-            <Card sx={{ mt: 2 }} data-testid="cash-projection-card">
+            {d.cashProjection && <Card sx={{ mt: 2 }} data-testid="cash-projection-card">
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Typography variant="sectionHeader">Trésorerie de l'exercice</Typography>
@@ -383,11 +405,11 @@ export default function FinancePage() {
                 </Typography>
                 <CashProjectionChart projection={d.cashProjection} formatAmount={formatCurrencyRounded} />
               </CardContent>
-            </Card>
+            </Card>}
 
             {/* Rule 26 — each card at its own height: the shorter one leaves no blank inside. */}
             <Grid container spacing={2} sx={{ mt: 0.5, alignItems: 'flex-start' }}>
-              <Grid size={{ xs: 12, lg: 6 }}>
+              <Grid size={{ xs: 12, lg: logementOnly ? 6 : 12 }}>
                 <Card sx={{ height: '100%' }}>
                   <CardContent>
                     <Typography variant="sectionHeader">Revenu par mois</Typography>
@@ -403,7 +425,7 @@ export default function FinancePage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid size={{ xs: 12, lg: 6 }}>
+              {logementOnly && <Grid size={{ xs: 12, lg: 6 }}>
                 <Card sx={{ height: '100%' }}>
                   <CardContent>
                     <Typography variant="sectionHeader">Taux d'occupation</Typography>
@@ -449,15 +471,15 @@ export default function FinancePage() {
                     />}
                   </CardContent>
                 </Card>
-              </Grid>
-              <Grid size={12}>
-                <BookingPaceCard propertyId={params.propertyId} refreshKey={paceRefresh} />
-              </Grid>
+              </Grid>}
+              {logementOnly && <Grid size={12}>
+                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} />
+              </Grid>}
               <Grid size={12}>
                 <StandaloneSalesTodayCard refreshKey={paceRefresh} reloadKey={salesReload} onNewSale={phone ? undefined : () => setSaleOpen(true)} />
               </Grid>
               <Grid size={12}>
-                <FinanceDataChecksCard fiscalYear={d.fiscalYear.key} propertyId={params.propertyId} refreshKey={paceRefresh} />
+                <FinanceDataChecksCard fiscalYear={d.fiscalYear.key} propertyId={logementParam} refreshKey={paceRefresh} />
               </Grid>
             </Grid>
           </>
