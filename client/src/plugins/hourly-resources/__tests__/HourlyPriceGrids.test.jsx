@@ -6,7 +6,10 @@ import { vi } from 'vitest';
 
 import HourlyPriceGrids from '../HourlyPriceGrids';
 import { hourlyPriceForm } from '../hourlyPriceForm';
+import api from '../../../api';
 import { emptyResourceFor, formFromResource, toResourcePayload, validateResourceForm } from '../../../pages/options/resourceForm';
+
+vi.mock('../../../api', () => ({ default: { describeResourceWeekendWindow: vi.fn(() => Promise.resolve({ window: null, text: '', error: null })) } }));
 
 const FORMS = [hourlyPriceForm];
 const FILLED = {
@@ -27,12 +30,19 @@ test('rule 1 — « Clients logés » has a day row and an evening row (with the
   expect(screen.getByLabelText('Clients logés · Journée · 1re heure')).not.toBeDisabled();
 });
 
-test('rule 1 — the outside grid shows a « Semaine » and a « Week-end » group, and the line that says what the week-end is', () => {
+test('rule 1 — the outside grid shows a « Semaine » and a « Week-end » group, and the line that says what the week-end is (the server\'s, specs/resources/hourly-weekend-window.md rule 12)', async () => {
+  api.describeResourceWeekendWindow.mockResolvedValue({
+    window: {
+      startDay: 5, startTime: '20:00', endDay: 0, endTime: '24:00', holidays: true,
+    },
+    text: 'Week-end : du vendredi 20:00 au dimanche soir, et les jours fériés (dès 20:00 la veille).',
+    error: null,
+  });
   show(draftOf());
   expect(screen.getByText('Prix pour les extérieurs')).toBeInTheDocument();
   expect(screen.getByLabelText('Extérieurs · Semaine · Journée · 1re heure')).toHaveValue('50');
   expect(screen.getByLabelText('Extérieurs · Week-end · Soirée · 1re heure')).toHaveValue('90');
-  expect(screen.getByText('Week-end : du vendredi 20:00 au dimanche soir, et les jours fériés.')).toBeInTheDocument();
+  expect(await screen.findByText('Week-end : du vendredi 20:00 au dimanche soir, et les jours fériés (dès 20:00 la veille).')).toBeInTheDocument();
 });
 
 test('rule 1 — a resource not sold outside a stay has no outside grid; one without an evening switch has no evening row', () => {

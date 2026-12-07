@@ -94,6 +94,11 @@ to eight per sheet, two-sided or folded.
    before a public holiday, like a Friday (owner, R2); `week` otherwise.
    - Public holidays are computed by the server (fixed dates, Easter Monday, Ascension, Whit Monday),
      in `utils/` so any feature can reuse them.
+   - *Amended 2026-12-07:* what the weekend is is no longer fixed in code: it is a window of the week
+     set on each resource (start day and time, end day and time, holidays), and the evening switch no
+     longer decides the period — see `specs/resources/hourly-weekend-window.md` rules 1-3. The
+     migration gives every resource the window that reproduces the text above (Friday from its evening
+     switch to the end of Sunday, holidays and their eve on), so nothing moves on the day of the update.
 7. **Guests are untouched.** The weekend applies to the outside grid only; a guest pays the same
    price every day, and the free hour is unchanged.
 8. **The engine prices with the real date** wherever one is known (site booking, « Mon bain »,
@@ -115,7 +120,11 @@ to eight per sheet, two-sided or folded.
     - *Amended 2026-11-28 (loop R12):* the week hints name the exception of rule 6 — « Semaine : du lundi au vendredi en journée, hors jours fériés. … » and « Semaine : du lundi au jeudi en
       soirée, hors jours fériés et veilles de jours fériés. … » — because a public holiday (and, in the evening, its eve) is priced as the week-end. The English page shows these hints in English (loop R30:
       `publicTextsEn.PERIOD_HINTS`, selected by `lang=en`).
-12. **Frozen on the voucher**: `contents.resource.period`. The title on the voucher and in the mail
+    - *Amended 2026-12-07:* the hints are no longer written by hand (`offerService` / `publicTextsEn`
+      `PERIOD_HINTS` are removed): the hourly plugin writes them, in French and English, from the weekend
+      window of the resource (`weekendWindowText`, `specs/resources/hourly-weekend-window.md` rule 12).
+12. **Frozen on the voucher**: `contents.resource.period` (and, since 2026-12-07, the weekend window it
+    was sold with: `contents.resource.weekendWindow`, `specs/resources/hourly-weekend-window.md` rule 9). The title on the voucher and in the mail
     adds « · semaine » / « · week-end ». The two campaigns on sale get both periods at migration.
 
 ### 3.D Validity, from a short list

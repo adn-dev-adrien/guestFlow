@@ -12,7 +12,8 @@
  */
 
 const sdk = require('../sdk');
-const { priceSessions, toMinutes, periodOf } = require('./hourlyPricing');
+const { priceSessions, toMinutes } = require('./hourlyPricing');
+const { periodOf, windowOf } = require('./weekendWindow');
 const {
   rateGridOf, rateConfigOf, bandLineOf, duration, unsoldSliceOf, notSoldSentence,
 } = require('./bookingPricing');
@@ -60,7 +61,7 @@ function sessionModesOf(resource, { period = 'week', date = null } = {}) {
   const close = toMinutes(resource.closeTime || '23:59');
   const eveningStart = resource.hourlyEveningStart ? toMinutes(resource.hourlyEveningStart) : null;
   const hasEvening = eveningStart !== null && eveningStart > open && eveningStart < close;
-  const periodAt = (minutes) => (date ? periodOf(date, minutes, resource.hourlyEveningStart || null) : period);
+  const periodAt = (minutes) => (date ? periodOf(date, minutes, windowOf(resource)) : period);
   const gridOf = (minutes) => rateGridOf(resource, { external: true, period: periodAt(minutes) });
   const slotMinutes = Math.max(1, Number(resource.slotDuration) || 30);
   const minimumMinutes = Math.max(slotMinutes, Number(resource.minimumUsageMinutes) || 0);
@@ -96,7 +97,8 @@ function sessionModesOf(resource, { period = 'week', date = null } = {}) {
 const refuse = (code, message, extra = {}) => ({ refusal: { code, message, ...extra } });
 
 function quoteSession(config, session) {
-  const resource = config.resource || {};
+  // A session carrying the weekend window it was sold with (a voucher, an order — rules 8-9 of the weekend-window spec) is priced with it, whatever the resource's window is now.
+  const resource = session && session.weekendWindow ? { ...(config.resource || {}), hourlyWeekendWindow: session.weekendWindow } : (config.resource || {});
   const name = config.label || resource.name || 'Ressource';
   if (!session || typeof session !== 'object') return refuse('SESSION_INVALID', `« ${name} » : séance à préciser (tranche et durée).`);
   const date = ISO_DATE.test(String(session.date || '')) ? session.date : null;
@@ -109,7 +111,7 @@ function quoteSession(config, session) {
   if (!mode) {
     return refuse('SESSION_BAND_UNKNOWN', session.band === 'evening' ? `« ${name} » n’a pas de tranche du soir.` : `« ${name} » : tranche « ${session.band} » inconnue (journée ou soirée).`);
   }
-  if (!placed && !mode.sellable) return refuse('SESSION_BAND_NOT_SOLD', mode.reason, { period: date ? periodOf(date, toMinutes(mode.from), resource.hourlyEveningStart || null) : period });
+  if (!placed && !mode.sellable) return refuse('SESSION_BAND_NOT_SOLD', mode.reason, { period: date ? periodOf(date, toMinutes(mode.from), windowOf(resource)) : period });
   const minutes = Number(session.minutes);
   const offset = session.rankOffsetMinutes === undefined ? 0 : Number(session.rankOffsetMinutes);
   if (!Number.isInteger(minutes) || minutes <= 0) return refuse('SESSION_MINUTES_INVALID', `« ${name} » : durée de ${session.minutes} min invalide.`);
@@ -157,7 +159,7 @@ function quoteSession(config, session) {
       catalogueCents: totalCents,
       offered: false,
       customerContext: 'external',
-      period: date ? periodOf(date, start, resource.hourlyEveningStart || null) : period,
+      period: date ? periodOf(date, start, windowOf(resource)) : period,
       vatClass: config.vatClass,
       components: parts,
       fulfilmentRef: `session:resource:${Number(config.id)}:${session.band}:${offset}`,

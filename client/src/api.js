@@ -448,6 +448,8 @@ const api = {
   amendResourceVisitPayment: (id, paymentId, body) => request(`/resource-bookings/${id}/visit/payment/${paymentId}`, { method: 'PATCH', body }),
   // `propertyId`: a hosted guest pays the stay's property price for the equipment (specs/linen/bathrobe-stay-option.md rule 2).
   getResourceEquipmentPrice: (id, count, propertyId) => request(`/resources/${id}/equipment-price?count=${count}${propertyId != null ? `&propertyId=${propertyId}` : ''}`),
+  // specs/resources/hourly-weekend-window.md rules 11-12 — the sentence and the refusal of a weekend window, written by the server as the editor is typed in.
+  describeResourceWeekendWindow: (body) => request('/resources/weekend-window', { method: 'POST', body, readOnly: true }),
   setResourceBookingPeople: (id, people) => request(`/resource-bookings/${id}/people`, { method: 'PATCH', body: { people } }),
   getResourceDeparture: (id) => request(`/resource-bookings/${id}/departure`),
   quoteResourceDeparture: (id, body, { signal } = {}) => request(`/resource-bookings/${id}/departure/quote`, {

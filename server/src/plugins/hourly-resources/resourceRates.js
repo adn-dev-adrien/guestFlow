@@ -7,6 +7,8 @@
  * Pure: no DB, no clock. `[{ field, message }]`, empty when acceptable.
  */
 
+const { validateWindow } = require('./weekendWindow');
+
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 const isOn = (value) => value === 1 || value === true || value === '1';
 
@@ -65,6 +67,11 @@ function validateHourlyRates(body, stored = null) {
   Object.entries((body && body.propertyPrices) || {}).forEach(([pid, price]) => {
     if (!isBlank(price)) details.push({ field: `propertyPrices.${pid}`, message: NO_LODGING_PRICE });
   });
+  // specs/resources/hourly-weekend-window.md rule 2 — a window the save carries must be a whole half hour and shorter than a week; a resource that does not send one keeps the one it has.
+  if (body && body.hourlyWeekendWindow !== undefined && body.hourlyWeekendWindow !== null) {
+    const verdict = validateWindow(body.hourlyWeekendWindow);
+    if (!verdict.ok) details.push({ field: 'hourlyWeekendWindow', message: verdict.message });
+  }
   GUEST.forEach(([field, audience, where, band]) => check(field, audience, where, band, false));
   // K2 — every field of the outside grid is a price above 0 when the resource is sold outside; to stop selling outside, switch « Vendable hors séjour » off.
   if (sold) OUTSIDE.forEach(([field, where, band]) => check(field, 'extérieurs', where, band, true));

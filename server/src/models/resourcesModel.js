@@ -44,6 +44,29 @@ function createModel(database) {
     } catch { return false; }
   })();
 
+  // The weekend of an hourly resource (specs/resources/hourly-weekend-window.md rule 1), a JSON window. Its own group, guarded like the others.
+  const WEEKEND_WINDOW_COLUMNS = ['hourlyWeekendWindow'];
+  const HAS_WEEKEND_WINDOW_COLUMNS = (() => {
+    try {
+      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
+      return WEEKEND_WINDOW_COLUMNS.every((c) => cols.includes(c));
+    } catch { return false; }
+  })();
+  const WINDOW_FIELDS = ['startDay', 'startTime', 'endDay', 'endTime', 'holidays'];
+  // The window as stored: only its five fields, in JSON; nothing sent (or something that is no window) is NULL. The plugin's validator has judged it before the save.
+  const windowJsonOf = (value) => {
+    let window = value;
+    if (typeof window === 'string') {
+      try { window = JSON.parse(window); } catch { return null; }
+    }
+    if (!window || typeof window !== 'object' || Array.isArray(window)) return null;
+    return JSON.stringify(Object.fromEntries(WINDOW_FIELDS.filter((field) => window[field] !== undefined).map((field) => [field, window[field]])));
+  };
+  const windowOfRow = (value) => {
+    if (typeof value !== 'string') return null;
+    try { return JSON.parse(value); } catch { return null; }
+  };
+
   // Thermal model (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3). Guarded as its OWN
   // group rather than appended to HOURLY_COLUMNS, so a test schema carrying the hourly columns but
   // not these two keeps writing the hourly ones instead of silently dropping all of them.
@@ -154,6 +177,7 @@ function createModel(database) {
       heatUpMinutes: Math.max(0, Number(resource.heatUpMinutes || 0)),
       heatRetentionMinutes: Math.max(0, Number(resource.heatRetentionMinutes || 0)),
       ...Object.fromEntries([...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS].filter((c) => resource[c] !== undefined).map((c) => [c, nextRateOf(resource[c])])),
+      ...(resource.hourlyWeekendWindow === undefined ? {} : { hourlyWeekendWindow: windowOfRow(resource.hourlyWeekendWindow) }),
       ...(resource.bookingHorizonMonths === undefined ? {} : { bookingHorizonMonths: Number(resource.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS }),
       ...(resource.sessionMaxPeople === undefined ? {} : { sessionMaxPeople: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : null }),
       ...(resource.equipmentArticleRef === undefined ? {} : { equipmentArticleRef: resource.equipmentArticleRef || null, equipmentIncludedExternal: Math.max(0, Number(resource.equipmentIncludedExternal) || 0) }),
@@ -318,6 +342,7 @@ function createModel(database) {
       hourlyExternalDayRate: Number(payload.hourlyExternalDayRate) || 0,
       hourlyExternalEveningRate: Number(payload.hourlyExternalEveningRate) || 0,
       ...Object.fromEntries([...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS].map((c) => [c, nextRateOf(payload[c])])),
+      hourlyWeekendWindow: windowJsonOf(payload.hourlyWeekendWindow),
       // Negatives would invert the slot algebra (a negative warm-up would open past slots), so clamp.
       heatUpMinutes: Math.max(0, Number(payload.heatUpMinutes) || 0),
       heatRetentionMinutes: Math.max(0, Number(payload.heatRetentionMinutes) || 0),
@@ -335,6 +360,7 @@ function createModel(database) {
   const HOURLY_SET = optionalSet(HAS_HOURLY_COLUMNS, HOURLY_COLUMNS);
   const NEXT_RATE_SET = optionalSet(HAS_NEXT_RATE_COLUMNS, NEXT_RATE_COLUMNS);
   const WEEKEND_SET = optionalSet(HAS_WEEKEND_COLUMNS, WEEKEND_COLUMNS);
+  const WEEKEND_WINDOW_SET = optionalSet(HAS_WEEKEND_WINDOW_COLUMNS, WEEKEND_WINDOW_COLUMNS);
   const THERMAL_SET = optionalSet(HAS_THERMAL_COLUMNS, THERMAL_COLUMNS);
   const SENTENCE_SET = optionalSet(HAS_SENTENCE_COLUMNS, SENTENCE_COLUMNS);
   const HORIZON_SET = optionalSet(HAS_HORIZON_COLUMNS, HORIZON_COLUMNS);
@@ -344,6 +370,7 @@ function createModel(database) {
     ...(HAS_HOURLY_COLUMNS ? HOURLY_COLUMNS : []),
     ...(HAS_NEXT_RATE_COLUMNS ? NEXT_RATE_COLUMNS : []),
     ...(HAS_WEEKEND_COLUMNS ? WEEKEND_COLUMNS : []),
+    ...(HAS_WEEKEND_WINDOW_COLUMNS ? WEEKEND_WINDOW_COLUMNS : []),
     ...(HAS_THERMAL_COLUMNS ? THERMAL_COLUMNS : []),
     ...(HAS_SENTENCE_COLUMNS ? SENTENCE_COLUMNS : []),
     ...(HAS_HORIZON_COLUMNS ? HORIZON_COLUMNS : []),
@@ -378,7 +405,7 @@ function createModel(database) {
     const propertyIds = payload.propertyIds === undefined ? null : normalizePropertyIds(payload);
     const pricing = payload.propertyPricing === undefined && payload.propertyPrices === undefined ? null : normalizePricing(payload);
     const tx = database.transaction(() => {
-      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, THERMAL_SET, SENTENCE_SET, HORIZON_SET, PEOPLE_SET, EQUIPMENT_SET].filter(Boolean).map((s) => `, ${s}`).join('');
+      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, WEEKEND_WINDOW_SET, THERMAL_SET, SENTENCE_SET, HORIZON_SET, PEOPLE_SET, EQUIPMENT_SET].filter(Boolean).map((s) => `, ${s}`).join('');
       const updateSql = `UPDATE resources
            SET name=@name, quantity=@quantity, price=@price, priceType=@priceType, note=@note,
                isComplex=@isComplex, slotDuration=@slotDuration, minimumUsageMinutes=@minimumUsageMinutes,

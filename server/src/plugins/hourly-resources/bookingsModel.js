@@ -11,6 +11,7 @@ const sdk = require('../sdk');
 const resourceOccupancyModel = require('./occupancyModel');
 const { formatTimeShort } = sdk.coreModule('dateFr');
 const { priceBookingLines, offeredRefusal, vatOf } = require('./bookingPricing');
+const { windowOf, normalizeWindow } = require('./weekendWindow');
 const { createEquipment } = require('./equipment');
 const visitBuckets = require('./visitBuckets');
 const { bookingCardState } = require('./planningCardsModel');
@@ -170,6 +171,15 @@ const todayInParis = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { ti
  * @param {() => Date} [options.now]
  */
 function createModel(database, { standaloneVatRate = () => 20, now = () => new Date(), visits = null } = {}) {
+  // specs/resources/hourly-weekend-window.md rule 6 — the weekend window a booking was priced with. A schema built by hand (a suite) may not carry the column: nothing is written then.
+  let windowColumn = false;
+  const hasWindowColumn = () => {
+    if (!windowColumn) windowColumn = database.prepare('PRAGMA table_info(resource_bookings)').all().some((column) => column.name === 'weekendWindow');
+    return windowColumn;
+  };
+  // The resource as a booking is priced: with the window it was sold with (a stored snapshot, a voucher's or an order's) instead of the resource's current one.
+  const withWindow = (resource, snapshot) => (snapshot && normalizeWindow(snapshot) ? { ...resource, hourlyWeekendWindow: snapshot } : resource);
+  const snapshotOf = (resource, snapshot = null) => JSON.stringify(windowOf(withWindow(resource, snapshot)));
   // Bound to the same database handle so the test factory and production agree on what « occupied » is.
   const occupancyModel = resourceOccupancyModel.create(database);
   // The outside-visit spec rule 34 — a booking whose money lives on a sale document (`saleRef`) reads it from there: the visit model asks the core.
@@ -256,7 +266,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const override = pid > 0 ? sdk.coreModule('catalogue').resourcePriceOverride(database, resource.id, pid) || null : null;
     const vat = frozenVat || vatFor({ reservationId, date });
     const priced = priceBookingLines({
-      resource, startTime, endTime, override, external: !reservationId, offeredMinutes: Number(offeredMinutes) || 0, vat,
+      // Rules 6-8 — a booking already sold is priced with the window it carries, until it is moved; a new, a moved or a `fresh` one with the window in force (or the one handed in).
+      resource: stored && !fresh ? withWindow(resource, stored.weekendWindow) : resource, startTime, endTime, override, external: !reservationId, offeredMinutes: Number(offeredMinutes) || 0, vat,
       freeHourAtDayRate: stored ? Number(stored.freeHourAtDayRate) === 1 : true,
       // A booking that carries a lodging (with or without a stay) is priced on the week grid, its free minutes valued there — as before the weekend grid existed.
       date: lodging ? null : date,
@@ -572,7 +583,9 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       || offeredCheck({ resource, startTime, endTime, propertyId, reservationId, offeredMinutes: payload.offeredMinutes, date });
     if (refusal) return refusal;
 
-    const priced = breakdownOf({ resource, startTime, endTime, propertyId, reservationId, offeredMinutes, date });
+    // A voucher's or an order's booking is priced, and carries, the weekend window it was sold with (rules 8-9); any other takes the one in force.
+    const sellingResource = withWindow(resource, payload.weekendWindow);
+    const priced = breakdownOf({ resource: sellingResource, startTime, endTime, propertyId, reservationId, offeredMinutes, date });
     if (priced.refusal) return notSold(priced);
     const totalPrice = priced.total;
     const billing = billingOf(payload.billing);
@@ -583,6 +596,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       'INSERT INTO resource_bookings (resourceId, reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes, totalPrice, paid, offeredMinutes, billingStreet, billingPostcode, billingCity, freeHourAtDayRate, engineRated) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,1,1)'
     ).run(resource.id, reservationId || null, clientId || null, clientName || null, clientPhone || null, propertyId || null, date, startTime, endTime, notes || '', totalPrice, offeredMinutes, billing.street, billing.postcode, billing.city);
     if (people !== null) database.prepare('UPDATE resource_bookings SET people = ? WHERE id = ?').run(people, result.lastInsertRowid);
+    if (hasWindowColumn() && resource.priceType === 'per_hour') database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(snapshotOf(resource, payload.weekendWindow), result.lastInsertRowid);
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
@@ -633,6 +647,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     let totalPrice;
     let freeHourAtDayRate = existing.freeHourAtDayRate ?? null;
     let engineRated = existing.engineRated ?? null;
+    // Rule 6 — the window is written at the moment `engineRated` is: when the booking is moved, never by a save that leaves it where it is.
+    let weekendWindow = existing.weekendWindow ?? null;
     if (isPaid(existing) && !pricedMoved) {
       // Rule 36 — a paid booking whose slot does not move keeps the total its payment covers, whatever the tariff now.
       totalPrice = Number(existing.totalPrice);
@@ -645,10 +661,11 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       if (pricedMoved) {
         freeHourAtDayRate = 1;
         engineRated = 1;
+        weekendWindow = resource.priceType === 'per_hour' ? snapshotOf(resource) : null;
       }
       const priced = breakdownOf({
         resource, startTime: newStart, endTime: newEnd, propertyId: nextPropertyId, reservationId: nextReservationId, offeredMinutes: nextOffered, date: newDate,
-        stored: pricedMoved ? { freeHourAtDayRate, engineRated } : { id, freeHourAtDayRate, engineRated },
+        stored: pricedMoved ? { freeHourAtDayRate, engineRated } : { id, freeHourAtDayRate, engineRated, weekendWindow },
       });
       if (priced.refusal) return notSold(priced);
       totalPrice = priced.total;
@@ -674,7 +691,10 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const clearTick = () => {
       if (existing.ignitionDoneAt && String(newDate) !== String(existing.date)) database.prepare('UPDATE resource_bookings SET ignitionDoneAt = NULL WHERE id = ?').run(id);
     };
-    const writeRow = () => { writeRowSql(); clearTick(); };
+    const writeWindow = () => {
+      if (pricedMoved && hasWindowColumn()) database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(weekendWindow, id);
+    };
+    const writeRow = () => { writeRowSql(); writeWindow(); clearTick(); };
     const writeRowSql = () => database.prepare(
       "UPDATE resource_bookings SET reservationId=?,clientId=?,clientName=?,clientPhone=?,propertyId=?,date=?,startTime=?,endTime=?,notes=?,totalPrice=?,offeredMinutes=?,billingStreet=?,billingPostcode=?,billingCity=?,freeHourAtDayRate=?,engineRated=?,updatedAt=datetime('now') WHERE id=?"
     ).run(

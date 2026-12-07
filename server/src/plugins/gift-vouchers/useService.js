@@ -89,6 +89,8 @@ function createUseService({
 
   const elementOf = (contents) => catalogue.element(`resource:${contents.resource.id}`);
   const periodOf = (contents) => contents.resource.period || 'week';
+  // Rule 9 of specs/resources/hourly-weekend-window.md — the weekend window the voucher was sold with (none: a voucher of before, read with the resource's own).
+  const windowOf = (contents) => contents.resource.weekendWindow || null;
 
   /** Rule 16 — the catalogue option a cheaper slot gives away, or null when none is set (or the catalogue no longer sells it): the gap is then only traced. */
   function giftDrink() {
@@ -178,7 +180,7 @@ function createUseService({
       });
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) break;
       const priced = hook().quote({
-        resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), extraMinutes: minutes, excludeHoldRef: holdRef, now: now(),
+        resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: minutes, excludeHoldRef: holdRef, now: now(),
       });
       if (!priced.ok || !priced.extra) break;
       const answer = engine.quote({ lines: [], fulfilments: [{ ...priced.extra.line, fulfilmentRef: 'use:extra' }] });
@@ -255,7 +257,7 @@ function createUseService({
       const key = `${date}T${start}`;
       if (!priced.has(key)) {
         const answer = hook().quote({
-          resourceId: resource.id, date, start, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, memo, now: now(),
+          resourceId: resource.id, date, start, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, memo, now: now(),
         });
         // A start the engine refuses (a band with no price, a slot past closing) is not offered: it is never tagged « in » at 0 €.
         priced.set(key, answer.ok ? tagOf(answer) : null);
@@ -355,7 +357,7 @@ function createUseService({
     const party = partyOf(contents, request.people);
     if (party.problem) return party.problem;
     const priced = hook().quote({
-      resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, now: now(),
+      resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, now: now(),
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
@@ -508,6 +510,7 @@ function createUseService({
         ...(!onlyPrepaid && composed.dueCents > 0 ? [{ method: 'card', amountCents: composed.dueCents, source: `payment-link:${linkId}` }] : []),
       ],
       holdRef,
+      weekendWindow: windowOf(rules.contentsOf(voucher)),
       channel,
       terms: use.termsVersionId ? { versionId: use.termsVersionId, ip: use.ip, userAgent: use.userAgent } : null,
       acceptedTotalCents: composed.totalCents,

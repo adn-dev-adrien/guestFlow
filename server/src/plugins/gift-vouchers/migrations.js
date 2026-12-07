@@ -319,6 +319,32 @@ const vouchersDeleted = (db) => {
   addColumn(db, 'gift_vouchers', 'deletedBy', 'TEXT');
 };
 
+// specs/resources/hourly-weekend-window.md rules 9, 10 — a voucher carries the weekend window it was sold with, so a week voucher sold before the change keeps its week. Every sold voucher and
+// every order of a bath gets the window the bath used to have by code (Friday from its evening switch to the end of Sunday, holidays on; no evening switch → Saturday and Sunday).
+// Only a contents with no window is filled, so a second run changes nothing. The shape is the one `weekendWindow.js` of the hourly resources reads.
+const vouchersWeekendWindow = (db) => {
+  const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
+  if (!tables.has('resources')) return;
+  const eveningOf = db.prepare('SELECT hourlyEveningStart FROM resources WHERE id = ?');
+  const legacyOf = (resourceId) => {
+    const row = eveningOf.get(resourceId);
+    const evening = row && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(row.hourlyEveningStart || '')) ? row.hourlyEveningStart : null;
+    return {
+      startDay: evening ? 5 : 6, startTime: evening || '00:00', endDay: 0, endTime: '24:00', holidays: true,
+    };
+  };
+  ['gift_vouchers', 'gift_voucher_orders'].filter((table) => tables.has(table)).forEach((table) => {
+    if (!db.prepare(`PRAGMA table_info(${table})`).all().some((column) => column.name === 'contents')) return;
+    const write = db.prepare(`UPDATE ${table} SET contents = ? WHERE id = ?`);
+    db.prepare(`SELECT id, contents FROM ${table} WHERE contents LIKE '%"resource"%'`).all().forEach((row) => {
+      let contents;
+      try { contents = JSON.parse(row.contents); } catch { return; }
+      if (!contents || contents.kind !== 'resource' || !contents.resource || contents.resource.weekendWindow) return;
+      write.run(JSON.stringify({ ...contents, resource: { ...contents.resource, weekendWindow: legacyOf(contents.resource.id) } }), row.id);
+    });
+  });
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'gift_vouchers_vat_v1', up: (db) => db.exec(VAT_SQL) },
@@ -332,6 +358,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_voucher_uses_language_v6', up: usesLanguage },
   { name: 'gift_vouchers_mail_gave_up_v7', up: vouchersMailGaveUp },
   { name: 'gift_vouchers_deleted_v1', up: vouchersDeleted },
+  { name: 'gift_vouchers_weekend_window_v8', up: vouchersWeekendWindow },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };
