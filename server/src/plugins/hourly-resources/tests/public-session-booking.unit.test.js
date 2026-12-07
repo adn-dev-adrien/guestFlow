@@ -180,9 +180,9 @@ test('rules 12, 16, 17, 26, 27 — the bank’s word books the session on the ch
   await new Promise((resolve) => { setImmediate(resolve); });
   assert.equal(mails.length, 1);
   assert.equal(mails[0].to, 'marie@example.test');
-  assert.match(mails[0].text, /19:00 à 21:00/);
+  assert.match(mails[0].text, /de 19 h à 21 h/);
   assert.match(mails[0].text, /3 personnes/);
-  assert.match(mails[0].text, /113 €/);
+  assert.match(mails[0].text, /113,00 €/);
   assert.match(mails[0].text, /1 chemin du Lac/);
   const status = (await service.status(order.ref)).data;
   assert.deepEqual([status.state, status.date, status.start, status.end, status.people, status.recap.dueCents], ['booked', fx.DAY, '19:00', '21:00', 3, 11300]);
