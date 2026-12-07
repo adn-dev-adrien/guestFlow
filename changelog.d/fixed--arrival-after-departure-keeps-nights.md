@@ -1,0 +1,1 @@
+- Fiche : une date d'arrivée choisie après la date de départ n'est plus refusée ; le départ suit en gardant le même nombre de nuits (séjour du 1 au 3 septembre déplacé au 1 octobre → départ le 3 octobre).
