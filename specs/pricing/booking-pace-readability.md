@@ -68,6 +68,8 @@ date, sees it on one curve, and sees which months make the difference.
    values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon.
 9. When an activity card (bath, vouchers) is selected in the strip, the card is hidden (finance-internal-cash rule 12).
 
+> **Sans test** — carried by the page, already held by `FinancePage.activity-cards.test.jsx` (« the booking pace is asked for the logements only, never for a plugin card »).
+
 ## 4. Architecture
 
 ### 4.1 Server side
