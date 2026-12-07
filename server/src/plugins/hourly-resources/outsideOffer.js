@@ -9,7 +9,7 @@
  *       `includeTaken` also lists, marked `taken: true`, the starts that fit the opening hours but are taken by a booking or a hold (specs/site/site-outside-resource-booking.md rule 6); `excludeHoldRef` is the asker's own hold, which does not take its own slot
  *   quote({ resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod?, extraMinutes, excludeHoldRef?, offeredHour?, memo?, judgeHeat?, weekendWindow?, now? }) → { ok: true, endTime, session, twoHours, extra } | { ok: false, code, message }
  *       the engine's price of a session placed at `start`: `coveredMinutes` first (already paid for in `coveredBand`, at the rank they take), then `extraMinutes` after
- *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `coveredPeriod: null` is a session with no reference period (the website's): no supplement, judged by its own placed price; `judgeHeat: false` is a payment's reading, which does not refuse the hour for the heating delay; `weekendWindow` is the window a voucher or an order was sold with (specs/resources/hourly-weekend-window.md rules 8-9; none → the resource's); `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
+ *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `coveredPeriod: null` is a session with no reference period (the website's): no supplement, judged by its own placed price; `judgeHeat: false` is a payment's reading, which does not refuse the hour for the heating delay; `weekendWindow` is the window a prepaid sale or an order was sold with (specs/resources/hourly-weekend-window.md rules 8-9; none → the resource's); `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
  *   hold({ resourceId, date, start, end, ref, minutes?, now? }) → { ok: true, expiresAt } | { ok: false, code: 'SLOT_TAKEN', message }
  *   release(ref)
  *   bookingsIn({ from, to, fromTime?, toTime? }) → [{ bookingId, resourceId, resourceName, date, start, end, clientName }]   the outside bookings (no stay) whose day is in [from, to], both included; with `fromTime` / `toTime` (HH:MM) only those that overlap check-in on `from` → check-out on `to` (optional member of the offer)
@@ -176,7 +176,7 @@ function createOutsideOffer({
   function priceSession(resource, session, memo = null) {
     const key = memo ? memoKeyOf(resource, session) : null;
     if (key !== null && memo.has(key)) return memo.get(key);
-    // The window the resource is priced with travels with the session, so a voucher's or an order's own window (not the resource's current one) prices it.
+    // The window the resource is priced with travels with the session, so the window a prepaid sale or an order was sold with (not the resource's current one) prices it.
     const answer = standaloneSale().quote({ lines: [{ articleRef: `resource:${resource.id}`, session: { ...session, weekendWindow: windowOf(resource) } }] });
     let priced;
     if (answer.status !== 200) priced = refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : 'Prix indisponible.');
@@ -237,7 +237,7 @@ function createOutsideOffer({
     resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, now: at,
   }) {
     const offered = offerable(resourceId);
-    // Rules 8-9 — a voucher or an order is judged with the weekend window it was sold with, whatever the resource's window is now.
+    // Rules 8-9 — a prepaid sale or an order is judged with the weekend window it was sold with, whatever the resource's window is now.
     const resource = offered && weekendWindow ? { ...offered, hourlyWeekendWindow: weekendWindow } : offered;
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
     if (!ISO_DATE.test(String(date)) || !CLOCK.test(String(start))) return refuse('SLOT_INVALID', 'Créneau invalide.');
@@ -475,7 +475,7 @@ function createOutsideOffer({
       && !(CLOCK.test(String(toTime)) && b.date === to && b.start >= toTime));
   }
 
-  // specs/resources/hourly-weekend-window.md rules 9, 12 — the weekend window now in force on a resource (what a voucher sold today freezes), and the sentence that says it: the editor line,
+  // specs/resources/hourly-weekend-window.md rules 9, 12 — the weekend window now in force on a resource (what a prepaid sale made today freezes), and the sentence that says it: the editor line,
   // or the hint of a `period` (`week` | `weekend`) for a `band` (`day` | `evening`), in `lang` (`fr` | `en`).
   function weekendWindow({ resourceId }) {
     const resource = offerable(resourceId);

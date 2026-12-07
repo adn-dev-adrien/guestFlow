@@ -332,7 +332,8 @@ function weekendWindowMigration(db) {
   if (!hasColumn(db, 'resources', 'hourlyWeekendWindow')) db.exec('ALTER TABLE resources ADD COLUMN hourlyWeekendWindow TEXT');
   if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'weekendWindow')) db.exec('ALTER TABLE resource_bookings ADD COLUMN weekendWindow TEXT');
   if (hasTable(db, 'resource_session_orders') && !hasColumn(db, 'resource_session_orders', 'weekendWindow')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN weekendWindow TEXT');
-  const hourly = db.prepare("SELECT id, hourlyEveningStart, hourlyWeekendWindow FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
+  if (!hasColumn(db, 'resources', 'priceType') || !hasColumn(db, 'resources', 'showsPlanningCard')) return;
+  const hourly = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
   const setResource = db.prepare('UPDATE resources SET hourlyWeekendWindow = ? WHERE id = ?');
   const setBookings = hasTable(db, 'resource_bookings') ? db.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE resourceId = ? AND weekendWindow IS NULL') : null;
   const setOrders = hasTable(db, 'resource_session_orders') ? db.prepare('UPDATE resource_session_orders SET weekendWindow = ? WHERE resourceId = ? AND weekendWindow IS NULL') : null;

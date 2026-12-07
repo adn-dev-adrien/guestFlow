@@ -55,6 +55,10 @@ test('specs/gift-vouchers/gift-vouchers.md rule 46 — nothing exists before the
     title: 'Un bain nordique · semaine',
     resource: {
       period: 'week', id: ids.bath, name: 'Bain nordique', band: 'day', minutes: 120, includedMinutes: 120, extraMinutes: 0,
+      // rule 9 of specs/resources/hourly-weekend-window.md — the weekend window in force at the sale (the bath's evening switch is 19:00)
+      weekendWindow: {
+        startDay: 5, startTime: '19:00', endDay: 0, endTime: '24:00', holidays: true,
+      },
     },
     options: [{ articleRef: `option:${ids.board}`, label: 'Planche apéro', qty: 1 }],
     addOns: [],
