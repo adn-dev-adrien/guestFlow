@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,11 +17,17 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.61.0",
+  "sdk": "^2.62.0",
   "changelog": {
-    "1.25.0": [
+    "1.26.0": [
       "La confirmation d’une séance réservée sur le site se lit comme celle d’un séjour : prénom, mot d’accueil, récapitulatif court sans prix par ligne, « Votre arrivée », ce qu’il faut apporter selon ce qui est fourni (peignoirs, serviettes), lien des conditions générales, signature.",
       "Elle part avec une invitation d’agenda (.ics) : séance, adresse de l’établissement, rappel la veille à 18 h ; « Renvoyer » met l’événement à jour sans le dupliquer.",
+      "Demande le SDK 2.62.0 de GuestFlow."
+    ],
+    "1.25.0": [
+      "Une séance payée en ligne est facturée dès le paiement, sans cliquer sur « Créer la facture » : si Qonto ne répond pas, la fiche affiche « Facture en attente » et la facture est refaite dans l’heure pendant 60 jours. Un refus de Qonto qui se répéterait (« Facture non créée » avec son message) n’est pas retenté. Une séance payée en partie avec un bon cadeau n’est facturée que pour la part payée par carte.",
+      "La facture d’un paiement en ligne n’est plus jointe au lot CB du terminal : elle est jointe aux virements qui portent l’argent (80 % puis, 90 jours après, les 20 % de retenue). La fiche dit à quel virement. Une séance payée en partie par lien et en partie par carte à l’accueil voit sa facture jointe aux deux : virements Mollie et lot CB du jour.",
+      "« Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail » sous chaque facture de la fiche, à la main ou automatique.",
       "Demande le SDK 2.61.0 de GuestFlow."
     ],
     "1.24.0": [

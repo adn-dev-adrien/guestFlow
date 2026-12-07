@@ -66,6 +66,9 @@ const giftVouchersApi = {
   adjust: (id, amountCents, reason) => call(`/${id}/adjust`, { method: 'POST', body: { amountCents, reason } }),
   resend: (id, email) => call(`/${id}/resend`, { method: 'POST', body: email ? { email } : {} }),
   reveal: (id) => call(`/${id}/reveal`, { method: 'POST', body: {} }),
+  // Online-sale-invoices rule 19 — « Réessayer » (with the address Qonto asked for) and « Choisir la transaction ».
+  issueInvoice: (id, body = {}) => call(`/${id}/invoice`, { method: 'POST', body }),
+  attachInvoice: (id, body = {}) => call(`/${id}/invoice/attach`, { method: 'POST', body }),
   downloadVoucher: (id, number) => download(`/${id}/pdf`, `${number || 'bon'}.pdf`),
   voucherPrintLayout: (id, options) => call(`/${id}/print-layout${printQuery(options)}`, { readOnly: true }),
   downloadVoucherPrint: (id, number, options) => download(`/${id}/print.pdf${printQuery(options)}`, `${number || 'bon'}-impression.pdf`),

@@ -7,10 +7,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Box, Button, Chip, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import {
-  DateField, ErrorAlert, FocusKeeper, api, LoadingState, PageActionBar, PreviewFailure, QuantityField, useLatestPreview, useServerToday, useToast,
+  DateField, ErrorAlert, FieldNote, FocusKeeper, api, LoadingState, PageActionBar, PreviewFailure, QuantityField, useLatestPreview, useServerToday, useToast,
 } from '../sdk';
 import giftVouchersApi from './giftVouchersApi';
 import AddOnsPicker from './AddOnsPicker';
@@ -59,6 +59,7 @@ export default function NewVoucherPage() {
   useEffect(() => { api.getResources().then((rows) => setResourceRows(Array.isArray(rows) ? rows : [])).catch(() => setResourceRows([])); }, []);
   const [outcome, setOutcome] = useState('paid');
   const [method, setMethod] = useState('');
+  const [internalCash, setInternalCash] = useState(false);
   const [date, setDate] = useState('');
   const [errors, setErrors] = useState({});
   const [refusals, setRefusals] = useState([]);
@@ -145,6 +146,8 @@ export default function NewVoucherPage() {
     try {
       const body = {
         ...request, ...people, outcome, ...(outcome === 'paid' ? { paymentMethod: chosenMethod } : {}), ...(outcome !== 'link' && date ? { date } : {}),
+        // Online-sale-invoices rule 7 — « Caisse interne » belongs to a sale in cash; the server refuses it for any other method.
+        ...(outcome === 'paid' && chosenMethod === 'cash' && internalCash ? { internalCash: true } : {}),
       };
       const created = await giftVouchersApi.create(body);
       if (outcome === 'link') {
@@ -342,6 +345,12 @@ export default function NewVoucherPage() {
                   label={T.date} value={date || today || ''} onChange={(e) => { setDate(e.target.value); clear('date'); }} error={Boolean(errors.date)} helperText={errors.date} size="small"
                   fullWidth slotProps={{ htmlInput: { max: today || undefined } }}
                 />
+              </Box>
+            ) : null}
+            {outcome === 'paid' && chosenMethod === 'cash' ? (
+              <Box>
+                <FormControlLabel control={<Checkbox checked={internalCash} onChange={(e) => setInternalCash(e.target.checked)} />} label={T.internalCash} />
+                <FieldNote flush>{T.internalCashNote}</FieldNote>
               </Box>
             ) : null}
             {outcome === 'offered' ? <Typography variant="body2" color="text.secondary">{T.offeredNote}</Typography> : null}

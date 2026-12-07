@@ -36,6 +36,7 @@ const FIXED = Object.freeze({
   voucher_receipt: 'à l’achat du bon',
   voucher_payment_link: 'à la demande',
   visit_payment_request: 'à la demande',
+  outside_invoice: 'à la demande',
 });
 
 // The words of each anchor, after « avant » / « après », and for the day itself.

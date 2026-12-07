@@ -19,7 +19,8 @@
  *   bookOutside({ resourceId, date, start, end, customer, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, weekendWindow?, now? })
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
- *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed
+ *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed (it also issues the invoice
+ *       of a session paid through a payment link: online-sale-invoices rule 1)
  *
  * `atPayment: true` is the booking of a payment already taken: the hour is judged by what is booked and by the past, never by the heating delay. A line may carry `confirmed: true`
  * (what the buyer was sold at confirmation), which keeps it sellable outside a stay even if the catalogue has since switched that off.
@@ -68,7 +69,7 @@ const REASONS = Object.freeze({
 });
 
 function createOutsideOffer({
-  db, bookings, occupancy, holds, standaloneSale = () => sdk.coreModule('standaloneSale'), terms = null, notify = () => {}, now = () => new Date(),
+  db, bookings, occupancy, holds, standaloneSale = () => sdk.coreModule('standaloneSale'), terms = null, notify = () => {}, invoiceAtPayment = null, now = () => new Date(),
 }) {
   const resourceOf = (resourceId) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(resourceId)) || null;
   const equipment = createEquipment({ db, standaloneSale });
@@ -448,12 +449,19 @@ function createOutsideOffer({
       if (!err || !err.refusal) throw err;
       return err.refusal;
     }
-    if (!ANNOUNCED_CHANNELS.includes(channel)) return outcome;
-    const notice = bookedNotice({
+    // Online-sale-invoices rule 1 — a session whose payment link just confirmed is invoiced once the booking is committed, never from inside the transaction, and never awaited:
+    // a Qonto that is slow or refuses leaves the booking and its payment intact (the retry is the hourly job's).
+    const invoiced = atPayment && invoiceAtPayment && tenders.some((tender) => /^payment-link:/.test(String(tender.source || '')));
+    const notice = ANNOUNCED_CHANNELS.includes(channel) ? bookedNotice({
       resourceName: resource.name, date, start, end, customer, people, tenders, bookingId: outcome.bookingId,
-    });
-    if (nested) return { ...outcome, announce: () => notify(notice) };
-    notify(notice);
+    }) : null;
+    if (!notice && !invoiced) return outcome;
+    const afterCommit = () => {
+      if (notice) notify(notice);
+      if (invoiced) Promise.resolve(invoiceAtPayment(outcome.bookingId)).catch(() => {});
+    };
+    if (nested) return { ...outcome, announce: afterCommit };
+    afterCommit();
     return outcome;
   }
 

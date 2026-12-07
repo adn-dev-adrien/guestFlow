@@ -182,6 +182,9 @@ const VARIABLES = Object.freeze([
   { name: 'voucherValidUntil', label: 'Validité du bon', in: ['outside'], templates: ['voucher_receipt'] },
   { name: 'voucherLink', label: 'Lien du bon', in: ['outside'], templates: ['voucher_receipt'] },
   { name: 'voucherRecap', label: 'Récapitulatif du paiement', in: ['outside'], templates: ['voucher_receipt'] },
+  { name: 'invoiceNumber', label: 'N° de la facture', in: ['outside'], templates: ['outside_invoice'] },
+  { name: 'saleLabel', label: 'Ce qui est facturé', in: ['outside'], templates: ['outside_invoice'] },
+  { name: 'invoiceAmount', label: 'Montant réglé', in: ['outside'], templates: ['outside_invoice'] },
   { name: 'voucherLabel', label: 'Désignation du bon', in: ['outside'], templates: ['voucher_payment_link'] },
   { name: 'termsLink', label: 'Lien des conditions de vente', in: ['outside'], templates: ['voucher_payment_link'] },
 ]);
@@ -323,6 +326,7 @@ const OUTSIDE_SUPPLIED = Object.freeze({
   session_booking_confirmation: ['companyName', 'clientFirstName'],
   voucher_use_confirmation: ['companyName', 'clientFirstName'],
   visit_payment_request: ['clientFirstName'],
+  outside_invoice: ['clientFirstName'],
 });
 const outsideScope = (entry, stableKey) => OUTSIDE_HOUSE.includes(entry.name)
   || (OUTSIDE_SUPPLIED[stableKey] || []).includes(entry.name)

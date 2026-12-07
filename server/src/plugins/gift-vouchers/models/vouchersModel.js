@@ -60,11 +60,29 @@ function createVouchersModel(db) {
   const setMailError = (id, error) => db.prepare('UPDATE gift_vouchers SET mailError = ? WHERE id = ?').run(error, Number(id));
   const setMail = (id, { sentAt = null, error = null }) => db.prepare('UPDATE gift_vouchers SET mailSentAt = ?, mailError = ? WHERE id = ?').run(sentAt, error, Number(id));
 
+  /** Online-sale-invoices rules 7-8 — a cash sale kept in the caisse interne: fixed when the voucher is sold, never changed after. */
+  const setInternalCash = (id) => db.prepare('UPDATE gift_vouchers SET internalCash = 1 WHERE id = ?').run(Number(id));
+
+  /** Rules 1-2, 6 — what became of the voucher's invoice: `state`, the Qonto invoice once there is one, the error shown, the billing address typed. Only the fields given move. */
+  function setInvoice(id, fields) {
+    const columns = {
+      state: 'invoiceState', error: 'invoiceError', invoiceId: 'qontoInvoiceId', number: 'invoiceNumber', issuedAt: 'invoiceIssuedAt', cancelledAt: 'invoiceCancelledAt', billing: 'invoiceBilling',
+    };
+    const given = Object.keys(columns).filter((key) => fields[key] !== undefined);
+    if (!given.length) return;
+    db.prepare(`UPDATE gift_vouchers SET ${given.map((key) => `${columns[key]} = ?`).join(', ')} WHERE id = ?`)
+      .run(...given.map((key) => (key === 'billing' && fields[key] ? JSON.stringify(fields[key]) : fields[key])), Number(id));
+  }
+
+  /** The vouchers whose invoice the hourly job looks after: to issue again, to check at Qonto (cancelled by hand?), or a desk card payment waiting for its batch. */
+  const invoicesToWatch = ({ since }) => db.prepare(`${SELECT} WHERE v.invoiceState IN ('pending', 'needs-address', 'issued') AND v.issuedAt >= ? ORDER BY v.id`).all(since);
+  const findByInvoiceId = (invoiceId) => db.prepare(`${SELECT} WHERE v.qontoInvoiceId = ?`).get(String(invoiceId)) || null;
+
   const count = () => db.prepare('SELECT COUNT(*) AS n FROM gift_vouchers').get().n;
   const withBalance = () => db.prepare(`SELECT COUNT(*) AS n FROM (${SELECT}) WHERE balanceCents > 0`).get().n;
 
   return {
-    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setDeleted, setCancelled, setExpiry, setMail, setMailError, count, withBalance,
+    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setDeleted, setCancelled, setExpiry, setMail, setMailError, setInternalCash, setInvoice, invoicesToWatch, findByInvoiceId, count, withBalance,
   };
 }
 

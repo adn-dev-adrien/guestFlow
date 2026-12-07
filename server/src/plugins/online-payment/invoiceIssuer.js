@@ -1,5 +1,5 @@
 /**
- * Qonto as the instance's invoice issuer (specs/resource-booking-pricing-and-invoicing.md rules 14, 16-19, 25).
+ * Qonto as the instance's invoice issuer (specs/resources/resource-booking-pricing-and-invoicing.md rules 14, 16-19, 25).
  *
  * Qonto numbers, renders and keeps the invoice; GuestFlow never numbers one (rule 16). Every call goes through
  * `withQonto`, so a token is refreshed and a failure is recorded where the operator reads it. Refusals the seller
@@ -8,6 +8,7 @@
  *   ISSUER_REAUTH         — the connection predates the invoicing scopes (Q6): reconnect Qonto
  *   ISSUER_AMOUNT_MISMATCH — Qonto computed another total; the invoice it made is cancelled (rule 14)
  *   ISSUER_AMOUNT_UNREACHABLE — no set of lines excluding VAT adds up to the total charged: refused before any call (rule 40)
+ *   ISSUER_REFUSED        — Qonto answered a 4xx validation refusal (not a scope, address, timeout or rate-limit one): it will refuse again, the message is Qonto's own
  */
 
 const crypto = require('crypto');
@@ -20,6 +21,9 @@ const BATCH_REFERENCE = (date) => {
   return new RegExp(`paiements?-en-personne-${d}-${m}-${y}`, 'i');
 };
 const MAX_BATCH_PAGES = 3;
+// Spec online-sale-invoices Q5 — where the operator's Qonto web app lists the client invoices. The per-invoice pattern is NOT known yet: until it is measured
+// on a real invoice, « Ouvrir dans Qonto » opens this list. It is the single place to change.
+const QONTO_APP_INVOICES_URL = 'https://app.qonto.com/invoices';
 
 const refusal = (code, message, cause) => {
   const err = new Error(message);
@@ -31,6 +35,13 @@ const refusal = (code, message, cause) => {
 const bodyText = (err) => JSON.stringify((err && err.body) || '').toLowerCase();
 const isScopeRefusal = (err) => Number(err && err.status) === 403 || /insufficient_scope/.test(bodyText(err));
 const isAddressRefusal = (err) => Number(err && err.status) === 422 && /address|zip|city|street/.test(bodyText(err));
+// A 4xx answer that is neither a timeout (408) nor a rate limit (429) is Qonto's verdict on the request itself: sending it again changes nothing.
+const isValidationRefusal = (err) => { const status = Number(err && err.status); return status >= 400 && status < 500 && status !== 408 && status !== 429; };
+const refusalDetail = (err) => {
+  const body = (err && err.body) || {};
+  const listed = Array.isArray(body.errors) ? body.errors.map((e) => (e && (e.detail || e.message || e.code || e.source)) || '').filter(Boolean) : [];
+  return (listed.length ? listed.join(' ; ') : String(body.message || body.error || '')).slice(0, 200);
+};
 const isLineRefusal = (err) => Number(err && err.status) === 422 && /unit_price|items|amount/.test(bodyText(err));
 
 // Rule 39 — Qonto's idempotency key is a UUID: the caller's key and what the request depends on, hashed into that
@@ -289,6 +300,10 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
       }
       if (isAddressRefusal(err)) throw refusal('ISSUER_NEEDS_ADDRESS', "Qonto demande l'adresse de facturation pour émettre la facture.", err);
       if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      if (isValidationRefusal(err)) {
+        const detail = refusalDetail(err);
+        throw refusal('ISSUER_REFUSED', `Qonto a refusé la facture${detail ? ` : ${detail}` : ` (HTTP ${err.status})`}.`, err);
+      }
       throw err;
     }
   }
@@ -326,7 +341,7 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     }
   }
 
-  // specs/mollie-settlement-receipts.md rule 7 — a PDF GuestFlow wrote itself, joined to a bank transaction. The caller's
+  // specs/accounting/mollie-settlement-receipts.md rule 7 — a PDF GuestFlow wrote itself, joined to a bank transaction. The caller's
   // errors are thrown as they come (`isScopeRefusal` tells a connection that predates `attachment.write`).
   async function attachPdf({ transactionId, bytes, fileName, idempotencyKey }) {
     return call('mollie-statement', async (client, accessToken) => {
@@ -340,6 +355,19 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     const marked = await call('invoicing', (client, accessToken) => client.markClientInvoicePaid({ accessToken, id: invoiceId, paidAt }));
     return { done: Boolean(marked.supported) };
   }
+
+  // Rule 24 — Qonto's own PDF of an invoice, read live and never stored: `{ bytes, fileName }`, or `null` while Qonto has not rendered it.
+  async function invoicePdf(invoiceId) {
+    try {
+      return await call('invoicing', (client, accessToken) => client.getClientInvoicePdf({ accessToken, id: invoiceId }));
+    } catch (err) {
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      throw err;
+    }
+  }
+
+  // Rule 25 — the invoice in the operator's Qonto web app (see QONTO_APP_INVOICES_URL).
+  const invoiceAppUrl = () => QONTO_APP_INVOICES_URL;
 
   async function invoiceStatus(invoiceId) {
     const inv = await call('invoicing', (client, accessToken) => client.getClientInvoice({ accessToken, id: invoiceId }));
@@ -355,9 +383,11 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     attachPdf,
     markPaid,
     invoiceStatus,
+    invoicePdf,
+    invoiceAppUrl,
   };
 }
 
 module.exports = {
-  createQontoInvoiceIssuer, wireItems, foldedItems, toExcludingVat, ttcOf, uuidKey,
+  createQontoInvoiceIssuer, QONTO_APP_INVOICES_URL, wireItems, foldedItems, toExcludingVat, ttcOf, uuidKey,
 };

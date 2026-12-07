@@ -562,6 +562,13 @@
     {
       "version": "2.61.0",
       "modules": [
+        "invoiceMail"
+      ],
+      "names": {}
+    },
+    {
+      "version": "2.62.0",
+      "modules": [
         "sessionMailFacts"
       ],
       "names": {}

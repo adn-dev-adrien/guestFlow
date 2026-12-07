@@ -483,6 +483,29 @@ const VISIT_PAYMENT_REQUEST_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+// The invoice of a sale paid online or at the desk, e-mailed on the operator's click with Qonto's PDF attached (specs/accounting/online-sale-invoices.md rules 26-28).
+const OUTSIDE_INVOICE_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Vous trouverez ci-joint la facture {{invoiceNumber}} pour {{saleLabel}}, réglée {{invoiceAmount}}.',
+  '',
+  'Pour toute question, répondez simplement à cet email{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'À bientôt,',
+  '{{senderName}}',
+].join('\n');
+
+const OUTSIDE_INVOICE_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Please find attached invoice {{invoiceNumber}} for {{saleLabel}}, paid {{invoiceAmount}}.',
+  '',
+  'For any question, simply reply to this email{{#if hasCompanyPhone}} or call us at {{companyPhone}}{{/if}}.',
+  '',
+  'See you soon,',
+  '{{senderName}}',
+].join('\n');
+
 // Site quote — sent by the website-booking plugin 15 minutes after a visitor's request, with the devis PDF attached
 // (specs/emails/site-quote-email.md rules 13-14f). The order of the paragraphs is the spec's. The link and the flags of its
 // sentence (`hasDepositLink`, `hasFullLink`, `asksToReply`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
@@ -900,6 +923,18 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'outside_invoice',
+    name:      'Facture',
+    subject:   'Votre facture {{invoiceNumber}}',
+    body:      OUTSIDE_INVOICE_BODY,
+    subjectEn: 'Your invoice {{invoiceNumber}}',
+    bodyEn:    OUTSIDE_INVOICE_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent on the operator's click only
+    sendMode:  'manual',      // an invoice never leaves by itself (online-sale-invoices rule 26)
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'balance_received',
     name:      'Solde reçu',
     subject:   'Nous avons bien reçu le solde de votre séjour {{propertyWithArticle}}',
@@ -934,7 +969,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -943,16 +978,21 @@ const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', '
 // waits in the manual queue. A new money template joins this list, and the seed test enforces the rule.
 const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'installment_request', 'visit_payment_request', 'voucher_payment_link']);
 
-// The templates only a plugin can send: without it, the editor does not list them.
+// The templates only a plugin can send: without it, the editor does not list them. A value may name several plugins (a template two plugins send): it is listed while any is live.
 const PLUGIN_OF_TEMPLATE = Object.freeze({
+  outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   site_quote: 'website-booking',
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
   session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });
 
+/** The plugins that send a template, `[]` for a core one. */
+const pluginsOfTemplate = (stableKey) => [].concat(PLUGIN_OF_TEMPLATE[stableKey] || []);
+
 module.exports = {
   DEFAULT_TEMPLATES,
   PLUGIN_OF_TEMPLATE,
+  pluginsOfTemplate,
   EVENT_TRIGGERED_STABLE_KEYS,
   PAYMENT_STABLE_KEYS,
   VALID_UNTIL_SENTENCE,

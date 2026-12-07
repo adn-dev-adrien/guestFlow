@@ -1,7 +1,7 @@
 /**
- * BookingInvoiceBlock — the Qonto invoice of a resource booking (specs/resource-booking-pricing-and-invoicing.md rules 2,
- * 13-19, 25). Before issue: « Créer la facture dans Qonto » (checked on a card payment) and the optional address. After:
- * the number, the attachment to the day's card credit, « Réessayer » / « Choisir la transaction » when it failed.
+ * BookingInvoiceBlock — the Qonto invoice of a resource booking (specs/resources/resource-booking-pricing-and-invoicing.md rules 2,
+ * 13-19, 25). Before issue: « Créer la facture dans Qonto » (checked on a card payment) and the optional address. After: the stored invoice, drawn by the shared
+ * `InvoiceAttachmentBlock` (online-sale-invoices rules 12-19, 23-28): its number, where the PDF was joined, « Réessayer » / « Choisir la transaction », and the three actions.
  * Every state is the server's (`booking.invoice`, `qontoReady`); this renders and forwards clicks.
  *
  * Props:
@@ -27,10 +27,14 @@
  *   onPickTransaction (transactionId) => void
  *   busy          boolean
  *   showAddress   boolean — a guest with no client record
+ *
+ * A booking whose invoice was owed at payment and is not made yet carries `booking.invoiceAuto` (`pending | needs-address | failed`, online-sale-invoices rules 1-2):
+ * « Facture en attente » + « Réessayer », the address fields + « Créer la facture », or Qonto's own message. A cancelled invoice keeps « Voir la facture » and
+ * « Ouvrir dans Qonto » (no mail, rule 23) above whatever lets the operator issue a new one.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, TextField, Typography } from '@mui/material';
-import { FocusKeeper } from '../sdk';
+import { Alert, Box, Button, Checkbox, FormControlLabel, Typography } from '@mui/material';
+import { FocusKeeper, InvoiceAttachmentBlock } from '../sdk';
 import BillingAddressFields from './BillingAddressFields';
 
 export default function BookingInvoiceBlock({ reserve = false, ...props }) {
@@ -51,51 +55,74 @@ export default function BookingInvoiceBlock({ reserve = false, ...props }) {
   );
 }
 
-function InvoiceBlockContent({
+function InvoiceBlockContent(props) {
+  const { booking = null, qontoReady } = props;
+  const cancelled = booking && booking.invoice && booking.invoice.cancelled ? booking.invoice : null;
+  const rest = <InvoiceToMake {...props} />;
+  if (!cancelled) return rest;
+  return (
+    <Box sx={{ display: 'grid', gap: 1.25 }}>
+      <InvoiceAttachmentBlock number={cancelled.number} attachment={null} invoicePath={`/resource-bookings/${booking.id}/invoice`} mailable={false}>
+        <Alert severity="warning">{`Facture ${cancelled.number} annulée dans Qonto.${qontoReady ? ' Une nouvelle peut être créée.' : ''}`}</Alert>
+      </InvoiceAttachmentBlock>
+      {rest}
+    </Box>
+  );
+}
+
+function InvoiceToMake({
   booking = null, qontoReady, offered, checked, onCheck, billing, onBilling, addressAsked = false, internalCash = false, reason = null,
   pending = false, cardDay = '', onIssue, onAttach, onPickTransaction, busy = false, showAddress = true,
 }) {
-  const [picking, setPicking] = useState(false);
-  const [transactionId, setTransactionId] = useState('');
   const invoice = booking && booking.invoice && !booking.invoice.cancelled ? booking.invoice : null;
 
   if (invoice) {
-    const state = invoice.attachment.state;
-    const paidByCard = Boolean(booking.payment && booking.payment.hasCard);
     return (
-      <Box sx={{ display: 'grid', gap: 1 }}>
-        {paidByCard && state === 'attached' && <Alert severity="success">Facture {invoice.number}, pièce jointe au lot CB du {cardDay} dans Qonto.</Alert>}
-        {paidByCard && state === 'pending' && (
-          <Alert severity="warning" action={<Button size="small" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>}>
-            Facture {invoice.number} créée dans Qonto. En attente du lot CB du {cardDay} pour y joindre la pièce.
-          </Alert>
-        )}
-        {paidByCard && state === 'failed' && (
-          <Alert severity="error">
-            Facture {invoice.number} · pièce non rattachée : aucun lot CB du {cardDay} trouvé en 7 jours.
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-              <Button size="small" variant="outlined" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>
-              <Button size="small" onClick={() => setPicking((v) => !v)} sx={{ minHeight: 44 }}>Choisir la transaction</Button>
-            </Box>
-            {picking && (
-              <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}>
-                <TextField size="small" label="Identifiant de la transaction Qonto" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} sx={{ flex: '1 1 220px' }} />
-                <Button size="small" variant="contained" disabled={!transactionId.trim() || busy} onClick={() => onPickTransaction(transactionId.trim())} sx={{ minHeight: 44 }}>Joindre</Button>
-              </Box>
-            )}
-          </Alert>
-        )}
-        {!paidByCard && <Alert severity="success">Facture {invoice.number} créée dans Qonto.</Alert>}
+      <InvoiceAttachmentBlock
+        number={invoice.number}
+        attachment={invoice.attachment}
+        batch={Boolean(booking.payment && booking.payment.hasCard) && !invoice.attachment.creditLabel}
+        cardDay={cardDay}
+        onAttach={onAttach}
+        onPickTransaction={onPickTransaction}
+        busy={busy}
+        invoicePath={`/resource-bookings/${booking.id}/invoice`}
+      >
         <Alert severity="info">Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</Alert>
-      </Box>
+      </InvoiceAttachmentBlock>
     );
   }
 
-  if (booking && booking.invoice && booking.invoice.cancelled && !qontoReady) {
-    return <Alert severity="info">Facture annulée dans Qonto.</Alert>;
-  }
+  if (booking && booking.invoice && booking.invoice.cancelled && !qontoReady) return null;
   if (!qontoReady) {
     return <Alert severity="info">Facturation Qonto non connectée. Le paiement s'enregistre, et la facture pourra être créée plus tard depuis la réservation.</Alert>;
+  }
+  const auto = booking && booking.invoiceAuto;
+  if (auto && !internalCash) {
+    if (auto.state === 'pending') {
+      return (
+        <Alert severity="warning" action={<Button size="small" onClick={onIssue} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>}>
+          {`Facture en attente : ${auto.error || 'Qonto n’a pas répondu. Nouvel essai dans l’heure.'}`}
+        </Alert>
+      );
+    }
+    if (auto.state === 'needs-address') {
+      return (
+        <Box sx={{ display: 'grid', gap: 1.25 }}>
+          <Alert severity="warning">Qonto demande l’adresse de facturation pour émettre la facture.</Alert>
+          <BillingAddressFields value={billing} onChange={onBilling} required disabled={busy} />
+          <Box><Button variant="contained" onClick={onIssue} disabled={busy} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}>Créer la facture</Button></Box>
+        </Box>
+      );
+    }
+    if (auto.state === 'failed') {
+      return (
+        <Box sx={{ display: 'grid', gap: 1.25 }}>
+          <Alert severity="error">{`Facture non créée : ${auto.error || ''}`.trim()}</Alert>
+          <Box><Button variant="outlined" onClick={onIssue} disabled={busy} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}>Créer la facture</Button></Box>
+        </Box>
+      );
+    }
   }
   if (internalCash) {
     return <Alert severity="info">Caisse interne : hors comptabilité, pas de facture. Décocher « Caisse interne » pour la passer en compta et la facturer.</Alert>;
@@ -113,7 +140,6 @@ function InvoiceBlockContent({
       {stored ? (
         <Box>
           <Button variant="outlined" onClick={onIssue} disabled={busy || pending} sx={{ minHeight: 44 }}>Créer la facture</Button>
-          {booking.invoice && booking.invoice.cancelled && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>La facture précédente a été annulée dans Qonto.</Typography>}
         </Box>
       ) : (
         <FormControlLabel

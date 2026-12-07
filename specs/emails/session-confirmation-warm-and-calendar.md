@@ -234,7 +234,7 @@ No open question left.
 Implemented 2026-12-07 on `feature/session-confirmation-mail`.
 
 - Tests: `session-confirmation-warm-text` 22, `session-invitation` 22, `session-confirmation-migration` 6, `house-gps-position` 9 (server); `SettingsCompanySection.gps-position` 3 (client). The rule-23 oracle tests of the two session mails were retired (`outside-stay-email-log.md` rules 18 and 23 amended); `outside-stay-email-templates`, `sdk-mail-record` updated for the new defaults.
-- Plugins: hourly-resources 1.25.0, gift-vouchers 1.19.0, both asking SDK 2.61.0 (bumped again after #1240/#1241 took 1.23/1.24, 1.17/1.18 and SDK 2.60.0) (`ctx.mail.sendTemplate({ invitation })`, new core module `sessionMailFacts`).
+- Plugins: hourly-resources 1.26.0, gift-vouchers 1.20.0, both asking SDK 2.62.0 (bumped again after #1240, #1241 and #1242 took 1.23–1.25, 1.17–1.19 and SDK 2.60–2.61) (`ctx.mail.sendTemplate({ invitation })`, new core module `sessionMailFacts`).
 
 Deviations from the text above, and why:
 - **Shoes** (Adrien, 2026-12-07): added to the « provided on site » sentence, with the flag `providedNone` (rules 2, 3, 5, 9).

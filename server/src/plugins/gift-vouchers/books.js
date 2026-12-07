@@ -1,5 +1,5 @@
 /**
- * The voucher's sale in the books (specs/gift-vouchers.md rules 43-44, specs/gift-voucher-campaigns.md rule 54): the plugin lists each voucher it sold as a sale made outside any
+ * The voucher's sale in the books (specs/gift-vouchers/gift-vouchers.md rules 43-44, specs/gift-vouchers/gift-voucher-campaigns.md rule 54): the plugin lists each voucher it sold as a sale made outside any
  * stay (`ctx.standaloneSales`), on the day it was collected, for its whole amount at the VAT rate (or rates) frozen on it. The journal books it as
  * HT + VAT; the stay that a voucher pays later books only what the card collected (mixed-method-payments rule 65), so the VAT of the
  * voucher's part is declared once, here.
@@ -10,12 +10,14 @@ const rules = require('./voucherRules');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * A voucher is one sale per VAT rate its contents carry (specs/gift-voucher-campaigns.md rule 11): an amount voucher has one, a composed one a line per class it was priced
+ * A voucher is one sale per VAT rate its contents carry (specs/gift-vouchers/gift-voucher-campaigns.md rule 11): an amount voucher has one, a composed one a line per class it was priced
  * with. A voucher given away (« Offert », rule 41) is no sale.
  */
 function salesOf(v, date) {
-  if (v.paymentMethod === rules.OFFERED_METHOD) return [];
+  // « Offert » is no sale (rule 41); a cash sale kept in the caisse interne is out of the books (online-sale-invoices rules 5, 7).
+  if (v.paymentMethod === rules.OFFERED_METHOD || Number(v.internalCash) === 1) return [];
   const lines = rules.vatLinesOf(v);
+  const invoiceNumber = v.invoiceState === 'issued' && v.invoiceNumber ? v.invoiceNumber : null;
   return lines.map((line) => ({
     key: lines.length === 1 ? `giftVoucher:${v.id}` : `giftVoucher:${v.id}:${line.ratePercent}`,
     date,
@@ -25,7 +27,7 @@ function salesOf(v, date) {
     label: `Bon cadeau ${v.number}`,
     client: { firstName: '', lastName: v.senderName || '' },
     vatRate: line.ratePercent,
-    invoiceNumber: null,
+    invoiceNumber,
   }));
 }
 
@@ -34,6 +36,7 @@ function salesOf(v, date) {
  * voucher's amount is cut across the rates in proportion, the last one taking the rounding.
  */
 function refundEntriesOf(v, refund, date) {
+  if (Number(v.internalCash) === 1) return [];
   const lines = rules.vatLinesOf(v);
   const gross = lines.map((line) => line.htCents + line.vatCents);
   const total = gross.reduce((sum, cents) => sum + cents, 0);
@@ -77,7 +80,24 @@ function createBooks({ vouchers, refunds }) {
       .flatMap(({ v, refund, date }) => refundEntriesOf(v, refund, date));
   }
 
-  return { salesBetween };
+  /**
+   * specs/accounting/finance-internal-cash-and-plugin-activity.md rule 24, specs/accounting/online-sale-invoices.md rule 7 — the vouchers sold into the caisse interne, out of the
+   * books: `{ voucherId, date, cents, label }` on the day collected, and the cash given back on the day a cancellation opened it (negative `cents`).
+   */
+  function internalCashBetween({ from, to }) {
+    const since = new Date(Date.parse(`${from}T00:00:00Z`) - DAY_MS).toISOString();
+    const before = new Date(Date.parse(`${to}T00:00:00Z`) + 2 * DAY_MS).toISOString();
+    const sold = vouchers.issuedBetween({ since, before })
+      .filter((v) => Number(v.internalCash) === 1)
+      .map((v) => ({ voucherId: v.id, date: rules.parisDate(new Date(v.issuedAt)), cents: v.amountCents, label: `Bon cadeau ${v.number}` }));
+    const givenBack = refunds.openedBetween({ since, before })
+      .map((refund) => ({ refund, v: vouchers.find(refund.voucherId) }))
+      .filter(({ v }) => v && Number(v.internalCash) === 1)
+      .map(({ refund, v }) => ({ voucherId: v.id, date: rules.parisDate(new Date(refund.openedAt)), cents: -refund.amountCents, label: `Remboursement bon cadeau ${v.number}` }));
+    return [...sold, ...givenBack].filter(({ date, cents }) => cents !== 0 && date >= from && date <= to);
+  }
+
+  return { salesBetween, internalCashBetween };
 }
 
 module.exports = { createBooks };

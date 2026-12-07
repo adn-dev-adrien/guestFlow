@@ -41,8 +41,7 @@ const withBath = (entries) => {
 test.afterEach(() => registry.reset());
 
 test('rule 8, specs/plugins/plugins-phase-1-sdk.md rule 68 — SDK 2.60.0: one provider per plugin, a function; declaring twice throws like its siblings', () => {
-  // At least the SDK that brought `financeActivity`: a later SDK keeps it (an equality broke on every following bump).
-  assert.ok(SDK_VERSION.split('.').map(Number).reduce((acc, n, i) => acc || (n !== [2, 60, 0][i] ? (n > [2, 60, 0][i] ? 1 : -1) : 0), 0) >= 0);
+  assert.ok(require('semver').gte(SDK_VERSION, '2.60.0'), 'the SDK ships it');
   const ctx = plugin('fake-bath');
   assert.throws(() => ctx.financeActivity('nope'), /financeActivity needs a function/);
   ctx.financeActivity(provider());

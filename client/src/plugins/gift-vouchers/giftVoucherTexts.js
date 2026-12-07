@@ -19,6 +19,13 @@ export const STATE_FILTERS = Object.freeze([
 ]);
 
 export const TEXTS = Object.freeze({
+  invoice: {
+    title: 'Facture', offered: 'Offert : pas de facture.', internal: 'Caisse interne : pas de facture.', retry: 'Réessayer',
+    pending: 'Facture en attente :', pendingDefault: 'Qonto n’a pas répondu. Nouvel essai dans l’heure.',
+    needsAddress: 'Qonto demande l’adresse de facturation pour émettre la facture.', street: 'Adresse', postcode: 'Code postal', city: 'Ville', required: 'Requis par Qonto.', issue: 'Créer la facture',
+    notCreated: 'Facture non créée :', failed: 'L’action n’a pas abouti.',
+    creditNoteDue: (number) => `Facture ${number} : avoir à faire dans Qonto.`, cancelledInQonto: (number) => `Facture ${number} annulée dans Qonto.`,
+  },
   title: 'Bons cadeaux',
   newVoucher: 'Nouveau bon',
   outstanding: 'Solde en cours',
@@ -252,7 +259,7 @@ export const NEW_VOUCHER_TEXTS = Object.freeze({
   offeredAddOns: 'Options proposées au destinataire', offeredExtra: 'Temps en plus proposé au destinataire (min)',
   recipientFirstName: 'Prénom', recipientLastName: 'Nom', sender: 'De la part de', message: 'Message (facultatif)', email: 'E-mail de l’offreur', emailOptional: '(facultatif)', emailRequired: 'Une adresse e-mail est demandée pour envoyer le lien.',
   outcomes: { paid: 'Payé', offered: 'Offert', link: 'Envoyer un lien de paiement' },
-  method: 'Moyen de paiement', date: 'Date de vente',
+  method: 'Moyen de paiement', date: 'Date de vente', internalCash: 'Caisse interne', internalCashNote: 'Hors comptabilité, pas de facture.',
   offeredNote: 'Offert par l’établissement. Aucune vente ni TVA enregistrée, aucun remboursement possible.',
   linkNote: 'Le lien, valable 1 h, part au clic. Une fois payé, le bon est émis et envoyé. Sans paiement, rien n’est créé.',
   recap: 'Récapitulatif', total: 'Total', vatIncluded: (rate) => `dont TVA ${rate} %`, recapIdle: 'Compléter l’offre pour voir le prix.', recapFailed: 'Prix indisponible.',

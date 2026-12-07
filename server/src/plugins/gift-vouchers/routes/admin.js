@@ -46,6 +46,13 @@ function buildAdminRouter({
   router.post('/:id/adjust', admin.adjust);
   router.post('/:id/resend', admin.resend);
   router.post('/:id/reveal', admin.reveal);
+  // specs/accounting/online-sale-invoices.md §4.3 — the voucher's invoice.
+  router.post('/:id/invoice', admin.issueInvoice);
+  router.post('/:id/invoice/attach', admin.attachInvoice);
+  router.get('/:id/invoice/pdf', admin.invoicePdf);
+  router.get('/:id/invoice/app-url', admin.invoiceAppUrl);
+  router.post('/:id/invoice/mail/preview', admin.previewInvoiceMail);
+  router.post('/:id/invoice/mail', admin.sendInvoiceMail);
   return router;
 }
 
