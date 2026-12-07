@@ -127,6 +127,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 25. **The minimum is the strictest of the stay's properties:** the fiche's property; in multi the chosen ones; in a privatization every property of the establishment. A property's minimum at an arrival date is `effectiveMinNightsForDate` of its pricing rules (`utils/pricing/nights.js`).
 26. The minimum comes from the server: a new endpoint `GET /api/properties/min-nights?arrival=YYYY-MM-DD&propertyIds=1,2` answers `{ minNights, propertyId, propertyName, seasonLabel }`. The client never reads pricing rules.
 27. Nothing else changes: the « Séjour trop court » check after the quote, and « Forcer » on save, stay as they are. A privatization still only informs (privatization rule 15).
+34. **A new devis opens on today's arrival** (Adrien, 2026-12-07). « Nouveau devis » used to open without dates, and a privatization or a multi fiche shows no sleeping plan and no price until they are set. Its arrival is now today (the server's date, `useServerToday`), and rule 24 sets the departure once the fiche is loaded, then again when the operator picks « Privatisation du domaine » or « Plusieurs logements » (rule 24's re-application). Dates the entry point carries (the planning, `?startDate=`, a duplicated devis) are kept; a lone `?startDate=` gets its departure from rule 24 too. A new reservation still opens without dates.
 
 ### Per-property option state (added after the review of 2026-11-29)
 
@@ -195,7 +196,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `components/reservation/StaySection.jsx` | — | T | « Logement » list gains the plugin's entries (from a new `reservation.propertyChoices` slot); helper line of rule 24 |
-| `pages/ReservationPage.jsx` | — | T | Renders `reservation.compositionCard` right after `StaySection`; hides the Plateforme card and the linen bed inputs on a composed fiche; arrival → departure rule 24 via the endpoint; syncs `selectedProp` to the server's lead |
+| `pages/ReservationPage.jsx` | — | T | Renders `reservation.compositionCard` right after `StaySection`; hides the Plateforme card and the linen bed inputs on a composed fiche; arrival → departure rule 24 via the endpoint; a new devis opens on today (rule 34); syncs `selectedProp` to the server's lead |
 | `components/reservation/ExtrasSection.jsx`, `OptionRow.jsx` | — | T | Groups per property when the quote carries `composition.optionGroups`; « Séjour » group; bed inputs hidden when composed; a line the quote marks `mandatory` shows its switch locked on with « Obligatoire » and no « Offrir » (rule 13) |
 | `components/PricingSummary.jsx` | — | T | One « Ménage » line rendered from the server's `composedCleaning`; option lines suffixed with their property on a composed fiche; « Offrir » acts on one (property, option) line |
 | `hooks/useComposedWelcomePack.js`, `utils/welcomePackApply.js` | — | T / C | The multi welcome pack, one request per property; pack lines are keyed by (property, option) |
@@ -254,6 +255,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 
 ### Client (Vitest)
 - [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
+- [x] `ReservationPage.new-devis-default-arrival.test.jsx` — rule 34 (a new devis opens on today with its departure at the minimum; a new reservation stays empty; the dates of the entry point are kept)
 - [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
 - [x] `useKeepInPlace.test.jsx` — rule 33 (content appearing above a stepper scrolls the page by the same distance, the hold outlasts the server's answer and ends when quiet, the operator's scroll ends it, no scroll without `keepInPlace`)
 - [x] `CompositionCard.preview-waits-placement.test.jsx` — rule 33 (no preview asked for the draft in between; one preview for the placed draft)

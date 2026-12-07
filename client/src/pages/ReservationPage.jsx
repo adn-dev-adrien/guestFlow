@@ -528,6 +528,8 @@ export default function ReservationPage() {
   const manualDateInputChangeRef = useRef(false);
   const miniStripDateChangeRef = useRef(false);
   const initialPricingContextRef = useRef({ propertyId: null, startDate: '', endDate: '' });
+  // The arrival a new fiche opened with but no departure (a new devis, a lone `?startDate=`): rule 24 completes it once the fiche is loaded.
+  const arrivalToCompleteRef = useRef('');
   const frozenOptionUnitByQuantityRef = useRef({});
   // Rule 94 reading (loop t16 VS16-1) — the `customKey`s of the free lines typed on this fiche that a save has already stored. A typed line
   // is sent `newLine` until then; once stored it is not new any more, even though the form, kept open, never learnt its row id.
@@ -1378,6 +1380,9 @@ export default function ReservationPage() {
           // same way; only the pricing quote needs a complete stay range.
           const { property: prop } = current(await loadPropertyContext(initialPropId, props, isCurrentLoad));
           const hasStayRange = isQuotableStay(startDate, endDate, { today: windowToday });
+          // specs/reservations/multi-property-stays.md rule 34 — a new devis opens on today's arrival; a lone arrival gets its departure from rule 24.
+          const arrival = startDate || (isDevisMode ? windowToday : '');
+          arrivalToCompleteRef.current = arrival && !hasStayRange ? arrival : '';
           const defaultCheckIn = prop?.defaultCheckIn || '15:00';
           const defaultCheckOut = prop?.defaultCheckOut || '10:00';
 
@@ -1442,7 +1447,7 @@ export default function ReservationPage() {
             checkOutTime: calc?.defaultCheckOut || defaultCheckOut,
             // A lone `?startDate=` (dashboard / calendar « + ») is honoured too — it used to be
             // dropped on the floor because only the complete-range branch read the URL.
-            startDate: startDate || '',
+            startDate: arrival,
             endDate: hasStayRange ? endDate : '',
             propertyId: initialPropId,
             depositPaid: false,
@@ -1753,6 +1758,13 @@ export default function ReservationPage() {
   // Rules 24-25 — a change of the properties the minimum stay reads (the fiche's property, a ticked property, the switch to a privatization) asks the
   // rule again: the departure moves only when the stay has become too short. The first value of a fiche (its load) is no change.
   const minNightsIdsKey = minNightsPropertyIds().join(',');
+  useEffect(() => {
+    if (loading || !arrivalToCompleteRef.current) return;
+    const arrival = arrivalToCompleteRef.current;
+    arrivalToCompleteRef.current = '';
+    if (form.startDate === arrival && !form.endDate) proposeDeparture(arrival);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
   const lastMinNightsIdsKeyRef = useRef('');
   useEffect(() => {
     const previous = lastMinNightsIdsKeyRef.current;
