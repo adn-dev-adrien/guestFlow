@@ -29,6 +29,10 @@ const { settlementFigures } = require('../utils/paymentTenders');
 const { expectedPayments } = require('../utils/expectedPayments');
 const { buildCashProjection, dateLabel } = require('../utils/cashProjection');
 const incomingPaymentsModel = require('./incomingPaymentsModel');
+const pluginFinanceActivity = require('../utils/pluginFinanceActivity');
+const { entriesOf, totalsOf, monthsOf, cumulativeAt, rowsOf } = require('../utils/financeActivityFigures');
+const { internalCashMovements } = require('../utils/internalCash');
+const prepaidSources = require('../utils/prepaidSources');
 
 const H = financeModel.helpers;
 
@@ -47,14 +51,16 @@ function withServedExercise(fiscalYears, exercise) {
   return list.sort((a, b) => b.key - a.key);
 }
 
-const DETAIL_TILES = new Set(['collected', 'toCollect', 'late', 'stays', 'properties', 'channels', 'incoming']);
+const DETAIL_TILES = new Set(['collected', 'toCollect', 'late', 'stays', 'properties', 'channels', 'incoming', 'internalCash', 'units']);
+// specs/accounting/finance-internal-cash-and-plugin-activity.md rule 10 — the `logement` value that names a plugin's activity card.
+const ACTIVITY_PREFIX = 'activity:';
 const CUMULATIVE_DAILY_UP_TO = 62;
 // specs/accounting/finance-revpar-year-over-year.md rules 8 and 13 — the figures compared with last year, their
 // unit, and the source each one reads: the stays' amounts or the money collected, never both.
 const COMPARED = [
   ['revenue', 'percent', 'stays'], ['collected', 'percent', 'stays'], ['stays', 'percent', 'stays'],
   ['nights', 'percent', 'stays'], ['occupancy', 'points', 'stays'], ['revenuePerNight', 'percent', 'stays'],
-  ['revPar', 'percent', 'stays'],
+  ['revPar', 'percent', 'stays'], ['internalCash', 'percent', 'stays'],
 ];
 
 /**
@@ -183,13 +189,20 @@ function createDashboardModel(database, finance) {
     if (!resolved.ok) return { ok: false, status: 400, error: resolved.error };
     const all = properties();
     let propertyId = null;
-    if (params.propertyId != null && params.propertyId !== '') {
+    let activityId = null;
+    const isActivity = typeof params.propertyId === 'string' && params.propertyId.startsWith(ACTIVITY_PREFIX);
+    if (isActivity) {
+      // Rule 10 — accepted while a live plugin currently contributes that card.
+      const known = pluginFinanceActivity.list({ from: resolved.window.from, to: resolved.window.to, today }).some((c) => c.id === params.propertyId);
+      if (!known) return { ok: false, status: 400, error: 'Logement inconnu.' };
+      activityId = params.propertyId;
+    } else if (params.propertyId != null && params.propertyId !== '') {
       propertyId = Number(params.propertyId);
       if (!all.some((p) => p.id === propertyId)) return { ok: false, status: 400, error: 'Logement inconnu.' };
     }
     const win = { ...resolved.window, asOf: resolved.window.to < today ? resolved.window.to : today };
     return {
-      ok: true, today, propertyId, allProperties: all,
+      ok: true, today, propertyId, activityId, allProperties: all,
       scopeProperties: propertyId ? all.filter((p) => p.id === propertyId) : all,
       exercise: { ...exercise, isCurrent: exercise.key === current.key, previousLabel: fiscalYearUtil.boundsForEndYear(endMonth, exercise.key - 1).label },
       window: win,
@@ -343,7 +356,7 @@ function createDashboardModel(database, finance) {
     const revenueMonths = labelRevenueMonths(exerciseSummary.exerciseMonths.map((m, i) => ({
       month: m.month, label: m.label, initial: m.initial, short: m.short,
       isCurrent: m.month === today.slice(0, 7),
-      past: m.past, upcoming: m.upcoming, revenue: m.revenue, revenueHt: m.revenueHt, nights: m.nights,
+      past: m.past, upcoming: m.upcoming, revenue: m.revenue, revenueHt: m.revenueHt, nights: m.nights, internalCash: m.internalCash,
       previous: yoy.isComparableMonth(m.month, cover) && previousReading(m.month) && prevMonths[previousReading(m.month)][i]
         ? prevMonths[previousReading(m.month)][i].revenue
         : null,
@@ -397,6 +410,7 @@ function createDashboardModel(database, finance) {
         occupancy: occ.rate,
         revenuePerNight: occupancy.revenuePerNight(nr.revenue, nr.pricedNights),
         revPar: occupancy.revPar(nr.revenue, occ.sellable),
+        internalCash: s.internalCashTotal,
       };
     };
     let cur = null;
@@ -411,73 +425,247 @@ function createDashboardModel(database, finance) {
         : comparable.prev.totalCollected;
       cur.collected = comparable.cur.totalCollected;
       prev.collected = prevCollected;
+      // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 3 — the caisse a year ago as it stood, like « Encaissé »: the movements dated by then only.
+      if (snapshotKnown) {
+        prev.internalCash = round2(internalCashRows(comparable.prev.reservations)
+          .filter((m) => m.date && m.date <= knownN1)
+          .reduce((n, m) => n + m.amount, 0));
+      }
     }
+    // specs/accounting/finance-internal-cash-and-plugin-activity.md — the plugins' activity cards (rules 8-13) and the caisse interne (rules 1-7)
+    // ride on the figures above. A plugin gives dated entries and the core adds them up here; the stays' own figures are never altered by them,
+    // only the page's money figures (« Tout le domaine », rule 11) and the scope of a selected card (rule 12).
+    const activityCache = new Map();
+    const cardsOver = (from, to) => {
+      const key = `${from}|${to}`;
+      if (!activityCache.has(key)) activityCache.set(key, pluginFinanceActivity.list({ from, to, today }));
+      return activityCache.get(key);
+    };
+    const activityId = ctx.activityId;
+    const staysIn = !activityId;
+    const keep = (n) => (staysIn ? n : 0);
+    // Decision of 2026-12-07 (review): a stay partly paid by a plugin's prepaid instrument carries that share in its own
+    // « total de séjour », and the instrument's card already counted it when it was sold. « Tout le domaine » therefore takes the share back
+    // once, on the stay's attribution date — the logement's own figures keep it, as they always did.
+    const staysByRange = new Map([[`${win.from}|${win.to}`, summary.reservations]]);
+    if (comparable) {
+      staysByRange.set(`${comparable.range.current.from}|${comparable.range.current.to}`, comparable.cur.reservations);
+      staysByRange.set(`${comparable.range.previous.from}|${comparable.range.previous.to}`, comparable.prev.reservations);
+    }
+    const staysOver = (from, to) => {
+      const key = `${from}|${to}`;
+      if (!staysByRange.has(key)) staysByRange.set(key, finance.getSummary({ from, to, fiscalYear: Number(from.slice(0, 4)) }).reservations);
+      return staysByRange.get(key);
+    };
+    let prepaidByStay = null;
+    const prepaidOf = () => {
+      if (!prepaidByStay) {
+        prepaidByStay = new Map();
+        if (!hasTable('payment_tenders') || !hasTable('payment_settlements')) return prepaidByStay;
+        database.prepare(`SELECT s.reservationId AS reservationId, t.source AS source, SUM(t.amountCents) AS cents
+          FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+          WHERE t.method = 'prepaid' GROUP BY s.reservationId, t.source`).all()
+          .forEach((row) => {
+            const own = prepaidByStay.get(row.reservationId) || [];
+            own.push({ source: row.source, cents: Number(row.cents) || 0 });
+            prepaidByStay.set(row.reservationId, own);
+          });
+      }
+      return prepaidByStay;
+    };
+    const prepaidAdjustment = (cards, from, to) => {
+      const owners = new Set(cards.map((c) => c.pluginId));
+      const owned = prepaidSources.liveSources().filter((src) => owners.has(src.pluginId));
+      const sources = new Set(owned.map((src) => src.source));
+      if (!sources.size) return null;
+      const labelOf = new Map(owned.map((src) => [src.source, src.label]));
+      const byStay = prepaidOf();
+      const entries = [];
+      for (const r of staysOver(from, to)) {
+        const own = (byStay.get(r.id) || []).filter((t) => sources.has(t.source));
+        const cents = own.reduce((n, t) => n + t.cents, 0);
+        if (!cents) continue;
+        const instrument = labelOf.get(own[0].source) || 'Prépayé';
+        const amount = round2(cents / 100);
+        const ttc = Number(r.totalSejour || 0);
+        const ht = ttc ? round2((amount * Number(r.revenueHt || 0)) / ttc) : amount;
+        entries.push({
+          date: r.attributionDate, revenue: -amount, revenueHt: -ht, internalCash: 0, collected: 0, toCollect: 0,
+          ref: `/reservations/${r.id}`, label: r.reservationNumber ? `Séjour ${r.reservationNumber}` : 'Séjour', nature: `${instrument} sur le séjour, compté à sa vente`,
+        });
+      }
+      return entries.length ? { id: 'adjustment:prepaid', pluginId: null, name: 'Prépayés utilisés sur des séjours', entries, measure: {}, hidden: true } : null;
+    };
+    const withDomainAdjustment = (cards, from, to) => {
+      const adjustment = prepaidAdjustment(cards, from, to);
+      return adjustment ? [...cards, adjustment] : cards;
+    };
+    const pick = (cards, from, to) => (propertyId ? [] : (activityId ? cards.filter((c) => c.id === activityId) : withDomainAdjustment(cards, from, to)));
+    const windowCards = cardsOver(win.from, win.to);
+    const scopedCards = pick(windowCards, win.from, win.to);
+    const windowEntries = entriesOf(scopedCards, win);
+    const plugin = totalsOf(windowEntries);
+    const pluginOver = (range) => totalsOf(entriesOf(pick(cardsOver(range.from, range.to), range.from, range.to), range));
+    if (comparable) {
+      const add = (figs, more) => {
+        figs.revenue = round2(keep(figs.revenue) + more.revenue);
+        figs.collected = round2(keep(figs.collected) + more.collected);
+        figs.internalCash = round2(keep(figs.internalCash) + more.internalCash);
+      };
+      add(cur, pluginOver(comparable.range.current));
+      add(prev, pluginOver(comparable.range.previous));
+    }
+    const stayCash = keep(summary.internalCashTotal);
+    const domainRevenue = round2(keep(summary.revenueTotal) + plugin.revenue);
+    const domainCash = round2(stayCash + plugin.internalCash);
+
+    const withActivity = (data) => {
+      const out = { ...data };
+      out.scopeKind = activityId ? 'activity' : (propertyId ? 'property' : 'all');
+      out.activityId = activityId || null;
+      out.allLabel = windowCards.length ? 'Tout le domaine' : 'Tous les logements';
+      out.activities = windowCards.map((c) => ({
+        id: c.id, pluginId: c.pluginId, name: c.name, order: c.order, caption: c.caption, revenue: totalsOf(entriesOf([c], win)).revenue,
+      }));
+      out.totalRevenue = round2(everywhere.revenueTotal + totalsOf(entriesOf(withDomainAdjustment(windowCards, win.from, win.to), win)).revenue);
+
+      const heroOwn = { ...data.hero };
+      out.hero = {
+        ...heroOwn,
+        revenue: domainRevenue,
+        revenueHt: round2(keep(summary.revenueTotalHt) + plugin.revenueHt),
+        stays: keep(heroOwn.stays),
+        internalCash: domainCash,
+        goal: goalAmount && !activityId ? { amount: goalAmount, ratio: ratio(domainRevenue, goalAmount), remaining: round2(Math.max(0, goalAmount - domainRevenue)) } : null,
+        yoy: comparable ? {
+          ...heroOwn.yoy, current: cur.revenue, previous: prev.revenue, change: yoy.change(cur.revenue, prev.revenue),
+        } : null,
+      };
+      // Rule 9 — the cumulative curve adds the entries' own, last year's from the previous range's entries.
+      const prevEntries = comparable && comparable.range.complete ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous) : null;
+      out.hero.cumulative = heroOwn.cumulative.map((point) => ({
+        ...point,
+        current: point.current == null ? null : round2(keep(point.current) + cumulativeAt(windowEntries, point.day)),
+        previous: point.previous == null || !prevEntries ? point.previous : round2(keep(point.previous) + cumulativeAt(prevEntries, yoy.shiftYear(point.day, -1))),
+      }));
+
+      // « Revenu par mois » — the entries by month beside the stays' (rule 11), last year's final value (rule 9).
+      const zero = { revenue: 0, revenueHt: 0, internalCash: 0, past: 0, upcoming: 0 };
+      const exerciseCards = pick(win.kind === 'fy' ? windowCards : cardsOver(exercise.from, exercise.to), exercise.from, exercise.to);
+      const monthsNow = monthsOf(entriesOf(exerciseCards, exercise), today);
+      const monthsPrev = monthsOf(entriesOf(pick(cardsOver(prevExercise.from, prevExercise.to), prevExercise.from, prevExercise.to), prevExercise), today);
+      out.revenueMonths = labelRevenueMonths(data.revenueMonths.map((m) => {
+        const own = monthsNow.get(m.month) || zero;
+        const before = (monthsPrev.get(yoy.shiftMonth(m.month, -1)) || zero).revenue;
+        return {
+          ...m,
+          past: round2(keep(m.past) + own.past),
+          upcoming: round2(keep(m.upcoming) + own.upcoming),
+          revenue: round2(keep(m.revenue) + own.revenue),
+          revenueHt: round2(keep(m.revenueHt) + own.revenueHt),
+          internalCash: round2(keep(m.internalCash) + own.internalCash),
+          previous: m.previous == null ? null : round2(keep(m.previous) + before),
+        };
+      }));
+
+      const collectedAmount = round2(keep(summary.totalCollected) + plugin.collected);
+      const toCollectOwn = staysIn ? data.tiles.toCollect : toCollectTile([], today);
+      const toCollect = {
+        ...toCollectOwn, amount: round2(toCollectOwn.amount + plugin.toCollect), payments: toCollectOwn.payments + plugin.toCollectCount,
+      };
+      const cashTile = {
+        amount: domainCash,
+        ...(comparable ? { previous: prev.internalCash, change: yoy.change(cur.internalCash, prev.internalCash) } : { previous: null, change: null }),
+      };
+      if (activityId) {
+        const card = scopedCards[0];
+        const units = card && card.measure.units;
+        out.tiles = {
+          collected: { amount: collectedAmount, shareOfRevenue: ratio(collectedAmount, domainRevenue) },
+          toCollect,
+          internalCash: cashTile,
+          ...(units ? { units: { count: units.value, label: units.label } } : {}),
+        };
+        out.hero.activity = card ? { name: card.name, ...card.measure } : null;
+        out.insights = [];
+        out.occupancy = [];
+        out.occupancyAll = null;
+        out.cashProjection = null;
+      } else {
+        out.tiles = {
+          ...data.tiles,
+          collected: { amount: collectedAmount, shareOfRevenue: ratio(collectedAmount, domainRevenue) },
+          toCollect,
+          internalCash: cashTile,
+        };
+      }
+      return out;
+    };
+
     const metrics = Object.fromEntries(COMPARED.map(([key, unit, source]) => [key, {
       ...(comparable ? compare(cur[key], prev[key], unit, status) : compare(null, null, unit, status)),
       source,
     }]));
 
-    return {
-      ok: true,
-      data: {
-        window: win,
-        fiscalYear: ctx.exercise,
-        fiscalYears: withServedExercise(summary.fiscalYears, ctx.exercise),
-        months: exerciseMonths(exercise.from, exercise.to).map((m) => ({ month: m.month, label: m.label })),
-        propertyId,
-        showHt: summary.showHt,
-        hero: {
-          revenue, revenueHt: summary.revenueTotalHt, stays: summary.reservations.length, nights: windowNights.nights,
-          occupancy: scopeOcc ? scopeOcc.rate : null,
-          revenuePerNight: occupancy.revenuePerNight(scopeNights.revenue, scopeNights.pricedNights),
-          directShare: ratio(direct, revenue),
-          // specs/accounting/finance-revpar-year-over-year.md rules 1-3.
-          revPar: heroRevPar,
-          openNights: scopeOcc ? scopeOcc.sellable : 0,
-          occupiedNights: scopeOcc ? scopeOcc.sold : 0,
-          yoy: comparable ? {
-            current: comparable.cur.revenueTotal, previous: comparable.prev.revenueTotal,
-            change: yoy.change(comparable.cur.revenueTotal, comparable.prev.revenueTotal),
-            months: comparable.range.months, totalMonths: comparable.range.totalMonths,
-          } : null,
-          goal: goalAmount ? { amount: goalAmount, ratio: ratio(revenue, goalAmount), remaining: round2(Math.max(0, goalAmount - revenue)) } : null,
-          cumulative,
-          curveCompact: win.kind === 'fy' && !yoy.isMonthOver(win.from.slice(0, 7), today),
-          axis: curveAxis(win.from, win.to, daily),
-        },
-        insights: buildInsights({
-          bestMonth,
-          direct: { revenue: direct, averagePlatformRate: averagePlatformRate(summary.reservations) },
-          late: { count: operational.overdue.count, amount: operational.overdue.totalAmount, payouts: operational.overdue.payouts },
-          unpriced: windowNights.unpriced,
-        }),
-        properties: allProperties.map((p) => {
-          const agg = byId.get(p.id) || { revenue: 0 };
-          const o = windowOcc.byProperty.get(p.id);
-          const n = allNights.byProperty.get(p.id);
-          return { propertyId: p.id, name: p.name, colorIndex: p.colorIndex, revenue: agg.revenue, occupancy: o ? o.rate : null, revenuePerNight: occupancy.revenuePerNight(n.revenue, n.pricedNights) };
-        }),
-        totalRevenue: everywhere.revenueTotal,
-        totalOccupancy: windowOcc.rate,
-        tiles: {
-          collected: { amount: summary.totalCollected, shareOfRevenue: ratio(summary.totalCollected, revenue) },
-          toCollect: toCollectTile(summary.reservations, today),
-          late: { amount: operational.overdue.totalAmount, stays: operational.overdue.count, payouts: operational.overdue.payouts.count },
-          stays: { count: summary.reservations.length, upcoming: operational.upcoming.reservations.length },
-          properties: propertyId
-            ? { count: 1, name: scopeRevenue ? scopeRevenue.propertyName : '', revenue: scopeRevenue ? scopeRevenue.revenue : 0, revPar: heroRevPar }
-            : { count: allProperties.length, leader: leader ? leader.propertyName : null },
-          channels: { commission },
-          // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 21 — a state, not a window: the period never moves it.
-          incoming: incomingTile(today),
-        },
-        revenueMonths,
-        occupancy: occupancySeries,
-        occupancyAll,
-        cashProjection: cashProjectionOf(summary.reservations, { exercise, window: win, today }),
-        comparison: { ...status, metrics },
+    const payload = {
+      window: win,
+      fiscalYear: ctx.exercise,
+      fiscalYears: withServedExercise(summary.fiscalYears, ctx.exercise),
+      months: exerciseMonths(exercise.from, exercise.to).map((m) => ({ month: m.month, label: m.label })),
+      propertyId,
+      showHt: summary.showHt,
+      hero: {
+        revenue, revenueHt: summary.revenueTotalHt, stays: summary.reservations.length, nights: windowNights.nights,
+        occupancy: scopeOcc ? scopeOcc.rate : null,
+        revenuePerNight: occupancy.revenuePerNight(scopeNights.revenue, scopeNights.pricedNights),
+        directShare: ratio(direct, revenue),
+        // specs/accounting/finance-revpar-year-over-year.md rules 1-3.
+        revPar: heroRevPar,
+        openNights: scopeOcc ? scopeOcc.sellable : 0,
+        occupiedNights: scopeOcc ? scopeOcc.sold : 0,
+        yoy: comparable ? {
+          current: comparable.cur.revenueTotal, previous: comparable.prev.revenueTotal,
+          change: yoy.change(comparable.cur.revenueTotal, comparable.prev.revenueTotal),
+          months: comparable.range.months, totalMonths: comparable.range.totalMonths,
+        } : null,
+        goal: goalAmount ? { amount: goalAmount, ratio: ratio(revenue, goalAmount), remaining: round2(Math.max(0, goalAmount - revenue)) } : null,
+        cumulative,
+        curveCompact: win.kind === 'fy' && !yoy.isMonthOver(win.from.slice(0, 7), today),
+        axis: curveAxis(win.from, win.to, daily),
       },
+      insights: buildInsights({
+        bestMonth,
+        direct: { revenue: direct, averagePlatformRate: averagePlatformRate(summary.reservations) },
+        late: { count: operational.overdue.count, amount: operational.overdue.totalAmount, payouts: operational.overdue.payouts },
+        unpriced: windowNights.unpriced,
+      }),
+      properties: allProperties.map((p) => {
+        const agg = byId.get(p.id) || { revenue: 0 };
+        const o = windowOcc.byProperty.get(p.id);
+        const n = allNights.byProperty.get(p.id);
+        return { propertyId: p.id, name: p.name, colorIndex: p.colorIndex, revenue: agg.revenue, occupancy: o ? o.rate : null, revenuePerNight: occupancy.revenuePerNight(n.revenue, n.pricedNights) };
+      }),
+      totalRevenue: everywhere.revenueTotal,
+      totalOccupancy: windowOcc.rate,
+      tiles: {
+        collected: { amount: summary.totalCollected, shareOfRevenue: ratio(summary.totalCollected, revenue) },
+        toCollect: toCollectTile(summary.reservations, today),
+        late: { amount: operational.overdue.totalAmount, stays: operational.overdue.count, payouts: operational.overdue.payouts.count },
+        stays: { count: summary.reservations.length, upcoming: operational.upcoming.reservations.length },
+        properties: propertyId
+          ? { count: 1, name: scopeRevenue ? scopeRevenue.propertyName : '', revenue: scopeRevenue ? scopeRevenue.revenue : 0, revPar: heroRevPar }
+          : { count: allProperties.length, leader: leader ? leader.propertyName : null },
+        channels: { commission },
+        // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 21 — a state, not a window: the period never moves it.
+        incoming: incomingTile(today),
+      },
+      revenueMonths,
+      occupancy: occupancySeries,
+      occupancyAll,
+      cashProjection: cashProjectionOf(summary.reservations, { exercise, window: win, today }),
+      comparison: { ...status, metrics },
     };
+    return { ok: true, data: withActivity(payload) };
   }
 
   // Rule 11 — « Reste à encaisser »: what the window's stays still owe, past and future.
@@ -609,6 +797,26 @@ function createDashboardModel(database, finance) {
     return { amount: totals.amount, clients: totals.clients, nextDate: totals.nextDate, nextDateLabel: totals.nextDateLabel };
   }
 
+  // Rule 6 — the caisse movements of these stays, in the shape of a ledger line: the stay's own movements (`internalCashMovements`) and the
+  // refunds paid back from the caisse, each on its own date.
+  function internalCashRows(reservations) {
+    const ids = reservations.map((r) => r.id);
+    const refunds = ids.length && hasTable('reservation_refunds')
+      ? database.prepare(`SELECT reservationId, refundDate, totalTtc FROM reservation_refunds WHERE method = 'internal' AND reservationId IN (${ids.map(() => '?').join(',')}) ORDER BY refundDate, id`).all(...ids)
+      : [];
+    const splitDates = new Map();
+    if (ids.length && hasTable('payment_settlements')) {
+      database.prepare(`SELECT reservationId, MAX(paidDate) AS paidDate FROM payment_settlements WHERE reservationId IN (${ids.map(() => '?').join(',')}) GROUP BY reservationId`).all(...ids)
+        .forEach((row) => splitDates.set(row.reservationId, row.paidDate));
+    }
+    return reservations.flatMap((r) => internalCashMovements(r, {
+      refunds: refunds.filter((f) => f.reservationId === r.id), splitDate: splitDates.get(r.id) || null,
+    }).map((m) => ({
+      reservationId: r.id, date: m.date, dateLabel: dateLabel(m.date), refLabel: r.reservationNumber ? `Résa ${r.reservationNumber}` : 'Résa', clientName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
+      propertyName: r.propertyName, link: `/reservations/${r.id}`, nature: m.nature, amount: m.amount,
+    })));
+  }
+
   function getDashboardDetail(tile, params = {}) {
     if (!DETAIL_TILES.has(tile)) return { ok: false, status: 404, error: 'Tableau inconnu.' };
     if (tile === 'incoming') return { ok: true, data: incomingPaymentsModel.buildModel(database).get({ today: H.todayIso(), recent: params.recent === '1' || params.recent === 'true' }) };
@@ -616,22 +824,50 @@ function createDashboardModel(database, finance) {
     if (!ctx.ok) return ctx;
     const { window: win, exercise, propertyId, today, scopeProperties } = ctx;
 
+    // Rule 12 — a plugin card selected: its tables list its own entries (date, label, nature, amount), the stays are not in scope.
+    if (ctx.activityId) {
+      if (!['collected', 'toCollect', 'internalCash', 'units'].includes(tile)) return { ok: false, status: 404, error: 'Tableau inconnu.' };
+      const cards = pluginFinanceActivity.list({ from: win.from, to: win.to, today }).filter((c) => c.id === ctx.activityId);
+      const rows = rowsOf(cards, tile, win).map((row) => ({ ...row, dateLabel: dateLabel(row.date) }));
+      return { ok: true, data: { rows, total: round2(rows.reduce((n, row) => n + row.amount, 0)) } };
+    }
+    // Rule 11 — « Tout le domaine » adds the plugin cards' lines to the tables of its money tiles, so each table still adds up to its tile.
+    const pluginCards = propertyId ? [] : pluginFinanceActivity.list({ from: win.from, to: win.to, today });
+    const pluginLines = (field) => rowsOf(pluginCards, field, win).map((row) => ({
+      reservationId: null, clientName: row.refLabel, propertyName: row.cardName, platform: null, date: row.date, dateLabel: dateLabel(row.date),
+      kind: 'activity', label: row.nature, nature: row.nature, refLabel: row.refLabel, amount: row.amount, link: row.link,
+    }));
+
     if (tile === 'late' || (tile === 'stays' && params.scope === 'upcoming')) {
       const op = finance.getOperational({ propertyId });
       if (tile === 'late') return { ok: true, data: { rows: op.overdue.reservations, totals: { amount: op.overdue.totalAmount, count: op.overdue.count, payouts: op.overdue.payouts } } };
       return { ok: true, data: { scope: 'upcoming', rows: op.upcoming.reservations, totals: op.upcoming.totals } };
     }
 
+    if (tile === 'units') return { ok: false, status: 404, error: 'Tableau inconnu.' };
+
     const { summary, comparable, paceStays } = figures(ctx);
 
     if (tile === 'toCollect') {
-      const rows = expectedOf(summary.reservations, today);
-      return { ok: true, data: { groups: groupByMonth(rows, { lateFirst: true }), rows, totals: { amount: round2(summary.reservations.reduce((n, r) => n + remainingToPay(r), 0)), payments: rows.length } } };
+      const extra = pluginLines('toCollect');
+      const rows = [...expectedOf(summary.reservations, today), ...extra].sort((a, b) => a.date.localeCompare(b.date) || (a.reservationId || 0) - (b.reservationId || 0));
+      const amount = round2(summary.reservations.reduce((n, r) => n + remainingToPay(r), 0) + extra.reduce((n, row) => n + row.amount, 0));
+      return { ok: true, data: { groups: groupByMonth(rows, { lateFirst: true }), rows, totals: { amount, payments: rows.length } } };
     }
 
     if (tile === 'collected') {
-      const rows = paymentsLedger(summary.reservations).map((row) => ({ ...row, dateLabel: dateLabel(row.date) }));
-      return { ok: true, data: { groups: groupByMonth(rows, { descending: true }), rows, totals: { amount: summary.totalCollected, count: rows.length } } };
+      const extra = pluginLines('collected');
+      const rows = [...paymentsLedger(summary.reservations).map((row) => ({ ...row, dateLabel: dateLabel(row.date) })), ...extra]
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.reservationId || 0) - (a.reservationId || 0));
+      const amount = round2(summary.totalCollected + extra.reduce((n, row) => n + row.amount, 0));
+      return { ok: true, data: { groups: groupByMonth(rows, { descending: true }), rows, totals: { amount, count: rows.length } } };
+    }
+
+    // Rule 6 — « Caisse interne »: one line per movement of the caisse, dated by the movement itself (the window stays the stay's attribution date).
+    if (tile === 'internalCash') {
+      const rows = [...internalCashRows(summary.reservations), ...pluginLines('internalCash')]
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.reservationId || 0) - (a.reservationId || 0));
+      return { ok: true, data: { rows, total: round2(rows.reduce((n, row) => n + row.amount, 0)) } };
     }
 
     if (tile === 'stays') {

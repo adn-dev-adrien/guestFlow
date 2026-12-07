@@ -816,6 +816,11 @@ const paymentsOf = (saleId) => payments.paymentsOf(saleId).map((row) => ({
   id: row.id, paidAt: row.paidAt, receivedCents: Number(row.receivedCents), tenders: row.tenders, source: row.source || null, shortfallCents: Number(row.shortfallCents) || 0, shortfallKind: row.shortfallKind || null,
 }));
 
+// The money given back on a document, oldest first (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 19): `{ at, amountCents, books, prepaid }` —
+// `books` false for what went out of the caisse interne or back onto a prepaid instrument (`prepaid`). A link surplus kept is no refund and is not listed.
+const refundsOf = (saleId) => payments.allocationsOf(saleId).filter((row) => row.kind === 'refund' && !String(row.paymentRef || '').startsWith('standalone-kept:'))
+  .map((row) => ({ at: row.at, amountCents: Math.abs(Number(row.amountCents)), books: Number(row.books) === 1, prepaid: String(row.paymentRef || '').endsWith(':prepaid') }));
+
 module.exports = {
-  quote, sell, offerLine, removeLine, setLineTotal, pay, amendPayment, cancel, receive, documentOf, paymentsOf, takePayment, takePrepaid, paidByOf, recordHistory, historyOf, writeObligationRefund, writeKept, MAX_QUANTITY,
+  quote, sell, offerLine, removeLine, setLineTotal, pay, amendPayment, cancel, receive, documentOf, paymentsOf, refundsOf, takePayment, takePrepaid, paidByOf, recordHistory, historyOf, writeObligationRefund, writeKept, MAX_QUANTITY,
 };

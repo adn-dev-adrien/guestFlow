@@ -42,6 +42,7 @@ const { createLineMarksModel } = require('./lineMarksModel');
 const { createFicheModel } = require('./ficheModel');
 const { createDayArrivals } = require('./dayArrivals');
 const { createEquipmentHandouts } = require('./equipmentHandouts');
+const { createFinanceActivity } = require('./financeActivity');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { SETTINGS, standaloneVatRateOf, outsideVatRateOf } = require('./settings');
@@ -99,6 +100,9 @@ function register(ctx) {
 
   // Rules 20-21 — the sales made outside any stay, for the journal and the card batch.
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));
+  // specs/accounting/finance-internal-cash-and-plugin-activity.md rules 14-22 — the bath as a card of the Suivi financier, beside the logements.
+  const financeActivity = lazy(() => createFinanceActivity({ db: ctx.db, occupancy: occupancyModel.create(ctx.db) }));
+  ctx.financeActivity((window) => financeActivity()(window));
   // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
   ctx.newBookings((window) => createNewBookings(ctx.db).list(window));
   // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — the bathrobes (any per-person equipment) the live sessions hand out, for the laundry.

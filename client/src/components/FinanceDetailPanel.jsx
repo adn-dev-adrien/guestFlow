@@ -6,16 +6,18 @@
  *
  * Props:
  *   id:                 string   the panel id (aria-controls of its tile)
- *   tile:               'collected' | 'toCollect' | 'incoming' | 'late' | 'stays' | 'properties' | 'channels'
+ *   tile:               'collected' | 'toCollect' | 'internalCash' | 'units' | 'incoming' | 'late' | 'stays' | 'properties' | 'channels'
  *   data:               the detail payload, or null while loading
  *   loading, error:     request state; `onRetry` retries
  *   windowLabel:        string   « Exercice 2026 »…
  *   staysScope:         'window' | 'upcoming';  onStaysScopeChange(scope)
  *   incomingRecent:     boolean;                onIncomingRecentChange(boolean) — « Versements à venir » (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 24)
- *   onClose, onOpenReservation(id), onSettleOverdue(row) (ticks only the row's `overdueItems`), onSelectProperty(id)
+ *   activity:           boolean  a plugin card is selected: every table lists its entries (`{ rows, total }`, specs/accounting/finance-internal-cash-and-plugin-activity.md rule 12)
+ *   onClose, onOpenReservation(id), onOpenLink(path), onSettleOverdue(row) (ticks only the row's `overdueItems`), onSelectProperty(id)
  *
  * « Encaissé » and « Reste à encaisser » list one line per payment, grouped by month with the month's subtotal
- * (specs/planning/mobile-dashboard-exercise-cash.md rules 16-17); a line opens the fiche.
+ * (specs/planning/mobile-dashboard-exercise-cash.md rules 16-17); a line opens the fiche (a plugin's line opens the page its `link` names).
+ * « Caisse interne » lists one line per movement of the caisse, a refund negative (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 6).
  */
 import React from 'react';
 import {
@@ -40,6 +42,8 @@ const money = (n) => (n == null ? '—' : formatCurrencyRounded(n));
 const TITLES = {
   collected: ['Encaissé', 'Chaque paiement reçu pour les séjours de la période, par mois, du plus récent au plus ancien'],
   incoming: ['Versements à venir', 'Ce que la banque va recevoir, par client · sans rapport avec la période'],
+  internalCash: ['Caisse interne', 'Chaque mouvement de la caisse pour les séjours de la période, remboursements déduits · hors chiffre d\'affaires et hors export comptable'],
+  units: ['Détail', 'Chaque mouvement de la période, du plus récent au plus ancien'],
   toCollect: ['Reste à encaisser', 'Ce que les séjours de la période doivent encore, paiement par paiement, dans l\'ordre où l\'argent arrive'],
   late: ['En retard', 'Échéances dépassées des réservations en direct et versements plateforme attendus, tous exercices'],
   stays: ['Réservations', 'Rattachées à la période par leur date comptable'],
@@ -67,13 +71,13 @@ function Line({ label, children }) {
 const LIST_COLUMNS = '110px minmax(0, 1.2fr) minmax(0, 1fr) 130px minmax(0, 1.1fr) 110px';
 
 // One line per payment under its month's header (date · amount, then client · logement · kind on a phone).
-function PaymentLine({ row, tone, onOpen }) {
+function PaymentLine({ row, tone, onOpen, onOpenLink }) {
   const color = row.amount < 0 || row.late ? 'error.main' : (tone === 'received' ? 'success.main' : 'text.primary');
   return (
     <Box
       component="button"
       type="button"
-      onClick={() => onOpen(row.reservationId)}
+      onClick={() => (row.link ? onOpenLink(row.link) : onOpen(row.reservationId))}
       aria-label={`${row.label} de ${row.clientName}, ${row.dateLabel}, ${formatCurrency(row.amount)}`}
       sx={{
         display: 'grid', width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit', bgcolor: 'transparent', border: 0, borderTop: '1px solid', borderColor: 'divider',
@@ -100,7 +104,7 @@ function PaymentLine({ row, tone, onOpen }) {
   );
 }
 
-function MonthGroups({ groups, tone, emptyText, onOpen }) {
+function MonthGroups({ groups, tone, emptyText, onOpen, onOpenLink }) {
   if (groups.length === 0) return <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>{emptyText}</Typography>;
   return (
     <Stack spacing={1.5}>
@@ -113,27 +117,69 @@ function MonthGroups({ groups, tone, emptyText, onOpen }) {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, px: 1, pb: 0.5, fontWeight: 700, color: g.key === 'late' ? 'error.main' : 'text.primary', ...TAB }}>
             <span>{g.label}</span><span>{formatCurrency(g.total)}</span>
           </Box>
-          {g.rows.map((r) => <PaymentLine key={`${r.reservationId}-${r.kind}-${r.label}-${r.date}-${r.amount}`} row={r} tone={tone} onOpen={onOpen} />)}
+          {g.rows.map((r) => <PaymentLine key={`${r.reservationId}-${r.kind}-${r.label}-${r.date}-${r.amount}`} row={r} tone={tone} onOpen={onOpen} onOpenLink={onOpenLink} />)}
         </Box>
       ))}
     </Stack>
   );
 }
 
-function CollectedTable({ data, onOpenReservation }) {
+function CollectedTable({ data, onOpenReservation, onOpenLink }) {
   return (
     <>
-      <MonthGroups groups={data.groups} tone="received" emptyText="Aucun paiement reçu pour les séjours de la période." onOpen={onOpenReservation} />
+      <MonthGroups groups={data.groups} tone="received" emptyText="Aucun paiement reçu pour les séjours de la période." onOpen={onOpenReservation} onOpenLink={onOpenLink} />
       {data.rows.length > 0 && <Total label={`Total encaissé · ${plural(data.totals.count, 'paiement')}`}>{formatCurrency(data.totals.amount)}</Total>}
     </>
   );
 }
 
-function ToCollectTable({ data, onOpenReservation }) {
+function ToCollectTable({ data, onOpenReservation, onOpenLink }) {
   return (
     <>
-      <MonthGroups groups={data.groups} tone="expected" emptyText="Tout est encaissé pour les séjours de la période." onOpen={onOpenReservation} />
+      <MonthGroups groups={data.groups} tone="expected" emptyText="Tout est encaissé pour les séjours de la période." onOpen={onOpenReservation} onOpenLink={onOpenLink} />
       {data.rows.length > 0 && <Total label={`Total à encaisser · ${plural(data.totals.payments, 'paiement')}`}>{formatCurrency(data.totals.amount)}</Total>}
+    </>
+  );
+}
+
+// « Caisse interne » (a movement per line: date, séjour, nature, amount) and every table of a plugin card (date, label, nature, amount): one list, `{ rows, total }` from the server.
+function MovementsTable({ data, emptyText, totalLabel, whoLabel = 'Séjour', footnote, onOpenReservation, onOpenLink }) {
+  const open = (r) => (r.link ? onOpenLink(r.link) : onOpenReservation(r.reservationId));
+  const who = (r) => [r.refLabel, r.clientName].filter(Boolean).join(' · ');
+  const color = (r) => (r.amount < 0 ? 'error.main' : 'text.primary');
+  return (
+    <>
+      <ResponsiveTable
+        items={data.rows}
+        getKey={(r) => `${r.reservationId || r.ref}-${r.date}-${r.nature}-${r.amount}-${r.refLabel}`}
+        emptyText={emptyText}
+        minWidth={640}
+        onItemClick={open}
+        head={(
+          <TableRow>
+            <TableCell>Date</TableCell><TableCell>{whoLabel}</TableCell><TableCell>Nature</TableCell><TableCell align="right">Montant</TableCell>
+          </TableRow>
+        )}
+        renderRow={(r) => (
+          <TableRow key={`${r.reservationId || r.ref}-${r.date}-${r.nature}-${r.amount}`} hover sx={{ cursor: 'pointer' }} onClick={() => open(r)}>
+            <TableCell sx={TAB}>{r.dateLabel}</TableCell>
+            <TableCell>{who(r)}</TableCell>
+            <TableCell>{r.nature}</TableCell>
+            <TableCell align="right" sx={{ ...TAB, fontWeight: 700, color: color(r) }}>{formatCurrency(r.amount)}</TableCell>
+          </TableRow>
+        )}
+        renderMobileCard={(r) => (
+          <>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{r.dateLabel}</Typography>
+              <Typography variant="body2" sx={{ ...TAB, fontWeight: 700, color: color(r) }}>{formatCurrency(r.amount)}</Typography>
+            </Stack>
+            <Typography variant="caption" color="text.secondary">{who(r)} · {r.nature}</Typography>
+          </>
+        )}
+      />
+      {data.rows.length > 0 && <Total label={`${totalLabel} · ${plural(data.rows.length, 'ligne')}`}>{formatCurrency(data.total)}</Total>}
+      {footnote && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{footnote}</Typography>}
     </>
   );
 }
@@ -353,15 +399,29 @@ function ChannelsTable({ data }) {
 
 export default function FinanceDetailPanel({
   id, tile, data, loading, error, onRetry, windowLabel, staysScope, onStaysScopeChange, incomingRecent = false, onIncomingRecentChange = () => {},
-  onClose, onOpenReservation, onSettleOverdue, onSelectProperty,
+  activity = false, onClose, onOpenReservation, onOpenLink = () => {}, onSettleOverdue, onSelectProperty,
 }) {
-  const [title, caption] = TITLES[tile];
+  const [title, ownCaption] = TITLES[tile];
+  const caption = activity ? TITLES.units[1] : ownCaption;
   const windowed = !['late', 'incoming'].includes(tile) && !(tile === 'stays' && staysScope === 'upcoming');
   const staysEmptyText = staysScope === 'unpriced' ? 'Aucun séjour sans montant sur la période.' : 'Aucune réservation sur la période.';
   let body = null;
   if (error) body = <ErrorAlert message="Impossible de charger ce tableau." onRetry={onRetry} />;
   else if (loading || !data) body = <LoadingState label="Chargement du tableau…" />;
-  else if (tile === 'collected') body = <CollectedTable data={data} onOpenReservation={onOpenReservation} />;
+  else if (activity) {
+    body = <MovementsTable data={data} emptyText="Aucun mouvement sur la période." totalLabel="Total" whoLabel="Détail" onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
+  } else if (tile === 'internalCash') {
+    body = (
+      <MovementsTable
+        data={data}
+        emptyText="Aucun mouvement en caisse sur la période."
+        totalLabel="Total en caisse"
+        footnote="Ces sommes ne sont ni dans le CA, ni dans « Déjà payé », ni dans l'export comptable."
+        onOpenReservation={onOpenReservation}
+        onOpenLink={onOpenLink}
+      />
+    );
+  } else if (tile === 'collected') body = <CollectedTable data={data} onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
   else if (tile === 'incoming') body = <IncomingPaymentsTable data={data} recent={incomingRecent} onRecentChange={onIncomingRecentChange} onOpenReservation={onOpenReservation} />;
   else if (tile === 'late') body = <LateTable data={data} onOpenReservation={onOpenReservation} onSettleOverdue={onSettleOverdue} />;
   else if (tile === 'properties') body = <PropertiesTable data={data} onSelectProperty={onSelectProperty} />;
@@ -369,7 +429,7 @@ export default function FinanceDetailPanel({
   else if (tile === 'stays' && data.scope === 'upcoming') {
     body = <OperationalPaymentsTable rows={data.rows} totals={data.totals} onOpenReservation={onOpenReservation} minWidth={960} />;
   } else if (tile === 'stays') body = <StaysTable data={data} emptyText={staysEmptyText} onOpenReservation={onOpenReservation} />;
-  else if (tile === 'toCollect') body = <ToCollectTable data={data} onOpenReservation={onOpenReservation} />;
+  else if (tile === 'toCollect') body = <ToCollectTable data={data} onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
 
   return (
     <Card id={id} role="region" aria-label={title} sx={{ my: 1.5, border: '1.5px solid', borderColor: 'primary.main' }}>

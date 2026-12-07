@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 // will pass), on the day these figures were written against.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 5, 11) });
 const pin = require('./fixtures/finance-dashboard-payload-pin.json');
-const { pinnedDashboard, withoutAdded, withoutAddedDetail, withoutSuperseded, ADDED } = require('./financeComparisonFixture');
+const { pinnedDashboard, withoutAdded, withoutAddedDetail, withoutSuperseded, ADDED, ADDED_BY_CASH } = require('./financeComparisonFixture');
 
 for (const [name, expected] of Object.entries(pin)) {
   test(`rule 14 — « ${name} »: every existing field of the dashboard keeps its value`, () => {
@@ -30,6 +30,6 @@ test('rule 14 — the added fields are exactly the documented ones', () => {
   const { dashboard } = pinnedDashboard();
   const d = dashboard.getDashboard(pin.fy.params).data;
   const pinned = pin.fy.dashboard;
-  assert.deepEqual(Object.keys(d.hero).filter((k) => !(k in pinned.hero)).sort(), [...ADDED.hero].sort());
-  assert.deepEqual(Object.keys(d).filter((k) => !(k in pinned) && k !== 'fiscalYears').sort(), [...ADDED.data].sort());
+  assert.deepEqual(Object.keys(d.hero).filter((k) => !(k in pinned.hero)).sort(), [...ADDED.hero, ...ADDED_BY_CASH.hero].sort());
+  assert.deepEqual(Object.keys(d).filter((k) => !(k in pinned) && k !== 'fiscalYears').sort(), [...ADDED.data, ...ADDED_BY_CASH.data].sort());
 });

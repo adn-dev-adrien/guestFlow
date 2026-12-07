@@ -99,6 +99,8 @@ function emptyRecord(id) {
     ledgerBankTranches: null,
     incomingPayments: null,
     journalEntries: null,
+    // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.
+    financeActivity: null,
     // specs/reservations/domain-privatization.md (SDK 2.41.0) — the seams of a stay that spans several properties.
     stayComposer: null,
     stayHolds: null,

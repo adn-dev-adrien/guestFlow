@@ -1093,7 +1093,8 @@
     "removeLine",
     "sell",
     "setLineTotal",
-    "takePrepaid"
+    "takePrepaid",
+    "refundsOf"
   ],
   "suggestedArticles": [
     "catalogue",
@@ -1131,6 +1132,7 @@
   "money": [
     "eurosWithSpaces",
     "frenchEuros",
+    "fromCentsRounded",
     "fromCentsStrict",
     "parseFrenchCents",
     "parseFrenchEuros",
