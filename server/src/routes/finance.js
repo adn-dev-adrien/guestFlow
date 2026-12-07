@@ -15,6 +15,8 @@ router.get('/pace/:month', ctrl.getPaceMonth);
 router.get('/goal-context', ctrl.goalContext);
 router.get('/vat-franchise', ctrl.getVatFranchise);
 router.get('/tourist-tax', ctrl.touristTax);
+// specs/tourist-tax/tourist-tax-declaration-due-alert.md — the home's « Taxe de séjour à déclarer » card.
+router.get('/tourist-tax/declarations-due', touristTaxReport.getDeclarationsDue);
 router.get('/tourist-tax/report', touristTaxReport.getReport);
 router.get('/tourist-tax/report.csv', touristTaxReport.getReportCsv);
 router.post('/tourist-tax/property/:propertyId/declared', touristTaxReport.declareProperty);

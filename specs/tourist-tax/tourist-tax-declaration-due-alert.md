@@ -7,7 +7,7 @@
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Design reference** | `specs/tourist-tax-declaration-due-alert-maquette.html` |
+| **Design reference** | `docs/specs/2026-12-07-tourist-tax-declaration-due-alert.html` |
 
 ---
 
