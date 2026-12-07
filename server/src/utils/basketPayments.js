@@ -87,4 +87,33 @@ async function withdrawBasketLink(linkId) {
   return now ? now.status : null;
 }
 
-module.exports = { basketLink, saleLink, refreshBasketLink, withdrawBasketLink };
+// specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.60.0) — the payment provider's credits and the invoice joined to them. The plugins never name the provider: it
+// registers its answer (`ctx.paymentCredits`), and the plugins that sell register where their invoices are (`ctx.saleInvoices`). Nothing registered answers « nothing ».
+const live = (key) => {
+  const registry = require('../plugins/sdk/registry');
+  return registry.all().filter((record) => record[key] && registry.isLive(record.id)).map((record) => ({ id: record.id, handler: record[key] }));
+};
+const creditsProvider = () => (live('paymentCredits')[0] || { handler: null }).handler;
+
+/** `[{ part: 'immediate' | 'release' | 'whole', transactionId, settledOn }]` — the bank credits that carry the payment link's money; `[]` when no provider answers. */
+async function creditsOf(paymentLinkId) {
+  const provider = creditsProvider();
+  return provider ? provider.creditsOf(String(paymentLinkId)) : [];
+}
+
+/** `{ invoiceId, pluginId } | null` — the invoice of the sale the link paid, from whichever plugin sold it. */
+function invoiceOf(paymentLinkId) {
+  for (const { id, handler } of live('saleInvoices')) {
+    const found = handler({ paymentLinkId: String(paymentLinkId) });
+    if (found && found.invoiceId) return { invoiceId: String(found.invoiceId), pluginId: id };
+  }
+  return null;
+}
+
+const attachmentView = (args) => { const provider = creditsProvider(); return provider ? provider.attachmentView(args) : null; };
+const attachToCredits = async (args) => { const provider = creditsProvider(); return provider ? provider.attachToCredits(args) : { attached: 0 }; };
+const attachInvoice = async (args) => { const provider = creditsProvider(); if (!provider) throw new Error('NO_PAYMENT_PROVIDER'); return provider.attachInvoice(args); };
+
+module.exports = {
+  basketLink, saleLink, refreshBasketLink, withdrawBasketLink, creditsOf, invoiceOf, attachmentView, attachToCredits, attachInvoice,
+};

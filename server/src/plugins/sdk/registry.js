@@ -99,6 +99,9 @@ function emptyRecord(id) {
     ledgerBankTranches: null,
     incomingPayments: null,
     journalEntries: null,
+    // specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.60.0) — the credits that carry a payment link's money, and the invoice of the sale a link paid.
+    paymentCredits: null,
+    saleInvoices: null,
     // specs/reservations/domain-privatization.md (SDK 2.41.0) — the seams of a stay that spans several properties.
     stayComposer: null,
     stayHolds: null,

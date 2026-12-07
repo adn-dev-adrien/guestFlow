@@ -22,7 +22,7 @@
 const { templateAutoSends, sendModeLocked } = require('../utils/autoSendPolicy');
 const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
 const { todayIso } = require('../utils/localDate');
-const { PLUGIN_OF_TEMPLATE, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { pluginsOfTemplate, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
 const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/templateWhen');
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
@@ -146,7 +146,7 @@ function buildController(model, settingsModel, deps = {}) {
   const isLive = deps.isLive || ((id) => require('../plugins/sdk/registry').isLive(id));
   const editorTokens = deps.editorTokens || (() => require('../plugins/sdk/eventBus').editorTokens());
   // A template only an inactive plugin could send is not listed (specs/plugins/plugins-phase-1-sdk.md rule 13).
-  const sendable = (row) => !PLUGIN_OF_TEMPLATE[row.stableKey] || isLive(PLUGIN_OF_TEMPLATE[row.stableKey]);
+  const sendable = (row) => !pluginsOfTemplate(row.stableKey).length || pluginsOfTemplate(row.stableKey).some(isLive);
 
   function afterWrite(row) {
     if (row && SEQUENCE_STABLE_KEYS.includes(row.stableKey) && templateAutoSends(row)

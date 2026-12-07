@@ -23,7 +23,7 @@
  */
 
 const { CATALOGUE, entryOf, MENTION_OFFER, MENTION_BOOKED, RESOURCE_BOOKED } = require('../utils/stayTextCatalogue');
-const { DEFAULT_TEMPLATES, PLUGIN_OF_TEMPLATE } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES, pluginsOfTemplate } = require('../utils/defaultEmailTemplatesRegistry');
 const {
   SECTIONS, SECTION_OF_MAIL, CUSTOM_SECTION_PREFIX, sectionOfStableKey, sectionOf, templateAllowed, chipsForSubject, chipsForText, tokenError,
   namesUsedBy, variableOfStayText,
@@ -64,13 +64,13 @@ function buildModel(database) {
   const optionTitles = () => new Map(database.prepare('SELECT id, title FROM options').all().map((o) => [Number(o.id), o.title]));
   const templates = () => database.prepare('SELECT * FROM email_templates WHERE stableKey IS NOT NULL').all()
     .filter((t) => sectionOfStableKey(t.stableKey))
-    .filter((t) => !PLUGIN_OF_TEMPLATE[t.stableKey] || isLive(PLUGIN_OF_TEMPLATE[t.stableKey]));
+    .filter((t) => !pluginsOfTemplate(t.stableKey).length || pluginsOfTemplate(t.stableKey).some(isLive));
   // Rule 55 — every email with no fixed section, in the timeline's order, one section each: the shipped
   // ones first (a plugin's only while it is live), then the operator's own.
   const customTemplates = () => {
     const rows = database.prepare('SELECT * FROM email_templates').all()
       .filter((t) => !t.stableKey || (!sectionOfStableKey(t.stableKey)
-        && (!PLUGIN_OF_TEMPLATE[t.stableKey] || isLive(PLUGIN_OF_TEMPLATE[t.stableKey]))))
+        && (!pluginsOfTemplate(t.stableKey).length || pluginsOfTemplate(t.stableKey).some(isLive))))
       .sort(stayOrder);
     return [...rows.filter((t) => t.stableKey), ...rows.filter((t) => !t.stableKey)];
   };

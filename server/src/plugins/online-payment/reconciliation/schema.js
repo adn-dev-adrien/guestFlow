@@ -6,7 +6,7 @@
 const TABLES = ['bank_transactions', 'bank_reconciliation_lines', 'bank_reconciliation_fiche_writes',
   'bank_reconciliation_discards', 'bank_transactions_outside', 'mollie_payment_splits', 'mollie_settlements',
   'mollie_settlement_payments', 'mollie_balance_transactions', 'mollie_settlement_failures', 'mollie_settlement_statements',
-  'bank_reconciliation_sale_payments'];
+  'bank_reconciliation_sale_payments', 'sale_invoice_attachments'];
 
 function up(db) {
   db.exec(`
@@ -209,4 +209,19 @@ function upV5(db) {
     CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_sale_payments_pay ON bank_reconciliation_sale_payments (salePaymentId);`);
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5 };
+/**
+ * `reconciliation_v6` (specs/accounting/online-sale-invoices.md §5) — the invoice of a sale joined to a bank credit, one row per (invoice, transaction): a sale paid online has
+ * one per credit that carries its money. Additive: no existing row is touched.
+ */
+function upV6(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS sale_invoice_attachments (
+      qontoInvoiceId TEXT NOT NULL, transactionId TEXT NOT NULL,
+      part TEXT NOT NULL, state TEXT NOT NULL,
+      attachmentId TEXT, attempts INTEGER NOT NULL DEFAULT 0, lastError TEXT,
+      settledOn TEXT, attachedAt TEXT, updatedAt TEXT NOT NULL,
+      PRIMARY KEY (qontoInvoiceId, transactionId)
+    );`);
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6 };

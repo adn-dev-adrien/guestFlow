@@ -20,6 +20,9 @@ const BATCH_REFERENCE = (date) => {
   return new RegExp(`paiements?-en-personne-${d}-${m}-${y}`, 'i');
 };
 const MAX_BATCH_PAGES = 3;
+// Spec online-sale-invoices Q5 — where the operator's Qonto web app lists the client invoices. The per-invoice pattern is NOT known yet: until it is measured
+// on a real invoice, « Ouvrir dans Qonto » opens this list. It is the single place to change.
+const QONTO_APP_INVOICES_URL = 'https://app.qonto.com/invoices';
 
 const refusal = (code, message, cause) => {
   const err = new Error(message);
@@ -341,6 +344,19 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     return { done: Boolean(marked.supported) };
   }
 
+  // Rule 24 — Qonto's own PDF of an invoice, read live and never stored: `{ bytes, fileName }`, or `null` while Qonto has not rendered it.
+  async function invoicePdf(invoiceId) {
+    try {
+      return await call('invoicing', (client, accessToken) => client.getClientInvoicePdf({ accessToken, id: invoiceId }));
+    } catch (err) {
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      throw err;
+    }
+  }
+
+  // Rule 25 — the invoice in the operator's Qonto web app (see QONTO_APP_INVOICES_URL).
+  const invoiceAppUrl = () => QONTO_APP_INVOICES_URL;
+
   async function invoiceStatus(invoiceId) {
     const inv = await call('invoicing', (client, accessToken) => client.getClientInvoice({ accessToken, id: invoiceId }));
     return String(inv.status || '').toLowerCase();
@@ -355,9 +371,11 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     attachPdf,
     markPaid,
     invoiceStatus,
+    invoicePdf,
+    invoiceAppUrl,
   };
 }
 
 module.exports = {
-  createQontoInvoiceIssuer, wireItems, foldedItems, toExcludingVat, ttcOf, uuidKey,
+  createQontoInvoiceIssuer, QONTO_APP_INVOICES_URL, wireItems, foldedItems, toExcludingVat, ttcOf, uuidKey,
 };

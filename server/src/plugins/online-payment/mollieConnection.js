@@ -31,8 +31,11 @@ const balanceView = (stored) => (stored ? {
  * @param {object} deps.settlements  the settlements model
  * @param {Function} [deps.buildClient]  `({ token }) → mollieClient` (tests inject a fake)
  * @param {() => Date} [deps.now]
+ * @param {() => Promise<void>} [deps.afterSync]  run once the settlements are paired (online-sale-invoices rule 14: the invoices are joined to the credits); its failure never fails the sync
  */
-function createMollieConnection({ settings, db, settlements, buildClient = ({ token }) => buildMollieClient({ token }), now = () => new Date() }) {
+function createMollieConnection({
+  settings, db, settlements, buildClient = ({ token }) => buildMollieClient({ token }), now = () => new Date(), afterSync = null,
+}) {
   const token = () => String(settings.get('mollieAccessToken') || '').trim();
   const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 
@@ -72,6 +75,7 @@ function createMollieConnection({ settings, db, settlements, buildClient = ({ to
           client, model: settlements, splits, settings, credits, links: paidLinks(),
           invoiceSources: invoices(), profileId: String(settings.get('mollieProfileId') || ''), now: now(),
         });
+        if (afterSync) await Promise.resolve(afterSync()).catch(() => {});
         settings.set('mollieLastRead', JSON.stringify({ at, settlements: result.read, unknownPayments: result.unknownPayments, balances: result.balances }));
         // Rule 17 — what the card tells is every settlement still cooling down, not only this pass's failures (a pass
         // skips them), plus the network failure that stopped this pass.

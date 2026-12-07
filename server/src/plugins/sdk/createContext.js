@@ -119,8 +119,8 @@ function createContext(id, {
   async function sendTemplate({
     stableKey, to, lang = 'fr', vars = {}, flags = {}, attachments, record: recordOf = null, key, onEnglishMissing = 'french',
   } = {}) {
-    const { PLUGIN_OF_TEMPLATE } = require('../../utils/defaultEmailTemplatesRegistry');
-    if (typeof stableKey !== 'string' || PLUGIN_OF_TEMPLATE[stableKey] !== id) throw new Error(`${prefix} mail.sendTemplate: ${stableKey} is not a template of this plugin`);
+    const { pluginsOfTemplate } = require('../../utils/defaultEmailTemplatesRegistry');
+    if (typeof stableKey !== 'string' || !pluginsOfTemplate(stableKey).includes(id)) throw new Error(`${prefix} mail.sendTemplate: ${stableKey} is not a template of this plugin`);
     const template = (templates ? templates() : require('../../models/emailTemplatesModel')).findByStableKey(stableKey);
     if (!template) throw new Error(`${prefix} mail.sendTemplate: no stored template ${stableKey}`);
     if (!(template.enabled === true || Number(template.enabled) === 1)) return { sent: false, skipped: 'disabled' };
@@ -455,6 +455,22 @@ function createContext(id, {
       if (typeof provider !== 'function') throw new Error(`${prefix} incomingPayments needs a function`);
       if (record.incomingPayments) throw new Error(`${prefix} incomingPayments is already declared`);
       record.incomingPayments = provider;
+    },
+    // SDK 2.60.0 (specs/accounting/online-sale-invoices.md rule 15) — the payment provider's answer to « which bank credits carry this payment link's money, and where is
+    // the invoice of the sale joined to them »: `{ creditsOf(paymentLinkId) → [{ part: 'immediate' | 'release' | 'whole', transactionId, settledOn }], attachmentView({ invoiceId, paymentLinkId, paidOn,
+    // route }) → { state, creditLabel, parts, error }, attachToCredits({ invoiceId, paymentLinkId }), attachInvoice({ invoiceId, transactionId, part }) }`. One per instance.
+    paymentCredits(provider) {
+      ['creditsOf', 'attachmentView', 'attachToCredits', 'attachInvoice'].forEach((m) => {
+        if (!provider || typeof provider[m] !== 'function') throw new Error(`${prefix} paymentCredits lacks "${m}"`);
+      });
+      if (record.paymentCredits) throw new Error(`${prefix} paymentCredits is already declared`);
+      record.paymentCredits = provider;
+    },
+    // SDK 2.60.0 (same spec, rule 14) — `({ paymentLinkId }) → { invoiceId } | null`, synchronous: the Qonto invoice of the sale a payment link paid, so the payment provider can join its PDF to the credit.
+    saleInvoices(find) {
+      if (typeof find !== 'function') throw new Error(`${prefix} saleInvoices needs a function`);
+      if (record.saleInvoices) throw new Error(`${prefix} saleInvoices is already declared`);
+      record.saleInvoices = find;
     },
     // SDK 2.29.0 (rule 28) — ({ from, to }) → { entries, unattached, clearing }: the entries of a provider's own
     // journal for the accounting export, the bank credits it could not attach, and its clearing account's balance.
