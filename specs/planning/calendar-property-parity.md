@@ -549,7 +549,7 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `tests/conversion-and-restore-judge-stock.unit.test.js` — 4 rule 31 cases (2026-11-05): cot and per-stay resource past the stock refused, row set aside, no history entry; stock free restored; taken dates keep their words.
 - [x] `tests/calendar-parity-read-only.unit.test.js` — 5 cases (rule 25; the dashboard, acknowledge and payment-service paths included): every write path of rule 25 answers 409 `RESERVATION_SUPERSEDED` and writes nothing (an express harness over the real routes and the SAS controller); a live stay is not refused; a cancelled stay stays refused where listed, keeps refunds and the cancellation e-mails.
 - [x] `tests/platforms-and-ical-rework.unit.test.js` — the « list excludes a disabled-platform reservation » case is inverted (rule 2).
-- [x] `tests/stay-ended-at-departure-sas.unit.test.js` — 5 cases (rule 36): `stayHasEnded` with a departure SAS done (before check-out time, ahead of the clock); without one the clock's verdict unchanged; `listRange` `past: true`; the client's stays list says `past` and leaks no `departureSasDoneAt`; a held bar follows its holder's SAS.
+- [x] `tests/stay-ended-at-departure-sas.unit.test.js` — 6 cases (rule 36): `stayHasEnded` with a departure SAS done (before check-out time, ahead of the clock); without one the clock's verdict unchanged; `listRange` `past: true`; the client's stays list says `past` and leaks no `departureSasDoneAt`; a held bar follows its holder's SAS, on the calendar and in the fiche's occupancy view (no column leaked).
 
 ### Client tests (Vitest)
 - [x] `utils/__tests__/calendarLayout.closure-lane.test.js` — 10 cases (rules 9, 10, 18).
@@ -562,7 +562,7 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `components/reservation/__tests__/FinanceSection.cancelled-refund-delete.test.jsx` — 3 cases (rule 25 reading of 2026-11-02): « Supprimer » of a refund made after the cancellation is drawn outside the fieldset and deletes it, never on « Acompte conservé », never on a duplicate.
 - [x] `pages/__tests__/ReservationPage.superseded.test.jsx` — 3 cases: banner, no Save / extra action, disabled fieldset, no conflict hint, « Rétablir » for an admin only with the 409 message (rules 22, 29).
 - [x] `pages/__tests__/CalendarPage.property-scroll.test.jsx` — 3 cases (rules 14, 15).
-- [x] `hooks/__tests__/useMonthDataCache.refresh.test.jsx` — 3 cases (rule 37): loaded months refetched, old data kept until the answer then swapped; a loading month left alone and a failed refresh keeps the data; an answer after a scope change dropped.
+- [x] `hooks/__tests__/useMonthDataCache.refresh.test.jsx` — 4 cases (rule 37): loaded months refetched, old data kept until the answer then swapped; a loading month left alone and a failed refresh keeps the data; an answer after a scope change dropped; an aborted refresh never drops the answer of the refresh that replaced it.
 - [x] `hooks/__tests__/useRefreshOnReturn.test.jsx` — 2 cases (rule 37): refresh on focus / visibility at most once a minute; no refresh while hidden or after unmount.
 - [x] `components/__tests__/PlatformColorPicker.refusal.test.jsx` — 3 cases (rule 7).
 - [x] Removed with the component: the three `CalendarWeekView` suites and the old `CumulativeMonthCalendar` ones; updated: `CalendarPage.property-filter`, `CumulativeMonthCalendar.mobile`, `calendar-platform-colors`.

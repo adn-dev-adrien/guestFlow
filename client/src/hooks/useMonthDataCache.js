@@ -62,7 +62,11 @@ export default function useMonthDataCache(scopeKey, loadMonth) {
     try { pending = Promise.resolve(loadRef.current(year, month, controller.signal)); } catch (error) { pending = Promise.reject(error); }
     pending.then(
       (data) => settle({ status: 'ready', data }),
-      (error) => (keepData ? controllers.current.delete(key) : settle({ status: 'error', error })),
+      (error) => {
+        if (!keepData) return settle({ status: 'error', error });
+        if (controllers.current.get(key) === controller) controllers.current.delete(key);
+        return undefined;
+      },
     );
   }, []);
 

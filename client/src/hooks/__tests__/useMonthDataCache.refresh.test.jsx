@@ -49,3 +49,19 @@ test('an answer that comes back after a scope change is dropped', async () => {
   await act(async () => { calls[1].resolve('A-v2'); calls[2].resolve('B-v1'); });
   expect(result.current.entries['2026-11']).toEqual({ status: 'ready', data: 'B-v1' });
 });
+
+test('an aborted refresh never drops the answer of the refresh that replaced it', async () => {
+  const calls = [];
+  const loadMonth = vi.fn((year, month, signal) => new Promise((resolve, reject) => {
+    calls.push({ resolve });
+    signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+  }));
+  const { result } = renderHook(() => useMonthDataCache('all', loadMonth));
+  act(() => { result.current.ensure(2026, 11); });
+  await act(async () => { calls[0].resolve('v1'); });
+
+  act(() => result.current.refresh());
+  await act(async () => { result.current.refresh(); });
+  await act(async () => { calls[2].resolve('v3'); });
+  expect(result.current.entries['2026-11']).toEqual({ status: 'ready', data: 'v3' });
+});

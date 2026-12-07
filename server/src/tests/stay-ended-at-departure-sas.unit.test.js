@@ -11,6 +11,7 @@ const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { stayHasEnded, todayIso } = require('../utils/localDate');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
 
 const TODAY = '2026-12-06';
 const MORNING = '08:30';
@@ -72,6 +73,24 @@ test('rule 36 — a held bar (privatization) follows its holding fiche\'s depart
     const held = stays.filter((s) => s.held);
     assert.equal(held.find((s) => s.id === 20).past, true);
     assert.equal(held.find((s) => s.id === 21).past, false);
+  } finally {
+    registry.discard(ID);
+    registry.reset();
+  }
+});
+
+test('rule 36 — the fiche\'s mini planning (occupancy view) tints a held stay once its fiche\'s departure SAS is done, without leaking the column', () => {
+  const ID = 'fake-holder-occupancy';
+  const ahead = addDaysToIsoDate(todayIso(), 30);
+  registry.configure({ isActive: (id) => id === ID, allows: () => true });
+  try {
+    createContext(ID, { db: null }).stayHolds(({ propertyId }) => (propertyId === null || propertyId === 2 ? [20, 21].map((reservationId) => ({
+      propertyId: 2, reservationId, startDate: todayIso(), endDate: ahead, checkInTime: '16:00', checkOutTime: '10:00', occupied: true, label: 'Privatisation',
+    })) : []));
+    const rows = heldOccupancyRows(db, { propertyId: 2 });
+    assert.equal(rows.find((r) => r.id === 20).past, true);
+    assert.equal(rows.find((r) => r.id === 21).past, false);
+    rows.forEach((r) => assert.equal('departureSasDoneAt' in r, false));
   } finally {
     registry.discard(ID);
     registry.reset();
