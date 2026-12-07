@@ -40,6 +40,14 @@ export default {
       recapNotes: (value, data) => (data && data.ordersAtArrival && data.ordersAtArrival.recapNote ? [data.ordersAtArrival.recapNote] : []),
       Component: lazy(() => import('./SasArrivalOrdersStep')),
     }],
+    // specs/guest-app/guest-app-bath-session-access.md rule 4 — the outside booking's « Mon bain » link: its QR, « Régénérer le lien » and « Envoyer la confirmation », one icon of the fiche « Passage »'s bar.
+    'outsideBooking.barActions': [{
+      key: 'bath-link',
+      order: 10,
+      Icon: QrCode2Icon,
+      tooltip: 'Lien Mon bain',
+      Dialog: lazy(() => import('./BathLinkDialog')),
+    }],
     // specs/sas/arrival-sas-rework.md rule 19 — the stay's QR is one icon of the fiche's page bar, no longer a card far down the page.
     'reservation.barActions': [{
       key: 'stay-app-qr',
