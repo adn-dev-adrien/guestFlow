@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxe de séjour à déclarer — maquette</title>
+<style>
+  :root{
+    --fir:#2F5D46;--fir-dark:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;
+    --ink:#27251F;--muted:#6E6A5E;--divider:rgba(60,54,36,.1);
+    --warn:#8F6A1D;--warn-soft:#F6EDD7;--warn-text:#6F5112;
+    --err:#A8433A;--err-soft:#F7E8E5;--info:#31556E;--info-soft:#E4EDF3;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#ECE8DF;font-family:var(--sans);color:var(--ink);font-size:16px;line-height:1.45}
+  .wrap{max-width:1240px;margin:0 auto;padding:16px}
+  h1{font-family:var(--serif);font-weight:600;font-size:1.5rem;margin:8px 0 4px}
+  .lead{color:var(--muted);margin:0 0 16px;max-width:75ch}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--white);border:1px solid var(--divider);border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(39,37,31,.04)}
+  .plabel{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .panel + .panel{margin-top:16px}
+  label.f{display:block;font-size:.875rem;color:var(--muted);margin-bottom:4px}
+  input[type=date]{font:inherit;padding:10px 12px;border:1px solid rgba(60,54,36,.25);border-radius:10px;width:100%;min-height:44px;background:#fff;color:var(--ink)}
+  input[type=date].bad{border-color:var(--err);outline:2px solid var(--err-soft)}
+  .err{color:var(--err);font-size:.85rem;margin-top:4px;min-height:1.2em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  button{font:inherit;cursor:pointer}
+  .tbtn{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--divider);background:#fff;color:var(--ink);font-size:.85rem;font-weight:500}
+  .tbtn[aria-pressed=true]{background:rgba(47,93,70,.08);border-color:var(--fir);color:var(--fir);font-weight:600}
+  .tbtn:focus-visible,.row:focus-visible,.line:focus-visible,.act:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+  table.data{width:100%;border-collapse:collapse;font-size:.875rem}
+  table.data th{text-align:left;font-weight:600;color:var(--muted);font-size:.78rem;padding:6px 4px;border-bottom:1px solid var(--divider)}
+  table.data td{padding:6px 4px;border-bottom:1px solid var(--divider);font-variant-numeric:tabular-nums}
+  table.data td.num{text-align:right}
+  table.data tr.out td{color:#A8A396}
+  .note{font-size:.8rem;color:var(--muted);margin-top:8px}
+
+  /* device frame */
+  .devbar{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .stage{display:flex;justify-content:center}
+  .screen{background:var(--paper);border-radius:18px;border:1px solid var(--divider);overflow:hidden;width:100%;transition:width .25s ease}
+  .screen.phone{width:390px;max-width:100%}
+  @media (prefers-reduced-motion:reduce){.screen{transition:none}}
+  .topbar{background:#fff;border-bottom:1px solid var(--divider);height:56px;display:flex;align-items:center;padding:0 16px;font-family:var(--serif);font-weight:700;color:var(--fir)}
+  .main{padding:16px}
+  .screen:not(.phone) .main{padding:24px}
+  .pagebar{background:#fff;border:1px solid var(--divider);border-radius:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .pagebar h2{font-family:var(--serif);font-weight:600;font-size:1.35rem;margin:0}
+  .screen.phone .pagebar h2{font-size:1.2rem}
+  .pagebar span{color:var(--muted);font-size:.875rem;font-variant-numeric:tabular-nums}
+
+  .card{background:#fff;border:1px solid var(--divider);border-radius:14px;padding:16px;margin-bottom:16px}
+  .screen.phone .card{padding:12px}
+  .card.urgent{border-color:var(--err)}
+  .head{display:flex;gap:12px;align-items:flex-start}
+  .glyph{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .glyph.urgent{background:var(--err-soft);color:var(--err)}
+  .glyph.todo{background:var(--warn-soft);color:var(--warn)}
+  .glyph.info{background:var(--info-soft);color:var(--info)}
+  .glyph svg{width:18px;height:18px}
+  .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px}
+  .ttl strong{font-weight:600;font-size:1rem}
+  .count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 8px;border-radius:999px;font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .count.urgent{background:var(--err-soft);color:var(--err)}
+  .count.todo{background:var(--warn-soft);color:var(--warn-text)}
+  .count.info{background:var(--info-soft);color:var(--info)}
+  .detail{color:var(--muted);font-size:.875rem}
+  .sectionh{font-family:var(--serif);font-weight:600;font-size:1.3rem;margin:0 0 8px}
+  .screen.phone .sectionh{font-size:1.2rem}
+  .placeholder{color:var(--muted);font-size:.875rem}
+
+  .box{background:#fff;border:1px solid var(--divider);border-radius:14px;margin-bottom:16px;overflow:hidden}
+  .boxh{padding:12px 16px;font-weight:600;border-bottom:1px solid var(--divider)}
+  .row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;min-height:56px;background:none;border:0;border-bottom:1px solid var(--divider);text-align:left;color:inherit}
+  .row:last-child{border-bottom:0}
+  .row .grow{flex:1;min-width:0}
+  .row .chev{color:var(--muted);transition:transform .2s ease}
+  .row[aria-expanded=true] .chev{transform:rotate(180deg)}
+  @media (prefers-reduced-motion:reduce){.row .chev{transition:none}}
+  .body{padding:0 16px 12px 60px;border-bottom:1px solid var(--divider)}
+  .screen.phone .body{padding:0 12px 12px 12px}
+
+  .lines{list-style:none;margin:8px 0 0;padding:0}
+  .line{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 10px;margin:0;border:0;border-radius:10px;background:none;text-align:left;color:inherit}
+  .line:hover{background:rgba(47,93,70,.05)}
+  .line .who{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .line .m{font-weight:600;font-variant-numeric:tabular-nums}
+  .line .p{color:var(--muted)}
+  .screen.phone .line .who{flex-direction:column;align-items:flex-start;gap:0}
+  .screen.phone .line .mline{display:flex;gap:8px;align-items:center}
+  .line .amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--err-soft);color:var(--err);font-size:.75rem;font-weight:600}
+  .acts{display:flex;justify-content:flex-end;margin-top:8px}
+  .card .acts{justify-content:flex-end}
+  .act{min-height:40px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--fir);font-weight:500}
+  .act:hover{background:rgba(47,93,70,.06)}
+  .empty{color:var(--muted);font-size:.875rem;padding:12px 16px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:12px;font-size:.85rem;max-width:min(92vw,640px);opacity:0;pointer-events:none;transition:opacity .2s ease;word-break:break-all}
+  .toast.show{opacity:1}
+
+  /* arbitrages */
+  fieldset{border:0;margin:0 0 16px;padding:0}
+  legend{font-weight:600;margin-bottom:6px;padding:0}
+  .opt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--divider);border-radius:10px;margin-bottom:6px;cursor:pointer;min-height:44px}
+  .opt:has(input:checked){border-color:var(--fir);background:rgba(47,93,70,.05)}
+  .opt input{margin-top:4px;accent-color:var(--fir)}
+  .opt small{display:block;color:var(--muted)}
+  textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--divider);border-radius:10px;padding:10px;background:#FBFAF7}
+  .copy{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:var(--fir);color:#fff;font-weight:600}
+  .copy:hover{background:var(--fir-dark)}
+  .summary ul{margin:4px 0 0;padding-left:20px}
+  .summary li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Taxe de séjour à déclarer — accueil</h1>
+  <p class="lead">Spec <code>specs/tourist-tax-declaration-due-alert.md</code>. Données fictives. Changez la date du jour, cochez les séjours « déclarés » à gauche : l'accueil à droite réagit comme le ferait l'appli.</p>
+
+  <div class="panel summary">
+    <p class="plabel">En bref</p>
+    <ul>
+      <li><strong>Constat :</strong> rien ne rappelle qu'un mois terminé garde de la taxe de séjour à déclarer ; un oubli = un reversement en retard à la commune.</li>
+      <li><strong>Proposé :</strong> dès le 1<sup>er</sup> du mois, une ligne « Taxe de séjour à déclarer » dans « À traiter », une entrée par mois × logement avec le montant, qui ouvre la page Taxe de séjour filtrée. À partir du 16, elle passe en rouge et s'épingle au-dessus de la journée.</li>
+      <li><strong>Pas fait :</strong> cadence trimestrielle/annuelle, échéances propres à chaque commune, déclaration depuis l'accueil, mail ou notification push.</li>
+      <li><strong>Risque :</strong> faible. On ne fait que lire le rapport existant (même montant que la page) ; aucune donnée nouvelle, les 6 derniers mois seulement.</li>
+      <li><strong>Reste à trancher :</strong> 3 arbitrages en bas de page.</li>
+    </ul>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div>
+      <div class="panel">
+        <p class="plabel">Date du jour simulée</p>
+        <label class="f" for="today">Aujourd'hui</label>
+        <input type="date" id="today" value="2026-12-07">
+        <div class="err" id="todayErr" role="alert"></div>
+        <div class="chips">
+          <button class="tbtn" data-d="2026-12-07">7 déc.</button>
+          <button class="tbtn" data-d="2026-12-15">15 déc.</button>
+          <button class="tbtn" data-d="2026-12-16">16 déc.</button>
+          <button class="tbtn" data-d="2027-01-03">3 janv.</button>
+          <button class="tbtn" data-d="2027-06-02">2 juin 2027</button>
+        </div>
+      </div>
+      <div class="panel">
+        <p class="plabel">Séjours de la page Taxe de séjour</p>
+        <table class="data">
+          <thead><tr><th>Mois</th><th>Logement</th><th class="num">Taxe</th><th>Déclaré</th></tr></thead>
+          <tbody id="stays"></tbody>
+        </table>
+        <p class="note">Les lignes grisées ne comptent pas : mois en cours ou plus vieux que 6 mois. Les séjours reversés par une plateforme ne figurent pas. Décochez un séjour d'août pour voir un vieux mois en retard.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="devbar" role="group" aria-label="Affichage">
+        <button class="tbtn" id="vPhone" aria-pressed="false">Téléphone (390 px)</button>
+        <button class="tbtn" id="vDesk" aria-pressed="true">Bureau</button>
+      </div>
+      <div class="stage">
+        <div class="screen" id="screen">
+          <div class="topbar">GuestFlow</div>
+          <div class="main">
+            <div class="pagebar"><h2>Accueil</h2><span id="todayLabel"></span></div>
+            <div id="pinned"></div>
+            <div class="card"><h3 class="sectionh">Départs</h3><p class="placeholder">2 départs aujourd'hui (inchangé)</p></div>
+            <div class="box" id="box"></div>
+            <div class="card"><h3 class="sectionh">Arrivées</h3><p class="placeholder">1 arrivée aujourd'hui (inchangé)</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <p class="plabel">Arbitrages</p>
+    <form id="arb">
+      <fieldset>
+        <legend>1. Le chiffre de la pastille compte…</legend>
+        <label class="opt"><input type="radio" name="a1" value="les déclarations (mois × logement)" checked><span>Les déclarations à faire, mois × logement (recommandé)<small>2 logements en novembre = 2 : c'est le nombre de saisies à faire sur le portail.</small></span></label>
+        <label class="opt"><input type="radio" name="a1" value="les mois"><span>Les mois<small>Novembre avec 2 logements = 1.</small></span></label>
+        <label class="opt"><input type="radio" name="a1" value="les séjours"><span>Les séjours<small>Le nombre de cases à cocher sur la page.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>2. Place dans « À traiter » tant que ce n'est pas en retard</legend>
+        <label class="opt"><input type="radio" name="a2" value="après les échéances de paiement (rang 30)" checked><span>Après les échéances de paiement, avant les mails (recommandé)<small>L'argent client d'abord, la commune ensuite.</small></span></label>
+        <label class="opt"><input type="radio" name="a2" value="en tête de la boîte (rang 5)"><span>En tête de la boîte<small>Au-dessus des dates iCal et des nouvelles réservations.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>3. Marquer « déclaré » directement depuis l'accueil ?</legend>
+        <label class="opt"><input type="radio" name="a3" value="non, chaque ligne ouvre la page Taxe de séjour" checked><span>Non, chaque ligne ouvre la page filtrée (recommandé)<small>On déclare d'abord sur le portail avec les chiffres de la page, puis on coche là-bas.</small></span></label>
+        <label class="opt"><input type="radio" name="a3" value="oui, un bouton « Marquer déclaré » par ligne"><span>Oui, un bouton « Marquer déclaré » par ligne<small>Plus rapide, mais on coche sans avoir vu le détail.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>4. La spec, dans l'ensemble</legend>
+        <label class="opt"><input type="radio" name="a4" value="validée, on peut coder" checked><span>Validée, on peut coder</span></label>
+        <label class="opt"><input type="radio" name="a4" value="à revoir (voir mon commentaire)"><span>À revoir</span></label>
+      </fieldset>
+      <label class="f" for="comment">Commentaire (facultatif)</label>
+      <textarea id="comment" style="min-height:60px"></textarea>
+    </form>
+    <p class="plabel" style="margin-top:12px">Résumé à coller dans la conversation</p>
+    <textarea id="out" readonly></textarea>
+    <div style="margin-top:8px"><button class="copy" id="copy">Copier</button> <span id="copied" class="detail" aria-live="polite"></span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const ICON = {
+  urgent:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+  todo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'
+};
+const CHEV = '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+const PROPS = [{id:1,name:'Le Gîte'},{id:2,name:'Aventura Lodge'},{id:3,name:"L'Estiva"}];
+const STAYS = [
+  {id:1,month:'2026-04',prop:1,tax:18.40,declared:false},
+  {id:2,month:'2026-07',prop:2,tax:42.00,declared:true},
+  {id:3,month:'2026-08',prop:1,tax:31.20,declared:true},
+  {id:4,month:'2026-08',prop:3,tax:21.24,declared:true},
+  {id:5,month:'2026-09',prop:2,tax:5.95,declared:true},
+  {id:6,month:'2026-10',prop:1,tax:64.80,declared:true},
+  {id:7,month:'2026-11',prop:1,tax:86.40,declared:false},
+  {id:8,month:'2026-11',prop:1,tax:57.60,declared:false},
+  {id:9,month:'2026-11',prop:2,tax:201.60,declared:false},
+  {id:10,month:'2026-12',prop:3,tax:28.80,declared:false},
+];
+const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const monthLabel = (ym) => { const [y,m]=ym.split('-').map(Number); const s=MONTHS[m-1]; return s[0].toUpperCase()+s.slice(1)+' '+y; };
+const euro = (n) => n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const plural = (n,one,many) => `${n} ${n>1?many:one}`;
+const addMonths = (ym,k) => { let [y,m]=ym.split('-').map(Number); m+=k; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;} return `${y}-${String(m).padStart(2,'0')}`; };
+
+let today = '2026-12-07';
+let phone = window.matchMedia('(max-width:600px)').matches;
+const open = new Set(['tourist-tax-declaration']);
+
+/* What the server would compute (rules 1-6). */
+function declarationsDue(todayIso){
+  const cur = todayIso.slice(0,7);
+  const window6 = new Set([1,2,3,4,5,6].map((k)=>addMonths(cur,-k)));
+  const map = new Map();
+  STAYS.filter((s)=>window6.has(s.month) && !s.declared).forEach((s)=>{
+    const key = s.month+'|'+s.prop;
+    if(!map.has(key)) map.set(key,{month:s.month,propertyId:s.prop,amount:0,staysCount:0});
+    const l = map.get(key); l.amount = Math.round((l.amount+s.tax)*100)/100; l.staysCount++;
+  });
+  return [...map.values()].map((l)=>({
+    ...l, monthLabel:monthLabel(l.month), propertyName:PROPS.find((p)=>p.id===l.propertyId).name,
+    late: todayIso >= addMonths(l.month,1)+'-16',
+  })).sort((a,b)=> b.month.localeCompare(a.month) || a.propertyId-b.propertyId);
+}
+function summarize(lines){
+  if(!lines.length) return null;
+  const months = new Set(lines.map((l)=>l.month));
+  const total = lines.reduce((s,l)=>s+l.amount,0);
+  const late = lines.filter((l)=>l.late).length;
+  const detail = months.size===1
+    ? `${lines[0].monthLabel} · ${euro(total)}`
+    : [`${months.size} mois · ${euro(total)}`, late?`${late} en retard`:null].filter(Boolean).join(' · ');
+  return {key:'tourist-tax-declaration',title:'Taxe de séjour à déclarer',count:lines.length,detail,severity:late?'urgent':'todo',pinned:late>0};
+}
+const OTHERS = [
+  {key:'payment-deadlines',title:'Échéances de paiement',count:2,detail:'2 à demander',severity:'todo',rank:20},
+  {key:'email-pending',title:'Emails à vérifier',count:1,detail:'1 message à envoyer',severity:'info',rank:30},
+  {key:'new-reservations',title:'Nouvelles réservations',count:1,detail:'Sur les dernières 24 h',severity:'info',rank:10},
+];
+const SEV = ['urgent','todo','info'];
+
+function linesHtml(lines){
+  return '<ul class="lines">'+lines.map((l)=>`
+    <li><button class="line" data-url="/finance/tourist-tax?period=month&month=${l.month}&propertyId=${l.propertyId}&declaration=todo">
+      <span class="who"><span class="mline"><span class="m">${l.monthLabel}</span>${l.late?' <span class="badge">En retard</span>':''}</span><span class="p">${l.propertyName}</span></span>
+      <span class="amt">${euro(l.amount)}</span>
+    </button></li>`).join('')+'</ul>';
+}
+function oldestAction(lines){
+  const oldest = lines.map((l)=>l.month).sort()[0];
+  return `<div class="acts"><button class="act" data-url="/finance/tourist-tax?period=month&month=${oldest}&declaration=todo">Ouvrir la taxe de séjour</button></div>`;
+}
+
+function render(){
+  const lines = declarationsDue(today);
+  const tt = summarize(lines);
+  const d = new Date(today+'T12:00:00');
+  document.getElementById('todayLabel').textContent = d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  const pinned = document.getElementById('pinned');
+  pinned.innerHTML = '';
+  if(tt && tt.pinned){
+    pinned.innerHTML = `<section class="card urgent" aria-labelledby="ttp">
+      <div class="head"><span class="glyph urgent">${ICON.urgent}</span>
+      <div style="flex:1;min-width:0"><div class="ttl"><strong id="ttp">${tt.title}</strong><span class="count urgent">${tt.count}</span></div>
+      <div class="detail">${tt.detail}</div></div></div>
+      ${linesHtml(lines)}${oldestAction(lines)}</section>`;
+  }
+
+  const items = [...OTHERS];
+  if(tt && !tt.pinned) items.push({...tt,rank:Number(document.querySelector('[name=a2]:checked').value.match(/rang (\d+)/)[1])});
+  items.sort((a,b)=>SEV.indexOf(a.severity)-SEV.indexOf(b.severity)||a.rank-b.rank);
+  const total = items.reduce((s,i)=>s+i.count,0);
+  const box = document.getElementById('box');
+  box.innerHTML = `<div class="boxh">À traiter (${total})</div>` + items.map((i)=>{
+    const isTT = i.key==='tourist-tax-declaration';
+    const exp = isTT && open.has(i.key);
+    const body = isTT && exp ? `<div class="body" id="b-${i.key}"><div class="detail">${i.detail}</div>${linesHtml(lines)}${oldestAction(lines)}</div>` : '';
+    return `<button class="row" ${isTT?`aria-expanded="${exp}" aria-controls="b-${i.key}" data-toggle="${i.key}"`:'data-other="1"'}>
+      <span class="glyph ${i.severity}">${ICON[i.severity]}</span>
+      <span class="grow"><span class="ttl"><strong>${i.title}</strong><span class="count ${i.severity}">${i.count}</span></span><span class="detail">${isTT&&exp?'':i.detail}</span></span>${CHEV}</button>${body}`;
+  }).join('');
+
+  renderStays();
+}
+
+function renderStays(){
+  const cur = today.slice(0,7);
+  const window6 = new Set([1,2,3,4,5,6].map((k)=>addMonths(cur,-k)));
+  document.getElementById('stays').innerHTML = STAYS.map((s)=>`
+    <tr class="${window6.has(s.month)?'':'out'}"><td>${monthLabel(s.month)}</td><td>${PROPS.find((p)=>p.id===s.prop).name}</td><td class="num">${euro(s.tax)}</td>
+    <td><input type="checkbox" data-stay="${s.id}" ${s.declared?'checked':''} aria-label="Déclaré"></td></tr>`).join('');
+}
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+document.addEventListener('click',(e)=>{
+  const tg = e.target.closest('[data-toggle]');
+  if(tg){ const k=tg.dataset.toggle; open.has(k)?open.delete(k):open.add(k); render(); return; }
+  if(e.target.closest('[data-other]')){ toast('Autre sujet : inchangé par cette spec.'); return; }
+  const u = e.target.closest('[data-url]');
+  if(u){ toast('Ouvrirait : '+u.dataset.url); return; }
+  const d = e.target.closest('[data-d]');
+  if(d){ setToday(d.dataset.d); }
+});
+document.getElementById('stays').addEventListener('change',(e)=>{
+  const id = Number(e.target.dataset.stay); const s = STAYS.find((x)=>x.id===id); if(s){ s.declared = e.target.checked; render(); }
+});
+function setToday(v){
+  const input = document.getElementById('today'); input.value = v;
+  const err = document.getElementById('todayErr');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v+'T12:00:00'))){ input.classList.add('bad'); err.textContent='Date invalide : l’accueil garde la précédente.'; return; }
+  input.classList.remove('bad'); err.textContent=''; today=v;
+  document.querySelectorAll('[data-d]').forEach((b)=>b.setAttribute('aria-pressed', String(b.dataset.d===v)));
+  render();
+}
+document.getElementById('today').addEventListener('input',(e)=>setToday(e.target.value));
+function setView(p){ phone=p; document.getElementById('screen').classList.toggle('phone',p); document.getElementById('vPhone').setAttribute('aria-pressed',String(p)); document.getElementById('vDesk').setAttribute('aria-pressed',String(!p)); }
+document.getElementById('vPhone').onclick=()=>setView(true);
+document.getElementById('vDesk').onclick=()=>setView(false);
+
+function summaryText(){
+  const v=(n)=>document.querySelector(`[name=${n}]:checked`).value;
+  const c=document.getElementById('comment').value.trim();
+  return ['Arbitrages — Taxe de séjour à déclarer (accueil)',
+    `1. Pastille : compte ${v('a1')}`,
+    `2. Place dans « À traiter » : ${v('a2')}`,
+    `3. Marquer déclaré depuis l'accueil : ${v('a3')}`,
+    `4. Spec : ${v('a4')}`,
+    c?`Commentaire : ${c}`:null].filter(Boolean).join('\n');
+}
+function refreshOut(){ document.getElementById('out').value=summaryText(); }
+document.getElementById('arb').addEventListener('input',()=>{ refreshOut(); render(); });
+document.getElementById('copy').onclick=async()=>{
+  const ta=document.getElementById('out');
+  try{ await navigator.clipboard.writeText(ta.value); }catch{ ta.select(); document.execCommand('copy'); }
+  document.getElementById('copied').textContent='Copié';
+  setTimeout(()=>document.getElementById('copied').textContent='',2000);
+};
+
+setView(phone);
+setToday(today);
+refreshOut();
+</script>
+</body>
+</html>
