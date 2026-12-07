@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/finance-internal-cash` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -172,6 +172,8 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 | `plugins/sdk/` | `createContext.js`, `registry.js` | T | `ctx.financeActivity(provider)` (rule 8), record slot `financeActivity` |
 | `plugins/sdk/` | `version.js` | T | `SDK_VERSION = '2.60.0'` |
 | `utils/` | `pluginFinanceActivity.js` | C | `list({ from, to, today })` over live plugins, catches and logs, tags `pluginId`; validates the card shape (drops a malformed card with a log line) |
+| `utils/` | `financeActivityFigures.js` | C | Pure: window totals, months, cumulative curve and detail lines derived from the cards' `entries` (rules 9, 11-12) |
+| `utils/` | `financeChartLabels.js`, `standaloneSale.js` | T | `labelOn: 'cash'` above a month's stack (rule 7); `refundsOf(saleId)`, the money given back on a visit's document (rule 19) |
 | `utils/` | `internalCash.js` | C | Pure: `internalCashOf(r)` (rule 2), `internalCashMovements(r)` → dated, labelled lines for the detail table |
 | `models/` | `financeModel.js` | T | `getSummary` selects the columns `internalCashOf` needs (already mostly there: `STAY_CASH_COLS`, `refundsWithCashTtc`) and returns `internalCashTotal` + per-month `internalCash` on `exerciseMonths` |
 | `models/` | `financeDashboardModel.js` | T | Activity cards in `context()` (filter), strip, « Tout le domaine » sums (rule 11), plugin-card scope (rule 12), caisse line / tile / detail `internalCash`, months' `internalCash`, N-1 |
@@ -237,23 +239,23 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- `server/src/tests/finance-internal-cash.unit.test.js` — `internalCashOf` per source (each bucket, notes, cash group net,
+- `server/src/tests/finance-internal-cash.unit.test.js` (14 tests) — `internalCashOf` per source (each bucket, notes, cash group net,
   split off-books − waived cash, internal refund subtracted); attribution with the stay; window, logement filter, months sum to
   the total; negative month kept; N-1; detail lines (dates, natures, sign); CA and « Déjà payé » unchanged.
-- `server/src/tests/finance-plugin-activity.unit.test.js` — the SDK entry point (declared once, shape validated), reader skips
+- `server/src/tests/finance-plugin-activity.unit.test.js` (14 tests) — the SDK entry point (declared once, shape validated), reader skips
   a non-live plugin and survives a throwing one; « Tout le domaine » sums; night figures unchanged; activity filter accepted /
   unknown → 400; plugin off → totals back to logements only.
-- `server/src/tests/hourly-resources-finance-activity.unit.test.js` — outside session revenue (document and legacy), stay
+- `server/src/plugins/hourly-resources/tests/hourly-resources-finance-activity.unit.test.js` (13 tests, next to the plugin's other suites) — outside session revenue (document and legacy), stay
   session in hours not revenue, voucher-paid part out of revenue, caisse part, refund, attribution date, occupancy and €/h.
-- `server/src/tests/gift-vouchers-finance-activity.unit.test.js` — sales and refunds, « Offert » ignored, units.
+- `server/src/plugins/gift-vouchers/tests/gift-vouchers-finance-activity.unit.test.js` (6 tests) — sales and refunds, « Offert » ignored, units, the voucher used for a session.
 - Plugin/SDK checks: `sdk-v2-plugin-ranges.unit.test.js`, `plugin-core-hardening-floor.unit.test.js`,
   `plugin-client-sdk-floor.unit.test.js` (unchanged exports), `node scripts/check-plugin-versions.mjs --base origin/master`,
   the full server suite.
 
 ### Client tests
-- `client/src/components/__tests__/MonthlyRevenueChart.internal-cash.test.jsx` — one bar per month, caisse segment, legend,
+- `client/src/components/__tests__/MonthlyRevenueChart.internal-cash.test.jsx` (4 tests) — one bar per month, caisse segment, legend,
   tooltip line.
-- `client/src/pages/__tests__/FinancePage.activity-cards.test.jsx` — strip shows the server's cards and « Tout le domaine »;
+- `client/src/pages/__tests__/FinancePage.activity-cards.test.jsx` (8 tests) — strip shows the server's cards and « Tout le domaine »;
   selecting the bath hides the logement-only cards; the caisse tile opens its table.
 
 ### E2E / manual
@@ -279,7 +281,17 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
 
 ## 10. Implementation progress
 
-- [ ] Caisse interne (rules 1-7)
-- [ ] SDK entry point and core reader (rules 8-13)
-- [ ] Bath card (rules 14-22)
-- [ ] Voucher card (rules 23-25)
+- [x] Caisse interne (rules 1-7)
+- [x] SDK entry point and core reader (rules 8-13)
+- [x] Bath card (rules 14-22)
+- [x] Voucher card (rules 23-25)
+
+### Readings made while implementing (2026-12-07)
+
+- **Where the plugin suites live**: next to the plugin (`server/src/plugins/<id>/tests/`), as every plugin suite of the repository, not under `server/src/tests/`.
+- **`standaloneSale.refundsOf(saleId)`** (core, additive) lists the money given back on a visit's document with whether it left the books or the caisse interne: it is how the bath reads rule 19 without reaching the core tables.
+- **Total above the month's stack** (rule 7): with a caisse segment on top, the month's compact total is drawn above the whole stack (`labelOn: 'cash'`); the tooltip says which part is the caisse.
+- **The cash projection** (« Trésorerie de l'exercice ») stays the stays' own, also under « Tout le domaine »; it is hidden for a plugin card selected (no stays, nothing to project).
+- **« Tout le domaine » tables**: « Déjà payé » and « À encaisser » list the plugin cards' lines among the stays' (a line with a `link` opens its page), so each table still adds up to its tile.
+- **Price per hour** (rule 21) is the card's revenue (net of refunds, extras of the visit included) over the outside hours that were not a no-show, voucher-paid hours included, as written; a month where vouchers carry most sessions therefore reads a low €/h.
+- **A bath session refunded or cancelled**: a refund of a visit's document reduces revenue (or the caisse) on the refund's own day; a cancelled document owes nothing. An unsettled session is attributed to its own day with the money on the books so far.
