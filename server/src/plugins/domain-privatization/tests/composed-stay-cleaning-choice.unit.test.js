@@ -54,6 +54,15 @@ describe('composed stay — each property\'s cleaning', () => {
     assert.deepEqual(cleaningOf(quote, fx.AVENTURA), [[MENAGE, true, 0]]);
   });
 
+  test('a stored devis that already carries another cleaning for a property gets no second one', () => {
+    storeWithoutAventuraCleaning('devis');
+    db.prepare(`INSERT INTO reservation_options (reservationId, optionId, propertyId, quantity, unitPrice, billedUnits, totalPrice, priceType) VALUES (50, ?, ?, 1, 30, 1, 30, 'per_stay')`).run(RETIRED, fx.AVENTURA);
+    const quote = fx.quoteOf(db, fx.ESTATE, {
+      bookingId: 50, kind: 'devis', selectedOptions: [{ optionId: MENAGE, propertyId: fx.GRANJA, quantity: 1 }, { optionId: RETIRED, propertyId: fx.AVENTURA, quantity: 1 }],
+    });
+    assert.deepEqual(cleaningOf(quote, fx.AVENTURA), [[RETIRED, false, 30]]);
+  });
+
   test('a stored reservation does not', () => {
     storeWithoutAventuraCleaning('reservation');
     const quote = fx.quoteOf(db, fx.ESTATE, { bookingId: 50, kind: 'reservation' });

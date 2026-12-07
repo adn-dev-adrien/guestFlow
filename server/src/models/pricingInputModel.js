@@ -87,7 +87,16 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     return perProperty.find((f) => sameLine(line, f)) ? { ...kept, ...perProperty.find((f) => sameLine(line, f)), quantity: 1, mandatory: true } : line;
   };
   const submitted = (Array.isArray(selectedOptions) ? selectedOptions : []).map(forcedOf);
-  const missingForced = perProperty.filter((f) => !submitted.some((line) => sameLine(line, f))).map((f) => ({ ...f, quantity: 1, mandatory: true }));
+  // A property that already carries a line of the same family (another cleaning article, a retired one it was sold) gets no second one.
+  const familyOf = (propertyId, optionId) => {
+    const option = (optionsByProperty.get(Number(propertyId)) || new Map()).get(Number(optionId));
+    if (!option) return null;
+    if (isCleaningOption(option)) return 'cleaning';
+    return isBedLinenOption(option) ? 'linen' : null;
+  };
+  const carriesFamily = (f) => submitted.some((line) => !line.stayWide && Number(line.propertyId ?? leadId) === f.propertyId
+    && familyOf(f.propertyId, line.optionId) === familyOf(f.propertyId, f.optionId));
+  const missingForced = perProperty.filter((f) => !submitted.some((line) => sameLine(line, f)) && !carriesFamily(f)).map((f) => ({ ...f, quantity: 1, mandatory: true }));
   const asked = [...submitted, ...missingForced];
   const present = new Set(asked.filter((line) => line.propertyId == null).map((line) => Number(line.optionId)));
   const added = mandatory.filter((id) => !present.has(id)).map((optionId) => ({ optionId, quantity: 1, mandatory: true, offered: false }));
