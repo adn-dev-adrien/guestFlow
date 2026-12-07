@@ -17,8 +17,9 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 5 — the proposal fills the occupied properties in order, adults first then children, up to maxGuests', () => {
     const placed = placement.propose({ party: { adults: 8, children: 3, babies: 0 }, properties: DOMAIN });
-    assert.deepEqual(by(placed, 'adults'), [6, 2, 0]);
-    assert.deepEqual(by(placed, 'children'), [0, 2, 1]);
+    // composed-stay-party-per-property rule 18 — the child the fill left alone in the Lodge is swapped with two adults of Estiva.
+    assert.deepEqual(by(placed, 'adults'), [4, 2, 2]);
+    assert.deepEqual(by(placed, 'children'), [1, 2, 0]);
   });
 
   test('rule 5 — babies fill the baby beds, never more than maxBabies', () => {

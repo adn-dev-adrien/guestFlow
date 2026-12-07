@@ -119,6 +119,38 @@ function spreadOverChosen(rows, guestCap, adults, children) {
   });
 }
 
+// Composed-stay-party-per-property rule 18 — the adults a property with children or babies is given when the party allows it.
+const ESCORT_ADULTS = 2;
+
+/**
+ * Composed-stay-party-per-property rule 18 — no child nor baby sleeps in a property without adults. Two passes over the occupied properties holding minors:
+ * first each gets one adult, then each gets a second one. An adult comes from the property with the most adults that can spare one: in the first pass it
+ * keeps one, in the second it keeps two when it holds minors itself. When the property is full, a child goes the other way so the counts stay within the
+ * places. A property the party cannot serve keeps the warning of its tile (placementView).
+ */
+function escortMinors(rows, guestCap, adults, children, babies) {
+  const hasMinors = (i) => children[i] + babies[i] > 0;
+  [1, ESCORT_ADULTS].forEach((target) => {
+    const keeps = (j) => (target === 1 || !hasMinors(j) ? 1 : ESCORT_ADULTS);
+    rows.forEach((row, i) => {
+      if (!row.occupied || !hasMinors(i)) return;
+      while (adults[i] < target) {
+        let donor = -1;
+        rows.forEach((other, j) => {
+          if (j === i || !other.occupied || adults[j] <= keeps(j)) return;
+          if (donor < 0 || adults[j] > adults[donor]) donor = j;
+        });
+        if (donor < 0) return;
+        const full = adults[i] + children[i] >= guestCap[i];
+        if (full && children[i] === 0) return;
+        adults[donor] -= 1;
+        adults[i] += 1;
+        if (full) { children[i] -= 1; children[donor] += 1; }
+      }
+    });
+  });
+}
+
 /**
  * Rules 4, 5 — the server's placement: band by band over the occupied properties, largest capacity first, after the people on extra beds. A property
  * that is not occupied holds nobody. With `auto` the server also chooses which properties are occupied (rule 4). A property's places are its typed beds
@@ -164,6 +196,7 @@ function propose({
   const children = settle(from('children'), guestCap.map((cap, i) => Math.max(0, cap - adults[i])), poolChildren);
   const babies = settle(from('babies'), babyCap, wanted.babies);
   if (spread) spreadOverChosen(rows, guestCap, adults, children);
+  escortMinors(rows, guestCap, adults, children, babies);
   const byId = new Map(rows.map((p, i) => [p.propertyId, {
     propertyId: p.propertyId, occupied: p.occupied, adults: adults[i], children: children[i], babies: babies[i],
   }]));

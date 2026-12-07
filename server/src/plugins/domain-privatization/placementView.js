@@ -131,6 +131,12 @@ function cotsOf(row) {
 
 // Composed-stay-party-per-property rule 8 — what a property's counters may reach: its beds only (the group never bounds them). Adults and children share the places,
 // so each one's ceiling is the places the other leaves; at the ceiling the helper says why.
+function minorsAloneText(row) {
+  if (count(row.adults) > 0) return null;
+  if (count(row.children) > 0) return 'Enfants sans adulte';
+  return count(row.babies) > 0 ? 'Bébés sans adulte' : null;
+}
+
 function boundsOf(row) {
   const places = placementRules.placesOf(row);
   // Composed-stay-party-per-property rule 8 — babies are bounded by the property's baby beds, not by the cots typed (rule 10: the cots follow the babies).
@@ -141,7 +147,12 @@ function boundsOf(row) {
   // A count already above its bound (beds typed lower afterwards) keeps its value as the stepper's ceiling; the save refuses it (rule 10).
   return {
     bounds: { adults: Math.max(adults, places - children), children: Math.max(children, places - adults), babies: Math.max(count(row.babies), babyPlaces) },
-    helpers: { people: full ? 'Plus de place ici' : null, babies: count(row.babies) >= babyPlaces ? 'Plus de lit bébé ici' : null },
+    helpers: {
+      people: full ? 'Plus de place ici' : null,
+      babies: count(row.babies) >= babyPlaces ? 'Plus de lit bébé ici' : null,
+      // Composed-stay-party-per-property rule 19 — a warning only: the save stays possible.
+      minors: minorsAloneText(row),
+    },
   };
 }
 

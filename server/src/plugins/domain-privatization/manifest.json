@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.55.0",
   "changelog": {
+    "1.5.0": [
+      "Répartition automatique : un logement qui reçoit des enfants ou des bébés reçoit aussi deux adultes (un seul si le groupe n’en a pas assez).",
+      "Répartition à la main : un logement avec des enfants ou des bébés mais sans adulte affiche « Enfants sans adulte » ; l’enregistrement reste possible.",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.4.1": [
       "Changer un nombre de lits dans un logement ne fait plus bouger la page.",
       "Demande le SDK 2.55.0 de GuestFlow."
