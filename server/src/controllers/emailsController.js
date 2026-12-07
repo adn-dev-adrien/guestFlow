@@ -756,6 +756,15 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     return res.json({ ...result, rows });
   }
 
+  // GET /history/:id/html — the e-mail of a history row as the guest read it: the HTML part is derived from the text that was sent
+  // (utils/guestEmailHtml.js), so it is rebuilt from the stored text, with today's logo and colours.
+  function historyHtml(req, res) {
+    const row = logModel.findById(req.params.id);
+    if (!row) return res.status(404).json({ error: 'Email introuvable.' });
+    const html = guestEmailPreviewHtml({ subject: row.renderedSubject, text: row.renderedBody, settings: readSettings() });
+    return res.json({ html });
+  }
+
   // POST /history/:id/resend — « Renvoyer » on an e-mail of no stay (specs/emails/outside-stay-email-log.md rules 9-11): the owner of its kind sends it again,
   // to the same address, with the data as it stands, and records a new row.
   const RESEND_STATUS = { NOT_OUTSIDE_STAY: 409, NO_OWNER: 409, REFUSED: 409, MAIL_FAILED: 502 };
@@ -876,7 +885,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
   return {
     previewDraft, sendTest,
-    preview, send, pending, acknowledge, markSent, history, resendOutsideStay, queue, eligibleReservations,
+    preview, send, pending, acknowledge, markSent, history, historyHtml, resendOutsideStay, queue, eligibleReservations,
     // Exposed for the scheduled task: it reuses the same render → send → log pipeline.
     buildPreview,
     smtpConfigured,

@@ -635,7 +635,11 @@ Filtres : [Modèle ▾] [Statut ▾] [Réservation 🔍]
 Each row exposes two icon actions (Actions column, right-aligned):
 
 - **👁 Voir l'email** → `EmailLogViewDialog` (read-only preview with rendered subject +
-  body + the error message if status=`failed`).
+  body + the error message if status=`failed`). The body opens **as the guest read it**
+  (« Mis en forme », 2026-12-07): `GET /api/emails/history/:id/html` rebuilds the HTML part from
+  the stored text with the send's own derivation (`utils/guestEmailHtml.js`), with today's logo
+  and colours, shown in `SandboxedHtmlFrame`. « Texte brut » shows the stored text; it is also
+  what shows when the HTML cannot be had.
 - **↻ Renvoyer cet email** (all statuses — `sent`, `failed`, `acknowledged-skip`) → opens
   the existing `EmailManualSendDialog` pre-filled with the row's `reservationId`,
   `reservationStartDate` and `defaultTemplateId` (the row's `templateId`). The content is
