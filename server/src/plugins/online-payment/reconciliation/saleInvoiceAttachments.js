@@ -136,22 +136,34 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
     };
   }
 
-  /** The hourly pass: every Mollie payment that has a settlement and a link whose sale already has its invoice. */
+  /**
+   * The hourly pass: every Mollie payment that has a settlement and a link whose sale already has its invoice, the newest settlement first. A credit given up (`failed`) is left to the
+   * operator's « Réessayer » (rule 16), and only the credits actually tried count against `MAX_PER_PASS`, so old failures never starve a newer sale. A Qonto connection that asks to be
+   * reconnected ends the pass: every other attempt would fail the same way.
+   */
   async function joinPending() {
     if (!hasTable(db, 'mollie_settlement_payments')) return { attached: 0 };
-    const links = db.prepare("SELECT DISTINCT splitId FROM mollie_settlement_payments WHERE splitId LIKE 'link:%' AND kind IN ('immediate', 'release')").all();
+    const links = db.prepare(`SELECT p.splitId FROM mollie_settlement_payments p JOIN mollie_settlements s ON s.id = p.settlementId
+      WHERE p.splitId LIKE 'link:%' AND p.kind IN ('immediate', 'release') GROUP BY p.splitId ORDER BY MAX(s.settledAt) DESC, p.splitId DESC`).all();
     let attached = 0;
-    let handled = 0;
+    let tried = 0;
     for (const { splitId } of links) {
-      if (handled >= MAX_PER_PASS) break;
+      if (tried >= MAX_PER_PASS) break;
       const paymentLinkId = splitId.slice('link:'.length);
       const invoice = invoiceOf(paymentLinkId);
       if (!invoice) continue;
-      const open = creditsOf(paymentLinkId).filter((credit) => !get(invoice.invoiceId, credit.transactionId) || get(invoice.invoiceId, credit.transactionId).state !== STATES.attached);
-      if (!open.length) continue;
-      handled += 1;
-      // eslint-disable-next-line no-await-in-loop
-      attached += (await attachToCredits({ invoiceId: invoice.invoiceId, paymentLinkId })).attached;
+      const open = creditsOf(paymentLinkId).filter((credit) => {
+        const known = get(invoice.invoiceId, credit.transactionId);
+        return !known || (known.state !== STATES.attached && known.state !== STATES.failed && known.attempts < MAX_ATTEMPTS);
+      });
+      for (const credit of open) {
+        if (tried >= MAX_PER_PASS) break;
+        tried += 1;
+        // eslint-disable-next-line no-await-in-loop
+        const row = await attachOne({ invoiceId: invoice.invoiceId, ...credit });
+        if (row.state === STATES.attached) attached += 1;
+        if (row.state === STATES.reauth) return { attached };
+      }
     }
     return { attached };
   }

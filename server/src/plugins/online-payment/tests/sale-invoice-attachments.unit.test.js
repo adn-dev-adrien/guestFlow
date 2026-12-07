@@ -42,7 +42,7 @@ function settle(n, daysAgo, payments) {
   transactions.upsertMany([mollieCredit(`tx${n}`, 5000, daysAgo, { reference: `REF T${reference}` })], { bankAccountId: 'acc-1' });
   return `tx${n}`;
 }
-const rows = () => db.prepare('SELECT qontoInvoiceId, transactionId, part, state FROM sale_invoice_attachments ORDER BY transactionId').all();
+const rows = () => db.prepare('SELECT qontoInvoiceId, transactionId, part, state FROM sale_invoice_attachments ORDER BY transactionId, qontoInvoiceId').all();
 
 test('rules 13-14 — the same invoice PDF is joined to the credit of the immediate part, then to the credit of the release, each when its settlement is read', async () => {
   invoices.set('55', { invoiceId: 'inv-1' });
@@ -142,4 +142,44 @@ test('rule 14 — Qonto not connected: nothing is joined, nothing is lost', asyn
   qonto.ready = true;
   await attachments.joinPending();
   assert.equal(qonto.uploads.length, 1);
+});
+
+test('rules 14, 16 — credits given up (« failed ») are left to « Réessayer »: 22 of them never starve a newer sale, and a manual retry still joins them', async () => {
+  const given = [];
+  for (let n = 20; n < 42; n += 1) {
+    const tx = settle(n, 40, [{ paymentId: `tr_${n}`, kind: 'immediate', linkId: 200 + n }]);
+    invoices.set(String(200 + n), { invoiceId: `inv-old-${n}` });
+    db.prepare("INSERT INTO sale_invoice_attachments (qontoInvoiceId, transactionId, part, state, attempts, lastError, updatedAt) VALUES (?, ?, 'immediate', 'failed', 24, 'boom', ?)")
+      .run(`inv-old-${n}`, tx, clock.at.toISOString());
+    given.push(n);
+  }
+  invoices.set('300', { invoiceId: 'inv-new' });
+  settle(60, 1, [{ paymentId: 'tr_60', kind: 'immediate', linkId: 300 }]);
+  assert.deepEqual(await attachments.joinPending(), { attached: 1 });
+  assert.deepEqual(qonto.uploads.map((u) => u.invoiceId), ['inv-new'], 'the failed ones were not tried again');
+  assert.equal((await attachments.attachToCredits({ invoiceId: 'inv-old-20', paymentLinkId: '220' })).attached, 1, 'the manual retry still works');
+  assert.equal(given.length, 22);
+});
+
+test('rule 14 — the pass goes newest settlement first and counts only the credits it tried: more than 20 waiting old sales never hold back the newest', async () => {
+  for (let n = 20; n < 45; n += 1) {
+    settle(n, 40, [{ paymentId: `tr_${n}`, kind: 'immediate', linkId: 400 + n }]);
+    invoices.set(String(400 + n), { invoiceId: `inv-wait-${n}` });
+  }
+  invoices.set('500', { invoiceId: 'inv-newest' });
+  settle(70, 1, [{ paymentId: 'tr_70', kind: 'immediate', linkId: 500 }]);
+  qonto.failWith = Object.assign(new Error('not rendered'), { code: 'ISSUER_PDF_PENDING' });
+  await attachments.joinPending();
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_invoice_attachments WHERE qontoInvoiceId = 'inv-newest'").get().n, 1, 'the newest sale is tried first');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sale_invoice_attachments').get().n, 20, 'at most 20 credits tried in one pass');
+});
+
+test('rule 14 — a connection that asks to be reconnected ends the pass after one attempt', async () => {
+  for (let n = 20; n < 25; n += 1) {
+    settle(n, 5, [{ paymentId: `tr_${n}`, kind: 'immediate', linkId: 600 + n }]);
+    invoices.set(String(600 + n), { invoiceId: `inv-re-${n}` });
+  }
+  qonto.failWith = Object.assign(new Error('scope'), { code: 'ISSUER_REAUTH' });
+  assert.deepEqual(await attachments.joinPending(), { attached: 0 });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_invoice_attachments WHERE state = 'reauth'").get().n, 1);
 });
