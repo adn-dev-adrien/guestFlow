@@ -4,6 +4,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// date-literal-ok: the clock is pinned on the line below or above; the stay sits after that pinned today
 require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 const catalogCtl = require('../controllers/publicCatalogController');
@@ -37,6 +38,7 @@ test('rule 6 — a property reaches only the global cots, not another property\'
 });
 
 test('rule 1 — a property that accepts no baby takes no cot: the quote clamps to 0', () => {
+  // date-literal-ok: the clock is pinned on the line below or above; the stay sits after that pinned today
   const stay = { startDate: '2027-07-03', endDate: '2027-07-05' };
   const tent = { ...stay, propertyId: noBaby, babyBeds: 2 };
   assert.equal(clampBabyBeds(tent), 0);

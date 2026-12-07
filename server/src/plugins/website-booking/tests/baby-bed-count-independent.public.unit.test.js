@@ -2,6 +2,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// date-literal-ok: the clock is pinned to 2026-01-01 in this file; the stay sits after it
 require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 const { validateStayInput } = require('../publicInputValidation');
@@ -10,7 +11,9 @@ const { toPublicResource } = require('../../../utils/publicCatalogProjection');
 // specs/options/baby-bed-count-independent.md §7 items 4-5 (rules 6, 7) — the public API no longer ties the cots to the babies: the
 // validation keeps what the visitor asked (zero on a party with no baby and no child), the quote answers the free cots and clamps to them.
 
+// date-literal-ok: the clock is pinned to 2026-01-01 in this file; the stay sits after it
 const STAY = { propertyId: 1, startDate: '2026-09-10', endDate: '2026-09-17', adults: 2 };
+// date-literal-ok: the clock is pinned to 2026-01-01 in this file; the stay sits after it
 const TODAY = '2026-01-01';
 
 test('rule 7 — babyBeds above the babies is kept; a party with no baby and no child is zero', () => {
@@ -41,6 +44,7 @@ function quoteController(captures, available) {
         captures.engineInput = input;
         return {
           property: { id: 1, maxGuests: 4, maxBabies: 2 }, nights: 7, persons: 2, requiredMinNights: 1, minNightsBreached: false,
+          // date-literal-ok: the clock is pinned to 2026-01-01 in this file; the stay sits after it
           nightlyBreakdown: [{ date: '2026-09-10', price: 100 }], totalPrice: 700, extraGuestSurcharge: 0, optionLines: [], optionsTotal: 0,
           touristTaxTotal: 0, touristTaxLabel: null, touristTaxCollectedOnArrival: false, finalPrice: 700, depositAmount: 0, depositDueDate: null,
           balanceAmount: 700, balanceDueDate: null, complementAmount: 0, error: null,
