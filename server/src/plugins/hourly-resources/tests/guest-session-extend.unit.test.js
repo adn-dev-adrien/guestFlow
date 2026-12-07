@@ -1,0 +1,79 @@
+// specs/guest-app/guest-app-bath-session-access.md rule 19 (and rule 18 for the on-site bucket) — « Prolonger d'une heure »: offered only when the hour right after the
+// session is free and the resource still open, until 15 minutes before the end, priced by the engine's own quote and filed under « En fin de séance »; repeatable.
+process.env.DB_PATH = ':memory:';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
+
+const fx = require('./outsideBookingFixture');
+const { createSessionAccess } = require('../sessionAccess');
+
+const newBath = () => fx.newResource({ hourlyEveningStart: '20:00' });
+const board = fx.newOption();
+const access = createSessionAccess({
+  db: fx.db, offer: fx.offer, bookings: () => fx.bookings, visits: () => fx.visits,
+});
+// Europe/Paris in November is UTC+1: 10:30 here is 09:30Z.
+const at = (clock) => new Date(`${fx.DAY}T${String(Number(clock.slice(0, 2)) - 1).padStart(2, '0')}${clock.slice(2)}:00Z`);
+const book = (bath, start, minutes, ref) => {
+  const made = fx.bookCovered({
+    resourceId: bath, start, minutes, ref, card: false,
+  });
+  assert.equal(made.answer.ok, true, JSON.stringify(made.answer));
+  return made.answer.bookingId;
+};
+const endOf = (id) => fx.db.prepare('SELECT endTime FROM resource_bookings WHERE id = ?').get(id).endTime;
+
+test('rule 19: the hour after the session, free and inside the opening hours, is offered at the engine’s price of a following hour', () => {
+  const id = book(newBath(), '10:00', 120, 'EXT-1');
+  const quoted = access.extendQuote({ bookingId: id, now: at('10:30') });
+  assert.deepEqual([quoted.ok, quoted.endTime, quoted.minutes, quoted.totalCents], [true, '13:00', 60, 4500], 'the third hour of a day session: the following-hour rate');
+  assert.equal(endOf(id), '12:00', 'a quote writes nothing');
+});
+
+test('rule 19: the next hour taken by another booking is refused, and so is a session already at the closing hour', () => {
+  const room = newBath();
+  const id = book(room, '14:00', 60, 'EXT-2');
+  book(room, '15:00', 60, 'EXT-3');
+  assert.deepEqual(access.extendQuote({ bookingId: id, now: at('14:10') }).code, 'NEXT_HOUR_TAKEN');
+  const late = book(room, '21:00', 60, 'EXT-4');
+  assert.deepEqual(access.extendQuote({ bookingId: late, now: at('21:10') }).code, 'CLOSED');
+});
+
+test('rule 19 (Q2): offered until 15 minutes before the end, then « trop tard »; once over, the session has ended', () => {
+  const id = book(newBath(), '16:00', 60, 'EXT-5');
+  assert.equal(access.extendQuote({ bookingId: id, now: at('16:45') }).ok, true, 'exactly 15 minutes before the end is still in time');
+  assert.equal(access.extendQuote({ bookingId: id, now: at('16:46') }).code, 'TOO_LATE');
+  assert.equal(access.extendQuote({ bookingId: id, now: at('17:00') }).code, 'ENDED');
+  assert.equal(access.extendQuote({ bookingId: 999999, now: at('16:46') }).code, 'NOT_FOUND');
+});
+
+test('rules 18, 19: extending moves the end, adds the priced hour to « En fin de séance » and can be repeated while the next hour is free', () => {
+  const id = book(newBath(), '10:00', 60, 'EXT-6');
+  const first = access.extend({ bookingId: id, now: at('10:20') });
+  assert.deepEqual([first.ok, first.endTime], [true, '12:00']);
+  assert.ok(first.totalCents > 0);
+  assert.equal(endOf(id), '12:00');
+  const second = access.extend({ bookingId: id, now: at('11:20') });
+  assert.equal(second.ok, true);
+  assert.equal(endOf(id), '13:00', 'an extended session can be extended again on the same terms');
+  const lines = fx.db.prepare("SELECT source, totalCents, fulfilmentRef FROM standalone_sale_lines WHERE saleId = (SELECT CAST(substr(saleRef, 12) AS INTEGER) FROM resource_bookings WHERE id = ?) AND fulfilmentRef LIKE '%:extend:%'").all(id);
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every((line) => line.source === 'visit-end' && line.totalCents > 0), 'each extension is a line of the end-of-session bucket');
+});
+
+test('rule 18: the options a guest orders are priced by the engine and join the same bucket, a card payment received on the document', () => {
+  const id = book(newBath(), '10:00', 60, 'EXT-7');
+  const priced = access.priceLines({ lines: [{ articleRef: `option:${board}`, quantity: 2 }] });
+  assert.equal(priced.ok, true);
+  assert.equal(priced.totalCents, fx.optionCents(board, 2));
+  const added = access.addLines({
+    bookingId: id, lines: [{ articleRef: `option:${board}`, quantity: 2 }], paid: { amountCents: priced.totalCents, paidAt: fx.DAY, source: 'payment-link:77' },
+  });
+  assert.equal(added.ok, true, JSON.stringify(added));
+  const line = fx.db.prepare("SELECT source, totalCents FROM standalone_sale_lines WHERE articleRef = ? ORDER BY id DESC LIMIT 1").get(`option:${board}`);
+  assert.deepEqual([line.source, line.totalCents], ['visit-end', priced.totalCents]);
+  assert.equal(access.addLines({ bookingId: 999999, lines: [] }).code, 'NOT_FOUND');
+});

@@ -1061,6 +1061,41 @@ function createVisitModel({
     return out.status === 200 ? { ok: true } : fromCore(out);
   }
 
+  /**
+   * specs/guest-app/guest-app-bath-session-access.md rules 18-19 — what a guest of « Mon bain » adds to the booking: the options they ordered and the priced hour
+   * they extended by, all filed under « En fin de séance » (`visit-end`), whatever the moment. `paid` is a card payment the guest already made (a payment link),
+   * received on the document and filed by the core in sale order. → `{ ok, saleId }` or a refusal; nothing is written on a refusal.
+   */
+  function sellGuest(row, {
+    lines = [], fulfilments = [], paid = null, actor = null, history = null,
+  } = {}) {
+    return inTransaction((stop) => {
+      const fresh = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(row.id);
+      let saleId = ensureDocument(fresh, { actor, stop });
+      const sold = core().sell({
+        saleId: saleId || undefined,
+        lines,
+        fulfilments,
+        paidElsewhere: saleId ? undefined : legacySession(fresh),
+        customer: saleId ? undefined : customerOf(fresh, {}),
+        originRef: originRefOf(row.id),
+        source: buckets.SOURCES.end,
+      }, { actor, now: now() });
+      if (sold.status !== 200) return stop(fromCore(sold));
+      if (!saleId) {
+        saleId = sold.document.document.id;
+        setSaleRef(fresh, saleId);
+      }
+      if (history) core().recordHistory(saleId, history, actor);
+      if (paid && paid.amountCents > 0) {
+        core().receive(saleId, {
+          method: 'card', amountCents: paid.amountCents, paidAt: paid.paidAt, source: paid.source, surplus: { paymentLinkId: paid.paymentLinkId || null, reason: 'Paiement en ligne supérieur au reste' },
+        });
+      }
+      return { ok: true, saleId: Number(saleId) };
+    });
+  }
+
   /** Rule 26 — the booking of an unpaid visit is deleted with its document cancelled; a visit holding money is never deleted. */
   function cancelDocument(row) {
     const saleId = saleIdOf(row);
@@ -1074,7 +1109,7 @@ function createVisitModel({
   }
 
   return {
-    view, commit, departureView, commitDeparture, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPricing, syncOptions, writeSale, amendPayment, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, departureLockOf, inTransaction, saleIdOf, paidOnBooking,
+    view, commit, departureView, commitDeparture, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPricing, syncOptions, writeSale, amendPayment, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, departureLockOf, inTransaction, saleIdOf, paidOnBooking, sellGuest,
   };
 }
 
