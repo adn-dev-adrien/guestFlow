@@ -267,7 +267,7 @@ const TABLES = Object.freeze([
   'guest_app_lodgings', 'guest_app_items', 'guest_app_stock_counts', 'guest_app_service_hours', 'guest_app_service_exceptions',
   'guest_sessions', 'guest_stay_links', 'guest_booklet_pages', 'guest_booklet_placements', 'guest_booklet_blocks',
   'guest_booklet_versions', 'guest_media', 'guest_orders', 'guest_home_blocks', 'guest_app_places', 'guest_demo_links',
-  'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves',
+  'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves', 'guest_session_links', 'guest_app_bath_spaces',
 ]);
 
 // Rule 66 — where an order is collected: the arrival complement (taken before the arrival is marked) or the departure
@@ -376,6 +376,112 @@ const addDemoMode = (db) => {
   `);
 };
 
+// specs/guest-app/guest-app-bath-session-access.md §5 — « Mon bain »: the link of an outside booking, the bath space of an hourly resource, and the two tables whose
+// NOT NULL / CHECK cannot be loosened in place. Both are rebuilt in the migration's transaction, every row copied, indexes recreated, the row count checked.
+const BATH_SESSION_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_session_links (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    resourceBookingId  INTEGER NOT NULL,
+    tokenEnc           TEXT NOT NULL,
+    tokenHash          TEXT NOT NULL UNIQUE,
+    createdAt          TEXT NOT NULL,
+    revokedAt          TEXT
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_guest_session_links_live ON guest_session_links(resourceBookingId) WHERE revokedAt IS NULL;
+  CREATE TABLE IF NOT EXISTS guest_app_bath_spaces (
+    resourceId   INTEGER PRIMARY KEY,
+    enabled      INTEGER NOT NULL DEFAULT 0,
+    modulesJson  TEXT,
+    heroMediaId  INTEGER,
+    giftUrl      TEXT,
+    bookUrl      TEXT,
+    contactsJson TEXT,
+    updatedAt    TEXT
+  );
+`;
+
+const GUEST_ORDERS_V2 = (name) => `
+  CREATE TABLE ${name} (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservationId     INTEGER,
+    resourceBookingId INTEGER,
+    sessionId         INTEGER,
+    payment           TEXT NOT NULL CHECK (payment IN ('card', 'note', 'none')),
+    status            TEXT NOT NULL CHECK (status IN ('awaiting_payment', 'confirmed', 'paid', 'delivered', 'expired', 'paid_conflict', 'abandoned', 'cancelled')),
+    linesJson         TEXT NOT NULL,
+    total             REAL NOT NULL DEFAULT 0,
+    deliverAt         TEXT,
+    deliverMoved      INTEGER NOT NULL DEFAULT 0,
+    fulfilment        TEXT NOT NULL DEFAULT 'delivery' CHECK (fulfilment IN ('delivery', 'pickup')),
+    pickupPlace       TEXT,
+    heldUntil         TEXT,
+    paymentLinkId     INTEGER,
+    paymentUrl        TEXT,
+    createdAt         TEXT NOT NULL,
+    confirmedAt       TEXT,
+    paidAt            TEXT,
+    closedAt          TEXT,
+    deliveredAt       TEXT,
+    deliveredBy       INTEGER,
+    deferredCents     INTEGER NOT NULL DEFAULT 0,
+    clientKey         TEXT,
+    collectAt         TEXT NOT NULL DEFAULT 'departure' CHECK (collectAt IN ('arrival', 'departure')),
+    cancelledAt       TEXT,
+    cancelReason      TEXT,
+    amendmentsJson    TEXT
+  );
+`;
+
+const GUEST_SESSIONS_V2 = (name) => `
+  CREATE TABLE ${name} (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    tokenHash         TEXT NOT NULL UNIQUE,
+    propertyId        INTEGER,
+    reservationId     INTEGER,
+    resourceBookingId INTEGER,
+    mode              TEXT NOT NULL CHECK (mode IN ('stay', 'preArrival', 'visitor', 'before', 'session', 'ended')),
+    origin            TEXT NOT NULL CHECK (origin IN ('link', 'poster', 'lookup', 'demo')),
+    stayLinkId        INTEGER,
+    createdAt         TEXT NOT NULL,
+    lastSeenAt        TEXT NOT NULL,
+    expiresAt         TEXT NOT NULL,
+    demoLinkId        INTEGER,
+    demoMoment        TEXT CHECK (demoMoment IN ('preArrival', 'stay', 'ended'))
+  );
+`;
+
+/** Rebuilds `table` into `build(name)`'s shape in the caller's transaction: every old column copied by name, the id counter kept, the row count checked. */
+function rebuild(db, table, build, indexes) {
+  const stored = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table);
+  if (!stored || /resourceBookingId/.test(stored.sql)) return;
+  const before = db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+  const sequence = db.prepare('SELECT seq FROM sqlite_sequence WHERE name = ?').get(table);
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name).join(', ');
+  const next = `${table}_v10`;
+  db.exec(build(next));
+  db.exec(`INSERT INTO ${next} (${columns}) SELECT ${columns} FROM ${table}`);
+  const after = db.prepare(`SELECT COUNT(*) AS n FROM ${next}`).get().n;
+  if (after !== before) throw new Error(`${table} rebuild lost rows (${before} → ${after})`);
+  db.exec(`DROP TABLE ${table}; ALTER TABLE ${next} RENAME TO ${table}; ${indexes}`);
+  if (sequence) {
+    const kept = db.prepare('SELECT seq FROM sqlite_sequence WHERE name = ?').get(table);
+    db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run(table);
+    db.prepare('INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)').run(table, Math.max(sequence.seq, kept ? kept.seq : 0));
+  }
+}
+
+const addBathSession = (db) => {
+  db.exec(BATH_SESSION_SQL);
+  rebuild(db, 'guest_sessions', GUEST_SESSIONS_V2, 'CREATE INDEX IF NOT EXISTS idx_guest_sessions_expiry ON guest_sessions(expiresAt);');
+  rebuild(db, 'guest_orders', GUEST_ORDERS_V2, `
+    CREATE INDEX IF NOT EXISTS idx_guest_orders_reservation ON guest_orders(reservationId);
+    CREATE INDEX IF NOT EXISTS idx_guest_orders_booking ON guest_orders(resourceBookingId);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_guest_orders_client_key ON guest_orders(sessionId, clientKey) WHERE clientKey IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_guest_orders_held ON guest_orders(heldUntil);
+    CREATE INDEX IF NOT EXISTS idx_guest_orders_status ON guest_orders(status, deliverAt);
+  `);
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'guest_home_blocks_v1', up: (db) => db.exec(HOME_BLOCKS_SQL) },
@@ -389,6 +495,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'guest_app_demo_mode_v7', up: addDemoMode },
   { name: 'guest_arrival_times_v8', up: (db) => db.exec(ARRIVAL_TIME_SQL) },
   { name: 'guest_arrival_saves_v9', up: (db) => db.exec(ARRIVAL_SAVES_SQL) },
+  { name: 'guest_bath_session_v10', up: addBathSession },
 ]);
 
 module.exports = { MIGRATIONS, TABLES };

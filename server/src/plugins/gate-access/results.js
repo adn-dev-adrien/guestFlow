@@ -1,6 +1,6 @@
 /**
  * What guestFlow does with the house's outcomes, and when it tells the admins
- * (specs/gate-access-sowel-connector.md §3.2 and §3.3).
+ * (specs/guest-app/gate-access-sowel-connector.md §3.2 and §3.3).
  *
  * The plugin posts a result for EVERY key of the list at every read, so the same failure arrives
  * every hour. The admins hear about it once: the error they were pushed about is kept on the row,
@@ -55,8 +55,11 @@ function isHttpsUrl(value) {
 /** A wire result, validated. `null` when it cannot be filed (rule 11). */
 function parseResult(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const reservationId = Number(raw.reservationId);
-  if (!Number.isInteger(reservationId) || reservationId <= 0) return null;
+  // A stay's key is its reservation id; the key of an outside bath session is `session-<bookingId>` (specs/guest-app/guest-app-bath-session-access.md rule 13).
+  const text = String(raw.reservationId);
+  const isSession = /^session-[1-9]\d{0,15}$/.test(text);
+  const reservationId = isSession ? text : Number(raw.reservationId);
+  if (!isSession && (!Number.isInteger(reservationId) || reservationId <= 0)) return null;
   const action = String(raw.action || '');
   if (!ACTIONS.has(action)) return null;
   if (typeof raw.ok !== 'boolean') return null;
@@ -84,7 +87,9 @@ function parseResult(raw) {
  *
  * @returns {Promise<{ status: number, body: object }>}
  */
-async function receiveResults({ model, pushService, logger = console, now = new Date() }, body) {
+async function receiveResults({
+  model, pushService, logger = console, now = new Date(), sessionKeys = () => new Map(),
+}, body) {
   const list = body && Array.isArray(body.results) ? body.results : null;
   if (!list) {
     return { status: 400, body: { error: { code: 'BAD_REQUEST', message: 'results[] attendu.' } } };
@@ -97,6 +102,8 @@ async function receiveResults({ model, pushService, logger = console, now = new 
   const toAlert = [];
   let stored = 0;
 
+  const sessions = sessionKeys(now);
+
   // All or nothing: a batch that throws half-way files none of its results and pushes no alert.
   model.transaction(() => {
     for (const raw of list) {
@@ -104,9 +111,9 @@ async function receiveResults({ model, pushService, logger = console, now = new 
       if (!result) continue;
       const stay = model.stayFor(result.reservationId);
       // The window the key was listed with — kept on the row so a later deletion can still revoke it.
-      const described = stay && stay.kind === 'reservation' ? describeStay(stay) : null;
+      const described = stay && stay.kind === 'reservation' ? describeStay(stay) : (sessions.get(String(result.reservationId)) || null);
       const previous = model.get(result.reservationId);
-      model.upsertResult({ ...result, ...(described || {}), propertyId: described ? stay.propertyId : null, receivedAt });
+      model.upsertResult({ ...result, ...(described || {}), propertyId: stay && described ? stay.propertyId : null, receivedAt });
       stored += 1;
 
       if (result.ok) {
@@ -154,7 +161,7 @@ function dashboardAlerts({ model, now = new Date() }) {
   const failures = model.failures(now.toISOString()).map((row) => {
     const stay = model.stayFor(row.reservationId);
     return {
-      reservationId: Number(row.reservationId),
+      reservationId: /^\d+$/.test(String(row.reservationId)) ? Number(row.reservationId) : String(row.reservationId),
       reservationNumber: stay && stay.reservationNumber ? String(stay.reservationNumber) : null,
       guestFirstName: stay && stay.clientFirstName ? String(stay.clientFirstName) : null,
       name: stayShortName(stay, row),

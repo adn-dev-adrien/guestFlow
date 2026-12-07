@@ -1,0 +1,71 @@
+/**
+ * What a bath space shows the guest of an outside session (specs/guest-app/guest-app-bath-session-access.md rules 7, 9, 12). Pure: the stored configuration and the facts come in, the
+ * shown list goes out. Never wifi, activities, heating, home automation, the arrival hour or the bath's own slots: the session is already booked.
+ */
+
+const MODULES = Object.freeze([
+  { key: 'session', on: true, label: { fr: 'Ma séance', en: 'My session' } },
+  { key: 'gate', on: true, label: { fr: 'Portail', en: 'Gate' } },
+  { key: 'shop', on: true, label: { fr: 'Boutique', en: 'Shop' } },
+  { key: 'booklet', on: true, label: { fr: 'Infos pratiques', en: 'Good to know' } },
+  { key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' } },
+  { key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' } },
+]);
+
+const MODULE_KEYS = Object.freeze(MODULES.map((m) => m.key));
+
+// Rule 7 — before the window: no gate; once ended: only what is still worth reading (the thank-you screen and the booklet).
+const MODES_OF = Object.freeze({
+  before: ['session', 'shop', 'booklet', 'orders', 'contacts'],
+  session: MODULE_KEYS,
+  ended: ['session', 'booklet'],
+});
+
+const PREREQUISITES = Object.freeze({
+  gate: (facts) => Boolean(facts.gateAccess),
+  shop: (facts) => Number(facts.soldItems) > 0,
+  booklet: (facts) => Number(facts.bookletPages) > 0,
+  contacts: (facts) => Number(facts.contactCount) > 0,
+});
+
+// `orders` is the tab bar's, `session` is the home's own card: neither is a tile.
+const NOT_A_TILE = new Set(['orders', 'session']);
+
+const defaultModules = () => MODULES.map(({ key, on }, order) => ({ key, on, order }));
+
+/** The stored list, whole and in order; a key it does not name takes its default; « Ma séance » is always on. */
+function readModules(stored) {
+  if (!Array.isArray(stored)) return defaultModules();
+  const list = stored
+    .filter((m) => m && MODULE_KEYS.includes(m.key))
+    .sort((a, b) => Number(a.order) - Number(b.order))
+    .map((m) => ({ key: m.key, on: m.key === 'session' ? true : Boolean(m.on) }));
+  MODULES.forEach(({ key, on }) => { if (!list.some((m) => m.key === key)) list.push({ key, on }); });
+  return list.map((m, order) => ({ ...m, order }));
+}
+
+/** Every module that is on, whose prerequisite holds and that the phase has, in order. */
+function shownModules(stored, facts, mode, lang = 'fr') {
+  const allowed = MODES_OF[mode] || [];
+  return readModules(stored)
+    .filter(({ key, on }) => on && allowed.includes(key) && (!PREREQUISITES[key] || PREREQUISITES[key](facts)))
+    .map(({ key }, order) => ({ key, label: MODULES.find((m) => m.key === key).label[lang] || MODULES.find((m) => m.key === key).label.fr, order }));
+}
+
+const tilesOf = (shown) => shown.filter(({ key }) => !NOT_A_TILE.has(key));
+
+/** PUT boundary: the closed list, each key once, `order` a permutation, « Ma séance » on. → an error message or null. */
+function modulesInputError(input) {
+  if (!Array.isArray(input) || input.length !== MODULE_KEYS.length) return 'La liste des modules est incomplète.';
+  const keys = input.map((m) => (m && m.key));
+  if (keys.some((key) => !MODULE_KEYS.includes(key)) || new Set(keys).size !== keys.length) return 'Module inconnu ou en double.';
+  if (input.some((m) => typeof m.on !== 'boolean')) return 'Chaque module est activé ou non.';
+  if (input.find((m) => m.key === 'session').on !== true) return 'Ma séance est toujours affichée.';
+  const orders = input.map((m) => m.order).sort((a, b) => a - b);
+  if (orders.some((order, index) => order !== index)) return 'L’ordre des modules est invalide.';
+  return null;
+}
+
+module.exports = {
+  MODULES, MODULE_KEYS, defaultModules, modulesInputError, readModules, shownModules, tilesOf,
+};

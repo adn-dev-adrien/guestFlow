@@ -19,7 +19,7 @@ export function timelineSteps(order, t, lang) {
     else if (s === 'abandoned') steps.push({ state: 'bad', title: t('tl.abandoned') });
     else if (s === 'paid_conflict') steps.push({ state: 'bad', title: t('tl.conflict') });
     else steps.push({ state: 'ok', title: t('tl.paidCard'), time: order.paidAt ? instantClock(order.paidAt, lang) : '' });
-  } else if (order.payment === 'note') steps.push({ state: 'ok', title: t('tl.onNote') });
+  } else if (order.payment === 'note') steps.push({ state: 'ok', title: order.onSiteLabel || t('tl.onNote') });
   else steps.push({ state: 'ok', title: t('tl.free') });
   if (LIVE.has(s) && order.deliverAt) {
     const done = s === 'delivered';

@@ -9,7 +9,7 @@ const { requireModule } = require('../middleware/guestSession');
 const { webManifest } = require('../webManifest');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
@@ -21,7 +21,30 @@ function buildPublicRouter({
     res.set('Cache-Control', 'no-store');
     next();
   });
-  router.post('/sessions', limiters.session, controller.createSession);
+  // specs/guest-app/guest-app-bath-session-access.md — « Mon bain »: the routes of a session opened from an outside booking's link come first and hand every other guest over
+  // to the stay's route of the same path (`next('route')`), so the stay's routes below are untouched.
+  const onlyVisit = (req, res, next) => (req.guest && req.guest.kind === 'session' ? next() : next('route'));
+  const visitRoute = [limiters.read, guestSession.requireSession, onlyVisit];
+  const visitModule = (key) => requireModule(key, bath.shownKeysOf);
+  router.get('/me/session', ...visitRoute, bath.sessionRead);
+  router.get('/me', ...visitRoute, bath.me);
+  router.get('/lodging', limiters.read, (req, res, next) => {
+    const guest = guestSession.load(req);
+    if (!guest || guest.kind !== 'session') return next('route');
+    req.guest = guest;
+    return bath.lodging(req, res);
+  });
+  router.get('/gate', ...visitRoute, bath.gateRead);
+  router.get('/shop', ...visitRoute, visitModule('shop'), bath.shopRead);
+  router.post('/shop/delivery-slots', ...visitRoute, visitModule('shop'), bath.deliverySlots);
+  router.post('/orders/quote', ...visitRoute, visitModule('shop'), bath.quote);
+  router.post('/orders', ...visitRoute, visitModule('shop'), limiters.order, limiters.cardOrder, bath.create);
+  router.get('/orders', ...visitRoute, visitModule('orders'), bath.list);
+  router.get('/orders/:id', limiters.status, ...visitRoute, bath.read);
+  router.post('/orders/:id/abandon', ...visitRoute, bath.abandon);
+  router.post('/session/extend/quote', ...visitRoute, bath.extendQuote);
+  router.post('/session/extend', ...visitRoute, limiters.cardOrder, bath.extend);
+  router.post('/sessions', limiters.session, (req, res, next) => (req.body && req.body.sessionToken !== undefined ? bath.open(req, res) : controller.createSession(req, res, next)));
   router.post('/sessions/lookup', limiters.lookup, controller.lookup);
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; a demo session switches its lodging and moment.
   router.post('/sessions/demo', limiters.session, controller.createDemoSession);

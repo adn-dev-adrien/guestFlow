@@ -28,6 +28,7 @@ const { createScheduler } = require('./scheduler');
 const { createSlotAvailability } = require('./slotAvailability');
 const { createBathFulfilment } = require('./bathFulfilment');
 const { createOutsideOffer } = require('./outsideOffer');
+const { createSessionAccess } = require('./sessionAccess');
 const { createHoldsModel } = require('./holdsModel');
 const { createSessionOrdersModel } = require('./sessionOrdersModel');
 const { createPublicSessionService } = require('./publicSessionService');
@@ -190,7 +191,16 @@ function register(ctx) {
   const outsideOffer = lazy(() => createOutsideOffer({
     db: ctx.db, bookings, occupancy: occupancyModel.create(ctx.db), holds: holds(), terms: ctx.terms, notify, invoiceAtPayment: (bookingId) => invoicing().issueAtPayment(bookingId),
   }));
+  // specs/guest-app/guest-app-bath-session-access.md — what the guest app of an outside bath session reads and adds to the booking (optional members of the offer).
+  const sessionAccess = lazy(() => createSessionAccess({ db: ctx.db, offer: outsideOffer(), bookings, visits }));
   ctx.resourceBookingOffer({
+    sessionOf: (id) => sessionAccess().sessionOf(id),
+    sessionsAround: (args) => sessionAccess().sessionsAround(args),
+    priceLines: (args) => sessionAccess().priceLines(args),
+    addLines: (args) => sessionAccess().addLines(args),
+    extendQuote: (args) => sessionAccess().extendQuote(args),
+    extend: (args) => sessionAccess().extend(args),
+    sendConfirmation: (args) => publicSessions().sendBookingConfirmation(args),
     freeSlots: (args) => outsideOffer().freeSlots(args),
     quote: (args) => outsideOffer().quote(args),
     hold: (args) => outsideOffer().hold(args),

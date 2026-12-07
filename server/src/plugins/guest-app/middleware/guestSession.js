@@ -10,6 +10,7 @@ const { deriveSession } = require('../currentStay');
 const { demoSession } = require('../demoStay');
 
 const { fail, refusal } = require('../refusals');
+const { deriveVisit } = require('../visitResolver');
 
 const COOKIE = 'gf_guest';
 const COOKIE_PATH = '/public/v1/guest';
@@ -31,6 +32,7 @@ const coreHttps = () => sdk.coreModule('securityConfig').shouldEnforceHttps();
 
 function buildGuestSession({
   sessions, stays, stayLinks, lodgings, now, httpsEnabled = coreHttps, demoLinks = () => ({ isLive: () => false }), onDemoGone = () => {},
+  sessionLinks = () => ({ isLive: () => false }), bathSpaces = () => ({ findEnabled: () => null }), bookingOf = () => null,
 }) {
   const setCookie = (res, token, expires) => setSessionCookie(res, token, expires, { secure: httpsEnabled() });
   const clearCookie = (res) => clearSessionCookie(res, { secure: httpsEnabled() });
@@ -69,6 +71,28 @@ function buildGuestSession({
     };
   }
 
+  /**
+   * specs/guest-app/guest-app-bath-session-access.md rules 7-8 — a session opened from an outside booking's link: re-derived from the live booking on every request. A cancelled or deleted
+   * booking, a regenerated link, a space switched off, a phase that moved on: the session is dead and the app exchanges its stored link again.
+   */
+  function loadVisit(session, token, at) {
+    if (session.stayLinkId === null || !sessionLinks().isLive(session.stayLinkId)) return null;
+    const booking = bookingOf(session.resourceBookingId);
+    const lodging = booking && bathSpaces().findEnabled(booking.resourceId);
+    const derived = lodging ? deriveVisit(session, booking, at) : null;
+    if (!derived) return null;
+    return {
+      kind: 'session',
+      session: sessions().touch(session.id, { mode: derived.mode, expiresAt: derived.expiresAt, now: at }),
+      token,
+      stay: null,
+      window: derived.window,
+      lodging,
+      mode: derived.mode,
+      booking,
+    };
+  }
+
   /** → { session, token, stay, window, lodging, mode } or null. */
   function load(req) {
     const token = readCookie(req);
@@ -76,6 +100,7 @@ function buildGuestSession({
     if (!session) return null;
     const at = now();
     if (session.origin === 'demo') return loadDemo(session, token, at);
+    if (session.resourceBookingId !== null && session.resourceBookingId !== undefined) return loadVisit(session, token, at);
     const lodging = lodgings().findEnabled(session.propertyId);
     if (!lodging) return null;
     if (session.stayLinkId !== null && !stayLinks().isLive(session.stayLinkId)) return null;

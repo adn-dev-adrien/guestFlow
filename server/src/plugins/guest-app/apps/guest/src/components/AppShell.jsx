@@ -30,7 +30,7 @@ export function sectionOf(pathname) {
 }
 
 /** `gate`: the gate tile of `/me` (`{ state, url? }`) or null. A tab with `to` is a link, one with `action` opens the gate like its tile. */
-export function tabsOf(has, gate = null) {
+export function tabsOf(has, gate = null, { session = false } = {}) {
   const gateUsable = Boolean(gate) && (gate.state === 'active' || gate.state === 'demo');
   return [
     { key: 'home', to: '/', icon: 'home', label: 'nav.home' },
@@ -38,7 +38,7 @@ export function tabsOf(has, gate = null) {
     has('home') && { key: 'smartHome', to: '/domotique', icon: 'smartHome', label: 'nav.smartHome' },
     has('booklet') && { key: 'booklet', to: '/livret', icon: 'booklet', label: 'nav.booklet' },
     has('shop') && { key: 'shop', to: '/boutique', icon: 'shop', label: 'nav.shop' },
-    has('orders') && { key: 'orders', to: '/commandes', icon: 'orders', label: 'nav.orders' },
+    has('orders') && { key: 'orders', to: '/commandes', icon: 'orders', label: session ? 'nav.sessionOrders' : 'nav.orders' },
   ].filter(Boolean);
 }
 
@@ -52,7 +52,7 @@ export default function AppShell({ children, layout, appName }) {
   const cart = useCart();
   const current = sectionOf(pathname);
   const gate = me && (me.tiles || []).find((tile) => tile.key === 'gate' && !tile.locked);
-  const tabs = tabsOf(has, gate);
+  const tabs = tabsOf(has, gate, { session: Boolean(me && me.kind === 'session') });
   const openGate = () => {
     if (gate.state === 'active' && gate.url) window.open(gate.url, '_blank', 'noopener');
     else if (gate.state === 'demo') navigate('/', { state: { open: 'gate' } });

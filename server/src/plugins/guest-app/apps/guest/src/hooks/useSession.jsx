@@ -47,6 +47,19 @@ async function reopenFromDevice() {
       else if (err.code !== 'NO_LODGING') throw err;
     }
   }
+  // specs/guest-app/guest-app-bath-session-access.md rule 7 — the link of an outside booking is exchanged again like a stay link.
+  const sessionToken = device.get('sessionToken');
+  if (sessionToken) {
+    try {
+      const opened = await api.openSession(sessionToken);
+      device.set('ended', Boolean(opened && opened.ended));
+      return true;
+    } catch (err) {
+      if (err.code === 'CODE_NOT_FOUND') device.set('sessionToken', null);
+      else if (err.code === 'NETWORK') offline = err;
+      else throw err;
+    }
+  }
   const stayToken = device.get('stayToken');
   if (stayToken) {
     try {
@@ -152,15 +165,26 @@ export function SessionProvider({ children }) {
     if (how.demoToken) {
       device.set('demoToken', how.demoToken);
       device.set('stayToken', null);
+      device.set('sessionToken', null);
       device.set('lodgingCode', null);
     } else {
       device.set('demoToken', null);
+    }
+    if (how.sessionToken) {
+      device.set('sessionToken', how.sessionToken);
+      device.set('stayToken', null);
+      device.set('lodgingCode', null);
+    } else if (how.stayToken || how.lodgingCode) {
+      device.set('sessionToken', null);
     }
     if (how.stayToken) device.set('stayToken', how.stayToken);
     if (how.lodgingCode) device.set('lodgingCode', how.lodgingCode);
     try {
       if (how.demoToken) {
         const opened = await api.openDemo(how.demoToken);
+        device.set('ended', Boolean(opened && opened.ended));
+      } else if (how.sessionToken) {
+        const opened = await api.openSession(how.sessionToken);
         device.set('ended', Boolean(opened && opened.ended));
       } else if (how.stayToken) {
         const opened = await api.openStay(how.stayToken);
@@ -174,6 +198,7 @@ export function SessionProvider({ children }) {
         setState({ status: 'inactive', me: null, lodging: null, error: err });
       } else if (err.code === 'CODE_NOT_FOUND') {
         if (how.demoToken && device.get('demoToken') === how.demoToken) device.set('demoToken', null);
+        if (how.sessionToken && device.get('sessionToken') === how.sessionToken) device.set('sessionToken', null);
         if (how.stayToken && device.get('stayToken') === how.stayToken) device.set('stayToken', null);
         if (how.lodgingCode && device.get('lodgingCode') === how.lodgingCode) device.set('lodgingCode', null);
         setState({ status: 'unknown', me: null, lodging: null, error: err });
@@ -205,7 +230,7 @@ export function SessionProvider({ children }) {
 
   useEffect(() => {
     const { pathname } = window.location;
-    if (pathname.startsWith('/s/') || pathname.startsWith('/l/') || pathname.startsWith('/d/')) return;
+    if (pathname.startsWith('/s/') || pathname.startsWith('/l/') || pathname.startsWith('/d/') || pathname.startsWith('/b/')) return;
     load();
   }, [load]);
 

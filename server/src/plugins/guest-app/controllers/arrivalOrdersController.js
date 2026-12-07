@@ -29,6 +29,7 @@ const WORDS = Object.freeze({
   notEditable: 'Commande non modifiable.',
   onTheFiche: 'Petit déjeuner compris dans la ligne du séjour : à retirer sur la fiche.',
   supplementWhole: 'Supplément soirée : retirer le bain entier, ou modifier sur la fiche.',
+  onTheSessionFiche: 'Commande d’une séance : à modifier sur la fiche du passage.',
   paidReadOnly: 'Commande payée par carte : non modifiable ici.',
   invalid: 'Modification invalide.',
   outsideScope: 'Modification impossible hors du jour d’arrivée.',
@@ -51,7 +52,7 @@ const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const summaryOf = (line) => (line.kind === 'option' ? `${Number(line.quantity)} × ${line.title}` : line.title);
 
 function buildArrivalOrdersController({
-  db, orders, stays, stayLines, shop, stock, alertStock, sale, now,
+  db, orders, stays, stayLines, shop, stock, alertStock, sale, now, bookingOf = () => null,
 }) {
   const standing = (order) => ['confirmed', 'delivered'].includes(order.status);
   // Rule 103 — a 0 € order (the free bath hour) is an unpaid order like any other for the SAS: nothing to settle, editable and removable.
@@ -343,6 +344,18 @@ function buildArrivalOrdersController({
   }
 
   /**
+   * specs/guest-app/guest-app-bath-session-access.md rule 21 — an order of « Mon bain » has its lines on the booking: while the booking stands, it is changed (and a card payment refunded)
+   * on the fiche, never cancelled here; once the booking is gone nothing is left to change, so the staff may withdraw the order — a card order already paid still refuses.
+   */
+  function cancelOfSession(req, res, order) {
+    if (bookingOf(order.resourceBookingId)) return fail(res, 409, 'ORDER_ON_FICHE', WORDS.onTheSessionFiche);
+    if (order.payment === 'card' && order.paidAt) return fail(res, 409, 'ORDER_PAID_BY_CARD', WORDS.paidReadOnly);
+    const cancelled = orders().cancelByOperator(order.id, { now: now() });
+    if (!cancelled) return fail(res, 409, 'ORDER_NOT_EDITABLE', WORDS.notEditable);
+    return res.json({ order: { id: cancelled.id, status: cancelled.status, cancelReason: cancelled.cancelReason }, refunded: false });
+  }
+
+  /**
    * `POST /api/guest-app/orders/:id/cancel` — specs/sas/arrival-sas-rework.md rule 11. The operator cancels any standing order. On the note: its lines leave the
    * fiche, so the amount leaves the complement it was in. Paid by card: cancelled for the kitchen only, NO refund, and the sale stays in the books (the lines stay).
    */
@@ -350,6 +363,7 @@ function buildArrivalOrdersController({
     const id = /^\d+$/.test(String(req.params.id)) ? Number(req.params.id) : NaN;
     const order = Number.isInteger(id) ? orders().findById(id) : null;
     if (!order) return fail(res, 404, 'ORDER_NOT_FOUND', 'Commande introuvable.');
+    if (order.resourceBookingId) return cancelOfSession(req, res, order);
     const stay = stays().byId(order.reservationId);
     if (isReceptionOnly(req.user)) {
       const row = stay ? stays().arrivalRow(order.reservationId) : null;

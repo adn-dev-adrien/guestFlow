@@ -59,18 +59,28 @@ function createOrdersModel(db) {
 
     /** Rule 33 — a new order: `lines` is the priced snapshot (sessions, mornings and amounts included). */
     create({
-      reservationId, sessionId, payment, status, lines, total, deliverAt = null, heldUntil = null, fulfilment = 'delivery', pickupPlace = null,
+      reservationId = null, resourceBookingId = null, sessionId, payment, status, lines, total, deliverAt = null, heldUntil = null, fulfilment = 'delivery', pickupPlace = null,
       clientKey = null, collectAt = 'departure', now,
     }) {
       const at = now.toISOString();
       // Rule 41bis — the mode and the place are the order's own: a later change of the setting rewrites no order.
       const info = db.prepare(`
-        INSERT INTO guest_orders (reservationId, sessionId, payment, status, linesJson, total, deliverAt, heldUntil, fulfilment, pickupPlace, createdAt, confirmedAt, clientKey, collectAt)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(Number(reservationId), sessionId == null ? null : Number(sessionId), payment, status, JSON.stringify(lines), Number(total),
+        INSERT INTO guest_orders (reservationId, resourceBookingId, sessionId, payment, status, linesJson, total, deliverAt, heldUntil, fulfilment, pickupPlace, createdAt, confirmedAt, clientKey, collectAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(reservationId === null ? null : Number(reservationId), resourceBookingId === null ? null : Number(resourceBookingId), sessionId == null ? null : Number(sessionId), payment, status, JSON.stringify(lines), Number(total),
         deliverAt, heldUntil, fulfilment === 'pickup' ? 'pickup' : 'delivery', fulfilment === 'pickup' ? pickupPlace : null, at, status === 'confirmed' ? at : null,
         clientKey || null, collectAt === 'arrival' ? 'arrival' : 'departure');
       return findById(info.lastInsertRowid);
+    },
+
+    /** specs/guest-app/guest-app-bath-session-access.md rules 15, 21 — the orders of an outside booking, oldest first. */
+    listForBooking(bookingId) {
+      return db.prepare('SELECT * FROM guest_orders WHERE resourceBookingId = ? ORDER BY id').all(Number(bookingId)).map(toOrder);
+    },
+
+    /** Rule 21 — the orders of a window's outside bookings the staff still prepares, with the booking each belongs to. */
+    standingForBookings() {
+      return db.prepare(`SELECT * FROM guest_orders WHERE resourceBookingId IS NOT NULL AND status IN ('confirmed', 'paid', 'delivered') ORDER BY id`).all().map(toOrder);
     },
 
     /** Rule 66 — the core says where the order it just wrote is collected. */
@@ -98,6 +108,23 @@ function createOrdersModel(db) {
         cancelledAt: now.toISOString(), cancelReason: reason, heldUntil: null, closedAt: now.toISOString(),
       }));
       return moved;
+    },
+
+    /**
+     * specs/guest-app/guest-app-bath-session-access.md rule 21 — the standing orders of a booking that no longer exists (deleted, or a no-show) are cancelled, mirroring `cancelForStay`.
+     * A card order already paid is left alone: its money is on the booking, which refuses its own deletion while it holds any. → the orders it moved.
+     */
+    cancelForBooking(bookingId, { now, reason = 'session' }) {
+      const rows = db.prepare("SELECT * FROM guest_orders WHERE resourceBookingId = ? AND status IN ('awaiting_payment', 'confirmed', 'paid') AND NOT (payment = 'card' AND paidAt IS NOT NULL)")
+        .all(Number(bookingId)).map(toOrder);
+      return rows.filter((order) => move(order.id, [order.status], 'cancelled', {
+        cancelledAt: now.toISOString(), cancelReason: reason, heldUntil: null, closedAt: now.toISOString(),
+      }));
+    },
+
+    /** The bookings that still have a standing order of « Mon bain » to look at. */
+    bookingsWithStandingOrders() {
+      return db.prepare("SELECT DISTINCT resourceBookingId AS id FROM guest_orders WHERE resourceBookingId IS NOT NULL AND status IN ('awaiting_payment', 'confirmed', 'paid')").all().map((r) => Number(r.id));
     },
 
     /**
@@ -195,13 +222,16 @@ function createOrdersModel(db) {
       // An arrival-hour payment sold nothing to prepare: it shows only once paid and not honoured, as a refund to make (rule 15).
       where.push(`(${NOT_ARRIVAL('o.linesJson')} OR o.status = 'paid_conflict')`);
       where.push("NOT (o.status = 'cancelled' AND o.payment = 'card' AND o.paidAt IS NULL)");
+      // An extension of a session (rule 19) sold no article to prepare: the staff read it on the fiche and in their push.
+      where.push(`o.linesJson NOT LIKE '%"kind":"extension"%'`);
       if (!all) {
         where.push(`o.status IN (${TO_PREPARE.map(() => '?').join(', ')})`);
         params.push(...TO_PREPARE);
         // Rule 72 — an order of a cancelled, superseded or deleted stay is no longer prepared.
-        where.push("r.kind = 'reservation'");
+        // An order of an outside bath session (specs/guest-app/guest-app-bath-session-access.md rule 21) has no stay: it stays on the list until delivered.
+        where.push("(r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL)");
         if (today) {
-          where.push('r.endDate >= ?');
+          where.push('(r.endDate >= ? OR o.resourceBookingId IS NOT NULL)');
           params.push(today);
         }
       }
@@ -220,8 +250,8 @@ function createOrdersModel(db) {
     deliveriesBetween(fromIso, toIso) {
       // Rule 72 — a cancelled stay's orders leave the planning.
       return db.prepare(`
-        SELECT o.* FROM guest_orders o JOIN reservations r ON r.id = o.reservationId
-         WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND r.kind = 'reservation' AND ${NOT_ARRIVAL('o.linesJson')}
+        SELECT o.* FROM guest_orders o LEFT JOIN reservations r ON r.id = o.reservationId
+         WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND (r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL) AND ${NOT_ARRIVAL('o.linesJson')}
          ORDER BY o.deliverAt, o.id
       `).all(fromIso, toIso).map(toOrder);
     },

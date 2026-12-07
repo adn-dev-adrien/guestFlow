@@ -57,7 +57,7 @@ function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
   appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
-  pending = () => null, shareUrl = () => null,
+  pending = () => null, shareUrl = () => null, visitKeys = () => [],
 }) {
   function factsOf(lodging) {
     return {
@@ -369,7 +369,7 @@ function buildSessionController({
   const shownKeys = (shownLodging, mode, guest = null) => shownFor(shownLodging, mode, 'fr', guest).map((m) => m.key);
 
   /** The shown keys of the request's session, for `requireModule`. */
-  const shownKeysOf = (req) => shownKeys(req.guest.lodging, req.guest.mode, req.guest);
+  const shownKeysOf = (req) => (req.guest.kind === 'session' ? visitKeys(req) : shownKeys(req.guest.lodging, req.guest.mode, req.guest));
 
   return {
     createDemoSession, createSession, gateRead, lodging, lookup, me, shownKeys, shownKeysOf, switchDemo,

@@ -20,7 +20,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
   api, ConfirmDialog, ErrorAlert, FicheLayout, HistoryPanel, LoadingState, PageActionBar, StatusBadge, formatCurrency, getFromParam, navigateBackWithFrom,
-  useToast, useUnsavedGuard,
+  useToast, useUnsavedGuard, useSlot, Contribution,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
@@ -264,6 +264,10 @@ function FicheScreen({
   const clientLabel = namedClient ? `${namedClient.firstName || ''} ${namedClient.lastName || ''}`.trim() : values.clientName.trim();
   const cardState = booking && booking.cardState;
 
+  // specs/guest-app/guest-app-bath-session-access.md rule 4 — icons a plugin puts in the page bar, each opening a dialog of its own (the booking's « Mon bain » link).
+  const barActions = useSlot('outsideBooking.barActions');
+  const [barDialogKey, setBarDialogKey] = useState(null);
+
   const actionsBefore = isNew ? [] : [
     {
       icon: booking && booking.arrivalSasDone ? <CheckCircleIcon /> : <ChecklistIcon />,
@@ -280,6 +284,12 @@ function FicheScreen({
     ...(booking.actions && booking.actions.noShow ? [{
       icon: <PersonOffIcon />, tooltip: 'Client absent', onClick: () => setConfirming('noshow'), color: 'warning', disabled: acting,
     }] : []),
+    ...barActions.map((c) => {
+      const BarIcon = c.Icon;
+      return {
+        icon: <BarIcon />, tooltip: c.tooltip, onClick: () => setBarDialogKey(c.key), color: 'info',
+      };
+    }),
   ];
   const actionsAfter = isNew ? [] : [{
     icon: <DeleteIcon />, tooltip: 'Supprimer', onClick: () => setConfirming('delete'), color: 'error', disabled: saving || Boolean(booking.frozen || booking.paid),
@@ -343,6 +353,11 @@ function FicheScreen({
         onCancel={() => requestLeave(goBack)}
         actionsAfter={actionsAfter}
       />
+      {barActions.filter((c) => c.key === barDialogKey).map((c) => (
+        <Contribution key={c.key} pluginId={c.pluginId}>
+          <c.Dialog open bookingId={booking && booking.id} onClose={() => setBarDialogKey(null)} />
+        </Contribution>
+      ))}
 
       <FicheLayout
         summary={summaryNode}

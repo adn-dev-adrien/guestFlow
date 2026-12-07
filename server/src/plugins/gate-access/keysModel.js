@@ -39,11 +39,16 @@ function createGateKeysModel(db) {
     },
 
     get(reservationId) {
-      return db.prepare('SELECT * FROM gate_key_results WHERE reservationId = ?').get(Number(reservationId)) || null;
+      return db.prepare('SELECT * FROM gate_key_results WHERE reservationId = ?').get(String(reservationId)) || null;
     },
 
     all() {
-      return db.prepare('SELECT * FROM gate_key_results ORDER BY reservationId').all();
+      return db.prepare('SELECT * FROM gate_key_results ORDER BY CAST(reservationId AS INTEGER), reservationId').all();
+    },
+
+    /** specs/guest-app/guest-app-bath-session-access.md rule 13 — the results filed for outside bath sessions (`session-<bookingId>`). */
+    sessionResults() {
+      return db.prepare("SELECT * FROM gate_key_results WHERE reservationId LIKE 'session-%' ORDER BY reservationId").all();
     },
 
     /**
@@ -72,7 +77,7 @@ function createGateKeysModel(db) {
           propertyId = COALESCE(excluded.propertyId, gate_key_results.propertyId),
           receivedAt = excluded.receivedAt
       `).run({
-        reservationId: Number(result.reservationId),
+        reservationId: String(result.reservationId),
         action: String(result.action),
         ok: result.ok ? 1 : 0,
         state: clean(result.state),
@@ -90,7 +95,7 @@ function createGateKeysModel(db) {
 
     setAlertedError(reservationId, error) {
       db.prepare('UPDATE gate_key_results SET alertedError = ? WHERE reservationId = ?')
-        .run(clean(error), Number(reservationId));
+        .run(clean(error), String(reservationId));
     },
 
     /** Failures still worth an alert: the stay has not ended (rule 13). */
@@ -169,13 +174,14 @@ function createGateKeysModel(db) {
         LEFT JOIN reservations r ON r.id = g.reservationId
         LEFT JOIN properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
         LEFT JOIN clients c ON c.id = r.clientId
-        WHERE r.id IS NULL OR r.kind <> 'reservation'
-        ORDER BY g.reservationId
+        WHERE (r.id IS NULL OR r.kind <> 'reservation') AND g.reservationId NOT LIKE 'session-%'
+        ORDER BY CAST(g.reservationId AS INTEGER), g.reservationId
       `).all();
     },
 
     /** What the label of a reservation is built from, when it still exists. */
     stayFor(reservationId) {
+      if (!/^\d+$/.test(String(reservationId))) return null;
       const row = db.prepare(`
         SELECT r.id, r.kind, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
                r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
@@ -206,6 +212,40 @@ function migratePropertyId(db) {
   `).run().changes;
 }
 
+/**
+ * specs/guest-app/guest-app-bath-session-access.md rule 13 — `gate_key_results.reservationId` held an INTEGER PRIMARY KEY (a rowid), which refuses `session-<bookingId>`: the table is rebuilt with a TEXT
+ * key in the migration's transaction, every row copied (`12` becomes `'12'`, and every comparison with a reservation's id still holds), the row count checked. A table already TEXT is left alone.
+ */
+function migrateTextId(db) {
+  const stored = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'gate_key_results'").get();
+  if (!stored || /reservationId\s+TEXT/i.test(stored.sql)) return;
+  const before = db.prepare('SELECT COUNT(*) AS n FROM gate_key_results').get().n;
+  const columns = db.prepare('PRAGMA table_info(gate_key_results)').all().map((c) => c.name);
+  db.exec(`
+    CREATE TABLE gate_key_results_v2 (
+      reservationId TEXT PRIMARY KEY,
+      action        TEXT NOT NULL,
+      ok            INTEGER NOT NULL,
+      state         TEXT,
+      code          TEXT,
+      url           TEXT,
+      error         TEXT,
+      message       TEXT,
+      label         TEXT,
+      startsAt      TEXT,
+      endsAt        TEXT,
+      receivedAt    TEXT NOT NULL,
+      alertedError  TEXT,
+      propertyId    INTEGER
+    );
+  `);
+  const copied = columns.join(', ');
+  db.exec(`INSERT INTO gate_key_results_v2 (${copied}) SELECT ${copied} FROM gate_key_results`);
+  if (db.prepare('SELECT COUNT(*) AS n FROM gate_key_results_v2').get().n !== before) throw new Error('gate_key_results rebuild lost rows');
+  db.exec('DROP TABLE gate_key_results; ALTER TABLE gate_key_results_v2 RENAME TO gate_key_results;');
+}
+
 module.exports = createGateKeysModel;
 module.exports.createGateKeysModel = createGateKeysModel;
 module.exports.migratePropertyId = migratePropertyId;
+module.exports.migrateTextId = migrateTextId;

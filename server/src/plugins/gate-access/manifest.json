@@ -1,7 +1,7 @@
 {
   "id": "gate-access",
   "name": "Accès au portail (Sowel)",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
   "surfaces": [
@@ -14,8 +14,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.55.0",
+  "sdk": "^2.63.0",
   "changelog": {
+    "1.8.0": [
+      "Les séances de bain hors séjour de « Mon bain » ont leur clé de portail (« séance · prénom »), sur la même fenêtre qu’un séjour : créée à l’approche de la séance, révoquée si la séance est annulée.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.7.0": [
       "Les ordres de chauffage des chambres passent par le même canal que les lumières ; les thermostats confiés aux voyageurs sont décrits dans le catalogue, et les températures négatives de l’hiver sont acceptées dans les courbes.",
       "Migration additive : deux colonnes sur les commandes de la maison, une sur le catalogue ; les commandes existantes restent des lumières.",

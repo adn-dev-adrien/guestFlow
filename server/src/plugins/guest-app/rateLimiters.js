@@ -17,7 +17,11 @@ const FIFTEEN_MIN = 15 * 60 * 1000;
 
 const callerKey = (req) => ipKeyGenerator(req.ip);
 // A demo session has no stay (`stay.id` is null): it is counted on its own, so two phones on the demo link never share a budget.
-const stayKey = (req) => (req.guest.demo ? `guest-demo:${req.guest.session.id}` : `guest-stay:${req.guest.stay.id}`);
+// A session of an outside booking (specs/guest-app/guest-app-bath-session-access.md) counts per booking, as a stay's counts per stay.
+const stayKey = (req) => {
+  if (req.guest.demo) return `guest-demo:${req.guest.session.id}`;
+  return req.guest.kind === 'session' ? `guest-booking:${req.guest.booking.bookingId}` : `guest-stay:${req.guest.stay.id}`;
+};
 // Rule 56 — in the guest's language, like every other refusal of the guest API.
 const tooMany = (key) => (req) => ({ error: { code: 'TOO_MANY_REQUESTS', message: textOf(key, languageOf(req, req.guest && req.guest.stay)) } });
 

@@ -578,7 +578,10 @@ const SITE_QUOTE_BODY_EN = [
 // specs/emails/session-confirmation-warm-and-calendar.md rules 1-6 — the two e-mails a bath visitor gets once a session is booked (paid on the site, or booked with a gift voucher),
 // stored like the others. A plugin states the facts (one variable per fact, ready to print: outside-stay-email-log.md rule 18); the words are these, built on the stay's confirmation and J-2.
 // Conditions are single level (never nested). The calendar invitation travels with the mail, whatever the operator wrote here (rules 8-12).
-const sessionConfirmationBody = ({ en, voucher }) => {
+// `paidLine` — « Réglé en ligne » only when something was paid online (`hasSessionPaid`): the confirmation the operator sends for a booking made on the phone says nothing of a payment (rule 4).
+const sessionConfirmationBody = ({
+  en, voucher, app = true, paidLine = true,
+}) => {
   const t = (fr, english) => (en ? english : fr);
   const booked = voucher ? t(' avec votre bon cadeau', ' with your gift voucher') : '';
   return [
@@ -596,10 +599,11 @@ const sessionConfirmationBody = ({ en, voucher }) => {
       ? t('{{#if hasSessionPeople}}- Personnes : {{sessionPeople}}', '{{#if hasSessionPeople}}- Guests: {{sessionPeople}}')
       : t('- Personnes : {{sessionPeople}}', '- Guests: {{sessionPeople}}'),
     `${voucher ? '{{/if}}' : ''}${t('{{#if hasSessionProvided}}- Compris : {{sessionProvided}}', '{{#if hasSessionProvided}}- Included: {{sessionProvided}}')}`,
-    `{{/if}}${voucher
-      ? t('- Réglé par : bon cadeau n° {{voucherNumber}}', '- Paid with: gift voucher no. {{voucherNumber}}')
-      : t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}`,
-    '',
+    ...(voucher
+      ? [`{{/if}}${t('- Réglé par : bon cadeau n° {{voucherNumber}}', '- Paid with: gift voucher no. {{voucherNumber}}')}`, '']
+      : (paidLine
+        ? [`{{/if}}{{#if hasSessionPaid}}${t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}\n{{/if}}`]
+        : [`{{/if}}${t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}`, ''])),
     t('Votre arrivée', 'Your arrival'),
     t('{{#if hasCompanyAddress}}- Adresse : {{companyAddress}}', '{{#if hasCompanyAddress}}- Address: {{companyAddress}}'),
     t('{{/if}}{{#if hasRouteUrl}}- Itinéraire : {{routeUrl}}', '{{/if}}{{#if hasRouteUrl}}- Directions: {{routeUrl}}'),
@@ -611,9 +615,10 @@ const sessionConfirmationBody = ({ en, voucher }) => {
     '',
     t("L'invitation jointe ajoute la séance à votre agenda en un clic.", 'The invitation attached adds the session to your calendar in one click.'),
     '',
+    // specs/guest-app/guest-app-bath-session-access.md rule 3 — the link of « Mon bain », while the app is on for the resource (a paragraph that leaves no blank line when it is left out).
     t(
-      '{{#if hasCgvUrl}}Vous retrouverez à tout moment les conditions générales de votre réservation ici : {{cgvUrl}}\n\n{{/if}}Une question ou un imprévu ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
-      '{{#if hasCgvUrl}}You can find the terms and conditions of your booking here at any time: {{cgvUrl}}\n\n{{/if}}A question or something unexpected? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
+      `${app ? '{{#if hasSessionApp}}Tout ce qu\'il vous faut pour votre séance est dans une application rien que pour vous :\nOuvrir Mon bain : {{sessionAppUrl}}\n\n{{/if}}' : ''}{{#if hasCgvUrl}}Vous retrouverez à tout moment les conditions générales de votre réservation ici : {{cgvUrl}}\n\n{{/if}}Une question ou un imprévu ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.`,
+      `${app ? '{{#if hasSessionApp}}Everything you need for your session is in an app just for you:\nOpen Mon bain: {{sessionAppUrl}}\n\n{{/if}}' : ''}{{#if hasCgvUrl}}You can find the terms and conditions of your booking here at any time: {{cgvUrl}}\n\n{{/if}}A question or something unexpected? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.`,
     ),
     '',
     t('À très bientôt,', 'See you very soon,'),
@@ -991,6 +996,7 @@ const pluginsOfTemplate = (stableKey) => [].concat(PLUGIN_OF_TEMPLATE[stableKey]
 
 module.exports = {
   DEFAULT_TEMPLATES,
+  sessionConfirmationBody,
   PLUGIN_OF_TEMPLATE,
   pluginsOfTemplate,
   EVENT_TRIGGERED_STABLE_KEYS,

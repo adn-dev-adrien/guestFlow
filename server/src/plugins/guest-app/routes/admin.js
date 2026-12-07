@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, bathAdmin,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -38,6 +38,15 @@ function buildAdminRouter({
   router.put('/places/:id', places.update);
   router.delete('/places/:id', places.remove);
 
+  // specs/guest-app/guest-app-bath-session-access.md rules 12, 20 — the bath spaces of the Studio, and each one's own booklet (scope `-resourceId`).
+  router.get('/bath-spaces', bathAdmin.list);
+  router.put('/bath-spaces/:resourceId', bathAdmin.write);
+  router.get('/studio/bath-spaces/:resourceId/booklet', studio.readBooklet);
+  router.put('/studio/bath-spaces/:resourceId/booklet', studio.writeBooklet);
+  router.get('/studio/bath-spaces/:resourceId/preview', studio.preview);
+  router.post('/studio/bath-spaces/:resourceId/publish', studio.publish);
+  router.post('/studio/bath-spaces/:resourceId/pages', studio.createPage);
+  router.delete('/studio/pages/:id/bath-placements/:resourceId', studio.unshare);
   router.get('/studio/lodgings', studioSettings.lodgingsList);
   router.get('/studio/settings', studioSettings.read);
   router.put('/studio/settings', studioSettings.write);

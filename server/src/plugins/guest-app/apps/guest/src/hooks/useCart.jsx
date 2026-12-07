@@ -1,5 +1,5 @@
 /**
- * The cart (specs/guest-app.md rules 32, 37quater, 41): local UI state, kept on the device for this stay
+ * The cart (specs/guest-app/guest-app.md rules 32, 37quater, 41): local UI state, kept on the device for this stay
  * only. It never adds a price — the total shown is always the server's last answer to
  * `POST /orders/quote`, asked again on every change (debounced), and the delivery times are the server's
  * answer to `POST /shop/delivery-slots`.
@@ -45,7 +45,7 @@ export function mergeLine(lines, line, max = Infinity) {
 export function CartProvider({ children }) {
   const { me, lodging, lang, status } = useSession();
   const anonymous = status === 'unknown' || Boolean(me && me.mode === 'visitor');
-  const stayKey = me && me.mode !== 'visitor' && lodging ? `cart:${me.lodging.id}:${me.stay ? me.stay.arrival : ''}` : null;
+  const stayKey = me && me.mode !== 'visitor' && lodging ? `cart:${me.lodging.id}:${me.stay ? me.stay.arrival : (me.session ? me.session.startsAt : '')}` : null;
   const [lines, setLines] = useState([]);
   const [meta, setMeta] = useState({});
   const [deliverAt, setDeliverAt] = useState(null);
@@ -85,7 +85,8 @@ export function CartProvider({ children }) {
     if (stayKey && loadedKey.current === stayKey) device.set(stayKey, lines.length ? { lines, meta } : null);
   }, [stayKey, lines, meta]);
 
-  const canQuote = Boolean(me && ['stay', 'preArrival'].includes(me.mode));
+  // `before` and `session` are the phases of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rule 7): orders open with the link.
+  const canQuote = Boolean(me && ['stay', 'preArrival', 'before', 'session'].includes(me.mode));
 
   // Rules 41-42 — the delivery times follow the cart's staff-prepared lines; the first one is preselected.
   const kindsKey = lines.map(lineKey).join(',');

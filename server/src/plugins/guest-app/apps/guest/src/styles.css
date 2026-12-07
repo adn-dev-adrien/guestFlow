@@ -830,3 +830,9 @@ div.slot.own{cursor:default}
 .lines li.cancelled>span small{text-decoration:none}
 .lines li.cancelled .fig{text-decoration:line-through;color:var(--ink-soft)}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 0;font-weight:700}
+
+/* « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rule 10) — the session card. */
+.stay.session .countdown{margin:0;font-size:13px;color:var(--ink-soft)}
+.stay.session .countdown b{font:700 22px var(--body);color:var(--ink)}
+.stay.session .btn{margin-top:4px}
+.stay.session .btn small{font:500 12px var(--body);letter-spacing:.02em;text-transform:none;opacity:.85}

@@ -130,6 +130,11 @@ function createVisitModel({
     && [sessionRefOf(row.id), `${sessionRefOf(row.id)}:extra`, `${sessionRefOf(row.id)}:offered`].includes(line.fulfilmentRef);
   const sessionLinesOf = (document, row) => (document ? document.lines.filter((line) => isSessionLine(line, row)) : []);
 
+  // The hours a guest bought on top of the session (`…:extend:HH:MM`) stay in the end-of-session bucket, outside the session's own figure, yet the stored end already includes them:
+  // a re-pricing of the session covers them again, so it retires them with the session lines instead of billing the extension hour twice.
+  const isExtensionLine = (line, row) => line.id != null && line.status !== 'cancelled' && String(line.fulfilmentRef || '').startsWith(`${sessionRefOf(row.id)}:extend:`);
+  const repricedLinesOf = (document, row) => (document ? document.lines.filter((line) => isSessionLine(line, row) || isExtensionLine(line, row)) : []);
+
   /**
    * What the document charges for the booking's session, as the figure every reader of the booking gives (`totalCents`) and the lines that make it up — null while the session is not on a
    * document. A session paid on the booking before its document is the booking's own figure (rule 37), so it has none here.
@@ -872,13 +877,14 @@ function createVisitModel({
   /** What the preview of a move answers when the save would refuse it: a session line already paid (the save's sentence), else null. */
   function movedSessionRefusal(row) {
     if (!row || paidOnBooking(row)) return null;
-    return settledRefusal(sessionLinesOf(documentOf(row), row));
+    return settledRefusal(repricedLinesOf(documentOf(row), row));
   }
 
   function repriceSession(row, { actor = null } = {}) {
     const saleId = saleIdOf(row);
-    const lines = sessionLinesOf(documentOf(row), row);
-    if (!lines.length) return { ok: true };
+    const document = documentOf(row);
+    if (!sessionLinesOf(document, row).length) return { ok: true };
+    const lines = repricedLinesOf(document, row);
     const settled = settledRefusal(lines);
     if (settled) return settled;
     const fresh = sessionDraft(row, { offered: lines.some((line) => line.offered) });
@@ -1061,6 +1067,41 @@ function createVisitModel({
     return out.status === 200 ? { ok: true } : fromCore(out);
   }
 
+  /**
+   * specs/guest-app/guest-app-bath-session-access.md rules 18-19 — what a guest of « Mon bain » adds to the booking: the options they ordered and the priced hour
+   * they extended by, all filed under « En fin de séance » (`visit-end`), whatever the moment. `paid` is a card payment the guest already made (a payment link),
+   * received on the document and filed by the core in sale order. → `{ ok, saleId }` or a refusal; nothing is written on a refusal.
+   */
+  function sellGuest(row, {
+    lines = [], fulfilments = [], paid = null, actor = null, history = null,
+  } = {}) {
+    return inTransaction((stop) => {
+      const fresh = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(row.id);
+      let saleId = ensureDocument(fresh, { actor, stop });
+      const sold = core().sell({
+        saleId: saleId || undefined,
+        lines,
+        fulfilments,
+        paidElsewhere: saleId ? undefined : legacySession(fresh),
+        customer: saleId ? undefined : customerOf(fresh, {}),
+        originRef: originRefOf(row.id),
+        source: buckets.SOURCES.end,
+      }, { actor, now: now() });
+      if (sold.status !== 200) return stop(fromCore(sold));
+      if (!saleId) {
+        saleId = sold.document.document.id;
+        setSaleRef(fresh, saleId);
+      }
+      if (history) core().recordHistory(saleId, history, actor);
+      if (paid && paid.amountCents > 0) {
+        core().receive(saleId, {
+          method: 'card', amountCents: paid.amountCents, paidAt: paid.paidAt, source: paid.source, surplus: { paymentLinkId: paid.paymentLinkId || null, reason: 'Paiement en ligne supérieur au reste' },
+        });
+      }
+      return { ok: true, saleId: Number(saleId) };
+    });
+  }
+
   /** Rule 26 — the booking of an unpaid visit is deleted with its document cancelled; a visit holding money is never deleted. */
   function cancelDocument(row) {
     const saleId = saleIdOf(row);
@@ -1074,7 +1115,7 @@ function createVisitModel({
   }
 
   return {
-    view, commit, departureView, commitDeparture, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPricing, syncOptions, writeSale, amendPayment, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, departureLockOf, inTransaction, saleIdOf, paidOnBooking,
+    view, commit, departureView, commitDeparture, pay, patchLine, linePaid, noShow, notTaken, history, ensureDocument, documentOf, moneyOf, draftMoneyOf, repriceSession, applyPricing, syncOptions, writeSale, amendPayment, applyPeople, syncEquipment, equipmentOwed, sessionFigureOf, offeredSessionFigure, movedSessionRefusal, cancelDocument, windowOf, lockOf, departureLockOf, inTransaction, saleIdOf, paidOnBooking, sellGuest,
   };
 }
 

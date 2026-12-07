@@ -897,7 +897,8 @@
     "__test",
     "computeWindow",
     "toParisIso",
-    "wallClockToDate"
+    "wallClockToDate",
+    "windowOfSession"
   ],
   "encryption": [
     "decrypt",

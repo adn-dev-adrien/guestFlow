@@ -1,5 +1,5 @@
 /**
- * `/api/guest-app/studio/**` — the booklet studio's API (specs/guest-app.md rules 16-20, 47-49): pages, their
+ * `/api/guest-app/studio/**` — the booklet studio's API (specs/guest-app/guest-app.md rules 16-20, 47-49): pages, their
  * placement in each lodging's booklet (order, visibility, sharing), blocks (rule 18), photos, the draft's
  * preview and search, « Publier » per lodging. Admin only: the guard refuses every role but admin on a path no
  * role has listed. The boundary validates everything; French messages reach the operator as they are.
@@ -92,7 +92,7 @@ function receiveFile(req, res, next) {
 }
 
 function buildStudioController({
-  booklet, media, lodgings, resolver, uploadsDir, now,
+  booklet, media, lodgings, resolver, uploadsDir, now, bathSpaces = () => ({ get: () => null }),
 }) {
   const answer = (res, result, key) => (result.error
     ? res.status(result.status || 400).json({ error: result.error })
@@ -100,6 +100,13 @@ function buildStudioController({
 
   /** The lodging named by the URL, or the error answered. */
   function lodgingOf(req, res) {
+    // specs/guest-app/guest-app-bath-session-access.md rule 12 — `/studio/bath-spaces/:resourceId/…` reads a bath space where `/studio/lodgings/:propertyId/…` reads a lodging.
+    if (req.params.resourceId !== undefined) {
+      const resourceId = idOf(req.params.resourceId);
+      const space = resourceId ? bathSpaces().get(resourceId) : null;
+      if (!space) { res.status(404).json({ error: 'Ressource introuvable' }); return null; }
+      return space;
+    }
     const id = idOf(req.params.propertyId);
     if (!id) { res.status(400).json({ error: 'Identifiant invalide' }); return null; }
     const lodging = lodgings().get(id);
@@ -198,16 +205,17 @@ function buildStudioController({
   function share(req, res) {
     const id = idParam(req, res);
     if (!id) return null;
-    if (!isPlainObject(req.body) || unknownKey(req.body, ['propertyId']) || !isPositiveInt(req.body.propertyId)) {
+    const isBath = isPlainObject(req.body) && unknownKey(req.body, ['resourceId']) === false && isPositiveInt(req.body.resourceId);
+    if (!isBath && (!isPlainObject(req.body) || unknownKey(req.body, ['propertyId']) || !isPositiveInt(req.body.propertyId))) {
       return res.status(400).json({ error: 'Logement à choisir.' });
     }
-    return answer(res, booklet().placePage(id, req.body.propertyId), 'page');
+    return answer(res, booklet().placePage(id, isBath ? -req.body.resourceId : req.body.propertyId), 'page');
   }
 
   // DELETE /studio/pages/:id/placements/:propertyId
   function unshare(req, res) {
     const id = idParam(req, res);
-    const propertyId = idOf(req.params.propertyId);
+    const propertyId = req.params.resourceId !== undefined ? -idOf(req.params.resourceId) : idOf(req.params.propertyId);
     if (!id) return null;
     if (!propertyId) return res.status(400).json({ error: 'Identifiant invalide' });
     return answer(res, booklet().unplacePage(id, propertyId), 'page');

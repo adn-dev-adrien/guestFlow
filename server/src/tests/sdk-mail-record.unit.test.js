@@ -66,7 +66,7 @@ test('rule 2 — `send` without `record` writes nothing, with it the core writes
 test('rule 17 — `sendTemplate` renders the stored template with the facts of the plugin, dresses the letter and records the template it used', async () => {
   const { ctx, sentMessages, recorded } = harness();
   const out = await ctx.mail.sendTemplate({
-    stableKey: 'session_booking_confirmation', to: 'marie@example.test', vars: facts, flags: { hasCompanyAddress: false, hasClientFirstName: true, bringsTowel: true }, record: { kind: 'session-booking', label: 'Confirmation de séance', mailKey: 'session-booking:a' },
+    stableKey: 'session_booking_confirmation', to: 'marie@example.test', vars: facts, flags: { hasCompanyAddress: false, hasClientFirstName: true, hasSessionPaid: true, bringsTowel: true }, record: { kind: 'session-booking', label: 'Confirmation de séance', mailKey: 'session-booking:a' },
   });
   assert.equal(out.sent, true);
   assert.equal(sentMessages[0].subject, 'Votre bain nordique du samedi 12 décembre');

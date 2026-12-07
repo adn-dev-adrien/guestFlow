@@ -96,6 +96,15 @@ export const api = {
   deleteBlock: (id) => request(`/studio/blocks/${enc(id)}`, { method: 'DELETE' }),
   orderBlocks: (pageId, blockIds) => request(`/studio/pages/${enc(pageId)}/blocks/order`, { method: 'PUT', body: { blockIds } }),
 
+  // specs/guest-app/guest-app-bath-session-access.md rules 12, 20 — « Mon bain »: the bath spaces and each one's own booklet (pages of the shared library, placed under `-resourceId`).
+  bathSpaces: () => request('/bath-spaces'),
+  saveBathSpace: (resourceId, patch) => request(`/bath-spaces/${enc(resourceId)}`, { method: 'PUT', body: patch }),
+  bathBooklet: (resourceId) => request(`/studio/bath-spaces/${enc(resourceId)}/booklet`),
+  saveBathBooklet: (resourceId, pages) => request(`/studio/bath-spaces/${enc(resourceId)}/booklet`, { method: 'PUT', body: { pages } }),
+  publishBath: (resourceId) => request(`/studio/bath-spaces/${enc(resourceId)}/publish`, { method: 'POST' }),
+  shareBathPage: (pageId, resourceId) => request(`/studio/pages/${enc(pageId)}/placements`, { method: 'POST', body: { resourceId } }),
+  unshareBathPage: (pageId, resourceId) => request(`/studio/pages/${enc(pageId)}/bath-placements/${enc(resourceId)}`, { method: 'DELETE' }),
+
   media: () => request('/studio/media'),
   uploadMedia: (file, alt = {}) => {
     const form = new FormData();

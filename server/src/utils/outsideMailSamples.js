@@ -47,8 +47,11 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
     sessionRecap: [`${en ? 'Evening session' : 'Séance du soir'} : ${money(80)}`, en ? `Paid online: ${money(80)}.` : `Payé en ligne : ${money(80)}.`].join('\n'),
     companyAddress: '12 chemin du Domaine, 20100 Sartène',
     companyName: 'Domaine Exemple',
+    sessionAppUrl: 'https://sejour.example.com/b/AbCdEfGhIjKlMnOpQrStUv',
   };
   const sessionFlags = {
+    hasSessionApp: true,
+    hasSessionPaid: true,
     hasCompanyAddress: true,
     hasSessionPeople: true,
     hasClientFirstName: true,

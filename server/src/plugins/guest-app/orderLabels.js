@@ -85,6 +85,7 @@ const TEXT = Object.freeze({
     tomorrow: 'demain',
     on: (day) => `le ${day}`,
     promiseDelivery: (lodging, day, time) => `Livrée à ${lodging} ${day} vers ${time}`,
+    promiseSession: (day, time) => `Livrée pendant votre séance, ${day} vers ${time}`,
     promisePickup: (day, time, place) => `Prête ${day} à ${time}. Lieu de retrait : ${place}`,
     warm: (title, when) => `${title} — ${when}, il sera chaud`,
     later: 'Votre commande sera prête un peu plus tard que prévu',
@@ -136,6 +137,7 @@ const TEXT = Object.freeze({
     tomorrow: 'tomorrow',
     on: (day) => `on ${day}`,
     promiseDelivery: (lodging, day, time) => `Delivered to ${lodging} ${day} around ${time}`,
+    promiseSession: (day, time) => `Delivered during your session, ${day} around ${time}`,
     promisePickup: (day, time, place) => `Ready ${day} at ${time}. Pick-up point: ${place}`,
     warm: (title, when) => `${title} — ${when}, it will be warm`,
     later: 'Your order will be ready a little later than planned',
@@ -221,7 +223,9 @@ const deliveryQuestion = (mode, lang = 'fr') => textOf(lang).question[mode === '
  * 17 h 30 » or « Prête aujourd'hui à 17 h 30. Lieu de retrait : … ». Only the staff-prepared part carries a time:
  * an order without `deliverAt` has no promise. → `{ promise, extraPromises, movedNotice }`.
  */
-function promiseOf(order, { lodging, now, lang = 'fr' }) {
+function promiseOf(order, {
+  lodging, now, lang = 'fr', session = false,
+}) {
   const T = textOf(lang);
   const standing = ['confirmed', 'paid'].includes(order.status);
   let promise = null;
@@ -230,7 +234,7 @@ function promiseOf(order, { lodging, now, lang = 'fr' }) {
     const day = relativeDay(date, now, lang);
     promise = isPickup(order)
       ? T.promisePickup(day, timeLabel(time, lang), order.pickupPlace || '')
-      : T.promiseDelivery(lodging, day, timeLabel(time, lang));
+      : (session ? T.promiseSession(day, timeLabel(time, lang)) : T.promiseDelivery(lodging, day, timeLabel(time, lang)));
   }
   // An hourly resource keeps its own line: « Bain nordique — ven. 9 oct., 20 h, il sera chaud ».
   const extraPromises = standing

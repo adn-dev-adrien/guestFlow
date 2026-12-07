@@ -137,6 +137,22 @@ function computeWindow(reservation) {
   };
 }
 
+/**
+ * specs/guest-app/guest-app-bath-session-access.md rule 6 — the window of an outside bath session, the stay's margins on the session's own hours:
+ * `start` = date + startTime − 3 h, `end` = date + endTime + 2 h (Europe/Paris), `sessionStart` / `sessionEnd` the bare hours. `null` without readable hours.
+ */
+function windowOfSession({ date, startTime, endTime }) {
+  const sessionStart = wallClockToDate(date, startTime);
+  const sessionEnd = wallClockToDate(date, endTime);
+  if (!sessionStart || !sessionEnd || sessionEnd <= sessionStart) return null;
+  return {
+    start: new Date(sessionStart.getTime() - OPENS_BEFORE_CHECK_IN_MS),
+    end: new Date(sessionEnd.getTime() + CLOSES_AFTER_CHECK_OUT_MS),
+    sessionStart,
+    sessionEnd,
+  };
+}
+
 module.exports = {
   TIME_ZONE,
   OPENS_BEFORE_CHECK_IN_MS,
@@ -144,6 +160,7 @@ module.exports = {
   DEFAULT_CHECK_IN,
   DEFAULT_CHECK_OUT,
   computeWindow,
+  windowOfSession,
   toParisIso,
   wallClockToDate,
   __test: { wallClockToDate, zoneOffsetMs },

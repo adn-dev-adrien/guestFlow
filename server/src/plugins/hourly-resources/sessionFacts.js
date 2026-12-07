@@ -46,7 +46,7 @@ function sessionFacts({
       sessionPaid: core.moneyText(dueCents, en ? 'en' : 'fr'),
       cgvVersion: termsVersion,
     },
-    flags: { hasCompanyAddress: Boolean(address), ...warm.flags },
+    flags: { hasCompanyAddress: Boolean(address), hasSessionPaid: Number(dueCents) > 0, ...warm.flags },
   };
 }
 
