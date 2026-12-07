@@ -3255,6 +3255,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// ---------- THE WEBSITE CONFIRMATION SAYS « RÉGLÉ EN LIGNE » ONLY WHEN IT WAS (specs/guest-app/guest-app-bath-session-access.md rule 4) ----------
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'session_paid_line_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runSessionPaidLineMigration } = require('./utils/migrateSessionPaidLine');
+    const updated = db.transaction(() => {
+      const count = runSessionPaidLineMigration(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:${migrationName}] ${updated} session confirmation template(s) now print the online payment only when there was one`);
+  }
+}
+
 // ---------- « SOLDE REÇU » NAMES WHAT THE PLAN COLLECTED (specs/payments/online-payment-notices.md rule 9) ----------
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'balance_received_amount_v1';

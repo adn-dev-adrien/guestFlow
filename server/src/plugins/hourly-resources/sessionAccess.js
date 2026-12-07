@@ -39,7 +39,7 @@ function createSessionAccess({
 }) {
   const clockOf = (at) => (at instanceof Date ? at : now());
 
-  const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, b.clientName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail
+  const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, b.clientName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail, c.emailLanguage AS clientLanguage
     FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN clients c ON c.id = b.clientId`;
 
   const view = (row) => ({
@@ -52,6 +52,7 @@ function createSessionAccess({
     people: row.people === null || row.people === undefined ? null : Number(row.people),
     firstName: String(row.clientName || '').trim().split(/\s+/)[0] || '',
     clientEmail: row.clientEmail ? String(row.clientEmail).trim() : '',
+    language: row.clientLanguage === 'en' ? 'en' : 'fr',
     ignitionDoneAt: row.ignitionDoneAt || null,
     arrivedAt: row.arrivedAt || null,
   });

@@ -411,7 +411,7 @@ function createPublicSessionService({
   }
 
   /** What the confirmation says, in the order's language: the resource and the recap lines of the page's language where the catalogue has one (rule 19), else the French. */
-  function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr') {
+  function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr', extra = null) {
     const resource = resourceOf(order.resourceId);
     const english = lang === 'en' ? names('en') : null;
     const said = english ? texts.localize({ ...view, resourceId: order.resourceId }, 'en', english) : view;
@@ -438,19 +438,19 @@ function createPublicSessionService({
         termsVersion: termsVersionOf(order),
       }),
     };
-    return { ...facts, vars: { ...facts.vars, ...app.vars }, flags: { ...facts.flags, ...app.flags } };
+    return { ...facts, vars: { ...facts.vars, ...app.vars, ...(extra ? extra.vars : {}) }, flags: { ...facts.flags, ...app.flags, ...(extra ? extra.flags : {}) } };
   }
 
   /**
    * Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line); the calendar invitation travels with it, on the first send
    * and on « Renvoyer », with the same `uid` so the calendar updates the event instead of duplicating it (rules 8-9 of specs/emails/session-confirmation-warm-and-calendar.md). → what `sendTemplate` answers.
    */
-  function deliverConfirmation(order, view, { to = order.email } = {}) {
+  function deliverConfirmation(order, view, { to = order.email, stableKey = 'session_booking_confirmation', extra = null } = {}) {
     return sendTemplate({
-      stableKey: 'session_booking_confirmation',
+      stableKey,
       to,
       lang: order.language === 'en' ? 'en' : 'fr',
-      vars: (usedLang) => mailFacts(order, view, usedLang),
+      vars: (usedLang) => mailFacts(order, view, usedLang, extra),
       invitation: (usedLang) => ({
         uid: `session-${order.ref}`,
         date: order.date,
@@ -472,18 +472,30 @@ function createPublicSessionService({
     });
   }
 
+  /** What the booking's document received, by way: the online payments (`payment-link:`) and the gift voucher that covered it (`prepaid:giftVoucher:<number>`). */
+  function receivedOn(saleId) {
+    const rows = saleId ? db.prepare('SELECT source, receivedCents FROM standalone_sale_payments WHERE saleId = ?').all(saleId) : [];
+    const voucher = rows.map((row) => /^prepaid:giftVoucher:(.+)$/.exec(String(row.source || ''))).find(Boolean);
+    return {
+      onlineCents: rows.filter((row) => String(row.source || '').startsWith('payment-link:')).reduce((sum, row) => sum + Number(row.receivedCents || 0), 0),
+      voucherNumber: voucher ? voucher[1] : null,
+    };
+  }
+
   /**
-   * specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation »: template A for an outside booking that has no website order (made by the team, or paid by a voucher),
-   * sent on the operator's click and recorded in the e-mail history. Nothing is said as paid online. → what `sendTemplate` answers.
+   * specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation »: the confirmation of an outside booking that has no website order (made by the team, or paid by a voucher),
+   * sent on the operator's click and recorded in the e-mail history, in the client's language. « Réglé en ligne » is printed only for what the document really received online; a booking made with
+   * a gift voucher gets the voucher's confirmation (`voucher_use_confirmation`, « Réglé par : bon cadeau »), as the voucher flow sends it. → what `sendTemplate` answers.
    */
   function sendBookingConfirmation({ bookingId, to }) {
     const booking = offer.sessionOf(bookingId);
     if (!booking) throw refusedByOwner('La séance n’existe plus.');
     const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
     const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
+    const received = receivedOn(saleId);
     const order = {
       ref: `booking-${Number(bookingId)}`,
-      language: 'fr',
+      language: booking.language || 'fr',
       resourceId: booking.resourceId,
       date: booking.date,
       startTime: booking.start,
@@ -492,12 +504,16 @@ function createPublicSessionService({
       firstName: booking.firstName,
       lastName: '',
       email: to,
-      dueCents: 0,
+      dueCents: received.onlineCents,
       saleId,
       bookingId: Number(bookingId),
       termsVersionId: null,
     };
-    return deliverConfirmation(order, { parts: [], extras: [] }, { to });
+    const view = { parts: [], extras: [] };
+    if (received.voucherNumber) {
+      return deliverConfirmation(order, view, { to, stableKey: 'voucher_use_confirmation', extra: { vars: { voucherNumber: received.voucherNumber }, flags: {} } });
+    }
+    return deliverConfirmation(order, view, { to });
   }
 
   /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */

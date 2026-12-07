@@ -578,7 +578,10 @@ const SITE_QUOTE_BODY_EN = [
 // specs/emails/session-confirmation-warm-and-calendar.md rules 1-6 — the two e-mails a bath visitor gets once a session is booked (paid on the site, or booked with a gift voucher),
 // stored like the others. A plugin states the facts (one variable per fact, ready to print: outside-stay-email-log.md rule 18); the words are these, built on the stay's confirmation and J-2.
 // Conditions are single level (never nested). The calendar invitation travels with the mail, whatever the operator wrote here (rules 8-12).
-const sessionConfirmationBody = ({ en, voucher, app = true }) => {
+// `paidLine` — « Réglé en ligne » only when something was paid online (`hasSessionPaid`): the confirmation the operator sends for a booking made on the phone says nothing of a payment (rule 4).
+const sessionConfirmationBody = ({
+  en, voucher, app = true, paidLine = true,
+}) => {
   const t = (fr, english) => (en ? english : fr);
   const booked = voucher ? t(' avec votre bon cadeau', ' with your gift voucher') : '';
   return [
@@ -596,10 +599,11 @@ const sessionConfirmationBody = ({ en, voucher, app = true }) => {
       ? t('{{#if hasSessionPeople}}- Personnes : {{sessionPeople}}', '{{#if hasSessionPeople}}- Guests: {{sessionPeople}}')
       : t('- Personnes : {{sessionPeople}}', '- Guests: {{sessionPeople}}'),
     `${voucher ? '{{/if}}' : ''}${t('{{#if hasSessionProvided}}- Compris : {{sessionProvided}}', '{{#if hasSessionProvided}}- Included: {{sessionProvided}}')}`,
-    `{{/if}}${voucher
-      ? t('- Réglé par : bon cadeau n° {{voucherNumber}}', '- Paid with: gift voucher no. {{voucherNumber}}')
-      : t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}`,
-    '',
+    ...(voucher
+      ? [`{{/if}}${t('- Réglé par : bon cadeau n° {{voucherNumber}}', '- Paid with: gift voucher no. {{voucherNumber}}')}`, '']
+      : (paidLine
+        ? [`{{/if}}{{#if hasSessionPaid}}${t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}\n{{/if}}`]
+        : [`{{/if}}${t('- Réglé en ligne : {{sessionPaid}}', '- Paid online: {{sessionPaid}}')}`, ''])),
     t('Votre arrivée', 'Your arrival'),
     t('{{#if hasCompanyAddress}}- Adresse : {{companyAddress}}', '{{#if hasCompanyAddress}}- Address: {{companyAddress}}'),
     t('{{/if}}{{#if hasRouteUrl}}- Itinéraire : {{routeUrl}}', '{{/if}}{{#if hasRouteUrl}}- Directions: {{routeUrl}}'),

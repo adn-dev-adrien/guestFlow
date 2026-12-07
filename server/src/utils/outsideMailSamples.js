@@ -51,6 +51,7 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
   };
   const sessionFlags = {
     hasSessionApp: true,
+    hasSessionPaid: true,
     hasCompanyAddress: true,
     hasSessionPeople: true,
     hasClientFirstName: true,

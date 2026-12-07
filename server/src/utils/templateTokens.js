@@ -255,6 +255,7 @@ const FLAGS = Object.freeze([
   { name: 'providedRobesOnly', label: 'Si peignoirs seuls fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedNone', label: 'Si ni peignoirs ni serviettes fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedTowelsOnly', label: 'Si serviettes seules fournies', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasSessionPaid', label: 'Si la séance a été réglée en ligne', in: ['outside'], templates: ['session_booking_confirmation'] },
   { name: 'hasSessionApp', label: 'Si Mon bain est proposé', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasRouteUrl', label: 'Si itinéraire connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasVoucherParties', label: 'Si « Pour… de la part de… »', in: ['outside'], templates: ['voucher_receipt'] },

@@ -7,8 +7,8 @@
 const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('./defaultEmailTemplatesRegistry');
 
 const PREVIOUS_BODIES = Object.freeze({
-  session_booking_confirmation: { body: sessionConfirmationBody({ en: false, voucher: false, app: false }), bodyEn: sessionConfirmationBody({ en: true, voucher: false, app: false }) },
-  voucher_use_confirmation: { body: sessionConfirmationBody({ en: false, voucher: true, app: false }), bodyEn: sessionConfirmationBody({ en: true, voucher: true, app: false }) },
+  session_booking_confirmation: { body: sessionConfirmationBody({ en: false, voucher: false, app: false, paidLine: false }), bodyEn: sessionConfirmationBody({ en: true, voucher: false, app: false, paidLine: false }) },
+  voucher_use_confirmation: { body: sessionConfirmationBody({ en: false, voucher: true, app: false, paidLine: false }), bodyEn: sessionConfirmationBody({ en: true, voucher: true, app: false, paidLine: false }) },
 });
 
 function runSessionAppLinkMigration(db) {
