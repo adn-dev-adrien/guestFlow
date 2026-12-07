@@ -1858,9 +1858,7 @@ export default function ReservationPage() {
   const exceedsDoubleBedsLimit = maxDoubleBeds !== null && form.doubleBeds !== '' && Number(form.doubleBeds) > maxDoubleBeds;
 
   const babyAvailableNumber = babyBedAvailability.available === null ? null : Number(babyBedAvailability.available || 0);
-  const maxBabyBedsByRule = babyAvailableNumber === null
-    ? babiesCount + childrenCount
-    : Math.min(babiesCount + childrenCount, babyAvailableNumber);
+  const maxBabyBedsByRule = babyAvailableNumber;
   const selectedBabyBeds = Number(form.babyBeds || 0);
   const childrenSleepingInBabyBeds = Math.max(0, selectedBabyBeds - babiesCount);
   const childrenSleepingInRegularBeds = Math.max(0, childrenCount - childrenSleepingInBabyBeds);
@@ -1920,14 +1918,16 @@ export default function ReservationPage() {
   })();
   const bedLinenOptionEnabled = firstEnabledBedLinenOptionId !== null;
 
+  // specs/options/baby-bed-count-independent.md rule 5 — the counter is hidden on a party with no baby and no child, and hidden means zero;
+  // it is the only party change that moves the count. A move of the dates onto a range with no cot left keeps the fiche's number, and the
+  // save says why it is refused (specs/tech/reservations-backend-mvc.md rule 17).
+  const hadUnderAgeRef = useRef(false);
   useEffect(() => {
-    if (babyAvailableNumber === null) return;
-    const current = Number(form.babyBeds || 0);
-    if (current > maxBabyBedsByRule) {
-      setForm(prev => ({ ...prev, babyBeds: maxBabyBedsByRule }));
+    const hasUnderAge = babiesCount + childrenCount > 0;
+    if (hadUnderAgeRef.current && !hasUnderAge && Number(form.babyBeds || 0) > 0) {
+      setForm(prev => ({ ...prev, babyBeds: 0 }));
     }
-    // The party moves the count, the answer alone never does: a move of the dates onto a range with no cot left
-    // keeps the fiche's number, and the save says why it is refused (specs/tech/reservations-backend-mvc.md rule 17).
+    hadUnderAgeRef.current = hasUnderAge;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.babies, form.children]);
 
