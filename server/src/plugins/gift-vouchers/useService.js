@@ -561,7 +561,9 @@ function createUseService({
     const factsIn = (lang) => {
       const english = lang === 'en' ? names('en') : null;
       const shown = english ? texts.localize({ included: view.included, extras: view.extras, supplement: view.supplement }, 'en', { names: english }) : view;
-      return useFacts({
+      const app = use.bookingId ? sdk.core.outsideSessionApp() : null;
+      const appUrl = app ? String(app.urlOf(use.bookingId) || '') : '';
+      const facts = useFacts({
         lang,
         money,
         companyName: companyName(),
@@ -582,6 +584,8 @@ function createUseService({
         firstName: firstNameOfUse(use, voucher),
         termsVersion: termsVersionOf(use),
       });
+      // specs/guest-app/guest-app-bath-session-access.md rule 3 — the link of « Mon bain », while the app is on for the booking's resource.
+      return { vars: { ...facts.vars, sessionAppUrl: appUrl }, flags: { ...facts.flags, hasSessionApp: appUrl.length > 0 } };
     };
     return sendTemplate({
       stableKey: 'voucher_use_confirmation',

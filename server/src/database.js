@@ -3241,6 +3241,20 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// ---------- THE SESSION CONFIRMATIONS GIVE THE LINK OF « MON BAIN » (specs/guest-app/guest-app-bath-session-access.md rule 3) ----------
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  const migrationName = 'session_app_link_v1';
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
+    const { runSessionAppLinkMigration } = require('./utils/migrateSessionAppLink');
+    const updated = db.transaction(() => {
+      const count = runSessionAppLinkMigration(db);
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
+      return count;
+    })();
+    console.log(`[migration:${migrationName}] ${updated} session confirmation template(s) now give the link of Mon bain`);
+  }
+}
+
 // ---------- « SOLDE REÇU » NAMES WHAT THE PLAN COLLECTED (specs/payments/online-payment-notices.md rule 9) ----------
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'balance_received_amount_v1';
