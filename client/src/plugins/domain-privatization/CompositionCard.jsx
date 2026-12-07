@@ -166,6 +166,9 @@ function PropertyTile({
           {[tile.helpers && tile.helpers.people, tile.helpers && tile.helpers.babies].filter(Boolean).map((text) => (
             <Typography key={text} variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>{text}</Typography>
           ))}
+          {tile.helpers && tile.helpers.minors && (
+            <Typography variant="caption" component="p" data-testid="tile-minors-alone" sx={{ mt: 0.5, color: 'warning.text' }}>{tile.helpers.minors}</Typography>
+          )}
         </Box>
       )}
       {refusal && <Typography variant="caption" role="alert" sx={{ color: 'error.text' }}>{refusal.message}</Typography>}

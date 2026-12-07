@@ -108,7 +108,7 @@ test('rules 3, 5: order by severity then rank; gate keys and payments pinned; to
   assert.deepEqual(out.items.map((x) => x.key), ['linen-shortage', 'ical-date-drift', 'ical-cancellation', 'new-reservations', 'email-pending']);
   assert.equal(out.total, 4 + 3 + 1 + 1 + 2);
   assert.deepEqual(Object.keys(out.items[0]).sort(), ['count', 'detail', 'key', 'severity', 'title']);
-  assert.deepEqual([...PINNABLE_KEYS].sort(), ['gate-keys', 'payment-deadlines']);
+  assert.deepEqual([...PINNABLE_KEYS].sort(), ['gate-keys', 'payment-deadlines', 'tourist-tax-declaration']);
   assert.deepEqual(out.unavailable, []);
   // A key that may not be pinned stays in the box even when its summary asks.
   assert.deepEqual(buildAttention([{ key: 'linen-shortage', rank: 1, summary: { ...s(1, 'urgent'), pinned: true } }]).pinned, []);
