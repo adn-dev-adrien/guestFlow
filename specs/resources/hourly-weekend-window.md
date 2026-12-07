@@ -175,18 +175,40 @@ See rule 11–13 and the interactive summary. Desktop: one row « Du [vendredi �
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/tests/hourly-weekend-window.unit.test.js`)
+### Server unit tests — 21 new
+`server/src/tests/hourly-weekend-window.unit.test.js` (17; the suites that read a plugin folder live in that plugin's `tests/`, so the voucher and order cases are in two sibling files):
 - `periodOf`: Friday 16:30 week / 17:00 weekend; Sunday 23:30 weekend; Monday 00:00 week; window
   wrapping Saturday 12:00 → Monday 10:00; holiday all day; eve from `startTime`; eve not concerned
-  when `startTime` is 00:00; holidays off.
-- Band and period independent: Friday 17:00–20:00 = weekend day rate, 20:00+ = weekend evening rate.
-- `legacyWindow` reproduces the old `periodOf` over every slot of a year (property test against a
-  frozen copy of the old function).
-- Validation refusals (rule 2).
-- A booking with a snapshot keeps its price after the resource's window changes; moved → new window.
-- A voucher sold under the legacy window books Friday 18:00 with no weekend supplement; a new one gets it.
-- Migration v20 idempotent; fills resources, bookings and vouchers.
-- `weekendWindowText` FR/EN for the bath window, the legacy window, a wrapping window.
+  when `startTime` is 00:00; holidays off; an unreadable date or window is week.
+- Band and period independent: Friday 17:00–20:00 = weekend day rate, 20:00+ = weekend evening rate;
+  an off-grid session is cut where the window starts.
+- `legacyWindow` reproduces the old `periodOf` over every half hour of a year for five evening
+  switches (property test against a frozen copy of the old function), and the legacy window of a resource.
+- Validation refusals (rule 2), and the resource save's check; the editor's call (`describeWindow`,
+  `describeRequest`: 400 on a body of the wrong shape).
+- Migration v20 idempotent, fills resources, bookings and orders, never rewrites a snapshot.
+- `weekendWindowText` FR/EN for the bath window, the legacy window, a wrapping window; the voucher hints per band and period.
+
+`server/src/plugins/gift-vouchers/tests/hourly-weekend-window.vouchers.unit.test.js` (2):
+- A booking and a voucher sold under the legacy window keep it after the window changes (Friday 18:00,
+  no weekend supplement, the booking a voucher creates carries the voucher's window); a new voucher
+  gets the supplement; a moved booking takes the new window; the offer's hints, FR and EN, follow the
+  window and the answer's shape is unchanged.
+- The vouchers migration fills sold vouchers and orders, once.
+
+`server/src/plugins/hourly-resources/tests/hourly-weekend-window.orders.unit.test.js` (2):
+- An order keeps its window and its price until it is paid; an order made after the change takes the new window.
+
+Existing suites updated: `hourly-weekend-rates`, `hourly-booking-pricing-invariants` (`periodOf` takes a window),
+`gift-voucher-period-hint-holidays`, `gift-voucher-period-redemption`, `gift-voucher-campaign-orders`,
+`gift-voucher-campaign-migration`, `phase-3c-hourly`, `resource-booking-holds`, the route census; the
+gift-voucher fixture now hands the shop the resource plugin's own offer.
+
+### Client tests — 4 new
+`client/src/plugins/hourly-resources/__tests__/WeekendWindowField.test.jsx`: the stored window fills
+the lines, the sentence and the note; no window yet → the server's; typing hands the whole window back
+with nothing computed; the server's refusal and the save's refusal. `HourlyPriceGrids.test.jsx` and
+`HourlyPriceGrids.layout.test.jsx` read the week-end line from the server's answer.
 
 ### Manual UI verification
 - Resource editor at 1280 / 900 / 390: set Friday 17:00, see the sentence; refusal on start = end.
