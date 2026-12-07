@@ -1,5 +1,5 @@
 // specs/reservations/composed-stay-shared-options.md rules 3-8 — an article flagged « Commune à tout le séjour » is ONE line for the whole stay: offered when any included
-// property offers it, priced at the highest of them, counting the whole party, its free units summed (multi) or none (privatization).
+// property offers it, priced at the highest of them, counting the whole party, its free units summed (multi) or none (privatization) — a « Comprise » counts in both.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -86,14 +86,14 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(quote.tariffSnapshot.grantedFreeUnitsByOption[`stay:${PACK}`], 3);
   });
 
-  test('rule 6 — a privatization grants no free unit and offers nothing, even where a property says « Comprise »', () => {
+  test('rules 6, 7 — a privatization grants no catalogue free unit, but a property\'s « Comprise » still counts (amended 2026-12-07)', () => {
     const db = fx.seed();
     breakfastOf(db, 8, 8);
     db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (?, ?, 8, 5) ON CONFLICT(propertyId, optionId) DO UPDATE SET freeUnits = 5').run(fx.GRANJA, BREAKFAST);
     db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, 1)').run(fx.AVENTURA, BREAKFAST);
     fx.register(db);
     const line = stayLine(fx.quoteOf(db, fx.ESTATE, { selectedOptions: [{ optionId: BREAKFAST, quantity: 1, stayWide: true }] }), BREAKFAST);
-    assert.deepEqual([line.freeUnits || 0, line.totalPrice, line.offered], [0, 240, false]);
+    assert.deepEqual([line.freeUnits || 0, line.totalPrice, line.offered], [12, 144, false], 'Granja\'s 5 free units are not granted; Aventura\'s 4 people × 3 nights are');
   });
 
   test('rule 3 — arrival and departure articles are matched by type: the lead\'s option at the highest price', () => {

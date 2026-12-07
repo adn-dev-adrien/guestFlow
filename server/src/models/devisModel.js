@@ -1079,8 +1079,8 @@ function createModel(database) {
       submittedOptionIds: (payload.selectedOptions || []).map((o) => Number(o.optionId)),
       defaultsModel: propertyOptionDefaultsModel.buildModel(database),
     });
-    // Multi-property-stays rule 17 — on a « several properties » devis the guard is per property: each line's own property decides what it includes.
-    const restoredIncludedLines = payload.stayComposition && payload.stayCompositionMode === 'multi'
+    // Multi-property-stays rules 17, 28 — on a composed devis the guard is per property: each line's own property decides what it includes.
+    const restoredIncludedLines = payload.stayComposition && ['multi', 'privatization'].includes(payload.stayCompositionMode)
       ? carriedIncludedServicesToRestore({
         leadPropertyId: Number(payload.propertyId || existing.propertyId),
         carriedLines: database.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(numId),

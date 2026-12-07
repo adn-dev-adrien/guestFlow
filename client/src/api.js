@@ -522,7 +522,7 @@ const api = {
   // domain-privatization (specs/reservations/domain-privatization.md §4.3): the live preview of the composition (feeds the sleeping
   // counter) and the server's proposed placement. Both write nothing.
   // The quote reads the composition under `stayComposition`, like the fiche's own body; the placement endpoint takes it flat.
-  previewPrivatizationQuote: ({ mode, properties, extraBeds, ...fiche }, options = {}) => request('/privatizations/quote', { method: 'POST', body: { ...fiche, stayComposition: { mode, properties, extraBeds } }, readOnly: true, ...options }),
+  previewPrivatizationQuote: ({ mode, byHand, properties, extraBeds, ...fiche }, options = {}) => request('/privatizations/quote', { method: 'POST', body: { ...fiche, stayComposition: { mode, byHand, properties, extraBeds } }, readOnly: true, ...options }),
   proposePrivatizationPlacement: (body) => request('/privatizations/placement', { method: 'POST', body, readOnly: true }),
   // Admin-only: the address and the key the WordPress plugin is given (specs/plugins/plugins-phase-2-hosts.md
   // rules 30-31).

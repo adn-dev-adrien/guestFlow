@@ -98,7 +98,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(lineOn(quote, AVENTURA, MENAGE).totalPrice, 60);
   });
 
-  test('rule 17 — a privatization offers nothing by itself: the page-wide set does not offer a line of the whole domain', () => {
+  test('rule 17 — a privatization offers only its properties\' « Comprise »: the page-wide set does not offer a line of the whole domain (amended 2026-12-07)', () => {
     const db = seed();
     db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, 1)').run(GRANJA, MENAGE);
     register(db);
@@ -106,7 +106,7 @@ if (requirePlugins(['domain-privatization'])) {
       selectedOptions: [{ optionId: MENAGE, propertyId: GRANJA, quantity: 1 }, { optionId: MENAGE, propertyId: AVENTURA, quantity: 1 }],
       offeredOptionIds: [MENAGE],
     });
-    assert.deepEqual(quote.optionLines.filter((l) => l.optionId === MENAGE).map((l) => [l.propertyId, l.offered, l.totalPrice]), [[GRANJA, false, 90], [AVENTURA, false, 60]]);
+    assert.deepEqual(quote.optionLines.filter((l) => l.optionId === MENAGE).map((l) => [l.propertyId, l.offered, l.totalPrice]), [[GRANJA, true, 0], [AVENTURA, false, 60]]);
   });
 
   test('rule 17 — a one-property fiche keeps reading the page-wide offered set', () => {

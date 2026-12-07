@@ -17,6 +17,10 @@
  * operator types in a property's card (`doubleBeds`, `singleBeds`, `babyBeds` on the draft row) re-place the party, and « Répartir automatiquement » puts them back to
  * null. The « Lits bébé » counter lives in that card (rule 16); the note the placement answer leaves when it lowers a number is written on the draft row (`babyBedsNote`).
  *
+ * Composed-stay-party-per-property: an occupied (privatization) or included (multi) tile carries three counters, « Adultes / Enfants / Bébés », bounded by the tile's own beds
+ * (`tile.bounds`, `tile.helpers`); changing one puts the whole placement by hand (`draft.byHand`, stored with the fiche): the server then moves nobody, and what is
+ * not placed shows in « Reste à placer » (`summary.remaining`, rendered by RemainingToPlace). « Répartir automatiquement » clears the flag.
+ *
  * It shows nothing on a fiche that has no composition.
  *
  * Props (from the `reservation.compositionCard` slot):
@@ -37,6 +41,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { AttentionCard, ErrorAlert, QuantityField, StatusBadge, api } from '../sdk';
 import ExtraBedRow from './ExtraBedRow';
 import { BANDS, BLOCKED_LABEL, OCCUPIED_LABEL, PLUGIN_ID, STEPPER_ROW_SX } from './constants';
+import RemainingToPlace from './RemainingToPlace';
 import { publishPreview, resetPreview } from './previewStore';
 import useCompositionPreview from './useCompositionPreview';
 
@@ -45,7 +50,8 @@ const modeOf = (draft) => (draft && draft.mode === 'multi' ? 'multi' : 'privatiz
 // What a new placement answers: the party, the dates, the occupied set, and the beds typed per property (composed-stay-shared-options rule 21).
 const signatureOf = (form, draft) => JSON.stringify([
   modeOf(draft), form.adults, form.children, form.babies, form.startDate, form.endDate,
-  draft.occupiedAuto === true ? 'auto' : draft.properties.map((p) => [p.propertyId, p.occupied]),
+  // By hand (composed-stay-party-per-property rule 7) the server moves nobody: the occupied set is not a reason to ask for a placement.
+  draft.byHand === true ? 'hand' : (draft.occupiedAuto === true ? 'auto' : draft.properties.map((p) => [p.propertyId, p.occupied])),
   draft.properties.map((p) => [p.doubleBeds ?? null, p.singleBeds ?? null, p.babyBeds ?? null]),
 ]);
 
@@ -107,7 +113,7 @@ const tileSx = (occupied, extra, taken = false) => (t) => ({
 });
 
 function PropertyTile({
-  tile, row, multi, refusals, disabled, onOccupied,
+  tile, row, multi, refusals, disabled, onOccupied, onPeople,
 }) {
   const refusal = refusals[0] || null;
   const taken = Boolean(tile.takenBy);
@@ -138,6 +144,29 @@ function PropertyTile({
         )}
       </Box>
       {taken && <Typography variant="body2" color="text.secondary">{takenSentence(tile.takenBy)}</Typography>}
+      {tile.occupied && tile.bounds && (
+        <Box>
+          <Box data-testid="tile-counters" sx={STEPPER_ROW_SX}>
+            {BANDS.filter(({ key }) => key !== 'babies' || tile.babyBeds > 0).map(({ key, label }) => (
+              <QuantityField
+                key={key}
+                label={label}
+                value={row[key] || 0}
+                min={0}
+                max={tile.bounds[key]}
+                onCommit={(v) => onPeople(key, v)}
+                disabled={disabled}
+                size="small"
+                fullWidth
+                slotProps={{ htmlInput: { 'aria-label': `${label} · ${tile.name}` } }}
+              />
+            ))}
+          </Box>
+          {[tile.helpers && tile.helpers.people, tile.helpers && tile.helpers.babies].filter(Boolean).map((text) => (
+            <Typography key={text} variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>{text}</Typography>
+          ))}
+        </Box>
+      )}
       {refusal && <Typography variant="caption" role="alert" sx={{ color: 'error.text' }}>{refusal.message}</Typography>}
     </Box>
   );
@@ -204,6 +233,7 @@ export default function CompositionCard({
 
   const body = useMemo(() => (draft && form.startDate && form.endDate && form.startDate < form.endDate ? {
     mode: modeOf(draft),
+    byHand: draft.byHand === true,
     startDate: form.startDate,
     endDate: form.endDate,
     adults: Number(form.adults || 0),
@@ -223,10 +253,16 @@ export default function CompositionCard({
 
   const latestRef = useRef({});
   latestRef.current = { draft, form };
+  // An answer is applied only if no newer placement was asked and the operator changed nothing while it was on its way: a late answer must not undo a
+  // counter typed or a « Répartir automatiquement » clicked meanwhile.
+  const placeSeqRef = useRef(0);
+  const editSeqRef = useRef(0);
   // `options.auto` hands the choice of the occupied set back to the server and puts every property's beds back to the suggestion (« Répartir automatiquement »).
   const place = useCallback(async (options = {}) => {
     const { draft: current, form: currentForm } = latestRef.current;
     if (!current) return;
+    placeSeqRef.current += 1;
+    const sent = { place: placeSeqRef.current, edit: editSeqRef.current };
     setPlacing(true);
     setPlacementError('');
     try {
@@ -244,13 +280,17 @@ export default function CompositionCard({
         properties: release ? current.properties.map((row) => ({ ...row, adults: 0, children: 0, babies: 0 })) : current.properties,
         extraBeds: placingMulti ? [] : current.extraBeds,
         occupiedFixed: !auto,
+        // Composed-stay-party-per-property rules 7, 11 — by hand the server moves nobody; « Répartir automatiquement » gives the placement back to it.
+        ...(options.auto !== true && current.byHand === true ? { byHand: true } : {}),
         // « Répartir automatiquement » puts every property's doubles, singles and cots back to the suggestion (rules 13, 21, 32).
         ...(options.auto === true ? { resetBeds: true } : {}),
       });
+      if (sent.place !== placeSeqRef.current || sent.edit !== editSeqRef.current) return;
       const proposed = (answer && answer.placed) || [];
       const applied = {
         ...current,
         occupiedAuto: auto,
+        byHand: options.auto !== true && current.byHand === true,
         properties: current.properties.map((row) => {
           const next = proposed.find((p) => Number(p.propertyId) === Number(row.propertyId));
           if (!next) return row;
@@ -269,7 +309,9 @@ export default function CompositionCard({
       };
       // The signature the answer leaves behind is already answered: the beds it lowered or reset must not ask for a second placement.
       lastSignatureRef.current = signatureOf(currentForm, applied);
-      setDraft((prev) => (prev ? { ...prev, occupiedAuto: applied.occupiedAuto, properties: applied.properties } : prev));
+      setDraft((prev) => (prev ? {
+        ...prev, occupiedAuto: applied.occupiedAuto, byHand: applied.byHand && prev.byHand === true, properties: applied.properties,
+      } : prev));
     } catch (err) {
       setPlacementError(err.message || 'La répartition n\'a pas pu être proposée.');
     } finally {
@@ -317,11 +359,23 @@ export default function CompositionCard({
     setEditingBed(null);
     setDraft((prev) => ({ ...prev, extraBeds: prev.extraBeds.filter((_, i) => i !== index) }));
   };
-  const setOccupied = (index, occupied) => setDraft((prev) => ({
+  // Composed-stay-party-per-property rule 7 — the first change of a counter puts the whole placement by hand; the server then moves nobody.
+  const setPeople = (index, band, value) => {
+    editSeqRef.current += 1;
+    // Rule 10 — the cots follow the babies: a typed « Lits bébé » goes back to the suggestion when the babies of the property change.
+    const cots = band === 'babies' ? { babyBeds: null, babyBedsNote: null } : {};
+    const next = {
+      ...draft, byHand: true, occupiedAuto: false, properties: draft.properties.map((row, i) => (i === index ? { ...row, [band]: value, ...cots } : row)),
+    };
+    // The server has nothing to re-place for a counter: the preview alone answers.
+    lastSignatureRef.current = signatureOf(form, next);
+    setDraft(next);
+  };
+  const setOccupied = (index, occupied) => { editSeqRef.current += 1; setDraft((prev) => ({
     ...prev,
     occupiedAuto: false,
     properties: prev.properties.map((row, i) => (i === index ? { ...row, ...(occupied ? { occupied: true } : { occupied: false, adults: 0, children: 0, babies: 0, doubleBeds: null, singleBeds: null, babyBeds: null, babyBedsNote: null }) } : row)),
-  }));
+  })); };
   const act = (action) => {
     if (action.kind === 'openProperty') {
       const index = draft.properties.findIndex((row) => Number(row.propertyId) === Number(action.propertyId));
@@ -368,6 +422,7 @@ export default function CompositionCard({
         refusals={claim(refusalsFor(refusals, [`properties.${tile.propertyId}`]))}
         disabled={readOnly}
         onOccupied={(occupied) => setOccupied(index, occupied)}
+        onPeople={(band, value) => setPeople(index, band, value)}
       />
     );
   }) : [];
@@ -417,10 +472,18 @@ export default function CompositionCard({
         <Box id={placementAnchorId} sx={{ scrollMarginTop: 'calc(var(--gf-page-bar-bottom, 64px) + 48px)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, mb: 1 }}>
             <Typography variant="panelLabel" component="h3">Plan de couchage</Typography>
-            <Button variant="text" size="small" onClick={() => { if (!multi) setDraft((prev) => ({ ...prev, occupiedAuto: true })); place({ auto: true }); }} disabled={readOnly || placing} sx={{ minHeight: 44 }}>
+            <Button variant="text" size="small" onClick={() => {
+              const next = { ...draft, byHand: false, ...(multi ? {} : { occupiedAuto: true }) };
+              editSeqRef.current += 1;
+              lastSignatureRef.current = signatureOf(form, next);
+              latestRef.current = { draft: next, form };
+              setDraft(next);
+              place({ auto: true });
+            }} disabled={readOnly || placing} sx={{ minHeight: 44 }}>
               Répartir automatiquement
             </Button>
           </Box>
+          {!preview.failed && <RemainingToPlace remaining={preview.data && preview.data.summary ? preview.data.summary.remaining : null} />}
           {preview.failed && <ErrorAlert message="Le décompte des couchages n'est pas à jour." onRetry={preview.retry} sx={{ mb: 1 }} />}
           {suggestion && !preview.failed && (
             <AttentionCard
