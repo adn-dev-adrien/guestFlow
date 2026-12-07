@@ -232,9 +232,10 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 
 ### As built (2026-12-07)
 
-Server — 55 tests in 10 files: `guest-session-link` (6), `guest-session-window` (6), `guest-session-shop-bounds` (10), `guest-session-extend.api` (5, guest side of rule 19), `guest-session-orders-staff` (4, rule 21),
-`guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (4) — all in `plugins/guest-app/tests/`; `guest-session-extend` (5, the booking side of rules 18-19) in `plugins/hourly-resources/tests/`;
-`gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) in `src/tests/`. Guest app (Vitest) — `SessionCard.states` (4), `CartPage.session-delivery` (2). Admin client — `BathLinkDialog.bath-session` (4).
+Server — 73 tests in 12 files: `guest-session-link` (6), `guest-session-window` (6), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
+`guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
+`guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
+Guest app (Vitest) — `SessionCard.states` (4), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
 
 ## 8. Out of scope
 
