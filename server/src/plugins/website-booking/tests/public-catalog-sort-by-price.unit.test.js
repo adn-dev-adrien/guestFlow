@@ -34,7 +34,7 @@ function buildController({ options = [], resources = [], offeredDefaultIds = [] 
     // `get` → property existence check; `all` → offered-default option ids for the property.
     '../../database': { prepare: () => ({ get: () => ({ 1: 1 }), all: () => offeredDefaultIds.map((id) => ({ optionId: id })) }) },
     '../../models/optionsModel': { listForProperty: () => options },
-    '../../models/resourcesModel': { list: () => resources },
+    '../../models/resourcesModel': { list: () => resources, getBabyBedAvailability: () => ({ totalQuantity: 0 }) },
   }, () => {
     const m = '../controllers/publicCatalogController';
     delete require.cache[require.resolve(m)];

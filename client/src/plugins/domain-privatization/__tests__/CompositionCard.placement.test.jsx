@@ -178,8 +178,6 @@ test('baby-bed-count-independent rule 8 — a saved fiche sends its id, so its o
   fireEvent.click(await screen.findByRole('button', { name: 'Répartir automatiquement' }));
   await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
   expect(api.proposePrivatizationPlacement.mock.calls[0][0].bookingId).toBe(42);
-  await waitFor(() => expect(api.previewPrivatizationQuote).toHaveBeenCalled());
-  expect(api.previewPrivatizationQuote.mock.calls.at(-1)[0].bookingId).toBe(42);
 });
 
 test('§6 — a new privatization starts a draft the server places (the fewest properties), once', async () => {

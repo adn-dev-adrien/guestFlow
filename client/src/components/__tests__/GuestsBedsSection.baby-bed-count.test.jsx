@@ -55,3 +55,8 @@ test('four typed with three free → clamped to the free cots', () => {
   fireEvent.blur(input);
   expect(updateForm).toHaveBeenCalledWith({ babyBeds: 3 });
 });
+
+test('rule 1 — a property that accepts no baby or reaches no cot → no counter, even with a child', () => {
+  renderSection(ctx({ form: { adults: 2, children: 1, teens: 0, babies: 0, babyBeds: 0 }, babyBedsOffered: false }));
+  expect(screen.queryByLabelText(/Lits bébé/i)).not.toBeInTheDocument();
+});

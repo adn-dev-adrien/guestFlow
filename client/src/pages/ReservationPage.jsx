@@ -1858,6 +1858,8 @@ export default function ReservationPage() {
   const exceedsDoubleBedsLimit = maxDoubleBeds !== null && form.doubleBeds !== '' && Number(form.doubleBeds) > maxDoubleBeds;
 
   const babyAvailableNumber = babyBedAvailability.available === null ? null : Number(babyBedAvailability.available || 0);
+  // specs/options/baby-bed-count-independent.md rule 1 — the counter needs a property that accepts babies and reaches cots at all.
+  const babyBedsOffered = Boolean(maxBabiesAllowed) && (babyBedAvailability.available === null || Number(babyBedAvailability.totalQuantity || 0) > 0);
   const maxBabyBedsByRule = babyAvailableNumber;
   const selectedBabyBeds = Number(form.babyBeds || 0);
   const childrenSleepingInBabyBeds = Math.max(0, selectedBabyBeds - babiesCount);
@@ -4145,7 +4147,7 @@ export default function ReservationPage() {
     exceedsGuestsCapacity, exceedsBabiesCapacity,
     exceedsSingleBedsLimit, exceedsDoubleBedsLimit, bedsCapacityMismatch,
     guestsCount, reservationBedCapacity, requiredRegularBeds,
-    maxBabyBedsByRule, remainingBabyBeds, handleSuggestBeds,
+    maxBabyBedsByRule, remainingBabyBeds, babyBedsOffered, handleSuggestBeds,
     // specs/linen/bed-config-in-linen-card.md — drives the bed-inputs sub-block in ExtrasSection
     // and suppresses the (now-removed) bed inputs from GuestsBedsSection.
     firstEnabledBedLinenOptionId, bedLinenOptionEnabled,

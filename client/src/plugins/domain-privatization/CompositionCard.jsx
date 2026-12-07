@@ -202,7 +202,6 @@ export default function CompositionCard({
 
   const body = useMemo(() => (draft && form.startDate && form.endDate && form.startDate < form.endDate ? {
     mode: modeOf(draft),
-    bookingId,
     startDate: form.startDate,
     endDate: form.endDate,
     adults: Number(form.adults || 0),
@@ -210,7 +209,7 @@ export default function CompositionCard({
     babies: Number(form.babies || 0),
     properties: draft.properties,
     extraBeds: draft.extraBeds,
-  } : null), [draft, bookingId, form.startDate, form.endDate, form.adults, form.children, form.babies]);
+  } : null), [draft, form.startDate, form.endDate, form.adults, form.children, form.babies]);
 
   const preview = useCompositionPreview(body);
   useEffect(() => {

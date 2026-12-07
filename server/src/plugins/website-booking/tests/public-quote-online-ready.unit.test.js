@@ -33,7 +33,7 @@ const ENGINE = {
 
 function controller(provider) {
   return withMocks({
-    '../../database': {},
+    '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
     '../../utils/pricing': { calculateReservationQuote: () => ENGINE },
     '../../models/optionsModel': { listForProperty: () => [], getCancellationInsurance: () => null },
     '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },

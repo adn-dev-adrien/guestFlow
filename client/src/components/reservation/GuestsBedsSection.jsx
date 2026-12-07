@@ -36,12 +36,12 @@ export default function GuestsBedsSection() {
     maxGuestsAllowed, maxBabiesAllowed,
     exceedsGuestsCapacity, exceedsBabiesCapacity,
     guestsCount,
-    maxBabyBedsByRule, remainingBabyBeds,
+    maxBabyBedsByRule, remainingBabyBeds, babyBedsOffered = true,
     isReservationLocked,
     propertyOptions,
   } = useReservationForm();
 
-  const showBabyBed = Number(form.babies || 0) + Number(form.children || 0) > 0;
+  const showBabyBed = babyBedsOffered && Number(form.babies || 0) + Number(form.children || 0) > 0;
   // specs/options/baby-bed-supplement.md §6 — a cot is billed per unit for the whole stay, and this counter
   // is the only place the operator decides it. Saying the price here is what stops the line from
   // appearing « out of nowhere » in the récapitulatif. The amount comes from the catalogue option the

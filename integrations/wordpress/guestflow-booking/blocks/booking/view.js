@@ -714,9 +714,16 @@
       return babyRes && typeof babyRes.stock === 'number' ? babyRes.stock : state.babies;
     }
     var babyBedsHolder = GF.el('div', {});
+    // Rule 1: a property that accepts no baby takes no cot. A GuestFlow older than `stock` still bounds the cots by the babies,
+    // so it keeps its old gate rather than draw a stepper stuck at 0 for a party of children.
+    function cotsOffered() {
+      if (!babyRes || !(Number(detail.maxBabies || 0) > 0)) return false;
+      if (typeof babyRes.stock !== 'number') return state.babies > 0;
+      return state.babies + state.children > 0;
+    }
     function renderBabyBeds() {
       babyBedsHolder.innerHTML = '';
-      if (state.babies + state.children > 0 && babyRes) {
+      if (cotsOffered()) {
         state.babyBeds = Math.min(state.babyBeds, cotCeiling());
         babyBedsHolder.appendChild(line(GF.t('babyBedsLabel'), babyBedsSub, null,
           stepper(function () { return state.babyBeds; }, function (v) { state.babyBeds = Math.min(v, cotCeiling()); }, 0, cotCeiling, GF.t('babyBedsLabel'))));

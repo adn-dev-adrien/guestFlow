@@ -83,11 +83,13 @@ test('the widget keys the cot on the flag, not on the name alone (rule 12)', () 
 
 // specs/site/wp-booking-widget-redesign.md rule 12 again, its other half: the counter — gated on a baby or a child
 // since specs/options/baby-bed-count-independent.md rule 1.
-test('the cot stepper exists only when a baby or a child does (rule 12; baby-bed-count-independent rule 1)', () => {
+test('the cot stepper exists only when a baby or a child does (wp-booking-widget-redesign rule 12, baby-bed-count-independent rule 1)', () => {
   assert.ok(
-    /if \(state\.babies \+ state\.children > 0 && babyRes\)/.test(view),
+    /return state\.babies \+ state\.children > 0;/.test(view) && /if \(cotsOffered\(\)\)/.test(view),
     'the baby-beds stepper is no longer gated on the babies and children',
   );
+  // A property that accepts no baby offers no cot (baby-bed-count-independent rule 1).
+  assert.ok(/Number\(detail\.maxBabies \|\| 0\) > 0/.test(view), 'the stepper ignores a property that accepts no baby');
   // And the count never survives the party emptying (baby-bed-count-independent rule 5).
   assert.ok(
     /state\.babyBeds = 0;/.test(view),

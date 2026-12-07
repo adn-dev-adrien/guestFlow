@@ -42,7 +42,7 @@ function minimalQuote() {
 
 function buildController({ captures, applicableOptionIds = [7], applicableResourceIds = [3], propertyDefaults = [] } = {}) {
   return withMocks({
-    '../../database': {},
+    '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
     '../../utils/pricing': { calculateReservationQuote: (input) => { captures.engineInput = input; return minimalQuote(); } },
     '../../models/optionsModel': {
       listForProperty: () => applicableOptionIds.map((id) => ({ id })),

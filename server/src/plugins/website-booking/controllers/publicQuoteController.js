@@ -86,9 +86,13 @@ function checkResourceApplicability(propertyId, resources) {
  * and returns it for the quote to say.
  */
 function clampBabyBeds(value) {
+  // A property that accepts no baby (`maxBabies` 0 or unset, capacity.js) takes no cot either (rule 1).
+  const property = db.prepare('SELECT maxBabies FROM properties WHERE id = ?').get(Number(value.propertyId));
+  const acceptsCots = Boolean(property) && Number(property.maxBabies || 0) > 0;
   const { available } = resourcesModel.getBabyBedAvailability(value.propertyId, value.startDate, value.endDate, null);
-  value.babyBeds = Math.min(value.babyBeds, available);
-  return available;
+  const bound = acceptsCots ? available : 0;
+  value.babyBeds = Math.min(value.babyBeds, bound);
+  return bound;
 }
 
 /**

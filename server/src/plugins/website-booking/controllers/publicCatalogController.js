@@ -94,7 +94,13 @@ function listResources(req, res) {
   const lang = langOf(req);
   // resourcesModel.list resolves applicability (resource_properties pivot, empty = global) and the
   // EFFECTIVE per-property price (property_resource_prices). Public projection strips stock/slots.
-  return ok(res, hideUnoffered(resourcesModel.list(propertyId)).map((row) => toPublicResource(row, lang, translationResolver.forLang(lang))).sort(byPriceAsc));
+  // specs/options/baby-bed-count-independent.md rule 6 — the cot's `stock` is every cot the property reaches (its own
+  // rows and the global ones), counted like the save counts it, not the quantity of one row.
+  const cotStock = resourcesModel.getBabyBedAvailability(propertyId, todayIso(), addDays(todayIso(), 1), null).totalQuantity;
+  return ok(res, hideUnoffered(resourcesModel.list(propertyId))
+    .map((row) => toPublicResource(row, lang, translationResolver.forLang(lang)))
+    .map((item) => (item.isBabyBed ? { ...item, stock: Number(cotStock || 0) } : item))
+    .sort(byPriceAsc));
 }
 
 function getAvailability(req, res) {

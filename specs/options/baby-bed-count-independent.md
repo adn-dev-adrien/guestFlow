@@ -41,6 +41,11 @@ cots still free for the stay, as long as the party includes a baby or a child.
 1. **The counter shows when the party has at least one baby or one child** (`babies + children > 0`)
    and the property has cot stock at all. Adrien, 2026-12-07. Same gate on the fiche, the composed fiche
    (per property: people placed there) and the site.
+   *Review 2026-12-07:* the property must also accept babies (`maxBabies > 0`; 0 or unset means « no
+   baby, no cot », `utils/capacity.js`) — the composed fiche already required it. A property with no
+   baby allowance shows no counter on the fiche or the site, and the public API clamps its cots to 0.
+   Before that, `babies > 0` kept such a property cot-free by construction. A widget facing a GuestFlow
+   older than the cot's `stock` keeps the old `babies > 0` gate (its server still bounds by the babies).
 2. **The number of babies and children no longer bounds it.** Two babies may take one cot, one child
    may take two — the count is a choice, not a derivation.
 3. **The one bound is the cot stock free for the stay** — the existing
@@ -67,6 +72,10 @@ cots still free for the stay, as long as the party includes a baby or a child.
    stay's pool (rule 3, across the fiche's properties) instead of `min(maxBabies, babies + children)`.
    The default stays « one cot per baby placed there » (multi-property-stays rule 32); a typed number
    replaces it. The summed `reservations.babyBeds` goes through the existing composed stock check.
+   Unlike the one-property fiche (rule 5), a date change that leaves fewer free cots lowers a typed
+   number at the next placement, with the existing « Ramené à N » note (multi-property-stays Q9) — the
+   composed placement always reconciled its counts that way. The placement call sends the fiche's id,
+   so a saved fiche's own cots count as free (review 2026-12-07).
 9. **Billing unchanged.** The supplement bills `unitPrice × babyBeds` (baby-bed-supplement rule 3), so it
    follows the chosen count; grandfathering (rules 10-14) is untouched.
 10. **Platform intakes unchanged.** Booking / Gîtes de France / Airbnb intakes keep proposing one cot per
@@ -157,7 +166,11 @@ free cots. Mobile: unchanged layout (counters stack as today).
 
 ## 7. Test plan
 
-**Server (`server/src/tests/baby-bed-count-independent.unit.test.js`):**
+**Server** — `server/src/tests/baby-bed-count-independent.unit.test.js` (items 1-3, 7; 5 tests),
+`server/src/plugins/website-booking/tests/baby-bed-count-independent.public.unit.test.js` (items 4-5, mocked
+quote controller; 4 tests), `…/baby-bed-count-independent.catalog.unit.test.js` (rule 6 `stock` summed over
+global + scoped cots, rule 1 `maxBabies = 0` → 0; 3 tests, real database), item 6 in
+`domain-privatization/tests/multi-property-stays-typed-baby-beds.unit.test.js`:
 1. `checkBabyBeds`: 1 baby, 3 cots, 3 free → accepted; 4 → stock refusal.
 2. 0 baby, 1 child, 1 cot → accepted.
 3. 0 baby, 0 child, 1 cot → refused with the rule-4 message.
@@ -166,8 +179,12 @@ free cots. Mobile: unchanged layout (counters stack as today).
 6. Placement: per-property bound = pool free cots; 1 baby there may type 2.
 7. Supplement bills the chosen count (2 cots, 1 baby → 10 €).
 
-**Client (Vitest):** `GuestsBedsSection.baby-bed-count.test.jsx` — shown with a child only; bound =
-availability, not the party; reset to 0 when the party empties.
+**Client (Vitest):** `GuestsBedsSection.baby-bed-count.test.jsx` (5 tests) — shown with a child only;
+hidden on a property with no baby allowance or no cot; bound = availability, not the party.
+`ReservationPage.baby-bed-count.test.jsx` (2 tests) — reset to 0 when the party empties; a count above the
+babies is kept. `CompositionCard.placement.test.jsx` — the placement call carries the fiche's id.
+Updated to the new rule: `ReservationPage.baby-bed-dates.test.jsx`, `public-resource-baby-bed-flag`, the
+public-API mocks and the composed placement tests.
 
 **E2E / manual:** fiche at 390 px and 1280 px; widget on the local WordPress: 1 baby → 2 cots, quote
 shows 10 €, request stores 2.
