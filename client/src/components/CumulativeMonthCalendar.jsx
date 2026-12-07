@@ -26,7 +26,8 @@ import api from '../api';
 import { useSlot } from '../plugins/sdk/useSlot';
 import InfiniteMonthScroller from './InfiniteMonthScroller';
 import useMonthDataCache from '../hooks/useMonthDataCache';
-import useRefreshOnReturn from '../hooks/useRefreshOnReturn';
+import { loadMonthStamps } from '../utils/monthStamps';
+import useCheckOnReturn, { CALENDAR_CHECK_INTERVAL_MS } from '../hooks/useCheckOnReturn';
 import { formatPlatformLabel, normalizePlatformKey } from '../constants/platforms';
 import { barTint, closureHatch } from '../utils/calendarVisuals';
 import { buildMonthLayout, monthGridRange, monthItems, normalizeItems, closedRange, closureLabel, frRange } from '../utils/calendarLayout';
@@ -387,8 +388,9 @@ export default function CumulativeMonthCalendar({
       sessionsFailed: extras.some((e) => e.failed),
     };
   }, []);
-  const cache = useMonthDataCache(scopeKey, loadMonth);
-  useRefreshOnReturn(cache.refresh);
+  const loadStamps = useCallback((months, signal) => loadMonthStamps(months, { signal }), []);
+  const cache = useMonthDataCache(scopeKey, loadMonth, { loadStamps });
+  useCheckOnReturn(cache.check, CALENDAR_CHECK_INTERVAL_MS);
 
   // The legend lists each platform ONCE, named as the server names it, in the colour the bars carry.
   const { platformsInView, hasClosures, sessionTitles } = useMemo(() => {
