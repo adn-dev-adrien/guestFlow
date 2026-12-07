@@ -8,13 +8,7 @@
  */
 import React from 'react';
 import { Box, TextField, Typography } from '@mui/material';
-import { FieldNote } from '../sdk';
-
-// What the week-end is (rule 6): from Friday's evening switch when the resource has one, else Saturday and Sunday; public holidays either way.
-const WEEKEND_RULE = Object.freeze({
-  evening: 'Week-end : du vendredi {from} au dimanche soir, et les jours fériés.',
-  day: 'Week-end : le samedi, le dimanche et les jours fériés.',
-});
+import WeekendWindowField from './WeekendWindowField';
 
 function PriceField({ field, label, draft, onChange, errors }) {
   const error = errors[field];
@@ -64,7 +58,7 @@ function Block({ title = null, ariaTitle = title, rows, draft, onChange, errors 
 }
 
 /**
- * `lodgingLines` is the core's « Heure offerte par logement » list, drawn right under the guests' grid (the validated mock); `WEEKEND_RULE` the sentence that says what the week-end is, worded by whether the resource has an evening switch.
+ * `lodgingLines` is the core's « Heure offerte par logement » list, drawn right under the guests' grid (the validated mock); the week-end of the outside grid is defined by `WeekendWindowField` (specs/resources/hourly-weekend-window.md rule 11), whose sentence the server writes.
  */
 export default function HourlyPriceGrids({
   draft, onChange, errors = {}, lodgingLines = null,
@@ -99,20 +93,23 @@ export default function HourlyPriceGrids({
             errors={errors}
             rows={rowsOf({ first: 'hourlyExternalDayRate', next: 'hourlyExternalNextDayRate' }, { first: 'hourlyExternalEveningRate', next: 'hourlyExternalNextEveningRate' })}
           />
-          <Box>
-            <Block
-              title="Week-end"
-              ariaTitle="Extérieurs · Week-end"
-              draft={draft}
-              onChange={onChange}
-              errors={errors}
-              rows={rowsOf(
-                { first: 'hourlyExternalWeekendDayRate', next: 'hourlyExternalWeekendNextDayRate' },
-                { first: 'hourlyExternalWeekendEveningRate', next: 'hourlyExternalWeekendNextEveningRate' },
-              )}
-            />
-            <FieldNote>{evening ? WEEKEND_RULE.evening.replace('{from}', draft.hourlyEveningStart) : WEEKEND_RULE.day}</FieldNote>
-          </Box>
+          <Block
+            title="Week-end"
+            ariaTitle="Extérieurs · Week-end"
+            draft={draft}
+            onChange={onChange}
+            errors={errors}
+            rows={rowsOf(
+              { first: 'hourlyExternalWeekendDayRate', next: 'hourlyExternalWeekendNextDayRate' },
+              { first: 'hourlyExternalWeekendEveningRate', next: 'hourlyExternalWeekendNextEveningRate' },
+            )}
+          />
+          <WeekendWindowField
+            value={draft.hourlyWeekendWindow || null}
+            onChange={(hourlyWeekendWindow) => onChange({ hourlyWeekendWindow })}
+            eveningStart={draft.hourlyEveningStart || ''}
+            error={errors.hourlyWeekendWindow || ''}
+          />
         </Box>
       )}
     </Box>

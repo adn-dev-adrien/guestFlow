@@ -178,6 +178,12 @@
     "1.15.1": [
       "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
       "Demande le SDK 2.51.0 de GuestFlow."
+    ],
+    "1.17.0": [
+      "Les phrases « Semaine » et « Week-end » d’un bon cadeau de bain sont écrites à partir du week-end réglé sur la ressource, en français et en anglais.",
+      "Un bon garde le week-end avec lequel il a été vendu : un bon « semaine » vendu avant un changement de réglage se réserve toujours sans supplément week-end.",
+      "À la mise à jour, chaque bon déjà vendu reçoit le week-end qu’il avait : aucun prix ne change.",
+      "Demande le SDK 2.58.0 de GuestFlow."
     ]
   }
 }

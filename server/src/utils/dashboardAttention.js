@@ -15,7 +15,7 @@ const SEVERITIES = ['urgent', 'todo', 'info'];
 
 // Decision 2 of the 2026-10-18 review: what can strand a guest or lose money stays unfolded. Only
 // these keys may be pinned, and only while their summary does not say `pinned: false` (rule 21).
-const PINNABLE_KEYS = new Set(['gate-keys', 'payment-deadlines']);
+const PINNABLE_KEYS = new Set(['gate-keys', 'payment-deadlines', 'tourist-tax-declaration']);
 
 // What a subject becomes when its source cannot be read and silence would cost a guest (rule 20).
 const FAILURE_SUMMARIES = {
@@ -25,6 +25,10 @@ const FAILURE_SUMMARIES = {
 // A payment line that is truly late — not a request still to send, not an amount still to type
 // (rule 21).
 const OVERDUE_STATES = new Set(['deposit_overdue', 'balance_overdue', 'cancel_due', 'unpaid_at_arrival', 'platform_payout_overdue']);
+
+const EURO = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+/** « 345,60 € » — cents always shown: a declaration is typed to the cent on the commune's portal. */
+const euroCents = (amount) => EURO.format(amount);
 
 /** « 1 clé » / « 3 clés » — the noun follows the number, the number is always written. */
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
@@ -54,6 +58,22 @@ const CORE_SUMMARIES = {
       ].filter(Boolean).join(' · '),
       severity: ROW_SEVERITY[worst],
       // Unfolded above the day only while something is truly late; otherwise a row of the box.
+      pinned: late > 0,
+    };
+  },
+  // specs/tourist-tax/tourist-tax-declaration-due-alert.md rules 5-6 — one line per (month, logement) still to declare.
+  'tourist-tax-declaration': (payload) => {
+    const lines = listOf(payload, 'lines');
+    if (!lines.length) return null;
+    const late = lines.filter((line) => line.late).length;
+    const months = new Set(lines.map((line) => line.month)).size;
+    const total = lines.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0) / 100;
+    const head = months === 1 ? `${lines[0].monthLabel} · ${euroCents(total)}` : `${months} mois · ${euroCents(total)}`;
+    return {
+      count: lines.length,
+      title: 'Taxe de séjour à déclarer',
+      detail: late && months > 1 ? `${head} · ${late} en retard` : head,
+      severity: late ? 'urgent' : 'todo',
       pinned: late > 0,
     };
   },

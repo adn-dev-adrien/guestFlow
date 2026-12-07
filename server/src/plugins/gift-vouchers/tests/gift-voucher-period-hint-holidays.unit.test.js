@@ -32,5 +32,5 @@ test('rule 11 — the day week hint excludes the public holidays', async () => {
 
 test('rule 11 — the evening week hint excludes the public holidays and their eve', async () => {
   const hints = await hintsOf('evening', 'hint-soir');
-  assert.match(hints.week, /^Semaine : du lundi au jeudi en soirée, hors jours fériés et veilles de jours fériés\./);
+  assert.match(hints.week, /^Semaine : du lundi au jeudi en soirée, hors jours fériés et leur veille\./);
 });

@@ -35,6 +35,28 @@ const PLATFORM_COLLECTS_SQL = `(
 
 const { roundMoney: round2 } = require('../utils/pricing/money');
 
+// specs/tourist-tax/tourist-tax-declaration-due-alert.md rule 2 — an older month never raises the reminder.
+const DECLARATION_MONTHS_READ = 6;
+// Rule 4 — a declaration is late from the 16th of the month after its month.
+const LATE_DAY = 16;
+const FR_MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** « 2026-12-07 », 1 → « 2026-11 »: the month `back` months before the one of `iso`. */
+function monthBack(iso, back) {
+  const index = Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1 - back;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+/** « 2026-11 » → « Novembre 2026 ». */
+function monthLabel(month) {
+  const label = FR_MONTH.format(new Date(`${month}-01T00:00:00Z`));
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+/** « 2026-11 » → « 2026-12-16 », the first day the month's declaration is late. */
+function lateFrom(month) {
+  const next = monthBack(`${month}-01`, -1);
+  return `${next}-${String(LATE_DAY).padStart(2, '0')}`;
+}
+
 function createTouristTaxReportModel(database, finance) {
   // Rule 51 (review V3R-4) — an iCal key (`booking`) reads as its platform's label (`Booking`), through the same
   // ical_sources bridge as the platform predicates, then the app's display name. A minimal schema has no bridge.
@@ -157,7 +179,7 @@ function createTouristTaxReportModel(database, finance) {
    * @returns {{ ok: true, data: object } | { ok: false, status: number, error: string }}
    */
   function getReport(params = {}) {
-    const today = todayIso();
+    const today = params.today || todayIso();
     const resolved = resolveTaxPeriod({ ...params, period: params.period || 'month', today });
     if (!resolved.ok) return { ok: false, status: 400, error: resolved.error };
     const declaration = params.declaration == null || params.declaration === '' ? 'all' : params.declaration;
@@ -230,7 +252,35 @@ function createTouristTaxReportModel(database, finance) {
     return { ok: true, data: { declaredCount: due.length, skippedCount: rows.length - due.length } };
   }
 
-  return { getReport, declareProperty };
+  /**
+   * specs/tourist-tax/tourist-tax-declaration-due-alert.md rules 1-4 — the (month, logement) declarations still to make:
+   * the six finished months before the current one, newest first, each logement of the report with something of ours
+   * left to declare. `today` is injectable for tests; it is never read from a request.
+   * @returns {{ today: string, lines: Array<{ month, monthLabel, propertyId, propertyName, amount, staysCount, late }> }}
+   */
+  function getDeclarationsDue({ today = todayIso() } = {}) {
+    const lines = [];
+    for (let back = 1; back <= DECLARATION_MONTHS_READ; back += 1) {
+      const month = monthBack(today, back);
+      const read = getReport({ period: 'month', month, today });
+      if (!read.ok) throw new Error(read.error);
+      for (const entry of read.data.byProperty) {
+        if (!(entry.declarableRowsCount > 0)) continue;
+        lines.push({
+          month,
+          monthLabel: monthLabel(month),
+          propertyId: entry.propertyId,
+          propertyName: entry.propertyName,
+          amount: entry.remainingAmount,
+          staysCount: entry.staysCount,
+          late: today >= lateFrom(month),
+        });
+      }
+    }
+    return { today, lines };
+  }
+
+  return { getReport, declareProperty, getDeclarationsDue };
 }
 
 const defaultModel = createTouristTaxReportModel(db, financeModel);

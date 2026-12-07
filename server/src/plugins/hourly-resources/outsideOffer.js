@@ -7,15 +7,16 @@
  *       the starts of a session of `minutes` the resource can take, inside its opening days and hours, on its grid, with its capacity, turnover, thermal readiness,
  *       existing bookings and active holds, never past the resource's booking horizon; `band` keeps the starts before (`day`) or from (`evening`) the evening switch;
  *       `includeTaken` also lists, marked `taken: true`, the starts that fit the opening hours but are taken by a booking or a hold (specs/site/site-outside-resource-booking.md rule 6); `excludeHoldRef` is the asker's own hold, which does not take its own slot
- *   quote({ resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod?, extraMinutes, excludeHoldRef?, offeredHour?, memo?, judgeHeat?, now? }) → { ok: true, endTime, session, twoHours, extra } | { ok: false, code, message }
+ *   quote({ resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod?, extraMinutes, excludeHoldRef?, offeredHour?, memo?, judgeHeat?, weekendWindow?, now? }) → { ok: true, endTime, session, twoHours, extra } | { ok: false, code, message }
  *       the engine's price of a session placed at `start`: `coveredMinutes` first (already paid for in `coveredBand`, at the rank they take), then `extraMinutes` after
- *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `coveredPeriod: null` is a session with no reference period (the website's): no supplement, judged by its own placed price; `judgeHeat: false` is a payment's reading, which does not refuse the hour for the heating delay; `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
+ *       them, their ranks continuing; `session.supplementCents` is what the covered slices cost above their band's price (a covered day session run into the evening, rule 45); `excludeHoldRef` is the buyer's own hold, which does not count against the doubled block (rule 17); `offeredHour` freezes the rule-17 decision of a choice already confirmed (`true`: the doubled block must still be free, else `OFFERED_HOUR_UNAVAILABLE`; `false`: not doubled, whatever has been freed since; `null`: decided now); `coveredPeriod: null` is a session with no reference period (the website's): no supplement, judged by its own placed price; `judgeHeat: false` is a payment's reading, which does not refuse the hour for the heating delay; `weekendWindow` is the window a prepaid sale or an order was sold with (specs/resources/hourly-weekend-window.md rules 8-9; none → the resource's); `memo` is a Map a caller pricing a long list of starts hands in so the same figure is asked of the engine once
  *   hold({ resourceId, date, start, end, ref, minutes?, now? }) → { ok: true, expiresAt } | { ok: false, code: 'SLOT_TAKEN', message }
  *   release(ref)
  *   bookingsIn({ from, to, fromTime?, toTime? }) → [{ bookingId, resourceId, resourceName, date, start, end, clientName }]   the outside bookings (no stay) whose day is in [from, to], both included; with `fromTime` / `toTime` (HH:MM) only those that overlap check-in on `from` → check-out on `to` (optional member of the offer)
  *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople, equipment: { articleRef, label, included } | null } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set), the equipment per person (specs/resources/per-person-equipment.md rule 1)
+ *   weekendWindow({ resourceId }) → the weekend window in force on the resource, `{ startDay, startTime, endDay, endTime, holidays }` | null; `weekendText({ resourceId, band?, period?, lang? })` → the sentence that says it (specs/resources/hourly-weekend-window.md rule 12), optional members
  *   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → { ok: true, units, label, line } | { ok: false, code, message }   the equipment a party owes (rules 5-7): `line` is the priced fulfilment the booking carries under `role: 'equipment'`, null when nothing is billed
- *   bookOutside({ resourceId, date, start, end, customer, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, now? })
+ *   bookOutside({ resourceId, date, start, end, customer, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, weekendWindow?, now? })
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
  *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed
@@ -33,7 +34,8 @@ const { eachDate } = require('./schedulingModel');
 const {
   buildDays, validateBlock, toAbsMinutes, MINUTES_PER_DAY,
 } = require('./availability');
-const { toMinutes, periodOf } = require('./hourlyPricing');
+const { toMinutes } = require('./hourlyPricing');
+const { periodOf, windowOf, weekendWindowText } = require('./weekendWindow');
 const { sessionModesOf, isBanded } = require('./sessionQuote');
 const { rateGridOf } = require('./bookingPricing');
 const { horizonUntil } = require('./horizon');
@@ -174,7 +176,8 @@ function createOutsideOffer({
   function priceSession(resource, session, memo = null) {
     const key = memo ? memoKeyOf(resource, session) : null;
     if (key !== null && memo.has(key)) return memo.get(key);
-    const answer = standaloneSale().quote({ lines: [{ articleRef: `resource:${resource.id}`, session }] });
+    // The window the resource is priced with travels with the session, so the window a prepaid sale or an order was sold with (not the resource's current one) prices it.
+    const answer = standaloneSale().quote({ lines: [{ articleRef: `resource:${resource.id}`, session: { ...session, weekendWindow: windowOf(resource) } }] });
     let priced;
     if (answer.status !== 200) priced = refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : 'Prix indisponible.');
     else if (answer.refusals.length) priced = refuse(answer.refusals[0].code, answer.refusals[0].message);
@@ -197,19 +200,19 @@ function createOutsideOffer({
     if (session.date && session.start !== undefined) {
       const step = Math.max(1, Number(resource.slotDuration) || 30);
       const from = toMinutes(session.start) + (Number(session.rankOffsetMinutes) || 0);
-      const evening = resource.hourlyEveningStart || null;
+      const window = windowOf(resource);
       periods = '';
-      for (let t = from; t < from + Number(session.minutes); t += step) periods += periodOf(session.date, t, evening) === 'weekend' ? 'e' : 'w';
+      for (let t = from; t < from + Number(session.minutes); t += step) periods += periodOf(session.date, t, window) === 'weekend' ? 'e' : 'w';
     }
-    return JSON.stringify([resource.id, session.band, session.start || null, session.minutes, session.rankOffsetMinutes || 0, periods]);
+    return JSON.stringify([resource.id, session.band, session.start || null, session.minutes, session.rankOffsetMinutes || 0, periods, session.period ? null : JSON.stringify(windowOf(resource))]);
   }
 
   // Which parts of its price a placed session owes above its reference (rule 15): the evening band, the weekend period, or both.
   function placedOf(resource, date, line) {
-    const evening = eveningStartOf(resource);
+    const window = windowOf(resource);
     const parts = (line.components || []).map((part) => String(part.key || '').split(':')).filter((bits) => bits[0] === 'band');
     const band = parts.some((bits) => bits[1] === 'evening') ? 'evening' : 'day';
-    const period = parts.some((bits) => periodOf(date, `${bits[2]}:${bits[3]}`, evening === null ? null : timeOf(evening)) === 'weekend') ? 'weekend' : 'week';
+    const period = parts.some((bits) => periodOf(date, `${bits[2]}:${bits[3]}`, window) === 'weekend') ? 'weekend' : 'week';
     return { band, period };
   }
 
@@ -231,9 +234,11 @@ function createOutsideOffer({
   }
 
   function quote({
-    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, now: at,
+    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, now: at,
   }) {
-    const resource = offerable(resourceId);
+    const offered = offerable(resourceId);
+    // Rules 8-9 — a prepaid sale or an order is judged with the weekend window it was sold with, whatever the resource's window is now.
+    const resource = offered && weekendWindow ? { ...offered, hourlyWeekendWindow: weekendWindow } : offered;
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
     if (!ISO_DATE.test(String(date)) || !CLOCK.test(String(start))) return refuse('SLOT_INVALID', 'Créneau invalide.');
     const covered = Number(coveredMinutes);
@@ -273,7 +278,7 @@ function createOutsideOffer({
     const clock = clockOf(at);
     const eveningStart = eveningStartOf(resource);
     const startBand = eveningStart !== null && toMinutes(start) >= eveningStart ? 'evening' : 'day';
-    const startPeriod = periodOf(date, start, eveningStart === null ? null : timeOf(eveningStart));
+    const startPeriod = periodOf(date, start, windowOf(resource));
     const blockFree = (endsAt) => {
       if (endsAt > toMinutes(resource.closeTime || '23:59')) return false;
       const taken = occupancy.listForStay({
@@ -400,7 +405,7 @@ function createOutsideOffer({
 
   function bookOutside({
     resourceId, date, start, end, customer = {}, people = null, peopleLocked = false, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
-    acceptedTotalCents, atPayment = false, now: at,
+    acceptedTotalCents, atPayment = false, weekendWindow = null, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -416,7 +421,7 @@ function createOutsideOffer({
         const held = holdRef ? holds.find(holdRef) : null;
         const created = bookings().createBooking({
           resourceId: resource.id, date, startTime: start, endTime: end, clientName: customer.name || null, clientPhone: customer.phone || null, notes: '',
-        }, { excludeHoldRef: holdRef });
+        }, { excludeHoldRef: holdRef, weekendWindow });
         // A booking refused for a reason of its own (an outside band with no price) says so; only a capacity refusal is « slot taken ».
         if (created.error) stop(created.code ? refuse(created.code, created.error) : (created.status === 409 ? refuse('SLOT_TAKEN', SLOT_TAKEN) : refuse('BOOKING_REFUSED', created.error)));
         const bookingId = Number(created.id);
@@ -470,8 +475,22 @@ function createOutsideOffer({
       && !(CLOCK.test(String(toTime)) && b.date === to && b.start >= toTime));
   }
 
+  // specs/resources/hourly-weekend-window.md rules 9, 12 — the weekend window now in force on a resource (what a prepaid sale made today freezes), and the sentence that says it: the editor line,
+  // or the hint of a `period` (`week` | `weekend`) for a `band` (`day` | `evening`), in `lang` (`fr` | `en`).
+  function weekendWindow({ resourceId }) {
+    const resource = offerable(resourceId);
+    return resource ? windowOf(resource) : null;
+  }
+
+  function weekendText({
+    resourceId, band = null, period = null, lang = 'fr',
+  }) {
+    const resource = offerable(resourceId);
+    return resource ? weekendWindowText(windowOf(resource), { lang, band, period, eveningStart: resource.hourlyEveningStart || null }) : '';
+  }
+
   return {
-    freeSlots, quote, hold, release, bookOutside, limits, bookingsIn, equipmentFor,
+    freeSlots, quote, hold, release, bookOutside, limits, bookingsIn, equipmentFor, weekendWindow, weekendText,
   };
 }
 

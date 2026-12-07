@@ -119,6 +119,7 @@ const PLUGIN_ROUTES = {
     'POST /api/resource-bookings/:id/visit/payment-link/:linkId/email',
     'POST /api/resource-bookings/:id/visit/quote',
     'POST /api/resource-bookings/preview',
+    'POST /api/resources/weekend-window',
     'PUT /api/resource-bookings/:id',
     'PUT /api/resource-bookings/:id/visit/sale',
   ],
