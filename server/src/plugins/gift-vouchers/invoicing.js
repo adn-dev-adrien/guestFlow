@@ -251,7 +251,7 @@ function createVoucherInvoicing({
           // eslint-disable-next-line no-await-in-loop
           await issue(v.id);
         } else if (v.invoiceState === 'needs-address') {
-          if (Object.values(billingOf(v)).every((part) => String(part || '').trim())) await issue(v.id); // eslint-disable-line no-await-in-loop
+          if (['street', 'postcode', 'city'].every((field) => String(billingOf(v)[field] || '').trim())) await issue(v.id); // eslint-disable-line no-await-in-loop
         } else if (v.qontoInvoiceId) {
           // eslint-disable-next-line no-await-in-loop
           const status = await issuer.invoiceStatus(v.qontoInvoiceId);

@@ -154,7 +154,7 @@ function buildGiftVouchersApi({
   const books = createBooks({ vouchers, refunds });
   // specs/accounting/online-sale-invoices.md — the Qonto invoice of each voucher sold, and its e-mail.
   const invoicing = createVoucherInvoicing({
-    db, vouchers, movements, campaigns, now, issuers, payments: corePayments,
+    db, vouchers, movements, campaigns, now, issuers, payments: corePayments && (() => corePayments),
   });
   const invoiceMail = createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate });
   const proof = createProof({ pow, secret: powSecret });
