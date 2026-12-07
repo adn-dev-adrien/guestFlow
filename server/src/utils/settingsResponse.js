@@ -41,6 +41,7 @@ function shapeResponse(row, env = process.env, vat = null) {
     company: {
       name: safeStr(row.companyName).trim(),
       address: safeStr(row.companyAddress),
+      position: safeStr(row.companyPosition).trim(),
       email: safeStr(row.companyEmail).trim(),
       phone: safeStr(row.companyPhone).trim(),
       siret: safeStr(row.companySiret).trim(),

@@ -7,6 +7,7 @@
  */
 
 const { isValidEmailAddress, MAX_EMAIL_LENGTH } = require('./emailAddress');
+const geoPosition = require('./geoPosition');
 
 const MAX_DISPLAY_NAME_LENGTH = 120;
 
@@ -76,6 +77,11 @@ function validateTvaIntracom(value) {
 }
 
 // IBAN mod-97 check (per ISO 13616).
+/** specs/emails/session-confirmation-warm-and-calendar.md rule 13 — empty is allowed; else « lat, lng » or a Google Maps link carrying it. */
+function validateHousePosition(value) {
+  return geoPosition.normalise(value) === null ? geoPosition.POSITION_MESSAGE : null;
+}
+
 function validateIban(value) {
   const v = stripWhitespace(value).toUpperCase();
   if (v === '') return null;
@@ -184,6 +190,7 @@ module.exports = {
   validateSiret,
   validateTvaIntracom,
   validateIban,
+  validateHousePosition,
   validateBic,
   validateQuoteValidityDays,
   validateBookingHorizonMonths,

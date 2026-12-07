@@ -24,6 +24,7 @@ const vatFranchise = require('../utils/vatFranchise');
 const { todayIso } = require('../utils/localDate');
 const { shapeResponse } = require('../utils/settingsResponse');
 const validation = require('../utils/settingsValidation');
+const geoPosition = require('../utils/geoPosition');
 const { validateSocialLinks, validateSocialUrl, networkOf, instagramUrlOf, mergeLegacyInstagram, parseSocialLinks } = require('../utils/socialLinks');
 const { validateRevenueGoals, mergeRevenueGoals } = require('../utils/revenueGoals');
 const { uploadsDir, LOGO_FORMAT_REFUSAL } = require('../middleware/multerLogoUpload');
@@ -41,6 +42,8 @@ let smtpDetector = createSmtpDetector();
 const COMPANY_FIELDS = [
   { input: 'name', column: 'companyName', validator: validation.validateDisplayName },
   { input: 'address', column: 'companyAddress' },
+  // specs/emails/session-confirmation-warm-and-calendar.md rule 13 — « lat, lng » or a Google Maps link, stored as « lat, lng ».
+  { input: 'position', column: 'companyPosition', validator: validation.validateHousePosition },
   { input: 'email', column: 'companyEmail', validator: validation.validateEmail },
   { input: 'phone', column: 'companyPhone' },
   { input: 'siret', column: 'companySiret', validator: validation.validateSiret },
@@ -242,6 +245,8 @@ async function updateSettings(req, res) {
         // Switch on the client; normalize to 0/1 for SQLite.
         if (BOOLEAN_INT_COLUMNS.has(column)) {
           payload[column] = (value === true || value === 1 || value === '1') ? 1 : 0;
+        } else if (column === 'companyPosition') {
+          payload[column] = geoPosition.normalise(value) || '';
         } else if (TRIMMED_TEXT_COLUMNS.has(column)) {
           payload[column] = String(value == null ? '' : value).trim();
         } else {
@@ -299,6 +304,7 @@ async function updateSettings(req, res) {
 
   if (Object.keys(errors).length > 0) {
     const colorField = EMAIL_COLUMNS.find((column) => errors[column]);
+    if (!colorField && errors.companyPosition) return res.status(400).json({ code: 'SETTINGS_INVALID', field: 'companyPosition', message: errors.companyPosition, errors });
     return res.status(400).json(colorField
       ? { code: 'INVALID_EMAIL_COLOR', field: colorField, message: errors[colorField], errors }
       : { code: 'SETTINGS_INVALID', errors });
