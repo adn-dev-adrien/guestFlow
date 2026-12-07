@@ -1,13 +1,11 @@
-// specs/options/baby-bed-count-independent.md §7 items 1-3, 6, 7 — the cots count is chosen freely and bounded by the free stock only:
-// the fiche's save (rules 3-4), the composed placement (rule 8), the supplement that bills the chosen count (rule 9).
-// The public API's half (items 4-5) is in plugins/website-booking/tests/baby-bed-count-independent.public.unit.test.js.
+// specs/options/baby-bed-count-independent.md §7 items 1-3, 7 — the cots count is chosen freely and bounded by the free stock only:
+// the fiche's save (rules 3-4), the supplement that bills the chosen count (rule 9).
+// The public API's half (items 4-5) and the composed placement (item 6) live in their plugins' test folders.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
 const controller = require('../controllers/reservationsController');
-const placementRules = require('../plugins/domain-privatization/placement');
-const placementView = require('../plugins/domain-privatization/placementView');
 const { buildBabyBedSupplementLine } = require('../utils/babyBedSupplement');
 const { addDays } = require('../utils/dateDays');
 
@@ -60,21 +58,6 @@ test('rule 4 — no baby and no child: a cot is refused with its own sentence', 
   const res = await saveWith({ babies: 0, children: 0, babyBeds: 1 });
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.error, 'Un lit bébé demande au moins un bébé ou un enfant dans le groupe.');
-});
-
-test('rule 8 — a composed property bounds the typed cots by the pool\'s free cots, not by the party placed there', () => {
-  const row = {
-    propertyId: 2, name: 'Granja', occupied: true, maxGuests: 4, maxBabies: 2, adults: 3, children: 0, babies: 1, babyBeds: 2, cotsFree: 3,
-  };
-  assert.equal(placementRules.cotBound(row), 3, 'one baby here may type two, three at most');
-  assert.deepEqual(placementRules.check({ party: { adults: 3, children: 0, babies: 1 }, properties: [row] }).refusals, []);
-  const over = placementRules.check({ party: { adults: 3, children: 0, babies: 1 }, properties: [{ ...row, babyBeds: 4 }] });
-  assert.deepEqual(over.refusals.map((r) => [r.field, r.message]), [['properties.2.babyBeds', '3 au plus : 3 lits bébé libres.']]);
-  assert.equal(placementView.cotsOf(row).max, 3);
-  assert.equal(placementRules.cotBound({ ...row, babies: 0, children: 0 }), 0, 'the counter still needs a baby or a child placed there');
-  assert.equal(placementRules.cotBound({ ...row, maxBabies: 0 }), 0, 'and a property that has cots');
-  assert.equal('max' in placementView.cotsOf({ ...row, cotsFree: null }), false, 'no dates, no bound');
-  assert.equal(placementRules.cotLimitText({ cotsFree: 0 }), 'aucun lit bébé libre');
 });
 
 test('rule 9 — the supplement bills the chosen count: two cots for one baby, ten euros', () => {
