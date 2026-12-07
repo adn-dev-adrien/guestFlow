@@ -120,7 +120,7 @@ test('rule 20 — what a session still owes is « à encaisser »; a no-show wit
   const owing = bookOn(resourceId);
   await f.call('commit', { id: owing, body: {} });
   const absent = bookOn(resourceId, { startTime: '10:00', endTime: '11:00' });
-  f.db.prepare("UPDATE resource_bookings SET noShowAt = '2026-01-01T10:00:00Z' WHERE id = ?").run(absent);
+  f.db.prepare("UPDATE resource_bookings SET noShowAt = '2026-01-01T10:00:00Z' WHERE id = ?").run(absent); // date-literal-ok: only marks the no-show, nothing compares it with today
   const card = cardOf(resourceId);
   assert.equal(summed(card, 'toCollect'), 120);
   assert.equal(card.entries.length, 1);
