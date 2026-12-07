@@ -66,7 +66,7 @@ function createStaySave({
       stockPropertyIds: occupied.map((row) => Number(row.propertyId || row.id)),
       checkInTime: body.checkInTime || times.checkInTime,
       checkOutTime: body.checkOutTime || times.checkOutTime,
-      ...(mode === 'multi' ? { stayCompositionMode: 'multi' } : {}),
+      stayCompositionMode: mode,
     };
   }
 
