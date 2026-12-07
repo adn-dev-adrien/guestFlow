@@ -122,7 +122,7 @@ function buildGuestApi({
   soliomapFeed = createSoliomapFeed({ url: soliomapUrl, now }),
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
-  homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess,
+  homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess, suggestions = undefined,
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -192,7 +192,7 @@ function buildGuestApi({
   });
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
-    mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db,
+    mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,

@@ -48,6 +48,12 @@ function countdownLabel(seconds, lang) {
   return lang === 'en' ? `In ${parts}` : `Dans ${parts}`;
 }
 
+// Rule 18 — the guest app never says « note » or « séjour »: an order paid on the spot reads « À régler sur place ».
+const PAY_WORDS = Object.freeze({
+  fr: { onSite: 'Régler sur place', dueOnSite: 'À régler sur place', closed: 'Les commandes sont closes.' },
+  en: { onSite: 'Pay on site', dueOnSite: 'To pay on site', closed: 'Orders are closed.' },
+});
+
 const STATE_LABELS = Object.freeze({
   fr: { upcoming: 'À venir', heating: 'En chauffe', ready: 'Prêt', running: 'En cours', over: 'Terminée' },
   en: { upcoming: 'Coming up', heating: 'Heating', ready: 'Ready', running: 'Under way', over: 'Finished' },
@@ -68,6 +74,7 @@ function stateOf(booking, window, at) {
 function buildBathSessionController({
   sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access, payments, push, guestHost, maxOrderTotal, settingsStore, now,
   appName = () => null, readGateUrl = gate.keyUrlOf, mediaPath = () => null, translator = null, db,
+  suggestions = (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
 }) {
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
   const offer = () => access();
@@ -101,7 +108,7 @@ function buildBathSessionController({
 
   // ---------------------------------------------------------------- modules
   function itemsOf(space, at, lang) {
-    const lines = sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: space.resourceId }, customerContext: 'external' });
+    const lines = suggestions(space.resourceId);
     const tr = translator ? translator(lang) : null;
     return lines.flatMap((line) => {
       const id = Number(String(line.articleRef).split(':')[1]);
@@ -259,9 +266,7 @@ function buildBathSessionController({
     };
   }
 
-  const PAY_WORDS = Object.freeze({ fr: { onSite: 'Régler sur place', closed: 'Les commandes sont closes.' }, en: { onSite: 'Pay on site', closed: 'Orders are closed.' } });
-
-  function shopRead(req, res) {
+    function shopRead(req, res) {
     const { guest } = req;
     const lang = languageOf(req, null);
     const W = PAY_WORDS[lang] || PAY_WORDS.fr;
@@ -455,7 +460,7 @@ function buildBathSessionController({
       notifyStaff(order, guest.booking);
       return publicHttp.ok(res, { orderId: order.id, status: 'confirmed' });
     }
-    if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToNote'));
+    if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToOnSite'));
     let order;
     try {
       order = orders().create({
@@ -524,7 +529,7 @@ function buildBathSessionController({
       payment: order.payment,
       status: order.status,
       inProgress: ['confirmed', 'paid'].includes(order.status),
-      statusLabel: labels.statusLabel(order, lang, { arrival: null }),
+      statusLabel: order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? PAY_WORDS[lang === 'en' ? 'en' : 'fr'].dueOnSite : labels.statusLabel(order, lang, { arrival: null }),
       collectAt: 'departure',
       ...(chip ? { deliveryLabel: chip } : {}),
       fulfilment: 'delivery',
