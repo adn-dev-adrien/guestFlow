@@ -62,4 +62,9 @@ function declareProperty(req, res) {
   return res.json({ ok: true, ...result.data });
 }
 
-module.exports = { getReport, declareProperty, getReportCsv, BAD_VIEW, shapeRefusal };
+// specs/tourist-tax/tourist-tax-declaration-due-alert.md §4.3 — the declarations still to make, for the home's card.
+function getDeclarationsDue(req, res) {
+  return res.json(model.getDeclarationsDue());
+}
+
+module.exports = { getReport, getDeclarationsDue, declareProperty, getReportCsv, BAD_VIEW, shapeRefusal };
