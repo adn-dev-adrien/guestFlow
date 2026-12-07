@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/booking-pace-readability` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -94,6 +94,13 @@ curve: { from, to, today, stayFrom, points: [{ date, current|null, lastYear|null
 tick, current, sameTimeLastYear|null, lastYearFinal, delta|null, tone, ariaLabel }], pickup }` — a point every 3 days (daily
 under 60 days). `GET /api/finance/pace/:month` → `{ month, label, answer, curve }`.
 
+Implemented payload, additions to the contract above: `horizons: [{ kind, label }]` (the switch's two labels, « Année 2027 » /
+« 12 prochains mois »); `curve.finalLabel` (last year's final as printed on the marker) and `curve.gap: { current, lastYear,
+label, tone } | null` (the gap at today, over the comparable months — the same figures as the answer); `months[]` also carries
+`figures` (« 6 / 62 »), `deltaLabel` (« ▲ +2 », « ▼ −1 », « = », « — ») and `bar: { final, current, tick }` (percent of the shared
+scale, `tick` null when not comparable); `answer` is `{ tone, title, change, text, notice }`. `pickup` keeps its shape, scoped to the
+stays arriving in the horizon (last year: the same range a year earlier).
+
 ## 5. Data model
 None.
 
@@ -102,11 +109,14 @@ As in the mock-up. xs: switches wrap under the title, the curve keeps 230 px hei
 rows stack, pickup under the rows. md/lg: rows and pickup side by side.
 
 ## 7. Test plan
-- `server/src/tests/booking-pace-readability.unit.test.js` — stay-year choice around 30 Sept / 1 Oct; curve points and the
+- `server/src/tests/booking-pace-readability.unit.test.js` (14 tests) — stay-year choice around 30 Sept / 1 Oct; curve points and the
   comparable cut (no import step); answer tones and sentences; rows' écart « = »; month scope; `horizon` 400.
-- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` — answer, switches, rows (tick only when comparable),
+- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (10 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
   month tap toggles, aria.
-- Update or retire the tests of the removed components; E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the
+- `client/src/pages/__tests__/FinancePage.pace-horizon.test.jsx` (2 tests) — `pace=` read from and written to the URL, no dashboard reload.
+- `booking-pace.unit.test.js`, `finance-charts-readability.unit.test.js`, `BookingPaceCard.test.jsx` and `.stale-answers.test.jsx`
+  moved to the new payload; the tests of the removed components (`PaceMonthChart.touch-target`, the pace cases of
+  `FinanceCharts.readability`) are deleted. Update or retire the tests of the removed components; E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the
   rows (no horizontal scroll, one tap opens a month at 390 px).
 
 ## 8. Out of scope
@@ -114,3 +124,14 @@ Back-filling booking dates from platform exports (decision Q7: wait for 10 April
 
 ## 9. Decisions (2026-12-07)
 Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wait for 10 April 2027, no back-fill · Q8/B7 second PR.
+
+## 10. Implementation notes and deviations (2026-12-07)
+- **This year's line starts the day booking dates are trusted** (`paceStart`): before it, `current` is null in the points, so
+  the import day's vertical step is not drawn on this year's side either (rule 5 only names last year's line; same reasoning).
+- The horizon's rows list the stay year's twelve months, past ones included (`Année 2027` read in July 2027 shows January to
+  June at their final figures).
+- The curve of a horizon sums the covered months only for last year (a month before the coverage start has no last year); the
+  answer, the gap and the final marker use the same months, so the three always agree.
+- `horizon` is held by `FinancePage` (the URL belongs to the page) and passed to the card; changing it does not reload the
+  dashboard (`paramsKey` ignores `pace`).
+- E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the rows but not run in this environment (needs the dev stack).

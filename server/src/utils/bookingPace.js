@@ -243,7 +243,7 @@ function buildRows({ stays, months, today, metric, coverageMonth, comparableAsOf
   });
   // The bullets share one scale: the largest of booked / final over the rows.
   const scale = Math.max(0, ...rows.map((r) => Math.max(r.current, r.lastYearFinal || 0)));
-  const pct = (v) => (scale > 0 && v != null ? Math.min(100, Math.round((v / scale) * 100)) : null);
+  const pct = (v) => (v == null ? null : scale > 0 ? Math.min(100, Math.round((v / scale) * 100)) : 0);
   return rows.map((r) => ({
     ...r,
     bar: { final: pct(r.lastYearFinal), current: pct(r.current), tick: pct(r.sameTimeLastYear) },
