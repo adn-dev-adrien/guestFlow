@@ -42,7 +42,7 @@ test('rule 2 — on the books: booked on or before D, not cancelled on or before
 
 test('rule 3 — reservations in the arrival month, nights split across months, revenue spread on nights', () => {
   const s = stay({ startDate: '2026-09-29', endDate: '2026-10-03', totalSejour: 400, bookedOn: '2026-01-01' });
-  const over = (ym, metric) => pace.onBooksOver([s], `${ym}-01`, `${ym}-${ym === '2026-09' ? 30 : 31}`, '2026-12-01', metric);
+  const over = (ym, metric) => pace.onBooksOver([s], `${ym}-01`, `${ym}-${ym === '2026-09' ? 30 : 31}`, '2026-12-01', metric); // date-literal-ok: pure inputs
   assert.equal(over('2026-09', 'reservations'), 1);
   assert.equal(over('2026-10', 'reservations'), 0);
   assert.equal(over('2026-09', 'nights'), 2);
@@ -160,13 +160,13 @@ test('rule 13 — pickup curve: this year up to today, last year once booking da
   insert(db, { startDate: '2026-12-05', endDate: '2026-12-07', createdAt: '2026-08-15 10:00:00' });
   const { curve } = model.getPaceMonth('2026-12', { today: TODAY, metric: 'reservations' }).data;
   assert.equal(curve.today, TODAY);
-  assert.equal(curve.points.at(-1).date, '2026-12-31');
+  assert.equal(curve.points.at(-1).date, '2026-12-31'); // date-literal-ok: pure inputs
   const at = (d) => curve.points.filter((p) => p.date <= d).at(-1);
-  assert.equal(at('2026-09-30').current, 1);
-  assert.equal(at('2026-09-30').lastYear, 0);
-  assert.equal(at('2026-10-03').lastYear, 1);
-  assert.equal(at('2026-10-03').current, null);
-  assert.equal(at('2026-07-01').current, 0);
+  assert.equal(at('2026-09-30').current, 1); // date-literal-ok: pure inputs
+  assert.equal(at('2026-09-30').lastYear, 0); // date-literal-ok: pure inputs
+  assert.equal(at('2026-10-03').lastYear, 1); // date-literal-ok: pure inputs
+  assert.equal(at('2026-10-03').current, null); // date-literal-ok: pure inputs
+  assert.equal(at('2026-07-01').current, 0); // date-literal-ok: pure inputs
 });
 
 test('§5 — an approved iCal cancellation writes the ledger and keeps counting before it', () => {
@@ -194,7 +194,7 @@ test('§5 — an approved iCal cancellation writes the ledger and keeps counting
   // Cancelled today: no longer on the books today, but it was a month earlier.
   assert.equal(month(get().data, '2026-11').current, 0);
   const { curve } = bookingPaceModel.buildModel(db).getPaceMonth('2026-11', { today: TODAY, metric: 'reservations' }).data;
-  assert.equal(curve.points.filter((p) => p.date <= '2026-08-26').at(-1).current, 1);
+  assert.equal(curve.points.filter((p) => p.date <= '2026-08-26').at(-1).current, 1); // date-literal-ok: pure inputs
 });
 
 test('rule 4 — the logement filter applies; unknown metric, logement or month refused', () => {

@@ -16,18 +16,18 @@ const dayDiff = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
 
 // An initial import (booking dates trusted from the day after), two stays of last year, two of the stay year.
 const comparableStays = () => [
-  stay({ startDate: '2024-03-01', endDate: '2024-03-02', bookedOn: '2024-01-01' }),
-  stay({ startDate: '2026-06-10', endDate: '2026-06-14', bookedOn: '2025-11-01' }),
-  stay({ startDate: '2026-06-20', endDate: '2026-06-22', bookedOn: '2026-02-01' }),
-  stay({ startDate: '2026-07-01', endDate: '2026-07-03', bookedOn: '2025-12-01' }),
-  stay({ startDate: '2027-06-10', endDate: '2027-06-16', bookedOn: '2026-11-01' }),
-  stay({ startDate: '2027-07-01', endDate: '2027-07-02', bookedOn: '2026-11-20' }),
+  stay({ startDate: '2024-03-01', endDate: '2024-03-02', bookedOn: '2024-01-01' }), // date-literal-ok: pure inputs
+  stay({ startDate: '2026-06-10', endDate: '2026-06-14', bookedOn: '2025-11-01' }), // date-literal-ok: pure inputs
+  stay({ startDate: '2026-06-20', endDate: '2026-06-22', bookedOn: '2026-02-01' }), // date-literal-ok: pure inputs
+  stay({ startDate: '2026-07-01', endDate: '2026-07-03', bookedOn: '2025-12-01' }), // date-literal-ok: pure inputs
+  stay({ startDate: '2027-06-10', endDate: '2027-06-16', bookedOn: '2026-11-01' }), // date-literal-ok: pure inputs
+  stay({ startDate: '2027-07-01', endDate: '2027-07-02', bookedOn: '2026-11-20' }), // date-literal-ok: pure inputs
 ];
 
 // Booking dates only from 12 April 2026: nothing is comparable before 13 April 2027.
 const importedStays = () => [
-  stay({ startDate: '2026-06-10', endDate: '2026-06-12', bookedOn: '2026-04-12' }),
-  stay({ startDate: '2027-06-10', endDate: '2027-06-16', bookedOn: '2026-11-01' }),
+  stay({ startDate: '2026-06-10', endDate: '2026-06-12', bookedOn: '2026-04-12' }), // date-literal-ok: pure inputs
+  stay({ startDate: '2027-06-10', endDate: '2027-06-16', bookedOn: '2026-11-01' }), // date-literal-ok: pure inputs
 ];
 
 test('rule 1 — the stay year is the current year until 30 September, the next one from 1 October', () => {
@@ -39,11 +39,11 @@ test('rule 1 — the stay year is the current year until 30 September, the next 
 
 test('rule 1 — « year » lists January to December of the stay year, « rolling » the twelve months from today\'s', () => {
   const year = build(comparableStays());
-  assert.deepEqual(year.horizon, { kind: 'year', label: 'Année 2027', from: '2027-01-01', to: '2027-12-31' });
+  assert.deepEqual(year.horizon, { kind: 'year', label: 'Année 2027', from: '2027-01-01', to: '2027-12-31' }); // date-literal-ok: pure inputs
   assert.deepEqual([year.months[0].month, year.months[11].month], ['2027-01', '2027-12']);
   assert.deepEqual(year.horizons, [{ kind: 'year', label: 'Année 2027' }, { kind: 'rolling', label: '12 prochains mois' }]);
   const rolling = build(comparableStays(), { horizon: 'rolling' });
-  assert.deepEqual(rolling.horizon, { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' });
+  assert.deepEqual(rolling.horizon, { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' }); // date-literal-ok: pure inputs
   assert.deepEqual([rolling.months[0].month, rolling.months[11].month], ['2026-12', '2027-11']);
 });
 
@@ -53,7 +53,7 @@ test('rules 1-2 — default horizon is the stay year and the default measure is 
     CREATE TABLE booking_pace_cancellations (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, propertyId INTEGER,
       startDate TEXT NOT NULL, endDate TEXT NOT NULL, totalSejour REAL NOT NULL DEFAULT 0, reservationCreatedAt TEXT,
       cancelledAt TEXT NOT NULL DEFAULT (datetime('now')), createdAt TEXT NOT NULL DEFAULT (datetime('now')));`);
-  insert(db, { startDate: '2027-06-10', endDate: '2027-06-13', createdAt: '2026-11-01 10:00:00' });
+  insert(db, { startDate: '2027-06-10', endDate: '2027-06-13', createdAt: '2026-11-01 10:00:00' }); // date-literal-ok: pure inputs
   const model = bookingPaceModel.buildModel(db);
   const { data } = model.getPace({ today: TODAY });
   assert.equal(data.metric, 'nights');
@@ -73,13 +73,13 @@ test('rule 3 — comparable answer: ahead, with its sentence, its % and the shar
 });
 
 test('rule 3 — behind beyond 5 %, level within it', () => {
-  const behind = build(comparableStays().filter((s) => s.startDate !== '2027-06-10')).answer;
+  const behind = build(comparableStays().filter((s) => s.startDate !== '2027-06-10')).answer; // date-literal-ok: pure inputs
   assert.equal(behind.tone, 'error');
   assert.equal(behind.title, "En retard sur l'an dernier à la même date");
   const level = build([
-    stay({ startDate: '2024-03-01', endDate: '2024-03-02', bookedOn: '2024-01-01' }),
-    stay({ startDate: '2026-06-10', endDate: '2026-06-14', bookedOn: '2025-11-01' }),
-    stay({ startDate: '2027-06-10', endDate: '2027-06-14', bookedOn: '2026-11-01' }),
+    stay({ startDate: '2024-03-01', endDate: '2024-03-02', bookedOn: '2024-01-01' }), // date-literal-ok: pure inputs
+    stay({ startDate: '2026-06-10', endDate: '2026-06-14', bookedOn: '2025-11-01' }), // date-literal-ok: pure inputs
+    stay({ startDate: '2027-06-10', endDate: '2027-06-14', bookedOn: '2026-11-01' }), // date-literal-ok: pure inputs
   ]).answer;
   assert.equal(level.tone, 'neutral');
   assert.equal(level.title, "Au même niveau que l'an dernier à la même date");
@@ -158,9 +158,9 @@ test('rule 6 — one row per month: figures, shared bullet scale, tick only when
 
 test('rule 6 — « = » when the rounded values are equal, revenue included', () => {
   const stays = [
-    stay({ startDate: '2024-03-01', endDate: '2024-03-02', bookedOn: '2024-01-01' }),
-    stay({ startDate: '2026-06-10', endDate: '2026-06-12', bookedOn: '2025-11-01', totalSejour: 200.2 }),
-    stay({ startDate: '2027-06-10', endDate: '2027-06-12', bookedOn: '2026-11-01', totalSejour: 199.8 }),
+    stay({ startDate: '2024-03-01', endDate: '2024-03-02', bookedOn: '2024-01-01' }), // date-literal-ok: pure inputs
+    stay({ startDate: '2026-06-10', endDate: '2026-06-12', bookedOn: '2025-11-01', totalSejour: 200.2 }), // date-literal-ok: pure inputs
+    stay({ startDate: '2027-06-10', endDate: '2027-06-12', bookedOn: '2026-11-01', totalSejour: 199.8 }), // date-literal-ok: pure inputs
   ];
   const june = row(build(stays, { metric: 'revenue' }), '2027-06');
   assert.equal(june.deltaLabel, '=');
@@ -179,7 +179,7 @@ test('rule 7 — a month scope: its own answer and curve, from 270 days before i
 });
 
 test('rule 8 — the pickup is scoped to the horizon', () => {
-  const stays = [...comparableStays(), stay({ startDate: '2026-12-20', endDate: '2026-12-22', bookedOn: '2026-12-05' })];
+  const stays = [...comparableStays(), stay({ startDate: '2026-12-20', endDate: '2026-12-22', bookedOn: '2026-12-05' })]; // date-literal-ok: pure inputs
   assert.equal(build(stays).pickup.last7.current, 0);
   assert.equal(build(stays).pickup.last30.current, 1);
   assert.equal(build(stays, { horizon: 'rolling' }).pickup.last7.current, 2);

@@ -38,7 +38,7 @@ test('rule 1 — the horizon switch is labelled by the server and reports the ch
 });
 
 test('rule 1 — the horizon is sent to the server with the measure, nights by default (rule 2)', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows, horizon: { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' } }));
+  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows, horizon: { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' } })); // date-literal-ok: pure inputs
   render(card({ horizon: 'rolling', propertyId: '3' }));
   await screen.findByText(/contre 6 l'an dernier/);
   expect(api.getFinancePace).toHaveBeenCalledWith({ propertyId: '3', metric: 'nights', horizon: 'rolling' });
@@ -58,7 +58,7 @@ test('rule 5 — not comparable: no last-year line is drawn, the final marker an
   api.getFinancePace.mockResolvedValue(paceFixture({
     comparable: false, months: [rowFixture({ sameTimeLastYear: null, delta: null, tone: 'neutral', deltaLabel: '—', bar: { final: 100, current: 10, tick: null } })],
     answer: answerFixture({ title: '6 nuits réservées au 7 déc.', change: null, text: "L'an dernier a fini à 8 nuits.", notice: 'Comparaison à partir du 13 avril 2027.' }),
-    curve: curveFixture({ gap: null, points: [{ date: '2026-04-13', current: 0, lastYear: null }, { date: '2026-12-07', current: 6, lastYear: null }, { date: '2027-12-31', current: null, lastYear: null }] }),
+    curve: curveFixture({ gap: null, points: [{ date: '2026-04-13', current: 0, lastYear: null }, { date: '2026-12-07', current: 6, lastYear: null }, { date: '2027-12-31', current: null, lastYear: null }] }), // date-literal-ok: pure inputs
   }));
   render(card());
   await screen.findByText('Comparaison à partir du 13 avril 2027.');
