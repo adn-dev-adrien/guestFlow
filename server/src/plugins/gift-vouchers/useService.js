@@ -534,7 +534,13 @@ function createUseService({
   const frDay = (iso) => rules.formatFrDate(iso);
 
   /** The first name the confirmation opens on: the use's own (the recipient's, as typed), else the voucher's recipient. */
-  const firstNameOfUse = (use, voucher) => sdk.coreModule('sessionMailFacts').firstNameOf(use.name || voucher.recipientFirstName);
+  // The use stores one name; the voucher's beneficiary first name, when the use's name starts with it, is the whole first name (« Marie Claire »).
+  const firstNameOfUse = (use, voucher) => {
+    const name = String(use.name || '').trim();
+    const recipient = String(voucher.recipientFirstName || '').trim();
+    if (recipient && (!name || name.toLowerCase().startsWith(recipient.toLowerCase()))) return recipient;
+    return sdk.coreModule('sessionMailFacts').firstNameOf(name);
+  };
 
   const termsVersionOf = (use) => {
     const row = use.termsVersionId ? db.prepare('SELECT version FROM terms_versions WHERE id = ?').get(use.termsVersionId) : null;

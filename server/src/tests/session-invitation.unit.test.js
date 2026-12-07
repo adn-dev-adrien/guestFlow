@@ -72,11 +72,11 @@ test('rule 9 — the English invitation speaks English', () => {
   assert.ok(description.replace(/\\,/g, ',').includes('In your bag: a swimsuit. Bathrobes, towels and shoes will be waiting for you.'));
 });
 
-test('rule 9 — the UID is stable across resends (SEQUENCE 0, same UID), on the domain of the house e-mail', () => {
+test('rule 9 — the UID is stable across resends (SEQUENCE 0, same UID), on a fixed domain (a changed house e-mail never duplicates the event)', () => {
   const first = build({ now: new Date('2026-12-07T14:00:00Z') });
   const again = build({ now: new Date('2026-12-08T09:30:00Z') });
   const uid = (ics) => unfolded(ics.content).find((l) => l.startsWith('UID:'));
-  assert.equal(uid(first), 'UID:session-3f9a1c7e@domainesolio.com');
+  assert.equal(uid(first), 'UID:session-3f9a1c7e@guestflow');
   assert.equal(uid(first), uid(again));
 });
 
@@ -98,12 +98,15 @@ test('rule 11 — GEO, the Apple structured location and the travel advisory onl
   assert.equal(/GEO:|X-APPLE/.test(without), false);
 });
 
-test('rule 10 — the reminder is the day before at 18 h Paris, converted to UTC with the day\'s DST', () => {
+test('rule 10 — the reminder is the day before at 18 h Paris, said relative to the start (Outlook honours only that), with the day\'s DST', () => {
   const winter = unfolded(build().content);
-  assert.ok(winter.includes('TRIGGER;VALUE=DATE-TIME:20261211T170000Z'));
+  assert.ok(winter.includes('TRIGGER;RELATED=START:-PT1440M'));
   assert.ok(winter.includes('ACTION:DISPLAY'));
   const summer = unfolded(build({ now: new Date('2026-07-01T10:00:00Z'), invitation: { ...INVITATION, date: '2026-07-12' } }).content);
-  assert.ok(summer.includes('TRIGGER;VALUE=DATE-TIME:20260711T160000Z'));
+  assert.ok(summer.includes('TRIGGER;RELATED=START:-PT1440M'));
+  // Across the spring change (29/03/2026 02:00): the day before 18 h to the 29th at 18 h is 23 hours.
+  const dst = unfolded(build({ now: new Date('2026-03-01T10:00:00Z'), invitation: { ...INVITATION, date: '2026-03-29' } }).content);
+  assert.ok(dst.includes('TRIGGER;RELATED=START:-PT1380M'));
   assert.equal(parisToUtc('2026-03-28', '18:00').toISOString(), '2026-03-28T17:00:00.000Z');
   assert.equal(parisToUtc('2026-03-29', '18:00').toISOString(), '2026-03-29T16:00:00.000Z');
 });
@@ -116,7 +119,7 @@ test('rule 10 — a reminder already past at send time is left out', () => {
 test('rule 10 — a session at 18:30 keeps the day-before alarm at 18 h', () => {
   const lines = unfolded(build({ invitation: { ...INVITATION, start: '18:30', end: '19:30' } }).content);
   assert.ok(lines.includes('DTSTART;TZID=Europe/Paris:20261212T183000'));
-  assert.ok(lines.includes('TRIGGER;VALUE=DATE-TIME:20261211T170000Z'));
+  assert.ok(lines.includes('TRIGGER;RELATED=START:-PT1470M'));
 });
 
 test('edge — `;` `,` accents and line breaks are escaped; no line passes 75 octets; no accent is cut', () => {
@@ -126,8 +129,8 @@ test('edge — `;` `,` accents and line breaks are escaped; no line passes 75 oc
     assert.ok(Buffer.byteLength(line, 'utf8') <= 75, `${Buffer.byteLength(line, 'utf8')} octets: ${line}`);
   }
   const joined = unfolded(ics.content);
-  assert.ok(joined.includes('SUMMARY:Bain\; nordique\\, très chaud · Maison\; des\\, Écrins \\\\ 🏔️'));
-  assert.ok(joined.includes('LOCATION:Hameau de l’Écureuil\\, ligne 2\;\\, Satillieu'));
+  assert.ok(joined.includes('SUMMARY:Bain\\; nordique\\, très chaud · Maison\\; des\\, Écrins \\\\ 🏔️'));
+  assert.ok(joined.includes('LOCATION:Hameau de l’Écureuil\\, ligne 2\\;\\, Satillieu'));
   assert.equal(ics.content.includes('�'), false);
 });
 
@@ -140,7 +143,7 @@ test('folding — a long line continues on lines that start with one space and u
 });
 
 test('escapeText — backslash, semicolon, comma and newline', () => {
-  assert.equal(escapeText('a\\b;c,d\ne'), 'a\\\\b\;c\\,d\\ne');
+  assert.equal(escapeText('a\\b;c,d\ne'), 'a\\\\b\\;c\\,d\\ne');
 });
 
 test('rule 8 — no usable date or time says nothing (null)', () => {
@@ -225,7 +228,7 @@ test('rule 8 — the voucher template carries one too, under its own UID', async
   await ctx.mail.sendTemplate({
     stableKey: 'voucher_use_confirmation', to: 'a@b.test', vars: { ...mailFacts, voucherNumber: 'BC-1' }, invitation: { ...INVITATION, uid: 'voucher-use-12' },
   });
-  assert.ok(unfolded(sent[0].icalEvent.content).includes('UID:voucher-use-12@domainesolio.com'));
+  assert.ok(unfolded(sent[0].icalEvent.content).includes('UID:voucher-use-12@guestflow'));
 });
 
 // ── the transport and the development outbox ──

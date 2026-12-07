@@ -76,11 +76,13 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
      person (included up to `equipmentIncludedExternal`, billed beyond). Its quantity is `people`, its label the
      article's name in the mail's language, plural from the catalogue (« 4 peignoirs »).
    - **Towels provided** = a line of the order (bought add-on, or included in the voucher) whose article is a towel
-     article — an option with a `towel*PerPerson` count above 0, or a linen item of category `towel`. Never a
-     search on the word « serviette ».
+     article — an option counted as bathroom linen (`countsAsBathroomLinen = 1`) with a `towel*PerPerson` count
+     above 0. Never a search on the word « serviette ». *(Review 2026-12-07: every option carries the schema's
+     default towel counts 1/0/1, so the counts alone would make a bottle of champagne a towel.)*
    - `bringsTowel` = no towel provided. The swimsuit is always asked.
    - `sessionProvided` lists what is provided, quantities first, joined by « , » (« 4 peignoirs, 4 serviettes »);
-     other add-ons (drinks…) join it too, by their label and quantity. `hasSessionProvided` is false when empty.
+     other add-ons (drinks…) join it too, as the catalogue names them, « 2 × Champagne - bouteille 75cl »
+     (no made-up plural, no lowercasing). `hasSessionProvided` is false when empty.
    - **Shoes are always provided** — house prose in the template, added 2026-12-07 (Adrien): no variable, no catalogue lookup. The one « provided on site » sentence of « Dans votre sac » names them
      in each of the four cases (EN: « Bathrobes, towels and shoes will be waiting for you. » · « Bathrobes and shoes… » · « Towels and shoes… » · « Shoes will be waiting for you. »), never in « Compris ».
    - Nothing is ever offered for sale in the mail (guest-email tone rule).
@@ -119,9 +121,11 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
    - `DESCRIPTION`: the session's hours and people, « Arrivez une dizaine de minutes avant… », the same « Dans
      votre sac » sentence as the mail, shoes included, the directions link, « Une question ou un imprévu : {{companyPhone}} ».
    - `URL` = `routeUrl`. `STATUS:CONFIRMED`.
-   - `UID` stable per booking (`session-<order ref>@<domain>`, `voucher-use-<id>@<domain>`, domain of the house's
-     email): « Renvoyer » updates the event in the calendar, never duplicates it. `SEQUENCE:0`, `DTSTAMP` now.
-10. **Reminder the day before at 18 h** (Paris): one `VALARM` `ACTION:DISPLAY`, absolute trigger. Already past at
+   - `UID` stable per booking (`session-<order ref>@guestflow`, `voucher-use-<id>@guestflow` — a fixed domain, so a
+     changed house e-mail never duplicates the event): « Renvoyer » updates the event in the calendar, never duplicates it. `SEQUENCE:0`, `DTSTAMP` now.
+10. **Reminder the day before at 18 h** (Paris): one `VALARM` `ACTION:DISPLAY`, its trigger said relative
+    to the start (`TRIGGER;RELATED=START:-PT1440M`, 1380/1500 across a DST change, 1470 for an 18:30 start): the same
+    instant, and Outlook honours only relative triggers. Already past at
     send time (session booked for the next morning, at 20 h) → no `VALARM`. Apple Calendar and Outlook honour it;
     Google Calendar ignores alarms of an invitation and applies the user's own (stated, accepted 2026-12-07).
 11. **Time to leave (iPhone).** When the house's GPS position is set (rule 13), the event also carries `GEO`,
@@ -235,8 +239,9 @@ Implemented 2026-12-07 on `feature/session-confirmation-mail`.
 Deviations from the text above, and why:
 - **Shoes** (Adrien, 2026-12-07): added to the « provided on site » sentence, with the flag `providedNone` (rules 2, 3, 5, 9).
 - **CGV link** targets the `resource` terms the customer accepted: `buildCgvUrl(settings, version, activity)` gained an `activity` argument and writes `/cgv/?activity=resource&v=N` (the lodging's `/cgv/?v=N` would show the wrong terms). Plugins pass `cgvVersion`; the core builds `cgvUrl`/`hasCgvUrl` (and `routeUrl`/`hasRouteUrl`) in `outsideMailTemplates`.
-- **Plural** of an article (« 4 peignoirs ») is made from the catalogue name (the catalogue has no plural field): « s » on the words before the first « de/à/en » in French, on the last word in English.
-- **Towels**: a linen item of category `towel` cannot be a line of an online order (those lines are options), so only the option's `towel*PerPerson` counts decide.
+- **Plural** of the bathrobes and towels (« 4 peignoirs ») is made from the catalogue name (the catalogue has no plural field): « s » (« x » after -eau/-eu/-au) on the words before the first « de/à/en » in French, on the last word in English. Other add-ons keep their catalogue name, « 2 × Libellé ».
+- **First name** (review 2026-12-07): the site order's first name is printed whole (« Marie Claire »); a « Mon bain » use stores one name, so the voucher's beneficiary first name is used when the use's name starts with it, else its first word.
+- **Towels**: a linen item of category `towel` cannot be a line of an online order (those lines are options), so only an option counted as bathroom linen with a `towel*PerPerson` count decides.
 - **Offered drink** of a voucher joins « Compris » (« une boisson offerte »), as the former mail stated it.
 - **Refusal body** of `PUT /api/settings` follows the settings convention `{ code: 'SETTINGS_INVALID', errors: { companyPosition }, field, message }`.
 - The new flag `hasRouteUrl` guards the « Itinéraire » line (position set without an address still gives a route).

@@ -67,6 +67,7 @@ function pluralWord(word, lang) {
     return `${word}s`;
   }
   if (/[sxz]$/i.test(word)) return word;
+  if (/(eau|eu|au)$/i.test(word)) return `${word}x`;
   if (/al$/i.test(word)) return `${word.slice(0, -2)}aux`;
   return `${word}s`;
 }
@@ -93,9 +94,10 @@ const optionIdOf = (articleRef) => {
   return match ? Number(match[1]) : null;
 };
 
-/** What an option row says of towels: the catalogue's own counts, never its wording. */
+/** What an option row says of towels: an article counted as bathroom linen, with a towel count — the catalogue's own data, never its wording. Every option carries towel
+ * counts by schema default (1/0/1); only `countsAsBathroomLinen` makes them mean anything (plugins/linen/laundryModel.js). */
 function countsTowels(row) {
-  return Boolean(row) && ['towelLargePerPerson', 'towelMediumPerPerson', 'towelSmallPerPerson'].some((column) => Number(row[column]) > 0);
+  return Boolean(row) && Number(row.countsAsBathroomLinen) === 1 && ['towelLargePerPerson', 'towelMediumPerPerson', 'towelSmallPerPerson'].some((column) => Number(row[column]) > 0);
 }
 
 function sessionMailFacts({
@@ -103,7 +105,7 @@ function sessionMailFacts({
 }) {
   const language = lang === 'en' ? 'en' : 'fr';
   const resolver = names || (language === 'en' ? require('./translationResolver').forLang('en') : null);
-  const rowOf = (id) => (db && id ? db.prepare('SELECT id, title, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson FROM options WHERE id = ?').get(id) || null : null);
+  const rowOf = (id) => (db && id ? db.prepare('SELECT id, title, countsAsBathroomLinen, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson FROM options WHERE id = ?').get(id) || null : null);
   const count = Number(people) > 0 ? Number(people) : 0;
   const said = (qty, label) => {
     const n = Number(qty) > 0 ? Number(qty) : 0;
@@ -122,8 +124,12 @@ function sessionMailFacts({
   for (const line of lines || []) {
     const id = optionIdOf(line && line.articleRef);
     if (!id || id === equipmentId || !(Number(line.qty) > 0)) continue;
-    if (countsTowels(rowOf(id))) towels = true;
-    provided.push(said(line.qty, line.label));
+    if (countsTowels(rowOf(id))) {
+      towels = true;
+      provided.push(said(line.qty, line.label));
+    } else {
+      provided.push(Number(line.qty) > 1 ? `${Number(line.qty)} × ${line.label}` : String(line.label || ''));
+    }
   }
   const items = [
     ...(robes ? [said(count, equipmentTitle)] : []),
@@ -132,7 +138,7 @@ function sessionMailFacts({
   ];
 
   const name = String(resourceName || '').trim();
-  const first = firstNameOf(firstName);
+  const first = String(firstName == null ? '' : firstName).trim();
   return {
     vars: {
       clientFirstName: first,

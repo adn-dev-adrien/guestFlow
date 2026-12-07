@@ -74,7 +74,7 @@ const TEXT = Object.freeze({
 function escapeText(text) {
   return String(text == null ? '' : text)
     .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\;')
+    .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
     .replace(/\r\n|\r|\n/g, '\\n');
 }
@@ -138,11 +138,6 @@ const slug = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '
 
 const oneLine = (address) => String(address || '').split(/\s*[\r\n]+\s*/).map((part) => part.trim()).filter(Boolean).join(', ');
 
-const domainOf = (email) => {
-  const at = String(email || '').lastIndexOf('@');
-  const domain = at >= 0 ? String(email).slice(at + 1).trim().toLowerCase() : '';
-  return /^[a-z0-9.-]+$/.test(domain) ? domain : 'guestflow.local';
-};
 
 function descriptionOf(words, facts, phone) {
   const f = facts || {};
@@ -178,7 +173,7 @@ function buildSessionInvitation({
     'METHOD:REQUEST',
     ...VTIMEZONE,
     'BEGIN:VEVENT',
-    `UID:${uid}@${domainOf(organizerAddress)}`,
+    `UID:${uid}@guestflow`,
     'SEQUENCE:0',
     `DTSTAMP:${stamp(now)}`,
     `DTSTART;TZID=${TIMEZONE}:${localStamp(date, start)}`,
@@ -199,9 +194,11 @@ function buildSessionInvitation({
     lines.push(`ATTENDEE;CN=${quoted(attendee.name || attendee.email)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${attendee.email}`);
   }
   // Rule 10 — the day before at 18 h, Paris; a reminder already past is no reminder.
+  // Said relative to the start (Outlook honours only relative triggers): the same instant, across a DST change too.
   const reminder = parisToUtc(dayBefore(date), REMINDER_CLOCK);
   if (reminder.getTime() > now.getTime()) {
-    lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(title)}`, `TRIGGER;VALUE=DATE-TIME:${stamp(reminder)}`, 'END:VALARM');
+    const minutes = Math.round((parisToUtc(date, start).getTime() - reminder.getTime()) / 60000);
+    lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(title)}`, `TRIGGER;RELATED=START:-PT${minutes}M`, 'END:VALARM');
   }
   lines.push('END:VEVENT', 'END:VCALENDAR');
 

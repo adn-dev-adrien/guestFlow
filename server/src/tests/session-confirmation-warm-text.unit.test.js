@@ -13,13 +13,15 @@ const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 const facts = require('../utils/sessionMailFacts');
 
 const OPTIONS = {
-  7: { id: 7, title: 'Peignoir', towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
-  9: { id: 9, title: 'Serviette de bain', towelLargePerPerson: 1, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
-  11: { id: 11, title: 'Boisson chaude', towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
+  7: { id: 7, title: 'Peignoir', countsAsBathroomLinen: 0, towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
+  9: { id: 9, title: 'Serviette de bain', countsAsBathroomLinen: 1, towelLargePerPerson: 1, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
+  11: { id: 11, title: 'Boisson chaude', countsAsBathroomLinen: 0, towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
   // A towel the catalogue names « Linge » — the wording says nothing, the per-person count does.
-  12: { id: 12, title: 'Linge de bain', towelLargePerPerson: 0, towelMediumPerPerson: 2, towelSmallPerPerson: 0 },
+  12: { id: 12, title: 'Linge de bain', countsAsBathroomLinen: 1, towelLargePerPerson: 0, towelMediumPerPerson: 2, towelSmallPerPerson: 0 },
   // A word that looks like a towel, counting none: never read as one.
-  13: { id: 13, title: 'Serviette brodée à offrir', towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
+  13: { id: 13, title: 'Serviette brodée à offrir', countsAsBathroomLinen: 0, towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
+  // Review 2026-12-07: every option carries the schema's towel counts (1/0/1); a drink is no towel unless counted as bathroom linen.
+  14: { id: 14, title: 'Champagne - bouteille 75cl', countsAsBathroomLinen: 0, towelLargePerPerson: 1, towelMediumPerPerson: 0, towelSmallPerPerson: 1 },
 };
 const db = { prepare: () => ({ get: (id) => OPTIONS[id] || null }) };
 const withRobes = { id: 1, name: 'Bain nordique', equipmentArticleRef: 'option:7' };
@@ -36,7 +38,7 @@ const HOUSE = {
 };
 
 const SITE = {
-  companyName: 'Domaine Solio', address: HOUSE.companyAddress, resourceName: 'Bain nordique', date: '2026-12-12', start: '18:00', end: '20:00', people: 4, parts: [{ label: '18:00 – 20:00 · soirée', cents: 6000 }], extras: [], dueCents: 8000, resource: withRobes, db, firstName: 'Camille Martin', termsVersion: 3, // date-literal-ok: a text built from the day it is given
+  companyName: 'Domaine Solio', address: HOUSE.companyAddress, resourceName: 'Bain nordique', date: '2026-12-12', start: '18:00', end: '20:00', people: 4, parts: [{ label: '18:00 – 20:00 · soirée', cents: 6000 }], extras: [], dueCents: 8000, resource: withRobes, db, firstName: 'Camille', termsVersion: 3, // date-literal-ok: a text built from the day it is given
 };
 const site = (over = {}, lang = 'fr', settings = HOUSE) => {
   const built = sessionFacts({
@@ -102,7 +104,7 @@ test('rule 3 — no equipment and no towel taken: swimsuit and towel, no « Comp
 
 test('rule 3 — towels only (no equipment): « Serviettes et chaussures vous attendront sur place » ; other add-ons join « Compris » by label and quantity', () => {
   const { text } = site({ resource: noEquipment, extras: [{ articleRef: 'option:9', label: 'Serviette de bain', qty: 1, cents: 300 }, { articleRef: 'option:11', label: 'Boisson chaude', qty: 2, cents: 600 }] });
-  assert.match(text, /- Compris : 1 serviette de bain, 2 boissons chaudes\n/);
+  assert.match(text, /- Compris : 1 serviette de bain, 2 × Boisson chaude\n/);
   assert.match(text, /- Dans votre sac : un maillot de bain\. Serviettes et chaussures vous attendront sur place\./);
 });
 
@@ -234,4 +236,18 @@ test('rule 3 (shoes, 2026-12-07) — the shoes are always provided: one sentence
     }
   }
   assert.doesNotMatch(site().text.split('Votre arrivée')[0], /chaussures/);
+});
+
+test('rule 3 (review 2026-12-07) — a drink left at the schema\'s towel counts is no towel: the towel is still asked, the drink listed as « 2 × label »', () => {
+  const out = facts.sessionMailFacts({
+    lang: 'fr', db, resource: withRobes, resourceName: 'Bain nordique', people: 2, date: '2026-12-12', start: '18:00', end: '20:00', // date-literal-ok: a text built from the day it is given
+    lines: [{ articleRef: 'option:14', qty: 2, label: 'Champagne - bouteille 75cl' }],
+  });
+  assert.equal(out.flags.bringsTowel, true);
+  assert.equal(out.vars.sessionProvided, '2 peignoirs, 2 × Champagne - bouteille 75cl');
+});
+
+test('rule 5 (review 2026-12-07) — the order\'s first name is printed whole: « Marie Claire » stays « Marie Claire »', () => {
+  const out = facts.sessionMailFacts({ lang: 'fr', db, resource: noEquipment, resourceName: 'Bain nordique', people: 1, date: '2026-12-12', start: '18:00', end: '20:00', firstName: ' Marie Claire ' }); // date-literal-ok: a text built from the day it is given
+  assert.equal(out.vars.clientFirstName, 'Marie Claire');
 });
