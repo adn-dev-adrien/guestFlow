@@ -63,12 +63,12 @@ event's dates; the resources stay bookable from the event's guest app.
 
 ### Composition
 
-4. Each property of the privatization is **Occupé** (guests sleep there: arrivals, departures, cleaning and
+4. _(amended 2026-12-07 by [composed-stay-party-per-property](composed-stay-party-per-property.md): once the operator changed a counter, the server no longer chooses or moves anything (party-per-property rule 7); « Répartir automatiquement » restores this rule.)_ Each property of the privatization is **Occupé** (guests sleep there: arrivals, departures, cleaning and
    planning rows) or **Bloqué seulement** (closed to others, nobody sleeps there, no cleaning row). At least one
    property is occupied. Default (V4, 2026-11-29): the server proposes **the fewest properties that sleep the
    party**, largest capacity first (ties by name); the others are blocked only. The operator flips a property with
    its switch; the placement follows.
-5. The party is entered once for the event in three bands: **Adultes**, **Enfants (2–17 ans)**, **Bébés
+5. _(amended 2026-12-07 by [composed-stay-party-per-property](composed-stay-party-per-property.md): the party is still typed once, and can then be split by hand per property from « Plan de couchage » (party-per-property rules 2, 7, 9).)_ The party is entered once for the event in three bands: **Adultes**, **Enfants (2–17 ans)**, **Bébés
    (< 2 ans)** — stored in the core's `adults`, `children` and `babies` (`teens` stays 0 on a privatization).
    The three counters are always visible (V4 arbitrage B3). It is then **placed automatically**, band by band: the
    server fills the occupied properties largest capacity first — adults and children up to each property's `maxGuests` (one bed each), babies up to its `maxBabies`
@@ -82,7 +82,7 @@ event's dates; the resources stay bookable from the event's guest app.
    and children placed there (adults + children ≤ beds, refused on the line otherwise), a price per person per
    night (≥ 0, editable, may be 0). Babies are never placed on an extra bed. Extra beds owe no tourist tax; they
    show on their property's planning row (rule 22).
-7. Every person of the party must sleep somewhere, **band by band**: placed adults = adults, placed children =
+7. _(amended 2026-12-07 by [composed-stay-party-per-property](composed-stay-party-per-property.md): « Reste à placer » at the top of the plan reads the same per-band gaps (party-per-property rules 4-6); the save stays refused while it is not 0 (rule 12).)_ Every person of the party must sleep somewhere, **band by band**: placed adults = adults, placed children =
    children, placed babies = babies. Any gap refuses the save with its reason, per band: « 2 adultes sans
    couchage », « 1 enfant sans couchage », « 1 bébé sans lit bébé », or the opposite « 1 couchage adulte de
    trop » / « 1 lit bébé de trop ». Each gap comes with its remedy from the server (`placement.<band>.remedy`),

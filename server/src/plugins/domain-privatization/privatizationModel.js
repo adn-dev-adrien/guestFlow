@@ -65,7 +65,7 @@ function createModel(db) {
       id: Number(b.id), propertyId: Number(b.propertyId), label: b.label, beds: Number(b.beds),
       adults: Number(b.adults), children: Number(b.children), pricePerPersonNight: Number(b.pricePerPersonNight),
     }));
-    return { mode: modeOf(id), properties, extraBeds };
+    return { mode: modeOf(id), byHand: stmt('SELECT placementByHand FROM privatizations WHERE reservationId = ?').get(id).placementByHand === 1, properties, extraBeds };
   }
 
   // The privatizations that are reservations (a devis blocks nothing, rule 10) and overlap [from, to], each with the properties it covers.
@@ -99,10 +99,12 @@ function createModel(db) {
 
   // Rule 3 — what the save stores for a privatization: each property's price, tax, frozen nights and tariff, and the extra beds. `handle` is the
   // connection the fiche is being saved on, so the rows land in the same transaction.
-  function replace(handle, reservationId, { parts, extraBeds, mode = 'privatization' }) {
+  function replace(handle, reservationId, {
+    parts, extraBeds, mode = 'privatization', byHand = false,
+  }) {
     const id = Number(reservationId);
     handle.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(id);
-    handle.prepare('UPDATE privatizations SET mode = ? WHERE reservationId = ?').run(mode === 'multi' ? 'multi' : 'privatization', id);
+    handle.prepare('UPDATE privatizations SET mode = ?, placementByHand = ? WHERE reservationId = ?').run(mode === 'multi' ? 'multi' : 'privatization', byHand ? 1 : 0, id);
     // Rule 19bis — the « Déclaré » stamps outlive the rewrite: read before the rows go, put back on the rows that come back.
     const declared = new Map(handle.prepare('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
       .all(id).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
@@ -132,7 +134,8 @@ function createModel(db) {
     const from = Number(fromId);
     const to = Number(toId);
     if (!isPrivatization(from)) return;
-    db.prepare('INSERT OR IGNORE INTO privatizations (reservationId, mode) VALUES (?, ?)').run(to, modeOf(from));
+    db.prepare('INSERT OR IGNORE INTO privatizations (reservationId, mode, placementByHand) VALUES (?, ?, ?)')
+      .run(to, modeOf(from), stmt('SELECT placementByHand FROM privatizations WHERE reservationId = ?').get(from).placementByHand);
     db.prepare(`INSERT INTO privatization_properties
       (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, doubleBeds, singleBeds)
       SELECT ?, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, doubleBeds, singleBeds FROM privatization_properties WHERE reservationId = ?`).run(to, from);

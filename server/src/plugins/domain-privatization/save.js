@@ -161,6 +161,7 @@ function createStaySave({
       stayComposition: {
         plugin: PLUGIN_ID,
         mode: stored.mode || 'privatization',
+        byHand: stored.byHand,
         properties: stored.properties.map((row) => ({
           propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies, ...(row.babyBeds === null ? {} : { babyBeds: row.babyBeds }), doubleBeds: row.doubleBeds, singleBeds: row.singleBeds,
         })),

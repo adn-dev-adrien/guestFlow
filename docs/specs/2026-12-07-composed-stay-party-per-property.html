@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groupe placé par logement — résumé et maquette</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E; --divider: rgba(60,54,36,.1);
+    --success: #3E7D54; --success-soft: rgba(62,125,84,.12); --success-text: #2C5E3D;
+    --error: #A8433A; --error-soft: rgba(168,67,58,.1); --error-text: #8A3029;
+    --warning-soft: rgba(143,106,29,.12); --warning-text: #6E5216;
+    --info-soft: rgba(49,85,110,.1); --info-text: #31556E;
+    --disabled-bg: rgba(39,37,31,.05);
+    --r: 14px; --shadow: 0 3px 16px rgba(60,54,36,.09); --tile-shadow: 0 2px 10px rgba(60,54,36,.07);
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.25 var(--serif); margin: 0 0 4px; }
+  h2 { font: 600 1.3rem/1.25 var(--serif); margin: 0 0 16px; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0 0 8px; }
+  .panel-label { font: 600 .74rem/1.3 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: .875rem; }
+  .num { font-variant-numeric: tabular-nums; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin-bottom: 24px; }
+  @media (min-width: 600px) { .card { padding: 24px; } main { padding: 32px 24px 80px; } }
+  .summary dl { margin: 0; display: grid; gap: 12px; }
+  .summary dt { font-weight: 600; }
+  .summary dd { margin: 2px 0 0; color: var(--ink); }
+  .summary ul { margin: 4px 0 0; padding-left: 20px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font: 600 .8rem/1.6 var(--sans); white-space: nowrap; }
+  .badge.success { background: var(--success-soft); color: var(--success-text); }
+  .badge.error { background: var(--error-soft); color: var(--error-text); }
+  .badge.warning { background: var(--warning-soft); color: var(--warning-text); }
+  .badge.info { background: var(--info-soft); color: var(--info-text); }
+
+  /* Fake page bar */
+  .pagebar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--white); border: 1px solid var(--divider); border-radius: var(--r); padding: 8px 12px; margin-bottom: 16px; }
+  .pagebar .title { font: 600 1.2rem/1.2 var(--serif); }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--divider); background: var(--white); color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; }
+  .icon-btn.save { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .icon-btn.save:hover { background: var(--fir-dark); }
+  .icon-btn:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; padding: 3px; background: var(--white); margin-bottom: 16px; flex-wrap: wrap; }
+  .seg button { border: 0; background: none; font: 500 .875rem var(--sans); color: var(--muted); padding: 8px 14px; border-radius: 999px; min-height: 40px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--fir-tint); color: var(--fir); font-weight: 600; }
+
+  /* Steppers (QuantityField look) */
+  .steppers { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qty { position: relative; border: 1px solid rgba(39,37,31,.23); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 2px; background: var(--white); }
+  .qty.error { border-color: var(--error); }
+  .qty.disabled { background: var(--disabled-bg); }
+  .qty label { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: var(--white); font: 400 .75rem/1.2 var(--sans); color: var(--muted); max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qty.disabled label { background: linear-gradient(var(--white) 50%, transparent 50%); }
+  .qty output { font: 500 1rem var(--sans); font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center; }
+  .qty button { width: 40px; height: 44px; border: 0; background: none; border-radius: 10px; font: 500 1.25rem/1 var(--sans); color: var(--fir); cursor: pointer; flex: none; }
+  .qty button:hover:not([aria-disabled="true"]) { background: var(--fir-tint); }
+  .qty button[aria-disabled="true"] { color: rgba(39,37,31,.26); cursor: not-allowed; }
+  .helper { font-size: .75rem; line-height: 1.35; color: var(--muted); margin: 4px 4px 0; min-height: 1em; }
+  .helper.error { color: var(--error-text); }
+  .field { min-width: 0; }
+
+  .plan-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 24px 0 8px; }
+  .text-btn { border: 0; background: none; color: var(--fir); font: 500 .875rem var(--sans); padding: 0 8px; min-height: 44px; border-radius: 10px; cursor: pointer; }
+  .text-btn:hover { background: var(--fir-tint); }
+  .remaining { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--divider); background: var(--white); }
+  .remaining strong { font-weight: 600; }
+  @media (max-width: 599px) { .plan-head .text-btn { width: 100%; border: 1px solid var(--divider); } }
+
+  .tiles { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 600px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tile { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--divider); background: var(--white); min-width: 0; transition: background-color .15s ease-out, border-color .15s ease-out; }
+  .tile.on { border-color: var(--fir); background: var(--fir-tint); }
+  .tile.on .qty, .tile.on .qty label { background: var(--white); }
+  .tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tile-name { font-weight: 600; overflow-wrap: anywhere; }
+  .inv b { font-weight: 600; color: var(--ink); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: .875rem; user-select: none; }
+  .switch input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: rgba(39,37,31,.3); position: relative; cursor: pointer; transition: background-color .15s ease-out; margin: 0; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s ease-out; box-shadow: 0 1px 2px rgba(39,37,31,.3); }
+  .switch input:checked { background: var(--fir); }
+  .switch input:checked::after { transform: translateX(16px); }
+  .check input { width: 18px; height: 18px; accent-color: var(--fir); margin: 0; }
+  .tile .steppers { gap: 8px; margin-top: 6px; }
+  @media (max-width: 380px) { .tile .qty button { width: 34px; } }
+
+  .alert { border-radius: 12px; padding: 10px 12px; margin-top: 16px; font-size: .875rem; }
+  .alert.error { background: var(--error-soft); color: var(--error-text); }
+  .alert.success { background: var(--success-soft); color: var(--success-text); }
+
+  /* Arbitrages */
+  fieldset { border: 0; padding: 0; margin: 0 0 24px; }
+  legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+  .choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--divider); border-radius: 12px; margin-bottom: 8px; cursor: pointer; background: var(--white); }
+  .choice:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .choice input { margin-top: 3px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .choice small { display: block; color: var(--muted); font-size: .875rem; margin-top: 2px; }
+  textarea { width: 100%; min-height: 72px; border: 1px solid rgba(39,37,31,.23); border-radius: 12px; padding: 10px 12px; font: 400 .95rem var(--sans); color: var(--ink); resize: vertical; }
+  .copy-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--fir); color: #fff; font: 500 .95rem var(--sans); cursor: pointer; }
+  .btn:hover { background: var(--fir-dark); }
+  pre { white-space: pre-wrap; background: var(--paper); border: 1px solid var(--divider); border-radius: 12px; padding: 12px; font: 400 .82rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .note { font-size: .875rem; color: var(--muted); margin: 0 0 16px; }
+  @media (max-width: 599px) { .copy-row .btn { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Placer le groupe par logement</h1>
+  <p class="muted" style="margin:0 0 24px">Devis privatisation et plusieurs logements · spec <span class="num">composed-stay-party-per-property</span> · 7 décembre 2026</p>
+
+  <section class="card summary" aria-labelledby="s-resume">
+    <h2 id="s-resume">Résumé</h2>
+    <dl>
+      <div><dt>Constat</dt><dd>Le serveur répartit seul le groupe entre les logements. Pour obtenir « 4 au Lodge, 6 à l'Estiva », il faut aujourd'hui taper des lits jusqu'à tomber dessus. La ligne « 4 doubles · 2 simples » se lit comme une réservation alors que c'est ce que le logement peut coucher.</dd></div>
+      <div><dt>Ce qu'on propose</dt><dd><ul>
+        <li>« <b>Couchages possibles :</b> 4 doubles · 2 simples · 2 lits bébé » sur chaque tuile.</li>
+        <li>Trois compteurs Adultes / Enfants / Bébés sur chaque logement occupé ou inclus.</li>
+        <li>Un compteur « Reste à placer » toujours visible, calculé par le serveur, qui passe au vert quand tout le groupe est placé.</li>
+        <li>« Répartir automatiquement » rend la main au serveur.</li>
+      </ul></dd></div>
+      <div><dt>Ce qu'on ne fait pas</dt><dd>Pas de compteurs sur une fiche à un seul logement, pas de bébé sur un couchage d'appoint, pas de noms par logement.</dd></div>
+      <div><dt>Risque</dt><dd>On revient sur la règle du 30/11 (« la répartition est toujours celle du serveur »). Une répartition faite à la main doit survivre à la réouverture de la fiche et à un changement de dates : il faut donc la stocker (une colonne, valeur 0 pour les fiches existantes).</dd></div>
+      <div><dt>Arbitrages tranchés le 7/12</dt><dd>A1 tout passe à la main · B1 ajout à placer, retrait ôté du plus petit logement · C1 compteur en tête du plan. Un logement que j'ouvre se remplit librement dans la limite de ses couchages ; un dépassement du groupe s'affiche « de trop » et bloque l'enregistrement.</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="s-maquette">
+    <h2 id="s-maquette">Maquette — à manipuler</h2>
+    <p class="note">Change le groupe, coupe un logement, place des personnes à la main, puis essaie d'enregistrer avec des personnes restantes.</p>
+    <div class="seg" role="group" aria-label="Type de fiche">
+      <button type="button" data-mode="privatization" aria-pressed="true">Privatisation</button>
+      <button type="button" data-mode="multi" aria-pressed="false">Plusieurs logements</button>
+    </div>
+
+    <div class="pagebar">
+      <span class="title">Devis 2026-118</span>
+      <button class="icon-btn save" id="save" type="button" title="Enregistrer" aria-label="Enregistrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>
+      </button>
+    </div>
+
+    <h2 id="compo-title">Privatisation du domaine</h2>
+    <p class="panel-label" style="margin-bottom:12px">Groupe</p>
+    <div class="steppers" id="party"></div>
+
+    <div class="plan-head">
+      <p class="panel-label">Plan de couchage</p>
+      <button type="button" class="text-btn" id="auto">Répartir automatiquement</button>
+    </div>
+    <div class="remaining" id="remaining" role="status" aria-live="polite"></div>
+    <div class="tiles" id="tiles"></div>
+    <div id="save-result" role="alert"></div>
+  </section>
+
+  <section class="card" aria-labelledby="s-arb">
+    <h2 id="s-arb">Arbitrages</h2>
+
+    <fieldset>
+      <legend>A — Quand je change un compteur d'un logement</legend>
+      <label class="choice"><input type="radio" name="A" value="A1" checked><span>Toute la répartition passe à la main (recommandé)<small>Plus rien ne bouge tout seul : les autres logements gardent leurs nombres, le reste va dans « Reste à placer ». Prévisible.</small></span></label>
+      <label class="choice"><input type="radio" name="A" value="A2"><span>Seul ce logement est figé<small>Le serveur continue de placer le reste du groupe dans les autres logements. Plus rapide, mais des nombres bougent ailleurs.</small></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>B — Le groupe change après une répartition à la main</legend>
+      <label class="choice"><input type="radio" name="B" value="B1" checked><span>Les ajouts vont dans « Reste à placer », les retraits sont ôtés du plus petit logement (recommandé)<small>On n'a jamais « de trop » à corriger soi-même.</small></span></label>
+      <label class="choice"><input type="radio" name="B" value="B2"><span>Rien ne bouge<small>Un retrait affiche « 1 adulte de trop » jusqu'à ce que je baisse un logement.</small></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>C — Où afficher « Reste à placer »</legend>
+      <label class="choice"><input type="radio" name="C" value="C1" checked><span>En tête du plan de couchage (recommandé)<small>Une seule ligne, juste au-dessus des logements où l'on place.</small></span></label>
+      <label class="choice"><input type="radio" name="C" value="C2"><span>Sous chaque compteur du groupe<small>« 2 à placer » sous Adultes, Enfants, Bébés.</small></span></label>
+    </fieldset>
+
+    <label for="remark" class="panel-label" style="display:block;margin-bottom:8px">Remarque (facultatif)</label>
+    <textarea id="remark" placeholder="Une précision, un libellé à changer…"></textarea>
+    <div class="copy-row">
+      <button type="button" class="btn" id="copy">Copier mes choix</button>
+      <span class="small muted" id="copied" role="status"></span>
+    </div>
+    <pre id="choices"></pre>
+  </section>
+</main>
+
+<script>
+(function () {
+  const PROPS = [
+    { id: 1, name: "L'Estiva", d: 6, s: 1, bb: 0 },
+    { id: 2, name: 'Le Lodge', d: 3, s: 2, bb: 2 },
+    { id: 3, name: 'La Granja', d: 2, s: 2, bb: 1 },
+  ].map((p) => ({ ...p, places: 2 * p.d + p.s }));
+  const BANDS = [
+    { key: 'a', label: 'Adultes', one: 'adulte', many: 'adultes', hint: '' },
+    { key: 'c', label: 'Enfants', one: 'enfant', many: 'enfants', hint: ' · 2–17 ans' },
+    { key: 'b', label: 'Bébés', one: 'bébé', many: 'bébés', hint: ' · < 2 ans' },
+  ];
+  const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+  const st = {
+    mode: 'privatization', party: { a: 10, c: 3, b: 1 }, occAuto: true, byHand: false,
+    rows: PROPS.map((p) => ({ id: p.id, occ: true, a: 0, c: 0, b: 0, typed: false })),
+    A: 'A1', B: 'B1', C: 'C1', saveMsg: null,
+  };
+  const prop = (id) => PROPS.find((p) => p.id === id);
+  const fillOrder = () => [...st.rows].sort((x, y) => prop(y.id).places - prop(x.id).places || prop(x.id).name.localeCompare(prop(y.id).name, 'fr'));
+  const sum = (k, rows = st.rows) => rows.filter((r) => r.occ).reduce((t, r) => t + r[k], 0);
+  const remainingOf = (k) => st.party[k] - sum(k);
+  const manual = () => (st.A === 'A1' ? st.byHand : st.rows.some((r) => r.typed));
+
+  // The server's automatic placement (simplified): fixed rows keep their numbers; free occupied rows are filled largest first.
+  function place() {
+    if (st.mode === 'privatization' && st.occAuto) {
+      let need = st.party.a + st.party.c; let babyNeed = st.party.b; let cap = 0; let bcap = 0; const chosen = new Set();
+      fillOrder().forEach((r) => { if (chosen.size && cap >= need) return; chosen.add(r.id); cap += prop(r.id).places; bcap += prop(r.id).bb; });
+      fillOrder().forEach((r) => { if (chosen.has(r.id) || bcap >= babyNeed || !prop(r.id).bb) return; chosen.add(r.id); bcap += prop(r.id).bb; });
+      st.rows.forEach((r) => { r.occ = chosen.has(r.id); });
+    }
+    const fixed = (r) => r.typed && st.A === 'A2';
+    st.rows.forEach((r) => { if (!r.occ) { r.a = 0; r.c = 0; r.b = 0; } else if (!fixed(r)) { r.a = 0; r.c = 0; r.b = 0; } });
+    const left = { a: remainingOf('a'), c: remainingOf('c'), b: remainingOf('b') };
+    fillOrder().filter((r) => r.occ && !fixed(r)).forEach((r) => {
+      const p = prop(r.id);
+      const a = Math.min(Math.max(0, left.a), p.places); r.a = a; left.a -= a;
+      const c = Math.min(Math.max(0, left.c), p.places - a); r.c = c; left.c -= c;
+      const b = Math.min(Math.max(0, left.b), p.bb); r.b = b; left.b -= b;
+    });
+  }
+
+  // Rule 9, B1 — a drop of the group takes people off the smallest properties first.
+  function trim() {
+    BANDS.forEach(({ key }) => {
+      let over = -remainingOf(key);
+      [...fillOrder()].reverse().forEach((r) => { if (over <= 0 || !r.occ) return; const t = Math.min(r[key], over); r[key] -= t; over -= t; });
+    });
+  }
+
+  function setParty(key, v) {
+    st.party[key] = Math.max(0, v);
+    st.saveMsg = null;
+    if (!manual()) place();
+    else if (st.A === 'A2') { if (st.B === 'B1') trim(); place(); }
+    else if (st.B === 'B1') trim();
+    render();
+  }
+
+  function setRow(id, key, v) {
+    const r = st.rows.find((x) => x.id === id);
+    r[key] = Math.max(0, v);
+    st.saveMsg = null;
+    if (st.A === 'A1') st.byHand = true; else { r.typed = true; place(); }
+    render();
+  }
+
+  function setOcc(id, on) {
+    const r = st.rows.find((x) => x.id === id);
+    st.occAuto = false; r.occ = on; st.saveMsg = null;
+    if (!on) { r.a = 0; r.c = 0; r.b = 0; r.typed = false; }
+    if (!manual()) place();
+    else if (st.A === 'A2') place();
+    render();
+  }
+
+  function bounds(r) {
+    const p = prop(r.id);
+    const free = p.places - r.a - r.c;
+    const res = {};
+    ['a', 'c'].forEach((k) => { res[k] = free <= 0 ? 'Plus de place ici' : null; });
+    res.b = r.b >= p.bb ? 'Plus de lit bébé ici' : null;
+    return res;
+  }
+
+  function stepper({ label, value, onChange, plusBlock = null, minusBlock = false, helper = '', helperError = false, disabled = false, error = false }) {
+    const wrap = document.createElement('div'); wrap.className = 'field';
+    const box = document.createElement('div'); box.className = `qty${error ? ' error' : ''}${disabled ? ' disabled' : ''}`;
+    const lab = document.createElement('label'); lab.textContent = label;
+    const out = document.createElement('output'); out.textContent = value; out.setAttribute('aria-label', `${label} : ${value}`);
+    const mk = (txt, aria, blockedReason, delta) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', `${aria} ${label}`);
+      if (blockedReason || disabled) { b.setAttribute('aria-disabled', 'true'); if (typeof blockedReason === 'string') b.title = blockedReason; }
+      else b.addEventListener('click', () => onChange(value + delta));
+      return b;
+    };
+    box.append(lab, mk('−', 'Retirer', minusBlock || value <= 0, -1), out, mk('+', 'Ajouter', plusBlock, 1));
+    const h = document.createElement('p'); h.className = `helper${helperError ? ' error' : ''}`; h.textContent = helper;
+    wrap.append(box);
+    if (helper) wrap.append(h);
+    return wrap;
+  }
+
+  function remainingParts() {
+    const missing = BANDS.map((b) => ({ ...b, n: remainingOf(b.key) })).filter((b) => b.n > 0);
+    const over = BANDS.map((b) => ({ ...b, n: -remainingOf(b.key) })).filter((b) => b.n > 0);
+    return { missing, over, total: missing.reduce((t, b) => t + b.n, 0) };
+  }
+
+  function renderRemaining() {
+    const el = document.getElementById('remaining');
+    const total = st.party.a + st.party.c + st.party.b;
+    el.hidden = st.C !== 'C1' || total === 0;
+    el.innerHTML = '';
+    const { missing, over, total: left } = remainingParts();
+    if (over.length) {
+      el.innerHTML = `<span class="badge error">${over.map((b) => `${plural(b.n, b.one, b.many)} de trop`).join(' · ')}</span><span class="small muted">Baisser un logement.</span>`;
+    } else if (left === 0) {
+      el.innerHTML = '<span class="badge success">Tout le groupe est placé</span>';
+    } else {
+      el.innerHTML = `<strong class="num">Reste à placer : ${left}</strong><span class="muted num">— ${missing.map((b) => plural(b.n, b.one, b.many)).join(' · ')}</span>`;
+    }
+  }
+
+  function render() {
+    const multi = st.mode === 'multi';
+    document.getElementById('compo-title').textContent = multi ? 'Logements de la fiche' : 'Privatisation du domaine';
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === st.mode)));
+
+    const party = document.getElementById('party'); party.innerHTML = '';
+    BANDS.forEach((b) => {
+      const r = remainingOf(b.key);
+      let helper = '';
+      if (st.C === 'C2' && st.party[b.key] > 0) helper = r > 0 ? `${r} à placer` : (r < 0 ? `${-r} de trop` : 'Tous placés');
+      party.append(stepper({ label: `${b.label}${b.hint}`, value: st.party[b.key], onChange: (v) => setParty(b.key, v), helper, helperError: r < 0 }));
+    });
+
+    renderRemaining();
+
+    const tiles = document.getElementById('tiles'); tiles.innerHTML = '';
+    fillOrder().forEach((r) => {
+      const p = prop(r.id);
+      const t = document.createElement('div'); t.className = `tile${r.occ ? ' on' : ''}`;
+      const top = document.createElement('div'); top.className = 'tile-top';
+      const info = document.createElement('div'); info.style.minWidth = '0';
+      const taken = r.occ ? r.a + r.c : 0;
+      const babyTxt = p.bb ? ` · ${r.occ ? r.b : 0} / ${plural(p.bb, 'bébé', 'bébés')}` : '';
+      const cap = r.occ ? `${taken} / ${plural(p.places, 'personne', 'personnes')}${babyTxt}` : (multi ? 'Non choisi' : 'Bloqué · personne, pas de ménage');
+      const inv = [plural(p.d, 'double', 'doubles'), plural(p.s, 'simple', 'simples')].concat(p.bb ? [plural(p.bb, 'lit bébé', 'lits bébé')] : []).join(' · ');
+      info.innerHTML = `<div class="tile-name"></div><div class="small muted num">${cap}</div><div class="small muted inv num"><b>Couchages possibles :</b> ${inv}</div>`;
+      info.querySelector('.tile-name').textContent = p.name;
+      const sw = document.createElement('label'); sw.className = multi ? 'switch check' : 'switch';
+      const input = document.createElement('input'); input.type = multi ? 'checkbox' : 'checkbox'; input.checked = r.occ;
+      if (!multi) input.setAttribute('role', 'switch');
+      input.addEventListener('change', () => setOcc(r.id, input.checked));
+      const txt = document.createElement('span'); txt.textContent = multi ? 'Inclure' : (r.occ ? 'Occupé' : 'Bloqué seulement');
+      sw.append(input, txt);
+      top.append(info, sw);
+      t.append(top);
+      if (r.occ) {
+        const row = document.createElement('div'); row.className = 'steppers';
+        const bd = bounds(r);
+        BANDS.forEach((b) => {
+          if (b.key === 'b' && !p.bb) { row.append(document.createElement('div')); return; }
+          row.append(stepper({ label: b.label, value: r[b.key], onChange: (v) => setRow(r.id, b.key, v), plusBlock: bd[b.key] }));
+        });
+        t.append(row);
+        const full = prop(r.id).places - r.a - r.c <= 0;
+        if (full) { const h = document.createElement('p'); h.className = 'helper'; h.textContent = 'Plus de place ici'; t.append(h); }
+        if (st.A === 'A2' && r.typed) { const bdg = document.createElement('span'); bdg.className = 'badge info'; bdg.textContent = 'Fixé à la main'; bdg.style.justifySelf = 'start'; t.append(bdg); }
+      }
+      tiles.append(t);
+    });
+    if (st.A === 'A1' && st.byHand) {
+      const n = document.createElement('p'); n.className = 'small muted'; n.style.gridColumn = '1 / -1'; n.style.margin = '0';
+      n.textContent = 'Répartition à la main — « Répartir automatiquement » la rend au serveur.';
+      tiles.append(n);
+    }
+
+    const sr = document.getElementById('save-result'); sr.innerHTML = '';
+    if (st.saveMsg) { const a = document.createElement('div'); a.className = `alert ${st.saveMsg.ok ? 'success' : 'error'}`; a.textContent = st.saveMsg.text; sr.append(a); }
+    renderChoices();
+  }
+
+  function renderChoices() {
+    const label = (name) => document.querySelector(`input[name="${name}"]:checked`).closest('label').querySelector('span').firstChild.textContent.trim();
+    const remark = document.getElementById('remark').value.trim();
+    document.getElementById('choices').textContent = [
+      'Spec composed-stay-party-per-property — mes choix :',
+      `A (changement d'un compteur) : ${st.A} — ${label('A')}`,
+      `B (le groupe change ensuite) : ${st.B} — ${label('B')}`,
+      `C (place de « Reste à placer ») : ${st.C} — ${label('C')}`,
+    ].concat(remark ? [`Remarque : ${remark}`] : []).join('\n');
+  }
+
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    st.mode = b.dataset.mode; st.byHand = false; st.saveMsg = null;
+    st.rows.forEach((r, i) => { r.typed = false; r.occ = st.mode === 'multi' ? i < 2 : true; });
+    st.occAuto = st.mode === 'privatization';
+    place(); render();
+  }));
+  document.getElementById('auto').addEventListener('click', () => {
+    st.byHand = false; st.rows.forEach((r) => { r.typed = false; });
+    if (st.mode === 'privatization') st.occAuto = true;
+    st.saveMsg = null; place(); render();
+  });
+  document.getElementById('save').addEventListener('click', () => {
+    const { missing, over } = remainingParts();
+    if (over.length) st.saveMsg = { ok: false, text: `Enregistrement refusé : ${over.map((b) => `${plural(b.n, b.one, b.many)} de trop`).join(', ')}.` };
+    else if (missing.length) st.saveMsg = { ok: false, text: `Enregistrement refusé : ${missing.map((b) => `${plural(b.n, b.one, b.many)} sans ${b.key === 'b' ? 'lit bébé' : 'couchage'}`).join(', ')}.` };
+    else st.saveMsg = { ok: true, text: 'Fiche enregistrée.' };
+    render();
+  });
+  ['A', 'B', 'C'].forEach((n) => document.querySelectorAll(`input[name="${n}"]`).forEach((i) => i.addEventListener('change', () => {
+    st[n] = i.value;
+    if (n === 'A') { st.byHand = false; st.rows.forEach((r) => { r.typed = false; }); place(); }
+    render();
+  })));
+  document.getElementById('remark').addEventListener('input', renderChoices);
+  document.getElementById('copy').addEventListener('click', async () => {
+    const text = document.getElementById('choices').textContent;
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    const c = document.getElementById('copied'); c.textContent = 'Copié — colle-le dans le dialogue.';
+    setTimeout(() => { c.textContent = ''; }, 4000);
+  });
+
+  place(); render();
+}());
+</script>
+</body>
+</html>
