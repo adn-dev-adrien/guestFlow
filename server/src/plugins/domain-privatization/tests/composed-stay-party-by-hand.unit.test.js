@@ -1,4 +1,4 @@
-// specs/reservations/composed-stay-party-per-property.md rules 7, 8, 9, 11, 13, 14 — the party placed by hand per property: the rows keep the operator's numbers,
+// specs/reservations/composed-stay-party-per-property.md rules 7, 8, 9, 10, 11, 13, 14, 15 — the party placed by hand per property: the rows keep the operator's numbers,
 // the counters are bounded by the property's beds only, a group rise goes to « Reste à placer » and a drop is trimmed smallest property first, « Répartir
 // automatiquement » gives the placement back to the server, a property opened starts at 0, and the stored split reopens as typed.
 
@@ -127,6 +127,29 @@ if (requirePlugins(['domain-privatization'])) {
     const old = devisModel.create(fx.body({ stayComposition: fx.FULL.stayComposition }));
     assert.equal(db.prepare('SELECT placementByHand FROM privatizations WHERE reservationId = ?').get(old.data.id).placementByHand, 0);
     assert.equal(reservationBlocks(devisModel.findById(old.data.id))[fx.ID].stayComposition.byHand, false);
+  });
+
+  test('rule 10 — the beds follow the people: beds typed lower than the people placed refuse the save on the property; the cots follow the babies', async () => {
+    const { body } = await call('/quote', {
+      ...range(), adults: 5, children: 0, babies: 0, mode: 'privatization',
+      stayComposition: { plugin: fx.ID, byHand: true, properties: [row(1, { adults: 5, doubleBeds: 2, singleBeds: 0 }), row(2)], extraBeds: [] },
+    });
+    assert.deepEqual(body.refusals.filter((r) => r.field.startsWith('properties.1')).map((r) => [r.field, r.message]), [['properties.1.adults', 'Estiva : 4 personnes au plus (lits tapés)']]);
+    const cots = await placement({ adults: 2, babies: 1 }, [row(1, { adults: 2, babies: 1, babyBeds: 1 }), row(2)], { byHand: true });
+    assert.equal(cots.body.placed[0].babyBeds, 1, 'a typed cot follows its baby');
+    const dropped = await placement({ adults: 2, babies: 0 }, [row(1, { adults: 2, babies: 1, babyBeds: 1 }), row(2)], { byHand: true });
+    assert.deepEqual([dropped.body.placed[0].babies, dropped.body.placed[0].babyBeds], [0, null], 'the baby leaves, the typed cot with it');
+  });
+
+  test('rule 15 — the rest of the fiche reads the split: the stored rows, the option groups and the lead property follow what was placed per property', async () => {
+    const stayComposition = { plugin: fx.ID, byHand: true, properties: [row(1, { adults: 1 }), row(2, { adults: 3, children: 1 })], extraBeds: [] };
+    const created = devisModel.create(fx.body({ adults: 4, children: 1, babies: 0, startDate: fx.inDays(950), endDate: fx.inDays(952), stayComposition }));
+    assert.equal(created.status, 201, JSON.stringify(created));
+    assert.deepEqual(fx.rowsOf('privatization_properties', created.data.id).map((r) => [r.propertyId, r.adults, r.children]).sort(), [[1, 1, 0], [2, 3, 1]]);
+    const { body } = await call('/quote', {
+      ...range(), adults: 4, children: 1, babies: 0, mode: 'privatization', stayComposition,
+    });
+    assert.deepEqual(body.optionGroups.map((g) => [g.propertyId, g.persons]), [[1, 1], [2, 4]]);
   });
 
   test('rule 14 — the dates moving does not re-place a hand split: the placement keeps the stored rows', async () => {

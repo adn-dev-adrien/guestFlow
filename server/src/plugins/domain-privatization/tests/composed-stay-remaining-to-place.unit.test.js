@@ -1,4 +1,4 @@
-// specs/reservations/composed-stay-party-per-property.md rules 1, 4, 5, 6, 12 — « Reste à placer » at the top of the sleeping plan: the server's text and figures
+// specs/reservations/composed-stay-party-per-property.md rules 1, 3, 4, 5, 6, 12 — « Reste à placer » at the top of the sleeping plan: the server's text and figures
 // per band, the people on extra beds counted as placed, the surplus in the error tone, hidden for an empty group, the save refused while it is not 0; and the
 // tile's inventory line worded as a capacity.
 
@@ -54,6 +54,11 @@ test('rule 1 — the inventory line reads as a capacity; a property without baby
   const tile = view.describe({ party: party(2), rows: [property(1, 'Estiva', { adults: 2, doubleBeds: 4, singleBeds: 5, maxBabies: 2 })] }).tiles.properties[0];
   assert.equal(tile.inventoryText, 'Couchages possibles : 4 doubles · 5 simples · 2 lits bébé');
   assert.equal(view.describe({ party: party(2), rows: [property(1, 'Aventura', { doubleBeds: 1, singleBeds: 0, maxBabies: 0 })] }).tiles.properties[0].inventoryText, 'Couchages possibles : 1 double · 0 simple · 0 lit bébé');
+});
+
+test('rule 3 — the capacity line is the sum of the counters over the property\'s places', () => {
+  const tile = view.describe({ party: party(5, 3, 1), rows: [property(1, 'Estiva', { maxGuests: 10, maxBabies: 2, adults: 5, children: 3, babies: 1 })] }).tiles.properties[0];
+  assert.equal(tile.capacityText, '8 / 10 personnes · 1 / 2 bébés');
 });
 
 test('rule 2 — a property left out has no counters or bounds, only its idle text', () => {

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/composed-stay-party-per-property` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -99,9 +99,10 @@ times how many people of the group are still to place, and the tile says plainly
 
 | File | Change | Responsibility |
 |---|---|---|
-| `placement.js` | T | `propose()` takes `byHand`: rows keep their numbers, bounded by `placesOf` / `babyPlacesOf`; rule 9 trims a drop; `remaining(party, rows, extraBeds)` per band (negative = surplus) |
-| `placementView.js` | T | `inventoryText` prefixed « Couchages possibles : »; tile gains `maxAdultsChildren`, `maxBabies`, the helper texts of rule 8; `summary.remaining` `{ total, adults, children, babies, text, tone }`; tile `bounds` = the property's places only (rule 8) |
-| `privatizationController.js` | T | quote / placement / save pass `byHand`; save validates the per-property bounds (rule 8) and gaps (rule 12) |
+| `placement.js` | T | `propose()` takes `byHand`: rows keep their numbers (not clipped: a number over the beds is refused on save, rule 10); rule 9 trims a drop; `remaining(...)` per band (negative = surplus); `freePlaces(...)` |
+| `placementView.js` | T | `inventoryText` prefixed « Couchages possibles : »; occupied tile gains `bounds` `{ adults, children, babies }` (the property's places only, rule 8) and `helpers` `{ people, babies }`; `summary.remaining` `{ total, adults, children, babies, text, tone }` (null for an empty group); the « Il manque N couchages » suggestion discounts the free places in by-hand mode |
+| `privatizationController.js` | T | quote / placement pass `byHand` (the answer echoes it); the save keeps validating the per-property bounds (rule 8) and gaps (rule 12) through `placement.check` |
+| `pricing.js`, `save.js` | T | carry `byHand` from the composition body to the stored detail, and back into `pluginBlocks.stayComposition` |
 | `privatizationModel.js` | T | read / write `privatizations.placementByHand` |
 | `migrations.js` | T | `party_by_hand_v1`: `privatizations.placementByHand`, default 0 |
 | `manifest.json` | T | plugin version bump (minor) |
@@ -112,7 +113,8 @@ times how many people of the group are still to place, and the tile says plainly
 |---|---|---|
 | `CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers; the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
 | `RemainingToPlace.jsx` | C (plugin-specific) | the « Reste à placer » line from `summary.remaining` with its `StatusBadge` — tied to the composition, not generic |
-| `constants.js` | T | French labels of the counters and of the line |
+| `constants.js` | T | the tile's compact counter-row style (labels are the party bands') |
+| `client/src/api.js` | T | `previewPrivatizationQuote` forwards `byHand` into `stayComposition` |
 
 Consumes `QuantityField`, `StatusBadge`, `AttentionCard` (SDK). No new generic component.
 
@@ -136,15 +138,15 @@ stays above the tiles; « Répartir automatiquement » goes under it, full width
 
 ### Server unit tests (one file per subject)
 
-- `composed-stay-party-by-hand.unit.test.js` — rules 7, 8, 9, 11, 13, 14 (fixed rows kept, bounds, drop trimming,
+- `composed-stay-party-by-hand.unit.test.js` (13 tests) — rules 7, 8, 9, 10, 11, 13, 14, 15 (fixed rows kept, bounds, drop trimming,
   reset, switch on/off, reopen without re-placement).
-- `composed-stay-remaining-to-place.unit.test.js` — rules 4, 5, 6, 12 (remaining per band, extra beds counted,
+- `composed-stay-remaining-to-place.unit.test.js` (11 tests, with the inventory line, rule 1) — rules 1-6, 12 (remaining per band, extra beds counted,
   surplus text, save refused).
-- `placementView` inventory text — rule 1.
+- Existing suites updated for the new inventory text, the `summary.remaining` key and the tile `bounds`.
 
 ### Client (Vitest)
 
-- `CompositionCard.party-by-hand.test.jsx` — counters on occupied tiles only, « + » disabled with its helper, draft
+- `CompositionCard.party-by-hand.test.jsx` (9 tests) — counters on occupied tiles only, « + » disabled with its helper, draft
   flag set on change and cleared by « Répartir automatiquement », « Reste à placer » rendered from the server text.
 
 ### E2E
