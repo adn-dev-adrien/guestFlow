@@ -3,7 +3,7 @@
  * leur veille » checkbox, the server's sentence that says it, and a note that what is already sold keeps its rule. Nothing here judges the window or words it: each change asks the server
  * (`api.describeResourceWeekendWindow`) for the sentence and the refusal, the save judges it again.
  * Props: `value` ({ startDay, startTime, endDay, endTime, holidays } | null — none yet: the server answers the window in force), `onChange(window)`, `eveningStart` ('HH:MM' | ''), `error`
- * (a refusal of the save, drawn under the field). On a phone the two lines stack, every control the full width, 16 px text (no zoom).
+ * (a refusal of the save, drawn under the field). « Du » and « au » are always two lines (the editor is a side drawer); on a phone every control stacks at the full width, 16 px text (no zoom).
  */
 import React, { useEffect, useState } from 'react';
 import {
@@ -68,7 +68,7 @@ export default function WeekendWindowField({
   return (
     <Box role="group" aria-label="Week-end" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Définition du week-end</Typography>
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 1.5, md: 3 } }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Side label="Du" day={shown.startDay} time={shown.startTime} onDay={(startDay) => patch({ startDay })} onTime={(startTime) => patch({ startTime })} invalid={Boolean(refusal)} />
         <Side label="au" day={shown.endDay} time={shown.endTime} onDay={(endDay) => patch({ endDay })} onTime={(endTime) => patch({ endTime })} invalid={Boolean(refusal)} />
       </Box>

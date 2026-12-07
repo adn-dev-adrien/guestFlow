@@ -174,8 +174,9 @@ sentence and the refusal come from the server on every change.
 
 ## 6. UI / UX
 
-See rule 11–13 and the interactive summary. Desktop: one row « Du [vendredi ▾] [17:00] au
-[dimanche ▾] [24:00] », checkbox, sentence, note. Phone: stacked.
+See rule 11–13 and the interactive summary. From `sm`: two lines, « Du [vendredi ▾] [17:00] » then
+« au [dimanche ▾] [24:00] » (the resource editor is a side drawer: one row overflowed it at 1280 and
+900 px), checkbox, sentence, note. Phone: every control stacked at full width.
 
 ## 7. Test plan
 
