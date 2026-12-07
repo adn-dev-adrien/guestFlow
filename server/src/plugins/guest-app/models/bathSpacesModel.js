@@ -75,8 +75,12 @@ function createBathSpacesModel(db) {
     })();
   }
 
-  /** The number of pages the space's booklet publishes, for the module's prerequisite. */
-  const publishedPages = (resourceId) => db.prepare('SELECT COUNT(*) AS n FROM guest_booklet_placements WHERE propertyId = ? AND published = 1').get(scopeOf(resourceId)).n;
+  /** The number of pages in the space's last published booklet — what a guest can read, and the module's prerequisite. */
+  function publishedPages(resourceId) {
+    const row = db.prepare('SELECT snapshotJson FROM guest_booklet_versions WHERE propertyId = ? ORDER BY id DESC LIMIT 1').get(scopeOf(resourceId));
+    const snapshot = row ? parseJson(row.snapshotJson) : null;
+    return snapshot && Array.isArray(snapshot.pages) ? snapshot.pages.length : 0;
+  }
 
   /** The items of the shop the resource's proposed options and the app's sell switch agree on, see `bathShop.js`. */
   return {

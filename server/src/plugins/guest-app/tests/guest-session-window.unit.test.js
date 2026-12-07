@@ -56,6 +56,7 @@ test('rule 9: the modules of each phase — no gate before, only the booklet onc
   gate.ensure('gate-access');
   ctx.db.prepare("INSERT INTO guest_booklet_pages (id, slug, titleFr) VALUES (1, 'venir', 'Venir')").run();
   ctx.db.prepare('INSERT INTO guest_booklet_placements (pageId, propertyId, sortOrder, published) VALUES (1, ?, 0, 1)').run(-RESOURCE_ID);
+  ctx.db.prepare("INSERT INTO guest_booklet_versions (propertyId, publishedAt, snapshotJson) VALUES (?, '2099-01-01T00:00:00Z', ?)").run(-RESOURCE_ID, JSON.stringify({ pages: [{ pageId: 1, slug: 'venir', title: { fr: 'Venir' }, blocks: [] }] }));
   const keys = async () => (await ctx.call('GET', '/public/v1/guest/me')).body.data.tiles.map((t) => t.key);
   await ctx.open();
   assert.deepEqual(await keys(), ['shop', 'booklet'], 'before: the shop and the booklet, no gate');

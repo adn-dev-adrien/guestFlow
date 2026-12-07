@@ -20,6 +20,7 @@ import ServicePage from './pages/ServicePage';
 import SettingsPage from './pages/SettingsPage';
 import PlacesPage from './pages/PlacesPage';
 import MediaLibraryPage from './pages/MediaLibraryPage';
+import BathSpacesPage from './pages/BathSpacesPage';
 
 /** The lodging the URL names, from the live list (rule 48). */
 function LodgingRoute({ lodgings, children }) {
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/reglages/pratique" element={<PlacesPage />} />
           <Route path="/reglages/application" element={<SettingsPage lodgings={lodgings} onLodgingChange={updateLodging} />} />
           <Route path="/reglages/photos" element={<MediaLibraryPage />} />
+          <Route path="/reglages/mon-bain" element={<BathSpacesPage lodgings={lodgings} />} />
           <Route path="/:propertyId/modules" element={lodgingScreen(ModulesPage)} />
           <Route path="/:propertyId/infos" element={lodgingScreen(LodgingInfoPage)} />
           <Route path="/:propertyId/livret" element={lodgingScreen(BookletPage)} />
