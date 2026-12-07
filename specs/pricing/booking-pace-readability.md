@@ -141,3 +141,10 @@ Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wa
   réservation. D'ici là, la courbe de l'an dernier ne part que de cette date. » (the line IS drawn from the comparable date, rule 5;
   « n'est pas tracée » contradicted the chart). The « période du séjour » label is drawn only when the band is at least 110 px wide (a
   month opened on a phone left it clipped over the final label).
+- **Review of 2026-12-07 (fresh reviewer), fixed:** (1) with a horizon only partly comparable, this year's line summed every month while
+  the answer, the gap and last year's line kept the comparable ones — the curve now draws the answer's months, and the sentence names
+  them (« Sur 9 mois comparables, au 7 déc. : … »; not comparable: « L'an dernier a fini à … sur 7 mois connus. »); (2) the curve
+  was read month by month for every point (≈ 3 s on 1 500 stays) — contiguous months are read in one pass, over the stays touching
+  them only; (3) the nightly plugin-removal E2E contract (`e2e/removal/coreContract.js`) expects `answer`, `curve`, `months`,
+  `pickup`; (4) the curve's window always holds today (a month more than 270 days away drew no line of this year); (5) the gap reads
+  « = » when it rounds to 0 € ; (6) a tap's tooltip is dropped when the curve changes; row figures may wrap on a phone (long CA).

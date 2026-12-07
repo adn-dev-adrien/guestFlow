@@ -15,7 +15,7 @@
  *   formatShort: (v) => string   compact value for the axis (« 1,3 k »)
  *   ariaLabel:   string          the answer, read by a screen reader in place of the drawing
  */
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { chart as c } from '../utils/chartColors';
@@ -51,6 +51,8 @@ export default function PaceCurveChart({ curve, formatValue, formatShort, ariaLa
   const box = useRef(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState(null);
+  // A new curve (another month, measure or horizon) drops the reading of the previous one: a tap leaves no pointer-leave behind.
+  useEffect(() => { setHover(null); }, [curve]);
 
   useLayoutEffect(() => {
     const el = box.current;

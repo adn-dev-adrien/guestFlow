@@ -13,6 +13,8 @@ const DAY = 86400000;
 const METRICS = ['reservations', 'nights', 'revenue'];
 const MONTHS_AHEAD = 12;
 const LEAD_DAYS = 270;
+const TODAY_MARGIN_DAYS = 30;
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 const DAILY_UNDER = 60;
 const CURVE_STEP = 3;
 const TONE_THRESHOLD = 0.05;
@@ -170,11 +172,14 @@ function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
       tone: 'neutral',
       title: `${money ? `${bare(metric, current)} de CA des nuits` : booked(metric, current)} au ${day}`,
       change: null,
-      text: final != null ? `L'an dernier a fini à ${withUnit(metric, final)}.` : '',
+      text: final != null
+        ? `L'an dernier a fini à ${withUnit(metric, final)}${withFinal.length < scope.length ? ` sur ${plural(withFinal.length, 'mois connu', 'mois connus')}` : ''}.`
+        : '',
       notice: !comparableAsOf && comparableFrom
         ? `La comparaison à la même date s'affichera à partir du ${longDate(comparableFrom)} : il faut un an de dates de réservation. D'ici là, la courbe de l'an dernier ne part que de cette date.`
         : null,
       figures: { current, sameTimeLastYear: null, delta: null, final },
+      scopeMonths: scope.map((r) => r.month),
     };
   }
   const previous = sum('sameTimeLastYear');
@@ -182,7 +187,8 @@ function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
   const deltaPct = previous > 0 ? round4((current - previous) / previous) : null;
   const tone = toneOf(delta, deltaPct);
   const lead = { success: 'En avance sur', error: 'En retard sur', neutral: 'Au même niveau que' }[tone];
-  let text = `Au ${day} : ${booked(metric, current)}, contre ${bare(metric, previous)} l'an dernier à la même date.`;
+  const partial = comparable.length < rows.length;
+  let text = `${partial ? `Sur ${plural(comparable.length, 'mois comparable', 'mois comparables')}, au` : 'Au'} ${day} : ${booked(metric, current)}, contre ${bare(metric, previous)} l'an dernier à la même date.`;
   if (final != null) {
     text += ` L'an dernier a fini à ${bare(metric, final)}`;
     text += final > 0 ? ` : déjà ${Math.round((current / final) * 100)} % atteints.` : '.';
@@ -194,6 +200,7 @@ function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
     text,
     notice: null,
     figures: { current, sameTimeLastYear: previous, delta, final },
+    scopeMonths: scope.map((r) => r.month),
   };
 }
 
@@ -214,13 +221,35 @@ function rowAria(metric, r) {
   return parts.join(', ');
 }
 
-// Rule 2 — the on-books value of the months `months` at `at`, the stays live at `at` filtered once.
+// Contiguous runs of months as day ranges: a value over a run equals the sum of its months (arrivals, distinct
+// nights and nights' revenue all add up month by month), and a run is read in one pass (review of 2026-12-07).
+function runsOf(months) {
+  const runs = [];
+  for (const ym of [...months].sort()) {
+    const last = runs[runs.length - 1];
+    if (last && shiftMonthBy(last.toMonth, 1) === ym) last.toMonth = ym;
+    else runs.push({ fromMonth: ym, toMonth: ym });
+  }
+  return runs.map((r) => ({ from: `${r.fromMonth}-01`, to: lastDayOf(r.toMonth) }));
+}
+const shiftMonthBy = (ym, n) => {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+// Rule 2 — the on-books value of the months `months` at `at`. `stays` are expected pre-filtered to those touching the months.
 function valueAt(stays, months, at, metric) {
   const live = stays.filter((s) => isOnBooks(s, at));
   let v = 0;
-  for (const ym of months) v += monthValue(live, ym, metric);
+  for (const run of runsOf(months)) v += valueOver(live, run.from, run.to, metric);
   return roundFor(metric, v);
 }
+
+const touching = (stays, months) => {
+  const runs = runsOf(months);
+  return stays.filter((s) => runs.some((r) => s.endDate > r.from && s.startDate <= r.to));
+};
 
 function buildRows({ stays, months, today, metric, coverageMonth, comparableAsOf, lastYearDay }) {
   const liveToday = stays.filter((s) => isOnBooks(s, today));
@@ -253,22 +282,27 @@ function buildRows({ stays, months, today, metric, coverageMonth, comparableAsOf
 
 // Rules 4-5 — the cumulative value by booking date over `months`: this year up to today, last year (each
 // date shifted one year) only from the date its booking dates are trusted.
-function buildCurve({ stays, months, today, metric, coverageMonth, paceStart, answerFigures, tone }) {
+function buildCurve({ stays, months, today, metric, coverageMonth, paceStart, answerFigures, tone, scopeMonths }) {
   const from = `${months[0]}-01`;
   const to = lastDayOf(months[months.length - 1]);
-  const start = addDays(from, -LEAD_DAYS);
+  // Review of 2026-12-07 — today always stays in the window (a month more than LEAD_DAYS away would draw no line of this year).
+  const start = [addDays(from, -LEAD_DAYS), addDays(today, -TODAY_MARGIN_DAYS)].sort()[0];
   const span = Math.round((toMs(to) - toMs(start)) / DAY);
   const step = span < DAILY_UNDER ? 1 : CURVE_STEP;
   const dates = new Set([to]);
   for (let d = start; d < to; d = addDays(d, step)) dates.add(d);
   if (today >= start && today <= to) dates.add(today);
-  const coveredLastYear = months.filter((m) => Boolean(coverageMonth) && shiftMonth(m, -1) >= coverageMonth).map((m) => shiftMonth(m, -1));
+  // Review of 2026-12-07 — the curve speaks of the answer's months: the comparable ones once there is a comparison, else all.
+  const lineMonths = scopeMonths && scopeMonths.length ? scopeMonths : months;
+  const coveredLastYear = lineMonths.filter((m) => Boolean(coverageMonth) && shiftMonth(m, -1) >= coverageMonth).map((m) => shiftMonth(m, -1));
+  const ownStays = touching(stays, lineMonths);
+  const lastYearStays = coveredLastYear.length ? touching(stays, coveredLastYear) : [];
   const points = [...dates].sort().map((date) => {
     const lastYearAt = shiftYear(date, -1);
     return {
       date,
-      current: date <= today && (!paceStart || date >= paceStart) ? valueAt(stays, months, date, metric) : null,
-      lastYear: coveredLastYear.length && paceStart && lastYearAt >= paceStart ? valueAt(stays, coveredLastYear, lastYearAt, metric) : null,
+      current: date <= today && (!paceStart || date >= paceStart) ? valueAt(ownStays, lineMonths, date, metric) : null,
+      lastYear: coveredLastYear.length && paceStart && lastYearAt >= paceStart ? valueAt(lastYearStays, coveredLastYear, lastYearAt, metric) : null,
     };
   });
   const final = answerFigures.final;
@@ -280,7 +314,7 @@ function buildCurve({ stays, months, today, metric, coverageMonth, paceStart, an
     gap: answerFigures.sameTimeLastYear == null ? null : {
       current: answerFigures.current,
       lastYear: answerFigures.sameTimeLastYear,
-      label: gapDelta === 0 ? '=' : `${gapDelta > 0 ? '+' : '−'}${bare(metric, Math.abs(gapDelta))}`,
+      label: Math.round(gapDelta) === 0 ? '=' : `${gapDelta > 0 ? '+' : '−'}${bare(metric, Math.abs(gapDelta))}`,
       tone,
     },
   };
@@ -311,8 +345,8 @@ function context({ stays, today, coverageMonth }) {
 function scopeOf(ctx, metric, months) {
   const rows = buildRows({ ...ctx, months, metric });
   const answer = answerOf({ rows, today: ctx.today, metric, comparableFrom: ctx.comparableFrom, comparableAsOf: ctx.comparableAsOf });
-  const curve = buildCurve({ ...ctx, months, metric, answerFigures: answer.figures, tone: answer.tone });
-  const { figures, ...shown } = answer;
+  const curve = buildCurve({ ...ctx, months, metric, answerFigures: answer.figures, tone: answer.tone, scopeMonths: answer.scopeMonths });
+  const { figures, scopeMonths, ...shown } = answer;
   return { rows, answer: shown, curve };
 }
 

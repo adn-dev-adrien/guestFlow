@@ -51,7 +51,7 @@ export default function PaceMonthRows({ months, selected, onSelectMonth }) {
         >
           <Box sx={{ minWidth: 0 }}>
             <Box sx={{ fontWeight: 600, fontSize: 14 }}>{m.tick}</Box>
-            <Box sx={{ fontSize: 12.5, color: 'text.secondary', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{m.figures}</Box>
+            <Box sx={{ fontSize: 12.5, color: 'text.secondary', fontVariantNumeric: 'tabular-nums', whiteSpace: { xs: 'normal', sm: 'nowrap' }, overflowWrap: 'anywhere' }}>{m.figures}</Box>
           </Box>
           <Box sx={{ position: 'relative', height: 18 }} aria-hidden="true">
             {m.bar.final != null && <Box sx={{ position: 'absolute', top: 3, bottom: 3, left: 0, width: `${m.bar.final}%`, bgcolor: c.lastYear, opacity: 0.6, borderRadius: '4px' }} data-testid="pace-bar-final" />}

@@ -96,7 +96,7 @@ test('rule 3 — not comparable: the count, last year\'s final and the dated not
   assert.equal(data.comparable, false);
   assert.equal(data.comparableFrom, '2027-04-13'); // date-literal-ok: pure inputs
   assert.equal(data.answer.title, '6 nuits réservées au 7 déc.');
-  assert.equal(data.answer.text, "L'an dernier a fini à 2 nuits.");
+  assert.equal(data.answer.text, "L'an dernier a fini à 2 nuits sur 7 mois connus.", 'the final covers the months last year exists for, and says so');
   assert.equal(data.answer.change, null);
   assert.match(data.answer.notice, /à partir du 13 avril 2027/);
 });
@@ -185,3 +185,24 @@ test('rule 8 — the pickup is scoped to the horizon', () => {
   assert.equal(build(stays, { horizon: 'rolling' }).pickup.last7.current, 2);
   assert.equal(build(stays, { horizon: 'rolling' }).pickup.last30.current, 3);
 });
+
+// Review of 2026-12-07 — a horizon only partly comparable: the sentence, the gap and this year's line speak of the same months.
+test('rules 3-4 — partly comparable horizon: the answer names its months, the curve at today equals the answer on both lines', () => {
+  const data = build(comparableStays(), { coverageMonth: '2026-04' }); // date-literal-ok: pure inputs
+  const comparableRows = data.months.filter((m) => m.sameTimeLastYear != null);
+  assert.ok(comparableRows.length > 0 && comparableRows.length < data.months.length);
+  assert.match(data.answer.text, new RegExp(`^Sur ${comparableRows.length} mois comparables?, au`));
+  const atToday = data.curve.points.find((p) => p.date === TODAY);
+  const own = comparableRows.reduce((n, m) => n + m.current, 0);
+  const lastYear = comparableRows.reduce((n, m) => n + m.sameTimeLastYear, 0);
+  assert.equal(atToday.current, own);
+  assert.equal(atToday.lastYear, lastYear);
+  if (data.curve.gap) assert.deepEqual([data.curve.gap.current, data.curve.gap.lastYear], [own, lastYear]);
+});
+
+test('rule 4 (review of 2026-12-07) — a month more than 270 days away still has today in its window', () => {
+  const data = pace.buildMonthPace({ stays: comparableStays(), month: '2027-11', today: TODAY, metric: 'nights', coverageMonth: '2024-03' }); // date-literal-ok: pure inputs
+  assert.ok(data.curve.from <= TODAY);
+  assert.ok(data.curve.points.some((p) => p.date === TODAY && p.current != null));
+});
+
