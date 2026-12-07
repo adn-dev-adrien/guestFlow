@@ -353,6 +353,19 @@ name is always readable or truncated cleanly with the full name on hover.
   `propertyId` → 400 with a French message; reception-only role → the same field shaping as
   `GET /reservations` for that role.
 
+36. **A stay is over once its departure SAS is done** _(2026-12-07, prod: stay 202610005 still solid on the dashboard the
+    day after its departure)_. `past` (rule 8) is true as soon as `departureSasDoneAt` is set, **or** when the departure
+    day and check-out time are behind the server clock, whichever comes first. A departure SAS done at 09:30 for a 10:00
+    check-out tints the stay at 09:30. Without a SAS, nothing changes. `stayHasEnded` (`utils/localDate.js`) is the only
+    place this is decided, so every reader of `past` follows: both calendars, the cumulative calendar of the dashboard,
+    the fiche's mini planning, a privatization's held bars (the fiche's SAS), the client's stays list. `past` stays
+    display-only: no lock, no money and no rule reads it.
+37. **An open calendar does not go stale** _(2026-12-07, amends rule 15)_. The months already loaded are fetched again
+    when the page comes back into view (`visibilitychange` → visible, or window `focus`), at most once a minute.
+    The bars on screen stay drawn until the new answer arrives (no spinner, no blank month). A month not yet loaded
+    keeps rule 15. Reason: the dashboard is left open all day, on a desk or in a phone's background; it kept a
+    Saturday's `past` flags on Monday, and a departure SAS done on the planning or another device never reached it.
+
 ---
 
 ## 4. Architecture
@@ -536,6 +549,7 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `tests/conversion-and-restore-judge-stock.unit.test.js` — 4 rule 31 cases (2026-11-05): cot and per-stay resource past the stock refused, row set aside, no history entry; stock free restored; taken dates keep their words.
 - [x] `tests/calendar-parity-read-only.unit.test.js` — 5 cases (rule 25; the dashboard, acknowledge and payment-service paths included): every write path of rule 25 answers 409 `RESERVATION_SUPERSEDED` and writes nothing (an express harness over the real routes and the SAS controller); a live stay is not refused; a cancelled stay stays refused where listed, keeps refunds and the cancellation e-mails.
 - [x] `tests/platforms-and-ical-rework.unit.test.js` — the « list excludes a disabled-platform reservation » case is inverted (rule 2).
+- [x] `tests/stay-ended-at-departure-sas.unit.test.js` — 5 cases (rule 36): `stayHasEnded` with a departure SAS done (before check-out time, ahead of the clock); without one the clock's verdict unchanged; `listRange` `past: true`; the client's stays list says `past` and leaks no `departureSasDoneAt`; a held bar follows its holder's SAS.
 
 ### Client tests (Vitest)
 - [x] `utils/__tests__/calendarLayout.closure-lane.test.js` — 10 cases (rules 9, 10, 18).
@@ -548,6 +562,8 @@ any more (the arrows and « Aujourd'hui » move to the calendar's own toolbar, i
 - [x] `components/reservation/__tests__/FinanceSection.cancelled-refund-delete.test.jsx` — 3 cases (rule 25 reading of 2026-11-02): « Supprimer » of a refund made after the cancellation is drawn outside the fieldset and deletes it, never on « Acompte conservé », never on a duplicate.
 - [x] `pages/__tests__/ReservationPage.superseded.test.jsx` — 3 cases: banner, no Save / extra action, disabled fieldset, no conflict hint, « Rétablir » for an admin only with the 409 message (rules 22, 29).
 - [x] `pages/__tests__/CalendarPage.property-scroll.test.jsx` — 3 cases (rules 14, 15).
+- [x] `hooks/__tests__/useMonthDataCache.refresh.test.jsx` — 3 cases (rule 37): loaded months refetched, old data kept until the answer then swapped; a loading month left alone and a failed refresh keeps the data; an answer after a scope change dropped.
+- [x] `hooks/__tests__/useRefreshOnReturn.test.jsx` — 2 cases (rule 37): refresh on focus / visibility at most once a minute; no refresh while hidden or after unmount.
 - [x] `components/__tests__/PlatformColorPicker.refusal.test.jsx` — 3 cases (rule 7).
 - [x] Removed with the component: the three `CalendarWeekView` suites and the old `CumulativeMonthCalendar` ones; updated: `CalendarPage.property-filter`, `CumulativeMonthCalendar.mobile`, `calendar-platform-colors`.
 
@@ -615,3 +631,22 @@ client's stays list (`listReservationsForClient`) carries it too and the page di
 and departure cards name the platform in their tooltip, and the departure card shows the platform tag the arrival card has (a
 phone has no hover).
 The lean departure row of the planning (`DEPARTURE_FIELDS`) carries `platform`, which is what its tag and tooltip read.
+
+## Amendment 2026-12-07 — over at the departure SAS, refreshed when back in view (rules 36, 37)
+
+Prod, 4.18.1: stay 202610005 (04/12 → 06/12, check-out 10:00, departure SAS done 06/12) was still a solid bar on the
+dashboard's calendar on 07/12. The server already answered `past: true`; the page had been open since before the
+departure and `useMonthDataCache` never fetches a loaded month twice (rule 15). Two changes:
+
+- **Server** — `stayHasEnded({ endDate, checkOutTime, departureSasDoneAt })`: a departure SAS done ends the stay
+  (rule 36). Callers pass the column: `calendarModel.listRange` (stays and held bars), `reservationsModel` list,
+  `clientsModel.listReservationsForClient`, `utils/heldOccupancyRows`.
+- **Client** — `useMonthDataCache` exposes `refresh()`, which refetches every loaded month of the current scope and
+  swaps each one in when it arrives, keeping the old data meanwhile; `CumulativeMonthCalendar` and `CalendarPage` call it
+  on `visibilitychange` / `focus`, throttled to once a minute (rule 37).
+
+Tests: `tests/stay-ended-at-departure-sas.unit.test.js` (server — SAS before check-out, no SAS, SAS on a held bar, the
+client list); `hooks/__tests__/useMonthDataCache.refresh.test.jsx` (client — refetch, old data kept, another scope's
+answer dropped) and `hooks/__tests__/useRefreshOnReturn.test.jsx` (the shared listener hook the two consumers use,
+throttle).
+
