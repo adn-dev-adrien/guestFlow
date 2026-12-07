@@ -444,7 +444,7 @@ function createDashboardModel(database, finance) {
     const activityId = ctx.activityId;
     const staysIn = !activityId;
     const keep = (n) => (staysIn ? n : 0);
-    // Decision of 2026-12-07 (review): a stay partly paid by a plugin's prepaid instrument (a gift voucher) carries that share in its own
+    // Decision of 2026-12-07 (review): a stay partly paid by a plugin's prepaid instrument carries that share in its own
     // « total de séjour », and the instrument's card already counted it when it was sold. « Tout le domaine » therefore takes the share back
     // once, on the stay's attribution date — the logement's own figures keep it, as they always did.
     const staysByRange = new Map([[`${win.from}|${win.to}`, summary.reservations]]);
@@ -475,22 +475,26 @@ function createDashboardModel(database, finance) {
     };
     const prepaidAdjustment = (cards, from, to) => {
       const owners = new Set(cards.map((c) => c.pluginId));
-      const sources = new Set(prepaidSources.liveSources().filter((src) => owners.has(src.pluginId)).map((src) => src.source));
+      const owned = prepaidSources.liveSources().filter((src) => owners.has(src.pluginId));
+      const sources = new Set(owned.map((src) => src.source));
       if (!sources.size) return null;
+      const labelOf = new Map(owned.map((src) => [src.source, src.label]));
       const byStay = prepaidOf();
       const entries = [];
       for (const r of staysOver(from, to)) {
-        const cents = (byStay.get(r.id) || []).filter((t) => sources.has(t.source)).reduce((n, t) => n + t.cents, 0);
+        const own = (byStay.get(r.id) || []).filter((t) => sources.has(t.source));
+        const cents = own.reduce((n, t) => n + t.cents, 0);
         if (!cents) continue;
+        const instrument = labelOf.get(own[0].source) || 'Prépayé';
         const amount = round2(cents / 100);
         const ttc = Number(r.totalSejour || 0);
         const ht = ttc ? round2((amount * Number(r.revenueHt || 0)) / ttc) : amount;
         entries.push({
           date: r.attributionDate, revenue: -amount, revenueHt: -ht, internalCash: 0, collected: 0, toCollect: 0,
-          ref: `/reservations/${r.id}`, label: r.reservationNumber ? `Séjour ${r.reservationNumber}` : 'Séjour', nature: 'Part payée par bon, comptée à la vente du bon',
+          ref: `/reservations/${r.id}`, label: r.reservationNumber ? `Séjour ${r.reservationNumber}` : 'Séjour', nature: `${instrument} sur le séjour, compté à sa vente`,
         });
       }
-      return entries.length ? { id: 'adjustment:prepaid', pluginId: null, name: 'Bons utilisés sur des séjours', entries, measure: {}, hidden: true } : null;
+      return entries.length ? { id: 'adjustment:prepaid', pluginId: null, name: 'Prépayés utilisés sur des séjours', entries, measure: {}, hidden: true } : null;
     };
     const withDomainAdjustment = (cards, from, to) => {
       const adjustment = prepaidAdjustment(cards, from, to);

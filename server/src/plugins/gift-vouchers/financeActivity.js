@@ -9,8 +9,13 @@ const KEY = 'vouchers';
 const NAME = 'Bons cadeaux';
 const ORDER = 20;
 
-const euros = (cents) => Math.round(Number(cents) || 0) / 100;
-const htOf = (cents, ratePercent) => euros(Math.round(Number(cents) / (1 + (Number(ratePercent) || 0) / 100)));
+const sdk = require('../sdk');
+
+const { fromCentsRounded: euros } = sdk.coreModule('money');
+const htOf = (cents, ratePercent) => {
+  const { htFromTtc, rateToBasis } = sdk.coreModule('vat');
+  return euros(htFromTtc(Math.round(Number(cents) || 0), rateToBasis(ratePercent)));
+};
 const voucherIdOf = (sale) => String(sale.key).split(':')[1];
 
 /** `giftVoucher:<id>[:refund][:<rate>]` → the voucher the sale belongs to. */

@@ -553,6 +553,9 @@
       "names": {
         "standaloneSale": [
           "refundsOf"
+        ],
+        "money": [
+          "fromCentsRounded"
         ]
       }
     }

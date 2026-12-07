@@ -22,10 +22,10 @@ const REFUND_NATURE = 'Remboursement de séance';
 const ORDER = 10;
 const MAX_DAYS = 800;
 
-const euros = (cents) => Math.round(Number(cents) || 0) / 100;
+const { fromCentsRounded: euros, roundMoneyOrZero } = sdk.coreModule('money');
 const ratioOf = (a, b) => (b > 0 ? Math.round((a / b) * 10000) / 10000 : null);
 const frDate = (iso) => String(iso).split('-').reverse().join('/');
-const htOf = (cents, ratePercent) => Math.round(Number(cents) / (1 + (Number(ratePercent) || 0) / 100));
+const htOf = (cents, ratePercent) => sdk.coreModule('vat').htFromTtc(Math.round(Number(cents) || 0), sdk.coreModule('vat').rateToBasis(ratePercent));
 
 function parseJson(raw) {
   try {
@@ -174,7 +174,7 @@ function createFinanceActivity({ db, occupancy }) {
     const sellable = openHours(resource, window);
     const rate = ratioOf(bookedHours, sellable);
     const revenue = entries.reduce((n, e) => n + e.revenue, 0);
-    const price = outsideHours > 0 ? Math.round((revenue / outsideHours) * 100) / 100 : null;
+    const price = outsideHours > 0 ? roundMoneyOrZero(revenue / outsideHours) : null;
     const roundedHours = (h) => Math.round(h * 10) / 10;
     const notes = [];
     if (stayHours > 0) notes.push(`dont ${String(roundedHours(stayHours)).replace('.', ',')} h pendant des séjours, comptées dans les logements`);

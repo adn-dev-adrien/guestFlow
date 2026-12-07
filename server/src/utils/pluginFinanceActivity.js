@@ -12,7 +12,7 @@ const registry = require('../plugins/sdk/registry');
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KEY = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$/;
-const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
+const { roundMoneyOrZero: money } = require('./pricing/money');
 const text = (value) => (typeof value === 'string' ? value : '');
 
 function entryOf(raw) {
