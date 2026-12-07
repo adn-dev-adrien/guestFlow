@@ -54,6 +54,8 @@ const RECEPTION_MATCHERS = [
   { method: 'GET', re: /^\/reservations\/\d+$/ },
   // The calendar read shared by the Dashboard and the Calendrier page (same finance-free shaping).
   { method: 'GET', re: /^\/calendar$/ },
+  // Its stamp check (rule 37 of calendar-property-parity): the same data, hashed.
+  { method: 'GET', re: /^\/calendar\/stamps$/ },
   // Check-in / check-out status toggles only — the controller ignores any financial field in the
   // same payload for a reception-only requester (rule 10).
   { method: 'PATCH', re: /^\/reservations\/\d+\/payment$/ },

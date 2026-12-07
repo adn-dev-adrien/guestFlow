@@ -13,7 +13,7 @@ const {
   carriesMoney, historyBlocker, idsOfOwner, withConvertedDevis, bookingMoneyBlocker, CLIENT_MONEY_MESSAGE,
   cautionBlocker, noResourceBookingSql, standaloneSaleBlocker,
 } = require('../utils/deletionGuard');
-const { todayIso: localTodayIso, localHourMinute, stayHasEnded } = require('../utils/localDate');
+const { todayIso: localTodayIso, stayHasEnded } = require('../utils/localDate');
 const db = require('../database');
 const { sentenceCase, capitalizeFirst, personNameCase } = require('../utils/textFormatters');
 const { clientWhenLabel, stayDatesLabel } = require('../utils/clientWhenLabel');
@@ -427,17 +427,16 @@ function createModel(database) {
   function listReservationsForClient(clientId) {
     const rows = database.prepare(`
       SELECT r.id, r.clientId, r.propertyId, p.name AS propertyName, r.startDate, r.endDate,
-        r.kind, r.platform, r.finalPrice, r.adults, r.children, r.teens, r.babies, r.checkOutTime, r.departureSasDoneAt
+        r.kind, r.platform, r.finalPrice, r.adults, r.children, r.teens, r.babies, r.departureSasDoneAt
       FROM reservations r
       LEFT JOIN properties p ON p.id = r.propertyId
       WHERE r.kind IN ('reservation', 'cancelled', 'superseded') AND r.clientId = ?
     `).all(Number(clientId));
-    // `past` is the server's judgement (the departure day and hour behind us), the same as the calendars' (rule 3 of
+    // `past` is the server's judgement (the departure SAS done, or two days past the departure day), the same as the calendars' (rule 3 of
     // calendar-property-parity.md): the page dims by it, it compares no date.
     const today = localTodayIso();
-    const nowTime = localHourMinute(new Date());
     return rows
-      .map(({ checkOutTime, departureSasDoneAt, ...r }) => ({ ...r, nights: computeNights(r.startDate, r.endDate), past: stayHasEnded({ endDate: r.endDate, checkOutTime, departureSasDoneAt }, today, nowTime) }))
+      .map(({ departureSasDoneAt, ...r }) => ({ ...r, nights: computeNights(r.startDate, r.endDate), past: stayHasEnded({ endDate: r.endDate, departureSasDoneAt }, today) }))
       .sort(compareByCurrentDate);
   }
 

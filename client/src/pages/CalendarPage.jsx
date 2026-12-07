@@ -17,7 +17,8 @@ import { useAppDialogs, useToast } from '../components/DialogProvider';
 import api from '../api';
 import useDayMarkers from '../hooks/useDayMarkers';
 import useMonthDataCache from '../hooks/useMonthDataCache';
-import useRefreshOnReturn from '../hooks/useRefreshOnReturn';
+import { loadMonthStamps } from '../utils/monthStamps';
+import useCheckOnReturn, { CALENDAR_CHECK_INTERVAL_MS } from '../hooks/useCheckOnReturn';
 import useServerToday from '../hooks/useServerToday';
 import { getDayOccupancyConflictMessage, getRangeOccupancyConflictInfo } from '../utils/reservationConflicts';
 import { withFrom } from '../utils/navigation';
@@ -117,8 +118,9 @@ export default function CalendarPage() {
       occupiedDates: occupied || [],
     };
   }, [selectedProp]);
-  const cache = useMonthDataCache(selectedProp || ALL, loadPropertyMonth);
-  useRefreshOnReturn(cache.refresh);
+  const loadStamps = useCallback((months, signal) => loadMonthStamps(months, { propertyId: selectedProp, signal }), [selectedProp]);
+  const cache = useMonthDataCache(selectedProp || ALL, loadPropertyMonth, { loadStamps });
+  useCheckOnReturn(cache.check, CALENDAR_CHECK_INTERVAL_MS);
 
   // Everything the loaded months know, merged: the cells, the drag guards and the conflict hints read it.
   const loaded = useMemo(() => {

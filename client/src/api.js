@@ -493,6 +493,11 @@ const api = {
     const qs = new URLSearchParams({ from, to, ...(propertyId ? { propertyId } : {}) });
     return request(`/calendar?${qs}`, { signal });
   },
+  // The stamp of each range, to learn which loaded months changed without downloading them (rule 37).
+  getCalendarStamps: ({ ranges, propertyId, signal }) => {
+    const qs = new URLSearchParams({ ranges: ranges.map(({ from, to }) => `${from}:${to}`).join(','), ...(propertyId ? { propertyId } : {}) });
+    return request(`/calendar/stamps?${qs}`, { signal });
+  },
   // « Rétablir » on a duplicate set aside (rule 22).
   restoreSupersededReservation: (id) => request(`/reservations/${id}/restore`, { method: 'POST' }),
   setAsideReservationAsDuplicate: (id) => request(`/reservations/${id}/set-aside`, { method: 'POST' }),
