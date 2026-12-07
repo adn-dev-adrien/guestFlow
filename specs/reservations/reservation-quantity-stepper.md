@@ -161,6 +161,7 @@ stepper buttons as input adornments:
 - Option « Qté », resource « Qté »/« Heures » (Options et ressources card).
 - « Lits doubles » / « Lits simples » (inside the enabled Linge-de-lit option card).
 - « Lits bébé » (Voyageurs card, shown when babies > 0).
+  *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): shown when babies + children > 0.*
 
 **Copy (FR):** button tooltips « Diminuer » / « Augmenter ». No other new strings; existing labels and helper
 texts (« Dispo restante: … », « La quantité correspond au nombre d'heures. », capacity errors) are preserved.

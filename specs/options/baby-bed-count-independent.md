@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/baby-bed-count-independent` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -71,6 +71,8 @@ cots still free for the stay, as long as the party includes a baby or a child.
    follows the chosen count; grandfathering (rules 10-14) is untouched.
 10. **Platform intakes unchanged.** Booking / Gîtes de France / Airbnb intakes keep proposing one cot per
     baby (`babyBeds: booking.babies`); the operator corrects it on the fiche.
+
+    > **Sans test** — nothing changes: the intakes are operator skills that fill the fiche, not code.
 
 **Edge cases:**
 - 1 baby, 3 cots free → up to 3 cots (a sibling sleeping in one).

@@ -330,6 +330,7 @@ dialog, with the components behind them.
       accent- and case-insensitively and nothing else; the public resource carries `isBabyBed` in both
       languages while its `name` is translated; the widget's filter keys on the flag and its stepper
       stays gated on the number of babies.
+      *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): gated on babies + children, bounded by the free cots.*
 - [x] Mutation check: removing the « nothing is lost » verification, making an emptied cell stop
       acknowledging the review, letting an unknown key through, and making the planning delete instead
       of counting — **all four caught**.

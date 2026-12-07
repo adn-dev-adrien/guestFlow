@@ -131,6 +131,7 @@ or **[CREATE]** (genuinely new logic).
    specs/site/site-booking-notifications.md §3 rule 16); option ids must be applicable to the property;
    email is RFC-valid; phone is non-empty. On failure → `422 VALIDATION_FAILED` with a `details`
    array.
+   *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the count is no longer capped at the number of babies: it is clamped to the cots free for the stay (`/quote` answers `babyBeds: { available }`, the cot resource carries `stock`) and to 0 on a party with no baby and no child.*
 9. **Rate limiting + anti-spam on writes.** `/public/v1/*` reads use a dedicated
    `publicApiLimiter` (default 600/15 min/IP). `POST /public/v1/booking-requests` adds a stricter
    `bookingRequestLimiter` (default 5/hour per **visitor** IP) plus a honeypot field (`_hp` must be
@@ -200,6 +201,7 @@ or **[CREATE]** (genuinely new logic).
     ([site-meal-portions.md](site-meal-portions.md)).
 18. **The cot is never a resource line** (same review). The « Lit bébé » resource (`isBabyBed`) is
     driven by `babyBeds`, capped at the number of babies (rule 8); sent in `resources[]` it is refused
+    > *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): clamped to the free cots, not to the babies (rule 8).*
     like a resource the property does not offer (`422 VALIDATION_FAILED`, « Ressource non disponible
     pour ce logement. »), on both routes. It used to bypass the cap.
 19. **The quote checks the capacity** (same review). `POST /quote` refuses a party over the property's

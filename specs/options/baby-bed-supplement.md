@@ -150,6 +150,7 @@ saved keeps exactly the price it was sold at.
 - `babies > 0` but `babyBeds = 0` (guest brings their own, or none left) → no line, no charge. The J-7
   « prévoyez d'en apporter un » notice is unchanged.
 - `babyBeds > babies` (a child sleeping in a cot) → billed on the **cot count**, not the baby count.
+  *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): any count up to the free cots, with at least one baby or child in the group.*
 - Cot count raised/lowered on an unsaved fiche → the line follows live, the preview reprices.
 - Grandfathered booking whose cots are set to 0 and saved → it leaves the grandfathered set (stored
   count is 0); re-adding a cot afterwards bills it. Deliberate: at that point the operator is
@@ -161,6 +162,7 @@ saved keeps exactly the price it was sold at.
 - iCal import: the imported reservation has no cot (`babyBeds = 0`) → no line; adding one later bills
   it (rule 11).
 - Property with no « Lit bébé » stock at all → the counter never shows (it is gated on `babies > 0`
+  *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): the counter is gated on `babies + children > 0`, and the count is bounded by the free cots only.*
   and clamped by availability), so no line.
 
 ---
@@ -271,6 +273,7 @@ guarantees the engine will not add a line to them, and nothing back-fills `reser
 ### Fiche réservation — carte « Voyageurs »
 
 Unchanged layout. The **Lits bébé** counter (visible only when `babies > 0`) gains the price in its
+> *Amended 2026-12-07 (specs/options/baby-bed-count-independent.md): visible when `babies + children > 0`.*
 helper text:
 
 ```
