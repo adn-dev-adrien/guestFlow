@@ -101,7 +101,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(peopleOf(opened), [[5, 0, 0], [0, 0, 0]], 'a property just opened holds nobody until the operator raises it');
   });
 
-  test('rule 8 — by hand, free places elsewhere are not a missing-beds suggestion: « Reste à placer » says it', async () => {
+  test('rule 16 — by hand, free places elsewhere are not a missing-beds suggestion: « Reste à placer » says it', async () => {
     const { body } = await call('/quote', {
       ...range(), adults: 5, children: 0, babies: 0, mode: 'privatization',
       stayComposition: { plugin: fx.ID, byHand: true, properties: [row(1, { adults: 2 }), row(2, { adults: 0 })], extraBeds: [] },

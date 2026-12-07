@@ -249,10 +249,16 @@ export default function CompositionCard({
 
   const latestRef = useRef({});
   latestRef.current = { draft, form };
+  // An answer is applied only if no newer placement was asked and the operator changed nothing while it was on its way: a late answer must not undo a
+  // counter typed or a « Répartir automatiquement » clicked meanwhile.
+  const placeSeqRef = useRef(0);
+  const editSeqRef = useRef(0);
   // `options.auto` hands the choice of the occupied set back to the server and puts every property's beds back to the suggestion (« Répartir automatiquement »).
   const place = useCallback(async (options = {}) => {
     const { draft: current, form: currentForm } = latestRef.current;
     if (!current) return;
+    placeSeqRef.current += 1;
+    const sent = { place: placeSeqRef.current, edit: editSeqRef.current };
     setPlacing(true);
     setPlacementError('');
     try {
@@ -275,6 +281,7 @@ export default function CompositionCard({
         // « Répartir automatiquement » puts every property's doubles, singles and cots back to the suggestion (rules 13, 21, 32).
         ...(options.auto === true ? { resetBeds: true } : {}),
       });
+      if (sent.place !== placeSeqRef.current || sent.edit !== editSeqRef.current) return;
       const proposed = (answer && answer.placed) || [];
       const applied = {
         ...current,
@@ -349,18 +356,21 @@ export default function CompositionCard({
   };
   // Composed-stay-party-per-property rule 7 — the first change of a counter puts the whole placement by hand; the server then moves nobody.
   const setPeople = (index, band, value) => {
+    editSeqRef.current += 1;
+    // Rule 10 — the cots follow the babies: a typed « Lits bébé » goes back to the suggestion when the babies of the property change.
+    const cots = band === 'babies' ? { babyBeds: null, babyBedsNote: null } : {};
     const next = {
-      ...draft, byHand: true, occupiedAuto: false, properties: draft.properties.map((row, i) => (i === index ? { ...row, [band]: value } : row)),
+      ...draft, byHand: true, occupiedAuto: false, properties: draft.properties.map((row, i) => (i === index ? { ...row, [band]: value, ...cots } : row)),
     };
     // The server has nothing to re-place for a counter: the preview alone answers.
     lastSignatureRef.current = signatureOf(form, next);
     setDraft(next);
   };
-  const setOccupied = (index, occupied) => setDraft((prev) => ({
+  const setOccupied = (index, occupied) => { editSeqRef.current += 1; setDraft((prev) => ({
     ...prev,
     occupiedAuto: false,
     properties: prev.properties.map((row, i) => (i === index ? { ...row, ...(occupied ? { occupied: true } : { occupied: false, adults: 0, children: 0, babies: 0, doubleBeds: null, singleBeds: null, babyBeds: null, babyBedsNote: null }) } : row)),
-  }));
+  })); };
   const act = (action) => {
     if (action.kind === 'openProperty') {
       const index = draft.properties.findIndex((row) => Number(row.propertyId) === Number(action.propertyId));
@@ -457,7 +467,14 @@ export default function CompositionCard({
         <Box id={placementAnchorId} sx={{ scrollMarginTop: 'calc(var(--gf-page-bar-bottom, 64px) + 48px)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, mb: 1 }}>
             <Typography variant="panelLabel" component="h3">Plan de couchage</Typography>
-            <Button variant="text" size="small" onClick={() => { setDraft((prev) => ({ ...prev, byHand: false, ...(multi ? {} : { occupiedAuto: true }) })); place({ auto: true }); }} disabled={readOnly || placing} sx={{ minHeight: 44 }}>
+            <Button variant="text" size="small" onClick={() => {
+              const next = { ...draft, byHand: false, ...(multi ? {} : { occupiedAuto: true }) };
+              editSeqRef.current += 1;
+              lastSignatureRef.current = signatureOf(form, next);
+              latestRef.current = { draft: next, form };
+              setDraft(next);
+              place({ auto: true });
+            }} disabled={readOnly || placing} sx={{ minHeight: 44 }}>
               Répartir automatiquement
             </Button>
           </Box>

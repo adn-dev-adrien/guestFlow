@@ -137,7 +137,7 @@ test('rule 7 — the first change of a counter puts the whole placement by hand,
   expect(api.proposePrivatizationPlacement).not.toHaveBeenCalled();
 });
 
-test('rule 14 — a party change after a hand split asks the placement with byHand, and the answer keeps the flag', async () => {
+test('rule 9 — a party change after a hand split asks the placement with byHand, and the answer keeps the flag', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     render(<Harness initialDraft={{ ...DRAFT, byHand: true }} />);

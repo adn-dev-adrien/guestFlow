@@ -94,3 +94,16 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(create(5, [row(1, { adults: 3 }), row(2, { adults: 2 })]).status, 201);
   });
 }
+
+test('rule 17 — the « Bébés » counter is bounded by the baby beds of the property, never by the cots typed', () => {
+  const rows = [property(1, 'Lodge', { maxBabies: 2, babies: 1, babyBeds: 1 })];
+  const tile = view.describe({ party: party(2, 0, 2), rows, extraBeds: [] }).tiles.properties[0];
+  assert.equal(tile.bounds.babies, 2);
+  assert.equal(tile.helpers.babies, null);
+});
+
+test('rule 17 — a count already above its bound keeps its value as the ceiling', () => {
+  const rows = [property(1, 'Estiva', { adults: 5, typedDoubleBeds: 1, typedSingleBeds: 1 })];
+  const tile = view.describe({ party: party(5), rows, extraBeds: [] }).tiles.properties[0];
+  assert.equal(tile.bounds.adults, 5);
+});

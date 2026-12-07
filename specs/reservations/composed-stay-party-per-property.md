@@ -84,6 +84,13 @@ times how many people of the group are still to place, and the tile says plainly
     re-places a hand split on its own, not even when the dates move.
 15. The rest of the fiche reads the split with no change of its own: each property card « 6 personnes », its cleaning
     and linen lines, the per-property price (multi), the tourist tax per property, the PDF and the planning rows.
+16. **By hand, « Il manque N couchages » speaks of capacity only** (review, 2026-12-07): people still to place while
+    the occupied properties have free places are « Reste à placer », not a missing-beds suggestion; the suggestion
+    (domain-privatization rule 26) shows only for the people no free place can take.
+17. **A late placement answer never undoes an edit** (review, 2026-12-07): an answer is dropped when a newer placement
+    was asked or a counter, a switch or « Répartir automatiquement » changed the draft while it was on its way.
+    Changing a property's babies puts its typed « Lits bébé » back to the suggestion (rule 10), and the « Bébés »
+    counter is bounded by the property's baby beds, never by the cots typed.
 
 ### Edge cases
 

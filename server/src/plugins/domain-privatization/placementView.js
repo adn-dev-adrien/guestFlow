@@ -132,12 +132,14 @@ function cotsOf(row) {
 // so each one's ceiling is the places the other leaves; at the ceiling the helper says why.
 function boundsOf(row) {
   const places = placementRules.placesOf(row);
-  const babyPlaces = placementRules.babyPlacesOf(row);
+  // Composed-stay-party-per-property rule 8 — babies are bounded by the property's baby beds, not by the cots typed (rule 10: the cots follow the babies).
+  const babyPlaces = count(row.maxBabies);
   const adults = count(row.adults);
   const children = count(row.children);
   const full = adults + children >= places;
+  // A count already above its bound (beds typed lower afterwards) keeps its value as the stepper's ceiling; the save refuses it (rule 10).
   return {
-    bounds: { adults: Math.max(0, places - children), children: Math.max(0, places - adults), babies: babyPlaces },
+    bounds: { adults: Math.max(adults, places - children), children: Math.max(children, places - adults), babies: Math.max(count(row.babies), babyPlaces) },
     helpers: { people: full ? 'Plus de place ici' : null, babies: count(row.babies) >= babyPlaces ? 'Plus de lit bébé ici' : null },
   };
 }
