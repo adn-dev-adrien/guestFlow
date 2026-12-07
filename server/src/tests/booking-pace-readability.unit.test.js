@@ -127,7 +127,7 @@ test('rule 4 — this year is drawn up to today, last year over the whole span s
   assert.equal(curve.points.at(-1).lastYear, 8);
 });
 
-test('rule 5 — not comparable: last year's line only from the day it becomes comparable, this year starts the day booking dates are trusted, the final stays', () => {
+test('rule 5 — not comparable: the line of last year only from the day it becomes comparable, this year starts the day booking dates are trusted, the final stays', () => {
   const { curve } = build(importedStays(), { coverageMonth: '2026-06' });
   assert.ok(curve.points.filter((p) => p.date < '2027-04-13').every((p) => p.lastYear == null), 'nothing before comparableFrom'); // date-literal-ok: pure inputs
   assert.ok(curve.points.some((p) => p.date >= '2027-04-13' && p.lastYear != null)); // date-literal-ok: pure inputs
