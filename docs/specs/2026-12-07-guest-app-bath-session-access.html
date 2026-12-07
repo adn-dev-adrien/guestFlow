@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>« Mon bain » — l'appli pour un bain hors séjour</title>
+<meta name="claude:search" content="Résumé de spécification interactif pour une appli mobile légère destinée aux clients d'un bain nordique réservé hors séjour. Un téléphone simulé montre la séance, le portail, la boutique avec livraison pendant la séance et la prolongation d'une heure, selon le moment choisi. Questions à choix multiple et résumé des choix à copier.">
+
+<style>
+/* Domaine Solio guest-app tokens (theme.js, styles.css). Local fonts only: the page opens offline. */
+:root{color-scheme:light;--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--lichen:#5A6B48;--action:#9A6318;--ocre:#8A5816;--line:#DCD4C2;--ctl:#857D6B;--chip:#EDE5D4;--ok:#2F6A43;--okSoft:#E6EFE7;--warn:#6F5112;--warnSoft:#F6EDD7;--bad:#A8433A;--badSoft:#F7E8E5;--d:Marcellus,Georgia,serif;--b:Karla,"Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--b)}
+main{max-width:1160px;margin:auto;padding:36px 20px 80px}h1,h2,h3{font-family:var(--d);font-weight:400;color:var(--sapin);line-height:1.15;text-wrap:balance}h1{font-size:clamp(30px,5vw,44px);margin:0 0 12px}h2{font-size:28px;margin:48px 0 14px}h3{font-size:21px;margin:0}
+.lead{font-size:18px;color:var(--soft);max-width:760px;margin:0}button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #b87b2a;outline-offset:2px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;margin-top:26px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px;margin-bottom:14px}.box b.t{display:block;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px;cursor:pointer}.opt input{margin-top:5px;width:17px;height:17px;flex:none;accent-color:var(--action)}
+small{font-size:13px;color:var(--soft)}
+.phone{width:100%;max-width:400px;height:780px;margin:auto;border:9px solid #1d211b;border-radius:42px;overflow:hidden;position:relative;background:var(--paper);box-shadow:0 24px 50px #161c1640;display:flex;flex-direction:column}
+.scr{flex:1;overflow:auto;scrollbar-width:none;position:relative}
+.hero{height:170px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#161c1622,#161c16b8),linear-gradient(160deg,#4f6a6f,#2b3a33 55%,#1b231b)}
+.hero em,.sc em,.eb{font:700 11px var(--b);letter-spacing:.28em;text-transform:uppercase;color:#E8C286;font-style:normal}.hero b{font:400 27px var(--d)}
+.sc{margin:-18px 16px 0;position:relative;padding:18px 16px 16px;border-radius:4px;color:#F5F0E6;display:grid;gap:8px;background:linear-gradient(165deg,#161c1633,#161c16c8),linear-gradient(170deg,#6f8a8c,#3b4d44 50%,#1f2a1f)}
+.sc b.h{font:400 24px/1.15 var(--d)}.sc p{margin:0;color:#e4e0d2}
+.st{display:inline-flex;align-items:center;gap:7px;align-self:start;justify-self:start;padding:4px 11px;border-radius:99px;background:#ffffff26;font-size:13px;font-weight:700}
+.st i{width:8px;height:8px;border-radius:50%;background:#E8C286}.st.heat i{background:#f0a35e;animation:pulse 1.6s ease-in-out infinite}.st.ready i,.st.run i{background:#8FCB9F}
+@keyframes pulse{50%{opacity:.35}}
+.btn{width:100%;min-height:50px;padding:0 14px;border-radius:2px;border:1px solid transparent;background:var(--action);color:#fff;font:700 13px/1.15 var(--b);letter-spacing:.14em;text-transform:uppercase}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;border-color:#F5F0E680;color:#F5F0E6}.btn.line{background:var(--card);border-color:var(--ctl);color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px 16px 24px}.tile{padding:16px 12px;background:var(--card);border:1px solid var(--line);border-radius:4px;font-weight:600;font-size:14px;text-align:left;color:var(--ink);min-height:70px}.tile small{display:block;font-weight:400}
+.pg{padding:18px 16px 24px;display:grid;gap:12px}.pg h3{font-size:24px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:4px}.item b{display:block}.item .btn{width:auto;min-height:44px;padding:0 14px}
+.tabs{display:flex;border-top:1px solid var(--line);background:rgba(253,250,243,.97)}.tabs button{flex:1;min-height:56px;border:0;background:none;font-size:12px;font-weight:600;color:var(--soft)}.tabs button[aria-current=page]{color:var(--action)}
+.veil{position:absolute;inset:0;background:#161c1680;display:flex;align-items:flex-end;z-index:5}.sheet{width:100%;max-height:92%;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding:20px 20px 24px;display:grid;gap:13px;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-size:20px;flex:none}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot{border:1px solid var(--ctl);border-radius:4px;background:var(--card);color:var(--ink);min-height:48px;font-weight:700}.slot[aria-pressed=true]{background:var(--action);color:#fff;border-color:var(--action)}
+.msg{margin:0;padding:11px 13px;border-radius:4px;background:var(--warnSoft);color:var(--warn)}.msg.bad{background:var(--badSoft);color:var(--bad)}.msg.ok{background:var(--okSoft);color:var(--ok)}
+.sum{border:1px solid var(--line);border-radius:4px;padding:4px 14px}.sum div{display:flex;justify-content:space-between;gap:12px;padding:9px 0}.sum div+div{border-top:1px solid var(--line)}.sum b{white-space:nowrap}
+.pc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:4px;padding:13px;background:var(--card);color:var(--ink);min-height:56px}.pc i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ctl);flex:none}.pc[aria-pressed=true]{border-color:var(--action)}.pc[aria-pressed=true] i{border:6px solid var(--action)}
+.tin{display:flex;gap:8px;align-items:center}.tin input{width:110px;min-height:44px;border:1px solid var(--ctl);border-radius:4px;padding:0 10px;background:#fff;font-size:16px}
+.gate{text-align:center;padding:22px 16px;background:var(--card);border:1px solid var(--line);border-radius:4px;display:grid;gap:8px}.gate .code{font:400 46px var(--d);letter-spacing:.12em;color:var(--sapin)}
+.end{position:absolute;inset:0;z-index:4;display:flex;align-items:center;padding:22px;background:linear-gradient(#161c16a0,#161c16e0),linear-gradient(160deg,#4f6a6f,#1b231b)}.end .box{display:grid;gap:12px}
+.staff{font-size:14px}.staff .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.staff .ln:first-of-type{border-top:0}
+.ps{background:#22271F;color:#F5F0E6;border-radius:14px;padding:10px 14px;font-size:14px;margin-top:8px}.ps b{display:block}
+.mail{background:#fff;border:1px solid var(--line);border-radius:4px;padding:16px;font-size:15px;white-space:pre-line}.mail mark{background:#f3e2c2;color:inherit}
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}ul{margin:6px 0;padding-left:20px}li{margin:5px 0}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:4px;margin:0 0 14px;padding:8px 18px 10px}legend{font-weight:700;padding:0 6px}
+textarea{width:100%;min-height:80px;border:1px solid var(--ctl);border-radius:4px;padding:10px;background:#fff}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:14px;font:14px/1.5 ui-monospace,monospace}
+@media(max-width:900px){.demo,.cols{grid-template-columns:minmax(0,1fr)}.demo .pw{order:-1}.phone{height:720px;border-width:6px;border-radius:32px}main{padding:24px 14px 60px}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}.st.heat i{animation:none}}
+</style></head><body><main>
+<h1>« Mon bain » : l'appli pour un bain hors séjour</h1>
+<p class="lead">Un client qui réserve seulement le bain nordique reçoit dans son mail de confirmation le lien d'une appli légère. On y trouve sa séance, le portail (même temps avant et après que pour un logement), les infos pratiques et la boutique. Les articles sont livrés pendant sa séance, et il peut ajouter une heure si l'heure suivante est libre.</p>
+
+<div class="demo"><div>
+<div class="box"><b class="t">Moment</b><div id="mo"></div><small>Exemple : séance samedi 12 déc., 19:00 – 21:00, 4 personnes. Le portail est ouvert de 3 h avant le début à 2 h après la fin.</small></div>
+<div class="box"><b class="t">Planning du bain</b><label class="opt"><input type="checkbox" id="free" checked><span>L'heure suivante (21:00 – 22:00) est libre</span></label><small>Décochez pour voir le bouton « Prolonger » disparaître, ou le refus s'il est déjà ouvert.</small></div>
+<div class="box staff"><b class="t">Côté équipe — fiche « Passage »</b><div id="staff"></div></div>
+<div class="box"><b class="t">Mail de confirmation (A et B)</b><div class="mail">Bonjour Marie,
+Votre séance au bain nordique est confirmée : samedi 12 décembre, de 19:00 à 21:00, pour 4 personnes.
+<mark>Tout ce qu'il vous faut pour votre séance est dans une application rien que pour vous :
+→ Ouvrir Mon bain</mark>
+À samedi !</div><small>La phrase surlignée n'apparaît que si l'appli est activée pour le bain.</small></div>
+</div><div class="pw"><div class="phone"><div class="scr" id="scr"></div><nav class="tabs" id="tabs"></nav><div id="ov"></div></div></div></div>
+
+<h2>Ce qui change, ce qu'on ne fait pas</h2>
+<div class="cols">
+<div class="box"><b class="t">On fait</b><ul>
+<li>Un lien par réservation de bain hors séjour, donné dans le mail de confirmation (site et bon cadeau) et sur la fiche « Passage ».</li>
+<li>« Ma séance » : le créneau, un compte à rebours, l'état du bain (à venir, en chauffe, prêt, en cours, terminée).</li>
+<li>Portail : même clé Sowel, ouverte de 3 h avant à 2 h après la séance. Rien à changer côté Sowel.</li>
+<li>Boutique : on peut commander dès qu'on a le lien, la livraison tombe pendant la séance (par tranche de 30 min). Paiement par carte, ou à régler sur place au départ.</li>
+<li>« Prolonger d'une heure » si l'heure suivante est libre, au prix calculé par le serveur.</li>
+<li>Infos pratiques : des pages du livret existant.</li>
+</ul></div>
+<div class="box"><b class="t">On ne fait pas</b><ul>
+<li>Pas de mail de rappel : le lien est seulement dans la confirmation.</li>
+<li>Pas de Wi-Fi, d'Activités, de chauffage ni de domotique.</li>
+<li>On ne réserve pas une autre séance depuis « Mon bain ».</li>
+<li>Rien ne change pour un bain réservé pendant un séjour en logement : il reste dans « Mon séjour ».</li>
+</ul><b class="t" style="margin-top:12px">Risque</b><ul><li>La table des commandes de l'appli doit être reconstruite pour accepter une commande sans séjour. On recopie chaque ligne, testé sur une copie de la base de prod avant la release.</li><li>Côté Sowel, il faut vérifier qu'un identifiant de clé non numérique (<code>session-123</code>) est bien accepté. Le contrat le prévoit, mais on ne l'a pas encore vérifié en vrai.</li></ul></div>
+</div>
+
+<h2>Vos arbitrages</h2>
+<form id="q"></form>
+<fieldset><legend>Remarque (facultatif)</legend><textarea id="rem" placeholder="Une précision, une correction…"></textarea></fieldset>
+<button class="btn" id="copy" style="max-width:360px">Copier mes choix</button> <span id="copied" aria-live="polite"></span>
+<pre id="out"></pre>
+</main><script>{
+const $=s=>document.querySelector(s);
+const MO=[['before','Mercredi 9 déc. — 3 jours avant'],['day','Samedi 14:30 — avant l’ouverture du portail'],['heat','Samedi 17:30 — bain en chauffe'],['run','Samedi 19:40 — séance en cours'],['after','Samedi 23:30 — après la séance']];
+const NOW={before:-1,day:14.5,heat:17.5,run:19+40/60,after:23.5};
+const ITEMS=[{id:'pl',n:'Planche apéro',p:24,lead:30,d:'Préparée sur place · 30 min'},{id:'vc',n:'Vin chaud ×2',p:9,lead:15,d:'Préparé sur place · 15 min'},{id:'pe',n:'Location peignoir',p:8,lead:0,d:'Apporté au bain'}];
+const SERVICE=[17,22];
+let s={mo:'before',tab:'home',end:21,sheet:null,item:null,t:null,typed:'',pay:'card',orders:[],ext:null,extMsg:''};
+$('#mo').innerHTML=MO.map(([v,l],i)=>`<label class="opt"><input type="radio" name="mo" value="${v}" ${i?'':'checked'}><span>${l}</span></label>`).join('');
+const fmt=t=>{const h=Math.floor(t),m=Math.round((t-h)*60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const start=19,now=()=>NOW[s.mo],winOpen=()=>start-3,winClose=()=>s.end+2;
+const phase=()=>s.mo==='before'?'before':now()<winOpen()?'before':now()<=winClose()&&now()<s.end+2&&s.mo!=='after'?'session':'ended';
+const state=()=>{if(s.mo==='before'||s.mo==='day')return['wait','À venir'];if(s.mo==='heat')return['heat','En chauffe'];if(s.mo==='run')return['run','En cours'];return['end','Terminée']};
+const free=()=>$('#free').checked&&s.end===21;
+const extOffered=()=>free()&&s.mo!=='after'&&(s.mo!=='run'||now()<=s.end-.25);
+function deliveryTimes(it){const r=[];for(let t=start;t<s.end;t+=.5){if(t-it.lead/60>=SERVICE[0]&&t<=SERVICE[1])r.push(t)}return r.filter(t=>s.mo!=='run'||t-it.lead/60>=now())}
+function check(it,str){const m=/^(\d{1,2})[:h]?(\d{2})?$/.exec(str.trim());if(!m)return'Tapez une heure, par exemple 19:30.';const t=+m[1]+(m[2]?+m[2]/60:0);
+ if(t<start||t>=s.end)return`Hors de votre séance (${fmt(start)}–${fmt(s.end)}).`;if((t*60)%30)return'Choisissez une heure ronde ou une demie.';
+ if(s.mo==='run'&&t-it.lead/60<now())return'Trop tôt : il faut '+it.lead+' min pour la préparer.';return null}
+function home(){const [k,l]=state(),ph=phase();
+ const cd=s.mo==='before'?'Dans 3 jours':s.mo==='day'?'Dans 4 h 30':s.mo==='heat'?'Dans 1 h 30 · le bain monte en température':s.mo==='run'?`Encore ${Math.round((s.end-now())*60)} min`:'';
+ return `<div class="hero"><em>Domaine Solio</em><b>Bonjour Marie</b></div>
+ <section class="sc"><em>Ma séance</em><b class="h">Bain nordique</b><p>Samedi 12 décembre · ${fmt(start)} – ${fmt(s.end)} · 4 personnes</p>
+ <span class="st ${k}"><i></i>${l}</span>${cd?`<p>${cd}</p>`:''}
+ <div class="row2">${extOffered()?'<button class="btn" data-a="ext">Prolonger d’une heure</button>':''}${s.mo!=='run'&&s.mo!=='before'?'<button class="btn ghost" data-a="route">Itinéraire</button>':''}</div>
+ ${s.end>21?'<p class="msg ok" style="background:#ffffff22;color:#fff">Séance prolongée jusqu’à 22:00.</p>':''}</section>
+ <div class="tiles"><button class="tile" data-tab="gate">Portail<small>${ph==='session'?'Ouvert jusqu’à '+fmt(winClose()):'Dès '+fmt(winOpen())+' samedi'}</small></button>
+ <button class="tile" data-tab="shop">Boutique<small>Livré pendant la séance</small></button>
+ <button class="tile" data-tab="info">Infos pratiques<small>Venir, vestiaire, règles</small></button>
+ <button class="tile" data-tab="orders">Mes commandes<small>${s.orders.length||'Aucune'}</small></button></div>`}
+function shop(){return `<div class="pg"><span class="eb" style="color:var(--ocre)">Boutique</span><h3>Pour votre séance</h3><small>Livré au bain à l’heure choisie, entre ${fmt(start)} et ${fmt(s.end)}.</small>
+ ${ITEMS.map(it=>`<div class="item"><div><b>${it.n} · ${it.p} €</b><small>${it.d}</small></div><button class="btn" data-add="${it.id}">Ajouter</button></div>`).join('')}</div>`}
+function gate(){const ph=phase();if(ph==='before')return `<div class="pg"><h3>Portail</h3><div class="gate"><b>Votre accès se prépare</b><small>Le portail s’ouvrira pour vous samedi de ${fmt(winOpen())} à ${fmt(winClose())}.</small></div></div>`;
+ return `<div class="pg"><h3>Portail</h3><div class="gate"><span class="eb" style="color:var(--ok)">Accès actif</span><div class="code">4821 #</div><small>Valable jusqu’à ${fmt(winClose())}</small><button class="btn">Ouvrir le portail</button></div></div>`}
+function info(){return `<div class="pg"><h3>Infos pratiques</h3>${['Venir au domaine','Se garer','Vestiaire et douche','Les règles du bain','Nous joindre'].map(t=>`<div class="item"><b>${t}</b><span aria-hidden="true">›</span></div>`).join('')}<small>Des pages du livret, choisies pour le bain dans le Studio.</small></div>`}
+function orders(){return `<div class="pg"><h3>Mes commandes</h3>${s.orders.length?s.orders.map((o,i)=>`<div class="item"><div><b>#${41+i} · ${o.n}</b><small>Livraison ${fmt(o.t)} · ${o.pay==='card'?'Payé par carte':'À régler sur place'}</small></div><b>${o.p} €</b></div>`).join(''):'<small>Aucune commande pour le moment.</small>'}</div>`}
+function endScreen(){return `<div class="end"><div class="box"><span class="eb" style="color:var(--ocre)">Merci</span><h3>Merci pour votre passage au Domaine Solio.</h3><p style="margin:0">Revenez quand vous voulez, nous serons ravis de vous retrouver.</p><button class="btn">Offrir un bon cadeau</button><button class="btn line">Réserver une autre séance</button></div></div>`}
+function sheet(){if(!s.sheet)return'';let b='';
+ if(s.sheet==='del'){const it=s.item,ts=deliveryTimes(it),err=s.typed?check(it,s.typed):null;
+  b=`<div class="hd"><h3>${it.n}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><b>À quelle heure au bain ?</b>
+  ${ts.length?`<div class="slots">${ts.map(t=>`<button class="slot" data-t="${t}" aria-pressed="${s.t===t}">${fmt(t)}</button>`).join('')}</div>`:'<p class="msg">Plus aucune heure possible pour cet article.</p>'}
+  <div class="tin"><label for="ty">ou tapez</label><input id="ty" inputmode="numeric" placeholder="19:30" value="${s.typed}"><button class="btn line" data-a="try" style="width:auto">OK</button></div>
+  ${err?`<p class="msg bad" role="alert">${err}</p>`:''}
+  <b>Paiement</b><button class="pc" data-pay="card" aria-pressed="${s.pay==='card'}"><i></i><span>Payer par carte</span></button><button class="pc" data-pay="onsite" aria-pressed="${s.pay==='onsite'}"><i></i><span>Régler sur place<br><small>À votre départ, avec la séance</small></span></button>
+  <button class="btn" data-a="order" ${s.t==null?'disabled':''}>${s.t==null?'Choisissez une heure':(s.pay==='card'?'Payer '+it.p+' €':'Commander · '+it.p+' €')}</button>`}
+ if(s.sheet==='ext'){const ok=free();b=`<div class="hd"><h3>Prolonger d’une heure</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div>
+  <div class="sum"><div><span>Nouvelle fin</span><b>22:00</b></div><div><span>Heure en plus · soirée</span><b>25 €</b></div></div><small>Prix calculé par le serveur, selon la tranche horaire.</small>
+  ${ok?'':'<p class="msg bad" role="alert">L’heure suivante est déjà réservée.</p>'}
+  <button class="pc" data-pay="card" aria-pressed="${s.pay==='card'}"><i></i><span>Payer par carte</span></button><button class="pc" data-pay="onsite" aria-pressed="${s.pay==='onsite'}"><i></i><span>Régler sur place</span></button>
+  <button class="btn" data-a="doext" ${ok?'':'disabled'}>${s.pay==='card'?'Payer 25 €':'Confirmer · 25 €'}</button>`}
+ if(s.sheet==='done')b=`<div class="hd"><h3>C’est noté</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><p class="msg ok">${s.extMsg}</p><button class="btn" data-a="close">Fermer</button>`;
+ return `<div class="veil"><div class="sheet" role="dialog" aria-modal="true">${b}</div></div>`}
+function staff(){const L=[`<div class="ln"><span>Lien Mon bain</span><b>Copier · QR</b></div>`,`<div class="ln"><span>Clé portail</span><b>${phase()==='before'&&s.mo==='before'?'pas encore demandée':phase()==='ended'?'expirée':'active · '+fmt(winOpen())+'–'+fmt(winClose())}</b></div>`,`<div class="ln"><span>Séance</span><b>${fmt(start)}–${fmt(s.end)}</b></div>`];
+ s.orders.forEach((o,i)=>L.push(`<div class="ln"><span>Commande client #${41+i} · ${o.n} · ${fmt(o.t)}</span><b>${o.pay==='card'?'payé carte':'en fin de séance'}</b></div>`));
+ return L.join('')+(s.orders.length||s.end>21?`<div class="ps"><b>${s.end>21&&!s.orders.length?'Séance prolongée':'Commande client'} · Bain nordique</b>Marie · ${s.orders.length?s.orders[s.orders.length-1].n+' à '+fmt(s.orders[s.orders.length-1].t):'jusqu’à 22:00'}</div>`:'')}
+function draw(){const ph=phase();let body={home,shop,gate,info,orders}[s.tab]();
+ if(s.tab==='shop'&&ph==='ended')body=`<div class="pg"><h3>Boutique</h3><p class="msg">La séance est terminée.</p></div>`;
+ $('#scr').innerHTML=body+(ph==='ended'?endScreen():'');
+ $('#tabs').innerHTML=ph==='ended'?'':[['home','Accueil'],['shop','Boutique'],['gate','Portail'],['info','Infos'],['orders','Commandes']].map(([k,l])=>`<button data-tab="${k}" ${s.tab===k?'aria-current="page"':''}>${l}</button>`).join('');
+ const keep=$('#ov .sheet');$('#ov').innerHTML=sheet();if(keep&&$('#ov .sheet'))$('#ov .sheet').style.animation='none';
+ $('#staff').innerHTML=staff()}
+$('.phone').addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;
+ if(k.dataset.tab){s.tab=k.dataset.tab;s.sheet=null}
+ if(k.dataset.add){s.item=ITEMS.find(i=>i.id===k.dataset.add);s.sheet='del';s.t=null;s.typed=''}
+ if(k.dataset.t){s.t=+k.dataset.t;s.typed=''}
+ if(k.dataset.pay)s.pay=k.dataset.pay;
+ const a=k.dataset.a;
+ if(a==='close')s.sheet=null;
+ if(a==='ext'){s.sheet='ext';s.pay='card'}
+ if(a==='try'){s.typed=$('#ty').value;const err=check(s.item,s.typed);if(!err){const m=/^(\d{1,2})[:h]?(\d{2})?$/.exec(s.typed.trim());s.t=+m[1]+(m[2]?+m[2]/60:0)}else s.t=null}
+ if(a==='order'){s.orders.push({n:s.item.n,p:s.item.p,t:s.t,pay:s.pay});s.extMsg=`${s.item.n} livrée au bain à ${fmt(s.t)}. ${s.pay==='card'?'Paiement reçu.':'À régler sur place à votre départ.'}`;s.sheet='done'}
+ if(a==='doext'){s.end=22;s.extMsg=`Votre séance se termine maintenant à 22:00. Le portail reste ouvert jusqu’à 00:00. ${s.pay==='card'?'Paiement reçu.':'À régler sur place à votre départ.'}`;s.sheet='done'}
+ draw()});
+$('.phone').addEventListener('keydown',e=>{if(e.target.id==='ty'&&e.key==='Enter'){e.preventDefault();$('[data-a=try]').click()}});
+document.querySelectorAll('[name=mo]').forEach(i=>i.onchange=()=>{s.mo=i.value;if(phase()==='ended')s.sheet=null;draw()});
+$('#free').onchange=draw;
+const Q=[['La proposition',['D’accord, on peut la coder','À corriger (voir la remarque)']],
+['Séance créée par l’équipe (pas de mail de confirmation) : comment le client reçoit-il le lien ?',['Carte « Lien Mon bain » sur la fiche Passage et bouton « Envoyer la confirmation » (mail A, envoyé à la main) — recommandé','Carte seule (copier le lien, QR à montrer)','Pas d’appli pour ces séances']],
+['« Prolonger d’une heure » : jusqu’à quand ?',['Avant et pendant la séance, jusqu’à 15 min avant la fin — recommandé','Seulement avant le début de la séance','Jusqu’à la dernière minute de la séance']],
+['Infos pratiques',['Des pages du livret choisies pour le bain dans le Studio — recommandé','Le livret d’un logement, repris tel quel']],
+['Écran après la séance',['Merci + « Offrir un bon cadeau » + « Réserver une autre séance » — recommandé','Merci seul, livret toujours lisible']]];
+$('#q').innerHTML=Q.map(([t,o],i)=>`<fieldset><legend>${i?'Q'+i+'. ':''}${t}</legend>${o.map((l,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${l}" ${j?'':'checked'}><span>${l}</span></label>`).join('')}</fieldset>`).join('');
+const out=()=>{const r=$('#rem').value.trim();$('#out').textContent='« Mon bain » (appli pour un bain hors séjour)\n'+Q.map(([t],i)=>`${i?'Q'+i:'Proposition'} → ${$(`[name=q${i}]:checked`).value}`).join('\n')+(r?'\nRemarque : '+r:'')};
+$('#q').oninput=out;$('#rem').oninput=out;$('#q').onsubmit=e=>e.preventDefault();
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#out').textContent);$('#copied').textContent='Copié'}catch{getSelection().selectAllChildren($('#out'));$('#copied').textContent='Sélectionné : ⌘C'}};
+out();draw();
+}</script></body></html>

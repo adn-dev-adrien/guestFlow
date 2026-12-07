@@ -1,0 +1,246 @@
+# Guest app — « Mon bain », a light app for a bath booked outside a stay
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/guest-app-bath-session` |
+| **Created** | 2026-12-07 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary for decision** | [`docs/specs/2026-12-07-guest-app-bath-session-access.html`](../../docs/specs/2026-12-07-guest-app-bath-session-access.html) |
+
+---
+
+## 1. Context
+
+A guest who stays in a lodging gets « Mon séjour » (`guest-app.md`): the gate, the booklet, the shop, the bath card.
+A guest who only books the **nordic bath** (an hourly resource booked outside any stay — on the website,
+with a gift voucher, or by the team from the planning) gets nothing: a confirmation e-mail, then they show up at
+the gate with no key and no way to order a drink for their session.
+
+Everything in the guest app is keyed on a reservation today (facts checked on master 2026-12-07):
+
+- `guest_stay_links.reservationId` and `guest_orders.reservationId` are `NOT NULL`; `guest_sessions` binds a
+  reservation and a lodging (`propertyId`); `stayLinksController` refuses anything that is not `kind='reservation'`.
+- The app is enabled **per lodging** (`guest_app_lodgings`), the booklet is placed **per lodging**
+  (`guest_booklet_placements.propertyId`).
+- The shop's bath slots and delivery times are bounded by the stay (`hourly-resources/scheduler.js` `boundsOf`,
+  `guest-app.md` rule 41); orders commit to the reservation fiche (`midStayOrderCommit`).
+- The gate list (`gate-access/keysModel.js`) reads `reservations` only. Its contract already types the key's
+  `reservationId` as an opaque **string** and its `stay` block as optional (`gate-access-sowel-connector.md` §4.3).
+- An outside booking (`resource_bookings`, `reservationId IS NULL`) has a full fiche « Passage »
+  (`resources/outside-booking-fiche-page.md`) with options, money buckets and « En fin de séance » settlement.
+- Its confirmation e-mails are stored templates: A « Confirmation de séance » (website) and B « Confirmation Mon bain »
+  (gift voucher) (`emails/outside-stay-email-log.md` rule 16). A booking made by the team sends no e-mail.
+
+## 2. Goal
+
+A guest who booked the bath outside a stay opens a light « Mon bain » app from their confirmation e-mail: their
+session at a glance, the gate during the same window as a lodging guest's, a short booklet, and the shop — whose
+items are delivered only during their session — plus one more hour when the next one is free.
+
+## 3. Functional rules
+
+### 3.A Who gets it, and the link
+
+1. **Who.** A live outside booking (`resource_bookings` with `reservationId IS NULL`, neither cancelled nor deleted)
+   of a resource whose « Mon bain » space is enabled in the Studio (rule 12). A bath booked **inside** a stay keeps
+   « Mon séjour », unchanged: its session is already on the stay's bath card.
+2. **One link per booking.** Each booking gets a `sessionToken` built exactly like a `stayToken` (`guest-app.md`
+   rule 1: 128 random bits, encrypted at rest + SHA-256, created on first need, regenerable). The link is
+   `https://<guest host>/b/<sessionToken>`. Unknown, stale or revoked → « Ce code n'est pas reconnu. », as today.
+3. **Where it is given — the confirmation only** _(Adrien 2026-12-07)_. Templates A and B gain the variable
+   `{{sessionAppUrl}}` « Lien Mon bain » and the condition `hasSessionApp`, declared by `guest-app` like
+   `{{stayAppUrl}}` (empty while the plugin is inactive or the space disabled). The default texts of A and B get, under
+   `{{#if hasSessionApp}}`, the sentence « Tout ce qu'il vous faut pour votre séance est dans une application rien que
+   pour vous : » followed by the link « Ouvrir Mon bain » _(wording Adrien 2026-12-07)_ — English side: « Everything you
+   need for your session is in an app just for you: » / « Open Mon bain ». No reminder e-mail is added.
+4. **The fiche « Passage »** carries a « Lien Mon bain » card (copy, QR, regenerate), as the stay fiche's
+   « Lien Mon séjour » (`guest-app.md` rule 9bis c), with the same refusal reasons in place of the link. _(Q1, Adrien 2026-12-07)_ The card also carries
+   « Envoyer la confirmation »: an operator click sends template A to the booking's client e-mail (disabled, with the
+   reason as tooltip, without an e-mail address or when A is disabled), recorded in « Historique des emails » like
+   any A. It is the only way a booking made by the team sends its link: nothing is sent automatically
+   (`emails/no-automatic-email-without-approval.md`).
+5. **The link proves the booking.** No name is asked; whoever holds it acts for that booking (shared with the
+   party by design). Never shown: e-mail, phone, address, the booking's amounts, any other booking.
+
+### 3.B When it opens — the session window
+
+6. **Session window** = booking `date`+`startTime` **− 3 h** → `date`+`endTime` **+ 2 h**, Europe/Paris — the
+   same margins as a lodging (`utils/stayWindow.js`), computed on the session's own hours _(Adrien 2026-12-07:
+   « même temps avant et après que les clients de logements »)_. A moved or extended session moves the window.
+7. **Phases.** From the link's receipt until the window opens → **before** (Ma séance, booklet, shop open to
+   order, no gate). Inside the window → **session** (everything). After → **ended** (rule 11). A guest session
+   (`guest_sessions`) expires at the phase's end; the app re-exchanges the stored link, as for a stay (rule 4).
+8. **Cancelled or deleted booking, regenerated link, space switched off** → its sessions die on the next request
+   (`guest-app.md` rule 9).
+
+### 3.C What « Mon bain » shows
+
+9. **Home** = the « Ma séance » card + the enabled tiles. Modules allowed in a bath space: `session` (new, always
+   on), `gate`, `shop`, `booklet`, `orders`, `contacts`. Never `wifi`, `soliomap`, `bath`, heating, home automation,
+   the arrival hour or « Venir au domaine »'s lodging card.
+10. **« Ma séance » card** _(Adrien 2026-12-07)_. The resource name, the day, the hours, the party size; a
+    countdown before the start (« Dans 2 h 15 »); the bath's state read from the booking, never computed on the
+    client: « À venir » → « En chauffe » (ignition done, `ignitionDoneAt`) → « Prêt » (start reached) → « En cours »
+    → « Terminée ». Its actions: « Prolonger d'une heure » (rule 19) and the itinerary to the estate (the Studio's
+    place id, `guest-app-come-to-estate.md`), shown on the session day until the start.
+11. **Ended.** The thank-you screen of `guest-app-feedback-4-14.md` rule 9c in its bath wording (« Merci pour votre
+    passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. ») with two actions
+    _(Q4, Adrien 2026-12-07)_: « Offrir un bon cadeau » and « Réserver une autre séance », opening the website's
+    gift-voucher page and nordic-bath page (URLs set in the Studio's bath space; an action whose URL is empty is not
+    shown). The booklet stays readable behind them.
+12. **Infos pratiques** _(Adrien 2026-12-07)_ = the booklet of the bath space: the Studio places existing booklet
+    pages (the same page library as the lodgings) for the resource — how to come, parking, changing room and
+    shower, the bath's rules, contacts. _(Q3, Adrien 2026-12-07)_ The bath space has **its own placements**
+    (`guest_booklet_placements.resourceId`), chosen in the Studio; a lodging's placements are never reused.
+
+### 3.D Gate
+
+13. **Same key, same window** (rule 6): the gate list (`GET /public/v1/gate/keys`) also lists live outside
+    bookings whose window starts within 7 days, with `reservationId: "session-<bookingId>"` (the contract's opaque
+    string — no Sowel change), label `<resource name> · séance · <first name>`, no `stay` block (optional in
+    contract v3). Results are stored against that same string. A cancelled booking holding a key → `revoke`.
+14. The « Portail » screen is the stay's (`GateScreens`): `preparing` / `active` / `outside`, with the window's hours.
+    The SAS of the session and the fiche « Passage » show the key like a stay's (`gate-access-sowel-connector.md`
+    rules 24, 26).
+
+### 3.E Shop — items only for the session's time
+
+15. **Ordering opens with the link** _(Adrien 2026-12-07)_: from the « before » phase until the session's end, an
+    order can be placed. Until the window ends the « Commandes » tab shows it.
+16. **Delivery only during the session** _(Adrien 2026-12-07)_. A staff-prepared item is delivered at a time `t`
+    on the 30-minute grid with `start ≤ t < end` of the session — the stay rule 41 with the session in place of
+    the stay — and `[t − leadMinutes, t]` inside a service-hours range. A time outside is refused by the server
+    (`DELIVERY_OUTSIDE_SESSION`: « Hors de votre séance (19:00–21:00). »); the picker offers only valid times. An
+    extended session (rule 19) widens the choice.
+17. **No other bath slot is sold** from « Mon bain » (its `bath` module is off): the session is already booked.
+18. **Payment: card or on site** _(Adrien 2026-12-07)_. « Payer par carte » (Qonto link, 30 min, as a stay's card
+    order) or « Régler sur place »: the lines join the booking's options on the fiche « Passage » in the
+    « En fin de séance » bucket (`outside-booking-fiche-page.md` rules 36-38), settled at the departure SAS. The
+    wording never says « note ». A 0 € order is confirmed directly.
+
+### 3.F One more hour
+
+19. **« Prolonger d'une heure »** _(Adrien 2026-12-07)_ appears only when the hour right after the session is free
+    on the resource (planning, holds and other bookings counted, opening hours respected). Price and band come from
+    the server quote, never from the client (`guest-app-bath-home-scheduling.md` §3.E). Payment as rule 18. On
+    success the booking's `endTime` moves, the gate window, the delivery bounds and the staff planning follow, and
+    the staff get the « Commande client » push. Refused: next hour taken (« L'heure suivante est déjà réservée. »),
+    closing hour reached, booking ended. _(Q2, Adrien 2026-12-07)_ Offered before and during the session, **until
+    15 minutes before its end** (`TOO_LATE`: « Il est trop tard pour prolonger. »). An extended session can be
+    extended again on the same terms.
+
+### 3.G Staff side and Studio
+
+20. **Studio › « Mon bain »**: one entry per hourly resource sold outside a stay: enabled switch, modules (rule 9),
+    home photo, booklet placements (Q3). Disabled → no link, no variable, no gate key added by this spec.
+21. **Orders** from « Mon bain » appear on the staff orders page with the session (« Bain · 19:00–21:00 ·
+    Marie ») in place of the lodging, and on the fiche « Passage » history as « Commande client #N ».
+
+**Edge cases:**
+- Two bookings for the same e-mail → two links, two apps; nothing merges them.
+- Booking moved by the team → window, gate key and delivery bounds follow; an order already placed whose delivery
+  falls outside the new hours is shown to the staff as « Hors séance » (no automatic move).
+- Weekend window bookings (`hourly-weekend-window.md`) → the window spans the booked hours of the first and last day.
+- A gift-voucher booking paid by the voucher → shop card or on site, as any booking.
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | Status | Responsibility |
+|---|---|---|---|
+| plugin | `plugins/guest-app/sessionLinks.js` | C | Token for an outside booking: create, read, regenerate, resolve (twin of `stayLinksController`) |
+| plugin | `plugins/guest-app/visitResolver.js` | C | Resolve a guest session to either a stay or a booking; phases and window (rule 6-7) |
+| plugin | `plugins/guest-app/middleware/guestSession.js` | M | Carry `kind: 'stay' \| 'session'`; module gate per space |
+| plugin | `plugins/guest-app/modules.js` | M | `session` module; allowed modules per kind (rule 9) |
+| plugin | `plugins/guest-app/controllers/sessionController.js` | C | `GET /me/session` (Ma séance card), `POST /session/extend/quote`, `POST /session/extend` |
+| plugin | `plugins/guest-app/controllers/shopController.js` | M | Delivery bounds from the booking; commit target = booking |
+| plugin | `plugins/guest-app/bathSpaces.js` | C | Studio CRUD of the bath spaces (rule 20), incl. the gift-voucher and bath page URLs of rule 11 |
+| plugin | `plugins/guest-app/index.js` | M | Routes `/b/:token`, e-mail variable `sessionAppUrl` + flag `hasSessionApp`, fiche « Passage » card |
+| plugin | `plugins/guest-app/migrations.js` | M | Tables and columns of §5 |
+| plugin | `plugins/hourly-resources/…` (SDK `core.resourceBookingOffer`) | M | `extendQuote` / `extend` for an outside booking; `orderCommit` writing options lines into the « En fin de séance » bucket |
+| plugin | `plugins/gate-access/keysModel.js` / `keys.js` | M | List outside bookings as `session-<id>` keys; store their results |
+| utils | `utils/stayWindow.js` | M | `windowOfSession(booking)` beside the stay window, same margins |
+
+### 4.2 Client side
+
+| Layer | File | Status | Responsibility |
+|---|---|---|---|
+| guest app | `apps/guest/src/pages/HomePage.jsx` | M | Session home: « Ma séance » card + tiles |
+| guest app | `apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend, itinerary) |
+| guest app | `apps/guest/src/pages/SlotPickerPage.jsx` | M | Delivery times bounded by the session (read from the server) |
+| guest app | `apps/guest/src/components/PaymentChoice.jsx` | M | « Régler sur place » wording for a session |
+| studio | `apps/studio/src/…` | M | « Mon bain » entries |
+| admin | `client/src/plugins/guest-app/…` | M | « Lien Mon bain » card on the fiche « Passage » (shared with the stay card) |
+
+**Component reuse declaration:** reuses `GateScreens`, `BookletPages`, `ShopPage`, `CartPage`, `OrdersPages`,
+`PaymentChoice`, the stay link card of the fiche. Creates `SessionCard` (specific to a booking; the stay's bath card
+stays as is).
+
+### 4.3 API contract
+
+| Method | Endpoint | Body | Response |
+|---|---|---|---|
+| POST | `/public/v1/guest/sessions` | `{ sessionToken }` | as `{ stayToken }`; `kind: 'session'` |
+| GET | `/public/v1/guest/me/session` | — | `{ resourceName, date, startsAt, endsAt, people, state, extend: { offered, reason? } }` |
+| POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `ENDED` |
+| POST | `/public/v1/guest/session/extend` | `{ payment: 'card' \| 'onsite' }` | `{ order }` |
+| GET/POST | `/api/resource-bookings/:id/guest-link` | — / `{ regenerate }` | `{ url, qr }` or 409 with the reason |
+| POST | `/api/resource-bookings/:id/guest-link/send-confirmation` | — | `{ sent, email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `CANCELLED`) |
+| GET | `/public/v1/gate/keys` | — | unchanged shape; `session-<id>` keys added |
+
+## 5. Data model
+
+- New `guest_session_links (id, resourceBookingId UNIQUE NOT NULL, tokenEnc, tokenHash, createdAt, revokedAt)`.
+- New `guest_app_bath_spaces (resourceId PK, enabled, modulesJson, heroMediaId, giftUrl, bookUrl, updatedAt)`.
+- `guest_sessions` + `resourceBookingId INTEGER NULL` (exactly one of `reservationId` / `resourceBookingId` for a
+  non-visitor session).
+- `guest_orders` + `resourceBookingId INTEGER NULL`, and `reservationId` becomes nullable — **a table rebuild**
+  (SQLite cannot drop `NOT NULL`): copy, swap, indexes, in one transaction, row count checked.
+- `guest_booklet_placements` + `resourceId INTEGER NULL` (Q3), `propertyId` nullable if it is `NOT NULL` today (rebuild as for `guest_orders`).
+- `gate_key_results.reservationId` already TEXT-compatible: verify at implementation; else store `session-<id>`.
+
+**Data impact:** the `guest_orders` rebuild is the only risky step: every row copied unchanged, tested on a copy of
+the production database before release. No other existing row changes.
+
+## 6. UI / UX
+
+See the summary page (interactive) linked above. Mobile first (the guest is on a phone); from 900 px the existing
+rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place », never « note » or « séjour ».
+
+## 7. Test plan
+
+### Server unit tests (one file per subject)
+- `guest-session-link.unit.test.js` — token life, refusals, bath space disabled.
+- `guest-session-window.unit.test.js` — phases at −3 h / +2 h, moved and extended booking.
+- `guest-session-shop-bounds.unit.test.js` — delivery inside/outside, lead time, service hours, after extension.
+- `guest-session-extend.unit.test.js` — free / taken / closing hour, price from the quote, on-site bucket.
+- `gate-keys-sessions.unit.test.js` — `session-<id>` create / revoke, no `stay` block, results stored.
+- `guest-orders-rebuild.unit.test.js` — migration keeps every row.
+
+### Manual UI verification
+- Phone (390 px): open the link before, during, after; order for 19:30; try 21:30 (refused); extend; gate screen.
+- Desktop (1280 px): Studio « Mon bain », fiche « Passage » link card.
+
+## 8. Out of scope
+
+- A reminder e-mail with the link (decided: confirmation only).
+- Wi-Fi, Activités, heating, home automation in « Mon bain ».
+- Booking another bath session from « Mon bain ».
+- Merging several bookings of one guest into one app.
+
+## 9. Open questions
+
+None.
+
+### Resolved (2026-12-07, Adrien, summary page)
+
+- Proposal accepted as is.
+- **Q1** → « Lien Mon bain » card on the fiche « Passage » + « Envoyer la confirmation » (template A, operator click) — rule 4.
+- **Q2** → before and during the session, until 15 min before its end — rule 19.
+- **Q3** → own booklet placements per bath space, chosen in the Studio — rule 12.
+- **Q4** → thank-you + « Offrir un bon cadeau » + « Réserver une autre séance » — rule 11.
+- E-mail wording → « … est dans une application rien que pour vous : » — rule 3.
+- Earlier the same day in the dialogue: modules « Ma séance », « Infos pratiques », « Prolonger » (no Wi-Fi); ordering from the link's receipt, delivery only during the session; card or « Régler sur place »; link in the confirmation only.
