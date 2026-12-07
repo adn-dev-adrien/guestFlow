@@ -30,15 +30,16 @@ function localNow(now = new Date()) {
 }
 
 /**
- * Whether a stay is over: its departure day is behind us, or it is today and the check-out time has passed
- * (specs/planning/calendar-property-parity.md rule 3). A stay with no check-out time ends at its day's end.
- * A departure SAS already done ends the stay whatever the clock says (rule 36).
+ * Whether a stay is over (specs/planning/calendar-property-parity.md rule 36): its departure SAS is done, whatever the
+ * clock says, or — safety net for a stay whose SAS was never done — its departure day is two days behind us. The
+ * check-out time plays no part.
  */
-function stayHasEnded({ endDate, checkOutTime, departureSasDoneAt }, today, nowTime) {
+function stayHasEnded({ endDate, departureSasDoneAt }, today) {
   if (departureSasDoneAt) return true;
   if (!endDate) return false;
-  if (endDate !== today) return endDate < today;
-  return /^\d{2}:\d{2}/.test(String(checkOutTime || '')) && String(checkOutTime).slice(0, 5) <= nowTime;
+  const limit = new Date(`${today}T12:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() - 2);
+  return endDate <= limit.toISOString().slice(0, 10);
 }
 
 // Rule 102 — ONE moment per gesture. A caller that injects its `now` (a sale, the guest app's amend, a test at a given hour) runs the

@@ -1,4 +1,5 @@
-// specs/planning/calendar-property-parity.md rule 36 — a stay is over as soon as its departure SAS is done, whatever the clock says.
+// specs/planning/calendar-property-parity.md rule 36 — a stay is over once its departure SAS is done, whatever the clock says;
+// without one, two days after its departure day. The check-out time plays no part.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
@@ -17,21 +18,27 @@ const TODAY = todayIso();
 const day = (offset) => addDaysToIsoDate(TODAY, offset);
 const FROM = day(-10);
 const TO = day(30);
-const MORNING = '08:30';
 const DONE = `${TODAY} 07:15:00`;
 
-test('rule 36 — a departure SAS done ends the stay before its check-out time, and even on an earlier day of the clock', () => {
-  assert.equal(stayHasEnded({ endDate: TODAY, checkOutTime: '10:00', departureSasDoneAt: DONE }, TODAY, MORNING), true);
-  assert.equal(stayHasEnded({ endDate: day(3), checkOutTime: '10:00', departureSasDoneAt: DONE }, TODAY, MORNING), true);
+test('rule 36 — a departure SAS done ends the stay at any hour, even with a departure day still ahead', () => {
+  assert.equal(stayHasEnded({ endDate: TODAY, departureSasDoneAt: DONE }, TODAY), true);
+  assert.equal(stayHasEnded({ endDate: day(3), departureSasDoneAt: DONE }, TODAY), true);
 });
 
-test('rule 36 — without a departure SAS the verdict is the clock\'s, unchanged', () => {
-  const at = (endDate, checkOutTime, nowTime) => stayHasEnded({ endDate, checkOutTime, departureSasDoneAt: null }, TODAY, nowTime);
-  assert.equal(at(TODAY, '10:00', MORNING), false, 'before check-out');
-  assert.equal(at(TODAY, '10:00', '10:00'), true, 'at check-out');
-  assert.equal(at(day(-1), '10:00', MORNING), true, 'a past day');
-  assert.equal(at(day(1), '10:00', MORNING), false, 'a future day');
-  assert.equal(stayHasEnded({ endDate: TODAY, checkOutTime: '10:00', departureSasDoneAt: '' }, TODAY, MORNING), false, 'an empty value is no SAS');
+test('rule 36 — without a departure SAS the stay is over two days after its departure day, not before', () => {
+  const at = (endDate, departureSasDoneAt = null) => stayHasEnded({ endDate, departureSasDoneAt }, TODAY);
+  assert.equal(at(day(1)), false, 'a future day');
+  assert.equal(at(TODAY), false, 'leaving today');
+  assert.equal(at(day(-1)), false, 'left yesterday');
+  assert.equal(at(day(-2)), true, 'left two days ago');
+  assert.equal(at(day(-9)), true, 'left long ago');
+  assert.equal(at(TODAY, ''), false, 'an empty value is no SAS');
+  assert.equal(stayHasEnded({ endDate: '', departureSasDoneAt: null }, TODAY), false, 'no departure day');
+});
+
+test('rule 36 — the check-out time is ignored', () => {
+  assert.equal(stayHasEnded({ endDate: TODAY, checkOutTime: '00:00', departureSasDoneAt: null }, TODAY), false);
+  assert.equal(stayHasEnded({ endDate: day(-1), checkOutTime: '23:59', departureSasDoneAt: null }, TODAY), false);
 });
 
 db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Granja')").run();
@@ -40,23 +47,31 @@ db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 
 const insertStay = (id, endDate, sasDoneAt) => db.prepare(`
   INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate, checkOutTime, platform, adults, finalPrice, totalPrice, departureSasDoneAt)
   VALUES (?, 'reservation', 1, 1, ?, ?, '10:00', 'Airbnb', 2, 300, 300, ?)
-`).run(id, day(-3), endDate, sasDoneAt);
+`).run(id, day(-6), endDate, sasDoneAt);
 insertStay(20, TODAY, DONE);
 insertStay(21, TODAY, null);
+insertStay(24, day(-1), null);
+insertStay(25, day(-2), null);
 
-test('rule 36 — the calendar answers past: true for a stay whose departure SAS is done before check-out time', () => {
-  const { stays } = calendarModel.listRange({ from: FROM, to: TO, today: TODAY, nowTime: MORNING });
-  assert.equal(stays.find((s) => s.id === 20).past, true);
-  assert.equal(stays.find((s) => s.id === 21).past, false);
+test('rule 36 — the calendar answers past: true for a SAS done today, false for the same stay without one until day + 2', () => {
+  const { stays } = calendarModel.listRange({ from: FROM, to: TO, today: TODAY });
+  const past = (id) => stays.find((s) => s.id === id).past;
+  assert.equal(past(20), true);
+  assert.equal(past(21), false);
+  assert.equal(past(24), false);
+  assert.equal(past(25), true);
 });
 
-test('rule 36 — the client\'s stays list says past for a SAS done on a stay still ahead of the clock, without leaking the column', () => {
-  const future = addDaysToIsoDate(todayIso(), 5);
+test('rule 36 — the client\'s stays list says past by the same rule, without leaking the columns', () => {
+  const future = day(5);
   insertStay(22, future, DONE);
   insertStay(23, future, null);
   const rows = clientsModel.listReservationsForClient(1);
-  assert.equal(rows.find((r) => r.id === 22).past, true);
-  assert.equal(rows.find((r) => r.id === 23).past, false);
+  const past = (id) => rows.find((r) => r.id === id).past;
+  assert.equal(past(22), true);
+  assert.equal(past(23), false);
+  assert.equal(past(21), false);
+  assert.equal(past(25), true);
   rows.forEach((r) => {
     assert.equal('departureSasDoneAt' in r, false);
     assert.equal('checkOutTime' in r, false);
@@ -67,12 +82,10 @@ test('rule 36 — a held bar (privatization) follows its holding fiche\'s depart
   const ID = 'fake-holder';
   registry.configure({ isActive: (id) => id === ID, allows: () => true });
   try {
-    createContext(ID, { db: null }).stayHolds(({ propertyId }) => (propertyId === null || propertyId === 2 ? [{
-      propertyId: 2, reservationId: 20, startDate: day(-3), endDate: TODAY, checkInTime: '16:00', checkOutTime: '10:00', occupied: true, label: 'Privatisation',
-    }, {
-      propertyId: 2, reservationId: 21, startDate: day(-3), endDate: TODAY, checkInTime: '16:00', checkOutTime: '10:00', occupied: true, label: 'Privatisation',
-    }] : []));
-    const { stays } = calendarModel.listRange({ from: FROM, to: TO, propertyId: 2, today: TODAY, nowTime: MORNING });
+    createContext(ID, { db: null }).stayHolds(({ propertyId }) => (propertyId === null || propertyId === 2 ? [20, 21].map((reservationId) => ({
+      propertyId: 2, reservationId, startDate: day(-3), endDate: TODAY, checkInTime: '16:00', checkOutTime: '10:00', occupied: true, label: 'Privatisation',
+    })) : []));
+    const { stays } = calendarModel.listRange({ from: FROM, to: TO, propertyId: 2, today: TODAY });
     const held = stays.filter((s) => s.held);
     assert.equal(held.find((s) => s.id === 20).past, true);
     assert.equal(held.find((s) => s.id === 21).past, false);
@@ -84,11 +97,10 @@ test('rule 36 — a held bar (privatization) follows its holding fiche\'s depart
 
 test('rule 36 — the fiche\'s mini planning (occupancy view) tints a held stay once its fiche\'s departure SAS is done, without leaking the column', () => {
   const ID = 'fake-holder-occupancy';
-  const ahead = addDaysToIsoDate(todayIso(), 30);
   registry.configure({ isActive: (id) => id === ID, allows: () => true });
   try {
     createContext(ID, { db: null }).stayHolds(({ propertyId }) => (propertyId === null || propertyId === 2 ? [20, 21].map((reservationId) => ({
-      propertyId: 2, reservationId, startDate: todayIso(), endDate: ahead, checkInTime: '16:00', checkOutTime: '10:00', occupied: true, label: 'Privatisation',
+      propertyId: 2, reservationId, startDate: TODAY, endDate: day(30), checkInTime: '16:00', checkOutTime: '10:00', occupied: true, label: 'Privatisation',
     })) : []));
     const rows = heldOccupancyRows(db, { propertyId: 2 });
     assert.equal(rows.find((r) => r.id === 20).past, true);

@@ -10,12 +10,13 @@
  *
  * Factory `create(db)` (+ a default bound to the production database), like the other models.
  */
+const crypto = require('crypto');
 const db = require('../database');
 const platformsModel = require('./platformsModel');
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { textColorFor } = require('../utils/colorContrast');
-const { todayIso, localHourMinute, stayHasEnded } = require('../utils/localDate');
+const { todayIso, stayHasEnded } = require('../utils/localDate');
 const { heldStays } = require('../utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
@@ -32,6 +33,14 @@ function stayLabel(row) {
     || `Réservation #${row.id}`;
 }
 
+/**
+ * A short fingerprint of what a range serves (rule 37): the open calendars compare it to know whether a month changed
+ * without downloading it. It covers the stays and the closures, not the clock's `today`, but `past` is part of a stay.
+ */
+function stampOf(stays, closures) {
+  return crypto.createHash('sha1').update(JSON.stringify([stays, closures])).digest('hex').slice(0, 16);
+}
+
 function createModel(database) {
   const platforms = platformsModel.create(database);
   const closures = establishmentClosuresModel.create(database);
@@ -41,7 +50,7 @@ function createModel(database) {
       return Boolean(database.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId)));
     },
 
-    listRange({ from, to, propertyId = null, today = todayIso(), nowTime = localHourMinute(new Date()) }) {
+    listRange({ from, to, propertyId = null, today = todayIso() }) {
       let sql = `
         SELECT r.id, r.propertyId, p.name AS propertyName, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, r.departureSasDoneAt,
                c.firstName, c.lastName, r.platform, r.icalOriginalSummary, r.bookingConflictAt
@@ -72,7 +81,7 @@ function createModel(database) {
           platformDisplay: platformDisplay(row.platform),
           color,
           textColor: textColorFor(color),
-          past: stayHasEnded(row, today, nowTime),
+          past: stayHasEnded(row, today),
           bookingConflictAt: row.bookingConflictAt || null,
         };
       });
@@ -104,7 +113,7 @@ function createModel(database) {
           platformDisplay: platformDisplay(holder.platform),
           color,
           textColor: textColorFor(color),
-          past: stayHasEnded({ ...stay, departureSasDoneAt: holder.departureSasDoneAt }, today, nowTime),
+          past: stayHasEnded({ ...stay, departureSasDoneAt: holder.departureSasDoneAt }, today),
           bookingConflictAt: null,
           held: true,
         });
@@ -124,7 +133,7 @@ function createModel(database) {
           endDate: row.endDate,
         }));
 
-      return { from, to, today, stays, closures: closureRows };
+      return { from, to, today, stamp: stampOf(stays, closureRows), stays, closures: closureRows };
     },
   };
 }
