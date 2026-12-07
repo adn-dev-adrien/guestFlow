@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 // will pass), on the day these figures were written against.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 6, 11) });
 const { freshDb, insert } = require('./financeDashboardFixture');
-const { revenueOfNights, valueInMonth } = require('../utils/bookingPace');
+const { revenueOfNights, onBooksOver } = require('../utils/bookingPace');
 
 const CREATED = '2024-01-02 10:00:00';
 const one = () => freshDb({ properties: ['Gite'] });
@@ -71,7 +71,7 @@ test('rule 53 — one figure everywhere: the strip, the tile, the « Logements �
 
 test('rule 53 — one night split: the pace\'s month value is the shared helper\'s', () => {
   const stay = { startDate: '2025-01-30', endDate: '2025-02-03', totalSejour: 400 };
-  assert.equal(valueInMonth(stay, '2025-01', 'revenue'), revenueOfNights(stay, '2025-01-01', '2025-01-31', 400));
+  assert.equal(onBooksOver([{ ...stay, bookedOn: '2024-01-01' }], '2025-01-01', '2025-01-31', '2025-01-01', 'revenue'), revenueOfNights(stay, '2025-01-01', '2025-01-31', 400));
   assert.equal(revenueOfNights(stay, '2025-01-01', '2025-01-31', 400), 200);
   assert.equal(revenueOfNights(stay, '2025-02-01', '2025-02-28', 400), 200);
   const dayUse = { startDate: '2025-03-10', endDate: '2025-03-10', totalSejour: 50 };

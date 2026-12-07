@@ -22,7 +22,7 @@ function setup() {
     );
   `);
   const model = bookingPaceModel.buildModel(db);
-  return { db, model, get: (p = {}) => model.getPace({ today: TODAY, ...p }) };
+  return { db, model, get: (p = {}) => model.getPace({ today: TODAY, metric: 'reservations', horizon: 'rolling', ...p }) };
 }
 
 // The initial import: a stay created long ago, so booking dates are trusted from the day after.
@@ -42,12 +42,13 @@ test('rule 2 — on the books: booked on or before D, not cancelled on or before
 
 test('rule 3 — reservations in the arrival month, nights split across months, revenue spread on nights', () => {
   const s = stay({ startDate: '2026-09-29', endDate: '2026-10-03', totalSejour: 400, bookedOn: '2026-01-01' });
-  assert.equal(pace.valueInMonth(s, '2026-09', 'reservations'), 1);
-  assert.equal(pace.valueInMonth(s, '2026-10', 'reservations'), 0);
-  assert.equal(pace.valueInMonth(s, '2026-09', 'nights'), 2);
-  assert.equal(pace.valueInMonth(s, '2026-10', 'nights'), 2);
-  assert.equal(pace.valueInMonth(s, '2026-09', 'revenue') + pace.valueInMonth(s, '2026-10', 'revenue'), 400);
-  assert.equal(pace.valueInMonth(s, '2026-11', 'nights'), 0);
+  const over = (ym, metric) => pace.onBooksOver([s], `${ym}-01`, `${ym}-${ym === '2026-09' ? 30 : 31}`, '2026-12-01', metric);
+  assert.equal(over('2026-09', 'reservations'), 1);
+  assert.equal(over('2026-10', 'reservations'), 0);
+  assert.equal(over('2026-09', 'nights'), 2);
+  assert.equal(over('2026-10', 'nights'), 2);
+  assert.equal(over('2026-09', 'revenue') + over('2026-10', 'revenue'), 400);
+  assert.equal(over('2026-11', 'nights'), 0);
 });
 
 test('rules 1, 5-7 — booking date = fiche creation; current, same date last year, final last year, écart, reste, part atteinte', () => {
@@ -67,11 +68,11 @@ test('rules 1, 5-7 — booking date = fiche creation; current, same date last ye
   assert.equal(data.months.length, 12);
   assert.equal(data.months[0].month, '2026-09');
   assert.deepEqual([data.months[0].tick, data.months[1].tick, data.months[4].tick], ['sept. 26', 'oct.', 'janv. 27']);
-  assert.deepEqual([data.months[1].label, data.months[1].lastYearLabel], ['octobre 2026', 'octobre 2025']);
+  assert.equal(data.months[1].label, 'octobre 2026');
   const oct = month(data, '2026-10');
   assert.deepEqual(
-    { current: oct.current, stly: oct.sameTimeLastYear, final: oct.lastYearFinal, delta: oct.delta, pct: oct.deltaPct, remaining: oct.remaining, reached: oct.reachedPct },
-    { current: 3, stly: 2, final: 3, delta: 1, pct: 0.5, remaining: 0, reached: 1 },
+    { current: oct.current, stly: oct.sameTimeLastYear, final: oct.lastYearFinal, delta: oct.delta },
+    { current: 3, stly: 2, final: 3, delta: 1 },
   );
   assert.equal(oct.tone, 'success');
   assert.equal(month(data, '2027-03').tone, 'neutral');
@@ -79,7 +80,6 @@ test('rules 1, 5-7 — booking date = fiche creation; current, same date last ye
   assert.equal(month(nights, '2026-10').current, 5);
   assert.equal(month(nights, '2026-10').sameTimeLastYear, 5);
   assert.equal(month(nights, '2026-10').lastYearFinal, 7);
-  assert.equal(month(nights, '2026-10').remaining, 2);
 });
 
 test('rule 2 — a manually cancelled stay counted until its cancellation, last year included', () => {
@@ -91,7 +91,6 @@ test('rule 2 — a manually cancelled stay counted until its cancellation, last 
   assert.equal(nov.sameTimeLastYear, 1);
   assert.equal(nov.lastYearFinal, 0);
   assert.equal(nov.current, 0);
-  assert.equal(nov.reachedPct, null);
 });
 
 test('rules 8-10 — no comparison before a year of booking dates; last year final still shown', () => {
@@ -100,16 +99,14 @@ test('rules 8-10 — no comparison before a year of booking dates; last year fin
   insert(db, { startDate: '2025-10-10', endDate: '2025-10-12', createdAt: '2026-04-12 08:00:00' });
   insert(db, { startDate: '2026-10-10', endDate: '2026-10-12', createdAt: '2026-04-12 08:00:00' });
   const { data } = get();
-  assert.equal(data.paceStart, '2026-04-13');
   assert.equal(data.comparableFrom, '2027-04-13');
   const oct = month(data, '2026-10');
   assert.equal(oct.sameTimeLastYear, null);
-  assert.equal(oct.comparable, false);
+  assert.equal(data.comparable, false);
   assert.equal(oct.delta, null);
   assert.equal(oct.lastYearFinal, 1);
-  assert.equal(data.summary.comparableMonths, 0);
-  assert.equal(data.summary.text, 'Au 30 sept., 1 réservation pour les 12 prochains mois.');
-  assert.match(data.summary.notice, /à partir du 13 avril 2027/);
+  assert.equal(data.answer.title, '1 réservation au 30 sept.');
+  assert.match(data.answer.notice, /à partir du 13 avril 2027/);
   assert.equal(data.pickup.last30.lastYear, null);
 });
 
@@ -122,20 +119,19 @@ test('rule 9 — a month before the coverage start has no last year at all', () 
   assert.equal(month(get().data, '2027-01').lastYearFinal, 1);
 });
 
-test('rule 11 — summary over comparable months, tone and wording per metric', () => {
+test('rule 11 — answer over comparable months, tone and wording per metric', () => {
   const { db, get } = setup();
   seedImport(db);
   insert(db, { startDate: '2025-12-10', endDate: '2025-12-14', createdAt: '2025-07-01 10:00:00', balanceAmount: 400 });
   insert(db, { startDate: '2026-12-10', endDate: '2026-12-12', createdAt: '2026-07-01 10:00:00', balanceAmount: 250 });
-  const r = get().data.summary;
-  assert.deepEqual([r.current, r.sameTimeLastYear, r.delta, r.deltaPct, r.change, r.tone], [1, 1, 0, 0, 0, 'neutral']);
-  assert.equal(r.text, "Au 30 sept., 1 réservation pour les 12 prochains mois, contre 1 l'an dernier à la même date (autant).");
-  const n = get({ metric: 'nights' }).data.summary;
-  assert.deepEqual([n.current, n.sameTimeLastYear, n.delta, n.deltaPct, n.change, n.tone], [2, 4, -2, -0.5, -50, 'error']);
-  assert.equal(n.text, "Au 30 sept., 2 nuits réservées pour les 12 prochains mois, contre 4 l'an dernier à la même date (−2).");
-  const e = get({ metric: 'revenue' }).data.summary;
-  assert.equal(e.current, 250);
-  assert.equal(e.text, "Au 30 sept., 250 € de CA des nuits réservé pour les 12 prochains mois, contre 400 € l'an dernier à la même date (−150 €).");
+  const r = get().data.answer;
+  assert.deepEqual([r.change, r.tone, r.title], [0, 'neutral', "Au même niveau que l'an dernier à la même date"]);
+  assert.match(r.text, /^Au 30 sept\. : 1 réservation, contre 1 l'an dernier à la même date\./);
+  const n = get({ metric: 'nights' }).data.answer;
+  assert.deepEqual([n.change, n.tone], [-50, 'error']);
+  assert.match(n.text, /^Au 30 sept\. : 2 nuits réservées, contre 4 l'an dernier à la même date\./);
+  const e = get({ metric: 'revenue' }).data.answer;
+  assert.match(e.text, /^Au 30 sept\. : 250 €, contre 400 € l'an dernier à la même date\./);
 });
 
 test('rule 12 — pickup of the last 7 / 30 days, net of cancellations, next to last year', () => {
@@ -154,7 +150,6 @@ test('rule 12 — pickup of the last 7 / 30 days, net of cancellations, next to 
 test('29 February compares with 28 February', () => {
   const s = [stay({ startDate: '2027-03-10', endDate: '2027-03-12', bookedOn: '2027-02-28' }), stay({ startDate: '2024-01-01', endDate: '2024-01-02', bookedOn: '2023-01-01' })];
   const data = pace.buildPace({ stays: s, today: '2028-02-29', metric: 'reservations', coverageMonth: '2024-01' });
-  assert.equal(data.asOfLastYear, '2027-02-28');
   assert.equal(data.months.find((m) => m.month === '2028-03').sameTimeLastYear, 1);
 });
 
@@ -163,16 +158,15 @@ test('rule 13 — pickup curve: this year up to today, last year once booking da
   seedImport(db);
   insert(db, { startDate: '2025-12-05', endDate: '2025-12-07', createdAt: '2025-10-01 10:00:00' });
   insert(db, { startDate: '2026-12-05', endDate: '2026-12-07', createdAt: '2026-08-15 10:00:00' });
-  const { data } = model.getPaceMonth('2026-12', { today: TODAY });
-  assert.equal(data.todayDaysBefore, 62);
-  assert.equal(data.points[0].daysBefore, 365);
-  assert.equal(data.points.at(-1).daysBefore, 0);
-  const at = (d) => data.points.find((p) => p.daysBefore === d);
-  assert.equal(at(65).current, 1);
-  assert.equal(at(110).current, 0);
-  assert.equal(at(60).current, null);
-  assert.equal(at(65).lastYear, 0);
-  assert.equal(at(60).lastYear, 1);
+  const { curve } = model.getPaceMonth('2026-12', { today: TODAY, metric: 'reservations' }).data;
+  assert.equal(curve.today, TODAY);
+  assert.equal(curve.points.at(-1).date, '2026-12-31');
+  const at = (d) => curve.points.filter((p) => p.date <= d).at(-1);
+  assert.equal(at('2026-09-30').current, 1);
+  assert.equal(at('2026-09-30').lastYear, 0);
+  assert.equal(at('2026-10-03').lastYear, 1);
+  assert.equal(at('2026-10-03').current, null);
+  assert.equal(at('2026-07-01').current, 0);
 });
 
 test('§5 — an approved iCal cancellation writes the ledger and keeps counting before it', () => {
@@ -199,8 +193,8 @@ test('§5 — an approved iCal cancellation writes the ledger and keeps counting
   db.prepare("UPDATE booking_pace_cancellations SET cancelledAt = '2026-09-30 12:00:00'").run();
   // Cancelled today: no longer on the books today, but it was a month earlier.
   assert.equal(month(get().data, '2026-11').current, 0);
-  const curve = bookingPaceModel.buildModel(db).getPaceMonth('2026-11', { today: TODAY }).data;
-  assert.equal(curve.points.find((p) => p.daysBefore === 35).current, 1);
+  const { curve } = bookingPaceModel.buildModel(db).getPaceMonth('2026-11', { today: TODAY, metric: 'reservations' }).data;
+  assert.equal(curve.points.filter((p) => p.date <= '2026-08-26').at(-1).current, 1);
 });
 
 test('rule 4 — the logement filter applies; unknown metric, logement or month refused', () => {

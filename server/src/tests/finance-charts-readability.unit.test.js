@@ -99,20 +99,21 @@ test('rules 44-46 — current month, colour slots and the short curve on the das
   assert.ok(d.revenueMonths.every((x) => 'totalLabel' in x && 'labelOn' in x));
 });
 
-test('rules 14-15 — pace: the current month is marked, the écart row waits for a comparison', () => {
+test('rules 14-15 — pace: the écart waits for a comparison, a row says « — » until a month is comparable', () => {
   const stay = (o) => ({ propertyId: 1, totalSejour: 0, cancelledOn: null, ...o });
   const without = pace.buildPace({
     stays: [stay({ startDate: '2026-11-02', endDate: '2026-11-04', bookedOn: '2026-09-01' })],
-    today: '2026-10-19', metric: 'reservations', coverageMonth: '2026-01',
+    today: '2026-10-19', metric: 'reservations', coverageMonth: '2026-01', horizon: 'rolling',
   });
-  assert.deepEqual(without.months.filter((x) => x.isCurrent).map((x) => x.month), ['2026-10']);
-  assert.equal(without.hasComparison, false);
+  assert.equal(without.comparable, false);
+  assert.ok(without.months.every((x) => x.deltaLabel === '—' && x.delta == null));
   const withLastYear = pace.buildPace({
     stays: [
       stay({ startDate: '2024-10-05', endDate: '2024-10-06', bookedOn: '2024-09-01' }),
       stay({ startDate: '2025-11-02', endDate: '2025-11-04', bookedOn: '2025-09-01' }),
     ],
-    today: '2026-10-19', metric: 'reservations', coverageMonth: '2024-10',
+    today: '2026-10-19', metric: 'reservations', coverageMonth: '2024-10', horizon: 'rolling',
   });
-  assert.equal(withLastYear.hasComparison, true);
+  assert.equal(withLastYear.comparable, true);
+  assert.ok(withLastYear.months.some((x) => x.deltaLabel !== '—'));
 });
