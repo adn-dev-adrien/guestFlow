@@ -1,0 +1,43 @@
+// EmailLogViewDialog — the history shows the e-mail as the guest read it (HTML rebuilt by the server from the stored text),
+// with « Texte brut » for the stored text; when the HTML cannot be had, the stored text shows as before.
+import React from 'react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
+
+import api from '../../api';
+import EmailLogViewDialog from '../EmailLogViewDialog';
+
+vi.mock('../../api', () => ({ default: { getHistoryEmailHtml: vi.fn() } }));
+
+const ROW = {
+  id: 42,
+  templateName: 'Confirmation de séance',
+  recipientEmail: 'lina@example.test',
+  renderedSubject: 'Votre bain nordique du samedi 12 décembre',
+  renderedBody: 'Bonjour Lina,\n\nÀ très bientôt.',
+  status: 'sent',
+};
+
+beforeEach(() => { api.getHistoryEmailHtml.mockReset(); });
+
+test('opens on the formatted e-mail, and « Texte brut » shows the stored text', async () => {
+  api.getHistoryEmailHtml.mockResolvedValue({ html: '<p>Bonjour Lina,</p>' });
+  render(<EmailLogViewDialog open row={ROW} onClose={() => {}} />);
+  const frame = await screen.findByTitle('Email : Votre bain nordique du samedi 12 décembre');
+  expect(api.getHistoryEmailHtml).toHaveBeenCalledWith(42);
+  expect(frame.getAttribute('srcdoc')).toContain('<p>Bonjour Lina,</p>');
+  expect(frame.getAttribute('sandbox')).toBe('');
+  expect(screen.queryByText(/À très bientôt\./)).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Texte brut' }));
+  expect(screen.getByText(/À très bientôt\./)).toBeInTheDocument();
+  expect(screen.queryByTitle(/^Email :/)).toBeNull();
+});
+
+test('without the HTML, the stored text shows and no switch is offered', async () => {
+  api.getHistoryEmailHtml.mockRejectedValue(new Error('500'));
+  render(<EmailLogViewDialog open row={ROW} onClose={() => {}} />);
+  await waitFor(() => expect(api.getHistoryEmailHtml).toHaveBeenCalled());
+  expect(screen.getByText(/À très bientôt\./)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Texte brut' })).toBeNull();
+});

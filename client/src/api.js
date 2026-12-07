@@ -1088,6 +1088,8 @@ const api = {
     const qs = new URLSearchParams(filtered).toString();
     return request(`/emails/history${qs ? `?${qs}` : ''}`);
   },
+  // The e-mail of a history row as the guest read it: HTML rebuilt by the server from the stored text.
+  getHistoryEmailHtml: (id) => request(`/emails/history/${encodeURIComponent(id)}/html`),
   // specs/emails/outside-stay-email-log.md rule 9 — « Renvoyer » on an e-mail of no stay: the owner of its kind sends it again to the same address.
   resendHistoryEmail: (id) => request(`/emails/history/${encodeURIComponent(id)}/resend`, { method: 'POST', body: {} }),
 };
