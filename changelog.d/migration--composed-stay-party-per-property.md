@@ -1,0 +1,1 @@
+- **`privatizations.placementByHand`** (plugin `domain-privatization`, migration `party_by_hand_v1`): `INTEGER NOT NULL DEFAULT 0`, 1 once the operator placed the party by hand. Existing fiches read 0 (the server places, as before); no data change.

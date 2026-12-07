@@ -51,6 +51,18 @@ function settle(current, capacities, target) {
   return placed;
 }
 
+// A surplus over `target` is taken off the last slots (the smallest properties of the fill order); a gap is left as it is.
+function trim(current, target) {
+  const kept = current.map(count);
+  let over = kept.reduce((a, b) => a + b, 0) - target;
+  for (let i = kept.length - 1; i >= 0 && over > 0; i -= 1) {
+    const take = Math.min(kept[i], over);
+    kept[i] -= take;
+    over -= take;
+  }
+  return kept;
+}
+
 // Largest capacity first, ties by name: the order the server chooses and fills in (rules 4, 5).
 const fillOrder = (properties) => [...properties].sort((a, b) => count(b.maxGuests) - count(a.maxGuests)
   || String(a.name).localeCompare(String(b.name), 'fr', { sensitivity: 'base' }));
@@ -114,11 +126,11 @@ function spreadOverChosen(rows, guestCap, adults, children) {
  * Starting from the numbers the rows already carry, only the difference with the party moves.
  */
 function propose({
-  party, properties, extraBeds = [], auto = false, spread = false,
+  party, properties, extraBeds = [], auto = false, spread = false, byHand = false,
 }) {
   const wanted = partyOf(party);
   const onBeds = extraBedPlaced(extraBeds);
-  const chosen = auto ? chooseOccupied(properties, wanted, onBeds) : null;
+  const chosen = auto && !byHand ? chooseOccupied(properties, wanted, onBeds) : null;
   const rows = fillOrder(properties).map((p) => {
     const occupied = chosen ? chosen.has(p.propertyId) : Boolean(p.occupied);
     return {
@@ -129,6 +141,20 @@ function propose({
   const babyCap = rows.map((p) => (p.occupied ? babyPlacesOf(p) : 0));
   const poolAdults = Math.max(0, wanted.adults - onBeds.adults);
   const poolChildren = Math.max(0, wanted.children - onBeds.children);
+
+  // Composed-stay-party-per-property rules 7, 9 — by hand the operator's numbers stay as typed: a rise of the party is left to place (« Reste à placer »), a drop
+  // is taken off the last properties of the fill order (the smallest), band by band. The beds do not move anyone: a number over them is refused on save (rule 10).
+  if (byHand) {
+    const kept = {
+      adults: trim(rows.map((p) => p.adults), poolAdults),
+      children: trim(rows.map((p) => p.children), poolChildren),
+      babies: trim(rows.map((p) => p.babies), wanted.babies),
+    };
+    const held = new Map(rows.map((p, i) => [p.propertyId, {
+      propertyId: p.propertyId, occupied: p.occupied, adults: kept.adults[i], children: kept.children[i], babies: kept.babies[i],
+    }]));
+    return properties.map((p) => held.get(p.propertyId));
+  }
 
   // Composed-stay-shared-options rule 21 — once a property's beds are typed, the beds decide: the party is placed afresh, largest property first, so a property fills up
   // to its typed places instead of keeping the people an earlier placement gave it.
@@ -179,6 +205,23 @@ function summarize({ party, properties, extraBeds = [] }) {
     out[band.key] = { party: wanted[band.key], placed: placed[band.key], gapText: gapText(band, wanted[band.key], placed[band.key]), remedy: remedyText(band, wanted[band.key], placed[band.key]) };
   });
   return out;
+}
+
+// Composed-stay-party-per-property rules 4-6 — per band, the people the group holds that nobody sleeps with yet (positive) or the people placed beyond the group
+// (negative). The people on extra beds count as placed.
+function remaining({ party, properties, extraBeds = [] }) {
+  const wanted = partyOf(party);
+  const placed = totals({ properties, extraBeds });
+  return { adults: wanted.adults - placed.adults, children: wanted.children - placed.children, babies: wanted.babies - placed.babies };
+}
+
+// What the occupied properties and the extra beds can still take without a new bed: adults + children first, then babies.
+function freePlaces({ properties, extraBeds = [] }) {
+  const held = properties.filter((p) => p.occupied);
+  const people = held.reduce((sum, p) => sum + Math.max(0, placesOf(p) - count(p.adults) - count(p.children)), 0)
+    + extraBeds.reduce((sum, bed) => sum + Math.max(0, count(bed.beds) - count(bed.adults) - count(bed.children)), 0);
+  const babies = held.reduce((sum, p) => sum + Math.max(0, babyPlacesOf(p) - count(p.babies)), 0);
+  return { people, babies };
 }
 
 const refusal = (field, code, message) => ({ field, code, message });
@@ -267,5 +310,5 @@ function bedInventory({ properties, extraBeds = [] }) {
 
 module.exports = {
   DEFAULT_BED_LABEL, DEFAULT_BED_LABEL_EN, isUntypedBedLabel, BANDS, count, partyOf, fillOrder, propose, summarize, check, gapText, extraBedPlaced, totals, bedInventory,
-  placesOf, bedsTyped, cotsQualify, cotBound, cotsTyped, cotsOf, cotLimitText, reconcileCots,
+  placesOf, babyPlacesOf, remaining, freePlaces, bedsTyped, cotsQualify, cotBound, cotsTyped, cotsOf, cotLimitText, reconcileCots,
 };

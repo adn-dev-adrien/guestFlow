@@ -2,7 +2,7 @@
 // plugins/domain-privatization — specs/reservations/domain-privatization.md rules 4, 5 (the server occupies the fewest properties and places the
 // party; the beds typed in a property's card re-place it, composed-stay-shared-options rule 21), 9 (an accepted privatization closes every property to everybody
 // else), 10 (a devis blocks nothing; « Accepté » converts it), 24 (the sleeping strip under the page bar), 27 (the tiles) and the cancellation edge
-// case (every block lifts at once).
+// case (every block lifts at once); composed-stay-party-per-property rules 7, 8, 13, 14 (a party split by hand across two properties survives the save).
 //
 // It closes EVERY property of the establishment, so it runs in the serial `plugin-toggles` project (e2e/projects.js), never beside the
 // specs that book dates. The window is built from today, inside the website's booking horizon (today + 1 year), at a distance no other
@@ -112,8 +112,24 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé');
   await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
+  // Composed-stay-party-per-property rules 7, 8, 13, 14 — the operator opens the second property and moves one adult there by hand: the surplus shows until the lead
+  // gives one up, then « Tout le groupe est placé »; the saved devis reopens with the split as typed.
+  const lead = tileOf(page, leadName);
+  const second = tileOf(page, blockedName);
+  await second.getByRole('switch', { name: 'Bloqué seulement' }).click();
+  await second.getByLabel(`Adultes · ${blockedName}`, { exact: true }).fill('1');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('remaining-to-place')).toHaveText('1 adulte de trop', { timeout: 20_000 });
+  await lead.getByLabel(`Adultes · ${leadName}`, { exact: true }).fill('2');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('remaining-to-place')).toHaveText('Tout le groupe est placé', { timeout: 20_000 });
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 2 logements occupés', { timeout: 20_000 });
+
   await page.getByRole('button', { name: 'Enregistrer le devis' }).click();
   await expect(page.getByRole('heading', { name: 'Modifier le devis' })).toBeVisible({ timeout: 15_000 });
+  await expect(tileOf(page, leadName).getByLabel(`Adultes · ${leadName}`, { exact: true })).toHaveValue('2', { timeout: 20_000 });
+  await expect(tileOf(page, blockedName).getByLabel(`Adultes · ${blockedName}`, { exact: true })).toHaveValue('1');
+  await expect(page.getByTestId('remaining-to-place')).toHaveText('Tout le groupe est placé');
   const devisId = new URL(page.url()).searchParams.get('devisId');
   expect(devisId).toBeTruthy();
 

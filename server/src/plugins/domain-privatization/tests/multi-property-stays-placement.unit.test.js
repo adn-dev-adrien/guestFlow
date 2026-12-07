@@ -67,7 +67,7 @@ test('rule 3 — a tile reads « 8 / 10 personnes · 1 / 2 bébé », its invent
   const rows = [row(1, 'Granja', { maxGuests: 10, maxBabies: 2, doubleBeds: 4, singleBeds: 5, adults: 6, children: 2, babies: 1 }), row(2, 'Estiva', { occupied: false })];
   const { tiles } = view.describe({ party: party(6, 2, 1), rows, mode: 'multi' });
   assert.equal(tiles.properties[0].capacityText, '8 / 10 personnes · 1 / 2 bébés');
-  assert.equal(tiles.properties[0].inventoryText, '4 doubles · 5 simples · 2 lits bébé');
+  assert.equal(tiles.properties[0].inventoryText, 'Couchages possibles : 4 doubles · 5 simples · 2 lits bébé');
   assert.equal(tiles.properties[1].capacityText, 'Non choisi');
 });
 

@@ -57,22 +57,25 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(peopleOf(placed), [0, 5, 3]);
   });
 
+  // `summary.remaining` has its own suite (composed-stay-remaining-to-place); these tests read the strip sentence alone.
+  const stripOf = ({ summary: { remaining, ...strip } }) => strip;
+
   test('rule 24 — the strip sentence says everybody is placed, counting the occupied properties and the extra beds', () => {
     const rows = placement.propose({ party: party(12, 1, 1), properties: DOMAIN, auto: true }).map((r, i) => ({ ...DOMAIN[i], ...r }));
-    const ok = view.describe({ party: party(12, 1, 1), rows }).summary;
+    const ok = stripOf(view.describe({ party: party(12, 1, 1), rows }));
     assert.deepEqual(ok, { ok: true, text: '14 personnes, toutes couchées · 2 logements occupés' });
     const bed = { beds: 3, adults: 3, children: 0 };
-    const withBed = view.describe({ party: party(13), rows: [{ ...DOMAIN[0], adults: 10 }], extraBeds: [bed] }).summary;
+    const withBed = stripOf(view.describe({ party: party(13), rows: [{ ...DOMAIN[0], adults: 10 }], extraBeds: [bed] }));
     assert.deepEqual(withBed, { ok: true, text: '13 personnes, toutes couchées · 1 logement occupé (+ 1 appoint)' });
-    assert.equal(view.describe({ party: party(12), rows: [{ ...DOMAIN[0], adults: 10 }], extraBeds: [bed] }).summary.text, '1 couchage adulte de trop', 'a surplus is a gap, not a success');
-    assert.deepEqual(view.describe({ party: party(1), rows: [{ ...DOMAIN[0], adults: 1 }] }).summary, { ok: true, text: '1 personne, couchée · 1 logement occupé' });
+    assert.equal(stripOf(view.describe({ party: party(12), rows: [{ ...DOMAIN[0], adults: 10 }], extraBeds: [bed] })).text, '1 couchage adulte de trop', 'a surplus is a gap, not a success');
+    assert.deepEqual(stripOf(view.describe({ party: party(1), rows: [{ ...DOMAIN[0], adults: 1 }] })), { ok: true, text: '1 personne, couchée · 1 logement occupé' });
   });
 
   test('rule 24 — the first gap leads: people without a bed, then a baby without a baby bed', () => {
     const rows = [{ ...DOMAIN[0], adults: 8 }];
-    assert.deepEqual(view.describe({ party: party(11), rows }).summary, { ok: false, text: '3 personnes sans couchage' });
-    assert.deepEqual(view.describe({ party: party(8, 0, 3), rows }).summary, { ok: false, text: '3 bébés sans lit bébé' });
-    assert.deepEqual(view.describe({ party: party(8, 0, 1), rows }).summary, { ok: false, text: '1 bébé sans lit bébé' });
+    assert.deepEqual(stripOf(view.describe({ party: party(11), rows })), { ok: false, text: '3 personnes sans couchage' });
+    assert.deepEqual(stripOf(view.describe({ party: party(8, 0, 3), rows })), { ok: false, text: '3 bébés sans lit bébé' });
+    assert.deepEqual(stripOf(view.describe({ party: party(8, 0, 1), rows })), { ok: false, text: '1 bébé sans lit bébé' });
   });
 
   test('rule 26 — missing beds come with « Ouvrir <logement> » and an extra bed pre-filled with the setting\'s price', () => {
@@ -112,7 +115,8 @@ if (requirePlugins(['domain-privatization'])) {
     });
     // multi-property-stays rule 3 — « 10 / 10 personnes · 1 / 2 bébés », the inventory beside it, no drawn beds.
     assert.deepEqual(tiles.properties[0], {
-      propertyId: 1, name: 'Granja', occupied: true, beds: 10, taken: 10, babyBeds: 2, babiesTaken: 1, doubleBeds: 0, singleBeds: 0, inventoryText: '0 double · 0 simple · 2 lits bébé', capacityText: '10 / 10 personnes · 1 / 2 bébés',
+      propertyId: 1, name: 'Granja', occupied: true, beds: 10, taken: 10, babyBeds: 2, babiesTaken: 1, doubleBeds: 0, singleBeds: 0, inventoryText: 'Couchages possibles : 0 double · 0 simple · 2 lits bébé', capacityText: '10 / 10 personnes · 1 / 2 bébés',
+      bounds: { adults: 9, children: 1, babies: 2 }, helpers: { people: 'Plus de place ici', babies: null },
     });
     assert.equal(tiles.properties[1].capacityText, 'Bloqué · personne, pas de ménage');
     assert.equal(tiles.properties[1].occupied, false);
