@@ -1,1 +1,0 @@
-- A new devis opens on today's arrival, its departure set to the minimum stay, so a privatization or a multi-property fiche shows its sleeping plan and price at once (`specs/reservations/multi-property-stays.md` rule 34).
