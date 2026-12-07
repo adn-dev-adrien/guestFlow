@@ -180,6 +180,8 @@ export default function CompositionCard({
   const draft = (pluginDrafts && pluginDrafts[PLUGIN_ID]) || null;
   const setDraft = useCallback((value) => setPluginDraft(PLUGIN_ID, value), [setPluginDraft]);
   const [placing, setPlacing] = useState(false);
+  // A re-placement of the party is scheduled: the draft on screen still holds the previous placement.
+  const [awaitingPlacement, setAwaitingPlacement] = useState(false);
   const [placementError, setPlacementError] = useState('');
   const [editingBed, setEditingBed] = useState(null);
 
@@ -211,7 +213,9 @@ export default function CompositionCard({
     extraBeds: draft.extraBeds,
   } : null), [draft, form.startDate, form.endDate, form.adults, form.children, form.babies]);
 
-  const preview = useCompositionPreview(body);
+  // Rule 33 — the preview waits for the placement: a draft whose beds moved but whose people have not been re-placed yet is never asked,
+  // so a refusal that only belongs to that instant (« 4 personnes au plus ») never appears above the counters and moves the page.
+  const preview = useCompositionPreview(body, { hold: awaitingPlacement || placing });
   useEffect(() => {
     publishPreview({ data: preview.data, pending: preview.pending, failed: preview.failed });
   }, [preview.data, preview.pending, preview.failed]);
@@ -280,10 +284,11 @@ export default function CompositionCard({
   const bedKeyCounterRef = useRef(0);
   const hasDraft = Boolean(draft);
   useEffect(() => {
-    if (!hasDraft || readOnly) return undefined;
+    if (!hasDraft || readOnly) { setAwaitingPlacement(false); return undefined; }
     if (lastSignatureRef.current === undefined) lastSignatureRef.current = seededByMeRef.current ? null : partySignature;
-    if (partySignature === lastSignatureRef.current) return undefined;
-    const timer = setTimeout(() => { lastSignatureRef.current = partySignature; place(); }, PLACEMENT_DELAY_MS);
+    if (partySignature === lastSignatureRef.current) { setAwaitingPlacement(false); return undefined; }
+    setAwaitingPlacement(true);
+    const timer = setTimeout(() => { lastSignatureRef.current = partySignature; setAwaitingPlacement(false); place(); }, PLACEMENT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [hasDraft, readOnly, partySignature, place]);
 

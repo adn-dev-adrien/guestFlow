@@ -1,0 +1,1 @@
+- Typing a bed number on a privatization or multi-property fiche no longer makes the page jump: the sleeping-plan preview waits for the party to be re-placed instead of flashing a refusal of the intermediate state (`specs/reservations/multi-property-stays.md` rule 33).

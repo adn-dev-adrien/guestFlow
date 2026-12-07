@@ -144,6 +144,8 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
     - Stored composed fiches carry no typed number (`babyBeds` NULL): they keep reading one cot per baby placed, so nothing they sold moves.
     - A one-property fiche is unchanged: its « Lits bébé » counter in « Voyageurs » already lets the operator type the number.
 
+33. **Typing a bed number never moves the page** (Adrien, 2026-12-07, Safari). A number typed in a property's beds re-places the party (composed-stay-shared-options rule 21), and the live preview used to answer the draft in between — new beds, old placement — with a refusal of that instant only (« Gite : 4 personnes au plus (lits tapés) ») under the property's tile, above the counters: the page went down by its height, then back up ~350 ms later, and the « + » / « − » under the cursor moved with it. The preview now waits while a re-placement is scheduled or on its way: the last answer stays on screen (marked pending), and the preview is asked once, for the placed draft. A refusal the placed draft still deserves is shown, and stays.
+
 ### Edge cases
 
 - **Stored privatizations (before this change):** their options are stored on the fiche without a `propertyId`. They are read as belonging to the lead property, keep their sold prices and are never re-priced. They have no forfait line: the option is **never added to a stored privatization that lacks it**, whether the composition is re-sent on load or the fiche is re-saved (rule 13). It is pre-added only to a privatization not stored yet, or to one whose stored lines already hold it.
@@ -248,6 +250,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 ### Client (Vitest)
 - [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
 - [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
+- [x] `CompositionCard.preview-waits-placement.test.jsx` — rule 33 (no preview asked for the draft in between; one preview for the placed draft)
 - [x] `CompositionCard.baby-beds.test.jsx` — rule 32 (7 cases: counter and helper from the tile, typing goes into the draft and the quote, refusal under the counter, the « Ramené à » note, auto placement resets, closing a property drops the number)
 - [x] `ExtrasSection.property-groups.test.jsx` — rules 15, 17
 - [x] `PricingSummary.property-cleaning.test.jsx` — rules 15, 17, 18 (the merged cleaning is the server's, « Offrir » names its property, two unsaved lines of one article on two properties are two rows with distinct keys)
