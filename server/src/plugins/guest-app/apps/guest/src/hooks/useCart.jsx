@@ -1,5 +1,5 @@
 /**
- * The cart (specs/guest-app.md rules 32, 37quater, 41): local UI state, kept on the device for this stay
+ * The cart (specs/guest-app/guest-app.md rules 32, 37quater, 41): local UI state, kept on the device for this stay
  * only. It never adds a price — the total shown is always the server's last answer to
  * `POST /orders/quote`, asked again on every change (debounced), and the delivery times are the server's
  * answer to `POST /shop/delivery-slots`.

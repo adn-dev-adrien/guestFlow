@@ -1,5 +1,5 @@
 /**
- * `/api/guest-app/studio/**` — the booklet studio's API (specs/guest-app.md rules 16-20, 47-49): pages, their
+ * `/api/guest-app/studio/**` — the booklet studio's API (specs/guest-app/guest-app.md rules 16-20, 47-49): pages, their
  * placement in each lodging's booklet (order, visibility, sharing), blocks (rule 18), photos, the draft's
  * preview and search, « Publier » per lodging. Admin only: the guard refuses every role but admin on a path no
  * role has listed. The boundary validates everything; French messages reach the operator as they are.

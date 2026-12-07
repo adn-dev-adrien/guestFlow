@@ -1,5 +1,5 @@
 /**
- * The Sowel gate-keys connector, guestFlow's side (specs/gate-access-sowel-connector.md §3).
+ * The Sowel gate-keys connector, guestFlow's side (specs/guest-app/gate-access-sowel-connector.md §3).
  *
  * The house pulls the list of keys and posts the outcomes back; guestFlow never opens a connection
  * towards it. Routes stay thin: the selection lives in utils/gateKeys.js, the outcomes and the

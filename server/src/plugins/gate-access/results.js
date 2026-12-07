@@ -1,6 +1,6 @@
 /**
  * What guestFlow does with the house's outcomes, and when it tells the admins
- * (specs/gate-access-sowel-connector.md §3.2 and §3.3).
+ * (specs/guest-app/gate-access-sowel-connector.md §3.2 and §3.3).
  *
  * The plugin posts a result for EVERY key of the list at every read, so the same failure arrives
  * every hour. The admins hear about it once: the error they were pushed about is kept on the row,

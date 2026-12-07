@@ -1,5 +1,5 @@
 /**
- * The booklets (specs/guest-app.md rules 16-19, 48-49): pages, their placements in each lodging's booklet,
+ * The booklets (specs/guest-app/guest-app.md rules 16-19, 48-49): pages, their placements in each lodging's booklet,
  * their blocks, and the versions « Publier » freezes.
  *
  * A page is content; a placement puts it in one lodging's booklet, at that lodging's own position, published
