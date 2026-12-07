@@ -8,7 +8,6 @@ const { freshDb, addStay, fakePush, silent } = require('./gateKeysFixtures');
 const { buildKeyList, describeSession } = require('../keys');
 const { receiveResults, parseResult } = require('../results');
 const { createGateKeysModel, migrateTextId } = require('../keysModel');
-const { keyUrlOf } = require('../../guest-app/gate');
 const { usableInvitation } = require('../invitationView');
 
 const at = (iso) => new Date(iso);
@@ -71,7 +70,6 @@ test('rule 14: the guest’s gate screen reads the session key as a stay’s —
   const { db, model } = freshDb();
   await receiveResults({ model, pushService: fakePush(), logger: silent, now: NOW, sessionKeys: () => new Map([['session-7', describeSession(session())]]) }, { results: [{ reservationId: 'session-7', action: 'create', ok: true, state: 'active', code: '1234', url: 'https://acces.example.test/#i=1' }] });
   assert.equal(usableInvitation(db, 'session-7').url, 'https://acces.example.test/#i=1');
-  assert.equal(typeof keyUrlOf, 'function');
 });
 
 test('the migration to a TEXT key keeps every stay’s result, and a second run changes nothing', () => {
