@@ -20,7 +20,7 @@ function unhonoured(reason) {
 }
 
 function createOrderPaid({
-  orders, movements, issuance, receipt, terms, vouchers, campaigns, notify = () => {},
+  orders, movements, issuance, receipt, terms, vouchers, campaigns, notify = () => {}, invoicing = null,
 }) {
   /**
    * Rule 37 — a payment link sent by the operator carries the terms in its mail and its page: paying accepts them, and the acceptance is recorded now, channel « lien de paiement ».
@@ -56,6 +56,8 @@ function createOrderPaid({
     recordLinkAcceptance(order);
     receipt.deliverReceipt(issued.voucherId).catch(() => {});
     announce(issued.voucherId);
+    // Online-sale-invoices rule 6 — invoiced right after the voucher is issued; never awaited, never able to fail the payment (the hourly job retries).
+    if (invoicing) invoicing.issueAtSale(issued.voucherId).catch(() => {});
     return { effect: 'voucher-issued' };
   };
 }

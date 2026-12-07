@@ -1251,6 +1251,7 @@
   "invoiceMail": [
     "STABLE_KEY",
     "attachmentName",
+    "createMailer",
     "factsOf",
     "isValidEmail",
     "preview"

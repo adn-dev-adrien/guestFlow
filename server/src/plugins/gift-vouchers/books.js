@@ -14,8 +14,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * with. A voucher given away (« Offert », rule 41) is no sale.
  */
 function salesOf(v, date) {
-  if (v.paymentMethod === rules.OFFERED_METHOD) return [];
+  // « Offert » is no sale (rule 41); a cash sale kept in the caisse interne is out of the books (online-sale-invoices rules 5, 7).
+  if (v.paymentMethod === rules.OFFERED_METHOD || Number(v.internalCash) === 1) return [];
   const lines = rules.vatLinesOf(v);
+  const invoiceNumber = v.invoiceState === 'issued' && v.invoiceNumber ? v.invoiceNumber : null;
   return lines.map((line) => ({
     key: lines.length === 1 ? `giftVoucher:${v.id}` : `giftVoucher:${v.id}:${line.ratePercent}`,
     date,
@@ -25,7 +27,7 @@ function salesOf(v, date) {
     label: `Bon cadeau ${v.number}`,
     client: { firstName: '', lastName: v.senderName || '' },
     vatRate: line.ratePercent,
-    invoiceNumber: null,
+    invoiceNumber,
   }));
 }
 
@@ -34,6 +36,7 @@ function salesOf(v, date) {
  * voucher's amount is cut across the rates in proportion, the last one taking the rounding.
  */
 function refundEntriesOf(v, refund, date) {
+  if (Number(v.internalCash) === 1) return [];
   const lines = rules.vatLinesOf(v);
   const gross = lines.map((line) => line.htCents + line.vatCents);
   const total = gross.reduce((sum, cents) => sum + cents, 0);

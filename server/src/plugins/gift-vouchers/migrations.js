@@ -319,6 +319,15 @@ const vouchersDeleted = (db) => {
   addColumn(db, 'gift_vouchers', 'deletedBy', 'TEXT');
 };
 
+/**
+ * specs/accounting/online-sale-invoices.md §5 — the voucher's invoice: `internalCash` (a cash sale kept in the caisse interne, out of the books), the Qonto invoice and its state
+ * (`pending` | `needs-address` | `failed` | `issued` | `cancelled`, null for a voucher sold before the invoices), and the billing address typed when Qonto asked for one. Nothing is backfilled.
+ */
+const vouchersInvoice = (db) => {
+  addColumn(db, 'gift_vouchers', 'internalCash', 'INTEGER NOT NULL DEFAULT 0');
+  ['qontoInvoiceId', 'invoiceNumber', 'invoiceIssuedAt', 'invoiceState', 'invoiceError', 'invoiceCancelledAt', 'invoiceBilling'].forEach((column) => addColumn(db, 'gift_vouchers', column, 'TEXT'));
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'gift_vouchers_vat_v1', up: (db) => db.exec(VAT_SQL) },
@@ -332,6 +341,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_voucher_uses_language_v6', up: usesLanguage },
   { name: 'gift_vouchers_mail_gave_up_v7', up: vouchersMailGaveUp },
   { name: 'gift_vouchers_deleted_v1', up: vouchersDeleted },
+  { name: 'gift_vouchers_invoice_v8', up: vouchersInvoice },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

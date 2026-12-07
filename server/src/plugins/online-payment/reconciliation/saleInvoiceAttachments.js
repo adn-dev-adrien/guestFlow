@@ -17,12 +17,15 @@ const { day } = require('./dates');
 
 const CREDIT_LABEL = 'Mollie';
 const FAILED_AFTER_DAYS = 10;
+// The day's on-site card batch is looked for 7 days (resource-booking rule 18), a provider's credit 10 (online-sale-invoices rule 16).
+const BATCH_FAILED_AFTER_DAYS = 7;
 const MAX_ATTEMPTS = 24;
 const MAX_PER_PASS = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STATES = Object.freeze({ pending: 'pending', attached: 'attached', reauth: 'reauth', failed: 'failed' });
 const REAUTH_MESSAGE = 'Reconnecter Qonto dans Réglages → Intégrations pour joindre les factures.';
 
+const labelOf = (iso) => { const text = day(iso); return text ? `${text.slice(8, 10)}/${text.slice(5, 7)}` : null; };
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 
 /**
@@ -110,7 +113,9 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   // Rule 16 — what the invoice block says. Waiting is normal: only the first credit turns « failed », 10 days after the payment, and the release is never late.
   function attachmentView({ invoiceId, paymentLinkId = null, paidOn = null, route = 'link' }) {
     const rows = rowsOf(invoiceId);
-    const parts = rows.map((row) => ({ part: row.part, settledOn: row.settledOn, state: row.state }));
+    const parts = rows.map((row) => ({
+      part: row.part, settledOn: row.settledOn, settledLabel: labelOf(row.settledOn), state: row.state,
+    }));
     const first = rows.filter((row) => row.part !== 'release');
     let state = STATES.pending;
     let error = null;
@@ -118,11 +123,12 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
     else if (rows.some((row) => row.state === STATES.reauth)) { state = STATES.pending; error = REAUTH_MESSAGE; } else if (rows.some((row) => row.state === STATES.failed)) state = STATES.failed;
     else {
       const paid = Date.parse(`${day(paidOn) || ''}T00:00:00Z`);
-      if (Number.isFinite(paid) && now().getTime() - paid > FAILED_AFTER_DAYS * DAY_MS) state = STATES.failed;
+      const window = route === 'batch' ? BATCH_FAILED_AFTER_DAYS : FAILED_AFTER_DAYS;
+      if (Number.isFinite(paid) && now().getTime() - paid > window * DAY_MS) state = STATES.failed;
       error = (rows.find((row) => row.lastError) || {}).lastError || null;
     }
     return {
-      state, creditLabel: route === 'link' ? CREDIT_LABEL : null, parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
+      state, creditLabel: route === 'link' ? CREDIT_LABEL : null, paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
     };
   }
 
@@ -151,4 +157,6 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   };
 }
 
-module.exports = { createSaleInvoiceAttachments, CREDIT_LABEL, FAILED_AFTER_DAYS, MAX_ATTEMPTS };
+module.exports = {
+  createSaleInvoiceAttachments, CREDIT_LABEL, FAILED_AFTER_DAYS, BATCH_FAILED_AFTER_DAYS, MAX_ATTEMPTS,
+};

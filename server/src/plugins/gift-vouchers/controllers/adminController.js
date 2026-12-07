@@ -49,6 +49,7 @@ const REFUSALS = Object.freeze({
   BALANCE_BELOW_ZERO: [422, 'Le solde ne peut pas passer sous 0.'],
   BALANCE_ABOVE_ISSUED: [422, 'Le solde ne peut pas dépasser le montant du bon.'],
   MAIL_FAILED: [502, 'Le mail n’est pas parti.'],
+  INTERNAL_CASH_INVALID: [400, 'La caisse interne ne concerne qu’une vente en espèces.'],
   TEMPLATE_DISABLED: [409, 'Le modèle de l’e-mail est désactivé.'],
   ENGLISH_VERSION_MISSING: [409, 'Version anglaise du modèle manquante : la rédiger dans Emails › Modèles, ou passer le client en français.'],
 });
@@ -74,7 +75,7 @@ function optionalText(value, max) {
 }
 
 function buildAdminController({
-  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {},
+  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {}, invoicing = null, invoiceMail = null,
 }) {
   const today = () => rules.parisDate(now());
   const actorOf = (req) => `user:${req.user && req.user.id ? req.user.id : 'unknown'}`;
@@ -192,6 +193,8 @@ function buildAdminController({
       withdrawal: summary(v).offered ? null : rules.withdrawalOf({ paidOn: rules.parisDate(new Date(v.issuedAt)), today: today() }),
       cancelReason: v.cancelReason,
       cancelForced: Boolean(v.cancelForced),
+      internalCash: Number(v.internalCash) === 1,
+      invoice: invoicing ? invoicing.view(v) : null,
       bath: bathOf(v),
       ...unusedOf(v),
       refunds: refunds.listByVoucher(v.id).map((r) => ({
@@ -314,11 +317,60 @@ function buildAdminController({
       if (body.date > issueDate) throw new Refusal('DATE_IN_FUTURE');
       issueDate = body.date;
     }
+    // Online-sale-invoices rule 7 — « Caisse interne » belongs to a sale in cash, and to nothing else.
+    if (body.internalCash !== undefined && typeof body.internalCash !== 'boolean') throw new Refusal('FIELD_INVALID', 'internalCash');
+    const internalCash = body.internalCash === true;
+    if (internalCash && !(outcome === 'paid' && body.paymentMethod === 'cash')) throw new Refusal('INTERNAL_CASH_INVALID', 'internalCash');
     const issued = offerService.issueDirect({
-      request: requestOf(body), parties: parties.value, outcome, paymentMethod: body.paymentMethod, actor, issueDate,
+      request: requestOf(body), parties: parties.value, outcome, paymentMethod: body.paymentMethod, actor, issueDate, internalCash,
     });
     if (!issued.ok) return answerSale(res, issued);
+    // Rule 6 — invoiced when the sale is recorded; whatever Qonto answers, the sale stands.
+    if (invoicing) await invoicing.issueAtSale(issued.voucherId);
     return res.status(201).json(detail(vouchers.find(issued.voucherId)));
+  });
+
+  // Rules 19, 23-28 — the voucher's invoice: issued again (with the address Qonto asked for), joined to a transaction, seen, opened in Qonto, sent by e-mail.
+  const failInvoice = (res, result) => res.status(result.status).json({ error: result.error, code: result.code });
+
+  const issueInvoice = guarded(async (req, res) => {
+    const v = find(req);
+    const body = isObject(req.body) ? req.body : {};
+    const result = await invoicing.issue(v.id, body.billing === undefined ? {} : { billing: body.billing });
+    if (result.error) return failInvoice(res, result);
+    return res.json({ ok: true, invoice: result.invoice });
+  });
+
+  const attachInvoice = guarded(async (req, res) => {
+    const v = find(req);
+    const body = isObject(req.body) ? req.body : {};
+    const transactionId = typeof body.transactionId === 'string' && body.transactionId.trim() ? body.transactionId.trim() : null;
+    const result = await invoicing.attach(v.id, { transactionId });
+    if (result.error) return failInvoice(res, result);
+    return res.json({ ok: true, attachment: result.attachment });
+  });
+
+  const invoicePdf = guarded(async (req, res) => {
+    const result = await invoicing.invoicePdf(find(req).id);
+    if (result.error) return failInvoice(res, result);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${result.fileName}"`, 'Cache-Control': 'private, no-store' });
+    return res.send(Buffer.from(result.bytes));
+  });
+
+  const invoiceAppUrl = guarded((req, res) => {
+    const result = invoicing.invoiceAppUrl(find(req).id);
+    if (result.error) return failInvoice(res, result);
+    return res.json({ url: result.url });
+  });
+
+  const previewInvoiceMail = guarded(async (req, res) => {
+    const { status, body } = await invoiceMail.preview(find(req).id, isObject(req.body) ? req.body : {});
+    return res.status(status).json(body);
+  });
+
+  const sendInvoiceMail = guarded(async (req, res) => {
+    const { status, body } = await invoiceMail.send(find(req).id, isObject(req.body) ? req.body : {});
+    return res.status(status).json(body);
   });
 
   const key = (kind, id) => `${kind}:${id}:${crypto.randomUUID()}`;
@@ -513,6 +565,7 @@ function buildAdminController({
 
   return {
     list, read, create, extend, cancel, remove, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
+    issueInvoice, attachInvoice, invoicePdf, invoiceAppUrl, previewInvoiceMail, sendInvoiceMail,
   };
 }
 

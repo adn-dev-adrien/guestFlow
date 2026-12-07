@@ -23,6 +23,8 @@ const { createCheckLimits } = require('./rateLimiters');
 const { createProof } = require('./proof');
 const { createReceipt } = require('./receipt');
 const { createBooks } = require('./books');
+const { createVoucherInvoicing } = require('./invoicing');
+const { createVoucherInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
 const { createOrderPaid, SOURCE, USE_SOURCE } = require('./orderPaid');
 const createVisualsModel = require('./models/visualsModel');
 const createRefundsModel = require('./models/refundsModel');
@@ -113,7 +115,7 @@ function buildGiftVouchersApi({
   filesDir = () => { throw new Error('gift-vouchers: no folder for the visuals'); }, company = async () => ({ name: companyName(), town: '', website: siteOrigin(), logo: null }),
   linkBase = () => settingsStore().get('linkBase') || settings.DEFAULT_LINK_BASE,
   payments, siteOrigin = () => '', limiters = {}, isConverted = () => false, stayOf = () => null, collectedCents = () => 0, receipts = null,
-  randomBytes, onCheckLimitsTrip = () => {}, notify = () => {}, transaction = (fn) => db.transaction(fn)(),
+  randomBytes, onCheckLimitsTrip = () => {}, notify = () => {}, transaction = (fn) => db.transaction(fn)(), issuers, corePayments,
   // The engine and the catalogue the campaigns are priced and picked from: the core's, unless a suite stands in.
   engine = { quote: (request) => sdk.coreModule('standaloneSale').quote(request) },
   catalogue = createCatalogueView({ db, articles: sdk.coreModule('articles') }),
@@ -135,7 +137,7 @@ function buildGiftVouchersApi({
   });
   const checkLimits = createCheckLimits({ checks, now, onTrip: onCheckLimitsTrip });
   const offerService = createOfferService({
-    campaigns, orders, issuance, catalogue, engine, quoteStay: quote, payments, transaction, visuals, now, resources,
+    campaigns, orders, issuance, catalogue, engine, quoteStay: quote, payments, transaction, visuals, vouchers, now, resources,
   });
   const documents = createDocuments({
     visuals, campaigns, filesDir, company, linkBase, decrypt,
@@ -150,6 +152,11 @@ function buildGiftVouchersApi({
     vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify, now,
   });
   const books = createBooks({ vouchers, refunds });
+  // specs/accounting/online-sale-invoices.md — the Qonto invoice of each voucher sold, and its e-mail.
+  const invoicing = createVoucherInvoicing({
+    db, vouchers, movements, campaigns, now, issuers, payments: corePayments,
+  });
+  const invoiceMail = createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate });
   const proof = createProof({ pow, secret: powSecret });
   const check = buildPublicCheckController({
     vouchers, checks, limits: checkLimits, pepper, proof, ipOf, now, respond,
@@ -175,7 +182,7 @@ function buildGiftVouchersApi({
     useService, proof, respond, siteOrigin,
   });
   const admin = buildAdminController({
-    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id),
+    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id), invoicing, invoiceMail,
   });
   const campaignsAdmin = buildCampaignsController({
     campaigns, catalogue, offerService, visuals, documents, recipe, linkBase, paymentMethods,
@@ -214,8 +221,10 @@ function buildGiftVouchersApi({
     issuance,
     receipt,
     orderPaid: createOrderPaid({
-      orders, movements, issuance, receipt, terms, vouchers, campaigns, notify,
+      orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing,
     }),
+    invoicing,
+    invoiceMail,
     checkLimits,
     salesBetween: (window) => books.salesBetween(window),
     purgeStaleOrders: () => orders.purgeStalePending(),
@@ -349,6 +358,9 @@ function register(ctx) {
   ctx.mail.onResend('voucher-receipt', (args) => api().resend.receipt(args));
   ctx.mail.onResend('voucher-link', (args) => api().resend.link(args));
   ctx.mail.onResend('voucher-use', (args) => api().useService.resendConfirmation(args));
+  ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => api().invoiceMail.resend(args));
+  // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the voucher a payment link paid, so the provider joins its PDF to the credits.
+  ctx.saleInvoices((args) => (tableHasRows(ctx.db) ? api().invoicing.invoiceOfLink(args) : null));
   ctx.paymentBasket({ source: SOURCE, paid: (event) => api().orderPaid(event) });
   // Rule 29 — the remainder of a session booked with a voucher: on the bank's word, the slot is booked and the voucher settled, or the money is flagged « à rembourser » on its link.
   ctx.paymentBasket({
@@ -374,6 +386,10 @@ function register(ctx) {
 
   ctx.jobs.every({
     name: 'pending-orders-purge', intervalMs: DAY_MS, bootDelayMs: 300 * 1000, run: async () => { api().purgeStaleOrders(); },
+  });
+  // Rule 6 — the invoices still to issue, a desk card payment waiting for its batch, the invoices cancelled by hand in Qonto.
+  ctx.jobs.every({
+    name: 'gift-voucher-invoices-watch', intervalMs: HOLD_CHECK_MS, bootDelayMs: 310 * 1000, run: async () => { await api().invoicing.watch(); },
   });
   ctx.jobs.every({
     name: 'receipts-retry', intervalMs: RECEIPT_RETRY_MS, bootDelayMs: 240 * 1000, run: async () => { await api().retryReceipts(); },
