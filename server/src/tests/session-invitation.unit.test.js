@@ -14,12 +14,12 @@ const SETTINGS = {
   companyPosition: '45.1615892, 4.6299588',
 };
 const INVITATION = {
-  uid: 'session-3f9a1c7e', date: '2026-12-12', start: '18:00', end: '20:00', attendee: { name: 'Camille Martin', email: 'camille.martin@exemple.fr' }, summaryName: 'Bain nordique',
+  uid: 'session-3f9a1c7e', date: '2026-12-12', start: '18:00', end: '20:00', attendee: { name: 'Camille Martin', email: 'camille.martin@exemple.fr' }, summaryName: 'Bain nordique', // date-literal-ok: a pure input — `now` is injected, the day only formatted
 };
 const FACTS = {
   sessionStartLabel: '18 h', sessionEndLabel: '20 h', sessionPeople: '4 personnes', routeUrl: 'https://www.google.com/maps/dir/?api=1&destination=45.1,4.6', bringsTowel: true, providedRobesOnly: true,
 };
-const NOW = new Date('2026-12-07T14:00:00Z');
+const NOW = new Date('2026-12-07T14:00:00Z'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
 const build = (over = {}) => buildSessionInvitation({
   lang: 'fr', now: NOW, settings: SETTINGS, invitation: INVITATION, facts: FACTS, ...over,
 });
@@ -73,8 +73,8 @@ test('rule 9 — the English invitation speaks English', () => {
 });
 
 test('rule 9 — the UID is stable across resends (SEQUENCE 0, same UID), on a fixed domain (a changed house e-mail never duplicates the event)', () => {
-  const first = build({ now: new Date('2026-12-07T14:00:00Z') });
-  const again = build({ now: new Date('2026-12-08T09:30:00Z') });
+  const first = build({ now: new Date('2026-12-07T14:00:00Z') }); // date-literal-ok: a pure input — `now` is injected, the day only formatted
+  const again = build({ now: new Date('2026-12-08T09:30:00Z') }); // date-literal-ok: a pure input — `now` is injected, the day only formatted
   const uid = (ics) => unfolded(ics.content).find((l) => l.startsWith('UID:'));
   assert.equal(uid(first), 'UID:session-3f9a1c7e@guestflow');
   assert.equal(uid(first), uid(again));
@@ -102,17 +102,17 @@ test('rule 10 — the reminder is the day before at 18 h Paris, said relative to
   const winter = unfolded(build().content);
   assert.ok(winter.includes('TRIGGER;RELATED=START:-PT1440M'));
   assert.ok(winter.includes('ACTION:DISPLAY'));
-  const summer = unfolded(build({ now: new Date('2026-07-01T10:00:00Z'), invitation: { ...INVITATION, date: '2026-07-12' } }).content);
+  const summer = unfolded(build({ now: new Date('2026-07-01T10:00:00Z'), invitation: { ...INVITATION, date: '2026-07-12' } }).content); // date-literal-ok: a pure input — `now` is injected, the day only formatted
   assert.ok(summer.includes('TRIGGER;RELATED=START:-PT1440M'));
   // Across the spring change (29/03/2026 02:00): the day before 18 h to the 29th at 18 h is 23 hours.
-  const dst = unfolded(build({ now: new Date('2026-03-01T10:00:00Z'), invitation: { ...INVITATION, date: '2026-03-29' } }).content);
+  const dst = unfolded(build({ now: new Date('2026-03-01T10:00:00Z'), invitation: { ...INVITATION, date: '2026-03-29' } }).content); // date-literal-ok: a pure input — `now` is injected, the day only formatted
   assert.ok(dst.includes('TRIGGER;RELATED=START:-PT1380M'));
-  assert.equal(parisToUtc('2026-03-28', '18:00').toISOString(), '2026-03-28T17:00:00.000Z');
-  assert.equal(parisToUtc('2026-03-29', '18:00').toISOString(), '2026-03-29T16:00:00.000Z');
+  assert.equal(parisToUtc('2026-03-28', '18:00').toISOString(), '2026-03-28T17:00:00.000Z'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
+  assert.equal(parisToUtc('2026-03-29', '18:00').toISOString(), '2026-03-29T16:00:00.000Z'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
 });
 
 test('rule 10 — a reminder already past at send time is left out', () => {
-  const late = build({ now: new Date('2026-12-11T19:00:00Z') });
+  const late = build({ now: new Date('2026-12-11T19:00:00Z') }); // date-literal-ok: a pure input — `now` is injected, the day only formatted
   assert.equal(late.content.includes('VALARM'), false);
 });
 

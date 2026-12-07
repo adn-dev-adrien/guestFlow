@@ -206,9 +206,9 @@ test('rule 5 — the shipped defaults only use names the section offers (chips a
 });
 
 test('helpers — day, date, clock and money labels in both languages', () => {
-  assert.equal(facts.dayLabel('2026-12-12', 'fr'), 'samedi 12 décembre');
-  assert.equal(facts.dayLabel('2026-12-12', 'en'), 'Saturday 12 December');
-  assert.equal(facts.dateLong('2026-12-12', 'fr'), 'samedi 12 décembre 2026');
+  assert.equal(facts.dayLabel('2026-12-12', 'fr'), 'samedi 12 décembre'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
+  assert.equal(facts.dayLabel('2026-12-12', 'en'), 'Saturday 12 December'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
+  assert.equal(facts.dateLong('2026-12-12', 'fr'), 'samedi 12 décembre 2026'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
   assert.equal(facts.clockLabel('18:00', 'fr'), '18 h');
   assert.equal(facts.clockLabel('18:30', 'en'), '6:30 pm');
   assert.equal(facts.moneyText(8000, 'fr'), '80,00 €');
