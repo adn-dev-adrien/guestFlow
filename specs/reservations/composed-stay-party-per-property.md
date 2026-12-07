@@ -113,7 +113,6 @@ times how many people of the group are still to place, and the tile says plainly
 |---|---|---|
 | `CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers; the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
 | `RemainingToPlace.jsx` | C (plugin-specific) | the « Reste à placer » line from `summary.remaining` with its `StatusBadge` — tied to the composition, not generic |
-| `constants.js` | T | the tile's compact counter-row style (labels are the party bands') |
 | `client/src/api.js` | T | `previewPrivatizationQuote` forwards `byHand` into `stayComposition` |
 
 Consumes `QuantityField`, `StatusBadge`, `AttentionCard` (SDK). No new generic component.
@@ -130,8 +129,8 @@ already exist. Existing rows read 0 = server mode: no data change. `Migration` c
 
 ## 6. UI / UX
 
-See the mock-up. Desktop: two tiles per row, the three counters in one row under the capacity line. Mobile (390 px):
-one tile per row, the three counters stay on one row (compact steppers), « Reste à placer » wraps under the title and
+See the mock-up. Desktop: two tiles per row, the counters under the capacity line, on the party row's grid (they wrap when a 44 px stepper no longer fits: a tile is too narrow for three side by side). Mobile (390 px):
+one tile per row, the counters wrap like the party row, « Reste à placer » wraps under the title and
 stays above the tiles; « Répartir automatiquement » goes under it, full width.
 
 ## 7. Test plan

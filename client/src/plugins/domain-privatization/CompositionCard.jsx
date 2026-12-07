@@ -40,7 +40,7 @@ import { alpha } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
 import { AttentionCard, ErrorAlert, QuantityField, StatusBadge, api } from '../sdk';
 import ExtraBedRow from './ExtraBedRow';
-import { BANDS, BLOCKED_LABEL, OCCUPIED_LABEL, PLUGIN_ID, STEPPER_ROW_SX, TILE_STEPPER_ROW_SX } from './constants';
+import { BANDS, BLOCKED_LABEL, OCCUPIED_LABEL, PLUGIN_ID, STEPPER_ROW_SX } from './constants';
 import RemainingToPlace from './RemainingToPlace';
 import { publishPreview, resetPreview } from './previewStore';
 import useCompositionPreview from './useCompositionPreview';
@@ -146,7 +146,7 @@ function PropertyTile({
       {taken && <Typography variant="body2" color="text.secondary">{takenSentence(tile.takenBy)}</Typography>}
       {tile.occupied && tile.bounds && (
         <Box>
-          <Box data-testid="tile-counters" sx={TILE_STEPPER_ROW_SX}>
+          <Box data-testid="tile-counters" sx={STEPPER_ROW_SX}>
             {BANDS.filter(({ key }) => key !== 'babies' || tile.babyBeds > 0).map(({ key, label }) => (
               <QuantityField
                 key={key}

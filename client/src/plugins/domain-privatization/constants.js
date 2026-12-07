@@ -7,15 +7,6 @@ export const BANDS = [
   { key: 'babies', label: 'Bébés' },
 ];
 
-// The three counters of a property's tile sit on one row, compact: the steppers' own 44 px buttons stay, the field between them gives way.
-export const TILE_STEPPER_ROW_SX = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: 0.5,
-  '& .MuiInputAdornment-root': { mx: -0.25 },
-  '& .MuiInputBase-input': { px: 0, minWidth: 0 },
-};
-
 export const OCCUPIED_LABEL = 'Occupé';
 export const BLOCKED_LABEL = 'Bloqué seulement';
 
