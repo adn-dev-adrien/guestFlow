@@ -45,7 +45,7 @@ function listOptions(options, offeredDefaultIds = []) {
   const controller = withMocks({
     '../../database': { prepare: () => ({ get: () => ({ 1: 1 }), all: () => offeredDefaultIds.map((id) => ({ optionId: id })) }) },
     '../../models/optionsModel': { listForProperty: () => options },
-    '../../models/resourcesModel': { list: () => [] },
+    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
   }, () => {
     const m = '../controllers/publicCatalogController';
     delete require.cache[require.resolve(m)];
@@ -142,7 +142,7 @@ async function publicQuote(db, body) {
   const controller = withMocks({
     '../../database': db,
     '../../models/optionsModel': buildModel(db),
-    '../../models/resourcesModel': { list: () => [] },
+    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
     '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {

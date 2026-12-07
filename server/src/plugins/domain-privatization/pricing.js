@@ -158,6 +158,12 @@ function createComposer({ db, model, schedule }) {
     return option ? Number(option.price) || 0 : 0;
   }
 
+  // Specs/options/baby-bed-count-independent.md rule 8 — the cots free on the dates for a stay over these properties (what the save's stock check will judge); null without dates.
+  function cotsFreeFor(propertyIds, { startDate, endDate, excludeId = null }) {
+    if (!startDate || !endDate || propertyIds.length === 0) return null;
+    return sdk.coreModule('reservationsModel').getBabyBedAvailability(propertyIds, startDate, endDate, excludeId || null);
+  }
+
   // The composition the engine input asks for: the one the fiche body carries (the plugin's), and the saved one.
   function compositionOf(input) {
     const body = input.stayComposition && input.stayComposition.plugin === PLUGIN_ID ? input.stayComposition : null;
@@ -199,7 +205,7 @@ function createComposer({ db, model, schedule }) {
    * privatization (a property the body leaves out is closed without being occupied on a new fiche; on a saved one it is a property added after the booking, not part of
    * it), the chosen ones in multi mode (multi-property-stays rule 6, where `occupied` reads « chosen »); `all` lists every property for the tiles.
    */
-  function rowsOf(composition) {
+  function rowsOf(composition, stay = null) {
     const mode = modeOf(composition);
     const multi = mode === 'multi';
     const given = new Map((composition.body ? composition.body.properties || [] : composition.stored.properties)
@@ -237,6 +243,9 @@ function createComposer({ db, model, schedule }) {
         cotPrice: occupied && Number(property.maxBabies) > 0 ? cotPriceOf(property.id) : 0,
       });
     });
+    // Specs/options/baby-bed-count-independent.md rule 8 — the one bound of a typed cot count: the cots free for the stay across the properties it occupies.
+    const cotsFree = stay ? cotsFreeFor(all.filter((row) => row.occupied).map((row) => row.propertyId), stay) : null;
+    all.forEach((row) => { row.cotsFree = cotsFree; });
     return {
       rows: multi ? all.filter((row) => row.occupied) : all, all, info, mode,
     };
@@ -298,7 +307,7 @@ function createComposer({ db, model, schedule }) {
   function compose({ input }) {
     const composition = compositionOf(input);
     if (!composition) return null;
-    const { rows, info, mode } = rowsOf(composition);
+    const { rows, info, mode } = rowsOf(composition, { startDate: input.startDate, endDate: input.endDate, excludeId: input.bookingId });
     const multi = mode === 'multi';
     const extraBeds = extraBedsOf(composition, rows);
     const party = { adults: wholeNumber(input.adults), children: wholeNumber(input.children), babies: wholeNumber(input.babies) };
@@ -491,7 +500,7 @@ function createComposer({ db, model, schedule }) {
   }
 
   return {
-    compose, compositionOf, rowsOf, extraBedsOf, modeOf, cotPriceOf,
+    compose, compositionOf, rowsOf, extraBedsOf, modeOf, cotPriceOf, cotsFreeFor,
   };
 }
 module.exports = {

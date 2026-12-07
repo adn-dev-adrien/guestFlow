@@ -455,8 +455,8 @@ function checkBabyBeds({ propertyId, startDate, endDate, children, babies, babyB
   const childrenCount = Number(children || 0);
   const babiesCount = Number(babies || 0);
   const babyBedsCount = Number(babyBeds || 0);
-  if (babyBedsCount > babiesCount + childrenCount) {
-    return `Le nombre de lits bébé (${babyBedsCount}) ne peut pas dépasser le nombre total de bébés et d'enfants (${babiesCount + childrenCount}).`;
+  if (babyBedsCount > 0 && babiesCount + childrenCount === 0) {
+    return 'Un lit bébé demande au moins un bébé ou un enfant dans le groupe.';
   }
   const babyAvailable = model.getBabyBedAvailability(stockPropertyIds && stockPropertyIds.length ? stockPropertyIds : propertyId, startDate, endDate, excludeId);
   if (babyBedsCount > babyAvailable) {

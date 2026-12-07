@@ -137,6 +137,7 @@ function buildController(property, captures) {
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': {
       buildEngineQuote: () => ({ error: null, minNightsBreached: false, requiredMinNights: 1, finalPrice: 300 }),
+      clampBabyBeds: () => 5,
       checkOptionApplicability: () => null,
       checkResourceApplicability: () => null,
     },

@@ -1,5 +1,5 @@
 // specs/reservations/multi-property-stays.md rule 32 — the baby beds typed per property on a composed fiche: one per baby placed until the operator types a number,
-// bounded by min(maxBabies, babies + children placed there), priced from each property's own cot option, summed into the fiche's `reservations.babyBeds`,
+// bounded by the cots free for the stay across the fiche's properties (specs/options/baby-bed-count-independent.md rule 8), priced from each property's own cot option, summed into the fiche's `reservations.babyBeds`,
 // kept by the conversion, lowered (with a note) when the placement moves, put back by « Répartir automatiquement ». A stored NULL row reads as before.
 
 const test = require('node:test');
@@ -62,9 +62,9 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 32 — untyped, the counter starts at one cot per baby placed and says the price', async () => {
     const { body } = await call('/quote', quoteBody(rows()));
-    assert.deepEqual(cotsOf(body, 1), { value: 1, max: 1, typed: false, price: 12, helper: 'Un par bébé · 12,00 € / lit' });
+    assert.deepEqual(cotsOf(body, 1), { value: 1, max: 6, typed: false, price: 12, helper: 'Un par bébé · 12,00 € / lit' });
     assert.equal(cotsOf(body, 2).value, 1);
-    assert.equal(cotsOf(body, 2).max, 2, 'a baby and a child here, two cots in the property');
+    assert.equal(cotsOf(body, 2).max, 6, 'the cots free for the stay, whatever the party placed here');
   });
 
   test('rule 32 — the counter shows only when someone the cots could serve is placed there, and the helper says so', async () => {
@@ -76,7 +76,7 @@ if (requirePlugins(['domain-privatization'])) {
 
   test('rule 32 — a typed number is shown as typed, with its price', async () => {
     const answer = (await call('/quote', quoteBody(rows({}, { babyBeds: 2 })))).body;
-    assert.deepEqual(cotsOf(answer, 2), { value: 2, max: 2, typed: true, price: 7, helper: '7,00 € / lit · tapé à la main' });
+    assert.deepEqual(cotsOf(answer, 2), { value: 2, max: 6, typed: true, price: 7, helper: '7,00 € / lit · tapé à la main' });
     assert.deepEqual(answer.refusals.filter((r) => /babyBeds/.test(r.field)), []);
   });
 
@@ -90,15 +90,15 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 32 — above the bound the quote and the save are refused on the tile, with the limit said', async () => {
-    const { body } = await call('/quote', quoteBody(rows({ babyBeds: 2 })));
-    assert.deepEqual(body.refusals.filter((r) => /babyBeds/.test(r.field)).map((r) => [r.field, r.message]), [['properties.1.babyBeds', '1 au plus : 1 lit bébé dans ce logement.']]);
-    const refused = devisModel.create(fiche(composition(rows({ babyBeds: 2 }))));
+    const { body } = await call('/quote', quoteBody(rows({ babyBeds: 7 })));
+    assert.deepEqual(body.refusals.filter((r) => /babyBeds/.test(r.field)).map((r) => [r.field, r.message]), [['properties.1.babyBeds', '6 au plus : 6 lits bébé libres.']]);
+    const refused = devisModel.create(fiche(composition(rows({ babyBeds: 7 }))));
     assert.ok(refused.refusals.some((r) => r.field === 'properties.1.babyBeds' && r.code === 'OVER_CAPACITY'), JSON.stringify(refused));
-    const byPeople = placementRules.check({
+    const byStock = placementRules.check({
       party: { adults: 3, children: 0, babies: 1 },
-      properties: [{ propertyId: 2, name: 'Granja', occupied: true, maxGuests: 4, maxBabies: 2, adults: 3, children: 0, babies: 1, babyBeds: 2 }],
+      properties: [{ propertyId: 2, name: 'Granja', occupied: true, maxGuests: 4, maxBabies: 2, adults: 3, children: 0, babies: 1, babyBeds: 2, cotsFree: 1 }],
     });
-    assert.deepEqual(byPeople.refusals.map((r) => [r.field, r.message]), [['properties.2.babyBeds', '1 au plus : 1 bébé + 0 enfant ici.']]);
+    assert.deepEqual(byStock.refusals.map((r) => [r.field, r.message]), [['properties.2.babyBeds', '1 au plus : 1 lit bébé libre.']]);
   });
 
   test('rule 32 — the fiche\'s baby beds are the sum of its properties\' cots, typed or not', () => {
@@ -130,7 +130,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(stored(converted.data.reservationId).babyBeds, 3);
   });
 
-  test('rule 32 — a party or placement change lowers a typed number to the new bound, with a note; a property nobody it could serve is placed in drops it', async () => {
+  test('rule 32 — a typed number is kept when the party changes, lowered with a note when the cots free for the stay no longer cover it; a property nobody it could serve is placed in drops it', async () => {
     const asked = { ...range(), adults: 7, children: 1, babies: 1 };
     const { body } = await call('/placement', {
       ...asked,
@@ -141,16 +141,16 @@ if (requirePlugins(['domain-privatization'])) {
       ],
     });
     const byId = new Map(body.placed.map((r) => [r.propertyId, r]));
-    assert.equal(byId.get(2).babyBeds, 2, 'a baby and a child still fit two cots: kept');
+    assert.equal(byId.get(2).babyBeds, 2, 'kept');
     const lowered = await call('/placement', {
       ...asked, adults: 4, children: 0, babies: 1, mode: 'multi', occupiedFixed: true, properties: [{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: true, adults: 4, children: 1, babies: 1, babyBeds: 2 }],
     });
     const granja = lowered.body.placed.find((r) => r.propertyId === 2);
-    assert.deepEqual([granja.children, granja.babyBeds, granja.babyBedsNote], [0, 1, 'Ramené à 1 : 1 bébé + 0 enfant ici.']);
+    assert.deepEqual([granja.children, granja.babyBeds, granja.babyBedsNote], [0, 2, null], 'the party no longer moves the count');
     const dropped = placementRules.reconcileCots([{ propertyId: 1, occupied: true, maxBabies: 1, adults: 2, children: 0, babies: 0, babyBeds: 1 }, { propertyId: 3, occupied: false, maxBabies: 2, adults: 0, children: 0, babies: 0, babyBeds: 2 }]);
     assert.deepEqual(dropped.map((r) => r.babyBeds), [null, null], 'nobody it could serve, or not occupied: the typed value is dropped');
-    const clamped = placementRules.reconcileCots([{ propertyId: 2, occupied: true, maxBabies: 2, adults: 3, children: 0, babies: 1, babyBeds: 2 }]);
-    assert.deepEqual([clamped[0].babyBeds, clamped[0].babyBedsNote], [1, 'Ramené à 1 : 1 bébé + 0 enfant ici.']);
+    const clamped = placementRules.reconcileCots([{ propertyId: 2, occupied: true, maxBabies: 2, adults: 3, children: 0, babies: 1, babyBeds: 2, cotsFree: 1 }]);
+    assert.deepEqual([clamped[0].babyBeds, clamped[0].babyBedsNote], [1, 'Ramené à 1 : 1 lit bébé libre.']);
   });
 
   test('rule 32 — a typed number on a property that no longer qualifies is dropped, never a refusal with no counter to fix it on', async () => {

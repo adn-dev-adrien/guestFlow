@@ -49,7 +49,7 @@ function buildController({ captures, applicableOptionIds = [7], applicableResour
       // specs/payments/cancellation-insurance.md §3.3 — no insurance configured in these fixtures.
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })) },
+    '../../models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })), getBabyBedAvailability: () => ({ available: 5 }) },
     '../../models/propertyOptionDefaultsModel': { listForProperty: () => propertyDefaults },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {

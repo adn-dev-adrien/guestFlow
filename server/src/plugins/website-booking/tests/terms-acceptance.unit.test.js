@@ -70,6 +70,7 @@ function buildController({ require: requireTerms = true, current = { id: 3, vers
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': {
       buildEngineQuote: () => ({ error: null, minNightsBreached: false, finalPrice: 300 }),
+      clampBabyBeds: () => 5,
       checkOptionApplicability: () => null,
       checkResourceApplicability: () => null,
     },

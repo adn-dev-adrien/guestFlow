@@ -184,19 +184,20 @@ function summarize({ party, properties, extraBeds = [] }) {
 const refusal = (field, code, message) => ({ field, code, message });
 
 // Multi-property-stays rule 32 — the baby beds typed per property. A property qualifies for the counter when it is occupied, has baby beds and holds someone they could
-// serve (a baby, or a child as a one-property fiche allows); the typed number is bounded by `min(maxBabies, babies + children placed there)`.
+// serve (a baby, or a child as a one-property fiche allows). The typed number is bounded by the cots free for the stay across the fiche's properties
+// (`cotsFree`, the server's — specs/options/baby-bed-count-independent.md rule 8): the party no longer bounds it; with no dates there is no bound.
 const cotsQualify = (p) => Boolean(p.occupied) && count(p.maxBabies) > 0 && count(p.babies) + count(p.children) > 0;
-const cotBound = (p) => (cotsQualify(p) ? Math.min(count(p.maxBabies), count(p.babies) + count(p.children)) : 0);
+const cotsFreeKnown = (p) => p.cotsFree !== null && p.cotsFree !== undefined && Number.isFinite(Number(p.cotsFree));
+const cotBound = (p) => {
+  if (!cotsQualify(p)) return 0;
+  return cotsFreeKnown(p) ? count(p.cotsFree) : Infinity;
+};
 const cotsTyped = (p) => p.babyBeds !== null && p.babyBeds !== undefined && p.babyBeds !== '' && Number.isFinite(Number(p.babyBeds));
 // What the property bills and stores in `reservations.babyBeds`: the typed number, else one cot per baby placed there.
 const cotsOf = (p) => (cotsTyped(p) ? count(p.babyBeds) : count(p.babies));
 
-// « 2 bébés + 1 enfant ici » when the people are the limit, « 2 lits bébé dans ce logement » when the property's beds are.
-function cotLimitText(p) {
-  const kids = count(p.babies) + count(p.children);
-  if (kids <= count(p.maxBabies)) return `${plural(count(p.babies), 'bébé', 'bébés')} + ${plural(count(p.children), 'enfant', 'enfants')} ici`;
-  return `${plural(count(p.maxBabies), 'lit bébé', 'lits bébé')} dans ce logement`;
-}
+// « 2 lits bébé libres » — what the bound is made of.
+const cotLimitText = (p) => (count(p.cotsFree) > 0 ? plural(count(p.cotsFree), 'lit bébé libre', 'lits bébé libres') : 'aucun lit bébé libre');
 
 /**
  * Rule 32 — a typed number follows a party or placement change: kept, lowered to the new bound when it exceeds it (with a note for the tile), dropped when the
@@ -234,7 +235,7 @@ function check({
     }
     if (multi && people + count(p.babies) === 0) refusals.push(refusal(`properties.${p.propertyId}`, 'EMPTY_PROPERTY', `${p.name} : personne n’y dort`));
     if (people > placesOf(p)) refusals.push(refusal(`properties.${p.propertyId}.adults`, 'OVER_CAPACITY', `${p.name} : ${placesOf(p)} ${placesOf(p) > 1 ? 'personnes' : 'personne'} au plus${bedsTyped(p) ? ' (lits tapés)' : ''}`));
-    if (cotsTyped(p) && count(p.babyBeds) > cotBound(p)) refusals.push(refusal(`properties.${p.propertyId}.babyBeds`, 'OVER_CAPACITY', `${cotBound(p)} au plus : ${cotBound(p) > 0 ? cotLimitText(p) : 'personne ici ne peut y dormir'}.`));
+    if (cotsTyped(p) && count(p.babyBeds) > cotBound(p)) refusals.push(refusal(`properties.${p.propertyId}.babyBeds`, 'OVER_CAPACITY', `${cotBound(p)} au plus : ${cotLimitText(p)}.`));
     if (count(p.babies) > babyPlacesOf(p)) refusals.push(refusal(`properties.${p.propertyId}.babies`, 'OVER_CAPACITY', `${p.name} : ${babyPlacesOf(p)} ${babyPlacesOf(p) > 1 ? 'lits' : 'lit'} bébé au plus`));
   });
   extraBeds.forEach((bed, index) => {

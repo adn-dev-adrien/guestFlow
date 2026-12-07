@@ -65,7 +65,7 @@ function checkOptionApplicability(propertyId, options) {
  * Reject any resource id that is not applicable to the property. Returns an error list or null.
  *
  * The cot is never a line here (fixed at the 2026-10-27 spec review): it is couchage, driven by
- * `babyBeds` and capped at the number of babies (public-api rule 8); ordered as a resource it bypassed
+ * `babyBeds` and clamped to the cots free on the dates (public-api rule 8); ordered as a resource it bypassed
  * that cap.
  */
 function checkResourceApplicability(propertyId, resources) {
@@ -78,6 +78,17 @@ function checkResourceApplicability(propertyId, resources) {
     .filter((r) => !applicable.has(Number(r.resourceId)))
     .map((r) => ({ field: 'resources', issue: `resource ${r.resourceId} is not available for this property` }));
   return errors.length ? errors : null;
+}
+
+/**
+ * Cots free for the stay (specs/options/baby-bed-count-independent.md rules 3, 6, 7): the one bound of the
+ * count. Clamps `value.babyBeds` to it, so a visitor never meets an error the stepper let them make,
+ * and returns it for the quote to say.
+ */
+function clampBabyBeds(value) {
+  const { available } = resourcesModel.getBabyBedAvailability(value.propertyId, value.startDate, value.endDate, null);
+  value.babyBeds = Math.min(value.babyBeds, available);
+  return available;
 }
 
 /**
@@ -154,6 +165,8 @@ async function quote(req, res) {
   const resErrors = checkResourceApplicability(v.value.propertyId, v.value.resources);
   if (resErrors) return failT(res, req, 422, 'VALIDATION_FAILED', 'resourceUnavailable', resErrors);
 
+  const babyBedsAvailable = clampBabyBeds(v.value);
+
   let engineQuote = buildEngineQuote(v.value);
   if (engineQuote.error) {
     if (engineQuote.status === 404) return failT(res, req, 404, 'PROPERTY_NOT_FOUND', 'propertyNotFound');
@@ -217,6 +230,7 @@ async function quote(req, res) {
     lang,
     translate,
   });
+  publicQuote.babyBeds = { available: babyBedsAvailable };
   if (prepaid) publicQuote.payment.prepaid = prepaid;
   // The means of payment a plugin lets the page offer beside the card, while it is live (the field the page shows).
   const kinds = prepaidSources.liveSources().map((source) => ({ kind: source.source, label: source.label }));
@@ -225,5 +239,5 @@ async function quote(req, res) {
 }
 
 module.exports = {
-  quote, buildEngineQuote, buildOptionLimits, checkOptionApplicability, checkResourceApplicability,
+  quote, clampBabyBeds, buildEngineQuote, buildOptionLimits, checkOptionApplicability, checkResourceApplicability,
 };

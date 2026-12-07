@@ -55,7 +55,7 @@ function controller() {
     '../../models/clientsModel': {},
     '../../models/devisModel': {},
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
-    './publicQuoteController': { buildEngineQuote: () => ({}), checkOptionApplicability: () => null, checkResourceApplicability: () => null },
+    './publicQuoteController': { buildEngineQuote: () => ({}), clampBabyBeds: () => 5, checkOptionApplicability: () => null, checkResourceApplicability: () => null },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: false }), recordPluginVersion: () => {} },
     '../../models/termsModel': { getCurrent: () => null },
   }, () => {

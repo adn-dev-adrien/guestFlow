@@ -36,7 +36,7 @@ function controller(provider) {
     '../../database': {},
     '../../utils/pricing': { calculateReservationQuote: () => ENGINE },
     '../../models/optionsModel': { listForProperty: () => [], getCancellationInsurance: () => null },
-    '../../models/resourcesModel': { list: () => [] },
+    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
     '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../../utils/paymentProviders': { active: () => provider },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },

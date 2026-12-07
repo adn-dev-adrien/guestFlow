@@ -141,7 +141,7 @@ function buildController({ captures, insurance = null, options = [{ id: 7 }] }) 
       listForProperty: () => options,
       getCancellationInsurance: () => insurance,
     },
-    '../../models/resourcesModel': { list: () => [{ id: 3 }] },
+    '../../models/resourcesModel': { list: () => [{ id: 3 }], getBabyBedAvailability: () => ({ available: 5 }) },
     '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     '../../utils/translationResolver': {

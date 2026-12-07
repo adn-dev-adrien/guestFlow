@@ -74,7 +74,7 @@ function createStaySave({
   function validate(body, existing) {
     const composition = compositionOfBody(body, existing);
     if (!composition) return [refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé')];
-    const { rows, all, mode } = composer.rowsOf(composition);
+    const { rows, all, mode } = composer.rowsOf(composition, { startDate: body.startDate, endDate: body.endDate, excludeId: existing && existing.id });
     const extraBeds = composer.extraBedsOf(composition, rows);
     const checked = placementRules.check({
       party: placementRules.partyOf(body), properties: mode === 'multi' ? all : rows, extraBeds, mode,

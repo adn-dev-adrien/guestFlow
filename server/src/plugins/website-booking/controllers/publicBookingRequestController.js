@@ -25,7 +25,7 @@ const { checkGuestCapacity, publicGuestCap } = sdk.coreModule('capacity');
 const { generateToken, tokensMatch } = sdk.coreModule('publicDevisToken');
 const { computeBlockedDates, rangeHasBlockedNight } = require('./publicCatalogController');
 const { stayTimesRefused } = sdk.coreModule('blockedDates');
-const { buildEngineQuote, checkOptionApplicability, checkResourceApplicability } = require('./publicQuoteController');
+const { buildEngineQuote, clampBabyBeds, checkOptionApplicability, checkResourceApplicability } = require('./publicQuoteController');
 const { stayRuleBreach, hasUnpricedNights } = require('../publicProjections');
 const optionsModel = sdk.coreModule('optionsModel');
 const { engineOptionLine } = sdk.coreModule('siteOptionLines');
@@ -194,6 +194,8 @@ function create(req, res) {
 
   const terms = checkTermsAcceptance(body.termsVersion);
   if (terms.error) return failT(res, req, terms.status, terms.code, terms.messageKey, terms.details);
+
+  clampBabyBeds(v.value);
 
   const optErrors = checkOptionApplicability(v.value.propertyId, v.value.options);
   if (optErrors) return failT(res, req, 422, 'VALIDATION_FAILED', 'optionUnavailable', optErrors);
