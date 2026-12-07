@@ -308,7 +308,7 @@ function buildGuestApi({
       }),
       bathAdmin,
       stayLinks: links,
-      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
+      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
       home, places, arrivalTime,
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.

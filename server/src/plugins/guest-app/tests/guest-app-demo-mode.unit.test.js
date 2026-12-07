@@ -631,6 +631,9 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /sessions/lookup', // opens a session
       'POST /shop/delivery-slots', // read-only
       'POST /shop/resources/:id/shifts', // simulated (guest-arrival-time-demo.unit.test.js)
+      // « Mon bain » (specs/guest-app/guest-app-bath-session-access.md): the routes of a session opened from an outside booking's link sit before the stay's of the same path and hand every other
+      // guest — a demo session included — over to it (`next('route')`): a demo session never reaches them.
+      'POST /orders', 'POST /orders/quote', 'POST /orders/:id/abandon', 'POST /shop/delivery-slots', 'POST /session/extend', 'POST /session/extend/quote',
     ].sort());
   } finally {
     await ctx.close();
@@ -650,7 +653,7 @@ withDemo('rule 18: the refusals of the demo follow the guest’s language', asyn
 test('rule 6: the migration rebuilds guest_sessions keeping its rows, accepts origin demo and adds the two columns; it runs twice without harm', () => {
   const Database = require('better-sqlite3');
   const old = new Database(':memory:');
-  MIGRATIONS.filter((m) => m.name !== 'guest_app_demo_mode_v7' && m.name !== 'guest_orders_counter_floor_v5').forEach((m) => m.up(old));
+  MIGRATIONS.filter((m) => !['guest_app_demo_mode_v7', 'guest_orders_counter_floor_v5', 'guest_bath_session_v10'].includes(m.name)).forEach((m) => m.up(old));
   old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, mode, origin, stayLinkId, createdAt, lastSeenAt, expiresAt)
     VALUES ('h1', 1, 7, 'stay', 'link', 3, 'c', 'l', 'e')`).run();
   assert.throws(() => old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, mode, origin, createdAt, lastSeenAt, expiresAt)

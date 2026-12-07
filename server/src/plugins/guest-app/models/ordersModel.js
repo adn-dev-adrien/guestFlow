@@ -205,13 +205,16 @@ function createOrdersModel(db) {
       // An arrival-hour payment sold nothing to prepare: it shows only once paid and not honoured, as a refund to make (rule 15).
       where.push(`(${NOT_ARRIVAL('o.linesJson')} OR o.status = 'paid_conflict')`);
       where.push("NOT (o.status = 'cancelled' AND o.payment = 'card' AND o.paidAt IS NULL)");
+      // An extension of a session (rule 19) sold no article to prepare: the staff read it on the fiche and in their push.
+      where.push(`o.linesJson NOT LIKE '%"kind":"extension"%'`);
       if (!all) {
         where.push(`o.status IN (${TO_PREPARE.map(() => '?').join(', ')})`);
         params.push(...TO_PREPARE);
         // Rule 72 — an order of a cancelled, superseded or deleted stay is no longer prepared.
-        where.push("r.kind = 'reservation'");
+        // An order of an outside bath session (specs/guest-app/guest-app-bath-session-access.md rule 21) has no stay: it stays on the list until delivered.
+        where.push("(r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL)");
         if (today) {
-          where.push('r.endDate >= ?');
+          where.push('(r.endDate >= ? OR o.resourceBookingId IS NOT NULL)');
           params.push(today);
         }
       }
@@ -230,8 +233,8 @@ function createOrdersModel(db) {
     deliveriesBetween(fromIso, toIso) {
       // Rule 72 — a cancelled stay's orders leave the planning.
       return db.prepare(`
-        SELECT o.* FROM guest_orders o JOIN reservations r ON r.id = o.reservationId
-         WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND r.kind = 'reservation' AND ${NOT_ARRIVAL('o.linesJson')}
+        SELECT o.* FROM guest_orders o LEFT JOIN reservations r ON r.id = o.reservationId
+         WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND (r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL) AND ${NOT_ARRIVAL('o.linesJson')}
          ORDER BY o.deliverAt, o.id
       `).all(fromIso, toIso).map(toOrder);
     },

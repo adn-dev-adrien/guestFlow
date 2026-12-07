@@ -48,7 +48,9 @@ const addDays = (ymd, days) => new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 
 // Rule 110 b reading (owner, 2026-11-16, loop t2 AG2-2) — the order's lines given back from the cancellation's refund dialog.
 const coreGivenBack = (order) => sdk.coreModule('refundGivenBack').refGivenBack(order.reservationId, `order:${Number(order.id)}:`);
 
-function buildOrdersAdminController({ orders, stays, lodgings, now, givenBack = coreGivenBack }) {
+function buildOrdersAdminController({
+  orders, stays, lodgings, now, givenBack = coreGivenBack, bookingOf = () => null,
+}) {
   const lodgingNames = new Map();
   const lodgingName = (propertyId) => {
     if (!lodgingNames.has(propertyId)) {
@@ -74,17 +76,35 @@ function buildOrdersAdminController({ orders, stays, lodgings, now, givenBack = 
     return order.status === 'delivered' ? doneLabel(order) : (STAFF_STATUS[order.status] || order.status);
   }
 
+  /**
+   * specs/guest-app/guest-app-bath-session-access.md rule 21 — an order of « Mon bain » names its session in place of the lodging (« Bain · 19:00–21:00 »), the booking's first name for
+   * the guest, and says « Hors séance » when its delivery time falls outside the booking's hours now (no automatic move).
+   */
+  function sessionOf(order) {
+    if (!order.resourceBookingId) return null;
+    const booking = bookingOf(order.resourceBookingId);
+    if (!booking) return { gone: true, lodging: 'Séance supprimée', guest: '' };
+    const at = order.deliverAt ? Date.parse(order.deliverAt) : null;
+    const start = wallClockToDate(booking.date, booking.start).getTime();
+    const end = wallClockToDate(booking.date, booking.end).getTime();
+    return {
+      gone: false, lodging: `${booking.resourceName} · ${booking.start}–${booking.end}`, guest: booking.firstName, outside: at !== null && (at < start || at >= end),
+    };
+  }
+
   function rowOf(order) {
+    const session = sessionOf(order);
     const found = stays().byId(order.reservationId);
     const stay = found || {};
-    const guest = [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' ');
-    const gone = isGone(found);
+    const guest = session ? session.guest : [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' ');
+    const gone = session ? session.gone : isGone(found);
     const standing = ['confirmed', 'paid'].includes(order.status);
-    const outside = !gone && standing && outsideStay(order, stay);
+    const outside = !gone && standing && (session ? session.outside : outsideStay(order, stay));
     return {
       id: order.id,
       reservationId: order.reservationId,
-      lodging: lodgingName(stay.propertyId),
+      ...(order.resourceBookingId ? { resourceBookingId: order.resourceBookingId } : {}),
+      lodging: session ? session.lodging : lodgingName(stay.propertyId),
       guest,
       lines: order.lines.map((l) => ({ label: labels.lineLabel(l), total: l.total, totalLabel: labels.priceLabel(l.total) })),
       deliverAt: order.deliverAt,
@@ -98,12 +118,13 @@ function buildOrdersAdminController({ orders, stays, lodgings, now, givenBack = 
       status: order.status,
       statusLabel: statusLabelOf(order, { gone, standing }),
       ...(gone && standing ? { stayCancelled: true } : {}),
-      ...(outside ? { outsideStay: true, outsideStayLabel: OUTSIDE_STAY_LABEL } : {}),
+      ...(outside ? { outsideStay: true, outsideStayLabel: session ? 'Hors séance : à replanifier' : OUTSIDE_STAY_LABEL } : {}),
       total: order.total,
       totalLabel: labels.priceLabel(order.total),
       canMarkDelivered: standing && !gone,
       // specs/sas/arrival-sas-rework.md rule 11 — the operator cancels any standing order; a card one is cancelled without refund.
-      canCancel: !gone && ['confirmed', 'paid', 'delivered'].includes(order.status),
+      // An order of « Mon bain » is changed on the fiche « Passage », where its lines are the booking's own.
+      canCancel: !gone && !order.resourceBookingId && ['confirmed', 'paid', 'delivered'].includes(order.status),
       cancelWarning: order.payment === 'card' && order.paidAt ? 'Payée par carte : pas de remboursement.' : null,
       markLabel: markLabel(order),
     };
@@ -148,17 +169,18 @@ function buildOrdersAdminController({ orders, stays, lodgings, now, givenBack = 
       if (!prepared.length) return;
       const { date, time } = labels.parisMoment(order.deliverAt);
       const stay = stays().byId(order.reservationId) || {};
+      const session = sessionOf(order);
       if (!byDay.has(date)) byDay.set(date, []);
       byDay.get(date).push({
         orderId: order.id,
         reservationId: order.reservationId,
         time,
         timeLabel: `${isPickup(order) ? 'À retirer ' : ''}${labels.timeLabel(time)}`,
-        lodging: lodgingName(stay.propertyId),
-        guest: [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' '),
+        lodging: session ? session.lodging : lodgingName(stay.propertyId),
+        guest: session ? session.guest : [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' '),
         lines: prepared.map((l) => labels.lineLabel(l)),
-        paymentLabel: paymentLabelOf(order, { gone: isGone(stays().byId(order.reservationId)) }),
-        ...(order.status !== 'delivered' && outsideStay(order, stay) ? { outsideStay: true, outsideStayLabel: OUTSIDE_STAY_LABEL } : {}),
+        paymentLabel: paymentLabelOf(order, { gone: session ? session.gone : isGone(stays().byId(order.reservationId)) }),
+        ...(order.status !== 'delivered' && (session ? session.outside : outsideStay(order, stay)) ? { outsideStay: true, outsideStayLabel: session ? 'Hors séance : à replanifier' : OUTSIDE_STAY_LABEL } : {}),
         delivered: order.status === 'delivered',
         fulfilment: isPickup(order) ? 'pickup' : 'delivery',
         doneLabel: doneLabel(order),
