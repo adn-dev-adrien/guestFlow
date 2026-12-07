@@ -4,7 +4,7 @@
  * every selected control takes; no banner, no badge. A single available way is stated, not offered. The card exists only
  * while the server says it works (`canPayCard`); the note's words are the server's (`noteLabel`).
  *
- * Props: `canNote`, `canCard`, `noteLabel`, `value` ('note' | 'card'), `onChange`.
+ * Props: `canNote`, `canCard`, `noteLabel`, `value` ('note' | 'card'), `onChange`, `onSite` (« Mon bain »: the second way is paid on the spot, and the wording never says « note » or « séjour »).
  */
 import Icon from './Icon';
 import { useT } from '../i18n';
@@ -21,9 +21,11 @@ function Option({ value, current, icon, title, text, onChange }) {
 }
 
 export default function PaymentChoice({
-  canNote, canCard, noteLabel, value, onChange,
+  canNote, canCard, noteLabel, value, onChange, onSite = false,
 }) {
   const t = useT();
+  const noteText = onSite ? t('cart.onSiteText') : t('cart.noteText');
+  const cardText = onSite ? t('cart.cardTextOnSite') : t('cart.cardText');
   if (!canNote && !canCard) return <p className="hint bad">{t('cart.noPayment')}</p>;
   if (!canCard || !canNote) {
     const card = canCard;
@@ -32,7 +34,7 @@ export default function PaymentChoice({
         <h2 style={{ fontSize: 17 }}>{t('cart.payment')}</h2>
         <div className="payone">
           <span className="ic"><Icon name={card ? 'card' : 'orders'} /></span>
-          <span><b>{card ? t('cart.card') : (noteLabel || t('cart.noteOnly'))}</b><span>{card ? t('cart.cardText') : t('cart.noteText')}</span></span>
+          <span><b>{card ? t('cart.card') : (noteLabel || t('cart.noteOnly'))}</b><span>{card ? cardText : noteText}</span></span>
         </div>
       </div>
     );
@@ -46,8 +48,8 @@ export default function PaymentChoice({
   return (
     <div className="paychoice" role="radiogroup" aria-label={t('cart.payment')} onKeyDown={onKey}>
       <h2 style={{ fontSize: 17 }}>{t('cart.payment')}</h2>
-      <Option value="card" current={value} icon="card" title={t('cart.card')} text={t('cart.cardText')} onChange={onChange} />
-      <Option value="note" current={value} icon="orders" title={noteLabel || t('cart.note')} text={t('cart.noteText')} onChange={onChange} />
+      <Option value="card" current={value} icon="card" title={t('cart.card')} text={cardText} onChange={onChange} />
+      <Option value="note" current={value} icon="orders" title={noteLabel || t('cart.note')} text={noteText} onChange={onChange} />
     </div>
   );
 }

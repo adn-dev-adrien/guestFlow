@@ -88,6 +88,11 @@ export async function request(method, path, options = {}) {
 
 export const api = {
   openStay: (stayToken) => once('POST', '/sessions', { body: { stayToken } }),
+  // specs/guest-app/guest-app-bath-session-access.md — « Mon bain »: an outside booking's link opens a session; its card, and the extension of one hour (Idempotency-Key).
+  openSession: (sessionToken) => once('POST', '/sessions', { body: { sessionToken } }),
+  sessionCard: () => request('GET', '/me/session'),
+  extendQuote: () => request('POST', '/session/extend/quote'),
+  extend: (payment, { key } = {}) => request('POST', '/session/extend', { body: { payment }, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   openLodging: (lodgingCode) => once('POST', '/sessions', { body: { lodgingCode } }),
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; the demo bar switches its lodging and moment.
   openDemo: (demoToken) => once('POST', '/sessions/demo', { body: { demoToken } }),

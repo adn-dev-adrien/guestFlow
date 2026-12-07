@@ -26,6 +26,8 @@ import SoliomapPage from './pages/SoliomapPage';
 import HomeAutomationPage from './pages/HomeAutomationPage';
 import HeatingRoomPage from './pages/HeatingRoomPage';
 import EntryPage from './pages/EntryPage';
+import SessionHome from './pages/SessionHome';
+import SessionOrdersPage from './pages/SessionOrdersPage';
 import { FailedScreen, UnavailableScreen, UnknownCodeScreen } from './pages/GateScreens';
 
 import ChunkBoundary from './components/ChunkBoundary';
@@ -50,6 +52,7 @@ function Screens() {
   const session = useSession();
   const { pathname } = useLocation();
   if (pathname.startsWith('/s/')) return <Routes><Route path="/s/:token" element={<EntryPage kind="stay" />} /></Routes>;
+  if (pathname.startsWith('/b/')) return <Routes><Route path="/b/:token" element={<EntryPage kind="session" />} /></Routes>;
   if (pathname.startsWith('/l/')) return <Routes><Route path="/l/:code" element={<EntryPage kind="lodging" />} /></Routes>;
   if (pathname.startsWith('/d/')) return <Routes><Route path="/d/:token" element={<EntryPage kind="demo" />} /></Routes>;
   if (pathname === '/retrouver' && session.status !== 'inactive') return <LookupPage />;
@@ -57,6 +60,22 @@ function Screens() {
   if (session.status === 'inactive') return <UnavailableScreen error={session.error} />;
   if (session.status === 'unknown') return <UnknownCodeScreen />;
   if (!session.me) return <FailedScreen error={session.error} onRetry={session.reload} />;
+  // specs/guest-app/guest-app-bath-session-access.md — « Mon bain »: a session opened from an outside booking's link has its own home, and only the screens of its modules.
+  if (session.me.kind === 'session') {
+    return (
+      <Routes>
+        <Route path="/" element={<SessionHome />} />
+        <Route path="/livret" element={<Guard module="booklet"><BookletScreen /></Guard>} />
+        <Route path="/livret/:slug" element={<Guard module="booklet"><BookletScreen /></Guard>} />
+        <Route path="/boutique" element={<Guard module="shop"><ShopPage /></Guard>} />
+        <Route path="/panier" element={<Guard module="shop"><CartPage /></Guard>} />
+        <Route path="/commandes" element={<Guard module="orders"><SessionOrdersPage /></Guard>} />
+        <Route path="/commandes/:id" element={<OrderPage />} />
+        <Route path="/commande/:id" element={<OrderPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
@@ -86,7 +105,7 @@ function Root() {
   const theme = useMemo(() => muiTheme(register), [register]);
   const vars = useMemo(() => cssVars(register), [register]);
   const { pathname } = useLocation();
-  const bare = !session.me || pathname.startsWith('/s/') || pathname.startsWith('/l/') || pathname.startsWith('/d/') || pathname === '/retrouver';
+  const bare = !session.me || pathname.startsWith('/s/') || pathname.startsWith('/l/') || pathname.startsWith('/d/') || pathname.startsWith('/b/') || pathname === '/retrouver';
 
   useEffect(() => { document.documentElement.lang = session.lang; }, [session.lang]);
   useEffect(() => {

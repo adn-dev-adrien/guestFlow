@@ -370,5 +370,17 @@
  "bk.note": "Une précision ?",
  "bk.editCount": "Modifier le nombre",
  "bk.countOne": "1 petit déjeuner",
- "bk.countMany": "{n} petits déjeuners"
+ "bk.countMany": "{n} petits déjeuners",
+ "nav.sessionOrders": "Commandes",
+ "session.brand": "Mon bain",
+ "session.title": "Ma séance",
+ "session.people": "{n} pers.",
+ "session.orders": "Mes commandes",
+ "session.noOrders": "Aucune commande",
+ "session.noOrdersText": "Ce que vous commandez pour votre séance apparaît ici.",
+ "session.onSite": "Régler sur place",
+ "session.extend.title": "Prolonger d’une heure",
+ "session.extend.text": "Votre séance se prolongerait jusqu’à {end}.",
+ "cart.onSiteText": "À régler sur place, pendant votre séance.",
+ "cart.cardTextOnSite": "Paiement sécurisé, rien à régler sur place."
 }

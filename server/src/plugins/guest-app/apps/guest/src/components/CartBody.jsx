@@ -195,7 +195,7 @@ export default function CartBody({ shop, inPanel = false }) {
       {cart.quoteError && cart.quoteError.code !== 'NETWORK' ? <Banner tone="bad" role="alert">{cart.quoteError.message || t('err.generic')}</Banner> : null}
       {zero && !blocked ? <Banner tone="ok">{t('cart.free')}</Banner> : null}
       {needsTime ? <DeliveryTimeChips delivery={cart.delivery} value={cart.deliverAt} onChange={cart.setDeliverAt} /> : null}
-      {!zero ? <PaymentChoice canNote={canNote} canCard={canCard} noteLabel={noteLabel} value={payment} onChange={setPayment} /> : null}
+      {!zero ? <PaymentChoice canNote={canNote} canCard={canCard} noteLabel={noteLabel} value={payment} onChange={setPayment} onSite={Boolean(shop && shop.orderCollection === 'session')} /> : null}
       <TermsAcceptance required={termsRequired} accepted={(quote && quote.termsAccepted) || []} checked={ticked} onToggle={toggleTerms} />
       {why ? <p className="hint bad">{why}</p> : null}
       <button type="button" className="btn block" disabled={disabled} onClick={submit} aria-busy={busy || cart.quoting}>{cta}</button>

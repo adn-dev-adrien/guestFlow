@@ -368,5 +368,17 @@
  "bk.note": "Anything to add?",
  "bk.editCount": "Change the number",
  "bk.countOne": "1 breakfast",
- "bk.countMany": "{n} breakfasts"
+ "bk.countMany": "{n} breakfasts",
+ "nav.sessionOrders": "Orders",
+ "session.brand": "Mon bain",
+ "session.title": "My session",
+ "session.people": "{n} guests",
+ "session.orders": "My orders",
+ "session.noOrders": "No orders",
+ "session.noOrdersText": "What you order for your session shows here.",
+ "session.onSite": "Pay on site",
+ "session.extend.title": "Add one more hour",
+ "session.extend.text": "Your session would run until {end}.",
+ "cart.onSiteText": "Paid on site, during your session.",
+ "cart.cardTextOnSite": "Secure payment, nothing to pay on site."
 }

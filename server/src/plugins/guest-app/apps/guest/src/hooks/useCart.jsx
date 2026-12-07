@@ -45,7 +45,7 @@ export function mergeLine(lines, line, max = Infinity) {
 export function CartProvider({ children }) {
   const { me, lodging, lang, status } = useSession();
   const anonymous = status === 'unknown' || Boolean(me && me.mode === 'visitor');
-  const stayKey = me && me.mode !== 'visitor' && lodging ? `cart:${me.lodging.id}:${me.stay ? me.stay.arrival : ''}` : null;
+  const stayKey = me && me.mode !== 'visitor' && lodging ? `cart:${me.lodging.id}:${me.stay ? me.stay.arrival : (me.session ? me.session.startsAt : '')}` : null;
   const [lines, setLines] = useState([]);
   const [meta, setMeta] = useState({});
   const [deliverAt, setDeliverAt] = useState(null);
@@ -85,7 +85,8 @@ export function CartProvider({ children }) {
     if (stayKey && loadedKey.current === stayKey) device.set(stayKey, lines.length ? { lines, meta } : null);
   }, [stayKey, lines, meta]);
 
-  const canQuote = Boolean(me && ['stay', 'preArrival'].includes(me.mode));
+  // `before` and `session` are the phases of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rule 7): orders open with the link.
+  const canQuote = Boolean(me && ['stay', 'preArrival', 'before', 'session'].includes(me.mode));
 
   // Rules 41-42 — the delivery times follow the cart's staff-prepared lines; the first one is preselected.
   const kindsKey = lines.map(lineKey).join(',');
