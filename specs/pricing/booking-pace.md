@@ -119,6 +119,10 @@ behind.
 
 ### 3.5 Pickup curve of a month
 
+> **Superseded (2026-12-07):** rules 13-15 below (the month chart, its phone scroll and the separate « montée en charge »)
+> are replaced by `specs/pricing/booking-pace-readability.md` — one answer, one cumulative curve, one row per month, no
+> horizontal scroll. The counting rules (§3.1, 3.3, 3.6), rule 12 (pickup) and rule 16 (stale answers) still hold.
+
 13. Clicking a month opens its **montée en charge**: the cumulative value on the books for that month
     by **days before the first of the month** (from 365 down to 0), this year solid up to today, last
     year dashed over the whole span, with a vertical « aujourd'hui » marker. It shows whether the gap

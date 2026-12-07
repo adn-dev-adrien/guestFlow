@@ -588,7 +588,7 @@ const api = {
   getFinanceDataChecks: (params = {}) => request(`/finance/data-checks?${financeQuery(params)}`),
   // specs/accounting/finance-data-checks.md rule 24 — accept (or restore) the missing tourist tax of one stay.
   setTouristTaxMissingAccepted: (reservationId, accepted) => request(`/finance/data-checks/tourist-tax-missing/${reservationId}`, { method: 'PATCH', body: { accepted } }),
-  // specs/pricing/booking-pace.md §4.3 — réservations à date vs last year, and one month's pickup curve.
+  // specs/pricing/booking-pace-readability.md §4.3 — réservations à date vs last year (`horizon`: year | rolling), and one month's answer and curve.
   getFinancePace: (params = {}) => request(`/finance/pace?${financeQuery(params)}`),
   getFinancePaceMonth: (month, params = {}) => request(`/finance/pace/${encodeURIComponent(month)}?${financeQuery(params)}`),
   getFinanceGoalContext: () => request('/finance/goal-context'),
