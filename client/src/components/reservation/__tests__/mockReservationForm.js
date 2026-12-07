@@ -47,6 +47,7 @@ export function makeMockContext(overrides = {}) {
     reservations: [],
     editingReservationId: null,
     handleMiniDateClick: vi.fn(), centerMiniCalendarOnRange: vi.fn(),
+    // date-literal-ok: the fields' `min` attributes only; nothing in these suites compares them with today.
     arrivalMin: '2026-01-01', departureMin: '2026-06-01', departureMax: '',
     handleManualDateInputChange: vi.fn(),
     datesUnavailableForProperty: false, datesUnavailableMessage: 'Dates indisponibles',
