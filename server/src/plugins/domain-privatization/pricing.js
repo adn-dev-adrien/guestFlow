@@ -158,7 +158,7 @@ function createComposer({ db, model, schedule }) {
     return option ? Number(option.price) || 0 : 0;
   }
 
-  // Specs/options/baby-bed-count-independent.md rule 8 — the cots free on the dates for a stay over these properties (what the save's stock check will judge); null without dates.
+  // specs/options/baby-bed-count-independent.md rule 8 — the cots free on the dates for a stay over these properties (what the save's stock check will judge); null without dates.
   function cotsFreeFor(propertyIds, { startDate, endDate, excludeId = null }) {
     if (!startDate || !endDate || propertyIds.length === 0) return null;
     return sdk.coreModule('reservationsModel').getBabyBedAvailability(propertyIds, startDate, endDate, excludeId || null);
@@ -243,7 +243,7 @@ function createComposer({ db, model, schedule }) {
         cotPrice: occupied && Number(property.maxBabies) > 0 ? cotPriceOf(property.id) : 0,
       });
     });
-    // Specs/options/baby-bed-count-independent.md rule 8 — the one bound of a typed cot count: the cots free for the stay across the properties it occupies.
+    // specs/options/baby-bed-count-independent.md rule 8 — the one bound of a typed cot count: the cots free for the stay across the properties it occupies.
     const cotsFree = stay ? cotsFreeFor(all.filter((row) => row.occupied).map((row) => row.propertyId), stay) : null;
     all.forEach((row) => { row.cotsFree = cotsFree; });
     return {

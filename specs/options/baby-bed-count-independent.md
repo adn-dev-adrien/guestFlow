@@ -7,7 +7,7 @@
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | [baby-bed-count-independent-maquette.html](baby-bed-count-independent-maquette.html) |
+| **Mock-up** | [docs/specs/2026-12-07-baby-bed-count-independent.html](../../docs/specs/2026-12-07-baby-bed-count-independent.html) |
 
 ---
 
@@ -53,7 +53,7 @@ cots still free for the stay, as long as the party includes a baby or a child.
 5. **Hidden means zero.** When the party drops to no baby and no child, the client puts the count back
    to 0 (fiche and site). It is the only party change that moves the count; a count above a new stock
    bound after a date change is kept and refused at save, as today
-   (`specs/reservations/reservations-backend-mvc.md` rule 17).
+   (`specs/tech/reservations-backend-mvc.md` rule 17).
 6. **Site — the widget's bound comes from the server.** The `/public/v1/quote` response gains
    `babyBeds: { available }` — the free cots for the requested property and dates. The widget's stepper
    is bounded by it once a quote has answered; before any date is chosen, by the property's cot stock

@@ -160,7 +160,7 @@ function createController({
     });
     const mode = multi ? 'multi' : 'privatization';
     // Rule 32 — a typed number of cots follows the new placement (lowered, with a note, or dropped); « Répartir automatiquement » puts every property back to one per baby.
-    // Specs/options/baby-bed-count-independent.md rule 8 — the bound is the cots free for the stay across the properties the placement occupies.
+    // specs/options/baby-bed-count-independent.md rule 8 — the bound is the cots free for the stay across the properties the placement occupies.
     const cotsFree = composer.cotsFreeFor(placed.filter((row) => row.occupied).map((row) => row.propertyId), {
       startDate: body.startDate, endDate: body.endDate, excludeId: body.bookingId,
     });
