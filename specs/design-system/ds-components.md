@@ -221,6 +221,7 @@ n-3, n-4, m-5 and the systemic touch targets) left these rules. They hold for ev
     `touchHitArea`, and `MuiListItemButton` a 44 px `min-height`. The /finance month columns carry a
     transparent 56 × 44 hit rect in their tick (`PaceMonthChart`), so the keyboard handle is also a
     finger-sized target; a tap anywhere in the column already selected it.
+    (2026-12-07: the pace chart is gone — its month rows, `PaceMonthRows`, are whole-row buttons of at least 44 px, `specs/pricing/booking-pace-readability.md` rule 7.)
 30. **A switch's input sticks out in height only** (audit R22-C7, 2026-11-04, refines rule 29). MUI's input is 300 %
     wide: with `overflow: visible` on touch it scrolled a dialog's content sideways (« Restauration » of the arrival
     SAS, 412 for 390 px) and took taps 38 px left of the switch, over the row's text. The root is
