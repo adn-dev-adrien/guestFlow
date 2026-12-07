@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factures des ventes en ligne — résumé</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E; --rule: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6F0E8; --ok-text: #2C5C3D;
+    --warn: #8F6A1D; --warn-soft: #F6EEDC; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7D2F28;
+    --info: #31556E; --info-soft: #E3ECF2; --info-text: #2A4A60;
+    --r: 14px; --card: 0 3px 16px rgba(60,54,36,.09);
+    --serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.25 var(--serif); margin: 0 0 6px; }
+  h2 { font: 600 1.3rem/1.25 var(--serif); margin: 40px 0 12px; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 20px 0 8px; }
+  p { margin: 0 0 12px; max-width: 75ch; }
+  .lead { color: var(--muted); }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--card); padding: 16px; margin: 12px 0; }
+  .grid2 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  ul { margin: 0 0 12px; padding-left: 20px; } li { margin: 4px 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; font: 600 .72rem/1 var(--sans); padding: 5px 9px; border-radius: 99px; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok-text); }
+  .tag.err { background: var(--err-soft); color: var(--err-text); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn-text); }
+  .label { font: 600 .74rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
+  /* Avant / après */
+  table.cmp { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  table.cmp th, table.cmp td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.cmp th { font-weight: 600; color: var(--muted); font-size: .8rem; }
+  @media (max-width: 640px) {
+    table.cmp thead { display: none; }
+    table.cmp tr { display: block; border-bottom: 1px solid var(--rule); padding: 8px 0; }
+    table.cmp td { display: block; border: 0; padding: 4px 0; }
+    table.cmp td::before { content: attr(data-h); display: block; font: 600 .72rem var(--sans); color: var(--muted); }
+  }
+
+  /* Frise */
+  .seg { display: inline-flex; background: var(--paper); border: 1px solid var(--rule); border-radius: 99px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; font: 500 .88rem var(--sans); color: var(--muted); padding: 8px 14px; border-radius: 99px; cursor: pointer; min-height: 40px; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: 0 1px 2px rgba(39,37,31,.08); }
+  .seg button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .timeline { position: relative; margin: 20px 0 4px; }
+  .track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .track { grid-template-columns: 1fr; } }
+  .step { border: 1px solid var(--rule); border-radius: 12px; padding: 12px; background: var(--white); transition: border-color .2s ease-out, background-color .2s ease-out, opacity .2s ease-out; opacity: .45; }
+  .step.on { opacity: 1; border-color: var(--fir); }
+  .step .when { font: 600 .72rem var(--sans); color: var(--muted); }
+  .step .what { font-weight: 600; margin: 4px 0; }
+  .step .detail { font-size: .85rem; color: var(--muted); }
+  .scrub { width: 100%; margin: 16px 0 4px; accent-color: var(--fir); }
+
+  /* Maquettes */
+  .frame { background: var(--paper); border-radius: var(--r); padding: 16px; border: 1px solid var(--rule); }
+  .frame.phone { max-width: 390px; margin: 0 auto; }
+  .alert { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin: 8px 0; }
+  .alert .ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 700 .75rem var(--sans); color: #fff; margin-top: 1px; }
+  .alert.ok { background: var(--ok-soft); color: var(--ok-text); } .alert.ok .ic { background: var(--ok); }
+  .alert.warn { background: var(--warn-soft); color: var(--warn-text); } .alert.warn .ic { background: var(--warn); }
+  .alert.err { background: var(--err-soft); color: var(--err-text); } .alert.err .ic { background: var(--err); }
+  .alert.info { background: var(--info-soft); color: var(--info-text); } .alert.info .ic { background: var(--info); }
+  .alert .body { flex: 1; min-width: 0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .phone .actions { flex-direction: column; }
+  .phone .actions .btn { width: 100%; }
+  .btn { font: 500 .88rem var(--sans); min-height: 44px; padding: 0 14px; border-radius: 10px; cursor: pointer; border: 1px solid var(--rule); background: var(--white); color: var(--ink); }
+  .btn.text { border-color: transparent; background: transparent; color: var(--fir); }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; flex: 1 1 220px; }
+  .field label { font: 500 .78rem var(--sans); color: var(--muted); }
+  .field input, .field select { font: 400 1rem var(--sans); padding: 10px 12px; border: 1px solid rgba(60,54,36,.28); border-radius: 10px; background: #fff; min-height: 44px; color: var(--ink); }
+  .field .help { font-size: .78rem; color: var(--muted); }
+  .field.bad input { border-color: var(--err); } .field.bad .help { color: var(--err); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+  .check input { width: 20px; height: 20px; accent-color: var(--fir); }
+  .note { font-size: .8rem; color: var(--muted); margin: -4px 0 8px 30px; }
+  .vhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .vnum { font: 600 1.2rem var(--serif); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: .9rem; margin: 10px 0; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+  /* Arbitrages */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; margin: 8px 0; cursor: pointer; background: var(--white); transition: border-color .15s ease-out; }
+  .opt:has(input:checked) { border-color: var(--fir); }
+  .opt input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--fir); flex: none; }
+  .opt b { display: block; font-weight: 600; }
+  .opt span { color: var(--muted); font-size: .88rem; }
+  textarea { width: 100%; min-height: 120px; font: 400 .88rem/1.45 ui-monospace, Menlo, monospace; padding: 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); resize: vertical; }
+  .copied { color: var(--ok-text); font-size: .85rem; margin-left: 8px; opacity: 0; transition: opacity .2s ease-out; }
+  .copied.show { opacity: 1; }
+  .scrim { position: fixed; inset: 0; background: rgba(39,37,31,.35); display: grid; place-items: center; padding: 16px; z-index: 10; }
+  .dlg { background: var(--white); border-radius: var(--r); box-shadow: var(--card); width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; }
+  .dlg.full { width: 100%; height: 100%; max-height: none; border-radius: 0; }
+  .dlg h3 { font: 600 1.2rem/1.25 var(--serif); margin: 0 0 12px; }
+  .dlg .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .dlg.full .foot { flex-direction: column; } .dlg.full .foot .btn { width: 100%; }
+  .pdf { border: 1px solid var(--rule); border-radius: 6px; padding: 24px; font-size: .82rem; background: #fff; min-height: 340px; }
+  .pdf .top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+  .pdf table { width: 100%; border-collapse: collapse; margin-top: 16px; } .pdf td { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .pdf td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .preview { background: var(--paper); border-radius: 10px; padding: 12px; font-size: .88rem; white-space: pre-line; }
+  .ro { font-size: .78rem; color: var(--muted); margin: 10px 0 4px; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ok-soft); color: var(--ok-text); padding: 12px 16px; border-radius: 10px; box-shadow: var(--card); z-index: 20; font-size: .9rem; max-width: calc(100% - 32px); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Factures des ventes payées en ligne</h1>
+  <p class="lead">Bain nordique et bons cadeaux · spec <span class="num">specs/accounting/online-sale-invoices.md</span> · 07/12/2026</p>
+
+  <h2>Le constat</h2>
+  <div class="card">
+    <table class="cmp">
+      <thead><tr><th>Vente</th><th>Aujourd'hui</th><th>Avec la spec</th></tr></thead>
+      <tbody>
+        <tr><td data-h="Vente"><b>Bain payé en ligne</b></td>
+          <td data-h="Aujourd'hui"><span class="tag warn">Au clic</span> Pas de facture tant qu'on ne clique pas sur « Créer la facture ». Ensuite, la pièce est jointe au <b>lot CB du terminal</b>, alors que l'argent arrive par le <b>virement Mollie</b>.</td>
+          <td data-h="Avec la spec"><span class="tag ok">Automatique</span> Facture créée dès le paiement, puis jointe aux deux virements Mollie (80 % puis 20 %).</td></tr>
+        <tr><td data-h="Vente"><b>Bon cadeau en ligne</b></td>
+          <td data-h="Aujourd'hui"><span class="tag err">Aucune</span> Seulement un reçu PDF envoyé par mail. En compta, la vente n'a pas de numéro de facture.</td>
+          <td data-h="Avec la spec"><span class="tag ok">Automatique</span> Une facture par bon, une ligne par taux de TVA, jointe aux deux virements.</td></tr>
+        <tr><td data-h="Vente"><b>Bon cadeau à l'accueil</b></td>
+          <td data-h="Aujourd'hui"><span class="tag err">Aucune</span></td>
+          <td data-h="Avec la spec"><span class="tag ok">Facturé</span> Carte : jointe au lot CB du jour. Espèces, chèque, virement : facture sans pièce jointe. Caisse interne : pas de facture.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Le trajet de l'argent, et où va la facture</h2>
+  <p>Mollie verse un paiement en ligne en deux fois. La facture est jointe à <b>chacun</b> des deux virements, dès qu'il arrive.</p>
+  <div class="card">
+    <div class="seg" role="group" aria-label="Vente">
+      <button type="button" data-sale="bain" aria-pressed="true">Bain 2 h · 64,00 €</button>
+      <button type="button" data-sale="bon" aria-pressed="false">Bon cadeau · 150,00 €</button>
+    </div>
+    <label class="label" for="scrub" style="display:block;margin-top:18px">Faire avancer le temps</label>
+    <input id="scrub" class="scrub" type="range" min="0" max="3" step="1" value="0" aria-valuetext="Jour du paiement">
+    <div class="timeline"><div class="track" id="track"></div></div>
+  </div>
+
+  <h2>Ce que voit l'opérateur</h2>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Écran">
+      <button type="button" data-screen="bain" aria-pressed="true">Fiche du bain</button>
+      <button type="button" data-screen="bon" aria-pressed="false">Fiche du bon</button>
+      <button type="button" data-screen="vente" aria-pressed="false">Vente à l'accueil</button>
+    </div>
+    <div class="seg" role="group" aria-label="Largeur">
+      <button type="button" data-width="desk" aria-pressed="true">Ordinateur</button>
+      <button type="button" data-width="phone" aria-pressed="false">Téléphone</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="field" style="max-width:340px" id="stateWrap">
+      <label for="state">État de la facture</label>
+      <select id="state"></select>
+    </div>
+    <div class="frame" id="frame"></div>
+  </div>
+
+  <div id="dlgHost"></div><div id="toastHost" role="status" aria-live="polite"></div>
+
+  <h2>Ce qu'on ne fait pas</h2>
+  <ul>
+    <li>Les <b>séjours</b> payés en ligne : ils ont leur propre facturation.</li>
+    <li>L'<b>avoir automatique</b> quand on annule un bon ou une séance : la fiche affiche « avoir à faire dans Qonto ».</li>
+    <li><b>Détacher</b> les factures déjà jointes à tort au lot CB : l'API de Qonto ne le permet pas. La PR en donnera la liste, pour les corriger à la main.</li>
+    <li>La réponse de <b>Qonto encaisseur</b> : le code pose la question « quel virement porte ce paiement ? », et il suffira d'y ajouter la réponse de Qonto le moment venu.</li>
+  </ul>
+
+  <h2>Les risques</h2>
+  <ul>
+    <li><b>Adresse manquante.</b> Sur le site, un acheteur ne donne ni rue ni ville. Si Qonto exige une adresse, la facture attend et la fiche demande l'adresse. Cela se mesurera sur la première vente réelle.</li>
+    <li><b>TVA d'un bain payé avec un bon.</b> La facture du bain ne porte que la part payée par carte, puisque la TVA de la part bon cadeau figure déjà sur la facture du bon. C'est la même règle qu'aujourd'hui en compta (bons, règle 42), mais <b>le comptable doit la confirmer</b>.</li>
+    <li><b>Délai.</b> Les 20 % arrivent 90 jours après le paiement. D'ici là, la fiche n'affiche aucune alerte.</li>
+  </ul>
+
+  <h2>Arbitrages</h2>
+  <div class="card">
+    <p><b>Déjà tranché le 07/12 :</b> caisse interne ajoutée à la vente en espèces · seulement les ventes payées après la mise à jour · mail envoyé par GuestFlow · « Ouvrir dans Qonto » mène à ton espace Qonto.</p>
+    <p class="lead" style="font-size:.9rem">Nouveau : « Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail » sous chaque facture, sur la fiche du bain comme sur celle du bon. Essaie-les plus haut, aussi en largeur téléphone.</p>
+    <fieldset>
+      <legend>Ces ajouts</legend>
+      <label class="opt"><input type="radio" name="q3" value="Ajouts validés, on passe au code" checked><div><b>Validés, on passe au code</b><span>Implémentation déléguée, puis relecture, PR et CI.</span></div></label>
+      <label class="opt"><input type="radio" name="q3" value="Ajouts à revoir (voir mes remarques)"><div><b>À revoir</b><span>Ajoute tes remarques ci-dessous.</span></div></label>
+    </fieldset>
+    <div class="field" style="max-width:none"><label for="remarks">Remarques (facultatif)</label><input id="remarks" type="text" placeholder="Une précision, un changement…"></div>
+    <h3>Résumé à copier</h3>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <div style="margin-top:8px"><button type="button" class="btn primary" id="copy">Copier</button><span class="copied" id="copied" role="status">Copié</span></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---- Frise
+  const sales = {
+    bain: { total: '64,00 €', a: '51,20 €', b: '12,80 €', num: 'F-2026-0231', what: 'Séance bain 2 h, 2 pers.' },
+    bon: { total: '150,00 €', a: '120,00 €', b: '30,00 €', num: 'F-2026-0232', what: 'Bon cadeau BC-0147' },
+  };
+  let sale = 'bain';
+  const stepsOf = (s) => [
+    { when: '12/12 · 21 h 04', what: `Paiement en ligne ${s.total}`, detail: `${s.what}, réglé sur le site.` },
+    { when: '12/12 · 21 h 04', what: `Facture ${s.num}`, detail: 'Créée dans Qonto et marquée payée, sans aucun clic.' },
+    { when: '16/12', what: `Virement Mollie ${s.a} (80 %)`, detail: 'La facture y est jointe, à côté du relevé Mollie.' },
+    { when: '12/03 · J+90', what: `Virement Mollie ${s.b} (20 %)`, detail: 'Retenue libérée : la même facture y est jointe aussi.' },
+  ];
+  const labels = ['Jour du paiement', 'Facture créée', 'Premier virement', 'Retenue versée'];
+  function drawTrack() {
+    const at = Number($('#scrub').value);
+    $('#scrub').setAttribute('aria-valuetext', labels[at]);
+    $('#track').innerHTML = stepsOf(sales[sale]).map((st, i) => `
+      <div class="step ${i <= at ? 'on' : ''}"><div class="when num">${esc(st.when)}</div><div class="what num">${esc(st.what)}</div><div class="detail">${esc(st.detail)}</div></div>`).join('');
+  }
+  $$('[data-sale]').forEach((b) => b.addEventListener('click', () => {
+    sale = b.dataset.sale; $$('[data-sale]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawTrack();
+  }));
+  $('#scrub').addEventListener('input', drawTrack);
+  drawTrack();
+
+  // ---- Maquettes
+  const states = {
+    bain: [
+      ['wait', 'En attente du virement'], ['one', 'Jointe au 1er virement'], ['two', 'Jointe aux deux virements'],
+      ['late', 'Aucun virement en 10 jours'], ['retry', 'Facture pas encore créée (Qonto injoignable)'], ['addr', 'Qonto demande une adresse'],
+    ],
+    bon: [
+      ['one', 'Jointe au 1er virement'], ['two', 'Jointe aux deux virements'], ['wait', 'En attente du virement'],
+      ['desk', 'Vendu à l\'accueil par carte'], ['cash', 'Vendu en espèces'], ['internal', 'Caisse interne'], ['offered', 'Offert'], ['cancel', 'Bon annulé'],
+    ],
+  };
+  let screen = 'bain'; let width = 'desk'; let picking = false; let tx = ''; let addr = { street: '', postcode: '', city: '' }; let addrTried = false;
+  let sold = { method: 'cash', internal: false, amount: '150' };
+
+  const alert = (kind, glyph, html) => `<div class="alert ${kind}"><span class="ic" aria-hidden="true">${glyph}</span><div class="body">${html}</div></div>`;
+  function invoiceBlock(key, num) {
+    switch (key) {
+      case 'wait': return alert('warn', '!', `Facture ${num} créée dans Qonto. En attente du virement pour y joindre la pièce.<div class="actions"><button class="btn text" data-act="retry">Réessayer</button></div>`);
+      case 'one': return alert('ok', '✓', `Facture ${num} jointe au virement Mollie du <span class="num">16/12</span> dans Qonto.`);
+      case 'two': return alert('ok', '✓', `Facture ${num} jointe au virement Mollie du <span class="num">16/12</span> et à celui du <span class="num">12/03</span> (retenue de 20 %).`);
+      case 'late': return alert('err', '!', `Facture ${num} · pièce non rattachée : aucun virement trouvé en 10 jours.
+        <div class="actions"><button class="btn" data-act="retry">Réessayer</button><button class="btn text" data-act="pick">Choisir la transaction</button></div>
+        ${picking ? `<div class="row" style="margin-top:8px"><div class="field ${tx && !/^[0-9a-f-]{8,}$/i.test(tx) ? 'bad' : ''}"><label for="tx">Identifiant de la transaction Qonto</label><input id="tx" value="${esc(tx)}" autocomplete="off"><span class="help">${tx && !/^[0-9a-f-]{8,}$/i.test(tx) ? 'Identifiant non reconnu : copier celui de la transaction dans Qonto.' : '&nbsp;'}</span></div><button class="btn primary" data-act="join" ${/^[0-9a-f-]{8,}$/i.test(tx) ? '' : 'disabled'}>Joindre</button></div>` : ''}`);
+      case 'retry': return alert('warn', '!', `Facture en attente : Qonto n'a pas répondu. Nouvel essai dans l'heure.<div class="actions"><button class="btn text" data-act="retry">Réessayer</button></div>`);
+      case 'addr': {
+        const miss = (k) => addrTried && !addr[k].trim();
+        const f = (k, l, ac) => `<div class="field ${miss(k) ? 'bad' : ''}"><label for="a-${k}">${l}</label><input id="a-${k}" data-addr="${k}" value="${esc(addr[k])}" autocomplete="${ac}"><span class="help">${miss(k) ? 'Requis par Qonto.' : '&nbsp;'}</span></div>`;
+        return alert('warn', '!', `Qonto demande l'adresse de facturation pour émettre la facture.
+          <div class="row">${f('street', 'Adresse', 'street-address')}</div><div class="row">${f('postcode', 'Code postal', 'postal-code')}${f('city', 'Ville', 'address-level2')}</div>
+          <div class="actions"><button class="btn primary" data-act="addr">Créer la facture</button></div>`);
+      }
+      case 'desk': return alert('ok', '✓', `Facture ${num} jointe au lot CB du <span class="num">12/12</span> dans Qonto.`);
+      case 'cash': return alert('ok', '✓', `Facture ${num} créée dans Qonto.`);
+      case 'internal': return alert('info', 'i', 'Caisse interne : hors comptabilité, pas de facture.');
+      case 'offered': return alert('info', 'i', 'Offert : pas de facture.');
+      case 'cancel': return alert('warn', '!', `Facture ${num} : avoir à faire dans Qonto.`);
+      case 'done': return alert('ok', '✓', `Facture ${num} créée dans Qonto. En attente du virement pour y joindre la pièce.`);
+      case 'joined': return alert('ok', '✓', `Facture ${num} jointe à la transaction choisie dans Qonto.`);
+      default: return '';
+    }
+  }
+  const withInvoice = ['wait', 'one', 'two', 'late', 'desk', 'cash', 'cancel', 'done', 'joined'];
+  const invActions = (key) => withInvoice.includes(key) ? `<div class="actions">
+      <button class="btn text" data-act="view">Voir la facture</button>
+      <button class="btn text" data-act="qonto">Ouvrir dans Qonto ↗</button>
+      ${key === 'cancel' ? '' : '<button class="btn text" data-act="mail">Envoyer par mail</button>'}</div>` : '';
+  const ctx = () => screen === 'bain'
+    ? { num: 'F-2026-0231', who: 'Camille Durand', email: 'camille.durand@example.fr', lang: 'fr', label: 'Séance bain nordique 2 h · 12/12', ht: '58,18 €', tva: '5,82 €', ttc: '64,00 €', rate: '10 %' }
+    : { num: 'F-2026-0232', who: 'Jean-Baptiste Lefebvre-Montarnal', email: '', lang: 'en', label: 'Bon cadeau BC-0147 · Soirée bain nordique 2 h', ht: '136,36 €', tva: '13,64 €', ttc: '150,00 €', rate: '10 %' };
+  let mail = null;
+  function mailText(c, lang) {
+    return lang === 'en'
+      ? { subject: `Your invoice ${c.num} — Domaine Solio`, text: `Hello ${c.who.split(' ')[0]},\n\nPlease find attached the invoice ${c.num} for ${c.label}, paid ${c.ttc}.\n\nSee you soon at Solio,\nAdrien` }
+      : { subject: `Votre facture ${c.num} — Domaine Solio`, text: `Bonjour ${c.who.split(' ')[0]},\n\nVous trouverez ci-joint la facture ${c.num} pour ${c.label}, réglée ${c.ttc}.\n\nÀ bientôt au Domaine Solio,\nAdrien` };
+  }
+  const full = () => width === 'phone';
+  function openDlg(html) { $('#dlgHost').innerHTML = `<div class="scrim" data-close="1"><div class="dlg ${full() ? 'full' : ''}" role="dialog" aria-modal="true">${html}</div></div>`; const f = $('#dlgHost input, #dlgHost button'); if (f) f.focus(); }
+  function closeDlg() { $('#dlgHost').innerHTML = ''; mail = null; }
+  function toast(t) { $('#toastHost').innerHTML = `<div class="toast">${esc(t)}</div>`; setTimeout(() => { $('#toastHost').innerHTML = ''; }, 4000); }
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  function drawMail() {
+    const c = ctx(); const m = mailText(c, mail.lang); const bad = mail.tried && !validEmail(mail.to);
+    openDlg(`<h3>Envoyer la facture ${c.num}</h3>
+      <div class="field ${bad ? 'bad' : ''}" style="max-width:none"><label for="mto">À</label><input id="mto" type="email" value="${esc(mail.to)}" autocomplete="off"><span class="help">${bad ? (mail.to ? 'Adresse invalide.' : 'Adresse requise.') : '&nbsp;'}</span></div>
+      <div class="field" style="max-width:220px"><label for="mlang">Langue</label><select id="mlang"><option value="fr" ${mail.lang === 'fr' ? 'selected' : ''}>Français</option><option value="en" ${mail.lang === 'en' ? 'selected' : ''}>Anglais</option></select></div>
+      <div class="ro">Objet</div><div class="preview">${esc(m.subject)}</div>
+      <div class="ro">Message</div><div class="preview">${esc(m.text)}</div>
+      <div class="ro">Pièce jointe : <span class="num">${c.num}.pdf</span></div>
+      <div class="foot"><button class="btn" data-dlg="cancel">Annuler</button><button class="btn primary" data-dlg="send">Envoyer</button></div>`);
+    if (mail.tried) { const i = $('#mto'); i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch { /* email inputs refuse a selection */ } }
+  }
+  function drawPdf() {
+    const c = ctx();
+    if (full()) { toast('Sur téléphone, le PDF s\'ouvre dans un nouvel onglet.'); return; }
+    openDlg(`<h3>Facture ${c.num}</h3>
+      <div class="pdf"><div class="top"><div><b>Domaine Solio</b><br>SAS Solio</div><div style="text-align:right"><b>Facture ${c.num}</b><br><span class="num">12/12/2026</span></div></div>
+      <div>Client : ${esc(c.who)}</div>
+      <table><tr><td>${esc(c.label)}</td><td>${c.ht}</td></tr><tr><td>TVA ${c.rate}</td><td>${c.tva}</td></tr><tr><td><b>Total TTC — payée</b></td><td><b>${c.ttc}</b></td></tr></table></div>
+      <div class="foot"><button class="btn" data-dlg="cancel">Fermer</button><button class="btn" data-dlg="dl">Télécharger</button></div>`);
+  }
+  $('#dlgHost').addEventListener('click', (e) => {
+    if (e.target.dataset.close) return closeDlg();
+    const b = e.target.closest('[data-dlg]'); if (!b) return;
+    if (b.dataset.dlg === 'cancel') closeDlg();
+    if (b.dataset.dlg === 'dl') toast(`${ctx().num}.pdf téléchargée`);
+    if (b.dataset.dlg === 'send') { mail.tried = true; if (validEmail(mail.to)) { const to = mail.to; closeDlg(); toast(`Facture envoyée à ${to}`); } else drawMail(); }
+  });
+  $('#dlgHost').addEventListener('input', (e) => { if (e.target.id === 'mto') { mail.to = e.target.value.trim(); if (mail.tried) drawMail(); } });
+  $('#dlgHost').addEventListener('change', (e) => { if (e.target.id === 'mlang') { mail.lang = e.target.value; drawMail(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#dlgHost').innerHTML) closeDlg(); });
+  let cur = { bain: 'wait', bon: 'one' };
+
+  function render() {
+    $('#frame').className = `frame ${width === 'phone' ? 'phone' : ''}`;
+    $('#stateWrap').style.display = screen === 'vente' ? 'none' : '';
+    if (screen !== 'vente') {
+      const list = states[screen];
+      const shown = list.some(([k]) => k === cur[screen]) ? cur[screen] : null;
+      $('#state').innerHTML = list.map(([k, l]) => `<option value="${k}" ${k === shown ? 'selected' : ''}>${l}</option>`).join('') + (shown ? '' : `<option selected value="${cur[screen]}">— après ton geste —</option>`);
+    }
+    if (screen === 'bain') {
+      $('#frame').innerHTML = `
+        <div class="vhead"><span class="vnum">Bain nordique · 12/12</span><span class="tag ok">Payé en ligne</span></div>
+        <dl class="kv"><dt>Client</dt><dd>Camille Durand</dd><dt>Créneau</dt><dd class="num">18 h 00 – 20 h 00 · 2 pers.</dd><dt>Total</dt><dd class="num">64,00 €</dd></dl>
+        <h3>Facture</h3>${invoiceBlock(cur.bain, 'F-2026-0231')}${invActions(cur.bain)}`;
+    } else if (screen === 'bon') {
+      const offered = cur.bon === 'offered';
+      $('#frame').innerHTML = `
+        <div class="vhead"><span class="vnum">BC-0147</span><span class="tag ${cur.bon === 'cancel' ? 'err' : 'ok'}">${cur.bon === 'cancel' ? 'Annulé' : 'Actif'}</span></div>
+        <dl class="kv"><dt>Bain</dt><dd>Soirée bain nordique 2 h</dd><dt>Montant</dt><dd class="num">${offered ? '—' : '150,00 €'}</dd><dt>Acheteur</dt><dd>Jean-Baptiste Lefebvre-Montarnal</dd><dt>Vendu</dt><dd class="num">${['desk', 'cash', 'internal'].includes(cur.bon) ? '12/12 à l\'accueil' : '12/12 sur le site'}</dd></dl>
+        <h3>Facture</h3>${invoiceBlock(cur.bon, 'F-2026-0232')}${invActions(cur.bon)}
+        <h3>Mouvements</h3><div class="kv" style="grid-template-columns:1fr auto"><span>Émission</span><span class="num">${offered ? '0,00 €' : '150,00 €'}</span></div>`;
+    } else {
+      const internalOk = sold.method === 'cash';
+      $('#frame').innerHTML = `
+        <div class="vhead"><span class="vnum">Nouveau bon cadeau</span></div>
+        <div class="row"><div class="field"><label for="m">Moyen de paiement</label><select id="m">
+          ${[['card', 'Carte'], ['cash', 'Espèces'], ['cheque', 'Chèque'], ['transfer', 'Virement'], ['offered', 'Offert']].map(([v, l]) => `<option value="${v}" ${v === sold.method ? 'selected' : ''}>${l}</option>`).join('')}
+        </select></div></div>
+        ${internalOk ? `<label class="check"><input type="checkbox" id="internal" ${sold.internal ? 'checked' : ''}> Caisse interne</label><div class="note">Hors comptabilité, pas de facture.</div>` : ''}
+        <h3>Facture à l'enregistrement</h3>
+        ${sold.method === 'offered' ? invoiceBlock('offered')
+          : sold.internal && internalOk ? invoiceBlock('internal')
+          : sold.method === 'card' ? alert('ok', '✓', 'Facture créée dans Qonto, puis jointe au lot CB du jour.')
+          : alert('ok', '✓', 'Facture créée dans Qonto.')}
+        <div class="actions" style="justify-content:flex-end"><button class="btn">Annuler</button><button class="btn primary" data-act="sell">Enregistrer la vente</button></div>`;
+    }
+  }
+
+  $('#frame').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]'); if (!act) return;
+    const a = act.dataset.act;
+    if (a === 'view') drawPdf();
+    if (a === 'qonto') toast('Ouvre la facture dans ton espace Qonto, dans un nouvel onglet.');
+    if (a === 'mail') { const c = ctx(); mail = { to: c.email, lang: c.lang, tried: false }; drawMail(); }
+    if (a === 'pick') { picking = !picking; render(); const t = $('#tx'); if (t) t.focus(); }
+    if (a === 'join') { cur[screen] = 'joined'; picking = false; render(); }
+    if (a === 'retry') { cur[screen] = screen === 'bain' && cur.bain === 'retry' ? 'wait' : cur[screen] === 'late' ? 'one' : cur[screen] === 'wait' ? 'one' : cur[screen]; render(); }
+    if (a === 'addr') { addrTried = true; if (addr.street.trim() && addr.postcode.trim() && addr.city.trim()) { cur.bain = 'done'; addrTried = false; } render(); }
+    if (a === 'sell') { cur.bon = sold.method === 'offered' ? 'offered' : sold.internal && sold.method === 'cash' ? 'internal' : sold.method === 'card' ? 'desk' : 'cash'; screen = 'bon'; syncScreen(); render(); }
+  });
+  $('#frame').addEventListener('input', (e) => {
+    if (e.target.id === 'tx') { tx = e.target.value.trim(); const pos = e.target.selectionStart; render(); const t = $('#tx'); t.focus(); t.setSelectionRange(pos, pos); }
+    if (e.target.dataset.addr) { addr[e.target.dataset.addr] = e.target.value; }
+  });
+  $('#frame').addEventListener('change', (e) => {
+    if (e.target.id === 'm') { sold.method = e.target.value; if (sold.method !== 'cash') sold.internal = false; render(); }
+    if (e.target.id === 'internal') { sold.internal = e.target.checked; render(); }
+  });
+  $('#state').addEventListener('change', (e) => { cur[screen] = e.target.value; picking = false; tx = ''; addrTried = false; render(); });
+  function syncScreen() { $$('[data-screen]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.screen === screen))); }
+  $$('[data-screen]').forEach((b) => b.addEventListener('click', () => { screen = b.dataset.screen; syncScreen(); render(); }));
+  $$('[data-width]').forEach((b) => b.addEventListener('click', () => { width = b.dataset.width; $$('[data-width]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); }));
+  render();
+
+  // ---- Résumé
+  function summary() {
+    const v = (n) => ($(`input[name="${n}"]:checked`) || {}).value || '—';
+    const r = $('#remarks').value.trim();
+    $('#summary').value = [
+      'Factures des ventes en ligne — mes choix',
+      `Voir / Ouvrir dans Qonto / Envoyer par mail : ${v('q3')}`,
+      r ? `Remarques : ${r}` : null,
+    ].filter(Boolean).join('\n');
+  }
+  $$('input[type=radio]').forEach((i) => i.addEventListener('change', summary));
+  $('#remarks').addEventListener('input', summary);
+  summary();
+  $('#copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#summary').value); } catch { $('#summary').select(); document.execCommand('copy'); }
+    $('#copied').classList.add('show'); setTimeout(() => $('#copied').classList.remove('show'), 1800);
+  });
+})();
+</script>
+</body>
+</html>
