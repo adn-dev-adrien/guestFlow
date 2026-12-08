@@ -4,6 +4,33 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.21.0] - 2026-12-08
+
+### Summary
+- « Mon bain » : un client qui réserve le bain seul reçoit un lien vers une appli légère (séance, portail, livret, boutique, prolongation).
+- Studio › « Mon bain » règle cette appli pour chaque bain ; la fiche « Passage » donne le lien, son QR et le renvoi de la confirmation.
+- Le bain se réserve aussi juste après la remise en état d'une autre séance, ou juste avant la suivante, sur tous les canaux.
+- Le mode démo montre le chauffage des chambres et « Mon bain », sans rien envoyer à Sowel ni rien enregistrer.
+- Historique des mails : « Voir l'email » affiche le mail tel que le client l'a reçu, avec le logo et la mise en forme.
+- Migration : trois tables de l'appli séjour et du portail sont reconstruites à l'installation, toutes les lignes conservées.
+
+### Added
+- **« Mon bain » — a light guest app for a bath booked outside a stay** (`specs/guest-app/guest-app-bath-session-access.md`). A guest who books the nordic bath alone (website, gift voucher, or by the team) opens `/b/<token>` from their confirmation e-mail: « Ma séance » (state read from the booking, countdown, itinerary), the gate during the stay's window on the session's own hours (3 h before, 2 h after), the practical-information booklet of the bath, the shop — items are ordered from the link's receipt and delivered only during the session, on the 30-minute grid, refused by the server otherwise (`DELIVERY_OUTSIDE_SESSION`) — paid by card or « Régler sur place » into the booking's « En fin de séance » bucket, « Prolonger d'une heure » when the next hour is free (until 15 minutes before the end), and a thank-you screen with two actions once the window has closed. Studio › « Mon bain » configures each hourly resource (switch, modules, photo, booklet pages, addresses); the fiche « Passage » gains a « Lien Mon bain » icon (QR, regenerate, « Envoyer la confirmation »). The two session confirmations (website, gift voucher) carry the link through `{{sessionAppUrl}}` / `{{#if hasSessionApp}}`. The gate keys list `session-<bookingId>` keys (no `stay` block). SDK 2.63.0 adds `ctx.outsideSessionApp`.
+- **Demo mode shows the heating and « Mon bain »** (`specs/guest-app/guest-app-demo-mode.md` rules 21-32). In a demo stay the rooms with a heating are pilotable like the lights: the state is the demo's own (on at 20 °C), the readings are the house's, orders are judged like real ones (same refusals, same 12-per-10-minutes budget) and simulated — nothing reaches Sowel. The demo sheet also lists the « Mon bain » spaces under « Bain hors séjour », with a fictitious two-hour session the server places around the current instant: orders, « Prolonger d'une heure » (priced on the real planning and closing hour) and the gate keypad are simulated, nothing is written to a booking, a payment link or the staff. `resourceBookingOffer.extendQuote` accepts a fictitious `session` (SDK 2.64.0). guest-app 1.19.0, hourly-resources 1.28.0.
+
+### Changed
+- Email history: « Voir l'email » now shows the e-mail as the guest read it (logo, colours, recap laid out), rebuilt from the stored text by the send's own HTML derivation; a « Texte brut » switch shows the stored text (`GET /api/emails/history/:id/html`).
+- Guest app, heated bedroom: the temperature curve gets a vertical axis (at most 4 round degree marks, no grid line) and its dashed setpoint line is named (« Consigne 20° »); touching or sliding a finger over the header reads the nearest hourly point (hour, value, how long ago) in the large figure, and the state line under « Chauffage » now says the state only. `TemperatureCurve` becomes the generic `CurveChart`.
+- Hourly resources: a session can now start right after another use's reset (16:15 after a use ending 16:00 with a 15-min reset) or end one reset before the next use, on every channel (site, gift voucher use, « Mon bain », guest app shop), priced like the stored booking; the operator's picker gains the « before » start.
+
+### Fixed
+- Fiche: an arrival date picked after the departure date is no longer refused; the departure follows and keeps the same number of nights (a stay from 1 to 3 September moved to 1 October → departure on 3 October).
+- Dashboard calendar on a phone: the row of a stay that is over fades again, like a past bath session (only its platform chip was tinted).
+
+### Migration
+- **guest-app**: `guest_orders` (`reservationId` becomes nullable, `+ resourceBookingId`) and `guest_sessions` (`propertyId` nullable, `+ resourceBookingId`, three new modes) are rebuilt in one transaction with every row copied and the row count checked; two new tables (`guest_session_links`, `guest_app_bath_spaces`). **gate-access**: `gate_key_results.reservationId` becomes a TEXT key (every row kept) so `session-<id>` keys can be stored. The two stored session-confirmation templates are rewritten to carry the « Mon bain » link only where they still equal the previous default, and the website one prints « Réglé en ligne » only when something was paid online (same rule: byte-identical stored text only). The id counters of both rebuilt tables are kept even when a table is empty. Test on a copy of the production database before releasing.
+- **guest-app**: `guest_sessions.demoResourceId INTEGER NULL` (plain `ADD COLUMN`, idempotent) — the « Mon bain » space a demo session shows; every existing row reads NULL (a lodging demo, or a real session). No data is rewritten.
+
 ## [4.20.0] - 2026-12-07
 
 ### Summary

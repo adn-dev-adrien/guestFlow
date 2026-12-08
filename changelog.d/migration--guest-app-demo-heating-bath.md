@@ -1,1 +1,0 @@
-- **guest-app**: `guest_sessions.demoResourceId INTEGER NULL` (plain `ADD COLUMN`, idempotent) — the « Mon bain » space a demo session shows; every existing row reads NULL (a lodging demo, or a real session). No data is rewritten.

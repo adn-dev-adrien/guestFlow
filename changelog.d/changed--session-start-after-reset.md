@@ -1,1 +1,0 @@
-- Hourly resources: a session can now start right after another use's reset (16:15 after a use ending 16:00 with a 15-min reset) or end one reset before the next use, on every channel (site, gift voucher use, « Mon bain », guest app shop), priced like the stored booking; the operator's picker gains the « before » start.

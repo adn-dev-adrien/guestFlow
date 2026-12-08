@@ -1,1 +1,0 @@
-- Email history: « Voir l'email » now shows the e-mail as the guest read it (logo, colours, recap laid out), rebuilt from the stored text by the send's own HTML derivation; a « Texte brut » switch shows the stored text (`GET /api/emails/history/:id/html`).
