@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-come-to-estate.md rule 7bis, specs/guest-app/guest-app-bath-session-access.md rule 10bis — « Venir au domaine » on « Mon bain »: the lodgings' card, read on the session. From J-2 00:00 (Paris) until 2 h after the arrival
+// specs/guest-app/guest-app-bath-session-access.md rule 10bis, specs/guest-app/guest-app-come-to-estate.md rule 7bis — « Venir au domaine » on « Mon bain »: the lodgings' card, read on the session. From J-2 00:00 (Paris) until 2 h after the arrival
 // SAS was validated (`arrivedAt`, SQLite UTC), or until the session's end when it never was; never in the ended phase; the server decides, `/me` carries `comeToEstate` and the session card no longer
 // carries an itinerary.
 const test = require('node:test');
