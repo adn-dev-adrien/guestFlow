@@ -1420,8 +1420,9 @@ reads under the existing `publicApiLimiter` budget. Every refusal answers in the
 **The two apps' pages** (plan step 50, through `ctx.webApp`): on the guest host, every path but `/api`, `/public`,
 `/uploads` and `/plugin-assets` is the guest app — a file of its build, else its `index.html` (`/`, `/s/<token>`,
 `/l/<code>`, `/retrouver`, `/commande/<id>`, `/livret/…`); a missing file with an extension is a 404. `/assets/*` is
-`Cache-Control: public, max-age=31536000, immutable`, `index.html`, `sw.js` and `manifest.webmanifest` `no-cache`,
-the rest a day. Policy: `default-src 'self'`, styles `'self' 'unsafe-inline'` (MUI), images `'self' data: blob:`,
+`Cache-Control: public, max-age=31536000, immutable`, every `.html` page of a build (`index.html`, the studio's
+`preview.html`), `sw.js` and `manifest.webmanifest` `no-cache`, the rest a day _(2026-12-08: a day-cached `preview.html`
+kept the 4.21 preview after 4.22.0, and the bath's Studio preview drew an empty phone)_. Policy: `default-src 'self'`, styles `'self' 'unsafe-inline'` (MUI), images `'self' data: blob:`,
 `frame-src` the Soliomap origin only while « Intégrer dans l'app » is on, else `'none'`, `frame-ancestors 'none'`. The
 studio is the same at `/studio` on any other host, for an admin session: none → 302 `/login?next=/studio…`, another role
 → 403. No build → 503 « Application indisponible ».
