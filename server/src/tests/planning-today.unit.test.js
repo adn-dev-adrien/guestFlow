@@ -6,8 +6,8 @@ const planningDaysModel = require('../models/planningDaysModel');
 const { buildController } = require('../controllers/planningController');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
-// specs/planning/dashboard-planning-scroll.md rules 1–3 — GET /api/planning/today: the home's day lists in one
-// call, the next arrival when nobody arrives, the same roles as the planning.
+// specs/planning/dashboard-planning-scroll.md rules 1–3 and specs/planning/dashboard-upcoming-events.md rules 1–2 — GET /api/planning/today:
+// the home's `events` (today's stays' departures and arrivals) in one call, the next arrival when nobody arrives, the same roles as the planning.
 
 const DDL = `
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
@@ -33,9 +33,13 @@ function add(db, id, startDate, endDate, { kind = 'reservation', checkInTime = n
 
 const DAY = '2026-10-28';
 
+const stays = (body, kind) => body.events.filter((event) => event.kind === kind).map((event) => event.reservation);
+
 function controllerOn(db, { today = DAY, detail } = {}) {
   const detailOf = detail || ((id) => ({ id, kind: 'detailed', startDate: 'x', options: [], totalPrice: 100 }));
-  return buildController({ planningDaysModel: planningDaysModel.create(db), detailOf, today: () => today });
+  return buildController({
+    planningDaysModel: planningDaysModel.create(db), detailOf, today: () => today, dayEventsOfPlugins: () => [],
+  });
 }
 
 function call(controller, user = { roles: ['admin'] }) {
@@ -44,7 +48,7 @@ function call(controller, user = { roles: ['admin'] }) {
   return body;
 }
 
-test('rule 1 — the stays ending and starting today, by hour (unset last) then id, devis and cancelled left out', () => {
+test('rule 1 — the stays ending and starting today, by hour (unset = the default hour) then id, devis and cancelled left out', () => {
   const db = freshDb();
   add(db, 1, '2026-10-24', DAY, { checkOutTime: '11:00' });
   add(db, 2, '2026-10-25', DAY);
@@ -55,10 +59,16 @@ test('rule 1 — the stays ending and starting today, by hour (unset last) then 
   add(db, 7, DAY, '2026-11-02', { checkInTime: '15:00' });
   add(db, 8, DAY, '2026-11-02', { checkInTime: '' });
   add(db, 9, DAY, '2026-11-02', { checkInTime: '15:00' });
-  const body = call(controllerOn(db));
+  const timed = (id) => {
+    const { checkInTime, checkOutTime } = db.prepare('SELECT checkInTime, checkOutTime FROM reservations WHERE id = ?').get(id);
+    return { id, checkInTime, checkOutTime };
+  };
+  const body = call(controllerOn(db, { detail: timed }));
   assert.equal(body.today, DAY);
-  assert.deepEqual(body.departures.map((r) => r.id), [3, 1, 2]);
-  assert.deepEqual(body.arrivals.map((r) => r.id), [7, 9, 6, 8]);
+  assert.deepEqual(stays(body, 'departure').map((r) => r.id), [3, 2, 1]);
+  assert.deepEqual(stays(body, 'arrival').map((r) => r.id), [7, 8, 9, 6]);
+  assert.equal(body.arrivals, undefined);
+  assert.equal(body.departures, undefined);
 });
 
 test('rule 1 — each stay is in the model read shape, never the fiche payload, one read per stay', () => {
@@ -66,7 +76,7 @@ test('rule 1 — each stay is in the model read shape, never the fiche payload, 
   add(db, 1, DAY, '2026-11-01');
   const reads = [];
   const body = call(controllerOn(db, { detail: (id) => { reads.push(id); return { id, shape: 'getByIdWithDetails' }; } }));
-  assert.deepEqual(body.arrivals, [{ id: 1, shape: 'getByIdWithDetails' }]);
+  assert.deepEqual(stays(body, 'arrival'), [{ id: 1, shape: 'getByIdWithDetails' }]);
   assert.deepEqual(reads, [1]);
 });
 
@@ -76,8 +86,8 @@ test('rule 2 — with no arrival today, the next arrival is the first later day 
   add(db, 2, '2026-11-06', '2026-11-09', { checkInTime: '17:00' });
   add(db, 3, '2026-11-06', '2026-11-08', { checkInTime: '15:00' });
   add(db, 4, '2026-11-02', '2026-11-04', { kind: 'devis' });
-  const { nextArrival, arrivals } = call(controllerOn(db));
-  assert.deepEqual(arrivals, []);
+  const { nextArrival, events } = call(controllerOn(db));
+  assert.deepEqual(events, []);
   assert.equal(nextArrival.date, '2026-11-06');
   assert.equal(nextArrival.label, 'vendredi 6 novembre');
   assert.equal(nextArrival.relativeLabel, 'dans 9 jours');
@@ -120,14 +130,14 @@ test('rule 3 — a reception-only requester gets the finance-free view with the 
     id, startDate: DAY, endDate: '2026-11-01', firstName: 'Jean', totalPrice: 480, email: 'a@b.c', options: [],
   });
   const reception = call(controllerOn(db, { detail }), { roles: ['reception'] });
-  const stay = reception.arrivals[0];
+  const stay = stays(reception, 'arrival')[0];
   assert.equal(stay.firstName, 'Jean');
   assert.equal(stay.totalPrice, undefined);
   assert.equal(stay.email, undefined);
   assert.ok('arrivalSasLock' in stay);
   assert.ok('checkInStatusEditable' in stay);
   const admin = call(controllerOn(db, { detail }), { roles: ['admin'] });
-  assert.equal(admin.arrivals[0].totalPrice, 480);
+  assert.equal(stays(admin, 'arrival')[0].totalPrice, 480);
 });
 
 test('rule 3 — the route sits under /planning/: reception reads it, an accountant gets 403', () => {
