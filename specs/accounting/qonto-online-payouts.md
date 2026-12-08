@@ -1,6 +1,6 @@
 # Qonto online payouts — payment links settled by Qonto, not Mollie
 
-**Status:** Implemented (rules 1-16, 4.22.0); rules 17-19 Approved 2026-12-08
+**Status:** Implemented (rules 1-16, 4.22.0; rules 17-19, 2026-12-08)
 **Date:** 2026-12-08
 **Amends:** `specs/payments/mollie-rolling-reserve-and-incoming-payments.md` (rules 1, 7-8 for links),
 `specs/accounting/qonto-bank-reconciliation.md` (credit families), `specs/accounting/online-sale-invoices.md` (rules 12-17, the credit an invoice is joined to;
@@ -137,7 +137,13 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 - `plugins/hourly-resources/controller.js`, `plugins/hourly-resources/invoicing.js`, `plugins/gift-vouchers/invoicing.js`,
   `plugins/gift-vouchers/controllers/adminController.js` — await the now async `invoiceAppUrl` (same route, same payload).
 - `utils/securityConfig.js` — `frameSrc: ["'self'", 'blob:']` (rule 14).
-- `plugins/online-payment/manifest.json`, `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps.
+- `utils/qonto/qontoClient.js` — `listTransactions` also returns `qontoId` (Qonto's `id`, rule 17); `id` stays the readable `transaction_id`.
+- `plugins/online-payment/reconciliation/schema.js`, `reconciliation/index.js` — migration `reconciliation_v8` (`upV8`): `bank_transactions.qontoId`.
+- `plugins/online-payment/reconciliation/bankTransactionsModel.js` — `upsertMany` writes `qontoId` (never erased by a read without it); `qontoRowOf(id)`, `qontoIdOf(id)`, `setQontoId(id, uuid)`.
+- `plugins/online-payment/invoiceIssuer.js` — `resolveTransactionUuid` (rules 17-19) in `attach` and `attachPdf`; `findCardBatch` returns the UUID; error code `ISSUER_TRANSACTION_UNKNOWN`. The stored credits are injected from `plugins/online-payment/index.js` (`bankTransactions`), so the issuer stays testable with a fake.
+- `plugins/online-payment/reconciliation/saleInvoiceAttachments.js`, `reconciliation/mollieStatements.js` — `ISSUER_TRANSACTION_UNKNOWN` leaves the row `pending`, the attempt not counted (rule 18). Hourly-resources and gift-vouchers already record any other error as `pending`.
+- `utils/invoiceIssuers.js` — JSDoc: `attach` accepts either identifier.
+- `plugins/online-payment/manifest.json` (1.14.2), `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps.
 
 **Not touched:** the Mollie settlement sync; the sales plugins still never name the provider (they ask `creditsOf` / `attachmentView`).
 
@@ -156,7 +162,8 @@ No route added or changed. Payload changes, additive in meaning only:
 
 ## 5. Data model
 
-No column. Rule 3 deletes rows of `mollie_payment_splits` (two on production: links 28, 30); nothing else is lost: the split
+Rules 17-19 add one nullable column, `bank_transactions.qontoId TEXT` (migration `reconciliation_v8`, idempotent); no row is changed
+or lost, and a credit read before gets its UUID on first use (rule 18). Rule 3 deletes rows of `mollie_payment_splits` (two on production: links 28, 30); nothing else is lost: the split
 is derived data, recomputable, and no bank line rests on the rows deleted. CHANGELOG gets a `Migration` fragment.
 
 ## 6. UI / UX
@@ -179,6 +186,9 @@ except the constant under test), each rule cited:
 - rule 11: after the line exists, `creditsOf` returns the credit and `joinPending` joins the PDF (issuer faked);
 - rule 14: the production helmet options carry `frame-src 'self' blob:` and still `object-src 'none'`;
 - rules 15-16: the address from a faked `/v2/organization`, the slug fetched once then cached, cleared on reconnection, the refusal when unreachable.
+Rules 17-19: `server/src/plugins/online-payment/tests/qonto-attachment-uuid.unit.test.js` (10 tests) — `listTransactions` keeps both ids; `upsertMany`
+stores the UUID and never erases it; `attach` uses the stored UUID (by readable id or Qonto reference); backfill through the day's credits then stored; not found →
+`ISSUER_TRANSACTION_UNKNOWN`, sale attachment stays `pending` without a counted attempt; a pasted UUID passes through; `attachPdf` resolves; `findCardBatch` returns the UUID; `reconciliation_v8` idempotent.
 Client: `InvoiceAttachmentBlock.qonto-online.test.jsx` — the rule-13 info line for « Paiements en ligne ».
 Existing suites (`mollie-rolling-reserve`, `online-sale-invoices`, reconciliation) stay green: their fixtures pay links before
 the constant or are adjusted to it.
@@ -216,3 +226,5 @@ Implemented 2026-12-08, plugins online-payment 1.14.1, hourly-resources 1.29.1, 
 - Rule 13 : the waiting line is an info line with no « Réessayer »; a problem reported while waiting (a Qonto connection to renew) stays a warning.
 - Test seam: `setAcquiringSinceForTests` (in `qontoAcquiring.js`) lets the Mollie-era suites, which pay their links on the real day, keep `QONTO_ACQUIRING_SINCE` out of reach; `reconciliationFixture.js` calls it, the qonto-online-payouts suite puts the constant back.
 - Tests: server `qonto-online-payouts.unit.test.js` (11), `qonto-invoice-address.unit.test.js` (4), +1 in `session-invoice-at-payment.unit.test.js` (rule 16, the 502); client `InvoiceAttachmentBlock.qonto-online.test.jsx` (3). Existing tests adjusted: the migration list of `mollie-settings-validation`, the async `invoiceAppUrl` of `session-invoice-at-payment`, the rule-18 waiting line of `InvoiceAttachmentBlock.states`.
+
+Rules 17-19 implemented 2026-12-08 (status: Implemented), online-payment 1.14.2: `reconciliation_v8`, `qontoId` kept on every read, `attach` / `attachPdf` / `findCardBatch` on the UUID.
