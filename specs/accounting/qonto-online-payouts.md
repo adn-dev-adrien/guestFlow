@@ -1,6 +1,6 @@
 # Qonto online payouts — payment links settled by Qonto, not Mollie
 
-**Status:** Implemented (2026-12-08)
+**Status:** Implemented (rules 1-16, 4.22.0); rules 17-19 Approved 2026-12-08
 **Date:** 2026-12-08
 **Amends:** `specs/payments/mollie-rolling-reserve-and-incoming-payments.md` (rules 1, 7-8 for links),
 `specs/accounting/qonto-bank-reconciliation.md` (credit families), `specs/accounting/online-sale-invoices.md` (rules 12-17, the credit an invoice is joined to;
@@ -95,6 +95,20 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     then kept in the plugin's settings; reconnecting Qonto to another organization clears it.
 16. **No dead link.** When the slug cannot be read (Qonto unreachable, not connected), « Ouvrir dans Qonto » shows
     « Qonto n’a pas pu être ouvert. Réessayez dans un instant. » and opens nothing; it never falls back to a guessed address.
+
+**Joining a file to a Qonto transaction (measured on production, 2026-12-08, after 4.22.0)**
+
+17. **Qonto's transaction UUID is the one an attachment is sent to.** A Qonto transaction has two identifiers: `id`, a UUID,
+    and `transaction_id`, the readable `solio-6791-1-transaction-…` that Qonto's search shows. GuestFlow stored only the readable
+    one (`bank_transactions.id`) and sent it to `POST /v2/transactions/{id}/attachments`, which answers **404**: the first
+    attachment ever tried on production (F-2026-019 onto the « Paiements en ligne » credit of 08/12) failed so. Every credit read
+    now also keeps Qonto's `id` (`bank_transactions.qontoId`), and every upload — sale invoices, the day's card batch of a desk sale,
+    Mollie statements — is sent to that UUID. `bank_transactions.id` stays the readable id: reconciliation lines rest on it.
+18. **A credit read before the UUID was kept** gets it the first time a file must be joined to it: the issuer reads the account's
+    credits of that credit's settlement day, finds the one whose `transaction_id` is the stored id, keeps its UUID, then uploads.
+    Not found → the attachment stays `pending` with « Transaction introuvable chez Qonto : nouvel essai dans l’heure. ».
+19. **What « Choisir la transaction » accepts.** The operator pastes either identifier: a UUID is sent as is; a readable id is
+    resolved by rules 17-18.
 
 ## 4. Architecture
 
