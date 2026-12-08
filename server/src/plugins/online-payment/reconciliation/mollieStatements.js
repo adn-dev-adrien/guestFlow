@@ -1,5 +1,5 @@
 /**
- * The statement of each Mollie credit, joined to it in Qonto (specs/mollie-settlement-receipts.md rules 2-12): who is a
+ * The statement of each Mollie credit, joined to it in Qonto (specs/accounting/mollie-settlement-receipts.md rules 2-12): who is a
  * candidate, the sum check, the single upload, the retries and what the card and the reconciliation line say. Reads
  * the balance transactions already stored; calls neither Mollie nor Qonto beyond the one attachment upload.
  */

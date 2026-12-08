@@ -1,5 +1,5 @@
 /**
- * The credits read from the bank account (specs/qonto-bank-reconciliation.md rule 6): only what the
+ * The credits read from the bank account (specs/accounting/qonto-bank-reconciliation.md rule 6): only what the
  * matching needs, never the counterparty's IBAN. Upserted by the Qonto id, so a re-read is harmless.
  */
 
