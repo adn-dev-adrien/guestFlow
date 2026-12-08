@@ -1,10 +1,9 @@
 /** French strings of the home day lists and of the planning timeline (specs/planning/dashboard-planning-scroll.md §6). */
 
-export const DEPARTURES_TITLE = 'Départs du jour';
-export const ARRIVALS_TITLE = 'Arrivées du jour';
-export const NO_DEPARTURE_TODAY = "Aucun départ aujourd'hui";
-export const NO_ARRIVAL_TODAY = "Aucune arrivée aujourd'hui";
-export const NO_ARRIVAL_PLANNED = 'aucune arrivée prévue';
+export const UPCOMING_EVENTS_TITLE = 'Événements à venir';
+export const NO_EVENT_TODAY = "Aucun événement aujourd'hui";
+// specs/planning/dashboard-upcoming-events.md rule 9 — the header band of a tile names what happens.
+export const EVENT_KIND_LABELS = Object.freeze({ departure: 'Départ', arrival: 'Arrivée', session: 'Séance' });
 export const NEXT_ARRIVAL_TITLE = 'Prochaine arrivée';
 
 export const NOTHING_PLANNED = 'Rien de prévu';

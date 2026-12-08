@@ -37,6 +37,7 @@ vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, d
 
 import api from '../../api';
 import Dashboard from '../Dashboard';
+import { dayLists } from './dashboardFixtures';
 
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,
@@ -44,7 +45,7 @@ const renderPage = () => render(
 
 beforeEach(() => {
   mockAuth.user = { roles: ['admin'] };
-  api.getPlanningToday.mockReset().mockResolvedValue({ today: '2026-10-25', departures: [], arrivals: [], nextArrival: null });
+  api.getPlanningToday.mockReset().mockResolvedValue(dayLists({ today: '2026-10-25' }));
   api.getAttention.mockReset().mockResolvedValue({
     pinned: [], total: 2, items: [{ key: 'email-readiness', severity: 'todo', count: 2, title: 'Emails incomplets', detail: '' }],
   });
@@ -55,7 +56,7 @@ afterEach(() => { vi.useRealTimers(); });
 test('specs/design-system/ds-sweep-planning.md rule 28: the Dashboard loads once the server date is known', async () => {
   renderPage();
   await waitFor(() => expect(api.getPlanningToday).toHaveBeenCalledTimes(1));
-  expect(await screen.findByText("Aucun départ aujourd'hui")).toBeInTheDocument();
+  expect(await screen.findByText("Aucun événement aujourd'hui")).toBeInTheDocument();
   expect(screen.queryByLabelText('Date affichée')).not.toBeInTheDocument();
 });
 

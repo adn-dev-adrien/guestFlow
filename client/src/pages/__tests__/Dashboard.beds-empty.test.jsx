@@ -32,6 +32,7 @@ vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, d
 
 import api from '../../api';
 import Dashboard from '../Dashboard';
+import { dayLists } from './dashboardFixtures';
 
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,
@@ -39,7 +40,7 @@ const renderPage = () => render(
 
 const STAY = { id: 1, startDate: '2026-10-25', endDate: '2026-10-27', propertyName: 'Gite', firstName: 'Camille', lastName: 'Martin', options: [], resources: [] };
 
-const day = (arrival) => ({ today: '2026-10-25', departures: [], arrivals: [arrival], nextArrival: null });
+const day = (arrival) => dayLists({ today: '2026-10-25', arrivals: [arrival] });
 
 beforeEach(() => {
   mockAuth.user = { roles: ['admin'] };
@@ -47,7 +48,7 @@ beforeEach(() => {
   api.getToday.mockReset().mockResolvedValue({ today: '2026-10-25' });
 });
 
-test('rule 11: no bed count → « — » in the arrivals table, no « Lits » line', async () => {
+test('rule 11: no bed count → « — » on the arrival tile, no « Lits » line', async () => {
   api.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 0, singleBeds: 0, babyBeds: 0 }));
   renderPage();
   await waitFor(() => expect(screen.getAllByText('Camille Martin').length).toBeGreaterThan(0));

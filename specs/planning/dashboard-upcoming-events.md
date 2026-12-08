@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/dashboard-upcoming-events` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -87,23 +87,28 @@ A bath outside a stay works like a stay: an arrival and a departure.
 | controllers | `planningController.js` (`today`) | Build `events` from the stays of the day + the plugin day events, sort them (rule 4). |
 | utils | `utils/dayEvents.js` (new) | Pure: merge + sort the events (rule 4), unit-tested. |
 | plugins/sdk | `createContext.js`, `coreServices.js` | New `ctx.dayEvents(source)` contributor and its safe collector. SDK minor bump. |
-| plugins | `hourly-resources/index.js`, `bookingsModel.js`, `planningCardsModel.js` | Register the outside bookings (arrival + departure) and the stay sessions of the window as day events; bump plugin version + changelog. |
+| plugins | `hourly-resources/dayEvents.js` (new), `index.js` | Declares `ctx.dayEvents`: two events per outside booking (`bookingsModel.listPlanningEvents`) and one per stay session (`planningCardsModel.cardsInRange`) of the window; reception gets the `toReceptionPlanningEvent` whitelist minus `cardState`; plugin 1.30.0 + changelog. The old `ctx.dayArrivals` declaration, `utils/dayArrivals.js` and `hourly-resources/dayArrivals.js` are gone (the SDK entry stays declared, unread). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `Dashboard.jsx` | Render `events` through `UpcomingEventsList`; tables and the two `FoldedDayList` go. |
-| components | `DayEventTile.jsx` (new, generic) | A tile with a header band (label, hour, tone) and a body slot. |
-| components | `UpcomingEventsList.jsx` (new) | The section: title, folded empty line, list of tiles, `after` slot. |
-| plugins | `hourly-resources/index.js` + `DashboardBookingTile.jsx` (new) | Slot `dashboard.events`: the bath tile body. |
-| constants | `planningCopy.js` | « Événements à venir », « Aucun événement aujourd'hui », header labels. |
+| pages | `Dashboard.jsx` | Render `events` through `UpcomingEventsList`; tables and the two `FoldedDayList` go; a tick updates its tile in place. |
+| components | `DayEventTile.jsx` (new, generic, exported to plugins as `DayEventTile`, SDK 2.65.0) | A tile with a header band (label, place, hour, tone per kind) and a body slot; greyed when done. |
+| components | `StayEventBody.jsx` (new) | The body of a stay's departure / arrival tile (the former card body: ticks, client, beds, options, note, payments, caution). Exports `bedsLabel`. |
+| components | `UpcomingEventsList.jsx` (new) | The section: title, folded empty line, day headings, list of tiles, `after` slot (under the list, folded or not). |
+| plugins | `hourly-resources/index.js` + `DashboardBookingTile.jsx` (new) | Slot `dashboard.events` (`{ key: 'bath', Tile }`): the booking's arrival / departure tile and the session tile, with their click per role and the arrival / departure SAS dialogs. `DashboardVisitRow.jsx` and the slot `dashboard.arrivals` are gone. |
+| constants | `planningCopy.js` | « Événements à venir », « Aucun événement aujourd'hui », header labels; the « Départs / Arrivées du jour » strings go. |
 
 ### 4.3 API contract
 
 `GET /api/planning/today` →
-`{ today, events: [{ key, kind: 'departure'|'arrival'|'plugin', time, pluginId?, slotKey?, reservation?, item? }], nextArrival }`.
+`{ today, events: [{ key, kind: 'departure'|'arrival'|'session', date, time, done, place, dayLabel?, reservation?, pluginId?, slotKey?, item? }], nextArrival }`.
+A stay's event carries its `reservation` (the stay card); a plugin's carries `pluginId`, `slotKey` and its `item`. `kind` is the same for both (it labels the header band and orders the tile),
+so the client tells a plugin event by `pluginId`. `dayLabel` (« Aujourd'hui — mardi 8 décembre », « Demain — mercredi 9 décembre », then « jeudi 10 décembre ») is sent on every event only when the list spans more than one day.
 `arrivals` / `departures` are removed (single consumer: the home, updated in the same PR).
+
+SDK 2.65.0 — `ctx.dayEvents(({ from, to, reception }) => [{ key, date, time, kind, done, place, slotKey?, item }])`; the plugin's source also receives `reception` (rule 7), and the core collector drops an entry with no `key`, a `kind` outside departure / arrival / session or a `date` that is not `YYYY-MM-DD`.
 
 ## 5. Data model
 
@@ -116,14 +121,27 @@ See the mockup. Mobile: one column of tiles, header band on top, ticks ≥44 px.
 ## 7. Test plan
 
 ### Server unit tests
-- `server/src/tests/dashboard-upcoming-events.unit.test.js`: ordering (rule 4, ties), stay moment
-  unchanged (rule 2), plugin source failing (rule 6), reception projection (rule 7).
+- [x] `server/src/tests/dashboard-upcoming-events.unit.test.js` (14): ordering by date / hour (rule 4), ties (kind, place, key), done sinks within its day (rule 5), day labels only on a multi-day list,
+  the collector (live plugins, invalid entries, failing source, plugin off, one source per plugin — rule 6), the controller (one list, stays of today only, done stays, window = today + 6 days — rules 1-3).
+- [x] `server/src/plugins/hourly-resources/tests/dashboard-upcoming-events.day-events.unit.test.js` (8): two events per booking (rule 3), the window bound, arrival / departure done (rule 5), absent excluded,
+  one « Séance » per stay session, reception projection and lock clock (rule 7), plugin off.
+- [x] `tests/planning-today.unit.test.js` (8, updated) — the `events` payload; `tests/plugin-core-hardening-floor` and `plugin-client-sdk-floor` list `ctx.dayEvents` / `DayEventTile` at SDK 2.65.0.
 
 ### Client tests
-- `Dashboard.upcoming-events.test.jsx`: one section, headers, empty line, next arrival block.
+- [x] `pages/__tests__/Dashboard.upcoming-events.test.jsx` (14): one section, header band, no table, server order, day headings, done greyed, empty line, next arrival under the list, ticks in place, taps per role, locked tick.
+- [x] `pages/__tests__/Dashboard.upcoming-events.bath.test.jsx` (9): the bath tiles through the slot (arrival, departure, session), admin / reception taps and locks, plugin off.
+- [x] `plugins/hourly-resources/__tests__/DashboardBookingTile.close-sas.test.jsx` (2): closing a SAS from a tile leaves it closed.
+- [x] The other `Dashboard.*.test.jsx` suites read the `events` payload through `dashboardFixtures.js`; `Dashboard.day-lists-width` and `Dashboard.visit-arrivals` are gone with the tables and the `dashboard.arrivals` slot.
+- [x] E2E: `dashboard/next-arrival.spec.js`, `mobile/xs-viewport.spec.js`, `removal/coreContract.js` follow the new payload.
 
 ### Manual UI verification
 - 390 / 900 / 1280 px, admin and reception, a day with departure + bath + arrival, an empty day.
+
+### Interpretations made at implementation
+
+- A reception account's **departure** tile of an outside booking opens its departure SAS only once the booking is arrived (as the Planning card's launcher does); before that it is inert.
+- A stay's departure with no `checkOutTime` sits at the default 10:00 and an arrival with none at 15:00 (rule 4), where the former lists put the unset ones last.
+- `dayArrivals` (SDK 2.53.0) stays declared in the SDK so older packages load, but nothing reads it any more.
 
 ## 8. Out of scope
 
