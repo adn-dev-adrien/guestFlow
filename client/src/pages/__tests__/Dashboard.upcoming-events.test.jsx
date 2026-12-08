@@ -125,6 +125,7 @@ test('rule 12 — an empty day: the title and « Aucun événement aujourd\'hui 
 });
 
 test('rule 12 — « Prochaine arrivée » sits under the list when nobody arrives today', async () => {
+  // date-literal-ok: the next arrival day is the mocked server's answer, not compared with the clock
   const next = { date: '2026-11-06', label: 'vendredi 6 novembre', relativeLabel: 'dans 9 jours', reservations: [stay(9, { checkInTime: '15:00' })] };
   api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], nextArrival: next }));
   renderPage();

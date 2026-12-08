@@ -22,6 +22,7 @@ test('GET /api/planning/today answers the events of the day in one payload', asy
 test('a day without event: the list folds, the next arrival shows its date', async ({ page }) => {
   await page.route('**/api/planning/today', (route) => route.fulfill({
     json: {
+      // date-literal-ok: the answer is routed, the day is not compared with the clock
       today: '2026-10-28', events: [],
       nextArrival: { date: '2026-11-06', label: 'vendredi 6 novembre', relativeLabel: 'dans 9 jours', reservations: [STAY] },
     },

@@ -1,5 +1,5 @@
 // specs/planning/shell-and-home-day-first.md rules 1–3, 11, 19 — the home shows the day first: pinned subjects,
-// the day's events (specs/planning/dashboard-upcoming-events.md rule 8), then « À traiter »; no KPI tile; counts re-read after a write. (Rule 19, the
+// the day's events (the one « Événements à venir » list that replaced the two day lists), then « À traiter »; no KPI tile; counts re-read after a write. (Rule 19, the
 // date cluster, is superseded by specs/planning/dashboard-planning-scroll.md rule 6.)
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';

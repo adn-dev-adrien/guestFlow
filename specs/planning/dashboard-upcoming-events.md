@@ -7,7 +7,7 @@
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mockup** | `specs/planning/dashboard-upcoming-events-maquette.html` |
+| **Mockup** | `docs/specs/2026-12-08-dashboard-upcoming-events.html` |
 
 ---
 
