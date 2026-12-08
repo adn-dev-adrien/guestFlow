@@ -90,12 +90,13 @@ event's dates; the resources stay bookable from the event's guest app.
    « … avec lit bébé ») when people are unplaced, « Retirer d'un logement ou d'un couchage d'appoint. » when too
    many are placed.
 8. Dates and times: one arrival and one departure for the whole event (default times = earliest default
-   check-in / latest default check-out among the properties, editable).
+   check-in / latest default check-out among the properties, editable). _(Amended 2026-12-08 by [composed-stay-solo-parity](composed-stay-solo-parity.md) rule 12: the default arrival is the LATEST default check-in and the default departure the EARLIEST default check-out of the included (occupied or chosen) properties, so the default times bill nothing on any of them)_
 8bis. (2026-11-29, R5-5 / R5-6) **The event's clock is the domain's, and the timed options read the lead property's night.** The composed stay
    carries a `stayClock` of its own (`defaultCheckIn` = the earliest default check-in of the establishment, `defaultCheckOut` = the latest default
    check-out, rule 8), overlaid on the lead property's in `pricingInputModel` like the schedule: the event's default times bill nothing, whatever the
    lead property's own defaults. A real early arrival or late departure is billed from the **lead property's** night — the first night for the
    arrival, the night after the stay for the departure (Adrien, 2026-11-29: both, not the composed domain night) — through the option's own mode.
+   _(Amended 2026-12-08 by [composed-stay-solo-parity](composed-stay-solo-parity.md) rule 10-12: every included property bills its own early arrival / late departure — its own article, default times, first night and night after the stay — and the stay's line is the sum, with the detail per property; the lead property is no longer the only reference)_
    Each part is quoted at its own default times, so no part carries a timed option into the base of its percentage tourist tax (rule 18).
    The fiche's price preview and the save read the same lead: the core normalizes the body's `propertyId` to the composer's lead (rule 3) before it prices.
 
@@ -156,6 +157,7 @@ event's dates; the resources stay bookable from the event's guest app.
     that property — seasons, degressivity, night rules, the property's extra-guest surcharge — computed for
     its `maxGuests` (the domain is rented full), whatever the number placed there. Occupied and blocked-only
     properties are priced the same way: the domain is rented whole.
+    _(Amended 2026-12-08 by [composed-stay-solo-parity](composed-stay-solo-parity.md) rule 1-2: each property is priced for the people placed there (its own fiche's price, surcharge included); a property « Bloqué seulement » is priced for nobody, its base price. « Computed for its `maxGuests` » no longer holds)_
 14. Extra beds add `people × nights × price per person per night` each.
 15. The property's minimum/maximum nights and changeover days are **not refused** on a privatization: they are
     shown as an information line per property (« Granja : 3 nuits minimum »); the save goes through.
@@ -164,10 +166,11 @@ event's dates; the resources stay bookable from the event's guest app.
     extra bed, the accommodation subtotal, options and resources as on any fiche, the tourist tax, the total.
     The operator may set a negotiated accommodation price, like any fiche's manual price; the per-property
     detail stays visible, struck through, under the negotiated amount.
+    _(Amended 2026-12-08 by [composed-stay-solo-parity](composed-stay-solo-parity.md) rule 5bis-5quater: the property's line carries its nights only; its extra-guest surcharge is a row of its own (« Surcoût voyageurs — Granja », one-property caption), per property, offerable, printed in the PDF — the « dont X € pers. sup. » mention is gone)_
 16bis. With a negotiated price, each property's share of it (for a percentage tourist tax, rule 18) is the
     negotiated amount prorated on the per-property prices AND the extra beds' prices, the rounding remainder
     on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
-    property is the price it is billed at (maxGuests, surcharge included, discount applied), never the price
+    property is the price it is billed at (_amended 2026-12-08, solo-parity rules 1, 4: for the people placed there, surcharge included, instead of maxGuests_; discount applied), never the price
     of the party placed in it.
 16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
     row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
@@ -179,7 +182,7 @@ event's dates; the resources stay bookable from the event's guest app.
     options); for a stay without options the quote's total is exactly the stored price. The devis PDF's rows follow the « Remise % » only, like a
     one-property devis.
 17. The devis locks its prices until `validUntil` exactly like any devis (`devis-extras-parity-and-price-lock`):
-    each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price.
+    each property keeps its own stored nights and tariff snapshot, extra beds keep their stored price. _(Amended 2026-12-08 by [composed-stay-solo-parity](composed-stay-solo-parity.md) rule 5: a locked fiche replays its stored nights and tariff; the surcharge follows the people placed at the time of the quote)_
 17bis. (2026-11-29, R5-3) **The lead property is only the filing of the fiche.** Switching the largest property to « Bloqué seulement » changes the
     lead (rule 3), not what was sold: the price lock of rule 17 holds whatever the lead, for the devis (same dates) and for the reservation (the
     nights it already had), in the core's save, in the fiche's price preview and in `POST /api/privatizations/quote`, which reads the same lock
@@ -432,7 +435,8 @@ See the interactive mock-up. Summary:
 ### Server unit tests
 - [x] `domain-privatization-pdf-discount.unit.test.js` — rule 16ter (R5-1: PDF rows and TOTAL after « Remise % », the quote route's total)
 - [x] `domain-privatization-lead-flip-lock.unit.test.js` — rule 17bis (R5-3: lead flip keeps the lock on a devis and a reservation, preview = save)
-- [x] `domain-privatization-timed-options.unit.test.js` — rule 8bis (R5-5, R5-6: event clock, the lead property's night, tax base)
+- [x] `domain-privatization-timed-options.unit.test.js` — rule 8bis (R5-5, R5-6: event clock, tax base; amended 2026-12-08: each property's own night, summed)
+- [x] `composed-stay-solo-parity.unit.test.js`, `composed-stay-surcharge-detail.unit.test.js`, `composed-stay-surcharge-offered-save.unit.test.js`, `composed-stay-beds-conversion.unit.test.js` — the 2026-12-08 amendments (see `composed-stay-solo-parity.md` §7)
 - [x] `domain-privatization-placement.unit.test.js` — rules 5, 6, 7, 24 (per-band placement and gaps, babies only on baby beds)
 - [x] `domain-privatization-simple-entry.unit.test.js` — rules 4, 5, 24, 26, 27 (fewest properties, babies forcing a property, adjustment, strip sentence, suggestion priced from the setting, tiles)
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)

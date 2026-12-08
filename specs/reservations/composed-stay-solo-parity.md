@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-08) |
+| **Status** | Implemented (2026-12-08) |
 | **Branch** | `fix/composed-stay-parity` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -154,20 +154,34 @@ Mobile: the refusal is a `confirm` (full-screen on xs, buttons stacked, primary 
 
 ## 7. Test plan
 
-- Server unit: rules 1-6 and 10-12 on production's Granja/Estiva tariffs (Granja 11 placed → 50 € surcharge;
-  Estiva tiers 15 then 8 → 69 €; a « Bloqué seulement » property → base only; early 14:00 / late 12:00 on four
-  properties = the sum of four one-property quotes); rule 7 forced beds on create, update and conversion.
-- Client unit: no bed refusal on a composed fiche whose stored sum exceeds the lead; the bed refusal confirm and
-  its two answers; the leave path.
-- Manual (≤ 600, ~900, ≥ 1200): Charlotte's devis on a copy saves twice in a row; early arrival per property;
-  the per-property surcharge rows on the fiche.
-- **PDF and e-mail, end to end on a local server** (Adrien, 2026-12-08): a privatization devis and a multi devis
-  (French and English) → « Télécharger PDF » opens a PDF whose rows (properties, surcharges, extra beds, early /
-  late, options per property, tourist tax per property) add up to the fiche's total, checked visually on the
-  rendered page; « Envoyer le devis » sends through a local SMTP capture: the mail names the stay (« au domaine »,
-  « à La Granja et l'Estiva »), carries the PDF attached, and its amounts match the fiche. Existing suites already
-  green on 2026-12-08: `domain-privatization-pdf-discount` (10), `-pdf-english` (6), `-mail-naming` (2),
-  `-upcoming-sends` (5), `multi-property-stays-naming` (6).
+Implemented (2026-12-08) — 25 server tests in five new files, 13 client tests in four new files, and the existing suites amended where this spec changes the behaviour
+(maxGuests pricing, « dont X € pers. sup. », lead-only early/late, highest price of the timed articles, earliest check-in clock).
+
+- Server unit, `plugins/domain-privatization/tests/composed-stay-solo-parity.unit.test.js` (10): rules 1-4 (multi and privatization priced for the people placed, 4 placed in a
+  6-place property owe nothing, « Bloqué seulement » at its base price, extra-bed people never counted, percentage tax base) and 10-12 (each property's own early arrival and
+  late departure summed with `perProperty`, a blocked-only property bills neither, default times = latest check-in / earliest check-out).
+- `composed-stay-surcharge-detail.unit.test.js` (8): rules 5bis (caption, tier phrase, nights-only line), 5ter (PDF rows French and English, quantity N, discount, offered
+  → « Offert » group), 5quater (offered per property, idempotent migration, flag stored and carried by a conversion).
+- `composed-stay-surcharge-offered-save.unit.test.js` (2: offered flag stored and read back; rule 5, a locked fiche replays its stored nights), `composed-stay-beds-conversion.unit.test.js` (1, rule 6), `tests/save-refusal-force-beds.unit.test.js` (4, rule 7:
+  create, update, a moving stored excess, conversion).
+- Client unit (13): `ReservationPage.bed-refusal-confirm` (4: confirm and its two answers, no refusal on a composed fiche), `ReservationPage.save-refusal-leave` (4: alert from the
+  bar, « Annuler » / « Quitter sans enregistrer » from the leave dialog, no second « Modifications non enregistrées »), `ReservationPage.composed-surcharge-offered` (1),
+  `PricingSummary.composed-surcharge` (4: rows, toggle per property, struck detail under a negotiated price, per-property timed detail).
+- Manual (≤ 600, ~900, ≥ 1200): Charlotte's devis on a copy saves twice in a row; early arrival per property; the per-property surcharge rows on the fiche.
+- **PDF and e-mail, end to end on a local server** (Adrien, 2026-12-08), to run before the release: a privatization devis and a multi devis (French and English) →
+  « Télécharger PDF » opens a PDF whose rows (properties, surcharges, extra beds, early / late, options per property, tourist tax per property) add up to the fiche's total,
+  checked visually on the rendered page; « Envoyer le devis » sends through a local SMTP capture: the mail names the stay (« au domaine », « à La Granja et l'Estiva »),
+  carries the PDF attached, and its amounts match the fiche. Existing suites green on 2026-12-08: `domain-privatization-pdf-discount` (10), `-pdf-english` (6),
+  `-mail-naming` (2), `-upcoming-sends` (5), `multi-property-stays-naming` (6).
+
+### Implementation notes (decisions the spec left open)
+
+- Rule 10: the per-property reading applies to a composed stay's early / late article whether or not it is flagged « Commune à tout le séjour » (flagged: the stay's line;
+  not flagged: the lead's line carrying the same sum). A fixed-price article keeps the price each property's own article was sold at (rule 74).
+- Rule 7: the devis save never judged beds; the conversion refuses beds above the lead property's inventory unless `forceCapacity` is sent (`POST /api/devis/:id/convert`
+  body) or the devis is composed (rule 6).
+- Rule 9: the refusal reached from « Enregistrer et quitter » is a confirm whose confirm button is « Quitter sans enregistrer » and cancel button « Annuler »; the guard's
+  own dialog is closed before the save, so « Annuler » never re-opens it.
 
 ## 8. Out of scope
 

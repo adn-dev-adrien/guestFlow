@@ -125,7 +125,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.ok(english.rows.some((r) => r.desc === 'Extra-guest supplement (3 guests above the base rate) — Granja'));
   });
 
-  test('rules 5ter, 16ter — a discount takes the surcharge rows down like the property rows', async () => {
+  test('rule 5ter + specs/reservations/domain-privatization.md rule 16ter — a discount takes the surcharge rows down like the property rows', async () => {
     const summary = await summaryOf('fr', { discountPercent: 10, totalPrice: 675, finalPrice: 675 });
     const row = summary.rows.find((r) => r.desc.startsWith('Surcoût voyageurs'));
     assert.equal(row.amount, 45);
