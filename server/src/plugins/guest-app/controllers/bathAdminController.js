@@ -2,6 +2,7 @@
  * The operator's side of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rules 4, 20): the Studio's bath spaces, and the link of an outside booking on the fiche « Passage ».
  *
  *   GET  /api/guest-app/bath-spaces            every hourly resource sold outside a stay with its space
+ *   GET  /api/guest-app/studio/bath-spaces/:resourceId   one space
  *   PUT  /api/guest-app/bath-spaces/:resourceId  `{ enabled?, modules?, heroMediaId?, giftUrl?, bookUrl?, contacts? }`
  *   GET  /api/resource-bookings/:id/guest-link          `{ url, qrDataUri, createdAt }` or 409 with the reason
  *   POST /api/resource-bookings/:id/guest-link          `{ regenerate? }` — « Régénérer le lien »
@@ -59,6 +60,13 @@ function buildBathAdminController({
   });
 
   const list = (req, res) => res.json({ spaces: bathSpaces().listAll().map(view) });
+
+  /** specs/guest-app/guest-app-studio-bath-as-lodging.md §4.3 — one space, the shape of an entry of the list. */
+  function one(req, res) {
+    const id = idOf(req.params.resourceId);
+    const space = id ? bathSpaces().get(id) : null;
+    return space ? res.json({ space: view(space) }) : res.status(404).json({ error: 'Ressource introuvable' });
+  }
 
   function write(req, res) {
     const id = idOf(req.params.resourceId);
@@ -125,7 +133,7 @@ function buildBathAdminController({
   }
 
   return {
-    emailUrl, eligibility, list, read: guestLink(false), regenerate: guestLink(true), send: sendConfirmationRoute, write,
+    emailUrl, eligibility, list, one, read: guestLink(false), regenerate: guestLink(true), send: sendConfirmationRoute, write,
   };
 }
 

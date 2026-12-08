@@ -1,7 +1,8 @@
 /**
  * The studio's lodging switcher and Réglages (specs/guest-app/guest-app.md rules 41bis, 48). Admin only.
  *
- *   GET  /api/guest-app/studio/lodgings        rule 48 — every GuestFlow property, its live name, in or out of the app
+ *   GET  /api/guest-app/studio/lodgings        rule 48 — every GuestFlow property, its live name, in or out of the app; `baths`: the bath spaces after them
+ *                                              (specs/guest-app/guest-app-studio-bath-as-lodging.md rule 1)
  *   GET  /api/guest-app/studio/settings        the app settings, with the Soliomap sync state
  *   PUT  /api/guest-app/studio/settings        the keys sent, judged together (« À retirer » needs its place)
  *   POST /api/guest-app/studio/soliomap/sync   rule 48 — « Synchroniser »: the Soliomap feed read again now
@@ -46,7 +47,7 @@ function syncView(last, now) {
 
 function buildStudioSettingsController({
   lodgings, settingsStore, soliomapFeed, now, publicUrl = () => '', demoLinks = () => null, sessions = () => null,
-  guestHost = () => null, forgetDemoSessions = () => {},
+  guestHost = () => null, forgetDemoSessions = () => {}, bathSpaces = () => ({ listAll: () => [] }),
 }) {
   // A feed handed by a suite may know only `activities()`: it has never synchronised, and refreshes by reading.
   const lastSync = () => (typeof soliomapFeed.lastSync === 'function' ? soliomapFeed.lastSync() : null);
@@ -60,6 +61,13 @@ function buildStudioSettingsController({
         enabled: l.enabled,
         hasLodgingCode: l.hasLodgingCode,
         stateLabel: l.enabled ? null : OUT_OF_APP,
+      })),
+      // specs/guest-app/guest-app-studio-bath-as-lodging.md rule 1 — the bath spaces follow the lodgings, in resource order, with a lodging's words.
+      baths: bathSpaces().listAll().map((b) => ({
+        resourceId: b.resourceId,
+        name: b.name,
+        enabled: b.enabled,
+        stateLabel: b.enabled ? null : OUT_OF_APP,
       })),
     });
   }
