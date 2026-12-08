@@ -1,5 +1,6 @@
 /**
- * Home (rules 10-15bis, §6.6): the hero with the greeting, the stay card (or the visitor's welcome), the
+ * Home (rules 10-15bis, §6.6; specs/guest-app/guest-app-bath-session-access.md rule 9bis): one home for the lodgings and for « Mon bain » — the same hero, top card slot, two-column
+ * grid, blocks, sheets and ended screen; a bath puts « Ma séance » in the top slot and shows only the blocks its modules allow. The hero with the greeting, the stay card (or the visitor's welcome), the
  * lodging's tiles in its order, the single highlight, one activity suggestion, the orders in progress, the
  * booklet strip and, from the second visit, « Installer l'app ». Everything shown is what `/me`, `/lodging`,
  * `/gate`, `/orders` and `/booklet` answer: the app picks no tile, no highlight and no wording itself.
@@ -11,6 +12,8 @@ import NoticeList from '../components/NoticeList';
 import ComplementSheet from '../components/ComplementSheet';
 import ShareButton from '../components/ShareButton';
 import StayCard from '../components/StayCard';
+import SessionCard from '../components/SessionCard';
+import ExtendSheet from '../components/ExtendSheet';
 import QuickTile from '../components/QuickTile';
 import HomeTiles from '../components/HomeTiles';
 import MomentCard from '../components/MomentCard';
@@ -33,6 +36,7 @@ import { useModules, useSession } from '../hooks/useSession';
 import { useActions } from '../hooks/useActions';
 import { useLoad } from '../hooks/useLoad';
 import { useLayout } from '../hooks/useLayout';
+import { useSessionCard } from '../hooks/useSessionCard';
 import { api } from '../services/api';
 import { device, tappedTiles } from '../services/device';
 import { TILE_ICON } from '../constants/tiles';
@@ -74,11 +78,16 @@ export default function HomePage() {
   // Tied to that `/me` rather than reset by an effect, which could run after the refusal and erase it.
   const moveRefusal = refused && refused.me === me ? refused.error : null;
   const stay = me.mode === 'stay' || me.mode === 'preArrival';
+  // « Mon bain » — a session opened from an outside booking's link; its card is read again every minute.
+  const isSession = me.kind === 'session';
+  const sessionCard = useSessionCard(isSession);
+  const ended = isSession ? Boolean(me.ended) : hasEnded(me);
+  const ordersShown = (stay || (isSession && !ended)) && has('orders');
   // Rule 13 — the gate tile carries its state in `/me`; older servers answer it at `/gate`.
   const gateTile = (me.tiles || []).find((tile) => tile.key === 'gate');
   const gateInMe = Boolean(gateTile && gateTile.state);
   const gate = useGate(has('gate') && !gateInMe, lang);
-  const orders = useLoad(() => (stay && has('orders') ? api.orders() : Promise.resolve(null)), [me.mode, lang]);
+  const orders = useLoad(() => (ordersShown ? api.orders() : Promise.resolve(null)), [me.mode, lang]);
   const booklet = useLoad(() => (has('booklet') ? api.booklet() : Promise.resolve(null)), [lang]);
 
   const gateInfo = gateInMe ? gateTile : gate.data;
@@ -130,7 +139,6 @@ export default function HomePage() {
   const live = ((orders.data && orders.data.orders) || []).filter((o) => o.inProgress);
   const latest = live[0];
   const pages = ((booklet.data && booklet.data.pages) || []).slice(0, 6);
-  const ended = hasEnded(me);
 
   const card = stay ? (
     <StayCard
@@ -140,6 +148,8 @@ export default function HomePage() {
       nights={me.stay.nights || null}
       progressLabel={me.stay.nights ? t('home.nights', me.stay.nights) : undefined}
     />
+  ) : isSession ? (
+    sessionCard.current ? <SessionCard card={sessionCard.current} onExtend={() => setSheet('extend')} /> : null
   ) : (
     <div className="visit">
       <p>{t('home.visitorText')}</p>
@@ -257,24 +267,50 @@ export default function HomePage() {
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const estateCard = me.comeToEstate && stay ? <ComeToEstateCard card={me.comeToEstate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
+  // Bath rule 10bis — a session reads the card off « Ma séance », re-read every minute, so it leaves on time with the app left open.
+  const estate = isSession ? (sessionCard.current && sessionCard.current.comeToEstate) || null : me.comeToEstate;
+  const estateCard = estate && (stay || (isSession && !ended)) ? <ComeToEstateCard card={estate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
   const left = <>{noticeList}{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.
-  if (ended) return <EndedHome lodging={lodging} me={me} onOpenBooklet={has('booklet') ? () => navigate('/livret') : undefined} />;
+  if (ended && isSession) {
+    const thanks = me.ended;
+    return (
+      <EndedHome
+        lodging={lodging}
+        me={me}
+        brandSub={t('session.brand')}
+        heroTitle={me.guest && me.guest.firstName ? t('home.hello', { name: me.guest.firstName }) : t('home.helloAnon')}
+        text={thanks.thanks}
+        actions={(thanks.actions || []).map((action) => ({ key: action.key, label: action.label, href: action.url }))}
+      />
+    );
+  }
+  if (ended) {
+    return (
+      <EndedHome
+        lodging={lodging}
+        me={me}
+        title={t('home.endedTitle')}
+        text={t('home.endedText')}
+        note={t('home.endedNote')}
+        actions={has('booklet') ? [{ key: 'booklet', label: t('home.endedAction'), icon: 'booklet', onClick: () => navigate('/livret') }] : []}
+      />
+    );
+  }
 
   return (
     <div className="scroll enter">
       <HeroHeader
         photo={lodging.heroUrl || DEFAULT_HERO}
         brand={me.appName || 'Domaine Solio'}
-        brandSub="Mon séjour"
+        brandSub={isSession ? t('session.brand') : 'Mon séjour'}
         eyebrow={lodging.name}
         share={me.stay && me.stay.shareUrl ? <ShareButton url={me.stay.shareUrl} title="Mon séjour" text={t('share.text')} /> : null}
-        title={stay ? (me.guest && me.guest.firstName ? t('home.hello', { name: me.guest.firstName }) : t('home.helloAnon')) : me.welcome}
+        title={stay || isSession ? (me.guest && me.guest.firstName ? t('home.hello', { name: me.guest.firstName }) : t('home.helloAnon')) : me.welcome}
       />
       {card}
       {layout.wide ? <div className="homegrid"><div>{left}</div><div>{right}</div></div> : <>{left}{right}</>}
@@ -290,6 +326,7 @@ export default function HomePage() {
       <ComplementSheet notice={complementNotice} open={sheet === 'notice:complement'} onClose={() => setSheet(null)} />
       <ArrivalTimeSheet open={sheet === 'arrival'} onClose={() => setSheet(null)} onDone={reload} />
       <BathShiftSheet open={Boolean(shiftCard)} card={shiftCard} onClose={() => setShiftCard(null)} onDone={reload} />
+      {isSession ? <ExtendSheet open={sheet === 'extend'} onClose={() => setSheet(null)} onDone={async () => { await reload(); sessionCard.refresh(); }} /> : null}
     </div>
   );
 }

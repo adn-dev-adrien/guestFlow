@@ -195,7 +195,7 @@ function buildGuestApi({
 
   const demoPricing = buildDemoPricing({ db, sale });
   // Demo mode rule 26 — without the bookings plugin no « Mon bain » session can exist, real or fictitious: the demo lists no bath space and a demo on one falls back to a lodging.
-  const NO_BATH_SPACE = Object.freeze({ findEnabled: () => null, listEnabled: () => [] });
+  const NO_BATH_SPACE = Object.freeze({ findEnabled: () => null, listAll: () => [], listEnabled: () => [] });
   const shownBathSpaces = () => (bookingAccess() ? bathSpaces() : NO_BATH_SPACE);
   const demoBlock = buildDemoBlock({ lodgings, bathSpaces: shownBathSpaces });
   const guestSession = buildGuestSession({
@@ -317,7 +317,7 @@ function buildGuestApi({
         items, stock, alertStock, now, translator,
       }),
       studioSettings: buildStudioSettingsController({
-        lodgings, settingsStore, soliomapFeed, now, publicUrl, demoLinks, sessions, guestHost, forgetDemoSessions,
+        lodgings, settingsStore, soliomapFeed, now, publicUrl, demoLinks, sessions, guestHost, forgetDemoSessions, bathSpaces: shownBathSpaces,
       }),
       serviceHours: buildServiceHoursController({ serviceHours }),
       studio: buildStudioController({

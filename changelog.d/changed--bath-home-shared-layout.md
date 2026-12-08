@@ -1,0 +1,1 @@
+- The « Mon bain » home is now the lodgings' home itself (same hero, card slot, two-column grid on wide screens, « Commandes en cours », booklet strip when « Infos pratiques » is on, same farewell screen), so it no longer sits squeezed to the left on a desktop browser.

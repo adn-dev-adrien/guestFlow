@@ -41,6 +41,7 @@ function buildAdminRouter({
   // specs/guest-app/guest-app-bath-session-access.md rules 12, 20 — the bath spaces of the Studio, and each one's own booklet (scope `-resourceId`).
   router.get('/bath-spaces', bathAdmin.list);
   router.put('/bath-spaces/:resourceId', bathAdmin.write);
+  router.get('/studio/bath-spaces/:resourceId', bathAdmin.one);
   router.get('/studio/bath-spaces/:resourceId/booklet', studio.readBooklet);
   router.put('/studio/bath-spaces/:resourceId/booklet', studio.writeBooklet);
   router.get('/studio/bath-spaces/:resourceId/preview', studio.preview);

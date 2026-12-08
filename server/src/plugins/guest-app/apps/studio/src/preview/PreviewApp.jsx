@@ -3,7 +3,8 @@
  * (`{ source: 'guestflow-studio', view, lang, night, … }`); this page renders it with the guest app's own
  * components, so the preview cannot drift from what guests see. Nothing here fetches: the studio sends the data.
  *
- * Views: `home` (hero, stay card, tiles — Modules and Infos du logement), `page` (a booklet page — Livret),
+ * Views: `home` (hero, stay card, tiles — Modules and Infos du logement), `sessionHome` (a bath space's home: hero, « Ma séance » on a
+ * sample session, tiles — specs/guest-app/guest-app-studio-bath-as-lodging.md rule 4), `page` (a booklet page — Livret),
  * `shop` (the catalogue — Boutique, Service), `smartHome` (the « Domotique » page — specs/guest-app/guest-app-home-automation.md
  * rule 16: `data` is the server's preview payload, drawn by the guest page's own body).
  */
@@ -15,6 +16,7 @@ import { LangContext, translate } from '@guest/i18n';
 import { SessionContext } from '@guest/hooks/useSession';
 import { ToastProvider } from '@guest/components/Toast';
 import HeroHeader from '@guest/components/HeroHeader';
+import SessionCard from '@guest/components/SessionCard';
 import StayCard from '@guest/components/StayCard';
 import QuickTile from '@guest/components/QuickTile';
 import HomeTiles from '@guest/components/HomeTiles';
@@ -34,20 +36,36 @@ const TILE_ICON = {
 };
 const noop = () => {};
 
+function Tiles({ view }) {
+  return (
+    <HomeTiles
+      tiles={view.tiles}
+      wide={false}
+      renderTile={(tile, copyProps) => (
+        <QuickTile key={tile.key} icon={TILE_ICON[tile.key] || 'info'} label={tile.label} external={tile.key === 'gate' || (tile.key === 'soliomap' && !view.soliomapEmbed)} onClick={noop} {...copyProps} />
+      )}
+    />
+  );
+}
+
 function Home({ view, t }) {
   return (
     <div className="scroll">
       <HeroHeader photo={view.heroUrl || defaultHero} brand={view.appName || 'Domaine Solio'} brandSub="Mon séjour" eyebrow={view.lodgingName} title={t('home.hello', { name: 'Marie' })} />
       <StayCard datesLabel={view.lang === 'en' ? '6 → 9 Nov.' : '6 → 9 nov.'} partyLabel={t('home.party', { n: 4 })} statusLine={view.lang === 'en' ? 'Day 2 of 3' : 'Jour 2 sur 3'} nights={{ done: 2, total: 3 }} progressLabel={t('home.nights', { done: 2, total: 3 })} />
       {view.tiles.length ? (
-        <HomeTiles
-          tiles={view.tiles}
-          wide={false}
-          renderTile={(tile, copyProps) => (
-            <QuickTile key={tile.key} icon={TILE_ICON[tile.key] || 'info'} label={tile.label} external={tile.key === 'gate' || (tile.key === 'soliomap' && !view.soliomapEmbed)} onClick={noop} {...copyProps} />
-          )}
-        />
+        <Tiles view={view} />
       ) : <p className="pv-empty">{view.lang === 'en' ? 'No tile on this lodging’s home.' : 'Aucune tuile sur l’accueil de ce logement.'}</p>}
+    </div>
+  );
+}
+
+function SessionHome({ view, t }) {
+  return (
+    <div className="scroll">
+      <HeroHeader photo={view.heroUrl || defaultHero} brand={view.appName || 'Domaine Solio'} brandSub={t('session.brand')} eyebrow={view.lodgingName} title={t('home.hello', { name: 'Marie' })} />
+      <SessionCard card={view.session} onExtend={noop} />
+      {view.tiles.length ? <Tiles view={view} /> : null}
     </div>
   );
 }
@@ -102,9 +120,9 @@ function SmartHome({ view, t }) {
 }
 
 const SCREENS = {
-  home: Home, page: Page, shop: Shop, smartHome: SmartHome,
+  home: Home, sessionHome: SessionHome, page: Page, shop: Shop, smartHome: SmartHome,
 };
-const TAB_OF = { home: 'home', page: 'booklet', shop: 'shop', smartHome: 'home' };
+const TAB_OF = { home: 'home', sessionHome: 'home', page: 'booklet', shop: 'shop', smartHome: 'home' };
 
 export default function PreviewApp() {
   const [view, setView] = useState(null);

@@ -98,6 +98,9 @@ export const api = {
 
   // specs/guest-app/guest-app-bath-session-access.md rules 12, 20 — « Mon bain »: the bath spaces and each one's own booklet (pages of the shared library, placed under `-resourceId`).
   bathSpaces: () => request('/bath-spaces'),
+  // specs/guest-app/guest-app-studio-bath-as-lodging.md §4.3 — one space, and its booklet's draft as the bath's guests read it.
+  bathSpace: (resourceId) => request(`/studio/bath-spaces/${enc(resourceId)}`),
+  bathPreview: (resourceId, lang) => request(`/studio/bath-spaces/${enc(resourceId)}/preview?lang=${enc(lang)}`),
   saveBathSpace: (resourceId, patch) => request(`/bath-spaces/${enc(resourceId)}`, { method: 'PUT', body: patch }),
   bathBooklet: (resourceId) => request(`/studio/bath-spaces/${enc(resourceId)}/booklet`),
   saveBathBooklet: (resourceId, pages) => request(`/studio/bath-spaces/${enc(resourceId)}/booklet`, { method: 'PUT', body: { pages } }),

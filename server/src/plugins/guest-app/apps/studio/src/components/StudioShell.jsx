@@ -1,10 +1,11 @@
 /**
  * StudioShell — the studio's frame (rules 47-48): a top bar (« Studio du livret », back to GuestFlow), a side
- * navigation — the lodgings, then the chosen lodging's screens, then the settings every lodging shares — and the
+ * navigation — the places (lodgings, then baths), then the chosen place's screens, then the settings every lodging shares — and the
  * screen. From 900 px the navigation is a column; below, a drawer behind the menu button. Every move between
  * screens goes through the dirty-form guard.
  *
- * Props: `lodgings`, `children` (the routed screen).
+ * Props: `lodgings`, `baths`, `children` (the routed screen).
+ * A bath's screens are under `/bain/:resourceId/…` (specs/guest-app/guest-app-studio-bath-as-lodging.md rule 3).
  */
 import { useState } from 'react';
 import { useLocation } from 'react-router';
@@ -37,45 +38,81 @@ const LODGING_SCREENS = [
   { key: 'boutique', label: 'Boutique', icon: <ShoppingBagOutlinedIcon fontSize="small" /> },
   { key: 'domotique', label: 'Domotique', icon: <ThermostatOutlinedIcon fontSize="small" /> },
 ];
+const BATH_SCREENS = [
+  { key: 'modules', label: 'Modules', icon: <TuneIcon fontSize="small" /> },
+  { key: 'infos', label: 'Infos du bain', icon: <HotTubOutlinedIcon fontSize="small" /> },
+  { key: 'livret', label: 'Livret', icon: <MenuBookOutlinedIcon fontSize="small" /> },
+];
 const SHARED_SCREENS = [
   { path: '/reglages/service', label: 'Service', icon: <ScheduleIcon fontSize="small" /> },
   { path: '/reglages/pratique', label: 'Pratique', icon: <StorefrontOutlinedIcon fontSize="small" /> },
-  { path: '/reglages/mon-bain', label: 'Mon bain', icon: <HotTubOutlinedIcon fontSize="small" /> },
   { path: '/reglages/application', label: 'Application', icon: <SettingsOutlinedIcon fontSize="small" /> },
   { path: '/reglages/photos', label: 'Photos', icon: <PhotoLibraryOutlinedIcon fontSize="small" /> },
 ];
 
 const itemSx = { borderRadius: 2, minHeight: 44 };
 
-/** `/12/livret/3` → `{ propertyId: 12, screen: 'livret' }`. */
+/** `/12/livret/3` → `{ kind: 'lodging', id: 12, screen: 'livret' }`; `/bain/5/infos` → `{ kind: 'bath', id: 5, screen: 'infos' }`. */
 function whereAmI(pathname) {
-  const m = /^\/(\d+)\/([a-z]+)/.exec(pathname);
-  return m ? { propertyId: Number(m[1]), screen: m[2] } : { propertyId: null, screen: null };
+  const bath = /^\/bain\/(\d+)\/([a-z]+)/.exec(pathname);
+  if (bath) return { kind: 'bath', id: Number(bath[1]), screen: bath[2] };
+  const lodging = /^\/(\d+)\/([a-z]+)/.exec(pathname);
+  return lodging ? { kind: 'lodging', id: Number(lodging[1]), screen: lodging[2] } : { kind: null, id: null, screen: null };
 }
 
-function Navigation({ lodgings, onGo }) {
+function ScreenList({ name, screens, isActive, onGo }) {
+  return (
+    <List dense aria-label={`Écrans de ${name}`} subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>{name}</ListSubheader>}>
+      {screens.map((s) => {
+        const active = isActive(s.key);
+        return (
+          <ListItemButton key={s.key} selected={active} aria-current={active ? 'page' : undefined} sx={itemSx} onClick={() => onGo(s.key)}>
+            <ListItemIcon sx={{ minWidth: 36 }}>{s.icon}</ListItemIcon>
+            <ListItemText primary={s.label} />
+          </ListItemButton>
+        );
+      })}
+    </List>
+  );
+}
+
+function Navigation({ lodgings, baths, onGo }) {
   const { pathname } = useLocation();
   const here = whereAmI(pathname);
-  const [lastLodging, setLastLodging] = useState(null);
-  const currentId = here.propertyId || lastLodging || (lodgings.find((l) => l.enabled) || lodgings[0] || {}).propertyId;
-  const current = lodgings.find((l) => l.propertyId === currentId);
-  const go = (to, propertyId) => { if (propertyId) setLastLodging(propertyId); onGo(to); };
+  const [last, setLast] = useState(null);
+  const first = lodgings.find((l) => l.enabled) || lodgings[0];
+  const place = here.kind ? { kind: here.kind, id: here.id } : (last || (first ? { kind: 'lodging', id: first.propertyId } : null));
+  const lodging = place && place.kind === 'lodging' ? lodgings.find((l) => l.propertyId === place.id) : null;
+  const bath = place && place.kind === 'bath' ? baths.find((b) => b.resourceId === place.id) : null;
+  const go = (to, next) => { if (next) setLast(next); onGo(to); };
+  const lodgingScreen = here.kind === 'lodging' ? here.screen : 'modules';
+  const bathScreen = here.kind === 'bath' && BATH_SCREENS.some((s) => s.key === here.screen) ? here.screen : 'modules';
   return (
     <Box component="nav" aria-label="Studio" sx={{ px: 1.5, py: 1 }}>
-      <LodgingSwitcher lodgings={lodgings} currentId={here.propertyId} onSelect={(id) => go(`/${id}/${here.screen || 'modules'}`, id)} />
+      <LodgingSwitcher
+        lodgings={lodgings}
+        baths={baths}
+        currentId={here.kind === 'lodging' ? here.id : null}
+        currentBathId={here.kind === 'bath' ? here.id : null}
+        onSelect={(id) => go(`/${id}/${lodgingScreen}`, { kind: 'lodging', id })}
+        onSelectBath={(id) => go(`/bain/${id}/${bathScreen}`, { kind: 'bath', id })}
+      />
       <Divider sx={{ my: 1 }} />
-      {current ? (
-        <List dense aria-label={`Écrans de ${current.name}`} subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>{current.name}</ListSubheader>}>
-          {LODGING_SCREENS.map((s) => {
-            const active = here.propertyId === current.propertyId && here.screen === s.key;
-            return (
-              <ListItemButton key={s.key} selected={active} aria-current={active ? 'page' : undefined} sx={itemSx} onClick={() => go(`/${current.propertyId}/${s.key}`, current.propertyId)}>
-                <ListItemIcon sx={{ minWidth: 36 }}>{s.icon}</ListItemIcon>
-                <ListItemText primary={s.label} />
-              </ListItemButton>
-            );
-          })}
-        </List>
+      {lodging ? (
+        <ScreenList
+          name={lodging.name}
+          screens={LODGING_SCREENS}
+          isActive={(key) => here.kind === 'lodging' && here.id === lodging.propertyId && here.screen === key}
+          onGo={(key) => go(`/${lodging.propertyId}/${key}`, { kind: 'lodging', id: lodging.propertyId })}
+        />
+      ) : null}
+      {bath ? (
+        <ScreenList
+          name={bath.name}
+          screens={BATH_SCREENS}
+          isActive={(key) => here.kind === 'bath' && here.id === bath.resourceId && here.screen === key}
+          onGo={(key) => go(`/bain/${bath.resourceId}/${key}`, { kind: 'bath', id: bath.resourceId })}
+        />
       ) : null}
       <Divider sx={{ my: 1 }} />
       <List dense aria-label="Réglages" subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>Réglages · tous les logements</ListSubheader>}>
@@ -90,7 +127,7 @@ function Navigation({ lodgings, onGo }) {
   );
 }
 
-export default function StudioShell({ lodgings, children }) {
+export default function StudioShell({ lodgings, baths = [], children }) {
   const theme = useTheme();
   const wide = useMediaQuery('(min-width:900px)');
   const [open, setOpen] = useState(false);
@@ -112,12 +149,12 @@ export default function StudioShell({ lodgings, children }) {
       <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
         {wide ? (
           <Box sx={{ width: NAV_WIDTH, flexShrink: 0, position: 'sticky', top: { xs: 56, sm: 64 }, height: { xs: 'calc(100vh - 56px)', sm: 'calc(100vh - 64px)' }, overflowY: 'auto', borderRight: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-            <Navigation lodgings={lodgings} onGo={onGo} />
+            <Navigation lodgings={lodgings} baths={baths} onGo={onGo} />
           </Box>
         ) : (
           <Drawer open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: NAV_WIDTH + 16 } } }}>
             <Toolbar />
-            <Navigation lodgings={lodgings} onGo={onGo} />
+            <Navigation lodgings={lodgings} baths={baths} onGo={onGo} />
           </Drawer>
         )}
         <Box component="main" sx={{ flex: 1, minWidth: 0 }}>{children}</Box>

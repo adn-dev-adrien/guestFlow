@@ -160,7 +160,7 @@ heating joins that pattern.
     `{ resourceId, moment }`, exactly one target (`400 INVALID_INPUT` otherwise). The app reloads like a lodging switch:
     home, cart emptied, every screen remounted. `/me`'s `demo` block gains `bathSpaces: [{ resourceId, name }]` and
     `target: { kind: 'lodging' | 'session', id }`.
-28. **Reads are real** (rule 9): « Ma séance » (resource name, hours, state, countdown, itinerary), « Infos
+28. **Reads are real** (rule 9): « Ma séance » (resource name, hours, state, countdown; the itinerary is the « Venir au domaine » card, `guest-app-bath-session-access.md` rule 10bis), « Infos
     pratiques » (the space's published booklet), contacts, the shop's items and prices (the real `priceLines`), the
     delivery times (the real session-bound picker on the fictitious hours and the real service hours — a demo opened
     outside the service hours honestly offers no time), the thank-you screen and its two website links.
@@ -250,7 +250,7 @@ No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingO
 
 | guest `components/DemoBar.jsx` | — | T | _(2026-12-08)_ « Bain hors séjour » heading, moment labels per kind, the bar's label (rule 24) |
 | guest `hooks/useSession.jsx`, `services/api.js` | — | T | _(2026-12-08)_ `switchDemo({ resourceId, moment })` |
-| guest `pages/SessionHome.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
+| guest `pages/HomePage.jsx` (serves « Mon bain »), `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
 | studio `components/DemoLinkSection.jsx` | — | T | _(2026-12-08)_ Line: « Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur. » |
 
 The heating pages (`HomeAutomationPage`, `HeatingRoomPage`, `SetpointStepper`) are unchanged: the server shapes the demo.

@@ -27,7 +27,6 @@ import SoliomapPage from './pages/SoliomapPage';
 import HomeAutomationPage from './pages/HomeAutomationPage';
 import HeatingRoomPage from './pages/HeatingRoomPage';
 import EntryPage from './pages/EntryPage';
-import SessionHome from './pages/SessionHome';
 import SessionOrdersPage from './pages/SessionOrdersPage';
 import { FailedScreen, UnavailableScreen, UnknownCodeScreen } from './pages/GateScreens';
 
@@ -65,7 +64,7 @@ function Screens() {
   if (session.me.kind === 'session') {
     return (
       <Routes>
-        <Route path="/" element={<SessionHome />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/livret" element={<Guard module="booklet"><BookletScreen /></Guard>} />
         <Route path="/livret/:slug" element={<Guard module="booklet"><BookletScreen /></Guard>} />
         <Route path="/boutique" element={<Guard module="shop"><ShopPage /></Guard>} />

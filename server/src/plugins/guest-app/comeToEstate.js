@@ -71,6 +71,20 @@ function cardShows({
   });
 }
 
+/**
+ * specs/guest-app/guest-app-bath-session-access.md rule 10bis — the same card on an outside bath session: from J-2 00:00 (Paris) before the session's day, until 2 h after the
+ * arrival SAS was validated (`arrivedAt`, SQLite UTC); never validated, until the session's end.
+ */
+function sessionCardShows({
+  date, sessionEnd, at, arrivedAt = null,
+}) {
+  if (!date || !(at instanceof Date) || !(sessionEnd instanceof Date)) return false;
+  if (!dayReached(addDays(date, -LEAD_DAYS), parisDate(at))) return false;
+  const arrived = arrivedAt ? storedUtcMs(arrivedAt) : NaN;
+  const until = Number.isNaN(arrived) ? sessionEnd.getTime() : arrived + AFTER_SAS_MS;
+  return at.getTime() < until;
+}
+
 /** Rule 8 — the destination from the three settings (`get(key)`), or null while the name or the position is missing. */
 function destinationOf(get) {
   const name = String(get('arrivalName') || '').trim();
@@ -89,5 +103,5 @@ function cardView(destination, lang = 'fr') {
 }
 
 module.exports = {
-  cardShows, cardView, destinationOf, nameError, placeIdError, positionError, storedUtcMs,
+  cardShows, cardView, sessionCardShows, destinationOf, nameError, placeIdError, positionError, storedUtcMs,
 };

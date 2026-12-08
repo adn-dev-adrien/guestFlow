@@ -412,6 +412,8 @@ summary::-webkit-details-marker{display:none}
 .app.wide.desk .tiles.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .app.wide.desk .tiles.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .app.wide.desk .tiles.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app.wide.desk .tiles.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app.wide.desk .tiles.n1{grid-template-columns:minmax(0,1fr)}
 .app.wide.desk .tile{aspect-ratio:auto;min-height:118px}
 /* Touch targets: 44 px, by padding or an invisible hit area. */
 .pill button{position:relative}
@@ -821,6 +823,8 @@ div.slot.own{cursor:default}
 .endedhome .bye p{margin:0;color:var(--ink)}
 .endedhome .bye .small{font-size:13px;color:var(--ink-soft)}
 .endedhome .byebtn{margin-top:8px;justify-self:center;display:flex;gap:8px;align-items:center;border:1px solid var(--sapin);background:none;border-radius:2px;padding:10px 14px;min-height:44px;font:700 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--sapin)}
+.endedhome a.byebtn{text-decoration:none;box-sizing:border-box}
+.endedhome .byebtn.primary{background:var(--sapin);color:#fff}
 .endedhome .byebtn svg{width:16px;height:16px}
 @keyframes byefade{from{opacity:0}}
 @media (prefers-reduced-motion:no-preference){.endedhome .bye{animation:byefade .3s var(--ease-out) both}}
