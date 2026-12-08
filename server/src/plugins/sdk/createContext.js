@@ -5,6 +5,7 @@
  */
 
 const registry = require('./registry');
+const studioSubjects = require('./studioSubjects');
 const eventBus = require('./eventBus');
 
 const { EVENTS, PLUGIN_EMITTABLE } = eventBus;
@@ -421,6 +422,11 @@ function createContext(id, {
       const other = registry.all().find((r) => r.id !== id && (r.suggestionContexts || []).some((c) => c.kind === kind));
       if (other) throw new Error(`${prefix} the suggestion context "${kind}" is already declared by ${other.id}`);
       record.suggestionContexts.push({ kind, label, list, shownOnSite });
+    },
+    // SDK 2.65.0 (specs/guest-app/guest-app-studio-subject-interface.md rules 1-2, 5) — declares a subject of the Studio: a kind of place (a lodging, a nordic bath, a sauna) or the shared settings, with the
+    // modules it offers, its card sample, its facts, its sections and its store. The `type` is unique across plugins and the core (`STUDIO_SUBJECT_TAKEN`); the subject leaves the Studio with its plugin.
+    studioSubject(declaration) {
+      studioSubjects.declare(record, prefix, declaration);
     },
     // ({ from, to }) → [sale] — what the plugin sold outside any stay, for the journal and the card batch
     // (specs/resources/resource-booking-pricing-and-invoicing.md rules 20-21). Synchronous, reads the plugin's own tables.

@@ -75,6 +75,8 @@ function emptyRecord(id) {
     outsideSessionApp: null,
     // the outside-visit spec rule 37 (SDK 2.32.0) — [{ kind, label, list }]: the sale contexts a plugin offers to the « Proposés à l'arrivée » lists.
     suggestionContexts: [],
+    // specs/guest-app/guest-app-studio-subject-interface.md rules 1-2 (SDK 2.65.0) — the subjects the plugin declares to the Studio (`ctx.studioSubject`).
+    studioSubjects: [],
     // specs/guest-app/guest-app.md rules 35-36 (SDK 2.26.0) — [{ source, paid }]: what a paid basket link does.
     paymentBaskets: [],
     // specs/gift-vouchers/gift-vouchers.md rules 36-42 (SDK 2.33.0) — [{ source, label, apply, held, settle, release }]: the prepaid instruments a plugin keeps the balance of.

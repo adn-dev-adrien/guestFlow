@@ -181,6 +181,13 @@ function homeSelection() {
   }
 }
 
+// SDK 2.65.0 (specs/guest-app/guest-app-studio-subject-interface.md rule 1) — the Studio's subjects whose owner is live: the core's and every live plugin's.
+const studioSubjects = Object.freeze({
+  list: () => require('./studioSubjects').listLive(),
+  get: (type) => require('./studioSubjects').get(type),
+  declared: (type) => require('./studioSubjects').declared(type),
+});
+
 module.exports = Object.freeze({
   reservations: Object.freeze({
     getByIdWithDetails: (id) => reservations().getByIdWithDetails(id),
@@ -226,6 +233,7 @@ module.exports = Object.freeze({
   resourceHolds,
   homeData,
   homeSelection,
+  studioSubjects,
   // SDK 2.26.0 (specs/guest-app/guest-app.md rules 33, 35, 36) — the card payment of a plugin's basket (a guest order): a
   // `complement` link at the basket's exact total, read on demand, withdrawn; its paid effect is `ctx.paymentBasket`'s.
   payments: Object.freeze({
